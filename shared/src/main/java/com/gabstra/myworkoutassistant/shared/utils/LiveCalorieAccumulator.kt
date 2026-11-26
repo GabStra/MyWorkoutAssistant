@@ -35,6 +35,32 @@ class LiveCalorieAccumulator {
         heartRateBpm: Int,
         elapsedMillis: Long,
         kcalPerMinuteFor: (Int) -> Double,
+    ): Double = onSample(
+        heartRateBpm = heartRateBpm,
+        elapsedMillis = elapsedMillis,
+        maxIntervalMillis = MAX_SAMPLE_INTERVAL_MILLIS,
+        rejectGapLongerThanMillis = null,
+        kcalPerMinuteFor = kcalPerMinuteFor,
+    )
+
+    /**
+     * Folds one sample, optionally treating a long gap as a broken stream instead of charging it.
+     *
+     * Freeform recording has no authoritative "set ended" transition for a silent sensor: the
+     * selected source can simply stop notifying while its status still says STREAMING. Passing
+     * [rejectGapLongerThanMillis] makes such a gap end the run at this sample, so the unknown time
+     * is neither charged at the previous rate nor silently capped into a smaller phantom interval.
+     * The total is preserved and the next sample seeds a fresh baseline.
+     *
+     * @param maxIntervalMillis upper bound for a single charged interval
+     * @param rejectGapLongerThanMillis gap length above which the run is broken without charging
+     */
+    fun onSample(
+        heartRateBpm: Int,
+        elapsedMillis: Long,
+        maxIntervalMillis: Long,
+        rejectGapLongerThanMillis: Long?,
+        kcalPerMinuteFor: (Int) -> Double,
     ): Double {
         if (lastElapsedMillis != NO_SAMPLE &&
             elapsedMillis < lastElapsedMillis - RESTART_TOLERANCE_MILLIS
@@ -47,7 +73,15 @@ class LiveCalorieAccumulator {
             lastElapsedMillis = elapsedMillis
             return cumulativeKcal
         }
-        val deltaMillis = (elapsedMillis - lastElapsedMillis).coerceIn(0L, MAX_SAMPLE_INTERVAL_MILLIS)
+        val rawDeltaMillis = elapsedMillis - lastElapsedMillis
+        if (rejectGapLongerThanMillis != null && rawDeltaMillis > rejectGapLongerThanMillis) {
+            // The stream was silent for longer than the caller trusts: no data exists for that
+            // span, so end the run now and keep only the already-integrated total.
+            lastHeartRateBpm = heartRateBpm
+            lastElapsedMillis = elapsedMillis
+            return cumulativeKcal
+        }
+        val deltaMillis = rawDeltaMillis.coerceIn(0L, maxIntervalMillis)
         if (deltaMillis > 0) {
             // Keytel goes negative at near-resting HR; a rest segment must not
             // drain the total, so the interval rate is floored at zero.
@@ -65,6 +99,18 @@ class LiveCalorieAccumulator {
         lastElapsedMillis = NO_SAMPLE
     }
 
+    /**
+     * Ends the current integration run without discarding the total.
+     *
+     * Used when the live heart-rate source changes or stops streaming: the next
+     * sample only seeds a new baseline, so a disconnect gap is never charged at
+     * the last known rate.
+     */
+    fun breakRun() {
+        lastHeartRateBpm = 0
+        lastElapsedMillis = NO_SAMPLE
+    }
+
     private companion object {
         const val NO_SAMPLE = -1L
 
@@ -76,4 +122,21 @@ class LiveCalorieAccumulator {
         // only a real restart moves the clock backwards by more than this.
         const val RESTART_TOLERANCE_MILLIS = 5_000L
     }
+}
+
+/** Tracks sensor freshness separately from display ticks. */
+class LiveCalorieFreshness(private val maxAgeMillis: Long = 15_000L) {
+    private var previousSampleMillis: Long? = null
+
+    /** True only when this feed can continue the previous integration run. */
+    fun canContinue(sampleMillis: Long?, nowMillis: Long): Boolean {
+        val previous = previousSampleMillis
+        val fresh = sampleMillis != null && nowMillis >= sampleMillis &&
+            nowMillis - sampleMillis <= maxAgeMillis
+        previousSampleMillis = if (fresh) sampleMillis else null
+        return fresh && previous != null && sampleMillis!! >= previous &&
+            sampleMillis - previous <= maxAgeMillis
+    }
+
+    fun reset() { previousSampleMillis = null }
 }

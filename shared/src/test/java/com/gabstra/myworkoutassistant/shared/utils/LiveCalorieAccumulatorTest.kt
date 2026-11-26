@@ -75,4 +75,51 @@ class LiveCalorieAccumulatorTest {
         assertEquals(0.0, accumulator.onSample(150, 60_000, hrOver60Rate), 1e-9)
         assertEquals(2.5, accumulator.onSample(150, 120_000, hrOver60Rate), 1e-9)
     }
+
+    @Test
+    fun `break run keeps the total and does not charge the disconnected gap`() {
+        val accumulator = LiveCalorieAccumulator()
+        accumulator.onSample(150, 0, hrOver60Rate)
+        assertEquals(2.5, accumulator.onSample(150, 60_000, hrOver60Rate), 1e-9)
+        // A long strap gap ends the run: the next sample must only seed a baseline.
+        accumulator.breakRun()
+        assertEquals(2.5, accumulator.onSample(150, 300_000, hrOver60Rate), 1e-9)
+        // Accumulation resumes only from the new baseline, not the gap.
+        assertEquals(2.5 + 2.5, accumulator.onSample(150, 360_000, hrOver60Rate), 1e-9)
+    }
+
+    @Test
+    fun `rejected silent gap preserves the total and restarts the baseline`() {
+        val accumulator = LiveCalorieAccumulator()
+        fun sample(hr: Int, elapsed: Long): Double = accumulator.onSample(
+            heartRateBpm = hr,
+            elapsedMillis = elapsed,
+            maxIntervalMillis = 15_000L,
+            rejectGapLongerThanMillis = 15_000L,
+            kcalPerMinuteFor = hrOver60Rate,
+        )
+
+        sample(150, 0)
+        assertEquals(2.5 / 6.0, sample(150, 10_000), 1e-9)
+        // Forty seconds of a silent, still-"streaming" source is unknown time, not a chargeable
+        // interval at the last reading.
+        assertEquals(2.5 / 6.0, sample(150, 50_000), 1e-9)
+        // Only the interval after the new baseline is charged.
+        assertEquals(2.5 / 3.0, sample(150, 60_000), 1e-9)
+    }
+
+    @Test
+    fun `gap rejection leaves intervals at or below the bound chargeable`() {
+        val accumulator = LiveCalorieAccumulator()
+        fun sample(hr: Int, elapsed: Long): Double = accumulator.onSample(
+            heartRateBpm = hr,
+            elapsedMillis = elapsed,
+            maxIntervalMillis = 15_000L,
+            rejectGapLongerThanMillis = 15_000L,
+            kcalPerMinuteFor = hrOver60Rate,
+        )
+
+        sample(120, 0)
+        assertEquals(0.5, sample(120, 15_000), 1e-9)
+    }
 }
