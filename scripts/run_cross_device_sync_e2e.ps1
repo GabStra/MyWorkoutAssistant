@@ -37,6 +37,9 @@ $ErrorActionPreference = "Stop"
 $scriptRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 $repoRoot = Split-Path -Parent $scriptRoot
 
+. (Join-Path $scriptRoot "android_environment.ps1")
+Initialize-AndroidE2EEnvironment -RepoRoot $repoRoot | Out-Null
+
 # The general cross-device scenario below intentionally resets device history and may uninstall
 # apps on retry. Recurring-data verification uses a separate emulator-only path that preserves
 # all device app data and cleans only its run-scoped profile/rows.
@@ -87,26 +90,10 @@ if ($MovementVisibilityOnly) {
     $SkipWearToPhonePhase = $true
 }
 
-function Resolve-AdbPath {
-    $cmd = Get-Command adb -ErrorAction SilentlyContinue
-    if ($cmd) {
-        return $cmd.Source
-    }
-
-    $candidates = @(
-        "$env:ANDROID_SDK_ROOT\platform-tools\adb.exe",
-        "$env:ANDROID_HOME\platform-tools\adb.exe",
-        "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
-    ) | Where-Object { $_ -and (Test-Path -LiteralPath $_) }
-
-    if ($candidates.Count -gt 0) {
-        return $candidates | Select-Object -First 1
-    }
-
-    throw "Could not find adb. Set ANDROID_SDK_ROOT/ANDROID_HOME or add adb to PATH."
+$script:AdbPath = Resolve-AndroidAdbPath -RepoRoot $repoRoot
+if (-not $script:AdbPath) {
+    throw "Could not find adb. Set ANDROID_SDK_ROOT/ANDROID_HOME, ensure local.properties contains sdk.dir, or add adb to PATH."
 }
-
-$script:AdbPath = Resolve-AdbPath
 $script:AdbDirectory = Split-Path -Parent $script:AdbPath
 if ($env:PATH -notlike "*$script:AdbDirectory*") {
     $env:PATH = "$script:AdbDirectory$([System.IO.Path]::PathSeparator)$env:PATH"
@@ -193,22 +180,7 @@ Pair the Wear emulator with a compatible phone emulator before running this scri
 }
 
 function Resolve-EmulatorPath {
-    $candidates = @(
-        "$env:ANDROID_SDK_ROOT\emulator\emulator.exe",
-        "$env:ANDROID_HOME\emulator\emulator.exe",
-        "$env:LOCALAPPDATA\Android\Sdk\emulator\emulator.exe"
-    ) | Where-Object { $_ -and (Test-Path $_) }
-
-    if ($candidates.Count -gt 0) {
-        return $candidates | Select-Object -First 1
-    }
-
-    $cmd = Get-Command emulator -ErrorAction SilentlyContinue
-    if ($cmd) {
-        return $cmd.Source
-    }
-
-    return $null
+    return Resolve-AndroidEmulatorPath -RepoRoot $repoRoot
 }
 
 function Get-ExecutablePath([object]$commandPath) {
