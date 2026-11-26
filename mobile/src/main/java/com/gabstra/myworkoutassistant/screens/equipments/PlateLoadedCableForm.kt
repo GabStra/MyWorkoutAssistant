@@ -58,6 +58,9 @@ import com.gabstra.myworkoutassistant.composables.StandardDialog
 import com.gabstra.myworkoutassistant.composables.StyledCard
 import com.gabstra.myworkoutassistant.shared.equipments.Plate
 import com.gabstra.myworkoutassistant.shared.equipments.PlateLoadedCable
+import com.gabstra.myworkoutassistant.shared.equipments.isValidNewPlateThicknessMm
+import com.gabstra.myworkoutassistant.shared.equipments.parseNewEquipmentWeight
+import com.gabstra.myworkoutassistant.shared.equipments.parseNewPlateThicknessMm
 import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -237,44 +240,34 @@ fun PlateLoadedCableForm(
             title = stringResource(R.string.equipment_add_available_plate),
             body = {
                 Column {
-                    OutlinedTextField(
+                    EquipmentWeightInput(
                         value = newPlateWeightState.value,
-                        onValueChange = {
-                            if (it.isEmpty() || (it.all { it.isDigit() || it == '.' } && !it.startsWith("."))) {
-                                newPlateWeightState.value = it
-                            }
-                        },
-                        label = { Text(stringResource(R.string.equipment_weight_kg_label)) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.fillMaxWidth()
+                        onValueChange = { newPlateWeightState.value = it },
+                        label = stringResource(R.string.equipment_weight_kg_label),
                     )
                     Spacer(modifier = Modifier.height(Spacing.sm))
-                    OutlinedTextField(
+                    EquipmentDecimalInput(
                         value = newPlateThicknessState.value,
-                        onValueChange = {
-                            if (it.isEmpty() || (it.all { it.isDigit() || it == '.' } && !it.startsWith("."))) {
-                                newPlateThicknessState.value = it
-                            }
-                        },
-                        label = { Text(stringResource(R.string.equipment_thickness_mm)) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.fillMaxWidth()
+                        onValueChange = { newPlateThicknessState.value = it },
+                        label = stringResource(R.string.equipment_thickness_mm),
+                        isError = newPlateThicknessState.value.isNotBlank() &&
+                            !isValidNewPlateThicknessMm(newPlateThicknessState.value.toDoubleOrNull()),
                     )
                 }
             },
             confirmText = stringResource(R.string.equipment_add),
             onConfirm = {
-                val weight = newPlateWeightState.value.toDoubleOrNull()
-                val thickness = newPlateThicknessState.value.toDoubleOrNull()
-                if (weight != null && weight > 0 && thickness != null) {
+                val weight = parseNewEquipmentWeight(newPlateWeightState.value)
+                val thickness = parseNewPlateThicknessMm(newPlateThicknessState.value)
+                if (weight != null && thickness != null) {
                     availablePlatesState.value = availablePlatesState.value + Plate(weight, thickness)
                     newPlateWeightState.value = ""
                     newPlateThicknessState.value = ""
                     showAvailablePlateDialog.value = false
                 }
             },
-            confirmEnabled = newPlateWeightState.value.isNotEmpty() &&
-                    newPlateThicknessState.value.isNotEmpty(),
+            confirmEnabled = parseNewEquipmentWeight(newPlateWeightState.value) != null &&
+                    parseNewPlateThicknessMm(newPlateThicknessState.value) != null,
             dismissText = stringResource(R.string.equipment_cancel),
             onDismissButton = { showAvailablePlateDialog.value = false }
         )

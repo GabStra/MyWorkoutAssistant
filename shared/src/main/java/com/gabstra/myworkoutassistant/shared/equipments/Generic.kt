@@ -10,7 +10,7 @@ class Generic (
     override fun getBaseCombinations(): Set<List<BaseWeight>> {
         val availableWeights = mutableSetOf<BaseWeight>()
         var currentWeight = 0.5
-        while (currentWeight <= 1000.0) {availableWeights.add(BaseWeight(currentWeight))
+        while (currentWeight <= MAX_INDIVIDUAL_EQUIPMENT_WEIGHT_KG) {availableWeights.add(BaseWeight(currentWeight))
             currentWeight += 0.5
         }
         return availableWeights.map { listOf(it) }.toSet()

@@ -634,6 +634,7 @@
     <string name="equipment_add">Aggiungi</string>
     <string name="equipment_weight_kg_label">Peso (KG)</string>
     <string name="equipment_weight_kg_lowercase">Peso (kg)</string>
+    <string name="equipment_weight_out_of_range">Inserisci un peso maggiore di 0 e fino a %1$.0f kg.</string>
     <string name="equipment_thickness_mm">Spessore (mm)</string>
     <string name="equipment_sleeve_length_mm">Lunghezza manicotto (mm)</string>
     <string name="equipment_bar_weight_kg">Peso bilanciere (kg)</string>

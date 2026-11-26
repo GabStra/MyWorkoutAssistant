@@ -57,6 +57,7 @@ import com.gabstra.myworkoutassistant.composables.StandardDialog
 import com.gabstra.myworkoutassistant.composables.StyledCard
 import com.gabstra.myworkoutassistant.shared.equipments.BaseWeight
 import com.gabstra.myworkoutassistant.shared.equipments.Machine
+import com.gabstra.myworkoutassistant.shared.equipments.parseNewEquipmentWeight
 import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -274,30 +275,24 @@ fun MachineForm(
             title = stringResource(R.string.equipment_add_weight),
             body = {
                 Column {
-                    OutlinedTextField(
+                    EquipmentWeightInput(
                         value = newWeightState.value,
-                        onValueChange = {
-                            if (it.isEmpty() || (it.all { it.isDigit() || it == '.' } && !it.startsWith("."))) {
-                                newWeightState.value = it
-                            }
-                        },
-                        label = { Text(stringResource(R.string.equipment_weight_kg_label)) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.fillMaxWidth()
+                        onValueChange = { newWeightState.value = it },
+                        label = stringResource(R.string.equipment_weight_kg_label),
                     )
                 }
             },
             confirmText = stringResource(R.string.equipment_add),
             onConfirm = {
-                val weight = newWeightState.value.toDoubleOrNull()
-                if (weight != null && weight > 0) {
+                val weight = parseNewEquipmentWeight(newWeightState.value)
+                if (weight != null) {
                     availableWeightsState.value = availableWeightsState.value + BaseWeight(weight)
                     availableWeightsState.value = availableWeightsState.value.distinctBy { it.weight }
                     newWeightState.value = ""
                     showAvailableWeightsDialog.value = false
                 }
             },
-            confirmEnabled = newWeightState.value.isNotEmpty(),
+            confirmEnabled = parseNewEquipmentWeight(newWeightState.value) != null,
             dismissText = stringResource(R.string.equipment_cancel),
             onDismissButton = { showAvailableWeightsDialog.value = false }
         )
@@ -309,29 +304,23 @@ fun MachineForm(
             title = stringResource(R.string.equipment_add_extra_weight),
             body = {
                 Column {
-                    OutlinedTextField(
+                    EquipmentWeightInput(
                         value = newExtraWeightState.value,
-                        onValueChange = {
-                            if (it.isEmpty() || (it.all { it.isDigit() || it == '.' } && !it.startsWith("."))) {
-                                newExtraWeightState.value = it
-                            }
-                        },
-                        label = { Text(stringResource(R.string.equipment_weight_kg_label)) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.fillMaxWidth()
+                        onValueChange = { newExtraWeightState.value = it },
+                        label = stringResource(R.string.equipment_weight_kg_label),
                     )
                 }
             },
             confirmText = stringResource(R.string.equipment_add),
             onConfirm = {
-                val weight = newExtraWeightState.value.toDoubleOrNull()
-                if (weight != null && weight > 0) {
+                val weight = parseNewEquipmentWeight(newExtraWeightState.value)
+                if (weight != null) {
                     extraWeightsState.value = extraWeightsState.value + BaseWeight(weight)
                     newExtraWeightState.value = ""
                     showExtraWeightDialog.value = false
                 }
             },
-            confirmEnabled = newExtraWeightState.value.isNotEmpty(),
+            confirmEnabled = parseNewEquipmentWeight(newExtraWeightState.value) != null,
             dismissText = stringResource(R.string.equipment_cancel),
             onDismissButton = { showExtraWeightDialog.value = false }
         )

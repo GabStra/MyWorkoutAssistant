@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -43,7 +42,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.gabstra.myworkoutassistant.R
@@ -57,6 +55,7 @@ import com.gabstra.myworkoutassistant.composables.StandardDialog
 import com.gabstra.myworkoutassistant.composables.StyledCard
 import com.gabstra.myworkoutassistant.shared.equipments.BaseWeight
 import com.gabstra.myworkoutassistant.shared.equipments.WeightVest
+import com.gabstra.myworkoutassistant.shared.equipments.parseNewEquipmentWeight
 import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -212,30 +211,24 @@ fun WeightVestForm(
             title = stringResource(R.string.equipment_add_available_plate),
             body = {
                 Column {
-                    OutlinedTextField(
+                    EquipmentWeightInput(
                         value = newWeightState.value,
-                        onValueChange = {
-                            if (it.isEmpty() || (it.all { it.isDigit() || it == '.' } && !it.startsWith("."))) {
-                                newWeightState.value = it
-                            }
-                        },
-                        label = { Text(stringResource(R.string.equipment_weight_kg_label)) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.fillMaxWidth()
+                        onValueChange = { newWeightState.value = it },
+                        label = stringResource(R.string.equipment_weight_kg_label),
                     )
                 }
             },
             confirmText = stringResource(R.string.equipment_add),
             onConfirm = {
-                val weight = newWeightState.value.toDoubleOrNull()
-                if (weight != null && weight > 0) {
+                val weight = parseNewEquipmentWeight(newWeightState.value)
+                if (weight != null) {
                     availableWeightsState.value = availableWeightsState.value + BaseWeight(weight)
                     availableWeightsState.value = availableWeightsState.value.distinctBy { it.weight }
                     newWeightState.value = ""
                     showAvailableWeightsDialog.value = false
                 }
             },
-            confirmEnabled = newWeightState.value.isNotEmpty(),
+            confirmEnabled = parseNewEquipmentWeight(newWeightState.value) != null,
             dismissText = stringResource(R.string.equipment_cancel),
             onDismissButton = { showAvailableWeightsDialog.value = false }
         )

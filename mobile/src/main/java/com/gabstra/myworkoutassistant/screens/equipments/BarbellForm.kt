@@ -60,6 +60,12 @@ import com.gabstra.myworkoutassistant.composables.StandardDialog
 import com.gabstra.myworkoutassistant.composables.StyledCard
 import com.gabstra.myworkoutassistant.shared.equipments.Barbell
 import com.gabstra.myworkoutassistant.shared.equipments.Plate
+import com.gabstra.myworkoutassistant.shared.equipments.MAX_INDIVIDUAL_EQUIPMENT_WEIGHT_KG
+import com.gabstra.myworkoutassistant.shared.equipments.isValidNewEquipmentWeight
+import com.gabstra.myworkoutassistant.shared.equipments.isValidNewPlateThicknessMm
+import com.gabstra.myworkoutassistant.shared.equipments.isUnchangedExistingEquipmentWeight
+import com.gabstra.myworkoutassistant.shared.equipments.parseNewEquipmentWeight
+import com.gabstra.myworkoutassistant.shared.equipments.parseNewPlateThicknessMm
 import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -84,6 +90,10 @@ fun BarbellForm(
     var expandedPlates by rememberSaveable { mutableStateOf(false) }
 
     val scrollState = rememberScrollState()
+
+    // Existing imported/saved bar weights above the practical cap stay valid while untouched.
+    fun isBarWeightUnchanged(): Boolean =
+        isUnchangedExistingEquipmentWeight(barbell?.barWeight, barWeightState.value)
 
     BreadcrumbScaffold(
         topBar = {
@@ -155,16 +165,22 @@ fun BarbellForm(
                         modifier = Modifier.fillMaxWidth()
                     )
 
-                    OutlinedTextField(
+                    EquipmentDecimalInput(
                         value = barWeightState.value,
-                        onValueChange = {
-                            if (it.isEmpty() || (it.all { ch -> ch.isDigit() || ch == '.' } && !it.startsWith("."))) {
-                                barWeightState.value = it
-                            }
+                        onValueChange = { barWeightState.value = it },
+                        label = stringResource(R.string.equipment_bar_weight_kg),
+                        isError = barWeightState.value.isNotBlank() &&
+                            !isBarWeightUnchanged() &&
+                            !isValidNewEquipmentWeight(barWeightState.value.toDoubleOrNull()),
+                        supportingText = if (
+                            barWeightState.value.isNotBlank() &&
+                            !isBarWeightUnchanged() &&
+                            !isValidNewEquipmentWeight(barWeightState.value.toDoubleOrNull())
+                        ) {
+                            stringResource(R.string.equipment_weight_out_of_range, MAX_INDIVIDUAL_EQUIPMENT_WEIGHT_KG)
+                        } else {
+                            null
                         },
-                        label = { Text(stringResource(R.string.equipment_bar_weight_kg), style = MaterialTheme.typography.labelLarge) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.fillMaxWidth()
                     )
                 }
             }
@@ -212,10 +228,15 @@ fun BarbellForm(
                     }
             }
 
+            val barWeightInputIsValid = barWeightState.value.isBlank() ||
+                isBarWeightUnchanged() ||
+                isValidNewEquipmentWeight(barWeightState.value.toDoubleOrNull())
+
             EquipmentFormActions(
                 saveEnabled = nameState.value.isNotBlank() &&
                     sleeveLengthState.value.toIntOrNull() != null &&
-                    availablePlatesState.value.isNotEmpty(),
+                    availablePlatesState.value.isNotEmpty() &&
+                    barWeightInputIsValid,
                 onCancel = onCancel,
                 onSave = {
                     val newBarbell = Barbell(
@@ -238,36 +259,26 @@ fun BarbellForm(
             title = stringResource(R.string.equipment_add_plate),
             body = {
                 Column {
-                    OutlinedTextField(
+                    EquipmentWeightInput(
                         value = newPlateWeightState.value,
-                        onValueChange = {
-                            if (it.isEmpty() || (it.all { ch -> ch.isDigit() || ch == '.' } && !it.startsWith("."))) {
-                                newPlateWeightState.value = it
-                            }
-                        },
-                        label = { Text(stringResource(R.string.equipment_weight_kg_lowercase), style = MaterialTheme.typography.labelLarge) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.fillMaxWidth()
+                        onValueChange = { newPlateWeightState.value = it },
+                        label = stringResource(R.string.equipment_weight_kg_lowercase),
                     )
                     Spacer(modifier = Modifier.height(Spacing.sm))
-                    OutlinedTextField(
+                    EquipmentDecimalInput(
                         value = newPlateThicknessState.value,
-                        onValueChange = {
-                            if (it.isEmpty() || (it.all { ch -> ch.isDigit() || ch == '.' } && !it.startsWith("."))) {
-                                newPlateThicknessState.value = it
-                            }
-                        },
-                        label = { Text(stringResource(R.string.equipment_thickness_mm), style = MaterialTheme.typography.labelLarge) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.fillMaxWidth()
+                        onValueChange = { newPlateThicknessState.value = it },
+                        label = stringResource(R.string.equipment_thickness_mm),
+                        isError = newPlateThicknessState.value.isNotBlank() &&
+                            !isValidNewPlateThicknessMm(newPlateThicknessState.value.toDoubleOrNull()),
                     )
                 }
             },
             confirmText = stringResource(R.string.equipment_add),
             onConfirm = {
-                val weight = newPlateWeightState.value.toDoubleOrNull()
-                val thickness = newPlateThicknessState.value.toDoubleOrNull()
-                if (weight != null && weight > 0 && thickness != null) {
+                val weight = parseNewEquipmentWeight(newPlateWeightState.value)
+                val thickness = parseNewPlateThicknessMm(newPlateThicknessState.value)
+                if (weight != null && thickness != null) {
                     availablePlatesState.value =
                         availablePlatesState.value + Plate(weight, thickness)
                     newPlateWeightState.value = ""
@@ -275,8 +286,8 @@ fun BarbellForm(
                     showAvailablePlateDialog.value = false
                 }
             },
-            confirmEnabled = newPlateWeightState.value.isNotEmpty() &&
-                    newPlateThicknessState.value.isNotEmpty(),
+            confirmEnabled = parseNewEquipmentWeight(newPlateWeightState.value) != null &&
+                    parseNewPlateThicknessMm(newPlateThicknessState.value) != null,
             dismissText = stringResource(R.string.equipment_cancel),
             onDismissButton = { showAvailablePlateDialog.value = false }
         )
