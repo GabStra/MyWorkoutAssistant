@@ -25,6 +25,7 @@ import com.gabstra.myworkoutassistant.shared.WorkoutStoreRepository
 import com.gabstra.myworkoutassistant.shared.CompletionSyncMutex
 import com.gabstra.myworkoutassistant.shared.IncomingSyncFence
 import com.gabstra.myworkoutassistant.shared.RetiredSyncSender
+import com.gabstra.myworkoutassistant.shared.reconcileIncomingCompletionSync
 import com.gabstra.myworkoutassistant.shared.validateIncomingCompletionSync
 import kotlinx.coroutines.sync.withLock
 import com.gabstra.myworkoutassistant.shared.datalayer.DataLayerPaths
@@ -2383,14 +2384,18 @@ class DataLayerListenerService : WearableListenerService() {
                                                     "Legacy sync cannot safely replace watch workout history"
                                                 }
                                             }
+                                            val incomingHistoryIds = appBackup.WorkoutHistories.mapTo(mutableSetOf()) { it.id }
                                             val journalIds = validateIncomingCompletionSync(
                                                 previousFence,
                                                 appBackup.SyncSenderId, appBackup.SyncGeneration,
                                                 pendingJournal,
                                                 targetWorkoutStoreRepository.getWorkoutStore(),
                                                 appBackup.WorkoutStore.takeIf { payloadHasWorkoutStore },
-                                                appBackup.WorkoutHistories.mapTo(mutableSetOf()) { it.id }, senderRetired,
+                                                incomingHistoryIds, senderRetired,
+                                                appBackup.SetHistories,
                                             )
+                                            var journalRetained = false
+                                            var workoutStoreToApply = appBackup.WorkoutStore
                                             processingStep = "saving workout store"
                                             // The phone omits the store when this watch already has
                                             // that exact fingerprint; then WorkoutStore is a placeholder.
@@ -2409,12 +2414,14 @@ class DataLayerListenerService : WearableListenerService() {
                                                     appBackup.WorkoutStore,
                                                 )
                                                 targetWorkoutStoreRepository.updateWorkoutStoreAtomically { currentStore ->
-                                                    validateIncomingCompletionSync(
+                                                    val reconciliation = reconcileIncomingCompletionSync(
                                                         previousFence, appBackup.SyncSenderId, appBackup.SyncGeneration,
                                                         pendingJournal, currentStore, appBackup.WorkoutStore,
-                                                        appBackup.WorkoutHistories.mapTo(mutableSetOf()) { it.id }, senderRetired,
+                                                        incomingHistoryIds, senderRetired, appBackup.SetHistories,
                                                     )
-                                                    appBackup.WorkoutStore
+                                                    if (reconciliation.retainedPendingJournal) journalRetained = true
+                                                    workoutStoreToApply = reconciliation.storeToApply ?: appBackup.WorkoutStore
+                                                    workoutStoreToApply
                                                 }
                                             }
 
@@ -2429,7 +2436,7 @@ class DataLayerListenerService : WearableListenerService() {
                                                 // Cleanup protection must reflect the store the watch
                                                 // actually holds when the payload omitted it.
                                                 val workoutsForCleanup = if (payloadHasWorkoutStore) {
-                                                    appBackup.WorkoutStore.workouts
+                                                    workoutStoreToApply.workouts
                                                 } else {
                                                     targetWorkoutStoreRepository.getWorkoutStore().workouts
                                                 }
@@ -2522,7 +2529,7 @@ class DataLayerListenerService : WearableListenerService() {
                                                             targetWorkoutHistoryDao,
                                                             targetWorkoutRecordDao,
                                                         )
-                                                        if (journalIds.isNotEmpty()) targetWorkoutHistoryDao.deleteCompletionSyncJournal(journalIds)
+                                                        if (journalIds.isNotEmpty() && !journalRetained) targetWorkoutHistoryDao.deleteCompletionSyncJournal(journalIds)
                                                         if (appBackup.SyncSenderId != null && appBackup.SyncGeneration != null) {
                                                             if (previousFence != null && previousFence.sender != appBackup.SyncSenderId) {
                                                                 targetWorkoutHistoryDao.retireSyncSender(RetiredSyncSender(previousFence.sender))

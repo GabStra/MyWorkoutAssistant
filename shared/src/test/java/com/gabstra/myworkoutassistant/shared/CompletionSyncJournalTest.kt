@@ -1,5 +1,9 @@
 package com.gabstra.myworkoutassistant.shared
 
+import com.gabstra.myworkoutassistant.shared.setdata.WeightSetData
+import com.gabstra.myworkoutassistant.shared.sets.WeightSet
+import com.gabstra.myworkoutassistant.shared.workout.history.ExerciseSessionReconstruction
+import com.gabstra.myworkoutassistant.shared.workoutcomponents.Exercise
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Rest
 import java.time.LocalDate
 import java.util.UUID
@@ -68,6 +72,124 @@ class CompletionSyncJournalTest {
         val changed = store(desired.copy(workoutComponents = listOf(Rest(restId, true, 180))))
         assertThrows(IllegalStateException::class.java) {
             validateIncomingCompletionSync(null, "phone", 1, journal, changed, current, setOf(entryId))
+        }
+    }
+
+    private val exerciseId = UUID.randomUUID()
+    private val setId = UUID.randomUUID()
+
+    private fun templateWorkout(): Workout = workoutWithComponents(
+        listOf(
+            Exercise(
+                id = exerciseId, enabled = true, name = "Lift", notes = "",
+                sets = listOf(WeightSet(id = setId, reps = 8, weight = 100.0, note = "target cue")),
+                exerciseType = ExerciseType.WEIGHT, minReps = 8, maxReps = 12,
+                lowerBoundMaxHRPercent = null, upperBoundMaxHRPercent = null,
+                equipmentId = null, bodyWeightPercentage = null,
+                recurringExerciseId = UUID.randomUUID(),
+            )
+        )
+    )
+
+    private fun workoutWithComponents(components: List<com.gabstra.myworkoutassistant.shared.workoutcomponents.WorkoutComponent>) =
+        workout(0).copy(workoutComponents = components)
+
+    private fun history(actualReps: Int = 10, actualWeight: Double = 80.0) = SetHistory(
+        id = UUID.randomUUID(), exerciseId = exerciseId, setId = setId, order = 0u,
+        startTime = null, endTime = null, skipped = false,
+        setData = WeightSetData(actualReps = actualReps, actualWeight = actualWeight, volume = actualReps * actualWeight),
+    )
+
+    private fun completedWorkout(template: Workout, completedHistory: SetHistory, preservePrescription: Boolean): Workout {
+        val exercise = template.workoutComponents.single() as Exercise
+        val merged = ExerciseSessionReconstruction.mergeCompletedSession(
+            templateSets = exercise.sets,
+            rawSetHistoriesForExercise = listOf(completedHistory),
+            allRestHistories = emptyList(),
+            exerciseId = exerciseId,
+            preservePrescription = preservePrescription,
+        ).mergedSets()
+        return template.copy(workoutComponents = listOf(exercise.copy(sets = merged)))
+    }
+
+    @Test fun ambiguousLegacyCompletionMergeIsRejectedWithoutDiscardingPhoneEdits() {
+        val template = templateWorkout()
+        val completedHistory = history()
+        val watchDesired = completedWorkout(template, completedHistory, preservePrescription = true)
+        val phoneArtifact = completedWorkout(template, completedHistory, preservePrescription = false)
+        assertNotEquals(watchDesired.workoutComponents, phoneArtifact.workoutComponents)
+        val journal = listOf(CompletionSyncJournal(entryId, backupGson().toJson(watchDesired)))
+
+        assertThrows(IllegalStateException::class.java) {
+            reconcileIncomingCompletionSync(
+                previous = null, sender = "phone", generation = 1L, journal = journal,
+                current = store(watchDesired), incoming = store(phoneArtifact),
+                incomingHistoryIds = setOf(entryId), incomingSetHistories = listOf(completedHistory),
+            )
+        }
+    }
+
+    @Test fun genuinePhoneEditInsideArtifactShapeIsStillAConflict() {
+        val template = templateWorkout()
+        val completedHistory = history()
+        val watchDesired = completedWorkout(template, completedHistory, preservePrescription = true)
+        val phoneArtifact = completedWorkout(template, completedHistory, preservePrescription = false)
+        val phoneExercise = phoneArtifact.workoutComponents.single() as Exercise
+        val editedArtifact = phoneArtifact.copy(
+            workoutComponents = listOf(
+                phoneExercise.copy(sets = phoneExercise.sets.map { set ->
+                    if (set.id == setId) (set as WeightSet).copy(note = "user edit") else set
+                })
+            )
+        )
+        val journal = listOf(CompletionSyncJournal(entryId, backupGson().toJson(watchDesired)))
+
+        assertThrows(IllegalStateException::class.java) {
+            reconcileIncomingCompletionSync(
+                previous = null, sender = "phone", generation = 1L, journal = journal,
+                current = store(watchDesired), incoming = store(editedArtifact),
+                incomingHistoryIds = setOf(entryId), incomingSetHistories = listOf(completedHistory),
+            )
+        }
+    }
+
+    @Test fun exactPhoneSnapshotClearsJournalWithoutRetention() {
+        val template = templateWorkout()
+        val completedHistory = history()
+        val watchDesired = completedWorkout(template, completedHistory, preservePrescription = true)
+        val journal = listOf(CompletionSyncJournal(entryId, backupGson().toJson(watchDesired)))
+
+        val result = reconcileIncomingCompletionSync(
+            previous = null, sender = "phone", generation = 1L, journal = journal,
+            current = store(watchDesired), incoming = store(watchDesired),
+            incomingHistoryIds = setOf(entryId), incomingSetHistories = listOf(completedHistory),
+        )
+
+        assertEquals(listOf(entryId), result.journalIds)
+        assertFalse(result.retainedPendingJournal)
+        assertEquals(watchDesired.workoutComponents, result.storeToApply!!.workouts.single().workoutComponents)
+    }
+
+    @Test fun watchLocalEditWithPendingJournalIsNotOverwritten() {
+        val template = templateWorkout()
+        val completedHistory = history()
+        val watchDesired = completedWorkout(template, completedHistory, preservePrescription = true)
+        val localExercise = watchDesired.workoutComponents.single() as Exercise
+        val locallyEdited = watchDesired.copy(
+            workoutComponents = listOf(
+                localExercise.copy(sets = localExercise.sets.map { set ->
+                    if (set.id == setId) (set as WeightSet).copy(note = "watch edit") else set
+                })
+            )
+        )
+        val journal = listOf(CompletionSyncJournal(entryId, backupGson().toJson(watchDesired)))
+
+        assertThrows(IllegalStateException::class.java) {
+            reconcileIncomingCompletionSync(
+                previous = null, sender = "phone", generation = 1L, journal = journal,
+                current = store(locallyEdited), incoming = store(watchDesired),
+                incomingHistoryIds = setOf(entryId), incomingSetHistories = listOf(completedHistory),
+            )
         }
     }
 }
