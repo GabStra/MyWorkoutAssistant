@@ -20,6 +20,7 @@ import com.gabstra.myworkoutassistant.shared.datalayer.AcknowledgedProgressSessi
 import com.gabstra.myworkoutassistant.shared.datalayer.ProfileStartResult
 import com.gabstra.myworkoutassistant.shared.datalayer.PROFILE_NAME_KEY
 import com.gabstra.myworkoutassistant.sync.SyncProfileIdentitySession
+import com.gabstra.myworkoutassistant.sync.wearDisplayProgress
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -236,12 +237,19 @@ internal class WearDataLayerReceiver(
             )
         }
         if (isAcknowledgedProtocol && phase == SyncPhase.TRANSFERRING) {
-            // These broadcasts are produced by the local chunk receiver and only trigger its
-            // phone report. A distinct /sync/progressAck broadcast owns visible progress.
-            if (intent.getBooleanExtra(DataLayerListenerService.APP_BACKUP_LOCAL_RECEIPT, false)) {
-                return
-            }
-            val acknowledgedProgress = syncSession.updateProfileProgress(transactionId, progress)
+            // Local chunk receipts only drive the phone report; the /sync/progressAck broadcast
+            // carries the progress the phone actually displayed. That value is already in the
+            // continuous whole-sync range and must not be mapped a second time.
+            val acknowledgedProgress = wearDisplayProgress(
+                session = syncSession,
+                transactionId = transactionId,
+                progress = progress,
+                acknowledgedProtocol = true,
+                isLocalReceipt = intent.getBooleanExtra(
+                    DataLayerListenerService.APP_BACKUP_LOCAL_RECEIPT,
+                    false,
+                ),
+            ) ?: return
             appViewModel.setBackupProgress(acknowledgedProgress)
             return
         }

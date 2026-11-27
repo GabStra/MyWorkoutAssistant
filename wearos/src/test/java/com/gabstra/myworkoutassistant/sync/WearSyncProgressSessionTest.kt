@@ -5,6 +5,7 @@ import com.gabstra.myworkoutassistant.shared.datalayer.ProfileStartResult
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -65,6 +66,63 @@ class WearSyncProgressSessionTest {
 
         identity.observe("tx-1", "Someone else")
         assertEquals("Alice", identity.nameFor("tx-1"))
+    }
+
+
+    @Test
+    fun `acknowledged progress is displayed without a second profile mapping`() {
+        val session = SyncProgressSession()
+        session.beginProfile("transaction-1", hasFollowUp = true)
+
+        // The phone already mapped the watch's 100% receipt into the first half of a two-profile
+        // sync, so displaying 0.5 must stay 0.5 (remapping through 0..0.5 would show 0.25).
+        assertEquals(
+            0.5f,
+            wearDisplayProgress(
+                session = session,
+                transactionId = "transaction-1",
+                progress = 0.5f,
+                acknowledgedProtocol = true,
+                isLocalReceipt = false,
+            )!!,
+            0.0001f,
+        )
+        assertEquals(0.5f, session.progress, 0.0001f)
+    }
+
+    @Test
+    fun `local receipts are ignored once acknowledged progress is negotiated`() {
+        val session = SyncProgressSession()
+        session.beginProfile("transaction-1", hasFollowUp = true)
+
+        assertNull(
+            wearDisplayProgress(
+                session = session,
+                transactionId = "transaction-1",
+                progress = 0.5f,
+                acknowledgedProtocol = true,
+                isLocalReceipt = true,
+            ),
+        )
+        assertEquals(0f, session.progress, 0.0001f)
+    }
+
+    @Test
+    fun `legacy local receipts still map through the profile segment`() {
+        val session = SyncProgressSession()
+        session.beginProfile("transaction-1", hasFollowUp = true)
+
+        assertEquals(
+            0.25f,
+            wearDisplayProgress(
+                session = session,
+                transactionId = "transaction-1",
+                progress = 0.5f,
+                acknowledgedProtocol = false,
+                isLocalReceipt = true,
+            )!!,
+            0.0001f,
+        )
     }
 
     @Test

@@ -35,6 +35,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 import com.google.android.gms.tasks.Tasks
 import com.google.android.gms.wearable.PutDataMapRequest
@@ -81,6 +82,8 @@ object PhoneToWatchSyncCoordinator {
     private val pendingManualOverride = AtomicBoolean(false)
     private val isWorkerRunning = AtomicBoolean(false)
     private val activeTransactionId = AtomicReference<String?>(null)
+    /** Bumped by [cancelManualSyncToWatch] so a probe that finishes late cannot start work. */
+    private val manualSyncGeneration = AtomicLong(0L)
     private val terminalUiGeneration = TerminalSyncUiGeneration()
     private val activeProfileName = AtomicReference<String?>(null)
     private val progressSession = SyncProgressSession()
@@ -322,6 +325,7 @@ object PhoneToWatchSyncCoordinator {
      */
     suspend fun requestManualSyncToWatch(context: Context): Boolean {
         val appContext = context.applicationContext
+        val requestGeneration = manualSyncGeneration.get()
         val hasRunningWork = hasRunningSyncWork(appContext)
         mutex.withLock {
             debounceJob?.cancel()
@@ -338,6 +342,10 @@ object PhoneToWatchSyncCoordinator {
             clearManualSyncState()
             return false
         }
+        if (manualSyncGeneration.get() != requestGeneration) {
+            Log.d(TAG, "manual sync: cancelled before endpoint probe; not starting")
+            return false
+        }
         // Show the overlay as soon as the user asks: the Wear endpoint probe and WorkManager
         // start-up below take seconds, and a dead gap after the tap reads as a broken button.
         setManualSyncState(SyncPhase.CONNECTING, 0f)
@@ -348,12 +356,30 @@ object PhoneToWatchSyncCoordinator {
         }
         val workerStartedDuringEndpointProbe = hasRunningSyncWork(appContext)
         mutex.withLock {
+            if (manualSyncGeneration.get() != requestGeneration) {
+                Log.d(TAG, "manual sync: cancelled during endpoint probe; not starting")
+                clearManualSyncState()
+                return false
+            }
             activeWorkerSyncState.get()?.let(::setManualSyncState)
             if (workerStartedDuringEndpointProbe || isWorkerRunning.get()) {
                 Log.d(TAG, "manual sync: attached foreground state to worker started during endpoint probe")
             } else {
                 // The planner compares the manual payload against this watch's confirmations.
                 MobileSyncToWatchWorker.enqueueManual(appContext)
+                // [cancelManualSyncToWatch] bumps the generation outside this mutex and then
+                // cancels the unique chain. If the bump lands while the chain is being enqueued,
+                // that cancellation can run before the chain exists, which would let the
+                // released probe start work the user already cancelled. Re-check after enqueue:
+                // a changed generation cancels our own just-enqueued chain; an unchanged
+                // generation means cancelUniqueWork() will see and cancel it instead.
+                if (manualSyncGeneration.get() != requestGeneration) {
+                    Log.d(TAG, "manual sync: cancelled during enqueue; cancelling the just-started work")
+                    WorkManager.getInstance(appContext)
+                        .cancelUniqueWork(MobileSyncToWatchWorker.UNIQUE_WORK_NAME)
+                    clearManualSyncState()
+                    return false
+                }
                 Log.d(TAG, "manual sync: replaced delayed pending work and enqueued immediate mobile sync to watch")
             }
         }
@@ -386,6 +412,7 @@ object PhoneToWatchSyncCoordinator {
 
     fun cancelManualSyncToWatch(context: Context) {
         val appContext = context.applicationContext
+        manualSyncGeneration.incrementAndGet()
         val transactionId = activeTransactionId.getAndSet(null)
         clearManualSyncState()
         clearPendingSyncFlags(appContext)
@@ -560,8 +587,7 @@ object PhoneToWatchSyncCoordinator {
             Log.d(TAG, "Ignoring stale sync progress for transaction=$transactionId phase=$phase")
             return
         }
-        val currentState = activeWorkerSyncState.get()
-        val currentPhase = currentState?.phase
+        val currentPhase = activeWorkerSyncState.get()?.phase
         if (currentPhase != null && phase.ordinal < currentPhase.ordinal) {
             Log.d(
                 TAG,
@@ -570,26 +596,11 @@ object PhoneToWatchSyncCoordinator {
             )
             return
         }
+        // Worker ticks are this profile's local 0..1 progress and are mapped exactly once here.
         val sessionProgress = synchronized(progressSessionLock) {
             progressSession.updateProfileProgress(transactionId, progress)
         }
-        val state = ManualSyncUiState(phase, sessionProgress, activeProfileName.get())
-        activeWorkerSyncState.set(state)
-        _isSyncingToWatch.value = phase != SyncPhase.COMPLETED
-        // Always publish: the watch shows its stage loader for background syncs too,
-        // so the phone must mirror the same steps instead of only during manual syncs.
-        // Rapid phase flips are held on screen so every step stays visible.
-        // Rapid phase flips are held on screen (measured from the last UI update,
-        // progress ticks included) so every step — the 100% ring included — stays visible.
-        // Capture identity at request time so a queued publication keeps the profile that
-        // requested it even if a newer profile becomes active before the stage is displayed.
-        val requestedProfileName = activeProfileName.get()
-        val requestedMetadata = SyncUiGateMetadata(activeTransactionId.get(), requestedProfileName)
-        phaseDisplay.show(displayPhase, _manualSyncUiState.value?.phase, requestedMetadata) { shownPhase ->
-            setManualSyncState(
-                ManualSyncUiState(shownPhase, activeWorkerSyncState.get()?.progress ?: 0f, requestedProfileName)
-            )
-        }
+        publishManualSyncState(displayPhase, sessionProgress)
     }
 
     /** Accepts watch receipt ticks through the same aggregate/transaction owner as worker ticks. */
@@ -602,14 +613,39 @@ object PhoneToWatchSyncCoordinator {
         if (!progressSession.isActiveTransaction(transactionId)) return null
         val currentPhase = activeWorkerSyncState.get()?.phase
         if (currentPhase != null && phase.ordinal < currentPhase.ordinal) return null
-        val acceptedProgress = synchronized(progressSessionLock) {
-            val acceptedProgress = wearProgressAcceptance.accept(transactionId, progress) ?: return null
-            acceptedProgress
-        }
-        val mappedProgress = synchronized(progressSessionLock) {
+        // The watch sends its own 0..1 chunk progress. Map it into the whole-sync range exactly
+        // once: the result is both what the phone displays and what it acknowledges back. Sending
+        // the mapped value through updateManualSyncState again would square the per-profile share
+        // and make the phone and watch display different fractions of the same transfer.
+        val aggregateProgress = synchronized(progressSessionLock) {
+            val acceptedProgress = wearProgressAcceptance.accept(transactionId, progress)
+                ?: return null
             progressSession.updateProfileProgress(transactionId, acceptedProgress)
         }
-        return SyncProgressUpdate(phase, mappedProgress)
+        publishManualSyncState(phase, aggregateProgress)
+        return SyncProgressUpdate(phase, aggregateProgress)
+    }
+
+    /**
+     * Publishes an already-aggregated progress value to the phone loader.
+     *
+     * Always publishes: the watch shows its stage loader for background syncs too, so the phone
+     * must mirror the same steps instead of only during manual syncs. Rapid phase flips are held
+     * on screen (measured from the last UI update, progress ticks included) so every step — the
+     * 100% ring included — stays visible. Identity is captured at request time so a queued
+     * publication keeps the profile that requested it even if a newer profile becomes active
+     * before the stage is displayed.
+     */
+    private fun publishManualSyncState(phase: SyncPhase, progress: Float) {
+        activeWorkerSyncState.set(ManualSyncUiState(phase, progress, activeProfileName.get()))
+        _isSyncingToWatch.value = phase != SyncPhase.COMPLETED
+        val requestedProfileName = activeProfileName.get()
+        val requestedMetadata = SyncUiGateMetadata(activeTransactionId.get(), requestedProfileName)
+        phaseDisplay.show(phase, _manualSyncUiState.value?.phase, requestedMetadata) { shownPhase ->
+            setManualSyncState(
+                ManualSyncUiState(shownPhase, activeWorkerSyncState.get()?.progress ?: 0f, requestedProfileName)
+            )
+        }
     }
 
     internal suspend fun awaitManualSyncPhaseDisplayed(

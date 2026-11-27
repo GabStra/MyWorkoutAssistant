@@ -85,6 +85,7 @@ class PhoneToWearAcknowledgedProgressE2ETest {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         val observedProgress = mutableListOf<Float>()
         val observedPhases = mutableListOf<SyncPhase>()
+        val observedTransferringProgress = mutableListOf<Float>()
 
         PhoneToWatchSyncCoordinator.install(context)
         val progressCollector = launch {
@@ -95,7 +96,12 @@ class PhoneToWearAcknowledgedProgressE2ETest {
         val phaseCollector = launch {
             PhoneToWatchSyncCoordinator.manualSyncUiState
                 .filterNotNull()
-                .collect { state -> observedPhases.add(state.phase) }
+                .collect { state ->
+                    observedPhases.add(state.phase)
+                    if (state.phase == SyncPhase.TRANSFERRING) {
+                        observedTransferringProgress.add(state.progress)
+                    }
+                }
         }
 
         PhoneToWatchSyncCoordinator.requestManualSyncToWatch(context)
@@ -108,6 +114,11 @@ class PhoneToWearAcknowledgedProgressE2ETest {
         assertTrue(
             "Expected receiver-confirmed progress from Wear, observed=$observedProgress",
             observedProgress.any { it > 0f }
+        )
+        assertTrue(
+            "The TRANSFERRING step must show the watch's acknowledged progress instead of " +
+                "staying at 0%; observed=$observedTransferringProgress",
+            observedTransferringProgress.any { it > 0f }
         )
         assertTrue(
             "Acknowledged progress must stay within 0..1, observed=$observedProgress",

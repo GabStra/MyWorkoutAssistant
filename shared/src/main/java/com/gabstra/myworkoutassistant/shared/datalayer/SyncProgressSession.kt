@@ -133,6 +133,23 @@ class SyncProgressSession(
     }
 
     /**
+     * Accepts a progress value that is already expressed in this session's continuous
+     * whole-sync range (for example the acknowledged progress a peer echoed back).
+     *
+     * Such a value must not be mapped through the per-profile segment again: doing so squares
+     * each profile's share and makes the two devices display different fractions of the same
+     * transfer. Only values for the active transaction are accepted, and progress stays
+     * monotonic.
+     */
+    fun acceptAggregateProgress(transactionId: String?, aggregateProgress: Float): Float {
+        if (!isActiveTransaction(transactionId) || !aggregateProgress.isFinite()) {
+            return progress
+        }
+        progress = maxOf(progress, aggregateProgress.coerceIn(0f, 1f))
+        return progress
+    }
+
+    /**
      * Marks the current profile's transfer/processing as done. With [moreComing] the session
      * stays open for the next transaction; otherwise it reaches 100% and becomes inactive.
      * Events for any transaction other than the active one are ignored.

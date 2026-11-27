@@ -1,6 +1,7 @@
 package com.gabstra.myworkoutassistant.sync
 
 import com.gabstra.myworkoutassistant.shared.datalayer.ProfileStartResult
+import com.gabstra.myworkoutassistant.shared.datalayer.SyncProgressSession
 
 /**
  * Per-transaction display identity for the Wear sync loader.
@@ -115,4 +116,26 @@ internal class BackupFollowUpTransactionRegistry(
         if (transactionId == null) return
         synchronized(lock) { transactionIds.remove(transactionId) }
     }
+}
+
+/**
+ * Resolves the whole-sync progress the Wear loader should display for one progress event.
+ *
+ * A local chunk receipt is a display source only for peers that did not negotiate acknowledged
+ * progress. Under the acknowledged protocol the phone echoes back the value it actually
+ * displayed, already expressed in the continuous whole-sync range, so it must be accepted as-is
+ * instead of being mapped through the per-profile segment a second time.
+ *
+ * Returns null when the event must not move the loader.
+ */
+internal fun wearDisplayProgress(
+    session: SyncProgressSession,
+    transactionId: String?,
+    progress: Float,
+    acknowledgedProtocol: Boolean,
+    isLocalReceipt: Boolean,
+): Float? = when {
+    acknowledgedProtocol && isLocalReceipt -> null
+    acknowledgedProtocol -> session.acceptAggregateProgress(transactionId, progress)
+    else -> session.updateProfileProgress(transactionId, progress)
 }

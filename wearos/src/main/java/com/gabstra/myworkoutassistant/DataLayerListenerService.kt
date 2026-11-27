@@ -786,6 +786,8 @@ class DataLayerListenerService : WearableListenerService() {
                 putExtra(APP_BACKUP_PHASE_UPDATE, update.phase.name)
                 putExtra(TRANSACTION_ID, transactionId)
                 putExtra(APP_BACKUP_LOCAL_RECEIPT, false)
+                // This progress is the phone-acknowledged aggregate, not a local chunk receipt.
+                putExtra(APP_BACKUP_ACKNOWLEDGED_PROGRESS, true)
                 incomingBackupProfiles[transactionId]?.let { profile ->
                     putExtra(PROFILE_ID_KEY, profile.id)
                     putExtra(PROFILE_NAME_KEY, profile.name)
@@ -2054,6 +2056,12 @@ class DataLayerListenerService : WearableListenerService() {
                                 val progressIntent = Intent(INTENT_ID).apply {
                                     putExtra(APP_BACKUP_PROGRESS_UPDATE, "$progress")
                                     putExtra(APP_BACKUP_LOCAL_RECEIPT, true)
+                                    // Tell the loader that this is only a local receipt so it can
+                                    // ignore it once the phone-acknowledged channel owns progress.
+                                    putExtra(
+                                        APP_BACKUP_ACKNOWLEDGED_PROGRESS,
+                                        acknowledgedProgressSession.isNegotiated(chunkTransactionId),
+                                    )
                                     putExtra(
                                         APP_BACKUP_PHASE_UPDATE,
                                         SyncPhase.TRANSFERRING.name

@@ -1563,16 +1563,14 @@ class DataLayerListenerService : WearableListenerService() {
                     DataLayerPaths.SYNC_PROGRESS_PREFIX
                 ) ?: return
                 val update = SyncProgressUpdate.fromByteArray(messageEvent.data) ?: return
+                // acceptWearProgress maps the watch's per-profile receipt into the whole-sync
+                // range exactly once and publishes that aggregate to the phone UI. Do not also
+                // feed it through the worker's raw-progress path, which would map it again.
                 val accepted = PhoneToWatchSyncCoordinator.acceptWearProgress(
                     transactionId,
                     update.phase,
                     update.progress,
                 ) ?: return
-                SyncHandshakeManager.reportProgress(
-                    transactionId,
-                    accepted.phase,
-                    accepted.progress
-                )
                 scope.launch(Dispatchers.IO) {
                     try {
                         val ackPath = DataLayerPaths.buildPath(

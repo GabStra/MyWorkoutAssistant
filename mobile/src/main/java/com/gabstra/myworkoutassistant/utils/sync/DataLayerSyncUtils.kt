@@ -100,9 +100,11 @@ import com.gabstra.myworkoutassistant.shared.workoutcomponents.Exercise
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Rest
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Superset
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.WorkoutComponent
+import com.gabstra.myworkoutassistant.utils.sync.WatchConnectionMonitor
 import com.google.android.gms.tasks.Tasks
 import com.google.android.gms.wearable.DataClient
 import com.google.android.gms.wearable.PutDataMapRequest
+import com.google.android.gms.wearable.PutDataRequest
 import com.google.android.gms.wearable.Wearable
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -299,6 +301,23 @@ suspend fun checkConnection(
     false
 }
 
+/**
+ * Waits for a handshake acknowledgment using the same budget for every caller.
+ *
+ * The manual-sync endpoint probe previously hardcoded a 5s acknowledgment wait while the real
+ * handshake waited [DataLayerListenerService.HANDSHAKE_TIMEOUT_MS] (raised to 15s for slow
+ * connections). A watch that answered inside the real budget was therefore reported as
+ * "app not installed" and the manual sync never started. Both paths now share this wait so the
+ * probe cannot predict failure for a handshake the real sync would accept.
+ */
+internal suspend fun awaitSyncAcknowledgment(
+    ackWaiter: CompletableDeferred<Unit>,
+    timeoutMs: Long = DataLayerListenerService.HANDSHAKE_TIMEOUT_MS,
+): Boolean = withTimeoutOrNull(timeoutMs) {
+    ackWaiter.await()
+    true
+} ?: false
+
 suspend fun sendSyncRequest(
     dataClient: DataClient,
     transactionId: String,
@@ -352,12 +371,10 @@ suspend fun sendSyncRequest(
             Tasks.await(dataClient.putDataItem(request))
             
             Log.d("DataLayerSync", "Waiting for acknowledgment for transaction: $transactionId")
-            // Wait for acknowledgment with timeout (using default for now, context-based timeout can be added later)
-            val ackReceived = withTimeoutOrNull(DataLayerListenerService.HANDSHAKE_TIMEOUT_MS) {
-                ackWaiter.await()
+            val ackReceived = awaitSyncAcknowledgment(ackWaiter)
+            if (ackReceived) {
                 Log.d("DataLayerSync", "Received acknowledgment for transaction: $transactionId")
-                true
-            } ?: false
+            }
             
             if (!ackReceived) {
                 Log.e("DataLayerSync", "Handshake timeout for transaction: $transactionId after ${DataLayerListenerService.HANDSHAKE_TIMEOUT_MS}ms (attempt ${attempt + 1}/$maxRetries)")
@@ -509,34 +526,73 @@ suspend fun sendWorkoutStore(dataClient: DataClient, workoutStore: WorkoutStore)
     }
 }
 
+/**
+ * Verifies that the Wear app answers the sync handshake before a manual sync starts.
+ *
+ * This is deliberately the same policy the real handshake uses: reachability comes from
+ * [WatchConnectionMonitor] when it has resolved (capability events are the freshest signal),
+ * otherwise [checkConnection] keeps its retry budget for a connection that is still coming up,
+ * and [awaitSyncAcknowledgment] allows two handshake intervals for a watch that is busy/slow.
+ * A false result
+ * therefore means "no Wear node" or "watch never acknowledged" - the intended unavailable-watch
+ * semantics - instead of "acknowledged slightly later than 5s".
+ */
 suspend fun checkWearSyncEndpoint(context: android.content.Context): Boolean {
-    return withContext(Dispatchers.IO) {
-        if (!checkConnection(context, maxRetries = 1)) {
-            return@withContext false
-        }
+    val appContext = context.applicationContext
+    val dataClient = Wearable.getDataClient(appContext)
+    return probeWearSyncEndpoint(
+        sendRequest = { request -> Tasks.await(dataClient.putDataItem(request)) },
+        connectionCheck = {
+            // The capability listener is the coordinator's source of truth for reachability.
+            // `connectedNodes` can lag right after the watch becomes reachable, so a node list
+            // that is still catching up must not reject a watch the monitor already resolved.
+            val monitorConfirmsReachable =
+                WatchConnectionMonitor.isResolved && WatchConnectionMonitor.watchReachable.value
+            monitorConfirmsReachable || checkConnection(appContext)
+        },
+    )
+}
 
-        val transactionId = UUID.randomUUID().toString()
-        val dataClient = Wearable.getDataClient(context)
-        val ackWaiter = SyncHandshakeManager.registerAckWaiter(transactionId)
-        try {
-            val requestPath =
-                DataLayerPaths.buildPath(DataLayerPaths.SYNC_REQUEST_PREFIX, transactionId)
-            val request = PutDataMapRequest.create(requestPath).apply {
-                dataMap.putString("transactionId", transactionId)
-                dataMap.putString("timestamp", System.currentTimeMillis().toString())
-                dataMap.putBoolean("endpointProbe", true)
-            }.asPutDataRequest().setUrgent()
-            Tasks.await(dataClient.putDataItem(request))
-            withTimeoutOrNull(5_000L) {
-                ackWaiter.await()
-                true
-            } ?: false
-        } catch (exception: Exception) {
-            Log.w("DataLayerSync", "Wear sync endpoint probe failed: ${exception.message}")
-            false
-        } finally {
-            SyncHandshakeManager.cleanup(transactionId)
+/**
+ * Testable core of [checkWearSyncEndpoint]. The asynchronous Data Layer send is injected as
+ * [sendRequest] so callers still await the real Task while pure logic can be exercised.
+ */
+internal suspend fun probeWearSyncEndpoint(
+    sendRequest: suspend (PutDataRequest) -> Unit,
+    connectionCheck: suspend () -> Boolean,
+    transactionId: String = UUID.randomUUID().toString(),
+    ackTimeoutMs: Long = 2 * DataLayerListenerService.HANDSHAKE_TIMEOUT_MS,
+): Boolean = withContext(Dispatchers.IO) {
+    if (!connectionCheck()) {
+        Log.d("DataLayerSync", "Wear sync endpoint probe skipped: no connected Wear node")
+        return@withContext false
+    }
+
+    val ackWaiter = SyncHandshakeManager.registerAckWaiter(transactionId)
+    try {
+        val requestPath =
+            DataLayerPaths.buildPath(DataLayerPaths.SYNC_REQUEST_PREFIX, transactionId)
+        val request = PutDataMapRequest.create(requestPath).apply {
+            dataMap.putString("transactionId", transactionId)
+            dataMap.putString("timestamp", System.currentTimeMillis().toString())
+            dataMap.putBoolean("endpointProbe", true)
+        }.asPutDataRequest().setUrgent()
+        sendRequest(request)
+        val acknowledged = awaitSyncAcknowledgment(ackWaiter, ackTimeoutMs)
+        if (!acknowledged) {
+            Log.d(
+                "DataLayerSync",
+                "Wear sync endpoint probe timed out after ${ackTimeoutMs}ms transaction=$transactionId",
+            )
         }
+        acknowledged
+    } catch (cancellationException: CancellationException) {
+        throw cancellationException
+    } catch (exception: Exception) {
+        Log.w("DataLayerSync", "Wear sync endpoint probe failed: ${exception.message}")
+        false
+    } finally {
+        SyncHandshakeManager.cleanup(transactionId)
     }
 }
 
@@ -744,6 +800,10 @@ suspend fun sendAppBackup(
             dataMap.putInt("chunksCount", chunks.size)
             dataMap.putString("timestamp", System.currentTimeMillis().toString())
             dataMap.putString("transactionId", transactionId)
+            // Wear negotiates acknowledged progress when this start item arrives (the SYNC_REQUEST
+            // flag alone is not enough: the receiver begins its per-transaction session here).
+            // Without this marker it never publishes SYNC_PROGRESS, so the phone stays at 0%.
+            dataMap.putBoolean(DataLayerPaths.SYNC_PROGRESS_CAPABILITY_KEY, true)
             // Pin the profile destination on the start item. Wear keeps the receiver's active
             // profile unchanged and applies the backup to this named profile's database/store.
             sendSnapshot.profileId?.let { dataMap.putString(PROFILE_ID_KEY, it) }
