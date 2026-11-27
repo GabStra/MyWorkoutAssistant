@@ -37,6 +37,19 @@ function Phone-Test($class,$method,[string[]]$extras = @()) {
  $output | Set-Content -LiteralPath (Join-Path $evidence "$method.log") -Encoding utf8
  if ($code -ne 0 -or ($output -join "`n") -notmatch '(?m)^OK \(1 test\)' -or ($output -join "`n") -match 'FAILURES!!!|INSTRUMENTATION_FAILED') { throw "Phone test $class#$method failed; see $evidence" }
 }
+function Read-WearFixture([string]$name) {
+ if ($name -notin @('real-completion-fixture.json','real-completion-history.txt')) { throw 'Unexpected fixture name' }
+ $path = "files/$name"
+ $value = @(& $adb -s $WearEmulatorSerial shell run-as $pkg cat $path 2>$null)
+ if ($LASTEXITCODE -eq 0) { return $value -join "`n" }
+ # A minified release is not debuggable, so run-as is unavailable. The verified Wear
+ # emulator is userdebug; use its root shell only for these exact isolated fixture files.
+ $uid = ((& $adb -s $WearEmulatorSerial shell id -u) -join '').Trim()
+ if ($LASTEXITCODE -ne 0 -or $uid -ne '0') { throw 'Release fixture requires a rooted Wear emulator' }
+ $value = @(& $adb -s $WearEmulatorSerial shell cat "/data/data/$pkg/$path")
+ if ($LASTEXITCODE -ne 0) { throw 'Could not read isolated Wear fixture' }
+ return $value -join "`n"
+}
 Assert-Device $PhoneEmulatorSerial $ExpectedPhoneAvdName
 Assert-Device $WearEmulatorSerial $ExpectedWearAvdName
 Install-Test $PhoneEmulatorSerial 'mobile-debug.apk'
@@ -44,13 +57,13 @@ Install-Test $PhoneEmulatorSerial 'mobile-debug-androidTest.apk'
 Install-Test $WearEmulatorSerial 'wearos-debug.apk'
 Install-Test $WearEmulatorSerial 'wearos-debug-androidTest.apk'
 Wear-Test 'WearRealCompletionSyncSeedE2ETest' 'seedIsolatedWorkout'
-$json = (& $adb -s $WearEmulatorSerial shell run-as $pkg cat files/real-completion-fixture.json) -join "`n"
-if ($LASTEXITCODE -ne 0 -or !$json) { throw 'Isolated workout fixture could not be read' }
+$json = Read-WearFixture 'real-completion-fixture.json'
+if (!$json) { throw 'Isolated workout fixture could not be read' }
 $b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($json)).TrimEnd('=').Replace('+','-').Replace('/','_')
 Phone-Test 'PhoneRealCompletionSyncE2ETest' 'seedIsolatedWorkout' @('-e','fixture_b64',$b64)
 Wear-Test 'WearRealCompletionSyncE2ETest' 'completeWorkoutAndVerifyJournal'
-$history = ((& $adb -s $WearEmulatorSerial shell run-as $pkg cat files/real-completion-history.txt) -join '').Trim()
-if ($LASTEXITCODE -ne 0 -or $history -notmatch '^[0-9a-fA-F-]{36}$') { throw 'Missing real completed history ID' }
+$history = (Read-WearFixture 'real-completion-history.txt').Trim()
+if ($history -notmatch '^[0-9a-fA-F-]{36}$') { throw 'Missing real completed history ID' }
 Phone-Test 'PhoneRealCompletionSyncE2ETest' 'rejectStaleWorkoutBeforeHistoryArrives'
 Wear-Test 'WearRealCompletionSyncSeedE2ETest' 'sendCompletedHistory'
 Phone-Test 'PhoneRealCompletionSyncE2ETest' 'verifyCompletedHistoryArrived' @('-e','history_id',$history)

@@ -17,6 +17,7 @@ import com.gabstra.myworkoutassistant.shared.motion.ExerciseMovementRef
 import com.gabstra.myworkoutassistant.shared.motion.ExerciseMovementStorage
 import com.gabstra.myworkoutassistant.shared.profile.Profiles
 import com.gabstra.myworkoutassistant.sync.MobileSyncToWatchWorker
+import com.gabstra.myworkoutassistant.sync.PhoneToWatchSyncCoordinator
 import com.gabstra.myworkoutassistant.sync.pushProfileIndexToWatches
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -168,7 +169,10 @@ class MultiProfilePairedSyncE2ETest {
     fun triggerIsolatedManualSyncAndWait() {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         check(context.packageName == "com.gabstra.myworkoutassistant.syncsafe")
-        runBlocking { MobileSyncToWatchWorker.enqueueManual(context) }
+        assertTrue(
+            "Manual sync must reach the Wear endpoint and enqueue work",
+            runBlocking { PhoneToWatchSyncCoordinator.requestManualSyncToWatch(context) },
+        )
         waitForManualSyncCompletion()
     }
 

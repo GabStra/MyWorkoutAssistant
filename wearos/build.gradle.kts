@@ -65,6 +65,9 @@ android {
 
     buildTypes {
         release {
+            if (e2eTestBuildType == "release" && providers.gradleProperty("isolatedSyncE2e").orNull == "true") {
+                applicationIdSuffix = ".syncsafe"
+            }
             isMinifyEnabled = shouldRunReleaseOptimizations
             isShrinkResources = shouldRunReleaseOptimizations
             proguardFiles(
@@ -149,6 +152,9 @@ android {
         }
         named("release") {
             kotlin.directories.add("src/release/java")
+            if (e2eTestBuildType == "release" && providers.gradleProperty("isolatedSyncE2e").orNull == "true") {
+                manifest.srcFile("src/isolatedSyncRelease/AndroidManifest.xml")
+            }
         }
         named("androidTest") {
             kotlin.directories.add("src/androidTest/java")
@@ -184,6 +190,9 @@ dependencies {
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     debugImplementation("androidx.compose.ui:ui-tooling")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
+    if (e2eTestBuildType == "release" && providers.gradleProperty("isolatedSyncE2e").orNull == "true") {
+        add("releaseImplementation", "androidx.compose.ui:ui-test-manifest")
+    }
 
     // Wear Compose
     implementation("androidx.wear.compose:compose-material3:1.7.1")

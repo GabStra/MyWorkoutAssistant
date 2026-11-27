@@ -67,6 +67,9 @@ android {
 
     buildTypes {
         release {
+            if (e2eTestBuildType == "release" && providers.gradleProperty("isolatedSyncE2e").orNull == "true") {
+                applicationIdSuffix = ".syncsafe"
+            }
             isMinifyEnabled = shouldRunReleaseOptimizations
             isShrinkResources = shouldRunReleaseOptimizations
             proguardFiles(
@@ -74,6 +77,9 @@ android {
                 "proguard-rules.pro",
                 rootProject.file("proguard-gson-reflection.pro")
             )
+            if (e2eTestBuildType == "release" && providers.gradleProperty("isolatedSyncE2e").orNull == "true") {
+                proguardFile("proguard-release-e2e.pro")
+            }
             testProguardFiles(rootProject.file("proguard-android-test.pro"))
             if (hasReleaseSigning) {
                 signingConfig = signingConfigs.getByName("release")
@@ -146,6 +152,9 @@ dependencies {
     implementation("androidx.wear:wear-tooling-preview:1.0.0") // for Wear preview in PageMuscles
     debugImplementation("androidx.compose.ui:ui-tooling")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
+    if (e2eTestBuildType == "release" && providers.gradleProperty("isolatedSyncE2e").orNull == "true") {
+        add("releaseImplementation", "androidx.compose.ui:ui-test-manifest")
+    }
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
 
     // Navigation

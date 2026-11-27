@@ -8,6 +8,7 @@ import android.os.Looper
 import android.util.Log
 import androidx.core.content.edit
 import com.gabstra.myworkoutassistant.data.combineChunks
+import com.gabstra.myworkoutassistant.data.SyncAckHoldGate
 import com.gabstra.myworkoutassistant.data.cancelSyncInProgressNotification
 import com.gabstra.myworkoutassistant.data.showSyncCompleteNotification
 import com.gabstra.myworkoutassistant.data.showSyncInProgressNotification
@@ -1553,6 +1554,18 @@ class DataLayerListenerService : WearableListenerService() {
                 }
                 val path = uri.path ?: return@forEach
                 when {
+                    path == SyncAckHoldGate.ARM_PATH -> {
+                        val armMap = DataMapItem.fromDataItem(dataEvent.dataItem).dataMap
+                        val nonce = armMap.getString("nonce")
+                        val delayMs = armMap.getLong("delayMs", 0L)
+                        if (nonce != null && SyncAckHoldGate.arm(this@DataLayerListenerService, nonce, delayMs)) {
+                            val hold = SyncAckHoldGate.Hold(nonce, delayMs)
+                            scope.launch {
+                                SyncAckHoldGate.publishArmed(this@DataLayerListenerService, hold)
+                            }
+                        }
+                    }
+
                     DataLayerPaths.matchesPrefix(path, DataLayerPaths.SYNC_CANCEL_PREFIX) -> {
                         val cancelledTransactionId = DataLayerPaths.parseTransactionId(
                             path,
@@ -1617,8 +1630,24 @@ class DataLayerListenerService : WearableListenerService() {
                                     }
                                 )
                             }
-                            scope.launch {
+                            val hold = SyncAckHoldGate.beginHold(
+                                this@DataLayerListenerService,
+                                tid,
+                                isEndpointProbe,
+                            )
+                            (if (hold != null) SyncAckHoldGate.holdScope else scope).launch {
+                                var ackSent = false
                                 try {
+                                    if (hold != null) {
+                                        // Test-only: publish the "genuinely held" marker
+                                        // before blocking the real ACK send.
+                                        SyncAckHoldGate.recordHeld(
+                                            this@DataLayerListenerService,
+                                            hold,
+                                            tid,
+                                        )
+                                        delay(hold.delayMs)
+                                    }
                                     val ackPath = DataLayerPaths.buildPath(
                                         DataLayerPaths.SYNC_ACK_PREFIX,
                                         tid
@@ -1638,6 +1667,7 @@ class DataLayerListenerService : WearableListenerService() {
                                         ackDataMapRequest.asPutDataRequest().setUrgent()
                                     val task = dataClient.putDataItem(ackRequest)
                                     Tasks.await(task)
+                                    ackSent = true
                                     Log.d(
                                         "DataLayerSync",
                                         "Sent sync acknowledgment for transaction: $tid"
@@ -1649,6 +1679,13 @@ class DataLayerListenerService : WearableListenerService() {
                                         exception
                                     )
                                     exception.printStackTrace()
+                                } finally {
+                                    SyncAckHoldGate.recordSent(
+                                        this@DataLayerListenerService,
+                                        hold,
+                                        tid,
+                                        ackSent,
+                                    )
                                 }
                             }
                         } ?: Log.w("DataLayerSync", "Received SYNC_REQUEST without transactionId")
@@ -2610,6 +2647,10 @@ class DataLayerListenerService : WearableListenerService() {
                                                         Log.d(
                                                             "DataLayerSync",
                                                             "Successfully sent SYNC_COMPLETE for transaction: $tid (backup)"
+                                                        )
+                                                        SyncAckHoldGate.recordCompletion(
+                                                            this@DataLayerListenerService,
+                                                            tid,
                                                         )
                                                         true
                                                     } catch (exception: Exception) {

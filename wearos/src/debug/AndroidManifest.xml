@@ -2,6 +2,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <application>
+        <service android:name=".DataLayerListenerService">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.DATA_CHANGED" />
+                <data android:scheme="wear" android:host="*" android:pathPrefix="/sync/test/ack-hold/arm" />
+            </intent-filter>
+        </service>
         <!-- Test-only sync UI gate release control; absent from release builds. -->
         <receiver
             android:name="com.gabstra.myworkoutassistant.shared.datalayer.DebugSyncUiGateReleaseReceiver"
