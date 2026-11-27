@@ -337,79 +337,82 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
-        // One open instance per profile database, keyed by database name.
+        // One live instance per profile database, keyed by database name.
         private val instances = ConcurrentHashMap<String, AppDatabase>()
 
         fun getDatabase(context: Context): AppDatabase =
             getDatabase(context, Profiles.activeProfileId(context))
 
-        /** Opens the database of a specific profile, e.g. when applying data that arrived tagged with one. */
+        /**
+         * Returns the single RoomDatabase for [profileId], building it on first use.
+         *
+         * Room builds databases lazily: RoomDatabase.isOpen() is false until the first query
+         * opens the support database. It therefore cannot decide whether a cached instance is
+         * reusable: consecutive callers before that first query would each replace the cache
+         * with a new instance, and DAOs captured from those instances would later open
+         * separate connection pools for the same file. Reuse is keyed by database name only;
+         * [closeInstance] clears the cache when the instances are closed.
+         */
         fun getDatabase(context: Context, profileId: String): AppDatabase {
             val databaseName = Profiles.databaseName(profileId)
-            val existing = instances[databaseName]
-            if (existing != null && existing.isOpen) {
-                return existing
-            }
+            instances[databaseName]?.let { return it }
 
             return synchronized(this) {
-                val current = instances[databaseName]
-                if (current != null && current.isOpen) {
-                    current
-                } else {
-                    val instance = Room.databaseBuilder(
-                        context.applicationContext,
-                        AppDatabase::class.java,
-                        databaseName,
-                    )
-                        .addMigrations(
-                            MIGRATION_60_61, MIGRATION_61_62, MIGRATION_62_63, MIGRATION_63_64,
-                            MIGRATION_64_65, MIGRATION_65_66, MIGRATION_66_67, MIGRATION_67_68,
-                            MIGRATION_68_69, MIGRATION_69_70, MIGRATION_70_71, MIGRATION_71_72,
-                            MIGRATION_72_73, MIGRATION_73_74, MIGRATION_74_75, MIGRATION_75_76
-                        )
-                        .fallbackToDestructiveMigration(dropAllTables = true)
-                        .addCallback(object : RoomDatabase.Callback() {
-                            override fun onOpen(db: SupportSQLiteDatabase) {
-                                super.onOpen(db)
-                                db.execSQL(
-                                    "DELETE FROM workout_record WHERE workoutHistoryId NOT IN " +
-                                        "(SELECT id FROM workout_history)"
-                                )
-                                db.execSQL(
-                                    """
-                                    DELETE FROM workout_record
-                                    WHERE id IN (
-                                        SELECT victim.id
-                                        FROM workout_record AS victim
-                                        JOIN workout_record AS keeper
-                                            ON victim.workoutId = keeper.workoutId
-                                            AND (
-                                                COALESCE(victim.lastActiveSyncAt, '') < COALESCE(keeper.lastActiveSyncAt, '')
-                                                OR (
-                                                    COALESCE(victim.lastActiveSyncAt, '') = COALESCE(keeper.lastActiveSyncAt, '')
-                                                    AND victim.activeSessionRevision < keeper.activeSessionRevision
-                                                )
-                                                OR (
-                                                    COALESCE(victim.lastActiveSyncAt, '') = COALESCE(keeper.lastActiveSyncAt, '')
-                                                    AND victim.activeSessionRevision = keeper.activeSessionRevision
-                                                    AND victim.id < keeper.id
-                                                )
-                                            )
-                                    )
-                                    """.trimIndent()
-                                )
-                                db.execSQL(
-                                    "CREATE UNIQUE INDEX IF NOT EXISTS " +
-                                        "index_workout_record_workoutId_unique ON workout_record(workoutId)"
-                                )
-                            }
-                        })
-                        .build()
-                    instances[databaseName] = instance
-                    instance
-                }
+                instances[databaseName] ?: buildDatabase(context.applicationContext, databaseName)
+                    .also { instances[databaseName] = it }
             }
         }
+
+        private fun buildDatabase(context: Context, databaseName: String): AppDatabase =
+            Room.databaseBuilder(
+                context,
+                AppDatabase::class.java,
+                databaseName,
+            )
+                .addMigrations(
+                    MIGRATION_60_61, MIGRATION_61_62, MIGRATION_62_63, MIGRATION_63_64,
+                    MIGRATION_64_65, MIGRATION_65_66, MIGRATION_66_67, MIGRATION_67_68,
+                    MIGRATION_68_69, MIGRATION_69_70, MIGRATION_70_71, MIGRATION_71_72,
+                    MIGRATION_72_73, MIGRATION_73_74, MIGRATION_74_75, MIGRATION_75_76
+                )
+                .fallbackToDestructiveMigration(dropAllTables = true)
+                .addCallback(object : RoomDatabase.Callback() {
+                    override fun onOpen(db: SupportSQLiteDatabase) {
+                        super.onOpen(db)
+                        db.execSQL(
+                            "DELETE FROM workout_record WHERE workoutHistoryId NOT IN " +
+                                "(SELECT id FROM workout_history)"
+                        )
+                        db.execSQL(
+                            """
+                            DELETE FROM workout_record
+                            WHERE id IN (
+                                SELECT victim.id
+                                FROM workout_record AS victim
+                                JOIN workout_record AS keeper
+                                    ON victim.workoutId = keeper.workoutId
+                                    AND (
+                                        COALESCE(victim.lastActiveSyncAt, '') < COALESCE(keeper.lastActiveSyncAt, '')
+                                        OR (
+                                            COALESCE(victim.lastActiveSyncAt, '') = COALESCE(keeper.lastActiveSyncAt, '')
+                                            AND victim.activeSessionRevision < keeper.activeSessionRevision
+                                        )
+                                        OR (
+                                            COALESCE(victim.lastActiveSyncAt, '') = COALESCE(keeper.lastActiveSyncAt, '')
+                                            AND victim.activeSessionRevision = keeper.activeSessionRevision
+                                            AND victim.id < keeper.id
+                                        )
+                                    )
+                            )
+                            """.trimIndent()
+                        )
+                        db.execSQL(
+                            "CREATE UNIQUE INDEX IF NOT EXISTS " +
+                                "index_workout_record_workoutId_unique ON workout_record(workoutId)"
+                        )
+                    }
+                })
+                .build()
 
         fun closeInstance() {
             synchronized(this) {
