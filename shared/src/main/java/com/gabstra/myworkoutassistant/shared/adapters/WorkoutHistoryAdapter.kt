@@ -35,6 +35,11 @@ class WorkoutHistoryAdapter : JsonDeserializer<WorkoutHistory> {
                 ?.asJsonArray
                 ?.mapNotNull(::parseHeartBeatRecord)
                 ?: emptyList(),
+            ibiRecords = jsonObject.get("ibiRecords")
+                ?.takeIf { it.isJsonArray }
+                ?.asJsonArray
+                ?.mapNotNull(::parseIbiRecord)
+                ?: emptyList(),
             isDone = jsonObject.get("isDone")?.asBoolean ?: false,
             hasBeenSentToHealth = jsonObject.get("hasBeenSentToHealth")?.asBoolean ?: false,
             globalId = jsonObject.get("globalId")?.let {
@@ -95,6 +100,19 @@ class WorkoutHistoryAdapter : JsonDeserializer<WorkoutHistory> {
             primitive.isNumber -> primitive.asDouble.toInt()
             primitive.isString -> primitive.asString.toDoubleOrNull()?.toInt()
             else -> null
+        }
+    }
+
+    /** Each IBI tick is a JSON array of per-beat intervals; skip malformed entries. */
+    private fun parseIbiRecord(element: JsonElement): List<Int>? {
+        val array = element.takeIf { it.isJsonArray }?.asJsonArray ?: return null
+        return array.mapNotNull { beat ->
+            val primitive = beat as? JsonPrimitive ?: return@mapNotNull null
+            when {
+                primitive.isNumber -> primitive.asDouble.toInt()
+                primitive.isString -> primitive.asString.toDoubleOrNull()?.toInt()
+                else -> null
+            }
         }
     }
 }

@@ -57,5 +57,13 @@ class PhoneRealCompletionSyncE2ETest {
                 delay(250)
             }
         }
+        val history = requireNotNull(db.workoutHistoryDao().getWorkoutHistoryById(id))
+        check(history.ibiRecords == listOf(listOf(801, 802), listOf(803))) { "IBI samples were lost in transfer" }
+        check(db.setHistoryDao().getSetHistoriesByWorkoutHistoryId(id).any {
+            it.executionSequence == 42u && it.supersetRound == 2u && it.supersetExerciseIndex == 1u
+        }) { "Set execution metadata was lost in transfer" }
+        check(db.restHistoryDao().getById(UUID.fromString("be23d9e8-c1b7-44ad-82cc-1f10b3596168"))?.executionSequence == 43u) {
+            "Rest execution metadata was lost in transfer"
+        }
     }
 }

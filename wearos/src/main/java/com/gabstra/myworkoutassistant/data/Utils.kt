@@ -50,6 +50,7 @@ import com.gabstra.myworkoutassistant.shared.adapters.ExerciseSessionSnapshotAda
 import com.gabstra.myworkoutassistant.shared.adapters.SetAdapter
 import com.gabstra.myworkoutassistant.shared.adapters.SetDataAdapter
 import com.gabstra.myworkoutassistant.shared.adapters.WorkoutHistoryAdapter
+import com.gabstra.myworkoutassistant.shared.adapters.UIntAdapter
 import com.gabstra.myworkoutassistant.shared.compressString
 import com.gabstra.myworkoutassistant.shared.datalayer.DataLayerPaths
 import com.gabstra.myworkoutassistant.shared.datalayer.PROFILE_ID_KEY
@@ -1000,6 +1001,7 @@ private val workoutHistoryStoreGson by lazy {
         .registerTypeAdapter(WeightSetData::class.java, SetDataAdapter())
         .registerTypeAdapter(ExerciseSessionSnapshot::class.java, ExerciseSessionSnapshotAdapter())
         .registerTypeAdapter(com.gabstra.myworkoutassistant.shared.WorkoutHistory::class.java, WorkoutHistoryAdapter())
+        .registerTypeAdapter(UInt::class.java, UIntAdapter())
         .create()
 }
 

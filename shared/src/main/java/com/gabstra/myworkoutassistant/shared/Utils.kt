@@ -18,6 +18,7 @@ import com.gabstra.myworkoutassistant.shared.adapters.SetDataAdapter
 import com.gabstra.myworkoutassistant.shared.adapters.WorkoutAdapter
 import com.gabstra.myworkoutassistant.shared.adapters.WorkoutComponentAdapter
 import com.gabstra.myworkoutassistant.shared.adapters.WorkoutHistoryAdapter
+import com.gabstra.myworkoutassistant.shared.adapters.UIntAdapter
 import com.gabstra.myworkoutassistant.shared.adapters.WorkoutPlanPackageAdapter
 import com.gabstra.myworkoutassistant.shared.adapters.WorkoutPlanAdapter
 import com.gabstra.myworkoutassistant.shared.adapters.WorkoutRecordAdapter
@@ -145,6 +146,7 @@ fun fromWorkoutPlanPackageToJSON(workoutPlanPackage: WorkoutPlanPackage): String
         .registerTypeAdapter(LocalDateTime::class.java, LocalDateTimeAdapter())
         .registerTypeAdapter(ExternalHeartRateConfig::class.java, ExternalHeartRateConfigAdapter())
         .registerTypeAdapter(WorkoutHistory::class.java, WorkoutHistoryAdapter())
+        .registerTypeAdapter(UInt::class.java, UIntAdapter())
         .create()
     return gson.toJson(workoutPlanPackage)
 }
@@ -211,6 +213,7 @@ fun fromAppBackupToJSON(appBackup: AppBackup) : String {
         .registerTypeAdapter(LocalTime::class.java, LocalTimeAdapter())
         .registerTypeAdapter(LocalDateTime::class.java, LocalDateTimeAdapter())
         .registerTypeAdapter(ExternalHeartRateConfig::class.java, ExternalHeartRateConfigAdapter())
+        .registerTypeAdapter(UInt::class.java, UIntAdapter())
         .create()
 
     return gson.toJson(appBackup)
@@ -244,6 +247,7 @@ fun fromAppBackupToJSONPrettyPrint(appBackup: AppBackup) : String {
         .registerTypeAdapter(ExternalHeartRateConfig::class.java, ExternalHeartRateConfigAdapter())
         .registerTypeAdapter(WorkoutRecord::class.java, WorkoutRecordAdapter())
         .registerTypeAdapter(WorkoutHistory::class.java, WorkoutHistoryAdapter())
+        .registerTypeAdapter(UInt::class.java, UIntAdapter())
         .setPrettyPrinting()
         .create()
 
@@ -340,6 +344,7 @@ internal fun backupGson(): Gson = GsonBuilder()
         .registerTypeAdapter(SetData::class.java, SetDataAdapter())
         .registerTypeAdapter(WorkoutRecord::class.java, WorkoutRecordAdapter())
         .registerTypeAdapter(WorkoutHistory::class.java, WorkoutHistoryAdapter())
+        .registerTypeAdapter(UInt::class.java, UIntAdapter())
         .create()
 
 fun fromJSONtoAppBackup(json: String): AppBackup = backupGson().fromJson(json, AppBackup::class.java)
@@ -517,6 +522,7 @@ private fun appBackupArchiveGsonBuilder(): GsonBuilder {
         .registerTypeAdapter(Workout::class.java, WorkoutAdapter())
         .registerTypeAdapter(WorkoutRecord::class.java, WorkoutRecordAdapter())
         .registerTypeAdapter(WorkoutHistory::class.java, WorkoutHistoryAdapter())
+        .registerTypeAdapter(UInt::class.java, UIntAdapter())
 }
 
 private fun applyAppBackupDelta(
