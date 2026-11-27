@@ -317,6 +317,13 @@ private val HeartRateIndicatorEdgeInset = 6.dp
 private val HeartRateIndicatorItemGap = 2.5.dp
 
 /**
+ * Extra lift for the bottom numeric readout. Its value-centred row shifts the zone chip
+ * towards the screen edge, so the default [WorkoutPagerLayoutTokens.BottomIndicatorSpacing]
+ * leaves the chip's lower-right corner outside the Watch4 round chord.
+ */
+private val HeartRateIndicatorRoundLift = 6.dp
+
+/**
  * Width available to a provider label beside the heart glyph. The label is the only variable
  * part of the source readout, so the horizontal inset is reserved here instead of letting a long
  * localized name or device name run under the round screen's circular clip.
@@ -361,14 +368,14 @@ private fun HeartRateDisplay(
     val density = LocalDensity.current
     val textMeasurer = rememberTextMeasurer()
     val zoneStyle = if (larger && !isSource) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodySmall
+    val widestRepresentativeValue = if ('%' in textToDisplay) "100%" else "999"
     val valueWidth = with(density) {
         maxOf(
-            textMeasurer.measure("100%", valueStyle).size.width,
-            textMeasurer.measure("999", valueStyle).size.width,
+            textMeasurer.measure(widestRepresentativeValue, valueStyle).size.width,
             textMeasurer.measure(textToDisplay, valueStyle).size.width,
         ).toDp().coerceAtLeast(45.dp)
     }
-    val (chipWidth, extraChipWidth) = with(density) {
+    val chipWidth = with(density) {
         val zoneSize = textMeasurer.measure(
             "Z5",
             zoneStyle.copy(platformStyle = PlatformTextStyle(includeFontPadding = false)),
@@ -376,8 +383,7 @@ private fun HeartRateDisplay(
         val chipHeight = zoneSize.height.toDp() + 5.dp
         val baseWidth = (zoneSize.width.toDp() + 5.dp)
             .coerceAtLeast(27.5.dp)
-        val width = maxOf(baseWidth, chipHeight * 1.25f)
-        width to (width - baseWidth)
+        maxOf(baseWidth, chipHeight * 1.25f)
     }
 
     val sourceLabelWidth = heartRateSourceLabelWidth(contentWidth, 0.dp, itemGap = 0.dp)
@@ -402,6 +408,9 @@ private fun HeartRateDisplay(
     // The source readout drops the zone chip so the provider name gets the whole centered row.
     // Numeric modes keep the chip and the compensating offset that centers the value itself.
     val centerlineOffset = if (isSource) 0.dp else (chipWidth - heartSize) / 2
+    // Material's Favorite glyph has built-in horizontal padding. Nudge the glyph towards the
+    // value so the visible heart-to-value gap matches the value-to-zone gap.
+    val heartOpticalOffset = heartSize * 0.075f
 
     Row(
         modifier = modifier.offset(x = centerlineOffset),
@@ -410,7 +419,7 @@ private fun HeartRateDisplay(
     ) {
         if (!isSource) {
             PulsingHeartWithBpm(
-                modifier = if (larger) Modifier.offset(x = 8.dp) else Modifier,
+                modifier = Modifier.offset(x = heartOpticalOffset),
                 bpm = bpm,
                 tint = heartColor,
                 size = heartSize
@@ -464,8 +473,7 @@ private fun HeartRateDisplay(
 
         if (!isSource) {
             Box(
-                modifier = Modifier.width(chipWidth)
-                    .then(if (larger) Modifier.offset(x = (-8).dp - extraChipWidth / 2) else Modifier),
+                modifier = Modifier.width(chipWidth),
                 contentAlignment = Alignment.Center
             ) {
                 if (currentZone > 0) Box(
@@ -814,6 +822,11 @@ private fun HeartRateView(
     val totalEndAngle = if (bottomPositioned) 140f else 230f
     val bottomReadoutOffset = 37.dp +
         10.dp * (LocalDensity.current.fontScale - 1f).coerceAtLeast(0f)
+    val numericReadoutBottomOffset = when {
+        bottomPositioned -> bottomReadoutOffset
+        displayMode == 2 -> WorkoutPagerLayoutTokens.BottomIndicatorSpacing + 18.dp
+        else -> WorkoutPagerLayoutTokens.BottomIndicatorSpacing + HeartRateIndicatorRoundLift
+    }
     val paddingAngle = 1f
 
     val totalArcAngle by remember { derivedStateOf { totalEndAngle - totalStartAngle } }
@@ -877,7 +890,7 @@ private fun HeartRateView(
                     modifier = Modifier
                         .width(if (displayMode == 2) 160.dp else if (bottomPositioned) 150.dp else 120.dp)
                         .height(if (displayMode == 2) 42.dp else if (bottomPositioned) 32.dp else 25.dp)
-                        .offset(y = -(if (bottomPositioned) bottomReadoutOffset else WorkoutPagerLayoutTokens.BottomIndicatorSpacing + if (displayMode == 2) 18.dp else 0.dp))
+                        .offset(y = -numericReadoutBottomOffset)
                         .then(indicatorInteraction)
                         .then(heartRateDisplayModifier),
                     bpm = hr,
@@ -1055,8 +1068,14 @@ fun HeartRateLive(
     )
 }
 
-// Create ViewModels outside composable to avoid "Constructing a view model in a composable" warning
-private val previewAppViewModel = AppViewModel()
+// Create ViewModels outside composable to avoid "Constructing a view model in a composable" warning.
+// Each preview owns its display mode so a shared mutable singleton cannot leak the previous
+// device's mode into the next capture.
+private fun previewHeartRateAppViewModel(displayMode: Int): AppViewModel =
+    AppViewModel().apply { repeat(displayMode) { switchHrDisplayMode() } }
+
+private val previewAppViewModel = previewHeartRateAppViewModel(displayMode = 1)
+private val previewAppViewModelSource = previewHeartRateAppViewModel(displayMode = 2)
 private val previewHeartRateChangeViewModel = HeartRateChangeViewModel()
 
 // Helper function to create HapticsViewModel outside composable context
@@ -1067,7 +1086,6 @@ private fun createPreviewHapticsViewModel(context: Context): HapticsViewModel {
 @WearDevicePreviews
 @Composable
 private fun HeartRateCircularChartPreview() {
-    LaunchedEffect(Unit) { previewAppViewModel.switchHrDisplayMode() }
     val context = LocalContext.current
     val hapticsViewModel = remember(context) { createPreviewHapticsViewModel(context) }
     MaterialTheme(
@@ -1083,6 +1101,31 @@ private fun HeartRateCircularChartPreview() {
             age = 30,
             lowerBoundMaxHRPercent = 65f,
             upperBoundMaxHRPercent = 75f
+        )
+    }
+}
+
+/** Source mode is a separate deterministic capture; it uses the real watch-sensor label. */
+@WearDevicePreviews
+@Composable
+private fun HeartRateCircularChartSourcePreview() {
+    val context = LocalContext.current
+    val hapticsViewModel = remember(context) { createPreviewHapticsViewModel(context) }
+    MaterialTheme(
+        colorScheme = darkScheme,
+        typography = baseline,
+    ) {
+        HeartRateCircularChart(
+            modifier = Modifier.fillMaxSize(),
+            appViewModel = previewAppViewModelSource,
+            hapticsViewModel = hapticsViewModel,
+            heartRateChangeViewModel = previewHeartRateChangeViewModel,
+            hr = 132,
+            age = 30,
+            lowerBoundMaxHRPercent = null,
+            upperBoundMaxHRPercent = null,
+            sourceOverride = HeartRateSource.WATCH_SENSOR,
+            onCycleSource = {},
         )
     }
 }

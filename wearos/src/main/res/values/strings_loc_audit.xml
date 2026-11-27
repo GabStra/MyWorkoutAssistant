@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="wear_rest_screen_description">Rest Set screen</string>
+    <string name="wear_rest_screen_description_paused">Rest Set screen, paused</string>
     <string name="wear_unassigned_plan_name">Unassigned</string>
     <string name="wear_exercise_context_round">ROUND %1$s</string>
     <string name="wear_exercise_context_side">SIDE %1$s</string>

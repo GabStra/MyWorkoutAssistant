@@ -82,6 +82,9 @@ fun ControlsPage(
     onChangeEquipmentClick: () -> Unit = {}
 ) {
     val isInspectionMode = LocalInspectionMode.current
+    // The pager draws its dot indicator over the bottom band of the screen; shrink the page
+    // viewport by that band so scrolled rows never paint beneath the dots.
+    val pagerIndicatorReservedHeight = LocalWorkoutPagerIndicatorReservedHeight.current
     val isHistoryEmpty by viewModel.isHistoryEmpty.collectAsState()
     val screenState by viewModel.screenState.collectAsState()
     val motionCapture by viewModel.motionCaptureUiState.collectAsState()
@@ -201,6 +204,7 @@ fun ControlsPage(
     ScreenScaffold(
         modifier = Modifier
             .fillMaxSize()
+            .padding(bottom = pagerIndicatorReservedHeight)
             .semantics { contentDescription = controlsPageDescription },
         scrollState = state,
         scrollIndicator = {

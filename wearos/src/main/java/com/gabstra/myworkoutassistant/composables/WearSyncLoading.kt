@@ -30,6 +30,17 @@ internal fun syncPhaseLabel(phase: SyncPhase): String = stringResource(
 )
 
 /**
+ * Returns the actionable recovery instruction for a phase, or `null` when the phase has no
+ * guidance. Failure headlines are kept as the status so the loader can preserve them above the
+ * scrollable instruction instead of truncating one long string.
+ */
+@Composable
+internal fun syncPhaseGuidance(phase: SyncPhase): String? = when (phase) {
+    SyncPhase.MOVEMENT_ERROR -> stringResource(R.string.wear_sync_movement_error_guidance)
+    else -> null
+}
+
+/**
  * Production phone-to-watch sync loader.
  *
  * This is the exact composable rendered by the Wear `Loading` route: it owns the animated
@@ -55,6 +66,9 @@ internal fun WearSyncLoadingContent(
         // truncating behind the status.
         text = syncPhaseLabel(syncPhase),
         detailText = profileName,
+        // Recovery guidance is a separate body line so it scrolls instead of being ellipsized
+        // behind the failure headline.
+        failureGuidance = syncPhaseGuidance(syncPhase),
         // Only the chunk transfer has a known fraction; processing duration is unknown, so it
         // stays indeterminate (the animated dots show liveness).
         progress = animatedProgress.takeIf { syncPhase == SyncPhase.TRANSFERRING },

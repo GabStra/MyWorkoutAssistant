@@ -57,6 +57,7 @@ import com.gabstra.myworkoutassistant.composables.workout.pages.PREVIEW_RUN_ROUT
 import com.gabstra.myworkoutassistant.composables.workout.pages.RunningMapPage
 import com.gabstra.myworkoutassistant.composables.workout.pages.TitledLinesPage
 import com.gabstra.myworkoutassistant.composables.workout.pages.TitledLinesSection
+import com.gabstra.myworkoutassistant.composables.workout.pages.TitledLinesSectionPresentation
 import com.gabstra.myworkoutassistant.composables.WorkoutPagerLayoutTokens
 import com.gabstra.myworkoutassistant.composables.WorkoutPagerPageSafeAreaPadding
 import com.gabstra.myworkoutassistant.composables.rememberTopOverlayController
@@ -1881,7 +1882,13 @@ private fun buildExerciseInfoSections(
         }
     }
     return buildList {
-        add(TitledLinesSection(context.getString(R.string.wear_info_exercise), listOf(exercise.name)))
+        add(
+            TitledLinesSection(
+                context.getString(R.string.wear_info_exercise),
+                listOf(exercise.name),
+                presentation = TitledLinesSectionPresentation.FADING,
+            )
+        )
         if (sessionLines.isNotEmpty()) {
             add(TitledLinesSection(context.getString(R.string.wear_info_session), sessionLines))
         }

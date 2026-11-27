@@ -26,10 +26,11 @@ import androidx.wear.compose.material3.ScrollIndicatorDefaults
 import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.lazy.transformedHeight
+import com.gabstra.myworkoutassistant.R
+import com.gabstra.myworkoutassistant.composables.workout.pages.formatPlateConfigurationLabel
 import com.gabstra.myworkoutassistant.presentation.theme.baseline
 import com.gabstra.myworkoutassistant.presentation.theme.darkScheme
 import com.gabstra.myworkoutassistant.preview.WearDevicePreviews
-import com.gabstra.myworkoutassistant.R
 import com.gabstra.myworkoutassistant.shared.LightGray
 import com.gabstra.myworkoutassistant.shared.MediumDarkGray
 import com.gabstra.myworkoutassistant.shared.MediumLighterGray
@@ -182,6 +183,10 @@ private fun CurrentPlateConfigurationButton(
 @WearDevicePreviews
 @Composable
 private fun LoadedPlateConfigurationPickerOverlayPreview() {
+    val barOnlyLabel = stringResource(R.string.page_plates_bar_only)
+    val compactPlates = listOf(20.0, 15.0)
+    val densePlates = listOf(25.0, 20.0, 20.0, 10.0, 5.0, 2.5)
+    val currentPlates = listOf(20.0, 20.0, 10.0)
     MaterialTheme(
         colorScheme = darkScheme,
         typography = baseline,
@@ -190,18 +195,18 @@ private fun LoadedPlateConfigurationPickerOverlayPreview() {
             show = true,
             options = listOf(
                 LoadedPlateConfigurationOption(
-                    plates = listOf(20.0, 15.0),
-                    label = "20 · 15",
+                    plates = compactPlates,
+                    label = formatPlateConfigurationLabel(compactPlates, barOnlyLabel),
                     isCurrent = false,
                 ),
                 LoadedPlateConfigurationOption(
-                    plates = listOf(25.0, 20.0, 20.0, 10.0, 5.0, 2.5),
-                    label = "25 · 20×2 · 10 · 5 · 2.5",
+                    plates = densePlates,
+                    label = formatPlateConfigurationLabel(densePlates, barOnlyLabel),
                     isCurrent = false,
                 ),
                 LoadedPlateConfigurationOption(
-                    plates = listOf(20.0, 20.0, 10.0),
-                    label = "20×2 · 10",
+                    plates = currentPlates,
+                    label = formatPlateConfigurationLabel(currentPlates, barOnlyLabel),
                     isCurrent = true,
                 ),
             ),

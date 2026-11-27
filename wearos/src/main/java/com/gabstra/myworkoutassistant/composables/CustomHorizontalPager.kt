@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
@@ -19,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -148,6 +150,18 @@ fun CustomAnimatedPage(
 private const val PAGER_INDICATOR_HIDE_DELAY_MS = 2500L
 private const val PAGER_INDICATOR_FADE_DURATION_MS = 250
 
+// HorizontalPageIndicator draws 6dp dots inside a 12dp canvas plus the material 2dp edge
+// padding on each side, so the indicator band is 16dp tall and sits flush with the screen
+// bottom. Scrollable pages must end their viewport above that band, otherwise rows paint under
+// the dots. Non-scrolling pages keep their own geometry, so the reserve is opt-in via the local.
+private val WorkoutPagerIndicatorReservedHeight = 16.dp
+
+/**
+ * Bottom space a scrollable page must leave free for the pager indicator. Zero when the pager
+ * has a single page (no indicator is drawn) so those pages do not lose usable space.
+ */
+internal val LocalWorkoutPagerIndicatorReservedHeight = staticCompositionLocalOf { 0.dp }
+
 @OptIn(ExperimentalWearFoundationApi::class)
 @Composable
 fun CustomHorizontalPager(
@@ -162,6 +176,9 @@ fun CustomHorizontalPager(
     indicatorModifier: Modifier = Modifier,
     content: @Composable (Int) -> Unit
 ) {
+    // Only a multi-page pager draws the bottom indicator, so only then reserve its band.
+    val pageIndicatorReservedHeight =
+        if (pagerState.pageCount > 1) WorkoutPagerIndicatorReservedHeight else 0.dp
     var indicatorVisible by remember { mutableStateOf(true) }
     var hideTimeoutJob by remember { mutableStateOf<Job?>(null) }
     val scope = rememberWearCoroutineScope()
@@ -192,7 +209,11 @@ fun CustomHorizontalPager(
                         .fillMaxSize()
                         .padding(pageContentPadding)
                 ) {
-                    content(0)
+                    CompositionLocalProvider(
+                        LocalWorkoutPagerIndicatorReservedHeight provides pageIndicatorReservedHeight
+                    ) {
+                        content(0)
+                    }
                 }
             }
         } else {
@@ -233,7 +254,11 @@ fun CustomHorizontalPager(
                                         .fillMaxSize()
                                         .padding(pageContentPadding)
                                 ) {
-                                    content(page)
+                                    CompositionLocalProvider(
+                                        LocalWorkoutPagerIndicatorReservedHeight provides pageIndicatorReservedHeight
+                                    ) {
+                                        content(page)
+                                    }
                                 }
                             }
                         }
@@ -245,7 +270,11 @@ fun CustomHorizontalPager(
                                     .fillMaxSize()
                                     .padding(pageContentPadding)
                             ) {
-                                content(page)
+                                CompositionLocalProvider(
+                                    LocalWorkoutPagerIndicatorReservedHeight provides pageIndicatorReservedHeight
+                                ) {
+                                    content(page)
+                                }
                             }
                         }
                     }

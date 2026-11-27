@@ -551,9 +551,10 @@ internal fun WorkoutCompleteScreenContent(
                 modifier = Modifier
                     .align(Alignment.CenterHorizontally)
                     // Cap the width first so the button stays inside the round bottom curve;
-                    // then fill 90% of that cap on 198dp screens and the full cap above.
+                    // 198dp round screens get a slightly narrower pill so its lower
+                    // shoulders stay inside the mask; larger screens use the full cap.
                     .widthIn(max = 150.dp)
-                    .fillMaxWidth(if (compact) 0.9f else 1f)
+                    .fillMaxWidth(if (compact) 0.86f else 1f)
                     .testTag("workoutCompletionPrimaryAction"),
                 text = stringResource(
                     when (primaryAction.action) {
@@ -677,6 +678,7 @@ private fun CompletionActionPreviewScaffold(
     retrySaveAvailable: Boolean = false,
     progressionFallbackAvailable: Boolean = false,
     provisionalElapsedSeconds: Int? = null,
+    progressionContent: @Composable ColumnScope.() -> Unit = {},
 ) {
     MaterialTheme(
         colorScheme = darkScheme,
@@ -695,7 +697,7 @@ private fun CompletionActionPreviewScaffold(
                 provisionalElapsedSeconds = provisionalElapsedSeconds,
                 onDoneClick = {},
                 onRetrySaveClick = {},
-                progressionContent = {},
+                progressionContent = progressionContent,
             )
         }
     }
@@ -706,6 +708,12 @@ private fun previewCompletionRecap() = StructuredWorkoutRecap(
     estimatedKcal = 286,
     totalDistanceMeters = 4_320.0,
     averageHeartRateBpm = 128,
+)
+
+private fun previewProgressionData() = listOf(
+    ProgressionInfo("Bench Press", Ternary.ABOVE),
+    ProgressionInfo("Shoulder Press", Ternary.EQUAL),
+    ProgressionInfo("Triceps Extension", Ternary.BELOW),
 )
 
 @Preview(
@@ -800,6 +808,37 @@ private fun SkipComparisonWorkoutCompleteScreenPreview() {
     )
 }
 
+@Preview(
+    name = "Completed - next [Watch4 40mm]",
+    device = WearPreviewDevices.GALAXY_WATCH4_40MM,
+    showBackground = true,
+    backgroundColor = 0xFF000000,
+)
+@Preview(
+    name = "Completed - next [Watch7 44mm]",
+    device = WearPreviewDevices.GALAXY_WATCH7_44MM,
+    showBackground = true,
+    backgroundColor = 0xFF000000,
+)
+@Composable
+private fun NextWorkoutCompleteScreenPreview() {
+    // Verified, settled, recap-bearing session with a populated comparison: the production
+    // resolver exposes Next until the recap is acknowledged. Supplying the real progression
+    // content keeps the follow-up view (after Next) faithful to the live screen.
+    CompletionActionPreviewScaffold(
+        progressionDataCalculated = true,
+        progressionIsEmpty = false,
+        recap = previewCompletionRecap(),
+        persistenceSettledAndVerified = true,
+        progressionContent = {
+            ProgressionSectionContent(
+                modifier = Modifier.weight(1f),
+                progressionData = previewProgressionData(),
+            )
+        },
+    )
+}
+
 /**
  * Recap shown in the center slot when there is no progression data.
  *
@@ -817,9 +856,16 @@ private fun WorkoutRecapStatsBlock(
 ) {
     val scrollState = rememberScrollState()
     val labelStyle = MaterialTheme.typography.bodyExtraSmall
+    // The stats block is full-width, but on 198dp round displays its right edge falls
+    // outside the visible circle near the top of the block. Inset the scrollbar so the
+    // whole track/thumb stays inside the round mask instead of being clipped.
+    val scrollbarEndPaddingPx = with(LocalDensity.current) { 14.dp.toPx() }
     Column(
         modifier = modifier
-            .verticalColumnScrollbar(scrollState)
+            .verticalColumnScrollbar(
+                scrollState = scrollState,
+                endPadding = scrollbarEndPaddingPx,
+            )
             .verticalScroll(scrollState)
             .testTag("workoutRecapStats"),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -892,7 +938,7 @@ private fun WorkoutRecapStatRow(
         modifier = Modifier
             .fillMaxWidth()
             .padding(
-                horizontal = if (compact) 28.dp else 34.dp,
+                horizontal = if (compact) 18.dp else 34.dp,
                 vertical = if (compact) 0.5.dp else 1.dp,
             ),
         verticalAlignment = Alignment.CenterVertically,
@@ -903,7 +949,9 @@ private fun WorkoutRecapStatRow(
             text = label,
             style = MaterialTheme.typography.bodyExtraSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
+            // One line fits every current locale on the compact 40mm row; wrapping is a
+            // readable fallback for longer translations instead of truncating the label.
+            maxLines = if (compact) 2 else 1,
             overflow = TextOverflow.Ellipsis,
         )
         Text(
@@ -943,11 +991,7 @@ private fun PopulatedWorkoutCompleteScreenPreview() {
                 progressionContent = {
                     ProgressionSectionContent(
                         modifier = Modifier.weight(1f),
-                        progressionData = listOf(
-                            ProgressionInfo("Bench Press", Ternary.ABOVE),
-                            ProgressionInfo("Shoulder Press", Ternary.EQUAL),
-                            ProgressionInfo("Triceps Extension", Ternary.BELOW),
-                        ),
+                        progressionData = previewProgressionData(),
                     )
                 }
             )

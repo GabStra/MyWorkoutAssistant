@@ -1,10 +1,16 @@
 package com.gabstra.myworkoutassistant.composables
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.runtime.Composable
@@ -36,8 +42,14 @@ private val RoundScreenEdgeInset = 10.dp
 private val CompletionIconSpacing = 8.dp
 private val StatusDetailSpacing = 4.dp
 private const val StatusMaxLines = 2
-private const val FailureStatusMaxLines = 3
 private const val DetailMaxLines = 2
+
+/**
+ * Width of the failure text column as a fraction of the round safe diameter. The remaining
+ * chord is turned into vertical inset so that a complete line can be scrolled to the screen
+ * centre, where the circular display is widest.
+ */
+private const val FailureTextWidthFraction = 0.85f
 
 /** Static arc fraction used only when preview inspection renders the indeterminate loader. */
 private const val InspectionProgressFraction = 0.25f
@@ -59,6 +71,11 @@ private enum class RoundContentSlot {
  * at the stack's widest vertical extent. Long profile names wrap onto their own line(s) instead
  * of being ellipsized behind the status, and the check icon shrinks only when the stack would
  * not otherwise fit. Short status text and the animated-dot state keep their existing size.
+ *
+ * Failure content takes a separate, non-animated path: the incomplete-progress dots are never
+ * appended to failure punctuation, and status plus guidance are laid out in a vertically
+ * scrollable column so a long recovery instruction is never ellipsized. The status, guidance
+ * and profile label each keep an accessible contrast against the black background.
  */
 @Composable
 fun FullScreenLoadingIndicator(
@@ -68,6 +85,12 @@ fun FullScreenLoadingIndicator(
     completed: Boolean = false,
     failed: Boolean = false,
     detailText: String? = null,
+    /**
+     * Additional actionable instruction shown only while [failed] is true. It is rendered
+     * as body copy after the status/profile label and scrolls instead of truncating; pass the
+     * short status headline in [text] so both remain readable on a round display.
+     */
+    failureGuidance: String? = null,
     content: @Composable () -> Unit = {},
 ) {
     // The indeterminate CircularProgressIndicator runs an infinite transition, so a
@@ -101,14 +124,23 @@ fun FullScreenLoadingIndicator(
             }
         }
 
-        RoundScreenContent(
-            status = text,
-            animateStatus = !completed,
-            statusMaxLines = if (failed) FailureStatusMaxLines else StatusMaxLines,
-            detail = detailText,
-            showCompletionIcon = completed,
-            content = content,
-        )
+        if (failed) {
+            RoundScreenFailureContent(
+                status = text,
+                guidance = failureGuidance,
+                detail = detailText,
+                content = content,
+            )
+        } else {
+            RoundScreenContent(
+                status = text,
+                animateStatus = !completed,
+                statusMaxLines = StatusMaxLines,
+                detail = detailText,
+                showCompletionIcon = completed,
+                content = content,
+            )
+        }
     }
 }
 
@@ -290,6 +322,94 @@ private fun RoundScreenContent(
                 contentPlaceable?.let {
                     it.placeRelative((availableWidth - it.width) / 2, y)
                 }
+            }
+        }
+    }
+}
+
+/**
+ * Failure layout for the round loader.
+ *
+ * Failure copy is informational, not a liveness cue, so it never animates punctuation and is
+ * never ellipsized. [status] is the short headline, [guidance] is the full actionable
+ * instruction and [detail] is the profile name. All three live in one vertically scrollable
+ * column: a long instruction can be read in full with the standard Wear scroll gesture, while a
+ * short one stays centred. The column width is derived from the circle chord at the content's
+ * vertical inset so a line is fully visible when scrolled to the screen centre; the status uses
+ * the high-contrast theme error color and the remaining copy uses on-background/on-surface
+ * text colors.
+ */
+@Composable
+private fun RoundScreenFailureContent(
+    status: String?,
+    guidance: String?,
+    detail: String?,
+    content: @Composable () -> Unit,
+) {
+    val density = LocalDensity.current
+    val scrollState = rememberScrollState()
+    val statusStyle = MaterialTheme.typography.titleMedium
+    val guidanceStyle = MaterialTheme.typography.bodyMedium
+    val detailStyle = MaterialTheme.typography.bodyMedium
+
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val widthPx = constraints.maxWidth
+        val heightPx = constraints.maxHeight
+        if (widthPx > 0 && heightPx > 0) {
+            val edgeInsetPx = with(density) { RoundScreenEdgeInset.roundToPx() }
+            val safeRadius = (minOf(widthPx, heightPx) / 2f - edgeInsetPx)
+                .coerceAtLeast(1f)
+            val textHalfWidth = (safeRadius * FailureTextWidthFraction)
+                .coerceIn(1f, safeRadius)
+            val verticalInsetPx = safeRadius - sqrt(
+                (safeRadius * safeRadius - textHalfWidth * textHalfWidth).coerceAtLeast(0f)
+            )
+            val horizontalInset = with(density) {
+                (widthPx / 2f - textHalfWidth).coerceAtLeast(0f).toDp()
+            }
+            val verticalInset = with(density) { verticalInsetPx.toDp() }
+            val minimumContentHeight = (maxHeight - verticalInset * 2f).coerceAtLeast(0.dp)
+
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(scrollState)
+                    .padding(horizontal = horizontalInset, vertical = verticalInset)
+                    .heightIn(min = minimumContentHeight),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(
+                    space = StatusDetailSpacing,
+                    alignment = Alignment.CenterVertically,
+                ),
+            ) {
+                status?.let { statusText ->
+                    Text(
+                        text = statusText,
+                        modifier = Modifier.fillMaxWidth(),
+                        style = statusStyle,
+                        color = MaterialTheme.colorScheme.error,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+                detail?.let { detailText ->
+                    Text(
+                        text = detailText,
+                        modifier = Modifier.fillMaxWidth(),
+                        style = detailStyle,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+                guidance?.let { guidanceText ->
+                    Text(
+                        text = guidanceText,
+                        modifier = Modifier.fillMaxWidth(),
+                        style = guidanceStyle,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+                content()
             }
         }
     }

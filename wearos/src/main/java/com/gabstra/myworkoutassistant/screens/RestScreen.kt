@@ -322,7 +322,13 @@ private fun RestTimerBlock(
         }
     }
 
-    val restScreenDescription = stringResource(R.string.wear_rest_screen_description)
+    val restScreenDescription = stringResource(
+        if (isPaused) {
+            R.string.wear_rest_screen_description_paused
+        } else {
+            R.string.wear_rest_screen_description
+        }
+    )
 
     Box(
         modifier = Modifier
@@ -337,9 +343,16 @@ private fun RestTimerBlock(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = stringResource(R.string.wear_rest_label),
+                    text = stringResource(
+                        if (isPaused) R.string.wear_rest_label_paused else R.string.wear_rest_label
+                    ),
                     style = timerHeaderStyle,
-                    color = MaterialTheme.colorScheme.onBackground
+                    color = if (isPaused) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onBackground
+                    },
+                    maxLines = 1,
                 )
                 Spacer(modifier = Modifier.height(2.5.dp))
                 textComposable(seconds = currentSeconds)

@@ -77,8 +77,17 @@ class WearRecordingRecapLayoutE2ETest {
             deviceManufacturer = "Test", deviceModel = "Watch 4", deviceName = "Watch",
             appVersion = "test", sessionDirectoryName = "test", exerciseCandidatesJson = "[]",
             sensorConfigJson = MotionCaptureJson.sensorConfigToJson(
-                MotionCaptureSensorConfig(freeform = true, runSummary = MotionCaptureRunSummary(1234.0, 600_000L),
-                    freeformCaloriesKcal = 85)),
+                MotionCaptureSensorConfig(
+                    freeform = true,
+                    runSummary = MotionCaptureRunSummary(
+                        totalDistanceMeters = 1234.0,
+                        durationMillis = 600_000L,
+                        movingDurationMillis = 600_000L,
+                        movingDistanceMeters = 1234.0,
+                    ),
+                    freeformCaloriesKcal = 85,
+                ),
+            ),
         )
         val appViewModel = AppViewModel()
         val haptics = HapticsViewModel(context, HapticsHelper(context))
@@ -93,6 +102,7 @@ class WearRecordingRecapLayoutE2ETest {
                         state = if (active) FreeformRecordingState(
                             status = FreeformRecordingStatus.RECORDING, startedAtEpochMs = 100_000L,
                             runningGpsEnabled = true, runDistanceMeters = 1234.0,
+                            runMovingDurationMillis = 600_000L, runMovingDistanceMeters = 1234.0,
                             calorieEstimateAvailable = true, caloriesKcal = 85, caloriesPerMinute = 8,
                             heartRateSelected = true, heartRateSource = source,
                             heartRateSourceStates = mapOf(source to sourceState),
@@ -118,6 +128,10 @@ class WearRecordingRecapLayoutE2ETest {
         composeRule.onNodeWithTag("freeformStatsList").performTouchInput { swipeUp(startY = centerY + 45f, endY = centerY - 45f) }
         composeRule.onNodeWithText("08:06").assertIsDisplayed()
         composeRule.onNodeWithText("132").assertIsDisplayed()
+        // The live readout must be moving pace, never the legacy total-duration average pace.
+        composeRule.onNodeWithText(
+            context.getString(com.gabstra.myworkoutassistant.R.string.run_label_avg_pace, "km"),
+        ).assertDoesNotExist()
         capture("freeform-recording-pace.png")
         composeRule.runOnIdle { saved.value = true }
         capture("freeform-recap.png")

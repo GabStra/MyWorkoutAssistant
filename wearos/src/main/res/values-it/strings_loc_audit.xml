@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="wear_rest_screen_description">Schermata serie di recupero</string>
+    <string name="wear_rest_screen_description_paused">Schermata serie di recupero, in pausa</string>
     <string name="wear_unassigned_plan_name">Non assegnato</string>
     <string name="wear_exercise_context_round">GIRO %1$s</string>
     <string name="wear_exercise_context_side">LATO %1$s</string>

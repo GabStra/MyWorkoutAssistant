@@ -611,11 +611,24 @@ internal fun FreeformRecordingStatusPage(
     // The circular mask is applied to the list itself below, not the whole scaffold: masking the
     // scaffold also sliced the right-edge scroll indicator into a near-invisible sliver exactly
     // when the freeform content overflowed the viewport.
+    //
+    // The pager's bottom content padding exists to clear the heart-rate ring's bottom readout
+    // ("142 / Z2"). Status pages that do not compose the ring (idle, saving, saved and the
+    // stop-failed recovery page) only need clearance for the pager indicator. Reserving the full
+    // ring band there left ~40 dp of dead space and pushed the full-width "Stop recording" retry
+    // pill under the fold on the 40 mm display, where it was captured sliced in half.
+    val pageBottomInset = if (showHeartRateOverlay) {
+        WorkoutPagerPageSafeAreaPadding.calculateBottomPadding() + FreeformHeartRateReadoutInset
+    } else {
+        FreeformStatusPageBottomInset
+    }
     val pageModifier = Modifier
         .fillMaxSize()
-        .padding(WorkoutPagerPageSafeAreaPadding)
+        .padding(
+            top = WorkoutPagerPageSafeAreaPadding.calculateTopPadding(),
+            bottom = pageBottomInset,
+        )
         .padding(top = extraHeaderSpace)
-        .padding(bottom = if (showHeartRateOverlay) 37.dp else 0.dp)
         .clipToBounds()
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -1096,9 +1109,20 @@ private fun FreeformRecordingState.titleRes(): Int = when (status) {
     }
 }
 
-// 40 mm freeform status pages have ~121 dp between the pager header and bottom safe area; 44 mm
-// pages have ~163 dp. Below this threshold the action pills share one row and the title uses a
-// slightly smaller role so no control is clipped to a sliver.
+// Reserve the heart-rate ring's bottom readout band only on pages that compose the ring. The
+// value matches the extra bottom inset the recording page always applied for the "142 / Z2"
+// readout below the circular mask.
+private val FreeformHeartRateReadoutInset = 37.dp
+
+// Clearance kept below status pages that do not compose the heart-rate ring: enough for the pager
+// indicator, but small enough that a failed-stop retry pill stays above the fold on the 40 mm
+// display instead of leaving ~40 dp of dead space and being sliced horizontally.
+private val FreeformStatusPageBottomInset = 16.dp
+
+// Below this measured full-screen height the status page uses one row for its action pills and a
+// slightly smaller title role, so no control is clipped to a sliver on the compact round display.
+// With the inset above, a 40 mm page keeps ~149 dp between the pager header and bottom edge (44 mm
+// ~191 dp).
 private val FreeformCompactStatusViewportHeight = 220.dp
 
 /**

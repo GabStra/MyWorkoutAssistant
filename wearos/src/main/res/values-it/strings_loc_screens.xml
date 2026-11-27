@@ -18,7 +18,8 @@
     <string name="wear_sync_stage_connecting">Connessione</string>
     <string name="wear_sync_stage_transferring">Trasferimento dati</string>
     <string name="wear_sync_stage_processing">Elaborazione dati</string>
-    <string name="wear_sync_movement_error">Sincronizzazione interrotta: un file di movimento manca o non è valido. Ripristina i dati del movimento sul telefono e sincronizza di nuovo.</string>
+    <string name="wear_sync_movement_error">Sincronizzazione interrotta</string>
+    <string name="wear_sync_movement_error_guidance">Un file di movimento manca o non è valido. Ripristina i dati del movimento sul telefono, poi sincronizza di nuovo.</string>
     <string name="wear_sync_stage_for_profile">%1$s · %2$s</string>
     <string name="wear_reminder_dismissed">Promemoria ignorato.</string>
     <string name="wear_open_phone_app_failed">Impossibile aprire l\'app sul telefono.</string>
@@ -86,6 +87,7 @@
     <string name="wear_proceed_prompt">Vuoi procedere?</string>
 
     <string name="wear_rest_label">RECUPERO</string>
+    <string name="wear_rest_label_paused">RECUPERO · IN PAUSA</string>
     <string name="wear_hrv_value">HRV %1$d ms</string>
     <string name="wear_skip_rest_title">Salta recupero</string>
     <string name="wear_skip_rest_message">Passare alla serie successiva ora?</string>

@@ -18,6 +18,7 @@ import com.gabstra.myworkoutassistant.composables.workout.pages.ExerciseAnimatio
 import com.gabstra.myworkoutassistant.composables.ExerciseNameText
 import com.gabstra.myworkoutassistant.composables.workout.pages.TitledLinesPage
 import com.gabstra.myworkoutassistant.composables.workout.pages.TitledLinesSection
+import com.gabstra.myworkoutassistant.composables.workout.pages.TitledLinesSectionPresentation
 import com.gabstra.myworkoutassistant.composables.WorkoutPagerLayoutTokens
 import com.gabstra.myworkoutassistant.composables.WorkoutPagerPageSafeAreaPadding
 import com.gabstra.myworkoutassistant.data.AppViewModel
@@ -48,7 +49,13 @@ internal fun buildCalibrationExerciseInfoSections(
     val notesTitle = stringResource(R.string.wear_info_notes)
 
     return buildList {
-        add(TitledLinesSection(exerciseTitle, listOf(exercise.name)))
+        add(
+            TitledLinesSection(
+                exerciseTitle,
+                listOf(exercise.name),
+                presentation = TitledLinesSectionPresentation.FADING,
+            )
+        )
         if (
             (exercise.exerciseType == ExerciseType.WEIGHT ||
                 exercise.exerciseType == ExerciseType.BODY_WEIGHT) &&

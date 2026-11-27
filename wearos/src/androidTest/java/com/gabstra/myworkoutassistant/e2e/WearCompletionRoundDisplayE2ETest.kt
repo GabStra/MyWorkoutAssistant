@@ -23,6 +23,10 @@ import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -155,17 +159,23 @@ class WearCompletionRoundDisplayE2ETest {
         val surface = watch4RoundSurface()
         assertWatch4RoundSurface(surface)
 
+        val savingLabel = context.getString(R.string.wear_completion_saving)
+        // The saving status and the disabled primary action intentionally share the same
+        // text; assert the status node's own text instead of relying on global uniqueness.
         composeRule.onNodeWithTag(COMPLETION_STATUS_TAG, useUnmergedTree = true)
             .assertIsDisplayed()
+            .assertTextEquals(savingLabel)
 
         val doneLabel = context.getString(R.string.wear_done)
         composeRule.onNodeWithText(doneLabel).assertDoesNotExist()
 
-        val savingLabel = context.getString(R.string.wear_completion_saving)
         assertPrimaryActionInsideRoundSurface(savingLabel, surface, enabled = false)
         composeRule.onNodeWithTag(PRIMARY_ACTION_TAG).assertIsNotEnabled()
 
         composeRule.runOnIdle { retryAvailable.value = true }
+
+        composeRule.onNodeWithTag(COMPLETION_STATUS_TAG, useUnmergedTree = true)
+            .assertTextEquals(context.getString(R.string.wear_completion_save_pending))
 
         val retryLabel = context.getString(R.string.wear_completion_retry_save)
         assertPrimaryActionInsideRoundSurface(retryLabel, surface, enabled = true)
@@ -292,7 +302,7 @@ class WearCompletionRoundDisplayE2ETest {
         button.assertIsDisplayed()
         if (enabled) {
             button.assertIsEnabled()
-            composeRule.onNodeWithText(label).assertHasClickAction()
+            button.assertHasClickAction()
         } else {
             button.assertIsNotEnabled()
         }
@@ -304,10 +314,21 @@ class WearCompletionRoundDisplayE2ETest {
             bounds.bottom <= surface.bottom - 2f,
         )
 
-        val labelNode = composeRule.onNodeWithText(label, useUnmergedTree = true)
+        val labelNode = primaryActionLabelNode(label)
         labelNode.assertIsDisplayed()
         assertTextLinesInsideRoundSurface(labelNode, surface, "primary action label '$label'")
     }
+
+    /**
+     * Resolves the label rendered inside the primary action only. Some states (for example an
+     * unconfirmed save) deliberately render the same text in the status area, so a global text
+     * lookup is ambiguous; scoping to the action's subtree keeps the geometry check meaningful.
+     */
+    private fun primaryActionLabelNode(label: String): SemanticsNodeInteraction =
+        composeRule.onNode(
+            hasText(label) and hasAnyAncestor(hasTestTag(PRIMARY_ACTION_TAG)),
+            useUnmergedTree = true,
+        )
 
     private fun assertRectEdgesInsideRoundSurface(
         node: SemanticsNodeInteraction,

@@ -18,7 +18,8 @@
     <string name="wear_sync_stage_connecting">Connecting</string>
     <string name="wear_sync_stage_transferring">Transferring data</string>
     <string name="wear_sync_stage_processing">Processing data</string>
-    <string name="wear_sync_movement_error">Sync stopped: a movement file is missing or invalid. Restore the movement data on your phone, then sync again.</string>
+    <string name="wear_sync_movement_error">Sync stopped</string>
+    <string name="wear_sync_movement_error_guidance">A movement file is missing or invalid. Restore the movement data on your phone, then sync again.</string>
     <string name="wear_sync_stage_for_profile">%1$s · %2$s</string>
     <string name="wear_reminder_dismissed">Reminder dismissed.</string>
     <string name="wear_open_phone_app_failed">Couldn\'t open the app on your phone.</string>
@@ -86,6 +87,7 @@
     <string name="wear_proceed_prompt">Do you want to proceed?</string>
 
     <string name="wear_rest_label">REST</string>
+    <string name="wear_rest_label_paused">REST · PAUSED</string>
     <string name="wear_hrv_value">HRV %1$d ms</string>
     <string name="wear_skip_rest_title">Skip rest</string>
     <string name="wear_skip_rest_message">Move on to the next set now?</string>

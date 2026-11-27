@@ -1,5 +1,7 @@
 package com.gabstra.myworkoutassistant.composables.workout.pages
 
+import com.gabstra.myworkoutassistant.composables.ExerciseNameText
+import com.gabstra.myworkoutassistant.composables.LocalWorkoutPagerIndicatorReservedHeight
 import com.gabstra.myworkoutassistant.composables.workoutSectionLabelTextStyle
 import com.gabstra.myworkoutassistant.composables.WorkoutPagerPageSafeAreaPadding
 
@@ -29,8 +31,24 @@ import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
 import com.gabstra.myworkoutassistant.shared.MediumDarkGray
 
+/**
+ * How the lines of a [TitledLinesSection] are presented.
+ *
+ * [WRAPPING] is the default so user-authored content (notes, plateau guidance, equipment names)
+ * keeps its natural multi-line layout. [FADING] is reserved for single-line exercise names, which
+ * fade/scroll horizontally instead of wrapping.
+ */
+enum class TitledLinesSectionPresentation {
+    WRAPPING,
+    FADING,
+}
+
 /** A section with a title and a list of lines (e.g. "Equipment" / ["Barbell"] or "Accessories" / ["Bench", "Rings"]). */
-data class TitledLinesSection(val title: String, val lines: List<String>)
+data class TitledLinesSection(
+    val title: String,
+    val lines: List<String>,
+    val presentation: TitledLinesSectionPresentation = TitledLinesSectionPresentation.WRAPPING,
+)
 
 @Composable
 private fun TitledLinesSectionItem(
@@ -48,13 +66,27 @@ private fun TitledLinesSectionItem(
             textAlign = TextAlign.Center
         )
         section.lines.forEach { line ->
-            Text(
-                text = line,
-                modifier = Modifier.padding(top = 5.dp).fillMaxWidth(),
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
-                color = MaterialTheme.colorScheme.onBackground,
-                textAlign = TextAlign.Center
-            )
+            val lineModifier = Modifier.padding(top = 5.dp).fillMaxWidth()
+            val lineStyle = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold)
+            when (section.presentation) {
+                // Exercise names stay on one fading line instead of wrapping; the full text is
+                // still exposed to accessibility.
+                TitledLinesSectionPresentation.FADING -> ExerciseNameText(
+                    text = line,
+                    modifier = lineModifier,
+                    style = lineStyle,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    textAlign = TextAlign.Center
+                )
+                // User-authored content (notes, plateau guidance, equipment, accessories) wraps.
+                TitledLinesSectionPresentation.WRAPPING -> Text(
+                    text = line,
+                    modifier = lineModifier,
+                    style = lineStyle,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    textAlign = TextAlign.Center
+                )
+            }
         }
     }
 }
@@ -70,6 +102,8 @@ fun TitledLinesPage(
     modifier: Modifier = Modifier
 ) {
     val state = rememberTransformingLazyColumnState()
+    // Keep scrollable content above the pager's bottom dot band.
+    val pagerIndicatorReservedHeight = LocalWorkoutPagerIndicatorReservedHeight.current
     val spec = rememberTransformationSpec(
         ResponsiveTransformationSpec.smallScreen(
             containerAlpha = TransformationVariableSpec(1f),
@@ -84,7 +118,7 @@ fun TitledLinesPage(
     )
 
     ScreenScaffold(
-        modifier = modifier,
+        modifier = modifier.padding(bottom = pagerIndicatorReservedHeight),
         scrollState = state,
         scrollIndicator = {
             ScrollIndicator(

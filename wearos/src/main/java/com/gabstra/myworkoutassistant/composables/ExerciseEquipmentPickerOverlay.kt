@@ -93,13 +93,13 @@ fun ExerciseEquipmentPickerOverlay(
                 state = scrollState
             ) {
                 item {
-                    Text(
+                    FadingText(
                         text = exerciseName,
                         style = MaterialTheme.typography.titleMedium,
                         textAlign = TextAlign.Center,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(top = 6.dp, bottom = 4.dp)
+                            .padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 4.dp)
                             .transformedListItem(this, spec)
                     )
                 }

@@ -2,6 +2,7 @@ package com.gabstra.myworkoutassistant.e2e
 
 import android.graphics.Bitmap
 import android.os.SystemClock
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.SemanticsNodeInteractionCollection
 import androidx.compose.ui.test.SemanticsMatcher
@@ -18,7 +19,9 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
@@ -29,6 +32,7 @@ import com.gabstra.myworkoutassistant.e2e.fixtures.BarbellPlatesGuideScenario
 import com.gabstra.myworkoutassistant.shared.workout.state.WorkoutState
 import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -170,6 +174,7 @@ class WearBarbellPlatesGuideE2ETest {
                 option.assertIsEnabled()
             }
             if (label == denseOptionLabel) {
+                assertDenseLabelWrapsWithoutDanglingSeparator(denseOptionLabel)
                 capture(captures, "picker-dense-configuration.png")
             }
         }
@@ -206,6 +211,29 @@ class WearBarbellPlatesGuideE2ETest {
         capture(captures, "picker-bottom-cancel.png")
         composeRule.onNodeWithText(cancelText).performClick()
         composeRule.waitUntil(5_000) { !isDisplayedText(pickerTitle) }
+    }
+
+    /**
+     * Checks the visible label for clipping and dangling separators, including when it wraps.
+     */
+    private fun assertDenseLabelWrapsWithoutDanglingSeparator(label: String) {
+        val labelNode = composeRule.onNodeWithText(label, useUnmergedTree = true)
+        val layouts = mutableListOf<TextLayoutResult>()
+        labelNode.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        assertTrue("The dense plate label must expose its measured layout", layouts.isNotEmpty())
+        val layout = layouts.single()
+        assertFalse("The complete dense plate label must not be clipped: $label", layout.hasVisualOverflow)
+        val text = layout.layoutInput.text.text
+        for (lineIndex in 0 until layout.lineCount) {
+            val line = text.substring(
+                layout.getLineStart(lineIndex),
+                layout.getLineEnd(lineIndex, visibleEnd = true),
+            ).trimEnd()
+            assertFalse(
+                "Line ${lineIndex + 1} must not end with a dangling separator: '$line'",
+                line.endsWith('\u00B7'),
+            )
+        }
     }
 
     private fun setFixtureContent(fixture: BarbellPlatesGuideScenario) {

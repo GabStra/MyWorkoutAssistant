@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -61,6 +62,24 @@ import com.gabstra.myworkoutassistant.repository.MotionSensorRepository
 import com.gabstra.myworkoutassistant.shared.MediumDarkGray
 import com.gabstra.myworkoutassistant.shared.motion.MotionSensorType
 import com.gabstra.myworkoutassistant.shared.profile.Profiles
+
+/**
+ * Outer horizontal inset for the settings list. This deliberately stays below the scaffold's
+ * rounded-screen inset so switch rows keep enough label width for long single-word sensor names
+ * (for example "Accelerometer" on the 40mm Watch4) instead of breaking them mid-word.
+ */
+private val SETTINGS_LIST_HORIZONTAL_PADDING = 6.dp
+
+/**
+ * Row-local padding for switch rows. Tightening the default 14dp horizontal padding gives the
+ * label column the room it needs while keeping a safe inset from the stadium shape at the start.
+ */
+private val SENSOR_ROW_CONTENT_PADDING = PaddingValues(
+    start = 10.dp,
+    top = 8.dp,
+    end = 8.dp,
+    bottom = 8.dp,
+)
 
 /**
  * Full-screen Wear settings surface reachable from the workout selection home screen.
@@ -167,7 +186,7 @@ fun WearSettingsDialog(
                 TransformingLazyColumn(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(horizontal = 16.dp),
+                        .padding(horizontal = SETTINGS_LIST_HORIZONTAL_PADDING),
                     contentPadding = contentPadding,
                     state = scrollState,
                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -421,14 +440,16 @@ private fun SensorToggleRow(
         transformation = transformation,
         checked = checked,
         onCheckedChange = onCheckedChange,
+        contentPadding = SENSOR_ROW_CONTENT_PADDING,
         // An unavailable source may still be persisted as enabled (for example a strap removed
         // from the phone config). Keep it toggleable so the user can turn it off.
         enabled = available || checked,
         label = {
             Text(
                 text = label,
-                // The compact switch row can only give a long single word a narrow label column.
-                // Prefer a language-aware hyphenated break over an arbitrary mid-word split.
+                // Widening the row keeps short sensor names on one line. Hyphenation stays
+                // enabled only as a language-aware last resort for genuinely longer localized
+                // words or large font scales; it must never force an English-specific break.
                 style = MaterialTheme.typography.bodyMedium.copy(hyphens = Hyphens.Auto),
                 textAlign = TextAlign.Start,
             )

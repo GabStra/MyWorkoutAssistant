@@ -1038,6 +1038,16 @@ private fun PlatesPageContent(
     )
 }
 
+/**
+ * Joiner between plate groups in a loaded-configuration label.
+ *
+ * The zero-width space is the only break opportunity; the platform line breaker treats the middle
+ * dot (U+00B7) as infix punctuation and refuses to break before it. The non-breaking space after
+ * the dot therefore keeps the separator attached to the group it introduces, so a wrapped label
+ * breaks between groups instead of leaving a dangling separator at the end of a line.
+ */
+private const val PlateConfigurationGroupSeparator = " \u200B\u00B7\u00A0"
+
 internal fun formatPlateConfigurationLabel(plates: List<Double>, barOnlyLabel: String): String =
     if (plates.isEmpty()) {
         barOnlyLabel
@@ -1045,7 +1055,7 @@ internal fun formatPlateConfigurationLabel(plates: List<Double>, barOnlyLabel: S
         plates.sortedDescending()
             .groupBy { it }
             .entries
-            .joinToString(" · ") { (weight, plates) ->
+            .joinToString(PlateConfigurationGroupSeparator) { (weight, plates) ->
                 buildString {
                     append(weight.compact())
                     if (plates.size > 1) {
