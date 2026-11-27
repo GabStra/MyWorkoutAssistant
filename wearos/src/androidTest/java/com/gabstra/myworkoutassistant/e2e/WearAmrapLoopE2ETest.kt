@@ -6,6 +6,8 @@ import com.gabstra.myworkoutassistant.e2e.fixtures.AmrapLoopWorkoutStoreFixture
 import com.gabstra.myworkoutassistant.e2e.helpers.WearWorkoutStateMutationHelper
 import com.gabstra.myworkoutassistant.shared.AppDatabase
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
@@ -60,11 +62,20 @@ class WearAmrapLoopE2ETest : WearBaseE2ETest() {
 
     private suspend fun assertRecordedRoundsLoopAndComplete() {
         val db = AppDatabase.getDatabase(context)
-        val history = db.workoutHistoryDao()
-            .getAllWorkoutHistoriesByIsDone(true)
-            .filter { it.workoutId == AmrapLoopWorkoutStoreFixture.getWorkoutId() }
-            .maxByOrNull { it.startTime }
-            ?: error("No completed history found for the AMRAP loop run.")
+        val history = withTimeout(20_000) {
+            var completed = db.workoutHistoryDao()
+                .getAllWorkoutHistoriesByIsDone(true)
+                .filter { it.workoutId == AmrapLoopWorkoutStoreFixture.getWorkoutId() }
+                .maxByOrNull { it.startTime }
+            while (completed == null) {
+                delay(100)
+                completed = db.workoutHistoryDao()
+                    .getAllWorkoutHistoriesByIsDone(true)
+                    .filter { it.workoutId == AmrapLoopWorkoutStoreFixture.getWorkoutId() }
+                    .maxByOrNull { it.startTime }
+            }
+            completed
+        }
 
         val rows = db.setHistoryDao()
             .getSetHistoriesByWorkoutHistoryId(history.id)

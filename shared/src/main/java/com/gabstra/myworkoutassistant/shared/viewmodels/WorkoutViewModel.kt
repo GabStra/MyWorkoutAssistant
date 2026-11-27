@@ -1314,6 +1314,13 @@ open class WorkoutViewModel(
     private var pendingCompletionEndReason: WorkoutSessionEndReason =
         WorkoutSessionEndReason.COMPLETED
 
+    /**
+     * Real end time of the session being completed. The final set requests its completion
+     * push just before `goToNextState` publishes [WorkoutState.Completed], so the request
+     * captures the end time itself; every retry reuses it instead of the current time.
+     */
+    private var completionEndTime: LocalDateTime? = null
+
     internal val setStates: LinkedList<WorkoutState.Set> = LinkedList()
 
     val latestSetHistoriesByExerciseId: MutableMap<UUID, List<SetHistory>> = mutableMapOf()
@@ -2745,6 +2752,7 @@ open class WorkoutViewModel(
             completionPushTracker.reset()
             _completionPushCompleted.value = false
             pendingCompletionEndReason = WorkoutSessionEndReason.COMPLETED
+            completionEndTime = null
         }
     }
 
@@ -3549,7 +3557,11 @@ open class WorkoutViewModel(
                 preferredHistoryId = preferredHistoryId ?: currentWorkoutHistory?.id,
             ) ?: return
             pendingCompletionEndReason = endReason
-            launchCompletionPushAttempt(attempt, onEnd)
+            launchCompletionPushAttempt(
+                attempt = attempt,
+                completionEndTime = resolveCompletionEndTimeForPersistence(),
+                onEnd = onEnd,
+            )
             return
         }
 
@@ -3574,8 +3586,27 @@ open class WorkoutViewModel(
         }
     }
 
+    /**
+     * Resolves the end time a final save must record.
+     *
+     * The final set requests its completion push before [goToNextState] publishes
+     * [WorkoutState.Completed], so no completed state exists yet on that first request.
+     * Capturing the end time here and reusing it for every attempt keeps a delayed retry
+     * from turning the waiting time into workout duration. Once the completed state is
+     * available its authoritative end time wins.
+     */
+    private fun resolveCompletionEndTimeForPersistence(): LocalDateTime {
+        val completedEndTime = (_workoutState.value as? WorkoutState.Completed)?.endWorkoutTime
+        if (completedEndTime != null) {
+            completionEndTime = completedEndTime
+            return completedEndTime
+        }
+        return completionEndTime ?: LocalDateTime.now().also { completionEndTime = it }
+    }
+
     private fun launchCompletionPushAttempt(
         attempt: CompletionAttempt,
+        completionEndTime: LocalDateTime,
         onEnd: suspend () -> Unit
     ) {
         launchIO {
@@ -3592,6 +3623,7 @@ open class WorkoutViewModel(
                             endReason = resolveCompletionEndReasonForPersistence(),
                             startWorkoutTimeOverride = attempt.sessionStart,
                             preferredHistoryId = attempt.historyId,
+                            capturedAtOverride = completionEndTime,
                         )
                         if (snapshot == null) {
                             Log.e(TAG, "Completion push ${attempt.attemptId} had no snapshot")
@@ -3645,6 +3677,7 @@ open class WorkoutViewModel(
         endReason: WorkoutSessionEndReason,
         startWorkoutTimeOverride: LocalDateTime? = null,
         preferredHistoryId: UUID? = null,
+        capturedAtOverride: LocalDateTime? = null,
     ) = workoutPersistenceCoordinator.capturePushWorkoutDataSnapshot(
         startWorkoutTime = startWorkoutTimeOverride ?: startWorkoutTime,
         selectedWorkout = selectedWorkout.value,
@@ -3667,6 +3700,7 @@ open class WorkoutViewModel(
             getProgressionComparisonBaselineSets(exerciseId).orEmpty()
         },
         preferredHistoryId = preferredHistoryId,
+        capturedAtOverride = capturedAtOverride,
     )
 
     fun recordRunningResult(result: RunningResult) {
@@ -4350,7 +4384,9 @@ open class WorkoutViewModel(
             NextStateTransition.Complete -> {
                 val workoutStart = startWorkoutTime ?: LocalDateTime.now().also { startWorkoutTime = it }
                 val completedState = WorkoutState.Completed(workoutStart).apply {
-                    endWorkoutTime = LocalDateTime.now()
+                    // Reuse the end time already captured by a completion push requested just
+                    // before this transition, so the screen and the saved row agree.
+                    endWorkoutTime = completionEndTime ?: LocalDateTime.now()
                 }
                 applyDerivedSignalTransition(_workoutState.value, completedState)
                 _workoutState.value = completedState

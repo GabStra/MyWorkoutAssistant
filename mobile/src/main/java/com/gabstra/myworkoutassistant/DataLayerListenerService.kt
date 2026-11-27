@@ -17,11 +17,9 @@ import com.gabstra.myworkoutassistant.shared.SetHistoryDao
 import com.gabstra.myworkoutassistant.shared.WorkoutHistory
 import com.gabstra.myworkoutassistant.shared.WorkoutHistoryDao
 import com.gabstra.myworkoutassistant.shared.WorkoutHistoryStore
-import com.gabstra.myworkoutassistant.shared.adapters.UIntAdapter
 import com.gabstra.myworkoutassistant.shared.adapters.WorkoutHistoryAdapter
-import com.gabstra.myworkoutassistant.shared.WorkoutManager.Companion.replaceSetsInExerciseRecursively
+import com.gabstra.myworkoutassistant.shared.adapters.UIntAdapter
 import com.gabstra.myworkoutassistant.shared.WorkoutManager.Companion.updateWorkoutOld
-import com.gabstra.myworkoutassistant.shared.WorkoutManager.Companion.updateWorkoutComponentsRecursively
 import com.gabstra.myworkoutassistant.shared.WorkoutRecord
 import com.gabstra.myworkoutassistant.shared.WorkoutRecordDao
 import com.gabstra.myworkoutassistant.shared.WorkoutStore
@@ -60,13 +58,12 @@ import com.gabstra.myworkoutassistant.shared.llm.PhoneLlmDataMapKeys
 import com.gabstra.myworkoutassistant.shared.llm.PhoneLlmOperationRequest
 import com.gabstra.myworkoutassistant.shared.llm.PhoneLlmOperationResult
 import com.gabstra.myworkoutassistant.shared.workout.history.ExerciseSessionReconstruction
-import com.gabstra.myworkoutassistant.ensureRestSeparatedBySets
+import com.gabstra.myworkoutassistant.shared.workout.persistence.CompletedSessionWorkoutMerger
 import com.gabstra.myworkoutassistant.shared.setdata.BodyWeightSetData
 import com.gabstra.myworkoutassistant.shared.setdata.EnduranceSetData
 import com.gabstra.myworkoutassistant.shared.setdata.RestSetData
 import com.gabstra.myworkoutassistant.shared.setdata.SetData
 import com.gabstra.myworkoutassistant.shared.setdata.TimedDurationSetData
-import com.gabstra.myworkoutassistant.shared.setdata.SetSubCategory
 import com.gabstra.myworkoutassistant.shared.setdata.WeightSetData
 import com.gabstra.myworkoutassistant.shared.sets.Set
 import com.gabstra.myworkoutassistant.shared.workout.model.decideWorkoutRecordIngest
@@ -83,7 +80,6 @@ import com.gabstra.myworkoutassistant.sync.ProfileSyncConfirmationStore
 import com.gabstra.myworkoutassistant.sync.WatchSyncOutcome
 import com.gabstra.myworkoutassistant.sync.WatchSyncReceipt
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Exercise
-import com.gabstra.myworkoutassistant.shared.workoutcomponents.Rest
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Superset
 import com.google.android.gms.tasks.Tasks
 import com.google.android.gms.wearable.DataEventBuffer
@@ -922,67 +918,24 @@ class DataLayerListenerService : WearableListenerService() {
                                 currentWorkout.workoutComponents.filterIsInstance<Exercise>() +
                                     currentWorkout.workoutComponents.filterIsInstance<Superset>()
                                         .flatMap { it.exercises }
-                            var workoutComponents = currentWorkout.workoutComponents
-    
-                            for (exercise in exercises) {
-                                val setHistories =
-                                    setHistoriesByExerciseId[exercise.id]?.sortedBy { it.order }
-                                        ?: continue
-    
-                                val hasCompletedCalibration = setHistories.any { setHistory ->
-                                    when (val setData = setHistory.setData) {
-                                        is WeightSetData -> setData.subCategory == SetSubCategory.CalibrationSet && setData.calibrationRIR != null
-                                        is BodyWeightSetData -> setData.subCategory == SetSubCategory.CalibrationSet && setData.calibrationRIR != null
-                                        else -> false
-                                    }
-                                }
-    
-                                val updatedExercise = if (hasCompletedCalibration && exercise.requiresLoadCalibration) {
-                                    exercise.copy(requiresLoadCalibration = false)
-                                } else {
-                                    exercise
-                                }
-    
-                                if (updatedExercise != exercise) {
-                                    workoutComponents = updateWorkoutComponentsRecursively(
-                                        workoutComponents,
-                                        exercise,
-                                        updatedExercise
-                                    )
-                                }
-    
-                                val sessionMerge =
-                                    ExerciseSessionReconstruction.mergeCompletedSession(
-                                        templateSets = updatedExercise.sets,
-                                        rawSetHistoriesForExercise = setHistories,
-                                        allRestHistories = workoutHistoryStore.RestHistories,
-                                        exerciseId = updatedExercise.id,
-                                    )
-                                workoutComponents =
-                                    replaceSetsInExerciseRecursively(
-                                        workoutComponents,
-                                        updatedExercise,
-                                        sessionMerge.mergedSets()
-                                    )
+                            // Use the exact same completion merge as the watch producer so the
+                            // phone stores the journaled components verbatim.
+                            val mergeByExerciseId = exercises.associate { exercise ->
+                                exercise.id to ExerciseSessionReconstruction.mergeCompletedSession(
+                                    templateSets = exercise.sets,
+                                    rawSetHistoriesForExercise = setHistoriesByExerciseId[exercise.id].orEmpty(),
+                                    allRestHistories = workoutHistoryStore.RestHistories,
+                                    exerciseId = exercise.id,
+                                    preservePrescription = ExerciseSessionReconstruction.shouldPreservePrescription(exercise),
+                                )
                             }
-    
-                            workoutComponents = workoutComponents.map { workoutComponent ->
-                                when (workoutComponent) {
-                                    is Exercise -> workoutComponent.copy(
-                                        sets = ensureRestSeparatedBySets(workoutComponent.sets)
-                                    )
-                                    is Superset -> workoutComponent.copy(
-                                        exercises = workoutComponent.exercises.map { exercise ->
-                                            exercise.copy(
-                                                sets = ensureRestSeparatedBySets(exercise.sets)
-                                            )
-                                        }
-                                    )
-                                    is Rest -> workoutComponent
-                                }
-                            }
-    
-                            val newWorkout = currentWorkout.copy(workoutComponents = workoutComponents)
+                            val newWorkout = currentWorkout.copy(
+                                workoutComponents = CompletedSessionWorkoutMerger.merge(
+                                    currentWorkout.workoutComponents,
+                                    exercises,
+                                    mergeByExerciseId,
+                                )
+                            )
                             currentStore.copy(
                                 workouts = updateWorkoutOld(
                                     currentStore.workouts,

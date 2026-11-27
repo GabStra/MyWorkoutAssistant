@@ -29,6 +29,7 @@ import java.util.UUID
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -399,6 +400,72 @@ class WorkoutPersistenceCoordinatorTest {
         )
     }
 
+    @Test
+    fun completedPushDelayedRetryPersistsProvidedCompletionTime() = runBlocking {
+        val fixture = oneSetFixture()
+        val completionTime = fixture.snapshot.startWorkoutTime.plusMinutes(5)
+
+        fun completionSnapshot() = coordinator.capturePushWorkoutDataSnapshot(
+            startWorkoutTime = fixture.snapshot.startWorkoutTime,
+            selectedWorkout = fixture.snapshot.selectedWorkout,
+            currentWorkoutHistory = null,
+            endReason = WorkoutSessionEndReason.COMPLETED,
+            heartBeatRecords = emptyList(),
+            ibiRecords = emptyList(),
+            progressionByExerciseId = emptyMap(),
+            comparisonBaselineByExerciseId = emptyMap(),
+            preferredHistoryId = fixture.preferredHistoryId,
+            capturedAtOverride = completionTime,
+        ) ?: error("Expected completion snapshot")
+
+        val failing = createCoordinator(
+            runInTransaction = { block ->
+                database.withTransaction {
+                    block()
+                    throw IllegalStateException("forced transaction failure")
+                }
+            }
+        )
+        try {
+            failing.pushWorkoutData(completionSnapshot(), isDone = true, updateWorkoutStore = {})
+        } catch (_: Exception) {
+        }
+        assertNull(
+            "The failed attempt must not leave a completion row",
+            database.workoutHistoryDao().getWorkoutHistoryById(fixture.preferredHistoryId)
+        )
+
+        // The retry may happen long after the workout ended; the snapshot still describes the
+        // real completion time, so waiting time must never become duration or end time.
+        val retried = coordinator.pushWorkoutData(completionSnapshot(), isDone = true, updateWorkoutStore = {})
+        val stored = database.workoutHistoryDao().getWorkoutHistoryById(retried.id)
+            ?: error("Expected stored completion")
+
+        assertEquals(300, stored.duration)
+        assertEquals(completionTime.toLocalTime(), stored.time)
+        assertEquals(completionTime.toLocalDate(), stored.date)
+    }
+
+    @Test
+    fun intermediatePushWithoutCompletionTimeKeepsUsingCurrentTime() = runBlocking {
+        val fixture = oneSetFixture()
+        val before = LocalDateTime.now()
+        val snapshot = coordinator.capturePushWorkoutDataSnapshot(
+            startWorkoutTime = fixture.snapshot.startWorkoutTime,
+            selectedWorkout = fixture.snapshot.selectedWorkout,
+            currentWorkoutHistory = null,
+            endReason = WorkoutSessionEndReason.COMPLETED,
+            heartBeatRecords = emptyList(),
+            ibiRecords = emptyList(),
+            progressionByExerciseId = emptyMap(),
+            comparisonBaselineByExerciseId = emptyMap(),
+            preferredHistoryId = fixture.preferredHistoryId,
+        ) ?: error("Expected intermediate snapshot")
+        val after = LocalDateTime.now()
+
+        assertFalse("Intermediate captures must not move into the past", snapshot.capturedAt.isBefore(before))
+        assertFalse("Intermediate captures must stay at the current time", snapshot.capturedAt.isAfter(after))
+    }
     @Test
     fun pendingCompletionRecoversAfterCoordinatorRestart() = runBlocking {
         val fixture = oneSetFixture()

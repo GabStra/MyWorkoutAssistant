@@ -60,6 +60,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
+import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -1068,6 +1069,68 @@ class WorkoutViewModelSessionTest {
             viewModel.workoutState.value !is WorkoutState.Preparing)
     }
 
+    @Test
+    fun completionPushRequestedBeforeCompletedStatePersistsCapturedEndTime() = runTest(testDispatcher) {
+        val workoutSet = createWeightSetWithValidatedWeight(UUID.randomUUID(), 8, 80.0)
+        val workout = createTestWorkout(createTestExercise(sets = listOf(workoutSet)))
+        val workoutStore = createTestWorkoutStore(workout)
+
+        viewModel.updateWorkoutStore(workoutStore)
+        viewModel.setSelectedWorkoutId(testWorkoutId)
+        advanceUntilIdle()
+
+        viewModel.startWorkout()
+        repeat(100) {
+            advanceUntilIdle()
+            joinViewModelJobs()
+            delay(10)
+            advanceUntilIdle()
+            joinViewModelJobs()
+            if (viewModel.workoutState.value is WorkoutState.Set) {
+                return@repeat
+            }
+        }
+        if (viewModel.workoutState.value is WorkoutState.Preparing) {
+            viewModel.goToNextState()
+            advanceUntilIdle()
+            joinViewModelJobs()
+        }
+
+        val sessionStart = LocalDateTime.now().minusMinutes(30).withNano(0)
+        viewModel.startWorkoutTime = sessionStart
+        val currentSetState = viewModel.workoutState.value as? WorkoutState.Set
+            ?: error("Expected the first set state")
+        currentSetState.startTime = sessionStart
+        viewModel.storeSetData()
+        advanceUntilIdle()
+        joinViewModelJobs()
+
+        // Final-set callers request the completion push before publishing Completed.
+        viewModel.pushAndStoreWorkoutData(isDone = true, context = context)
+        viewModel.goToNextState()
+        advanceUntilIdle()
+        joinViewModelJobs()
+        repeat(5) {
+            advanceUntilIdle()
+            joinViewModelJobs()
+        }
+
+        val completed = viewModel.workoutState.value as? WorkoutState.Completed
+            ?: error("Expected the workout to complete")
+        val completionTime = completed.endWorkoutTime
+        val stored = database.workoutHistoryDao()
+            .getLatestWorkoutHistoryByWorkoutId(testWorkoutId, isDone = true)
+            ?: error("Expected a completed history row")
+
+        assertEquals(
+            "The final save must end at the captured completion time, not at save time",
+            Duration.between(sessionStart, completionTime).seconds.toInt(),
+            stored.duration
+        )
+        assertEquals(completionTime.toLocalTime().withNano(0), stored.time)
+        assertEquals(completionTime.toLocalDate(), stored.date)
+        assertEquals(sessionStart, stored.startTime)
+    }
     private suspend fun TestScope.executeSetsOnly(
         setModifier: (WorkoutState.Set) -> Unit = {}
     ) {

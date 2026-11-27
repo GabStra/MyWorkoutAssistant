@@ -5,11 +5,58 @@ import com.gabstra.myworkoutassistant.shared.CompletionRecovery
 import com.gabstra.myworkoutassistant.shared.IWorkoutStoreRepository
 import com.gabstra.myworkoutassistant.shared.Workout
 import com.gabstra.myworkoutassistant.shared.WorkoutHistoryDao
+import com.gabstra.myworkoutassistant.shared.WorkoutManager.Companion.replaceSetsInExerciseRecursively
 import com.gabstra.myworkoutassistant.shared.WorkoutStore
 import com.gabstra.myworkoutassistant.shared.backupGson
+import com.gabstra.myworkoutassistant.shared.workout.history.CompletedExerciseSessionMerge
+import com.gabstra.myworkoutassistant.shared.workoutcomponents.Exercise
+import com.gabstra.myworkoutassistant.shared.workoutcomponents.Superset
+import com.gabstra.myworkoutassistant.shared.workoutcomponents.WorkoutComponent
+import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.withLock
 import com.gabstra.myworkoutassistant.shared.CompletionSyncMutex
+
+/**
+ * Single implementation of "apply a completed session to its workout template".
+ *
+ * Both the watch completion producer (which writes the journal) and the phone receiver that
+ * ingests completed watch histories must use this so their workout components stay identical.
+ */
+object CompletedSessionWorkoutMerger {
+    fun merge(
+        templateComponents: List<WorkoutComponent>,
+        exercises: List<Exercise>,
+        mergeByExerciseId: Map<UUID, CompletedExerciseSessionMerge>,
+    ): List<WorkoutComponent> {
+        var components = templateComponents
+        for (exercise in exercises) {
+            val merge = mergeByExerciseId[exercise.id] ?: continue
+            components = replaceSetsInExerciseRecursively(components, exercise, merge.mergedSets())
+        }
+        for (exercise in exercises) {
+            if (!exercise.requiresLoadCalibration) continue
+            components = updateExerciseById(components, exercise.id) { it.copy(requiresLoadCalibration = false) }
+        }
+        return components
+    }
+
+    private fun updateExerciseById(
+        components: List<WorkoutComponent>,
+        exerciseId: UUID,
+        transform: (Exercise) -> Exercise,
+    ): List<WorkoutComponent> = components.map { component ->
+        when (component) {
+            is Exercise -> if (component.id == exerciseId) transform(component) else component
+            is Superset -> component.copy(
+                exercises = component.exercises.map { exercise ->
+                    if (exercise.id == exerciseId) transform(exercise) else exercise
+                }
+            )
+            else -> component
+        }
+    }
+}
 
 class CompletionRecoveryService(private val dao: WorkoutHistoryDao, private val repository: IWorkoutStoreRepository) {
     internal suspend fun apply(intent: CompletionRecovery, publish: (WorkoutStore) -> Unit = {}) {

@@ -322,7 +322,8 @@ internal class WorkoutPersistenceCoordinator(
         heartRateStreamsStartEpochMs: Long? = null,
         progressionByExerciseId: Map<UUID, Pair<DoubleProgressionHelper.Plan, ProgressionState>>,
         preferredHistoryId: UUID? = null,
-        comparisonBaselineByExerciseId: Map<UUID, List<SimpleSet>>
+        comparisonBaselineByExerciseId: Map<UUID, List<SimpleSet>>,
+        capturedAtOverride: LocalDateTime? = null,
     ): PushWorkoutDataSnapshot? {
         val startTime = startWorkoutTime ?: return null
         val executedSetsSnapshot = cloneSetHistories(executedSetStore.executedSets.value)
@@ -349,7 +350,10 @@ internal class WorkoutPersistenceCoordinator(
             progressionByExerciseId = progressionByExerciseId,
             comparisonBaselineByExerciseId = comparisonBaselineByExerciseId,
             preferredHistoryId = preferredHistoryId,
-            capturedAt = LocalDateTime.now()
+            // A completed session is saved with its real completion time, so a delayed
+            // retry cannot record the time spent waiting as workout duration or end time.
+            // Intermediate pushes leave this null and keep capturing the current time.
+            capturedAt = capturedAtOverride ?: LocalDateTime.now()
         )
     }
 
@@ -937,26 +941,11 @@ internal class WorkoutPersistenceCoordinator(
         exercises: List<Exercise>,
         mergeByExerciseId: Map<UUID, CompletedExerciseSessionMerge>,
     ): CompletionRecovery {
-        var mergedComponents = selectedWorkoutSnapshot.workoutComponents
-        for (exercise in exercises) {
-            val merge = mergeByExerciseId.getValue(exercise.id)
-            mergedComponents = replaceSetsInExerciseRecursively(
-                mergedComponents,
-                exercise,
-                merge.mergedSets(),
-            )
-        }
-
-        var finalizedComponents = mergedComponents
-        for (exercise in exercises) {
-            if (!exercise.requiresLoadCalibration) continue
-            finalizedComponents = updateWorkoutComponentsRecursively(
-                finalizedComponents,
-                exercise,
-                exercise.copy(requiresLoadCalibration = false),
-            )
-            Log.d(tag, "Disabled calibration requirement for exercise: ${exercise.name}")
-        }
+        val finalizedComponents = CompletedSessionWorkoutMerger.merge(
+            selectedWorkoutSnapshot.workoutComponents,
+            exercises,
+            mergeByExerciseId,
+        )
 
         val gson = backupGson()
         return CompletionRecovery(historyId, gson.toJson(selectedWorkoutSnapshot), gson.toJson(selectedWorkoutSnapshot.copy(workoutComponents = finalizedComponents)))
