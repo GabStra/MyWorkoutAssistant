@@ -6,6 +6,7 @@
 
 package com.gabstra.myworkoutassistant
 
+import android.Manifest
 import android.app.AlarmManager
 import android.app.KeyguardManager
 import android.app.NotificationManager
@@ -22,9 +23,8 @@ import androidx.core.content.edit
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -33,6 +33,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,8 +56,11 @@ import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
 import com.gabstra.myworkoutassistant.composables.EdgeSwipeBackHandler
 import com.gabstra.myworkoutassistant.composables.KeepOn
 import com.gabstra.myworkoutassistant.composables.PermissionRequestDialog
+import com.gabstra.myworkoutassistant.composables.CompletionRecoveryDialog
 import com.gabstra.myworkoutassistant.composables.RecoveryDialog
-import com.gabstra.myworkoutassistant.composables.FullScreenLoadingIndicator
+import com.gabstra.myworkoutassistant.composables.WriteSettingsGrantPrompt
+import com.gabstra.myworkoutassistant.composables.shouldPromptWriteSettingsGrant
+import com.gabstra.myworkoutassistant.composables.WearSyncLoadingContent
 import com.gabstra.myworkoutassistant.composables.missingWorkoutPermissions
 import com.gabstra.myworkoutassistant.composables.workoutPermissionMessage
 import com.gabstra.myworkoutassistant.composables.TutorialOverlay
@@ -74,21 +78,24 @@ import com.gabstra.myworkoutassistant.data.TutorialPreferences
 import com.gabstra.myworkoutassistant.data.TutorialState
 import com.gabstra.myworkoutassistant.data.WhoopHeartRateViewModel
 import com.gabstra.myworkoutassistant.data.cancelSyncInProgressNotification
+import com.gabstra.myworkoutassistant.services.DisplayRotationSuppression
 import com.gabstra.myworkoutassistant.services.RunningTrackingService
+import com.gabstra.myworkoutassistant.services.FreeformRecordingService
 import com.gabstra.myworkoutassistant.data.cancelWorkoutInProgressNotification
 import com.gabstra.myworkoutassistant.data.findActivity
 import com.gabstra.myworkoutassistant.data.sendErrorLogsToMobile
 import com.gabstra.myworkoutassistant.e2e.E2eRuntimePreferences
+import com.gabstra.myworkoutassistant.notifications.FirstLaunchNotificationPermission
 import com.gabstra.myworkoutassistant.presentation.theme.MyWorkoutAssistantTheme
 import com.gabstra.myworkoutassistant.repository.SamsungSensorDataRepository
 import com.gabstra.myworkoutassistant.repository.SensorDataRepository
 import com.gabstra.myworkoutassistant.scheduling.WorkoutAlarmScheduler
 import com.gabstra.myworkoutassistant.screens.LoadingScreen
+import com.gabstra.myworkoutassistant.screens.FreeformRecordingScreen
 import com.gabstra.myworkoutassistant.screens.WorkoutDetailScreen
 import com.gabstra.myworkoutassistant.screens.WorkoutExercisesScreen
 import com.gabstra.myworkoutassistant.screens.WorkoutScreen
 import com.gabstra.myworkoutassistant.screens.WorkoutSelectionScreen
-import com.gabstra.myworkoutassistant.shared.datalayer.SyncPhase
 import com.gabstra.myworkoutassistant.shared.ExerciseType
 import com.gabstra.myworkoutassistant.shared.HeartRateSource
 import com.gabstra.myworkoutassistant.shared.profile.Profiles
@@ -115,6 +122,16 @@ class MainActivity : ComponentActivity() {
     private val alarmManager by lazy { getSystemService(ALARM_SERVICE) as AlarmManager }
 
     private val notificationManager by lazy { getSystemService(NOTIFICATION_SERVICE) as NotificationManager }
+
+    private val notificationPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            // Fire-and-forget: the prompt is asked once per install and sync never depends on
+            // its result, so there is nothing to do here beyond keeping the outcome visible.
+            Log.d(
+                "MainActivity",
+                "First-launch POST_NOTIFICATIONS ${if (granted) "granted" else "denied"}",
+            )
+        }
 
     private val dataClient by lazy { Wearable.getDataClient(this) }
 
@@ -150,6 +167,18 @@ class MainActivity : ComponentActivity() {
         return super.onKeyDown(keyCode, event)
     }
 
+    override fun onStart() {
+        super.onStart()
+        // Rotation suppression is app-wide: any visible app screen holds the hold; the
+        // launcher and other apps keep the user's normal auto-rotate behavior.
+        DisplayRotationSuppression.acquire(this)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        DisplayRotationSuppression.release(this)
+    }
+
     override fun onDestroy() {
         super.onDestroy()
 
@@ -163,6 +192,7 @@ class MainActivity : ComponentActivity() {
         }
 
         if (::myReceiver.isInitialized) {
+            (myReceiver as? WearDataLayerReceiver)?.dispose()
             unregisterReceiver(myReceiver)
         }
         if (::errorLogReceiver.isInitialized) {
@@ -175,6 +205,9 @@ class MainActivity : ComponentActivity() {
 
         // The athlete is now looking at the app: the background sync notification has no purpose.
         cancelSyncInProgressNotification(this)
+
+        // A WRITE_SETTINGS grant may have landed while the settings screen covered us.
+        DisplayRotationSuppression.refresh(this)
 
         val km = getSystemService(KEYGUARD_SERVICE) as KeyguardManager
         if (km.isKeyguardLocked) {
@@ -238,6 +271,7 @@ class MainActivity : ComponentActivity() {
             workoutStoreRepository = workoutStoreRepository,
             appViewModel = appViewModel
         )
+        handleFreeformRecordingIntent(intent)
 
         appViewModel.initDataClient(dataClient)
         val wearDataLayerRegistry = WearDataLayerRegistry.fromContext(this, lifecycleScope)
@@ -291,6 +325,26 @@ class MainActivity : ComponentActivity() {
                 registerReceiver(errorLogReceiver, errorLogFilter, RECEIVER_NOT_EXPORTED)
             }
         }
+
+        maybeRequestNotificationPermissionOnFirstLaunch()
+    }
+
+    /**
+     * Background phone-sync notifications are dropped silently unless POST_NOTIFICATIONS is
+     * granted (runtime permission since Android 13; Wear minSdk 34 is always above it), so ask
+     * once at first launch. The ask is persisted whether the user allows or denies: a denial is
+     * never re-prompted and never blocks the app, the workout flow or syncs.
+     */
+    private fun maybeRequestNotificationPermissionOnFirstLaunch() {
+        if (!FirstLaunchNotificationPermission.shouldPrompt(
+                granted = FirstLaunchNotificationPermission.isGranted(this),
+                hasPromptedBefore = FirstLaunchNotificationPermission.hasPromptedBefore(this),
+            )
+        ) {
+            return
+        }
+        FirstLaunchNotificationPermission.markPrompted(this)
+        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -303,6 +357,13 @@ class MainActivity : ComponentActivity() {
             workoutStoreRepository = workoutStoreRepository,
             appViewModel = appViewModel
         )
+        handleFreeformRecordingIntent(intent)
+    }
+
+    private fun handleFreeformRecordingIntent(intent: Intent?) {
+        if (FreeformRecordingService.isOpenRecordingIntent(intent)) {
+            appViewModel.requestOpenFreeformRecording()
+        }
     }
 
     private fun isWorkoutInProgress(): Boolean {
@@ -326,14 +387,40 @@ fun WearApp(
     MyWorkoutAssistantTheme {
         val localContext = LocalContext.current
         val navController = rememberSwipeDismissableNavController()
+        val scope = rememberCoroutineScope()
         val navBackStackEntry by navController.currentBackStackEntryAsState()
         val currentRoute = navBackStackEntry?.destination?.route
+        val isFreeformRecording = currentRoute == Screen.FreeformRecording.route
         val userSwipeEnabled = currentRoute != null &&
             currentRoute != Screen.Workout.route &&
-            currentRoute != Screen.Loading.route
+            currentRoute != Screen.Loading.route &&
+            // FreeformRecording owns an exit confirmation BackHandler. The nav host's swipe
+            // dismissal pops the destination directly and would bypass it.
+            !isFreeformRecording
         val enableManualSwipe =
-            userSwipeEnabled && Build.VERSION.SDK_INT > Build.VERSION_CODES.VANILLA_ICE_CREAM
+            currentRoute != null &&
+                currentRoute != Screen.Workout.route &&
+                currentRoute != Screen.Loading.route &&
+                !isFreeformRecording &&
+                Build.VERSION.SDK_INT > Build.VERSION_CODES.VANILLA_ICE_CREAM
         val activity = localContext.findActivity()
+        val sessionRehydrateRejectedEvent by appViewModel.sessionRehydrateRejectedEvent.collectAsState()
+        var handledSessionRehydrateRejectedEvent by remember { mutableStateOf(0L) }
+        LaunchedEffect(sessionRehydrateRejectedEvent) {
+            if (sessionRehydrateRejectedEvent <= handledSessionRehydrateRejectedEvent) return@LaunchedEffect
+            handledSessionRehydrateRejectedEvent = sessionRehydrateRejectedEvent
+            if (navController.currentBackStackEntry?.destination?.route != Screen.Workout.route) {
+                return@LaunchedEffect
+            }
+            val rejectedWorkoutId = appViewModel.selectedWorkoutId.value
+            val rejectedWorkoutExists = rejectedWorkoutId != null &&
+                appViewModel.workouts.value.any { it.id == rejectedWorkoutId }
+            navController.navigate(
+                if (rejectedWorkoutExists) Screen.WorkoutDetail.route else Screen.WorkoutSelection.route
+            ) {
+                popUpTo(0) { inclusive = true }
+            }
+        }
         LaunchedEffect(currentRoute, userSwipeEnabled) {
             Log.d(
                 "MainActivity",
@@ -352,6 +439,17 @@ fun WearApp(
         }
 
         var initialized by remember { mutableStateOf(false) }
+        val completionRecoveryPending by appViewModel.completionRecoveryPending.collectAsState()
+        var confirmKeepCompletion by remember { mutableStateOf(false) }
+
+        if (completionRecoveryPending.isNotEmpty()) {
+            CompletionRecoveryDialog(
+                confirmKeep = confirmKeepCompletion,
+                onRetry = { appViewModel.resolveCompletionRecovery(localContext, false) },
+                onKeep = { confirmKeepCompletion = false; appViewModel.resolveCompletionRecovery(localContext, true) },
+                onBack = { confirmKeepCompletion = !confirmKeepCompletion },
+            )
+        }
 
         var startDestination by remember { mutableStateOf<String?>(null) }
         var tutorialState by remember { mutableStateOf(TutorialState()) }
@@ -363,10 +461,18 @@ fun WearApp(
 
         LaunchedEffect(Unit) {
             try {
-                val workoutStore = withContext(Dispatchers.IO) {
-                    workoutStoreRepository.getWorkoutStore()
+                val recoveryProfile = Profiles.activeProfileId(localContext)
+                val (workoutStore, recoveryPending) = withContext(Dispatchers.IO) {
+                    val pending = com.gabstra.myworkoutassistant.shared.workout.persistence.CompletionRecoveryService(
+                        com.gabstra.myworkoutassistant.shared.AppDatabase.getDatabase(localContext, recoveryProfile).workoutHistoryDao(),
+                        workoutStoreRepository
+                    ).recoverPending()
+                    workoutStoreRepository.getWorkoutStore() to pending
                 }
+
                 appViewModel.updateWorkoutStore(workoutStore)
+                appViewModel.setCompletionRecoveryPending(recoveryProfile, recoveryPending)
+
             } catch (exception: Exception) {
                 Log.e("MainActivity", "Failed to load workout repository", exception)
                 Toast.makeText(
@@ -377,7 +483,9 @@ fun WearApp(
             }
 
             try {
+
                 tutorialState = TutorialPreferences.load(localContext)
+
                 startDestination = Screen.WorkoutSelection.route
 
                 showWorkoutSelectionTutorial = !tutorialState.hasSeenWorkoutSelectionTutorial
@@ -396,7 +504,22 @@ fun WearApp(
 
                 initialized = true
 
+
                 onNavControllerAvailable(navController)
+
+                try {
+                    val recoveredFreeformStartedAt =
+                        appViewModel.recoverInterruptedFreeformRecording()
+                    if (recoveredFreeformStartedAt != null) {
+                        FreeformRecordingService.reportRecoveredSession(recoveredFreeformStartedAt)
+                        Log.w(
+                            "MainActivity",
+                            "Recovered an interrupted freeform recording and queued its sync"
+                        )
+                    }
+                } catch (exception: Exception) {
+                    Log.e("MainActivity", "Error recovering freeform recording", exception)
+                }
 
                 try {
                     appViewModel.maybeShowRecoveryPromptOnLaunch()
@@ -413,6 +536,17 @@ fun WearApp(
                 } catch (e: Exception) {
                     Log.e("MainActivity", "Error registering receivers after init failure", e)
                 }
+            }
+        }
+
+        val openFreeformRecordingRequest by appViewModel.openFreeformRecordingRequest.collectAsState()
+        LaunchedEffect(openFreeformRecordingRequest, initialized, startDestination) {
+            if (!openFreeformRecordingRequest || !initialized || startDestination == null) {
+                return@LaunchedEffect
+            }
+            appViewModel.consumeOpenFreeformRecordingRequest()
+            navController.navigate(Screen.FreeformRecording.route) {
+                launchSingleTop = true
             }
         }
 
@@ -521,23 +655,38 @@ fun WearApp(
         }
 
         if (!initialized || startDestination == null) {
-            LoadingScreen(appViewModel)
+            // The startup loader sits outside the nav host, so it needs its own KeepOn to keep
+            // the screen on for the whole load (the sync Loading route gets the same inside).
+            KeepOn(appViewModel = appViewModel) {
+                LoadingScreen(appViewModel)
+            }
         } else {
             val enableDimming by appViewModel.enableDimming
             KeepOn(
                 appViewModel = appViewModel,
-                // Screen-on/wake-lock handling only while a workout is running; browsing
-                // selection/detail screens must not hold a full wake lock indefinitely.
-                // All workout execution screens (preparing/set/rest/timer/complete) live
-                // under Screen.Workout, so this keeps the screen on for the whole workout.
-                keepInteractive = currentRoute == Screen.Workout.route,
-                enableDimming = enableDimming
+                // Screen-on/wake-lock handling runs for every interactive session screen.
+                // All workout execution screens (preparing/set/rest/timer/complete) live under
+                // Screen.Workout, so this keeps the screen on for the whole workout, and
+                // freeform uses the identical wake mechanism: its keep-screen-on toggle only
+                // suspends dimming, it never falls back to the system display timeout. The
+                // sync loader is interactive too: one phone sync can cover several profiles
+                // and must keep its progress/status visible without a display timeout.
+                keepInteractive = currentRoute == Screen.Workout.route ||
+                    currentRoute == Screen.FreeformRecording.route ||
+                    currentRoute == Screen.Loading.route,
+                enableDimming = enableDimming && currentRoute != Screen.Loading.route
             ) {
                 EdgeSwipeBackHandler(
                     enabled = enableManualSwipe,
                     onSwipe = {
                         val swipeRoute = navController.currentBackStackEntry?.destination?.route
-                        if (swipeRoute == Screen.WorkoutSelection.route) {
+                        if (swipeRoute == Screen.FreeformRecording.route) {
+                            // Route back through the activity dispatcher so the screen's
+                            // BackHandler shows its exit confirmation instead of popping here.
+                            (activity as? ComponentActivity)
+                                ?.onBackPressedDispatcher
+                                ?.onBackPressed()
+                        } else if (swipeRoute == Screen.WorkoutSelection.route) {
                             activity?.finish()
                         } else {
                             navController.popBackStack()
@@ -655,29 +804,22 @@ fun WearApp(
                                     },
                                 )
                             }
+                            composable(Screen.FreeformRecording.route) {
+                                FreeformRecordingScreen(
+                                    navController = navController,
+                                    viewModel = appViewModel,
+                                    hapticsViewModel = hapticsViewModel,
+                                    heartRateChangeViewModel = heartRateChangeViewModel,
+                                )
+                            }
                             composable(Screen.Loading.route) {
                                 val progress by appViewModel.backupProgress
                                 val syncPhase by appViewModel.backupSyncPhase
-                                val animatedProgress by animateFloatAsState(
-                                    targetValue = progress,
-                                    animationSpec = tween(durationMillis = 100)
-                                )
-
-                                val syncStageText = when (syncPhase) {
-                                    SyncPhase.CONNECTING -> stringResource(R.string.wear_sync_stage_connecting)
-                                    SyncPhase.TRANSFERRING -> stringResource(R.string.wear_sync_stage_transferring)
-                                    SyncPhase.PROCESSING -> stringResource(R.string.wear_sync_stage_processing)
-                                    SyncPhase.COMPLETED -> stringResource(R.string.notif_sync_complete)
-                                }
-                                FullScreenLoadingIndicator(
-                                    text = syncStageText,
-                                    // Only the chunk transfer has a known fraction;
-                                    // processing duration is unknown, so it stays
-                                    // indeterminate (the animated dots show liveness).
-                                    progress = animatedProgress.takeIf {
-                                        syncPhase == SyncPhase.TRANSFERRING
-                                    },
-                                    completed = syncPhase == SyncPhase.COMPLETED,
+                                val syncProfileName by appViewModel.backupSyncProfileName
+                                WearSyncLoadingContent(
+                                    syncPhase = syncPhase,
+                                    progress = progress,
+                                    profileName = syncProfileName,
                                 )
                             }
                         }
@@ -689,6 +831,21 @@ fun WearApp(
             val recoveryWorkout by appViewModel.recoveryWorkout
             val recoveryPromptUiState by appViewModel.recoveryPromptUiState
             val showRecoveredNotice by appViewModel.showRecoveredWorkoutNotice
+
+            // First-start prompt for the WRITE_SETTINGS appop the rotation suppression needs.
+            var showWriteSettingsGrantPrompt by remember { mutableStateOf(false) }
+            LaunchedEffect(Unit) {
+                if (!E2eRuntimePreferences.isStartupGrantPromptDisabled(localContext) &&
+                    shouldPromptWriteSettingsGrant(localContext)
+                ) {
+                    showWriteSettingsGrantPrompt = true
+                }
+            }
+            if (showWriteSettingsGrantPrompt) {
+                WriteSettingsGrantPrompt(
+                    onDismiss = { showWriteSettingsGrantPrompt = false }
+                )
+            }
 
             var showRecoveryPermissionRationale by remember { mutableStateOf(false) }
             var recoveryPermissionsToRequest by remember { mutableStateOf(emptyList<String>()) }
@@ -710,7 +867,24 @@ fun WearApp(
                     navController.navigate(Screen.Workout.route) {
                         popUpTo(0) { inclusive = true }
                     }
-                    appViewModel.resumeWorkoutFromRecord {}
+                    appViewModel.resumeWorkoutFromRecord(
+                        onEnd = {},
+                        onRejected = {
+                            // The workout template is no longer executable. Leave the persisted
+                            // recovery checkpoint intact and return to a screen that explains
+                            // the blocker instead of showing a stale session.
+                            appViewModel.clearWorkoutInProgressFlag()
+                            val rejectedWorkoutId = appViewModel.selectedWorkoutId.value
+                            val rejectedWorkoutExists = rejectedWorkoutId != null &&
+                                appViewModel.workouts.value.any { it.id == rejectedWorkoutId }
+                            navController.navigate(
+                                if (rejectedWorkoutExists) Screen.WorkoutDetail.route
+                                else Screen.WorkoutSelection.route
+                            ) {
+                                popUpTo(0) { inclusive = true }
+                            }
+                        },
+                    )
                 }
             }
 
@@ -780,10 +954,23 @@ fun WearApp(
                 },
                 onDiscard = { incompleteWorkout ->
                     hapticsViewModel.doGentleVibration()
-                    appViewModel.discardIncompleteWorkout(incompleteWorkout)
-                    appViewModel.clearWorkoutInProgressFlag()
-                    appViewModel.clearRecoveryCheckpoint()
-                    appViewModel.hideRecoveryPrompt()
+                    scope.launch {
+                        val discardJob =
+                            appViewModel.discardIncompleteWorkout(incompleteWorkout)
+                        discardJob.join()
+                        if (discardJob.isCancelled) {
+                            Log.w(
+                                "MainActivity",
+                                "Recovery discard failed; keeping the recovery prompt available"
+                            )
+                            return@launch
+                        }
+                        // The ViewModel clears the in-progress flag and checkpoint as part of a
+                        // successful discard. Keep the prompt visible until that work has finished.
+                        appViewModel.clearWorkoutInProgressFlag()
+                        appViewModel.clearRecoveryCheckpoint()
+                        appViewModel.hideRecoveryPrompt()
+                    }
                 }
             )
 
