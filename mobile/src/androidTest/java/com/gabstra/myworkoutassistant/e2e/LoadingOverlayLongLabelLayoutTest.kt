@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.gabstra.myworkoutassistant.composables.LoadingOverlay
 import com.gabstra.myworkoutassistant.ui.theme.MyWorkoutAssistantTheme
@@ -114,6 +115,39 @@ class LoadingOverlayLongLabelLayoutTest {
         assertTrue(
             "Long animated status did not wrap: text=$statusBounds",
             statusBounds.height > with(composeRule.density) { 32.dp.toPx() },
+        )
+    }
+
+    @Test
+    fun shortAnimatedStatusIsHorizontallyCentered() {
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            MyWorkoutAssistantTheme {
+                Box(
+                    modifier = Modifier
+                        .size(width = 360.dp, height = 480.dp)
+                        .testTag(hostTag),
+                ) {
+                    LoadingText(
+                        baseText = "Transferring data",
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+            }
+        }
+        composeRule.mainClock.advanceTimeBy(1_100L)
+
+        val hostBounds = composeRule.onNodeWithTag(hostTag).fetchSemanticsNode().boundsInRoot
+        val statusBounds = composeRule
+            .onNodeWithContentDescription("Transferring data", useUnmergedTree = true)
+            .fetchSemanticsNode()
+            .boundsInRoot
+        val hostCenterX = (hostBounds.left + hostBounds.right) / 2f
+        val statusCenterX = (statusBounds.left + statusBounds.right) / 2f
+
+        assertTrue(
+            "Short animated status is not horizontally centered: host=$hostBounds status=$statusBounds",
+            abs(hostCenterX - statusCenterX) <= 1f,
         )
     }
 

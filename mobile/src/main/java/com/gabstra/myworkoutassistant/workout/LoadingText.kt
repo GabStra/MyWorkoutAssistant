@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
@@ -41,7 +42,13 @@ fun LoadingText(
         }
     }
 
-    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+    BoxWithConstraints(
+        modifier = modifier.fillMaxWidth(),
+        // The single-line branch measures itself to its intrinsic width. Without centering the
+        // wrapping box it is placed at the start of the full-width column, so the status text
+        // sits left of the loader instead of under it.
+        contentAlignment = Alignment.Center,
+    ) {
         // Keep the original jitter-free single-line layout when the status (plus its widest
         // ellipsis animation state) fits. Long values such as a profile name must wrap inside
         // the available width instead of keeping the measured single-line width, which used to
@@ -61,8 +68,9 @@ fun LoadingText(
                 Text(
                     text = baseText + ".".repeat(dotCount.intValue),
                     style = style,
+                    textAlign = textAlign,
                     maxLines = 1,
-                    modifier = Modifier.semantics { contentDescription = baseText },
+                    modifier = Modifier.fillMaxWidth().semantics { contentDescription = baseText },
                 )
             }
         } else {
