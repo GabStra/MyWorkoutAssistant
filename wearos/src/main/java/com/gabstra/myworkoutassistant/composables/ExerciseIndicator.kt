@@ -11,9 +11,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableFloatState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -274,6 +277,19 @@ fun ExerciseIndicator(
             }
         }
 
+    // Snapshot-backed per-segment fraction. Wear Material3 CircularProgressIndicator draws an
+    // Animatable driven by snapshotFlow over its progress lambda, so the fraction must be backed
+    // by snapshot state that the indicator can observe; a plain captured Float would not advance
+    // the animation. Accessibility semantics are published separately (see below) because a state
+    // read made only inside a semantics lambda does not invalidate the semantics node.
+    val segmentProgressStates = remember { mutableMapOf<UUID, MutableFloatState>() }
+    SideEffect {
+        indicatorProgressByExerciseId.forEach { (id, layer) ->
+            val state = segmentProgressStates.getOrPut(id) { mutableFloatStateOf(layer.baseProgress) }
+            if (state.floatValue != layer.baseProgress) state.floatValue = layer.baseProgress
+        }
+    }
+
     val flatExerciseOrder = remember(exerciseIds, viewModel.supersetIdByExerciseId) {
         val seenSupers = mutableSetOf<UUID>()
         buildList {
@@ -367,6 +383,12 @@ fun ExerciseIndicator(
 
                 val progressLayer = indicatorProgressByExerciseId[eid]!!
                 val indicatorProgress = progressLayer.baseProgress
+                val progressState = segmentProgressStates.getOrPut(eid) {
+                    mutableFloatStateOf(indicatorProgress)
+                }
+                // Composition snapshot read: recomposes this segment whenever the fraction
+                // changes, which rebuilds the modifier and refreshes the accessibility value.
+                val progressFraction = progressState.floatValue
 
                 val startA = startAngleEffective + posInWindow * (segmentArcAngle + paddingAngle)
                 val endA = startA + segmentArcAngle
@@ -385,13 +407,14 @@ fun ExerciseIndicator(
                     }
 
                     CircularProgressIndicator(
-                        progress = { indicatorProgress },
-                        // Expose the segment fraction the ring is actually drawing. The progress
-                        // semantics are also useful to accessibility services and give visual
-                        // tests a stable hook independent of arc pixel antialiasing.
+                        progress = { progressState.floatValue },
+                        // Publish the fraction read during composition, not a fresh state read
+                        // inside the semantics lambda: only the composition read invalidates the
+                        // semantics node when the value changes, keeping accessibility in sync
+                        // with the rendered arc.
                         modifier = Modifier
                             .fillMaxSize()
-                            .progressSemantics(indicatorProgress)
+                            .progressSemantics(progressFraction)
                             .testTag("exercise_indicator_segment_$globalIdx"),
                         colors = ProgressIndicatorDefaults.colors(
                             indicatorColor = indicatorColor,

@@ -1,13 +1,17 @@
 package com.gabstra.myworkoutassistant.composables
 
+import androidx.compose.runtime.mutableStateOf
 import com.gabstra.myworkoutassistant.shared.setdata.EnduranceSetData
+import com.gabstra.myworkoutassistant.shared.setdata.TimedDurationSetData
 import com.gabstra.myworkoutassistant.shared.sets.EnduranceSet
 import com.gabstra.myworkoutassistant.shared.sets.TimedDurationSet
 import com.gabstra.myworkoutassistant.shared.sets.WeightedEffortSet
+import com.gabstra.myworkoutassistant.shared.workout.state.WorkoutState
 import com.gabstra.myworkoutassistant.shared.workout.timer.WorkoutTimerService
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -15,6 +19,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDateTime
 import java.util.UUID
 
 class ExerciseIndicatorProgressTest {
@@ -363,4 +368,80 @@ class ExerciseIndicatorProgressTest {
         assertEquals(ExerciseIndicatorTimerKind.ENDURANCE, progress?.timerKind)
         assertEquals(0.5f, progress?.progressFractionOrNull()!!, 0.0001f)
     }
+
+    /**
+     * Guards the production seam between [WorkoutTimerService] (the real per-set timed
+     * countdown producer) and the exercise-indicator fraction. The pure mapping tests above
+     * only exercise hand-built snapshots, so this drives the same [WorkoutTimerService] the
+     * live set screen uses and checks the segment fill advances as remaining time falls.
+     */
+    @Test
+    fun `real timed timer service advances the indicator segment fill`() = runTest {
+        val setId = UUID.randomUUID()
+        val state = WorkoutState.Set(
+            exerciseId = UUID.randomUUID(),
+            set = TimedDurationSet(
+                id = setId,
+                timeInMillis = 10_000,
+                autoStart = false,
+                autoStop = true,
+            ),
+            setIndex = 0u,
+            previousSetData = null,
+            currentSetDataState = mutableStateOf(
+                TimedDurationSetData(10_000, 10_000, autoStart = false, autoStop = true)
+            ),
+            hasNoHistory = true,
+            startTime = LocalDateTime.now(),
+            skipped = false,
+            currentBodyWeight = 70.0,
+            streak = 0,
+            progressionState = null,
+            isWarmupSet = false,
+            equipmentId = null,
+        )
+        val service = WorkoutTimerService(
+            viewModelScope = backgroundScope,
+            isPaused = { false },
+            monotonicNowMs = { testScheduler.currentTime },
+        )
+        service.registerTimer(
+            state = state,
+            callbacks = WorkoutTimerService.TimerCallbacks({}, {}, {}),
+        )
+
+        fun segmentFill(): Float? {
+            val progress = indicatorTimerProgress(service.timerUiStates.value[setId])
+                ?: return null
+            return resolveExerciseIndicatorProgress(
+                ExerciseIndicatorProgressInput(
+                    completedCount = 0,
+                    totalCount = 1,
+                    isCurrentExercise = true,
+                    currentSetTimerKind = ExerciseIndicatorTimerKind.TIMED_DURATION,
+                    currentSetActive = true,
+                    currentTimerProgress = progress,
+                    currentSetCompleted = false,
+                    hasSelectedTimerSet = false,
+                    selectedTimerProgress = null,
+                )
+            ).baseProgress
+        }
+
+        advanceTimeBy(1_200)
+        runCurrent()
+        val early = segmentFill()
+        advanceTimeBy(3_000)
+        runCurrent()
+        val later = segmentFill()
+
+        assertNotNull("indicator progress must exist while the timer is registered", early)
+        assertNotNull("indicator progress must exist while the timer is registered", later)
+        assertTrue("early fill should match ~1s of 10s, was $early", early!! in 0.08f..0.16f)
+        assertTrue(
+            "segment must fill as the timed set runs: early=$early later=$later",
+            later!! > early + 0.20f,
+        )
+    }
+
 }

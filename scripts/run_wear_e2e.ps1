@@ -1,6 +1,7 @@
 Param(
     [switch]$SmokeOnly,
     [switch]$IsolatedPackage,
+    [switch]$IsolatedTimedPackage,
     [string]$TestClass,
     [string]$TestMethod,
     [string]$WearEmulatorSerial,
@@ -76,6 +77,10 @@ function Get-BuildTypePascalCase([string]$buildType) {
 }
 
 function Get-AppPackageForBuildType([string]$buildType) {
+    if ($IsolatedTimedPackage) {
+        if ($buildType -ne "debug" -or !$SkipAssemble -or !$SkipInstall) { throw 'IsolatedTimedPackage requires debug, SkipAssemble and SkipInstall.' }
+        return "com.gabstra.myworkoutassistant.timedtest"
+    }
     if ($IsolatedPackage) {
         if ($buildType -ne "debug" -or !$SkipAssemble -or !$SkipInstall) { throw 'IsolatedPackage requires debug, SkipAssemble and SkipInstall.' }
         return "com.gabstra.myworkoutassistant.syncsafe"

@@ -82,7 +82,7 @@ android {
         }
         getByName("debug") {
             // Explicit opt-in keeps cross-device fixture data separate from the user's app.
-            applicationIdSuffix = if (providers.gradleProperty("isolatedSyncE2e").orNull == "true") ".syncsafe" else ".debug"
+            applicationIdSuffix = if (providers.gradleProperty("isolatedTimedE2e").orNull == "true") ".timedtest" else if (providers.gradleProperty("isolatedSyncE2e").orNull == "true") ".syncsafe" else ".debug"
             versionNameSuffix = "-debug"
         }
     }
