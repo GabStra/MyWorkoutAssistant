@@ -107,8 +107,18 @@ android {
             // Robolectric renders the real Compose previews from the `main` source set,
             // so android resources and the merged manifest must be on the unit-test classpath.
             isIncludeAndroidResources = true
+            // scripts/render_wear_previews.ps1 forks one short-lived JVM per render batch (and
+            // one inventory JVM). On Windows the commit limit is physical RAM when no page file
+            // is configured, so the JVM's ergonomic initial heap (1/64 of RAM, ~1.5 GB here) can
+            // fail to commit even while physical RAM is free. That is a commit/reservation
+            // failure, not a shortage of the configured max heap. The preview runner alone opts
+            // into a small explicit initial heap; normal unit-test runs keep the JVM defaults.
+            val previewRunner = providers.gradleProperty("wearPreviewRunner").orNull == "true"
             all {
                 it.maxHeapSize = "4096m"
+                if (previewRunner) {
+                    it.minHeapSize = "256m"
+                }
                 // Optional preview-id substring filter used by scripts/render_wear_previews.ps1
                 // to run the smallest representative render first.
                 it.systemProperty(

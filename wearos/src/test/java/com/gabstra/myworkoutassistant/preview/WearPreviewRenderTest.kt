@@ -8,6 +8,9 @@ import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.RoborazziTaskType
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.toRoborazziComposeOptions
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertThrows
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.ParameterizedRobolectricTestRunner
@@ -41,10 +44,14 @@ import javax.imageio.ImageIO
  * A single Robolectric main looper that never becomes idle can block this JVM forever, and an
  * in-process JUnit timeout cannot recover it. `scripts/render_wear_previews.ps1` therefore runs
  * this class in small, killable processes. Each invocation can be restricted to an exact set of
- * variant ids by passing `-PwearPreviewFilter=ids:<base64 of newline-separated ids>`; otherwise
- * the filter is treated as a case-insensitive id substring. Rendering to a temporary file and
- * atomically promoting it on success means a timed-out re-render never destroys a previously
- * successful PNG.
+ * variant ids through a private request file whose path the runner passes in the
+ * [WearPreviewInventory.REQUEST_FILE_ENV] environment variable, or, for manual runs, by passing
+ * `-PwearPreviewFilter=ids:<base64 of newline-separated ids>`; otherwise the filter is treated as
+ * a case-insensitive id substring. A per-attempt request path keeps runs from consuming each
+ * other's ids and keeps the batch filter out of the Gradle configuration-cache inputs: a changing
+ * `-P` property forces a full reconfiguration for every batch, which costs far more than the
+ * render itself. Rendering to a temporary file and atomically
+ * promoting it on success means a timed-out re-render never destroys a previously successful PNG.
  *
  * Run the smallest representative check first:
  *   ./gradlew :wearos:testDebugUnitTest --tests "...WearPreviewRenderTest" -PwearPreviewFilter=ControlButtonsVerticalPreview
@@ -65,6 +72,7 @@ class WearPreviewRenderTest(
         val safeId = previewId.replace(Regex("[^A-Za-z0-9._-]+"), "_").trim('_')
         val artifact = File(WearPreviewInventory.outputDir, "$safeId.png")
         val jvmPid = ProcessHandle.current().pid()
+        val attemptToken = WearPreviewInventory.resolveAttemptToken()
         // Roborazzi derives its per-capture JSON record name from this path as
         // "<timestamp>_<stem>.partial-<pid>.json". A full preview id can push that single file
         // name past Windows' 255-character component limit, which surfaces as a
@@ -88,6 +96,10 @@ class WearPreviewRenderTest(
             "expectedSizePx" to expected?.label,
             "deviceDpi" to expected?.dpi,
             "jvmPid" to jvmPid,
+            // Ties every record to the exact runner attempt. The manifest is shared and
+            // append-only, so the runner must never accept another concurrent attempt's record
+            // for the same variant id as evidence for this one.
+            "attemptToken" to attemptToken,
         )
         var recorded = false
 
@@ -217,7 +229,7 @@ class WearPreviewRenderTest(
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
         fun previews(): List<ComposablePreview<AndroidPreviewInfo>> {
-            val rawFilter = System.getProperty("wearPreviewFilter").orEmpty()
+            val rawFilter = WearPreviewInventory.resolveRequestedFilter()
             val allPreviews = WearPreviewInventory.scan()
             WearPreviewInventory.writeInventory(allPreviews)
 
@@ -268,6 +280,69 @@ internal object WearPreviewInventory {
     val outputDir: File = File(moduleRoot, "build/outputs/roborazzi/wear-previews")
     val inventoryFile: File = File(outputDir, "wear-preview-scan.json")
     val manifestFile: File = File(outputDir, "render-manifest.jsonl")
+
+    /**
+     * Environment variable set by `scripts/render_wear_previews.ps1` for exactly one render
+     * attempt. Its value is the absolute path of that attempt's private request file.
+     *
+     * A single shared request path let a concurrent run overwrite or clear another run's ids, and
+     * let a direct Gradle invocation consume a request left behind by a killed runner. With this
+     * per-attempt path, two runs never share a file and an invocation without the variable never
+     * reads a request file at all.
+     */
+    const val REQUEST_FILE_ENV = "WEAR_PREVIEW_REQUEST_FILE"
+
+    /**
+     * Environment variable set by `scripts/render_wear_previews.ps1` for exactly one render
+     * attempt. Its value is copied into every manifest record so the runner can attribute a
+     * record to the attempt that wrote it. The manifest is shared and append-only, so a record
+     * from a concurrent run for the same variant id must not be mistaken for this attempt's.
+     *
+     * Empty for direct/manual invocations; the runner then fails closed instead of trusting an
+     * untagged record.
+     */
+    const val ATTEMPT_TOKEN_ENV = "WEAR_PREVIEW_ATTEMPT_TOKEN"
+
+    /**
+     * Resolves the exact batch request for this test JVM.
+     *
+     * The runner hands the ids over through [REQUEST_FILE_ENV] instead of a Gradle project
+     * property. Gradle records `-P` values that are read during configuration in the
+     * configuration-cache key, so a per-batch `-PwearPreviewFilter` would invalidate the cache for
+     * every batch and force a full AGP reconfiguration (tens of seconds, occasionally minutes
+     * under load) before any preview could render. An environment variable read at test execution
+     * keeps the cache reusable.
+     *
+     * When the variable is absent - for example a manual `./gradlew` invocation - only the
+     * `wearPreviewFilter` system property is honoured. No fixed shared file is ever read, so a
+     * stale request from an interrupted runner cannot silently filter an independent run.
+     *
+     * @param environment process environment, injectable so the lifecycle can be tested directly.
+     */
+    fun resolveRequestedFilter(environment: Map<String, String> = System.getenv()): String {
+        val requestPath = environment[REQUEST_FILE_ENV]?.trim().orEmpty()
+        if (requestPath.isEmpty()) {
+            return System.getProperty("wearPreviewFilter").orEmpty()
+        }
+        val requestFile = File(requestPath)
+        check(requestFile.isFile) {
+            "$REQUEST_FILE_ENV points to a missing request file: $requestPath. " +
+                "Refusing to fall back to the full preview set because that would render the wrong variants."
+        }
+        val ids = requestFile.readLines().map { it.trim() }.filter { it.isNotEmpty() }
+        check(ids.isNotEmpty()) { "Request file is empty: $requestPath" }
+        val encoded = Base64.getEncoder().encodeToString(ids.joinToString("\n").toByteArray(Charsets.UTF_8))
+        return "ids:$encoded"
+    }
+
+    /**
+     * Resolves this JVM's attempt token. Never invents one: a missing value stays empty so the
+     * runner can fail closed rather than accept an untagged record.
+     *
+     * @param environment process environment, injectable so identity resolution can be tested.
+     */
+    fun resolveAttemptToken(environment: Map<String, String> = System.getenv()): String =
+        environment[ATTEMPT_TOKEN_ENV]?.trim().orEmpty()
 
     private const val INCLUDE_PACKAGE = "com.gabstra.myworkoutassistant"
     private const val EXCLUDE_PACKAGE = "com.gabstra.myworkoutassistant.motionrenderer"
@@ -358,6 +433,112 @@ internal object WearPreviewInventory {
                 '\t' -> append("\\t")
                 else -> if (ch.code < 0x20) append("\\u%04x".format(ch.code)) else append(ch)
             }
+        }
+    }
+}
+
+
+/**
+ * Non-rendering contract tests for [WearPreviewInventory.resolveRequestedFilter] and
+ * [WearPreviewInventory.resolveAttemptToken].
+ *
+ * These launch neither Gradle nor Robolectric. They pin the request/attempt identity rules that
+ * keep independent runs from consuming each other's ids or certifying each other's artifacts:
+ *  - the request is read only from the path injected through [WearPreviewInventory.REQUEST_FILE_ENV];
+ *  - a direct invocation (no variable) never reads a file, not even a legacy shared one;
+ *  - two request files resolve independently, so concurrent runs cannot cross-select;
+ *  - a missing or empty request fails loudly instead of rendering the full preview set.
+ */
+class WearPreviewRequestResolutionTest {
+
+    private fun withTempDir(block: (File) -> Unit) {
+        val dir = Files.createTempDirectory("wear-preview-request-test").toFile()
+        try {
+            block(dir)
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    private fun writeRequest(dir: File, name: String, ids: List<String>): File =
+        File(dir, name).apply { writeText(ids.joinToString("\n")) }
+
+    @Test
+    fun perRunRequestFilesResolveIndependently() = withTempDir { dir ->
+        val first = writeRequest(dir, "run-a-batch-0001.txt", listOf("id-a-1", "id-a-2"))
+        val second = writeRequest(dir, "run-b-batch-0001.txt", listOf("id-b-1"))
+
+        val firstFilter = WearPreviewInventory.resolveRequestedFilter(
+            mapOf(WearPreviewInventory.REQUEST_FILE_ENV to first.absolutePath)
+        )
+        val secondFilter = WearPreviewInventory.resolveRequestedFilter(
+            mapOf(WearPreviewInventory.REQUEST_FILE_ENV to second.absolutePath)
+        )
+
+        assertEquals(listOf("id-a-1", "id-a-2"), WearPreviewInventory.exactRequestedIds(firstFilter))
+        assertEquals(listOf("id-b-1"), WearPreviewInventory.exactRequestedIds(secondFilter))
+    }
+
+    @Test
+    fun directInvocationIgnoresAnyRequestFile() = withTempDir { dir ->
+        // A legacy fixed-name file with bogus ids must not be picked up without the variable.
+        writeRequest(dir, "wear-preview-request.txt", listOf("stale-id-from-killed-run"))
+        val previous = System.getProperty("wearPreviewFilter")
+        System.setProperty("wearPreviewFilter", "WorkoutDetailScreenPreview")
+        try {
+            assertEquals(
+                "WorkoutDetailScreenPreview",
+                WearPreviewInventory.resolveRequestedFilter(emptyMap()),
+            )
+        } finally {
+            if (previous == null) System.clearProperty("wearPreviewFilter")
+            else System.setProperty("wearPreviewFilter", previous)
+        }
+    }
+
+    @Test
+    fun attemptTokenIsReadFromOnlyTheInjectedEnvironment() {
+        assertEquals(
+            "run-a:batch-0001",
+            WearPreviewInventory.resolveAttemptToken(
+                mapOf(WearPreviewInventory.ATTEMPT_TOKEN_ENV to "  run-a:batch-0001  ")
+            ),
+        )
+        assertEquals("", WearPreviewInventory.resolveAttemptToken(emptyMap()))
+        assertEquals(
+            "",
+            WearPreviewInventory.resolveAttemptToken(
+                mapOf(WearPreviewInventory.ATTEMPT_TOKEN_ENV to "   ")
+            ),
+        )
+    }
+
+    @Test
+    fun concurrentAttemptsForTheSameIdsCarryDistinctTokens() {
+        val first = WearPreviewInventory.resolveAttemptToken(
+            mapOf(WearPreviewInventory.ATTEMPT_TOKEN_ENV to "run-a:batch-0001")
+        )
+        val second = WearPreviewInventory.resolveAttemptToken(
+            mapOf(WearPreviewInventory.ATTEMPT_TOKEN_ENV to "run-b:batch-0001")
+        )
+        assertEquals("run-a:batch-0001", first)
+        assertEquals("run-b:batch-0001", second)
+        assertNotEquals(first, second)
+    }
+
+    @Test
+    fun missingOrEmptyRequestFailsLoudly() = withTempDir { dir ->
+        val missing = File(dir, "does-not-exist.txt")
+        assertThrows(IllegalStateException::class.java) {
+            WearPreviewInventory.resolveRequestedFilter(
+                mapOf(WearPreviewInventory.REQUEST_FILE_ENV to missing.absolutePath)
+            )
+        }
+        val empty = File(dir, "empty.txt").apply { writeText("") }
+        assertThrows(IllegalStateException::class.java) {
+            WearPreviewInventory.resolveRequestedFilter(
+                mapOf(WearPreviewInventory.REQUEST_FILE_ENV to empty.absolutePath)
+            )
         }
     }
 }

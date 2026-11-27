@@ -73,6 +73,8 @@ $requiredFunctions = @(
     "Close-RendererJob",
     "Add-ProcessToRendererJob",
     "Get-VerifiedDescendantProcessIds",
+    "Get-RendererAttemptProcessIds",
+    "Write-BoundedThreadDumps",
     "Stop-RendererProcesses",
     "Read-TaskText",
     "Invoke-GradleAttempt"

@@ -12,7 +12,8 @@ A single Robolectric main looper can hang forever on one preview. An in-process 
 cannot recover that, so this runner:
   * asks the shared `WearPreviewRenderTest` scanner for the full variant inventory first,
   * renders small batches via `WearPreviewRenderTest`, each in its own process,
-  * enforces an external per-batch/per-item timeout and kills the launched JVM processes,
+  * enforces a separate inventory deadline plus an external per-batch/per-item timeout,
+  * captures bounded jstack thread dumps of the attempt's JVMs before killing them on timeout,
   * re-reads the test-written `render-manifest.jsonl` after every attempt,
   * splits a timed-out batch in half until the offending variant is isolated,
   * appends explicit `timeout` / `process_error` / `missing` manifest records for variants that
@@ -27,6 +28,21 @@ the Gradle compile-task state, and whether a capture predates the source-freeze 
 The test itself renders to a temporary file and atomically promotes it on success, so a
 timed-out re-render cannot destroy the last good image. All records preserve the full preview
 identity (id, declaring class, method, preview name/group, device, parameter).
+
+Each render attempt hands its exact variant ids to the test JVM through a private request file
+whose absolute path is passed in the `WEAR_PREVIEW_REQUEST_FILE` environment variable of that one
+Gradle process. The file lives under the attempt's run log directory and is removed when the
+attempt ends. Because the path is per-run and only reaches the child process that was launched
+with it, a concurrent run cannot overwrite or clear another run's ids, and a direct `./gradlew`
+invocation (no environment variable) never reads a request file at all, so it cannot consume a
+stale filter left behind by a killed run. Using an environment variable instead of
+`-PwearPreviewFilter` keeps the Gradle configuration cache reusable across batches.
+
+The same Gradle process also receives a unique `WEAR_PREVIEW_ATTEMPT_TOKEN`; every manifest
+record it writes carries that token. The manifest itself is append-only and shared, so a
+concurrent attempt rendering the same variant ids can append records inside this attempt's byte
+range. Only records tagged with this attempt's token count as its artifacts; a missing or
+ambiguous token fails closed instead of certifying another attempt's work.
 
 .PARAMETER Filter
 Optional case-insensitive substring matched against the generated preview id. The inventory and
@@ -54,6 +70,11 @@ Per-variant timeout budget used to derive a batch timeout. Default 20.
 .PARAMETER BatchStartupSeconds
 Fixed allowance for Gradle configuration plus Robolectric startup. Default 60.
 
+.PARAMETER InventoryTimeoutSeconds
+Separate deadline for the one-time inventory scan. This phase also pays Gradle
+configuration and, when sources changed, the Wear Kotlin compilation, so it must not share the
+per-batch ceiling. Default 300.
+
 .PARAMETER MaxBatchTimeoutSeconds
 Hard ceiling for a single batch attempt. Default 90.
 
@@ -62,7 +83,10 @@ Re-run every selected variant even if a successful artifact already exists. Othe
 never deleted.
 
 .PARAMETER MethodGroupTimeoutSeconds
-Timeout when a batch contains only one preview method (at most 4 variants). Default 55.
+Optional cap for an attempt that contains only one preview method (at most 4 variants).
+A single-method attempt pays the same fixed Gradle configuration and Robolectric startup cost
+as any other batch, so its budget is derived from BatchStartupSeconds + ItemTimeoutSeconds by
+default; set a positive value only to force a stricter cap. Default 0 (no separate cap).
 
 .PARAMETER RetryFailed
 Retry variants whose last durable record is failed/timeout instead of skipping them on resume.
@@ -90,8 +114,9 @@ param(
     [int]$BatchSize = 12,
     [int]$ItemTimeoutSeconds = 20,
     [int]$BatchStartupSeconds = 60,
+    [int]$InventoryTimeoutSeconds = 300,
     [int]$MaxBatchTimeoutSeconds = 90,
-    [int]$MethodGroupTimeoutSeconds = 55,
+    [int]$MethodGroupTimeoutSeconds = 0,
     [switch]$Rerender,
     [switch]$RetryFailed,
     [switch]$Clean,
@@ -110,11 +135,22 @@ $script:ManifestPath = Join-Path $script:OutputDir "render-manifest.jsonl"
 $script:AttemptsPath = Join-Path $script:OutputDir "render-attempts.jsonl"
 $script:ReportPath = Join-Path $script:OutputDir "render-report.json"
 $script:InventoryPath = Join-Path $script:OutputDir "wear-preview-scan.json"
+$script:RequestEnvVar = "WEAR_PREVIEW_REQUEST_FILE"
+# Attempt token carried by every manifest record this attempt's test JVM writes. It must be
+# globally unique because two independent runner processes can render the same variant ids at
+# the same time; the token is what lets the runner tell its own durable records apart from a
+# concurrent attempt's records.
+$script:AttemptTokenEnvVar = "WEAR_PREVIEW_ATTEMPT_TOKEN"
+$script:RunToken = [Guid]::NewGuid().ToString("N")
 $script:RunId = (Get-Date).ToUniversalTime().ToString("yyyyMMdd-HHmmss")
 $script:RunLogDir = Join-Path (Join-Path $script:OutputDir "logs") ("$script:RunId-" + [Guid]::NewGuid().ToString("N").Substring(0, 6))
 $script:Latest = @{}
 $script:Outcomes = @{}
 $script:Rerender = [bool]$Rerender
+$script:InventoryExitCode = $null
+$script:InventoryDaemonAnomaly = $false
+$script:InventoryAcceptedFromArtifact = $false
+$script:DaemonAnomalyCount = 0
 
 function Test-WritableDirectory {
     param([string]$Path)
@@ -228,6 +264,15 @@ function New-GradleArgs {
     # started by the user (or another invocation) is never ours to kill, and
     # without --no-daemon Gradle would run the build inside such a daemon.
     $list.Add("--no-daemon")
+    # Preview-only JVM sizing. The launched single-use Gradle daemon and the forked test JVM
+    # both default to an ergonomic initial heap of 1/64 of physical RAM (~1.5 GB on this host).
+    # The host runs with no page file, so the Windows commit limit equals physical RAM; when
+    # commit is nearly exhausted the test JVM's initial 1606418432-byte commit fails with
+    # "The paging file is too small for this operation to complete" (DOS 1455) before any test
+    # runs. Lower only the initial commit; max heap capacity and test semantics are unchanged.
+    $list.Add("-Dorg.gradle.jvmargs=-Xmx8192m -Xms256m -Dfile.encoding=UTF-8 -XX:+HeapDumpOnOutOfMemoryError -XX:MaxMetaspaceSize=1024m")
+    # Tells wearos/build.gradle.kts to give the preview test JVM an explicit 256m initial heap.
+    $list.Add("-PwearPreviewRunner=true")
     if ($script:UseOffline) { $list.Add("--offline") }
     if ($script:ResolvedInitScript) {
         $list.Add("--init-script")
@@ -354,6 +399,29 @@ public static class RendererProcessJob
 
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool CloseHandle(IntPtr hObject);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern IntPtr OpenProcess(uint access, bool inherit, int processId);
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern bool QueryFullProcessImageNameW(IntPtr process, uint flags, System.Text.StringBuilder name, ref uint size);
+
+    public static string GetImageName(int processId)
+    {
+        IntPtr handle = OpenProcess(0x1000, false, processId);
+        if (handle == IntPtr.Zero) { return string.Empty; }
+        try
+        {
+            var buffer = new System.Text.StringBuilder(1024);
+            uint size = 1024;
+            if (!QueryFullProcessImageNameW(handle, 0, buffer, ref size)) { return string.Empty; }
+            return buffer.ToString();
+        }
+        finally
+        {
+            CloseHandle(handle);
+        }
+    }
 
     public static IntPtr Create()
     {
@@ -635,11 +703,87 @@ function Stop-RendererProcesses {
     }
 }
 
+function Get-RendererAttemptProcessIds {
+    param([IntPtr]$JobHandle = [IntPtr]::Zero, $Launcher = $null)
+    $ids = [System.Collections.Generic.HashSet[int]]::new()
+    if ($JobHandle -ne [IntPtr]::Zero) {
+        try { foreach ($id in [RendererProcessJob]::QueryProcessIds($JobHandle)) { [void]$ids.Add($id) } } catch { }
+    }
+    if ($null -ne $Launcher) {
+        try { foreach ($id in [RendererProcessJob]::GetDescendantProcessIds($Launcher.Id)) { [void]$ids.Add($id) } } catch { }
+    }
+    return @($ids)
+}
+
+# Diagnostic only: capture bounded jstack output from the processes this attempt launched,
+# before they are terminated. It never waits longer than BudgetSeconds and only inspects the
+# job/descendant tree of the launched Gradle client.
+function Write-BoundedThreadDumps {
+    param(
+        [int[]]$ProcessIds = @(),
+        [string]$LogBase,
+        [int]$BudgetSeconds = 20
+    )
+    $dumpFiles = [System.Collections.Generic.List[string]]::new()
+    if ($ProcessIds.Count -eq 0) { return @() }
+    $jstack = $null
+    if ($env:JAVA_HOME) {
+        $candidate = Join-Path $env:JAVA_HOME "bin/jstack.exe"
+        if (Test-Path -LiteralPath $candidate -PathType Leaf) { $jstack = $candidate }
+    }
+    if (-not $jstack) {
+        $cmd = Get-Command jstack.exe -ErrorAction SilentlyContinue
+        if ($null -eq $cmd) {
+            $notePath = "$LogBase.thread-dumps.txt"
+            Set-Content -LiteralPath $notePath -Value "jstack not available; no thread dumps captured." -Encoding UTF8
+            return @($notePath)
+        }
+        $jstack = $cmd.Source
+    }
+    # jstack only applies to HotSpot JVMs; the job tree also contains cmd.exe/conhost.exe.
+    $jvmIds = @($ProcessIds | Where-Object {
+        ([RendererProcessJob]::GetImageName($_) -match '(?i)javaw?\.exe$')
+    })
+    if ($jvmIds.Count -eq 0) {
+        $notePath = "$LogBase.thread-dumps.txt"
+        Set-Content -LiteralPath $notePath -Value "No Java processes found in the attempt tree; no thread dumps captured." -Encoding UTF8
+        return @($notePath)
+    }
+    $stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
+    foreach ($id in ($jvmIds | Select-Object -First 8)) {
+        $remaining = $BudgetSeconds - [int]$stopwatch.Elapsed.TotalSeconds
+        if ($remaining -le 1) { break }
+        $dumpPath = "$LogBase.threads-$id.txt"
+        try {
+            $dumpProcess = Start-Process -FilePath $jstack -ArgumentList @("-l", "$id") `
+                -RedirectStandardOutput $dumpPath -RedirectStandardError "$dumpPath.err" `
+                -WindowStyle Hidden -PassThru
+            if (-not $dumpProcess.WaitForExit([Math]::Min($remaining, 8) * 1000)) {
+                try { Stop-Process -Id $dumpProcess.Id -Force -ErrorAction Stop } catch { }
+                [void]$dumpProcess.WaitForExit(2000)
+            }
+        }
+        catch {
+            try { Set-Content -LiteralPath $dumpPath -Value "jstack failed: $($_.Exception.Message)" -Encoding UTF8 } catch { }
+        }
+        $size = 0
+        try { $size = (Get-Item -LiteralPath $dumpPath).Length } catch { }
+        if ($size -eq 0) {
+            $errText = ""
+            try { $errText = Get-Content -LiteralPath "$dumpPath.err" -Raw -ErrorAction Stop } catch { }
+            try { Set-Content -LiteralPath $dumpPath -Value "jstack produced no output for pid ${id}. $errText" -Encoding UTF8 } catch { }
+        }
+        if (Test-Path -LiteralPath $dumpPath -PathType Leaf) { [void]$dumpFiles.Add($dumpPath) }
+    }
+    return $dumpFiles.ToArray()
+}
+
 function Invoke-GradleAttempt {
     param(
         [string[]]$GradleArgs,
         [int]$TimeoutSeconds,
-        [string]$LogBase
+        [string]$LogBase,
+        [hashtable]$Environment = @{}
     )
 
     $outLog = "$LogBase.out.log"
@@ -654,6 +798,18 @@ function Invoke-GradleAttempt {
     $psi.CreateNoWindow = $true
     $psi.RedirectStandardOutput = $true
     $psi.RedirectStandardError = $true
+    # Only the identity supplied for this attempt may reach its Gradle process. Removing the
+    # variable first prevents an inherited shell value from silently filtering an unrelated run
+    # (for example the inventory step, which renders nothing and must not carry a batch request).
+    $requestEnvVar = if ($script:RequestEnvVar) { [string]$script:RequestEnvVar } else { "WEAR_PREVIEW_REQUEST_FILE" }
+    [void]$psi.Environment.Remove($requestEnvVar)
+    # Same isolation for the attempt token: only the identity explicitly supplied for this
+    # attempt may tag its manifest records.
+    $attemptTokenEnvVar = if ($script:AttemptTokenEnvVar) { [string]$script:AttemptTokenEnvVar } else { "WEAR_PREVIEW_ATTEMPT_TOKEN" }
+    [void]$psi.Environment.Remove($attemptTokenEnvVar)
+    foreach ($key in $Environment.Keys) {
+        $psi.Environment[[string]$key] = [string]$Environment[$key]
+    }
     foreach ($arg in @("/d", "/c", $script:Gradlew)) { [void]$psi.ArgumentList.Add($arg) }
     foreach ($arg in $GradleArgs) { [void]$psi.ArgumentList.Add($arg) }
 
@@ -671,7 +827,10 @@ function Invoke-GradleAttempt {
         $timedOut = -not $finished
         $killed = @()
         $remaining = @()
+        $threadDumps = @()
         if ($timedOut) {
+            $dumpIds = @(Get-RendererAttemptProcessIds -JobHandle $jobHandle -Launcher $process)
+            $threadDumps = @(Write-BoundedThreadDumps -ProcessIds $dumpIds -LogBase $LogBase)
             $killInfo = Stop-RendererProcesses -Launcher $process -JobHandle $jobHandle -PreJavaPids $preJava
             $killed = @($killInfo.Killed)
             $remaining = @($killInfo.Remaining)
@@ -689,17 +848,47 @@ function Invoke-GradleAttempt {
 
         $stdout = Read-TaskText $outTask
         $stderr = Read-TaskText $errTask
+
+        # Gradle's client can exit non-zero with "the daemon has disappeared" after printing
+        # `BUILD SUCCESSFUL`. The exact cause of the disappearance was not reproduced. The client
+        # exit code reflects the transport, so it must keep describing the transport: it is never
+        # rewritten to 0 here. This method only flags the anomaly; the caller decides whether a
+        # completed artifact from this attempt proves that the step finished. A real failure
+        # prints `BUILD FAILED`, so only a non-timeout, unkilled run whose stdout contains
+        # Gradle's final `BUILD SUCCESSFUL` line is flagged.
+        $originalExitCode = $exitCode
+        $daemonAnomaly = $false
+        if (-not $timedOut -and $null -ne $exitCode -and $exitCode -ne 0 -and @($killed).Count -eq 0) {
+            $daemonGone = ($stderr -match 'daemon has disappeared') -or
+                ($stderr -match 'Gradle build daemon disappeared unexpectedly')
+            $buildSucceeded = $stdout -match '(?m)^BUILD SUCCESSFUL\b'
+            if ($daemonGone -and $buildSucceeded) {
+                $daemonAnomaly = $true
+                $stdout = $stdout.TrimEnd() + "`r`n" +
+                    "[renderer] Gradle printed BUILD SUCCESSFUL but its client exited with code " +
+                    "$originalExitCode because the build daemon disappeared. The client exit code is " +
+                    "preserved; build completion is only accepted where this attempt's written " +
+                    "artifacts prove it. The daemon transport failure is recorded in the err log " +
+                    "and render-attempts.jsonl."
+                Write-Host ("    WARNING: Gradle daemon disappeared after BUILD SUCCESSFUL; client " +
+                    "exit $originalExitCode preserved (not a verified success). See $errLog") -ForegroundColor Yellow
+            }
+        }
+
         Set-Content -LiteralPath $outLog -Value $stdout -Encoding UTF8
         Set-Content -LiteralPath $errLog -Value $stderr -Encoding UTF8
 
         return [pscustomobject]@{
             TimedOut         = $timedOut
             ExitCode         = $exitCode
+            OriginalExitCode = $originalExitCode
+            DaemonAnomaly    = $daemonAnomaly
             DurationMs       = $stopwatch.ElapsedMilliseconds
             OutLog           = $outLog
             ErrLog           = $errLog
             KilledPids       = $killed
             RemainingPids    = $remaining
+            ThreadDumps      = @($threadDumps)
             JobAssigned      = [bool]$jobAssigned
         }
     }
@@ -746,10 +935,10 @@ function Get-ManifestLineCount {
 }
 
 function Get-ManifestRecordsSince {
-    param([int]$Offset)
+    param([int]$Offset, [string]$Path = $script:ManifestPath)
     $records = @()
-    if (-not (Test-Path -LiteralPath $script:ManifestPath -PathType Leaf)) { return $records }
-    $lines = [System.IO.File]::ReadAllLines($script:ManifestPath)
+    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { return $records }
+    $lines = [System.IO.File]::ReadAllLines($Path)
     if ($Offset -ge $lines.Count) { return $records }
     $records = @(
         for ($index = $Offset; $index -lt $lines.Count; $index++) {
@@ -838,6 +1027,7 @@ function New-OutcomeManifestRecord {
         [string]$Status,
         [string]$ErrorMessage,
         [string]$AttemptId,
+        [string]$AttemptToken,
         $Result
     )
     $record = [ordered]@{}
@@ -850,9 +1040,14 @@ function New-OutcomeManifestRecord {
     $record["capturedAt"] = (Get-Date).ToUniversalTime().ToString("o")
     $record["source"] = "render-orchestrator"
     $record["attemptId"] = $AttemptId
+    if (-not [string]::IsNullOrWhiteSpace($AttemptToken)) { $record["attemptToken"] = $AttemptToken }
     if ($null -ne $Result) {
         $record["timedOut"] = [bool]$Result.TimedOut
         $record["exitCode"] = $Result.ExitCode
+        if ($Result.DaemonAnomaly) {
+            $record["daemonAnomaly"] = $true
+            $record["originalExitCode"] = $Result.OriginalExitCode
+        }
         $record["durationMs"] = $Result.DurationMs
         $record["outLog"] = $Result.OutLog
         $record["errLog"] = $Result.ErrLog
@@ -867,6 +1062,72 @@ function Test-InfrastructureLog {
     try { $text += [System.IO.File]::ReadAllText($Result.OutLog) } catch { }
     try { $text += [System.IO.File]::ReadAllText($Result.ErrLog) } catch { }
     return ($text -match "Could not resolve all (files|dependencies)|Could not compile|Compilation error|No tests found for given includes|Could not create service|A problem occurred (configuring|evaluating)")
+}
+
+# True only when the file exists and was (re)written after the captured stamp. Used to require
+# that the current attempt, not a previous run, produced the artifact being trusted.
+function Test-FileRewrittenSince {
+    param([string]$Path, $BeforeUtc)
+    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { return $false }
+    if ($null -eq $BeforeUtc) { return $true }
+    try { $stamp = (Get-Item -LiteralPath $Path).LastWriteTimeUtc } catch { return $false }
+    return ($stamp -gt [datetime]$BeforeUtc)
+}
+
+# The manifest is shared and append-only, so records from another concurrent attempt can land
+# inside this attempt's byte range. Only records that both name a requested id and carry this
+# attempt's unique token are evidence for this attempt. A blank token fails closed because it
+# cannot distinguish this attempt's records from anyone else's.
+function Select-AttemptManifestRecords {
+    param([string[]]$RequestedIds, $Records, [string]$AttemptToken)
+    if ([string]::IsNullOrWhiteSpace($AttemptToken) -or $null -eq $Records) { return @() }
+    return @($Records | Where-Object {
+        $null -ne $_ -and
+        ([string]$_.attemptToken) -eq $AttemptToken -and
+        $RequestedIds -contains ([string]$_.id)
+    })
+}
+
+# A daemon anomaly is only enough to explain a completed step when every requested variant left
+# a durable record tagged with this attempt's token. Otherwise the missing previews stay explicit
+# "missing" outcomes; the anomaly never converts them into success.
+function Test-BatchArtifactComplete {
+    param([string[]]$RequestedIds, $Records, [string]$AttemptToken)
+    if ([string]::IsNullOrWhiteSpace($AttemptToken)) { return $false }
+    if ($null -eq $Records -or $null -eq $RequestedIds -or $RequestedIds.Count -eq 0) { return $false }
+    $attemptRecords = @(Select-AttemptManifestRecords -RequestedIds $RequestedIds -Records $Records -AttemptToken $AttemptToken)
+    $recordIds = @($attemptRecords | ForEach-Object { [string]$_.id } | Where-Object { $_ })
+    foreach ($id in $RequestedIds) {
+        if ($recordIds -notcontains $id) { return $false }
+    }
+    return $true
+}
+
+function New-PreviewRequestFile {
+    param([string[]]$Ids, [string]$AttemptId)
+
+    if ($Ids.Count -eq 0) { return $null }
+    # One request file per attempt, inside that attempt's own run log directory. Two independent
+    # runner processes therefore never share a path, so neither can overwrite or clear the other's
+    # ids. The path is handed to exactly one Gradle process through WEAR_PREVIEW_REQUEST_FILE.
+    # Passing ids as `-PwearPreviewFilter` would instead add them to the Gradle configuration-cache
+    # key and force a full AGP reconfiguration before every batch (measured 50-115s per attempt),
+    # which alone can exhaust the batch timeout before a single preview renders.
+    $requestPath = Join-Path $script:RunLogDir ("wear-preview-request-$AttemptId.txt")
+    $tempPath = "$requestPath.tmp-$PID"
+    # Publish atomically: the test JVM must never observe a partially written id list.
+    Set-Content -LiteralPath $tempPath -Value ($Ids -join "`n") -Encoding UTF8 -NoNewline
+    Move-Item -LiteralPath $tempPath -Destination $requestPath -Force
+    return $requestPath
+}
+
+function Clear-PreviewRequestFile {
+    param([string]$Path)
+
+    if (-not $Path) { return }
+    if (Test-Path -LiteralPath $Path -PathType Leaf) {
+        Remove-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
+    }
 }
 
 function Get-BatchTimeoutSeconds {
@@ -967,19 +1228,42 @@ Write-Host ("Git: {0} dirty={1}; frozen-since={2:o}" -f $script:GitHead.Substrin
 # 1. Inventory (shared scanner, no rendering)
 # ---------------------------------------------------------------------------
 Write-Host ""
+# The old fixed request path is obsolete. Remove it so a leftover from a killed older runner
+# cannot be mistaken for an active request; nothing in this runner or the test reads it now.
+$legacyRequestPath = Join-Path $script:OutputDir "wear-preview-request.txt"
+if (Test-Path -LiteralPath $legacyRequestPath -PathType Leaf) {
+    Remove-Item -LiteralPath $legacyRequestPath -Force -ErrorAction SilentlyContinue
+}
 Write-Host "Scanning Wear preview inventory..." -ForegroundColor Cyan
 $inventoryArgs = New-GradleArgs -Extra @(
     "--tests", "com.gabstra.myworkoutassistant.preview.WearPreviewInventoryTest"
 )
-$inventoryResult = Invoke-GradleAttempt -GradleArgs $inventoryArgs -TimeoutSeconds $MaxBatchTimeoutSeconds -LogBase (Join-Path $script:RunLogDir "inventory")
+$inventoryStampBefore = $null
+if (Test-Path -LiteralPath $script:InventoryPath -PathType Leaf) {
+    $inventoryStampBefore = (Get-Item -LiteralPath $script:InventoryPath).LastWriteTimeUtc
+}
+$inventoryResult = Invoke-GradleAttempt -GradleArgs $inventoryArgs -TimeoutSeconds $InventoryTimeoutSeconds -LogBase (Join-Path $script:RunLogDir "inventory")
 if ($inventoryResult.TimedOut) {
-    throw "Inventory scan exceeded ${MaxBatchTimeoutSeconds}s and was killed. See $($inventoryResult.OutLog)"
+    $dumpNote = if ($inventoryResult.ThreadDumps.Count -gt 0) { " Thread dumps: $($inventoryResult.ThreadDumps -join ', ')" } else { "" }
+    throw "Inventory scan exceeded ${InventoryTimeoutSeconds}s and was killed.$dumpNote See $($inventoryResult.OutLog)"
 }
+$inventoryFresh = Test-FileRewrittenSince -Path $script:InventoryPath -BeforeUtc $inventoryStampBefore
+$script:InventoryExitCode = $inventoryResult.ExitCode
+$script:InventoryDaemonAnomaly = [bool]$inventoryResult.DaemonAnomaly
+if ($inventoryResult.DaemonAnomaly) { $script:DaemonAnomalyCount++ }
 if ($inventoryResult.ExitCode -ne 0) {
-    throw "Inventory scan failed with exit code $($inventoryResult.ExitCode). See $($inventoryResult.OutLog)"
+    if ($inventoryResult.DaemonAnomaly -and $inventoryFresh) {
+        $script:InventoryAcceptedFromArtifact = $true
+        Write-Host (("    WARNING: inventory client exit {0} (daemon anomaly) but this attempt wrote " +
+            "a fresh inventory artifact; accepting the scan and recording the anomaly.") -f $inventoryResult.ExitCode) -ForegroundColor Yellow
+    }
+    else {
+        $anomalyNote = if ($inventoryResult.DaemonAnomaly) { " (daemon anomaly but no fresh inventory artifact)" } else { "" }
+        throw "Inventory scan failed with exit code $($inventoryResult.ExitCode)$anomalyNote. See $($inventoryResult.OutLog)"
+    }
 }
-if (-not (Test-Path -LiteralPath $script:InventoryPath -PathType Leaf)) {
-    throw "Inventory scan did not write $script:InventoryPath. See $($inventoryResult.OutLog)"
+if (-not $inventoryFresh) {
+    throw "Inventory scan did not write a fresh $script:InventoryPath during this attempt. See $($inventoryResult.OutLog)"
 }
 $inventory = @(Get-Content -LiteralPath $script:InventoryPath -Raw | ConvertFrom-Json)
 if ($inventory.Count -eq 0) {
@@ -1098,19 +1382,20 @@ while ($queue.Count -gt 0) {
 
     $attemptSequence++
     $attemptId = "batch-{0:D4}" -f $attemptSequence
+    # Run token + attempt id is unique even for two runner processes started in the same second.
+    $attemptToken = "$($script:RunToken):$attemptId"
     $idsMethodKeys = @($ids | ForEach-Object {
         ([string]$byId[$_].declaringClass) + "#" + ([string]$byId[$_].method)
     } | Sort-Object -Unique)
-    if ($ids.Count -le 4 -and $idsMethodKeys.Count -le 1) {
-        $timeoutSeconds = [Math]::Min($MaxBatchTimeoutSeconds, $MethodGroupTimeoutSeconds)
+    # Every attempt pays the same fixed Gradle configuration + Robolectric startup cost, whether it
+    # renders 1 variant or a full batch. Deriving the budget from BatchStartupSeconds keeps that
+    # cost out of the per-variant allowance. MethodGroupTimeoutSeconds is only an optional cap.
+    $timeoutSeconds = Get-BatchTimeoutSeconds -Count $ids.Count
+    if ($MethodGroupTimeoutSeconds -gt 0) {
+        $timeoutSeconds = [Math]::Min($timeoutSeconds, $MethodGroupTimeoutSeconds)
     }
-    else {
-        $timeoutSeconds = Get-BatchTimeoutSeconds -Count $ids.Count
-    }
-    $encodedIds = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(($ids -join "`n")))
     $gradleArgs = New-GradleArgs -Extra @(
-        "--tests", "com.gabstra.myworkoutassistant.preview.WearPreviewRenderTest",
-        "-PwearPreviewFilter=ids:$encodedIds"
+        "--tests", "com.gabstra.myworkoutassistant.preview.WearPreviewRenderTest"
     )
     $sourceFingerprint = Get-SourceFingerprint
     $manifestOffset = Get-ManifestLineCount
@@ -1119,8 +1404,28 @@ while ($queue.Count -gt 0) {
     Write-Host ("[{0}/{1}] {2}: rendering {3} variant(s), timeout {4}s..." -f `
         $attemptSequence, $totalBatches, $attemptId, $ids.Count, $timeoutSeconds)
 
-    $result = Invoke-GradleAttempt -GradleArgs $gradleArgs -TimeoutSeconds $timeoutSeconds -LogBase $logBase
-    $newRecords = @(Get-ManifestRecordsSince -Offset $manifestOffset)
+    $requestPath = New-PreviewRequestFile -Ids $ids -AttemptId $attemptId
+    $attemptEnvironment = @{}
+    $attemptEnvironment[$script:RequestEnvVar] = $requestPath
+    $attemptEnvironment[$script:AttemptTokenEnvVar] = $attemptToken
+    try {
+        $result = Invoke-GradleAttempt -GradleArgs $gradleArgs -TimeoutSeconds $timeoutSeconds -LogBase $logBase `
+            -Environment $attemptEnvironment
+    }
+    finally {
+        Clear-PreviewRequestFile -Path $requestPath
+    }
+    # The manifest is append-only and shared with concurrent attempts. Keep only records that
+    # carry this attempt's token; an unrelated attempt's same-id record must not certify this one.
+    $allNewRecords = @(Get-ManifestRecordsSince -Offset $manifestOffset)
+    $newRecords = @(Select-AttemptManifestRecords -RequestedIds $ids -Records $allNewRecords -AttemptToken $attemptToken)
+    # A daemon anomaly only counts as a completed attempt when every requested variant left a
+    # record tagged with this attempt's token. The anomaly never widens acceptance on its own.
+    $batchRecordedIds = @($newRecords | ForEach-Object { [string]$_.id } | Where-Object { $_ } | Sort-Object -Unique)
+    $batchArtifactsComplete = Test-BatchArtifactComplete -RequestedIds $ids -Records $newRecords -AttemptToken $attemptToken
+    $daemonAnomalyVerified = [bool]($result.DaemonAnomaly -and $batchArtifactsComplete)
+    $daemonAnomalyMissingIds = if ($result.DaemonAnomaly) { @($ids | Where-Object { $batchRecordedIds -notcontains $_ }) } else { @() }
+    if ($result.DaemonAnomaly) { $script:DaemonAnomalyCount++ }
     $compileFingerprint = Get-CompileFingerprint
     $compileTaskState = Get-CompileTaskState $result.OutLog
 
@@ -1149,7 +1454,7 @@ while ($queue.Count -gt 0) {
 
     $split = $false
     if ($remaining.Count -gt 0) {
-        if ($result.TimedOut -or $result.ExitCode -ne 0) {
+        if ($result.TimedOut -or ($result.ExitCode -ne 0 -and -not $result.DaemonAnomaly)) {
             if ($ids.Count -eq 1) {
                 $id = $ids[0]
                 $status = if ($result.TimedOut) { "timeout" } else { "process_error" }
@@ -1160,7 +1465,7 @@ while ($queue.Count -gt 0) {
                     "Render process exited with code $($result.ExitCode) without a preview record; log: $($result.OutLog)"
                 }
                 $script:Outcomes[$id] = [pscustomobject]@{ status = $status; attemptId = $attemptId; error = $errorMessage }
-                Append-JsonLine -Path $script:ManifestPath -Record (New-OutcomeManifestRecord -Item $byId[$id] -Status $status -ErrorMessage $errorMessage -AttemptId $attemptId -Result $result)
+                Append-JsonLine -Path $script:ManifestPath -Record (New-OutcomeManifestRecord -Item $byId[$id] -Status $status -ErrorMessage $errorMessage -AttemptId $attemptId -AttemptToken $attemptToken -Result $result)
             }
             else {
                 $remainingByMethod = [ordered]@{}
@@ -1183,7 +1488,7 @@ while ($queue.Count -gt 0) {
                             "Method-group render process exited with code $($result.ExitCode); method '$($remainingKeys[0])' did not produce this variant; log: $($result.OutLog)"
                         }
                         $script:Outcomes[$id] = [pscustomobject]@{ status = $status; attemptId = $attemptId; error = $errorMessage }
-                        $outRecord = New-OutcomeManifestRecord -Item $byId[$id] -Status $status -ErrorMessage $errorMessage -AttemptId $attemptId -Result $result
+                        $outRecord = New-OutcomeManifestRecord -Item $byId[$id] -Status $status -ErrorMessage $errorMessage -AttemptId $attemptId -AttemptToken $attemptToken -Result $result
                         $outRecord["scope"] = "method-group"
                         $outRecord["methodKey"] = $remainingKeys[0]
                         $outRecord["independentlyProbed"] = $false
@@ -1210,9 +1515,14 @@ while ($queue.Count -gt 0) {
         }
         else {
             foreach ($id in $remaining) {
-                $errorMessage = "Gradle succeeded but produced no manifest record for this preview; log: $($result.OutLog)"
+                $errorMessage = if ($result.DaemonAnomaly) {
+                    "Gradle printed BUILD SUCCESSFUL but its client exited with code $($result.ExitCode) after the daemon disappeared and this attempt wrote no manifest record for this preview; log: $($result.OutLog)"
+                }
+                else {
+                    "Gradle succeeded but produced no manifest record for this preview; log: $($result.OutLog)"
+                }
                 $script:Outcomes[$id] = [pscustomobject]@{ status = "missing"; attemptId = $attemptId; error = $errorMessage }
-                Append-JsonLine -Path $script:ManifestPath -Record (New-OutcomeManifestRecord -Item $byId[$id] -Status "missing" -ErrorMessage $errorMessage -AttemptId $attemptId -Result $result)
+                Append-JsonLine -Path $script:ManifestPath -Record (New-OutcomeManifestRecord -Item $byId[$id] -Status "missing" -ErrorMessage $errorMessage -AttemptId $attemptId -AttemptToken $attemptToken -Result $result)
             }
         }
     }
@@ -1223,13 +1533,19 @@ while ($queue.Count -gt 0) {
     $attemptRecord = [ordered]@{
         runId          = $script:RunId
         attemptId      = $attemptId
+        attemptToken   = $attemptToken
         kind           = "render-batch"
         requestedIds   = $ids
         requestedCount = $ids.Count
+        requestFile    = $requestPath
         methodKeys     = @($job.MethodKeys)
         timeoutSeconds = $timeoutSeconds
         timedOut       = [bool]$result.TimedOut
         exitCode       = $result.ExitCode
+        originalExitCode = $result.OriginalExitCode
+        daemonAnomaly  = [bool]$result.DaemonAnomaly
+        daemonAnomalyVerified = [bool]$daemonAnomalyVerified
+        daemonAnomalyMissingIds = @($daemonAnomalyMissingIds)
         durationMs     = $result.DurationMs
         renderedIds    = @($renderedNow.Keys)
         failedIds      = @($failedNow.Keys)
@@ -1237,6 +1553,7 @@ while ($queue.Count -gt 0) {
         split          = $split
         killedPids     = @($result.KilledPids)
         remainingPids  = @($result.RemainingPids)
+        threadDumps    = @($result.ThreadDumps)
         jobAssigned    = [bool]$result.JobAssigned
         outLog         = $result.OutLog
         errLog         = $result.ErrLog
@@ -1251,13 +1568,22 @@ while ($queue.Count -gt 0) {
 
     $script:Latest = Read-ManifestLatest
 
-    $stateText = if ($result.TimedOut) { "TIMEOUT (killed)" } elseif ($result.ExitCode -ne 0) { "exit $($result.ExitCode)" } else { "exit 0" }
+    $stateText = if ($result.TimedOut) { "TIMEOUT (killed)" }
+        elseif ($result.ExitCode -ne 0 -and $result.DaemonAnomaly) {
+            if ($daemonAnomalyVerified) { "exit $($result.ExitCode) (daemon anomaly; artifacts verified)" }
+            else { "exit $($result.ExitCode) (daemon anomaly; no artifact evidence)" }
+        }
+        elseif ($result.ExitCode -ne 0) { "exit $($result.ExitCode)" }
+        else { "exit 0" }
     $splitText = if ($split) { ", split" } else { "" }
     Write-Host ("    {0}; rendered {1}, failed {2}, not-rendered {3}{4}" -f `
         $stateText, $renderedNow.Count, $failedNow.Count, $unresolvedAfter.Count, $splitText) `
         -ForegroundColor $(if ($result.TimedOut -or $result.ExitCode -ne 0) { "Yellow" } else { "Gray" })
     if ($result.RemainingPids.Count -gt 0) {
         Write-Host "    WARNING: launched Java processes still alive after kill: $($result.RemainingPids -join ', ')" -ForegroundColor Red
+    }
+    if ($result.TimedOut -and $result.ThreadDumps.Count -gt 0) {
+        Write-Host "    Thread dumps: $($result.ThreadDumps -join ', ')" -ForegroundColor Yellow
     }
 }
 
@@ -1362,6 +1688,13 @@ if (-not $SkipAggregate) {
         generatedAt    = (Get-Date).ToUniversalTime().ToString("o")
         runId          = $script:RunId
         filter         = $Filter
+        inventoryTimeoutSeconds = $InventoryTimeoutSeconds
+        daemonAnomalyCount = $script:DaemonAnomalyCount
+        inventory      = [ordered]@{
+            exitCode                = $script:InventoryExitCode
+            daemonAnomaly           = [bool]$script:InventoryDaemonAnomaly
+            acceptedFromArtifact    = [bool]$script:InventoryAcceptedFromArtifact
+        }
         provenance     = [ordered]@{
             gitHead                 = $script:GitHead
             gitDirtyCount           = $script:GitDirtyCount
@@ -1422,6 +1755,11 @@ if (-not $SkipAggregate) {
     Write-Host "Attempts:  $script:AttemptsPath"
 }
 
+if ($script:DaemonAnomalyCount -gt 0) {
+    Write-Host ""
+    Write-Host (("WARNING: {0} Gradle attempt(s) reported a daemon anomaly (client exit preserved). " +
+        "See render-attempts.jsonl for verified/missing artifact evidence.") -f $script:DaemonAnomalyCount) -ForegroundColor Yellow
+}
 if ($failed.Count -eq 0 -and $stale.Count -eq 0) { exit 0 }
 exit 1
 
