@@ -74,8 +74,6 @@ fun WorkoutStateHeader(
     hapticsViewModel: HapticsViewModel
 ){
     val screenState by viewModel.screenState.collectAsState()
-    val sessionCalories by viewModel.structuredSessionCaloriesKcal
-    val showCalories by viewModel.calorieDisplayEnabled
     val displayMode = screenState.headerDisplayMode
     val restState = workoutState as? WorkoutState.Rest
     val setState = workoutState as? WorkoutState.Set
@@ -275,17 +273,6 @@ fun WorkoutStateHeader(
                     textAlign = TextAlign.Center
                 )
             }
-        }
-        if (showCalories && sessionCalories > 0 && screenState.sessionPhase ==
-            com.gabstra.myworkoutassistant.shared.workout.ui.WorkoutSessionPhase.ACTIVE
-        ) {
-            Text(
-                text = stringResource(R.string.wear_session_calories_short, sessionCalories),
-                modifier = Modifier.padding(start = 6.dp, top = 5.dp),
-                style = MaterialTheme.typography.bodyExtraSmall,
-                color = MaterialTheme.colorScheme.onBackground,
-                maxLines = 1,
-            )
         }
     }
 }
