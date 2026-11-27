@@ -33,6 +33,11 @@ import com.gabstra.myworkoutassistant.shared.adapters.SetAdapter
 import com.gabstra.myworkoutassistant.shared.adapters.SetDataAdapter
 import com.gabstra.myworkoutassistant.shared.datalayer.DataLayerPaths
 import com.gabstra.myworkoutassistant.shared.datalayer.PROFILE_ID_KEY
+import com.gabstra.myworkoutassistant.shared.datalayer.PAYLOAD_DIGEST_KEY
+import com.gabstra.myworkoutassistant.shared.datalayer.WATCH_INSTALL_ID_KEY
+import com.gabstra.myworkoutassistant.shared.datalayer.SYNC_GENERATION_KEY
+import com.gabstra.myworkoutassistant.shared.datalayer.SYNC_OUTCOME_APPLIED
+import com.gabstra.myworkoutassistant.shared.datalayer.SYNC_OUTCOME_KEY
 import com.gabstra.myworkoutassistant.shared.datalayer.WORKOUT_DEFINITION_EDIT_KEY
 import com.gabstra.myworkoutassistant.shared.datalayer.WatchWorkoutDefinitionEditCodec
 import com.gabstra.myworkoutassistant.shared.datalayer.WatchWorkoutDefinitionEditResult
@@ -73,6 +78,9 @@ import com.gabstra.myworkoutassistant.sync.WatchProfileBindings
 import com.gabstra.myworkoutassistant.sync.PhoneToWatchSyncCoordinator
 import com.gabstra.myworkoutassistant.sync.PhoneSyncToWatchSuppressor
 import com.gabstra.myworkoutassistant.sync.SensorSessionInboundReceiver
+import com.gabstra.myworkoutassistant.sync.ProfileSyncConfirmationStore
+import com.gabstra.myworkoutassistant.sync.WatchSyncOutcome
+import com.gabstra.myworkoutassistant.sync.WatchSyncReceipt
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Exercise
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Rest
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Superset
@@ -822,6 +830,43 @@ class DataLayerListenerService : WearableListenerService() {
                     "Processing workout history for transaction: $transactionId"
                 )
 
+                val incomingHistoryId = workoutHistoryStore.WorkoutHistory.id
+                if (
+                    WorkoutDiscardTombstones.shouldIgnoreIncomingHistory(
+                        context = this,
+                        profileId = sessionProfileId,
+                        workoutHistoryId = incomingHistoryId,
+                        isDone = workoutHistoryStore.WorkoutHistory.isDone
+                    )
+                ) {
+                    Log.w(
+                        "WorkoutSync",
+                        "Ignoring late workout history sync for discarded historyId=$incomingHistoryId " +
+                            "tx=$transactionId"
+                    )
+                    markTerminalTransaction(transactionId)
+                    clearActiveWorkoutHistoryTransactionState()
+                    transactionId?.let { tid ->
+                        sendSyncComplete(tid, "workout history was discarded")
+                    }
+                    return
+                }
+                // A completed payload supersedes the discard guard for this history id.
+                runCatching {
+                    WorkoutDiscardTombstones.forget(
+                        context = this,
+                        profileId = sessionProfileId,
+                        workoutHistoryId = incomingHistoryId
+                    )
+                }.onFailure { exception ->
+                    Log.w(
+                        "WorkoutSync",
+                        "Failed to clear discard tombstone historyId=$incomingHistoryId " +
+                            "profileId=$sessionProfileId; applying the incoming history anyway",
+                        exception
+                    )
+                }
+
                 val workoutStore = sessionWorkoutStoreRepository.getWorkoutStore()
                 val workout = workoutStore.findWorkoutForHistory(workoutHistoryStore.WorkoutHistory)
 
@@ -836,7 +881,10 @@ class DataLayerListenerService : WearableListenerService() {
                             incomingHistory = workoutHistoryStore.WorkoutHistory
                         )
                     }
-                    workoutHistoryDao.insertWithVersionCheck(workoutHistoryStore.WorkoutHistory)
+                    workoutHistoryDao.insertWithVersionCheck(
+                        workoutHistoryStore.WorkoutHistory,
+                        preserveMissingSamples = true,
+                    )
                     setHistoryDao.deleteByWorkoutHistoryId(workoutHistoryStore.WorkoutHistory.id)
                     setHistoryDao.insertAllWithVersionCheck(*workoutHistoryStore.SetHistories.toTypedArray())
                     restHistoryDao.deleteByWorkoutHistoryId(workoutHistoryStore.WorkoutHistory.id)
@@ -865,79 +913,82 @@ class DataLayerListenerService : WearableListenerService() {
                                 .filter { it.exerciseId != null }
                                 .groupBy { it.exerciseId }
 
-                        val exercises =
-                            workout.workoutComponents.filterIsInstance<Exercise>() +
-                                workout.workoutComponents.filterIsInstance<Superset>()
-                                    .flatMap { it.exercises }
-                        var workoutComponents = workout.workoutComponents
-
-                        for (exercise in exercises) {
-                            val setHistories =
-                                setHistoriesByExerciseId[exercise.id]?.sortedBy { it.order }
-                                    ?: continue
-
-                            val hasCompletedCalibration = setHistories.any { setHistory ->
-                                when (val setData = setHistory.setData) {
-                                    is WeightSetData -> setData.subCategory == SetSubCategory.CalibrationSet && setData.calibrationRIR != null
-                                    is BodyWeightSetData -> setData.subCategory == SetSubCategory.CalibrationSet && setData.calibrationRIR != null
-                                    else -> false
+                        sessionWorkoutStoreRepository.updateWorkoutStoreAtomically { currentStore ->
+                            val currentWorkout = currentStore.findWorkoutForHistory(workoutHistoryStore.WorkoutHistory)
+                                ?: throw IllegalStateException("Workout not found while applying workout history")
+                            val exercises =
+                                currentWorkout.workoutComponents.filterIsInstance<Exercise>() +
+                                    currentWorkout.workoutComponents.filterIsInstance<Superset>()
+                                        .flatMap { it.exercises }
+                            var workoutComponents = currentWorkout.workoutComponents
+    
+                            for (exercise in exercises) {
+                                val setHistories =
+                                    setHistoriesByExerciseId[exercise.id]?.sortedBy { it.order }
+                                        ?: continue
+    
+                                val hasCompletedCalibration = setHistories.any { setHistory ->
+                                    when (val setData = setHistory.setData) {
+                                        is WeightSetData -> setData.subCategory == SetSubCategory.CalibrationSet && setData.calibrationRIR != null
+                                        is BodyWeightSetData -> setData.subCategory == SetSubCategory.CalibrationSet && setData.calibrationRIR != null
+                                        else -> false
+                                    }
+                                }
+    
+                                val updatedExercise = if (hasCompletedCalibration && exercise.requiresLoadCalibration) {
+                                    exercise.copy(requiresLoadCalibration = false)
+                                } else {
+                                    exercise
+                                }
+    
+                                if (updatedExercise != exercise) {
+                                    workoutComponents = updateWorkoutComponentsRecursively(
+                                        workoutComponents,
+                                        exercise,
+                                        updatedExercise
+                                    )
+                                }
+    
+                                val sessionMerge =
+                                    ExerciseSessionReconstruction.mergeCompletedSession(
+                                        templateSets = updatedExercise.sets,
+                                        rawSetHistoriesForExercise = setHistories,
+                                        allRestHistories = workoutHistoryStore.RestHistories,
+                                        exerciseId = updatedExercise.id,
+                                    )
+                                workoutComponents =
+                                    replaceSetsInExerciseRecursively(
+                                        workoutComponents,
+                                        updatedExercise,
+                                        sessionMerge.mergedSets()
+                                    )
+                            }
+    
+                            workoutComponents = workoutComponents.map { workoutComponent ->
+                                when (workoutComponent) {
+                                    is Exercise -> workoutComponent.copy(
+                                        sets = ensureRestSeparatedBySets(workoutComponent.sets)
+                                    )
+                                    is Superset -> workoutComponent.copy(
+                                        exercises = workoutComponent.exercises.map { exercise ->
+                                            exercise.copy(
+                                                sets = ensureRestSeparatedBySets(exercise.sets)
+                                            )
+                                        }
+                                    )
+                                    is Rest -> workoutComponent
                                 }
                             }
-
-                            val updatedExercise = if (hasCompletedCalibration && exercise.requiresLoadCalibration) {
-                                exercise.copy(requiresLoadCalibration = false)
-                            } else {
-                                exercise
-                            }
-
-                            if (updatedExercise != exercise) {
-                                workoutComponents = updateWorkoutComponentsRecursively(
-                                    workoutComponents,
-                                    exercise,
-                                    updatedExercise
+    
+                            val newWorkout = currentWorkout.copy(workoutComponents = workoutComponents)
+                            currentStore.copy(
+                                workouts = updateWorkoutOld(
+                                    currentStore.workouts,
+                                    currentWorkout,
+                                    newWorkout
                                 )
-                            }
-
-                            val sessionMerge =
-                                ExerciseSessionReconstruction.mergeCompletedSession(
-                                    templateSets = updatedExercise.sets,
-                                    rawSetHistoriesForExercise = setHistories,
-                                    allRestHistories = workoutHistoryStore.RestHistories,
-                                    exerciseId = updatedExercise.id,
-                                )
-                            workoutComponents =
-                                replaceSetsInExerciseRecursively(
-                                    workoutComponents,
-                                    updatedExercise,
-                                    sessionMerge.mergedSets()
-                                )
-                        }
-
-                        workoutComponents = workoutComponents.map { workoutComponent ->
-                            when (workoutComponent) {
-                                is Exercise -> workoutComponent.copy(
-                                    sets = ensureRestSeparatedBySets(workoutComponent.sets)
-                                )
-                                is Superset -> workoutComponent.copy(
-                                    exercises = workoutComponent.exercises.map { exercise ->
-                                        exercise.copy(
-                                            sets = ensureRestSeparatedBySets(exercise.sets)
-                                        )
-                                    }
-                                )
-                                is Rest -> workoutComponent
-                            }
-                        }
-
-                        val newWorkout = workout.copy(workoutComponents = workoutComponents)
-                        val updatedWorkoutStore = workoutStore.copy(
-                            workouts = updateWorkoutOld(
-                                workoutStore.workouts,
-                                workout,
-                                newWorkout
                             )
-                        )
-                        sessionWorkoutStoreRepository.saveWorkoutStore(updatedWorkoutStore)
+                        }
                     }
 
                     if (workoutHistoryStore.ErrorLogs.isNotEmpty()) {
@@ -1304,7 +1355,7 @@ class DataLayerListenerService : WearableListenerService() {
         }
 
         val requestJson = dataMap.getString(PhoneLlmDataMapKeys.REQUEST_JSON)
-        scope.launch(Dispatchers.IO) {
+                    scope.launch(Dispatchers.IO) {
             val result = if (requestJson.isNullOrBlank()) {
                 PhoneLlmOperationResult.error(
                     requestId = requestId,
@@ -1510,11 +1561,34 @@ class DataLayerListenerService : WearableListenerService() {
                     DataLayerPaths.SYNC_PROGRESS_PREFIX
                 ) ?: return
                 val update = SyncProgressUpdate.fromByteArray(messageEvent.data) ?: return
-                SyncHandshakeManager.reportProgress(
+                val accepted = PhoneToWatchSyncCoordinator.acceptWearProgress(
                     transactionId,
                     update.phase,
-                    update.progress
+                    update.progress,
+                ) ?: return
+                SyncHandshakeManager.reportProgress(
+                    transactionId,
+                    accepted.phase,
+                    accepted.progress
                 )
+                scope.launch(Dispatchers.IO) {
+                    try {
+                        val ackPath = DataLayerPaths.buildPath(
+                            DataLayerPaths.SYNC_PROGRESS_ACK_PREFIX,
+                            transactionId
+                        )
+                        val ackPayload = accepted.toByteArray()
+                        val nodeIds = listOfNotNull(messageEvent.sourceNodeId)
+                        nodeIds.forEach { nodeId ->
+                            Tasks.await(
+                                Wearable.getMessageClient(this@DataLayerListenerService)
+                                    .sendMessage(nodeId, ackPath, ackPayload)
+                            )
+                        }
+                    } catch (exception: Exception) {
+                        Log.w("DataLayerSync", "Failed to acknowledge sync progress transaction=$transactionId", exception)
+                    }
+                }
                 Log.d(
                     "DataLayerSync",
                     "Received acknowledged progress ${update.progress} for transaction $transactionId"
@@ -1542,6 +1616,7 @@ class DataLayerListenerService : WearableListenerService() {
                 SyncPhase.TRANSFERRING -> 0f
                 SyncPhase.PROCESSING,
                 SyncPhase.COMPLETED -> 1f
+                SyncPhase.MOVEMENT_ERROR -> 0f
             }
 
             SyncHandshakeManager.reportProgress(transactionId, phase, progress)
@@ -1561,6 +1636,39 @@ class DataLayerListenerService : WearableListenerService() {
         } finally {
             super.onMessageReceived(messageEvent)
         }
+    }
+
+    /**
+     * Durably records that the actually-receiving watch applied this exact payload.
+     *
+     * Requires an explicit APPLIED outcome plus the watch's install id, the target profile and the
+     * payload digest. Any missing field is ignored, which keeps the profile unconfirmed and thus
+     * scheduled again: a weak/old receipt must never suppress a transfer.
+     */
+    private fun recordProfileSyncReceipt(
+        dataEvent: com.google.android.gms.wearable.DataEvent,
+        dataMap: com.google.android.gms.wearable.DataMap,
+    ) {
+        if (dataMap.getString(SYNC_OUTCOME_KEY) != SYNC_OUTCOME_APPLIED) return
+        val nodeId = dataEvent.dataItem.uri.host?.takeIf { it.isNotBlank() } ?: return
+        val installId = dataMap.getString(WATCH_INSTALL_ID_KEY)?.takeIf { it.isNotBlank() } ?: return
+        val profileId = dataMap.getString(PROFILE_ID_KEY)?.takeIf { it.isNotBlank() } ?: return
+        val payloadDigest = dataMap.getString(PAYLOAD_DIGEST_KEY)?.takeIf { it.isNotBlank() } ?: return
+        val generation = dataMap.getLong(SYNC_GENERATION_KEY, -1L).takeIf { it >= 0L } ?: return
+        val receipt = WatchSyncReceipt(
+            nodeId = nodeId,
+            installId = installId,
+            profileId = profileId,
+            payloadDigest = payloadDigest,
+            generation = generation,
+            outcome = WatchSyncOutcome.APPLIED,
+            appliedAtMs = System.currentTimeMillis(),
+        )
+        val accepted = ProfileSyncConfirmationStore.forContext(this).acceptReceipt(receipt)
+        Log.d(
+            "DataLayerSync",
+            "Profile sync receipt profile=$profileId node=$nodeId accepted=$accepted",
+        )
     }
 
     override fun onDataChanged(dataEvents: DataEventBuffer) {
@@ -1620,18 +1728,23 @@ class DataLayerListenerService : WearableListenerService() {
                                 SyncPhase.COMPLETED,
                                 dataMap.getFloat("progress", 1f)
                             )
+                            // Record the device-bound confirmation before releasing the waiter, so
+                            // a successful worker can never race ahead of the durable receipt.
+                            recordProfileSyncReceipt(dataEvent, dataMap)
                             SyncHandshakeManager.completeCompletion(tid)
                             Log.d(
                                 "DataLayerSync",
                                 "Completed completion waiter for transaction: $tid"
                             )
                             // Show success toast
-                            scope.launch(Dispatchers.Main) {
-                                Toast.makeText(
-                                    this@DataLayerListenerService,
-                                    getString(R.string.loc_watch_sync_complete),
-                                    Toast.LENGTH_SHORT
-                                ).show()
+                            if (!dataMap.getBoolean("moreComing", false)) {
+                                scope.launch(Dispatchers.Main) {
+                                    Toast.makeText(
+                                        this@DataLayerListenerService,
+                                        getString(R.string.loc_watch_sync_complete),
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                }
                             }
                         } ?: run {
                             Log.w(
@@ -1642,6 +1755,8 @@ class DataLayerListenerService : WearableListenerService() {
                     }
 
                     DataLayerPaths.matchesPrefix(path, DataLayerPaths.SYNC_PROGRESS_PREFIX) -> {
+                        // MessageEvent is the only acknowledgement source. DataItem updates are
+                        // retained for legacy peers and must not start a new echo loop.
                         val progressUri = dataEvent.dataItem.uri
                         val transactionId = DataLayerPaths.parseTransactionId(
                             path,
@@ -1736,7 +1851,7 @@ class DataLayerListenerService : WearableListenerService() {
                         val transactionId = pathTransactionId ?: dataMap.getString("transactionId")
                         val compressedJson = dataMap.getByteArray("compressedJson")
 
-                        scope.launch(Dispatchers.IO) {
+                                    scope.launch(Dispatchers.IO) {
                             runCatching {
                                 val editIntentJson = dataMap.getString(WORKOUT_DEFINITION_EDIT_KEY)
                                 // Apply to the profile the watch named, not whichever one is open here.
@@ -1971,15 +2086,49 @@ class DataLayerListenerService : WearableListenerService() {
                                         "Discard for a profile deleted on this phone; acknowledging only"
                                     )
                                 } else {
-                                    withContext(NonCancellable) {
-                                        // Local handles: the discard belongs to the profile that sent it.
-                                        val db = AppDatabase.getDatabase(
-                                            this@DataLayerListenerService,
-                                            discardProfileId,
-                                        )
-                                        db.setHistoryDao().deleteByWorkoutHistoryId(workoutHistoryId)
-                                        db.workoutRecordDao().deleteByWorkoutId(workoutId)
-                                        db.workoutHistoryDao().deleteById(workoutHistoryId)
+                                    // Serialize with history apply so an in-flight sync cannot
+                                    // reinsert rows after the discard deletes them.
+                                    historyProcessingMutex.withLock {
+                                        withContext(NonCancellable) {
+                                            // Local handles: the discard belongs to the profile that sent it.
+                                            val db = AppDatabase.getDatabase(
+                                                this@DataLayerListenerService,
+                                                discardProfileId,
+                                            )
+                                            WorkoutDiscardTombstones.record(
+                                                context = this@DataLayerListenerService,
+                                                profileId = discardProfileId,
+                                                workoutHistoryId = workoutHistoryId
+                                            )
+                                            try {
+                                                db.setHistoryDao()
+                                                    .deleteByWorkoutHistoryId(workoutHistoryId)
+                                                db.restHistoryDao()
+                                                    .deleteByWorkoutHistoryId(workoutHistoryId)
+                                                db.exerciseSessionProgressionDao()
+                                                    .deleteByWorkoutHistoryId(workoutHistoryId)
+                                                db.workoutRecordDao()
+                                                    .deleteByWorkoutHistoryId(workoutHistoryId)
+                                                db.workoutHistoryDao().deleteById(workoutHistoryId)
+                                            } catch (exception: Throwable) {
+                                                runCatching {
+                                                    WorkoutDiscardTombstones.forget(
+                                                        context = this@DataLayerListenerService,
+                                                        profileId = discardProfileId,
+                                                        workoutHistoryId = workoutHistoryId
+                                                    )
+                                                }.onFailure { cleanupFailure ->
+                                                    Log.w(
+                                                        "WorkoutSync",
+                                                        "Failed to clear discard tombstone after " +
+                                                            "discard failure historyId=$workoutHistoryId " +
+                                                            "profileId=$discardProfileId",
+                                                        cleanupFailure
+                                                    )
+                                                }
+                                                throw exception
+                                            }
+                                        }
                                     }
                                 }
                                 if (!transactionId.isNullOrBlank()) {

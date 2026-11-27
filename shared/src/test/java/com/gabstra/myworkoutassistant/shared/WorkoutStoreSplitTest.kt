@@ -1,6 +1,7 @@
 package com.gabstra.myworkoutassistant.shared
 
 import android.content.Context
+import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureSampleRate
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -29,8 +30,24 @@ class WorkoutStoreSplitTest {
     }
 
     @Test
+    fun motionRateIsProfileScopedAndSurvivesBackup() {
+        val alice = WorkoutStoreRepository(File(context.filesDir, "profiles/alice"), context.filesDir)
+        val bob = WorkoutStoreRepository(File(context.filesDir, "profiles/bob"), context.filesDir)
+        alice.saveWorkoutStore(baseStore().copy(motionCaptureSampleRate = MotionCaptureSampleRate.HZ_25))
+        bob.saveWorkoutStore(baseStore())
+
+        assertEquals(MotionCaptureSampleRate.HZ_25, alice.getWorkoutStore().motionCaptureSampleRate)
+        assertEquals(MotionCaptureSampleRate.HZ_50, bob.getWorkoutStore().motionCaptureSampleRate)
+        assertEquals(MotionCaptureSampleRate.HZ_50, fromJSONToWorkoutStore(File(context.filesDir, "workout_store.json").readText()).motionCaptureSampleRate)
+        val backup = AppBackup(alice.getWorkoutStore(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), ProfileId = "alice")
+        assertEquals(MotionCaptureSampleRate.HZ_25, fromJSONtoAppBackup(fromAppBackupToJSON(backup)).WorkoutStore.motionCaptureSampleRate)
+        assertEquals(MotionCaptureSampleRate.HZ_50, fromJSONToWorkoutStore("""{"birthDateYear":1990,"weightKg":80,"progressionPercentageAmount":0}""").motionCaptureSampleRate)
+    }
+
+    @Test
     fun sharedContentAndPersonalSettingsArePersistedToSeparateFiles() {
         val plan = WorkoutPlan(id = UUID.randomUUID(), name = "Push", workoutIds = emptyList(), order = 0)
+        val visibleWorkoutIds = listOf(UUID.randomUUID())
         repository.saveWorkoutStore(
             WorkoutStore(
                 workouts = emptyList(),
@@ -40,6 +57,7 @@ class WorkoutStoreSplitTest {
                 birthDateYear = 1990,
                 weightKg = 82.5,
                 progressionPercentageAmount = 2.0,
+                visibleWorkoutIds = visibleWorkoutIds,
             )
         )
 
@@ -47,16 +65,19 @@ class WorkoutStoreSplitTest {
         assertEquals(listOf(plan), shared.workoutPlans)
         assertEquals(0L, shared.birthDateYear.toLong())
         assertEquals(0.0, shared.weightKg, 0.0)
+        assertNull(shared.visibleWorkoutIds)
 
         val personal = fromJSONToWorkoutStore(File(profileDirectory, "workout_store.json").readText())
         assertTrue(personal.workoutPlans.isEmpty())
         assertEquals(1990, personal.birthDateYear)
         assertEquals(82.5, personal.weightKg, 0.0)
+        assertEquals(visibleWorkoutIds, personal.visibleWorkoutIds)
 
         val merged = repository.getWorkoutStore()
         assertEquals(listOf(plan), merged.workoutPlans)
         assertEquals(1990, merged.birthDateYear)
         assertEquals(82.5, merged.weightKg, 0.0)
+        assertEquals(visibleWorkoutIds, merged.visibleWorkoutIds)
     }
 
     @Test
@@ -139,8 +160,30 @@ class WorkoutStoreSplitTest {
     }
 
     @Test
+    fun whichWorkoutsTheWatchOffersIsPerProfileAndNeverShared() {
+        val alice = WorkoutStoreRepository(File(context.filesDir, "profiles/alice"), context.filesDir)
+        val bob = WorkoutStoreRepository(File(context.filesDir, "profiles/bob"), context.filesDir)
+        val workoutIds = listOf(UUID.randomUUID(), UUID.randomUUID())
+
+        alice.saveWorkoutStore(baseStore().copy(visibleWorkoutIds = workoutIds))
+        bob.saveWorkoutStore(baseStore().copy(visibleWorkoutIds = emptyList()))
+
+        assertEquals(workoutIds, alice.getWorkoutStore().visibleWorkoutIds)
+        // An empty selection means none and must survive storage instead of becoming the default.
+        assertEquals(emptyList<UUID>(), bob.getWorkoutStore().visibleWorkoutIds)
+
+        val shared = fromJSONToWorkoutStore(File(context.filesDir, "workout_store.json").readText())
+        assertNull(shared.visibleWorkoutIds)
+    }
+
+    @Test
     fun fullBackupCarriesEveryProfileThroughJson() {
-        val personalStore = baseStore().copy(weightKg = 70.0, birthDateYear = 1990)
+        val visibleWorkoutIds = listOf(UUID.randomUUID())
+        val personalStore = baseStore().copy(
+            weightKg = 70.0,
+            birthDateYear = 1990,
+            visibleWorkoutIds = visibleWorkoutIds,
+        )
         val fullBackup = FullBackup(
             createdAtEpochMs = 1L,
             sharedStore = baseStore(),
@@ -175,6 +218,7 @@ class WorkoutStoreSplitTest {
         assertEquals("Alice", roundTripped.profiles[0].profileName)
         // The nested AppBackup must survive the envelope, not just the top-level fields.
         assertEquals(70.0, roundTripped.profiles[0].backup.WorkoutStore.weightKg, 0.0)
+        assertEquals(visibleWorkoutIds, roundTripped.profiles[0].backup.WorkoutStore.visibleWorkoutIds)
         assertEquals("p1", roundTripped.profiles[0].backup.ProfileId)
         assertEquals("p1", roundTripped.settings?.healthConnectProfileId)
         assertEquals(1, roundTripped.motionCaptureFiles.size)

@@ -31,7 +31,10 @@
 
     <!-- Set table -->
     <string name="components_table_set">SET</string>
+    <string name="components_table_result">RESULT</string>
+    <string name="components_table_detail">DETAIL</string>
     <string name="components_table_time">TIME (HH:MM:SS)</string>
+    <string name="components_table_time_only">TIME</string>
     <string name="components_value_tbd">TBD</string>
     <string name="components_calibration_warmup_label">W?</string>
     <string name="components_calibration_pending_load">pending calibration load</string>
@@ -57,7 +60,9 @@
     <string name="components_progression_repeat">Repeat</string>
     <string name="components_progression_deload">Deload</string>
     <string name="components_progression_failed">Failed</string>
-    <string name="components_session_comparison">Session Comparison</string>
+    <string name="components_session_comparison">Comparison</string>
+    <string name="components_comparison_previous">Previous</string>
+    <string name="components_comparison_current">Current</string>
     <string name="components_no_change">No change</string>
     <string name="components_weight_kg">%1$s kg</string>
 
@@ -76,6 +81,7 @@
     <string name="components_permission_bluetooth">Bluetooth access lets the workout connect to your external heart-rate device.</string>
     <string name="components_permission_location">Location access lets the workout record your route.</string>
     <string name="components_permission_notifications">Notification access lets the workout show its ongoing status.</string>
+    <string name="components_permission_movement">Activity-recognition access lets the watch confirm walking or running for moving pace.</string>
     <string name="components_permission_optional_footer">You can continue without optional access; the related feature may be unavailable.</string>
 
     <!-- Accessibility descriptions used by the set screens -->

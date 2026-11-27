@@ -149,7 +149,9 @@ class PreparingScreenTypographyE2ETest {
 
                 composeRule.onNodeWithText("Skip").performScrollTo().performClick()
                 composeRule.runOnIdle { assertTrue("Skip callback did not fire", skipped) }
-                composeRule.onNodeWithText("Back").performScrollTo().performClick()
+                composeRule.onNodeWithText("Back").performScrollTo()
+                saveScreenshot("preparing-back-$fontScale-$setupRequired.png")
+                composeRule.onNodeWithText("Back").performClick()
                 composeRule.runOnIdle { assertTrue("Back callback did not fire", wentBack) }
             }
         }

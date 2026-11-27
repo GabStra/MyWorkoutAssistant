@@ -19,6 +19,25 @@ def _stance(count=12):
     return names, points
 
 
+def test_knee_aware_root_smoothing_keeps_feasibility_and_preserves_smooth_source(monkeypatch):
+    def frame_state(specs, frame, translation):
+        return np.array([.02 - abs(translation[0])]), np.array([[translation[0], 0., 0.]])
+
+    monkeypatch.setattr(joint_plant_initialization, '_frame_state', frame_state)
+    offsets = np.zeros((9, 3))
+    offsets[1::2, 0] = .01
+    specs = [{'knee': np.zeros((9, 3))}]
+    result = joint_plant_initialization._smooth_plant_knees(
+        specs, offsets, cyclic=False, deadline=monotonic() + 10.)
+    assert np.linalg.norm(np.diff(result[:, 0], n=2)) < np.linalg.norm(np.diff(offsets[:, 0], n=2))
+    assert np.all(np.abs(result[:, 0]) <= .02)
+    smooth = np.zeros((9, 3))
+    smooth[:, 0] = np.linspace(0., .008, 9)
+    specs[0]['knee'] = smooth.copy()
+    np.testing.assert_array_equal(joint_plant_initialization._smooth_plant_knees(
+        specs, smooth, cyclic=False, deadline=monotonic() + 10.), smooth)
+
+
 @pytest.mark.parametrize(('axis', 'axis_name', 'minimum_root_shift'), [
     (0, 'X', .02), (1, 'Y', .02), (2, 'Z', 0.),
 ])
@@ -198,6 +217,33 @@ def test_joint_plant_uses_timed_source_foot_direction_only_on_authorized_owned_r
         spec['targetToe'][3], targets[3, ankle_i] + desired[3, 0] * fixed_length)
     np.testing.assert_allclose(spec['targetToe'][2] - spec['targetAnkle'][2],
                                points[2, toe_i] - points[2, ankle_i])
+
+
+def test_joint_plant_uses_fixed_rig_foot_length_over_reconstructed_reference():
+    from exercise_motion_pkg.joint_plant_initialization import _make_specs
+
+    names, source = _stance(4)
+    rig = FixedRig(source, names)
+    points = rig.decode(rig.initial)
+    ankle_i, toe_i = names.index('left_ankle'), names.index('left_foot')
+    reference = points.copy()
+    bone = points[:, toe_i] - points[:, ankle_i]
+    reference[:, toe_i] = points[:, ankle_i] + bone * (1. + .001 / np.linalg.norm(bone[0]))
+    pinned = np.zeros(points.shape[:2], dtype=bool)
+    pinned[0, [ankle_i, toe_i]] = True
+    targets = points.copy()
+
+    specs, report = _make_specs(
+        names, points, pinned, targets, reference,
+        fixed_foot_lengths={
+            side: np.linalg.norm(rig.offsets[rig.names.index(f'{side}_foot')])
+            for side in ('left', 'right')})
+
+    assert report['feasible'] is True, report
+    left = next(spec for spec in specs if spec['side'] == 'left')
+    np.testing.assert_allclose(
+        np.linalg.norm(left['targetToe'][0] - left['targetAnkle'][0]),
+        np.linalg.norm(rig.offsets[toe_i]), atol=1e-12)
 
 
 def test_joint_plant_accepts_material_floor_calibration_for_one_side_only():
@@ -936,6 +982,36 @@ def test_root_track_keeps_feasible_seed_when_smoothing_projection_fails(monkeypa
     assert report['rejectedSmoothingProjectionCount'] > 0
     assert report['minimumRejectedSmoothingProjectionMarginDegrees'] < 0.
     assert report['perFrameFeasibleSeedMinimumMarginDegrees'] >= 0.
+
+
+@pytest.mark.parametrize('required_x, expected_feasible', [(.04, True), (.2, False)])
+def test_root_track_restores_feasibility_without_expanding_bounds(
+        monkeypatch, required_x, expected_feasible):
+    spec = {
+        'rootSeed': np.zeros((1, 3)),
+        'kneeTolerance': .1, 'ankleTolerance': .1,
+        'targetAnkle': np.ones((1, 3)) * .01,
+        'targetToe': np.ones((1, 3)) * .01,
+        'ankle': np.zeros((1, 3)), 'toe': np.zeros((1, 3)),
+    }
+
+    def frame_state(_specs, frame, translation):
+        return np.array([translation[0] - required_x, 1.]), None
+
+    def stalled_slsqp(_fun, x0, **_kwargs):
+        return type('Result', (), {'x': np.asarray(x0), 'success': False})()
+
+    monkeypatch.setattr(joint_plant_initialization, '_frame_state', frame_state)
+    monkeypatch.setattr(joint_plant_initialization, 'minimize', stalled_slsqp)
+    offsets, report = joint_plant_initialization._root_track(
+        [spec], 1, monotonic() + 5., cyclic=False, fps=30.)
+    assert report['feasible'] is expected_feasible
+    if expected_feasible:
+        assert offsets is not None
+        assert offsets[0, 0] >= required_x
+        assert np.max(np.abs(offsets)) <= joint_plant_initialization._ROOT_LIMIT_METERS
+    else:
+        assert offsets is None
 
 
 def test_initialized_root_seed_decision_prefers_smoothed_only_when_admitted():

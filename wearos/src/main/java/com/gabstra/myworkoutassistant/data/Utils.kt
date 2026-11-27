@@ -778,6 +778,13 @@ suspend fun checkConnection(
     false
 }
 
+/** Tasks.await blocks forever when the Play Services connection is wedged; cap it so callers
+ *  can treat a stalled DataLayer put as best-effort instead of hanging their flow. */
+suspend fun <T> awaitDataLayerTaskWithTimeout(
+    timeoutMillis: Long,
+    await: () -> T
+): T? = withTimeoutOrNull(timeoutMillis) { withContext(Dispatchers.IO) { await() } }
+
 suspend fun sendSyncRequest(dataClient: DataClient, transactionId: String, context: android.content.Context? = null): Boolean {
     val maxRetries = 3
     var attempt = 0
@@ -799,7 +806,16 @@ suspend fun sendSyncRequest(dataClient: DataClient, transactionId: String, conte
             }.asPutDataRequest().setUrgent()
             
             Log.d("DataLayerSync", "Sending sync request for transaction: $transactionId")
-            Tasks.await(dataClient.putDataItem(request))
+            val putResult = awaitDataLayerTaskWithTimeout(10_000L) {
+                Tasks.await(dataClient.putDataItem(request))
+            }
+            if (putResult == null) {
+                // The local DataLayer put itself stalled: retrying cannot help until the
+                // Play Services connection recovers, so fail the handshake immediately.
+                Log.e("DataLayerSync", "Sync request put stalled for transaction: $transactionId")
+                SyncHandshakeManager.cleanup(transactionId)
+                return false
+            }
             
             Log.d("DataLayerSync", "Waiting for acknowledgment for transaction: $transactionId")
             // Wait for acknowledgment with timeout

@@ -130,7 +130,15 @@ object Profiles {
     }
 
     /** Publishes the list and the current selection, e.g. to a paired watch. */
-    fun exportIndexJson(context: Context): String = gson.toJson(index(context))
+    fun exportIndexJson(context: Context): String = indexJson(index(context))
+
+    /**
+     * Serializes an already-read [ProfileIndex] snapshot with the exact same encoder used by
+     * [exportIndexJson]. Callers that must publish the byte-identical index they also bound into a
+     * payload identity read [index] once, then serialize that one snapshot instead of re-reading the
+     * file (which could race with a rename or a profile edit).
+     */
+    fun indexJson(index: ProfileIndex): String = gson.toJson(index)
 
     /**
      * Updates the profile list from the paired phone without changing this device's selection.

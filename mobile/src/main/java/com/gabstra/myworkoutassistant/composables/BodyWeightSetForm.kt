@@ -33,6 +33,7 @@ import com.gabstra.myworkoutassistant.shared.MediumDarkGray
 import com.gabstra.myworkoutassistant.shared.equipments.Barbell
 import com.gabstra.myworkoutassistant.shared.equipments.WeightLoadedEquipment
 import com.gabstra.myworkoutassistant.shared.setdata.SetSubCategory
+import com.gabstra.myworkoutassistant.shared.sets.MAX_SET_REPS
 import com.gabstra.myworkoutassistant.shared.sets.BodyWeightSet
 import com.gabstra.myworkoutassistant.shared.sets.Set
 import com.gabstra.myworkoutassistant.shared.utils.CalibrationHelper
@@ -192,7 +193,8 @@ fun BodyWeightSetForm(
         OutlinedTextField(
             value = repsState.value,
             onValueChange = { input ->
-                if (input.isEmpty() || input.all { it.isDigit() }) {
+                val parsed = input.toIntOrNull()
+                if (input.isEmpty() || (parsed != null && parsed in 0..MAX_SET_REPS)) {
                     repsState.value = input
                 }
             },
@@ -223,6 +225,8 @@ fun BodyWeightSetForm(
             AppPrimaryButton(
                 text = stringResource(R.string.common_save),
                 onClick = {
+                    // Existing values above the cap are preserved; the input filter limits new
+                    // entries without migrating stored legacy data.
                     val reps = repsState.value.toIntOrNull() ?: 0
                     var additionalWeight = additionalWeightState.value.toDoubleOrNull() ?: 0.0
                     if (equipment == null || shouldLockAdditionalWeightSelection) {

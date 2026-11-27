@@ -23,6 +23,7 @@ import com.gabstra.myworkoutassistant.R
 import com.gabstra.myworkoutassistant.Spacing
 import com.gabstra.myworkoutassistant.shared.sets.Set
 import com.gabstra.myworkoutassistant.shared.sets.TimedDurationSet
+import com.gabstra.myworkoutassistant.shared.sets.coerceTimedDurationSecondsForEdit
 import com.gabstra.myworkoutassistant.shared.equipments.WeightLoadedEquipment
 import java.util.UUID
 
@@ -60,7 +61,13 @@ fun TimedDurationSetForm(
                 initialMinute = minutes,
                 initialSecond = seconds,
                 onTimeChange = { hour, minute, second ->
-                    hms.value = Triple(hour, minute, second)
+                    val totalSeconds = TimeConverter.hmsToTotalSeconds(hour, minute, second)
+                    val cappedSeconds = coerceTimedDurationSecondsForEdit(totalSeconds)
+                    hms.value = if (cappedSeconds != totalSeconds) {
+                        TimeConverter.secondsToHms(cappedSeconds)
+                    } else {
+                        Triple(hour, minute, second)
+                    }
                 }
             )
         }

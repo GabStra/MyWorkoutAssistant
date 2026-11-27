@@ -14,6 +14,7 @@ import com.gabstra.myworkoutassistant.shared.ExerciseSessionSnapshot
 import com.gabstra.myworkoutassistant.shared.SessionSetSnapshot
 import com.gabstra.myworkoutassistant.shared.SetHistory
 import com.gabstra.myworkoutassistant.shared.setdata.WeightSetData
+import com.gabstra.myworkoutassistant.shared.setdata.SetSubCategory
 import com.gabstra.myworkoutassistant.shared.equipments.BaseWeight
 import com.gabstra.myworkoutassistant.shared.equipments.Dumbbell
 import com.gabstra.myworkoutassistant.shared.buildExerciseSessionSnapshot
@@ -28,6 +29,7 @@ import com.gabstra.myworkoutassistant.shared.workout.state.ProgressionState
 import com.gabstra.myworkoutassistant.shared.WorkoutManager
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Exercise
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.LoadHistoryPolicy
+import com.gabstra.myworkoutassistant.shared.workoutcomponents.Superset
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -666,6 +668,139 @@ class WorkoutProgressionServiceTest {
         assertEquals(2, plan.sets.size)
         assertTrue(plan.sets.all { it.weight == 15.0 })
         assertEquals(listOf(9, 7), plan.sets.map { it.reps })
+    }
+
+    @Test
+    fun generateProgressions_restOnlyExercise_isSkippedWithoutCrashingHydration() = kotlinx.coroutines.runBlocking {
+        val exercise = testExercise().copy(
+            sets = listOf(RestSet(UUID.randomUUID(), 60))
+        )
+        val workout = Workout(
+            id = UUID.randomUUID(),
+            name = "Workout",
+            description = "",
+            workoutComponents = listOf(exercise),
+            order = 0,
+            creationDate = LocalDate.now(),
+            globalId = UUID.randomUUID(),
+            type = 0
+        )
+        val service = testService()
+
+        val result = service.generateProgressions(
+            selectedWorkout = workout,
+            bodyWeightKg = 80.0,
+            getEquipmentById = { null },
+            getWeightByEquipment = { emptySet() },
+            weightsByEquipment = mutableMapOf()
+        )
+
+        assertTrue(result.progressionByExerciseId.isEmpty())
+    }
+
+    @Test
+    fun generateProgressions_restPauseOnlyExercise_isSkippedWithoutCrashingHydration() =
+        kotlinx.coroutines.runBlocking {
+            val exercise = testExercise().copy(
+                sets = listOf(
+                    WeightSet(
+                        id = UUID.randomUUID(),
+                        reps = 8,
+                        weight = 80.0,
+                        subCategory = SetSubCategory.RestPauseSet
+                    )
+                )
+            )
+            val workout = Workout(
+                id = UUID.randomUUID(),
+                name = "Workout",
+                description = "",
+                workoutComponents = listOf(exercise),
+                order = 0,
+                creationDate = LocalDate.now(),
+                globalId = UUID.randomUUID(),
+                type = 0
+            )
+
+            val result = testService().generateProgressions(
+                selectedWorkout = workout,
+                bodyWeightKg = 80.0,
+                getEquipmentById = { null },
+                getWeightByEquipment = { setOf(80.0) },
+                weightsByEquipment = mutableMapOf()
+            )
+
+            assertTrue(result.progressionByExerciseId.isEmpty())
+        }
+
+    @Test
+    fun generateProgressions_warmupSetIsNotTreatedAsWorkSet() = kotlinx.coroutines.runBlocking {
+        val exercise = testExercise().copy(
+            sets = listOf(
+                WeightSet(
+                    id = UUID.randomUUID(),
+                    reps = 10,
+                    weight = 40.0,
+                    subCategory = SetSubCategory.WarmupSet
+                ),
+                WeightSet(id = UUID.randomUUID(), reps = 8, weight = 80.0)
+            )
+        )
+        val workout = Workout(
+            id = UUID.randomUUID(),
+            name = "Workout",
+            description = "",
+            workoutComponents = listOf(exercise),
+            order = 0,
+            creationDate = LocalDate.now(),
+            globalId = UUID.randomUUID(),
+            type = 0
+        )
+
+        val result = testService().generateProgressions(
+            selectedWorkout = workout,
+            bodyWeightKg = 80.0,
+            getEquipmentById = { null },
+            getWeightByEquipment = { setOf(80.0) },
+            weightsByEquipment = mutableMapOf()
+        )
+
+        val (plan, state) = result.progressionByExerciseId.getValue(exercise.id)
+        assertEquals(ProgressionState.PROGRESS, state)
+        assertEquals("Only the work set may feed progression", 1, plan.sets.size)
+        assertEquals(80.0, plan.sets.single().weight, 0.001)
+    }
+
+    @Test
+    fun generateProgressions_disabledSuperset_isIgnoredConsistently() = kotlinx.coroutines.runBlocking {
+        val exercise = testExercise()
+        val superset = Superset(
+            id = UUID.randomUUID(),
+            enabled = false,
+            exercises = listOf(exercise),
+            restSecondsByExercise = emptyMap()
+        )
+        val workout = Workout(
+            id = UUID.randomUUID(),
+            name = "Workout",
+            description = "",
+            workoutComponents = listOf(superset),
+            order = 0,
+            creationDate = LocalDate.now(),
+            globalId = UUID.randomUUID(),
+            type = 0
+        )
+        val service = testService()
+
+        val result = service.generateProgressions(
+            selectedWorkout = workout,
+            bodyWeightKg = 80.0,
+            getEquipmentById = { null },
+            getWeightByEquipment = { emptySet() },
+            weightsByEquipment = mutableMapOf()
+        )
+
+        assertTrue(result.progressionByExerciseId.isEmpty())
     }
 
     private fun testService(

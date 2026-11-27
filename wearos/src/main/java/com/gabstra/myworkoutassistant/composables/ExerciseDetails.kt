@@ -41,6 +41,26 @@ fun ExerciseDetail(
     val runFinishedTitle = stringResource(R.string.components_notif_run_finished)
     val nextSetMessage = stringResource(R.string.notif_time_for_next_set)
 
+    // Timer-end and running-completion entry point. Only the final set registers the
+    // session-keyed completion push before advancing; non-final sets keep their existing
+    // persistence and notification path. RunningSetScreen already persisted its non-final
+    // set before invoking onComplete, so it must not write again here.
+    fun advanceAfterSetPersistence(persistNonFinal: Boolean) {
+        if (viewModel.isNextStateCompleted()) {
+            viewModel.pushAndStoreWorkoutData(isDone = true, context = context)
+            viewModel.goToNextState()
+            viewModel.lightScreenUp()
+        } else if (persistNonFinal) {
+            viewModel.pushAndStoreWorkoutData(false, context) {
+                viewModel.goToNextState()
+                viewModel.lightScreenUp()
+            }
+        } else {
+            viewModel.goToNextState()
+            viewModel.lightScreenUp()
+        }
+    }
+
     when (updatedState.set) {
         is WeightSet -> {
             LaunchedEffect(updatedState) {
@@ -104,10 +124,7 @@ fun ExerciseDetail(
                         )
                     }
                     viewModel.storeSetData()
-                    viewModel.pushAndStoreWorkoutData(false, context) {
-                        viewModel.goToNextState()
-                        viewModel.lightScreenUp()
-                    }
+                    advanceAfterSetPersistence(persistNonFinal = true)
                 },
                 onTimerDisabled = onTimerDisabled,
                 onTimerEnabled = onTimerEnabled,
@@ -127,8 +144,7 @@ fun ExerciseDetail(
                     state = updatedState,
                     prescription = runningPrescription,
                     onComplete = {
-                        viewModel.goToNextState()
-                        viewModel.lightScreenUp()
+                        advanceAfterSetPersistence(persistNonFinal = false)
                     },
                     exerciseTitleComposable = exerciseTitleComposable,
                     customComponentWrapper = customComponentWrapper,
@@ -148,10 +164,7 @@ fun ExerciseDetail(
                     )
                 }
                 viewModel.storeSetData()
-                viewModel.pushAndStoreWorkoutData(false, context) {
-                    viewModel.goToNextState()
-                    viewModel.lightScreenUp()
-                }
+                advanceAfterSetPersistence(persistNonFinal = true)
             },
             onTimerDisabled = onTimerDisabled,
             onTimerEnabled = onTimerEnabled,
@@ -176,10 +189,7 @@ fun ExerciseDetail(
                     )
                 }
                 viewModel.storeSetData()
-                viewModel.pushAndStoreWorkoutData(false, context) {
-                    viewModel.goToNextState()
-                    viewModel.lightScreenUp()
-                }
+                advanceAfterSetPersistence(persistNonFinal = true)
             },
             onTimerDisabled = onTimerDisabled,
             onTimerEnabled = onTimerEnabled,
@@ -203,8 +213,7 @@ fun ExerciseDetail(
                     state = updatedState,
                     prescription = runningPrescription,
                     onComplete = {
-                        viewModel.goToNextState()
-                        viewModel.lightScreenUp()
+                        advanceAfterSetPersistence(persistNonFinal = false)
                     },
                     exerciseTitleComposable = exerciseTitleComposable,
                     customComponentWrapper = customComponentWrapper,
@@ -224,10 +233,7 @@ fun ExerciseDetail(
                         )
                     }
                     viewModel.storeSetData()
-                    viewModel.pushAndStoreWorkoutData(false, context) {
-                        viewModel.goToNextState()
-                        viewModel.lightScreenUp()
-                    }
+                    advanceAfterSetPersistence(persistNonFinal = true)
                 },
                 onTimerDisabled = onTimerDisabled,
                 onTimerEnabled = onTimerEnabled,

@@ -3,7 +3,6 @@ package com.gabstra.myworkoutassistant.shared.motion
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
-import java.util.zip.Deflater
 import java.util.zip.GZIPOutputStream
 
 /**
@@ -20,10 +19,8 @@ object MotionCaptureChunkCompressor {
     fun gzipFile(source: File): File? {
         val target = File(source.parentFile, source.name + ".gz")
         return try {
-            // GZIPOutputStream hides the deflate level; a subclass reaches it for max ratio.
-            object : GZIPOutputStream(FileOutputStream(target)) {
-                init { def.setLevel(Deflater.BEST_COMPRESSION) }
-            }.use { output ->
+            // The default level reduces compression work while keeping chunks lossless.
+            GZIPOutputStream(FileOutputStream(target)).use { output ->
                 FileInputStream(source).use { input -> input.copyTo(output) }
             }
             if (source.delete()) {

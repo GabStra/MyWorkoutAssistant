@@ -5,6 +5,13 @@ the ankle and foot local rotations of a protected support side change; the hip,
 knee and every untouched joint keep their incoming coordinates.  The returned
 array is always a fresh copy of the input coordinates and is the sole result:
 no duplicate point truth is stored.
+
+Observed joint pins own joint positions.  When a ``joint_pins`` mask is
+supplied, an episode row whose ankle already carries an observed pin keeps that
+ankle exactly in place: the full-sole episode still owns the rigid sole-patch
+orientation (applied as a heading-preserving rotation about the pinned ankle),
+but its stationary-target translation demand is never paid by moving the
+pinned joint.  Unpinned rows keep the exact-contact projection unchanged.
 """
 
 from __future__ import annotations
@@ -241,8 +248,49 @@ def _distributed_point_contact(rig, q, points, old_world, rows, side, episode,
                   new_foot_world)).as_rotvec()
 
 
+def _rotate_fullsole_about_pinned_ankle(rig, q, points, side_axes, old_world,
+                                        rows, episode, ankle, foot, foot_slot):
+    """Lay the observed sole plane on rows whose ankle joint is pinned.
+
+    An observed joint pin owns the ankle's world position, so the stationary
+    material target may not buy its residual with an ankle translation.  A
+    full-sole episode still owns the rigid sole-patch orientation: this applies
+    the same heading-preserving sole-plane rotation the translating path uses,
+    but about the pinned ankle: only the foot joint's local rotation changes,
+    which orbits the rigid sole patch around the ankle.  The knee, the ankle
+    position itself, and every other joint stay bit-exact; the leftover
+    translation demand remains visible to the contact and playback floor gates
+    instead of silently breaking the pin.  Non full-sole point episodes have no
+    rotation-only authority over a pinned ankle and are left untouched here.
+    """
+    from .contact_interpolation import _fullsole_heading_rotation
+
+    sole_local = episode.get('soleNormalLocalMeters')
+    if (str(episode.get('regionRole')) != 'full_sole'
+            or str(episode.get('mode')) != 'stationary'
+            or sole_local is None):
+        return
+    target_normal = np.asarray(episode.get('surfaceNormal', ()), dtype=float)
+    if target_normal.shape != (3,) or not np.isfinite(target_normal).all():
+        raise ValueError('native foot sole episode support normal is malformed')
+    target_normal = target_normal / max(float(np.linalg.norm(target_normal)), _EPS)
+    frame, _ = _material_frame(points[rows, ankle], points[rows, foot],
+                               side_axes[rows])
+    material_normal = np.einsum('fij,j->fi', frame, np.asarray(sole_local, dtype=float))
+    ankle_world = old_world[ankle][rows]
+    old_foot_world = old_world[foot][rows]
+    for index, row in enumerate(rows):
+        rotation = _fullsole_heading_rotation(
+            material_normal[index], frame[index, :, 0],
+            target_normal, frame[index, :, 0])
+        new_foot_world = rotation @ old_foot_world[index]
+        q[row, foot_slot:foot_slot + 3] = Rotation.from_matrix(
+            ankle_world[index].T @ new_foot_world).as_rotvec()
+
+
 def _apply_side(rig, q, points, side_axes, track, support_tracks, frames,
-                count, old_world, side, *, current_knee_pivot=False):
+                count, old_world, side, *, current_knee_pivot=False,
+                joint_pins=None):
     """Encode corrected ankle/foot rotations for one disjoint body side."""
     active = np.asarray(track.get('active', ()), dtype=bool)
     if active.shape != (count,):
@@ -264,6 +312,17 @@ def _apply_side(rig, q, points, side_axes, track, support_tracks, frames,
     knee_slot = rig.slots[knee]
     foot_slot = rig.slots[foot]
 
+    if joint_pins is None:
+        ankle_pinned = np.zeros(count, dtype=bool)
+        knee_pinned = np.zeros(count, dtype=bool)
+    else:
+        pins_mask = np.asarray(joint_pins, dtype=bool)
+        if pins_mask.shape != (count, len(rig.names)):
+            raise ValueError('supported contact joint pins must match the '
+                             'rig frame and joint counts')
+        ankle_pinned = pins_mask[:, ankle]
+        knee_pinned = pins_mask[:, knee]
+
     # The native material episode owns the shoe surface point. It must not
     # become an additional fixed foot-joint pin; only independently observed
     # stationary knee support protects this proximal point.
@@ -283,9 +342,20 @@ def _apply_side(rig, q, points, side_axes, track, support_tracks, frames,
         rows = np.flatnonzero(mask)
         if len(rows) == 0:
             continue
+        # An observed ankle pin owns the joint position: those rows receive the
+        # sole-plane orientation only (rotation about the pinned ankle), never
+        # the target translation.  Unpinned rows keep the exact-contact paths.
+        anchored = rows[ankle_pinned[rows]]
+        rows = rows[~ankle_pinned[rows]]
+        if len(anchored):
+            _rotate_fullsole_about_pinned_ankle(
+                rig, q, points, side_axes, old_world, anchored, episode,
+                ankle, foot, foot_slot)
+        if len(rows) == 0:
+            continue
         if (str(episode.get('regionRole')) != 'full_sole'
                 and str(episode.get('mode')) == 'stationary'
-                and not np.any(observed_knee[rows])):
+                and not np.any(observed_knee[rows] | knee_pinned[rows])):
             try:
                 _distributed_point_contact(
                     rig, q, points, old_world, rows, side, episode, side_axes,
@@ -378,7 +448,8 @@ def _apply_side(rig, q, points, side_axes, track, support_tracks, frames,
 
 def project_supported_native_foot_coordinates(rig, coordinates, native_tracks,
                                               support_tracks, *,
-                                              current_knee_pivot=False):
+                                              current_knee_pivot=False,
+                                              joint_pins=None):
     """Return a corrected coordinate copy for protected native foot support.
 
     Only ankle/foot local rotations of a side with a native v2 track and a foot
@@ -386,6 +457,9 @@ def project_supported_native_foot_coordinates(rig, coordinates, native_tracks,
     ``current_knee_pivot=True``, the decoded per-frame knee is a transient
     kinematic pivot for initialization; it does not add a stationary support
     observation. Absent native tracks and legacy input return an unchanged copy.
+    ``joint_pins`` is the caller's observed ``(frames, joints)`` pin authority:
+    rows whose ankle (or knee) joint carries an observed pin keep that joint
+    position exactly and receive only the material orientation the episode owns.
     """
     q = np.asarray(coordinates, dtype=float).copy()
     if q.ndim != 2 or q.shape[1] != rig.width:
@@ -398,6 +472,11 @@ def project_supported_native_foot_coordinates(rig, coordinates, native_tracks,
     if (not isinstance(native_tracks, dict)
             or native_tracks.get('version') != _NATIVE_TRACK_VERSION):
         return q
+    if joint_pins is not None:
+        pins_mask = np.asarray(joint_pins, dtype=bool)
+        if pins_mask.shape != (count, len(rig.names)):
+            raise ValueError('supported contact joint pins must match the '
+                             'rig frame and joint counts')
     raw_support_tracks = support_tracks or {}
     if current_knee_pivot and not raw_support_tracks:
         # An empty transient mask describes no observed support. It only lets
@@ -420,7 +499,8 @@ def project_supported_native_foot_coordinates(rig, coordinates, native_tracks,
             continue
         _apply_side(rig, q, points, side_axes[side], track, support_tracks,
                     frames, count, old_world, side,
-                    current_knee_pivot=bool(current_knee_pivot))
+                    current_knee_pivot=bool(current_knee_pivot),
+                    joint_pins=joint_pins)
     return q
 
 
@@ -450,18 +530,11 @@ def _mirrored_legs_are_in_phase(rig, coordinates):
     asymmetry and anti-phase (alternating) motion. A clip with a residual above
     the pose-policy tolerance must keep its independent per-frame articulation.
     """
-    from .controlled_motion import canonical_bilateral_reference
+    from .contact_interpolation import mirrored_leg_pairs_in_phase
 
     points = rig.decode(np.asarray(coordinates, dtype=float))
-    reference = canonical_bilateral_reference(
-        points, rig.names, {'legs': 'mirrored'})
-    leg_joints = [rig.names.index(f'{side}_{part}')
-                  for side in _SIDES for part in _LEG_CHAIN_PARTS
-                  if f'{side}_{part}' in rig.names]
-    if len(leg_joints) != 2 * len(_LEG_CHAIN_PARTS):
-        raise ValueError('mirrored leg coupling requires complete bilateral leg chains')
-    residual = np.linalg.norm(points[:, leg_joints] - reference[:, leg_joints], axis=-1)
-    return float(np.max(residual)) <= _MIRROR_PAIR_TOLERANCE_METERS
+    return mirrored_leg_pairs_in_phase(
+        points, rig.names, _MIRROR_PAIR_TOLERANCE_METERS)
 
 
 def mirrored_leg_coupling_authority(rig, coordinates, native_tracks, execution,
@@ -572,17 +645,37 @@ def canonicalize_after_native_foot_projection(rig, coordinates, execution,
         authoritative_sides={'legs': leg_authority} if leg_authority in _SIDES else None)
 
 
+def canonical_execution_with_verified_legs(rig, coordinates, execution,
+                                           native_tracks, source_contact_pinned):
+    """Projection policy plus the verified one-sided leg coupling authority.
+
+    ``legs: mirrored`` is a declared intent, not permission to overwrite an
+    independently observed opposite leg.  Strip the leg policy when the same
+    coupling guard used by the post-projection pass cannot prove a one-sided
+    in-phase mirror pair; torso and arm policies remain untouched.
+    """
+    effective = dict(execution or {})
+    if effective.get('legs') != 'mirrored':
+        return effective, None
+    authority = mirrored_leg_coupling_authority(
+        rig, coordinates, native_tracks, effective, source_contact_pinned)
+    if authority is None:
+        effective.pop('legs')
+    return effective, authority
+
+
 def project_coupled_native_foot_coordinates(rig, coordinates, native_tracks,
                                             support_tracks, *, execution,
                                             source_contact_pinned,
-                                            current_knee_pivot=False):
+                                            current_knee_pivot=False,
+                                            joint_pins=None):
     """Native supported-foot projection followed by safe mirrored-leg coupling."""
     original = np.asarray(coordinates, dtype=float)
     authority = mirrored_leg_coupling_authority(
         rig, original, native_tracks, execution, source_contact_pinned)
     projected = project_supported_native_foot_coordinates(
         rig, coordinates, native_tracks, support_tracks,
-        current_knee_pivot=current_knee_pivot)
+        current_knee_pivot=current_knee_pivot, joint_pins=joint_pins)
     if authority is None or np.array_equal(projected, original):
         # Nothing was projected, or the source is not a one-sided in-phase
         # mirrored pair, so there is no safe whole-clip correction to apply.

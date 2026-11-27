@@ -42,6 +42,11 @@
 -keep class com.gabstra.myworkoutassistant.shared.setdata.** { *; }
 -keep class com.gabstra.myworkoutassistant.shared.equipments.** { *; }
 -keep class com.gabstra.myworkoutassistant.shared.AppBackup { *; }
+-keep class com.gabstra.myworkoutassistant.shared.FullBackup { *; }
+-keep class com.gabstra.myworkoutassistant.shared.ProfileBackup { *; }
+-keep class com.gabstra.myworkoutassistant.shared.FullBackupSettings { *; }
+-keep class com.gabstra.myworkoutassistant.shared.MotionCaptureFileBackup { *; }
+-keep class com.gabstra.myworkoutassistant.shared.motion.MotionCapture* { *; }
 -keep class com.gabstra.myworkoutassistant.shared.WorkoutStore { *; }
 -keep class com.gabstra.myworkoutassistant.shared.WorkoutHistoryStore { *; }
 -keep class com.gabstra.myworkoutassistant.shared.Workout { *; }

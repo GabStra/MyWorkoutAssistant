@@ -11,6 +11,7 @@ from collections import defaultdict
 from copy import deepcopy
 from functools import partial
 from time import monotonic
+import time
 from types import SimpleNamespace
 import numpy as np
 from scipy.ndimage import gaussian_filter1d
@@ -26,11 +27,13 @@ from .sequence_stabilization import (contact_mask, fit_contact_mask,
 from .contact_constraints import (
     _airborne_epoch_track,
     _airborne_scoped_anchor_id,
+    height_only_contact_contract,
+    height_only_contract_heights,
+    height_only_contract_residuals,
+    height_only_contract_sample_residuals,
     observed_ground_contact_mask,
     observed_support_contact_mask,
     verified_body_support_anchor_samples,
-    vertical_only_contact_mask,
-    vertical_only_contact_targets,
 )
 from .smpl_joint_names import SMPL_JOINT_NAMES, SMPL_JOINT_PARENTS
 from .physical_validation import ARTICULATIONS, angles, body_scale, collision_clearances, collision_specs, validate_physical_motion, anatomical_structure_residuals, source_articulation_fit_bounds
@@ -95,6 +98,37 @@ def _joint_plant_stage_diagnostics_enabled():
     return bool(_JOINT_PLANT_STAGE_DIAGNOSTICS.get())
 
 
+_REDUCED_COUPLED_PROBE = ContextVar('reduced_coupled_probe', default=None)
+_REDUCED_COUPLED_STAGE_C_REQUEST = ContextVar(
+    'reduced_coupled_stage_c_request', default=None)
+
+
+class ReducedCoupledProbeCaptured(Exception):
+    """Abort a validation-only fit after the exact residual closure is captured."""
+
+
+@contextmanager
+def capture_reduced_coupled_probe(sink):
+    """Capture the owning fit closure without solving, fitting or validating."""
+    if not isinstance(sink, dict):
+        raise TypeError('reduced coupled probe sink must be a mapping')
+    token = _REDUCED_COUPLED_PROBE.set(sink)
+    try:
+        yield sink
+    finally:
+        _REDUCED_COUPLED_PROBE.reset(token)
+
+
+@contextmanager
+def request_reduced_coupled_stage_c(options=None):
+    """Arm the dormant Stage-C adapter for an explicitly authorized attempt."""
+    token = _REDUCED_COUPLED_STAGE_C_REQUEST.set(dict(options or {}))
+    try:
+        yield
+    finally:
+        _REDUCED_COUPLED_STAGE_C_REQUEST.reset(token)
+
+
 def _joint_plant_stage_capture_callback(callback):
     return callback if (callback is not None
                         and _joint_plant_stage_diagnostics_enabled()) else None
@@ -142,7 +176,12 @@ def retain_rejected_fit_candidate(
             report['rejectedFitDiagnostic'] = reference
         return True
     except Exception as exc:
-        report['rejectedFitDiagnosticCaptureError'] = str(exc)
+        # An active capture callback must never fail silently. The wrapper
+        # observes the structured flag plus its own durable writer journal, so
+        # an empty rejection list cannot be mistaken for "nothing rejected".
+        report['rejectedFitDiagnosticCaptureError'] = (
+            f'{type(exc).__name__}: {exc}')
+        report['rejectedFitDiagnosticCaptureFailed'] = True
         return False
 
 
@@ -155,12 +194,18 @@ def record_rejected_candidate_identity(candidate, input_payload, report):
     measured pose, so the exhausted solve silently looks like the returned
     payload. Record the rejected pose digest and the published-input role so
     candidate provenance is provable from the report alone and the exact state
-    can be replayed faithfully.
+    can be replayed faithfully. The producer also stamps the canonical digest of
+    the exact payload it publishes, so the capture boundary can verify that
+    value instead of overwriting it with a digest recomputed from the same
+    object.
     """
     if not isinstance(report, dict) or report.get('applied'):
         return report
     if not isinstance(candidate, dict) or candidate is input_payload:
         return report
+    input_digest = canonical_solver_input_digest(input_payload)
+    if input_digest is not None:
+        report['solverInputPayloadDigest'] = input_digest
     report['rejectedCandidateIdentity'] = {
         'poseDigest': pose_digest(candidate),
         'withFixedRig': bool(candidate.get('fixedRig')),
@@ -201,8 +246,10 @@ def build_late_fit_context(
         jerk_limit, contact_anchor_ids=None, model_intent_contact_mask=None,
         native_foot_tracks=None, native_foot_geometry=None,
         height_contact_pinned=None, height_contact_targets=None,
-        height_contact_limit=None,
-        stage='candidate_validation'):
+        height_contact_limit=None, height_contract_version=None,
+        height_relative_pinned=None, height_relative_episode_ids=None,
+        height_relative_reference_frames=None, height_relative_episodes=None,
+        height_contract_evaluation=None, stage='candidate_validation'):
     """Capture the late-validation snapshot with the hard joint gate distinct.
 
     ``fitContactPinned``/``fitContactTargets`` keep the fitting and repair
@@ -227,6 +274,12 @@ def build_late_fit_context(
         height_contact_pinned=height_contact_pinned,
         height_contact_targets=height_contact_targets,
         height_contact_limit=height_contact_limit,
+        height_contract_version=height_contract_version,
+        height_relative_pinned=height_relative_pinned,
+        height_relative_episode_ids=height_relative_episode_ids,
+        height_relative_reference_frames=height_relative_reference_frames,
+        height_relative_episodes=height_relative_episodes,
+        height_contract_evaluation=height_contract_evaluation,
         temporal_reference=temporal_reference,
         jerk_limit=jerk_limit,
         contact_limit=KEYFRAME_CONTACT_LIMIT_METERS,
@@ -296,6 +349,33 @@ def merge_native_material_clock_metrics(playback_metrics, keyframe_metrics):
     if keyframe.get('bySide'):
         merged['keyframeBySide'] = dict(keyframe.get('bySide') or {})
     return merged
+
+def native_fullsole_seed_pin_rows(constraints, shape):
+    """Normalize the optional material-seed pin mask of a full-sole handoff.
+
+    The handoff producer emits one ``(frames, joints)`` boolean mask for the
+    exact stationary material anchors whose strict acceptance authority the
+    final fit output must re-project. This single normalizer owns that
+    producer contract for every consumer: ``None`` distinguishes a capture
+    that predates the field (absent authority) from an all-false mask (the
+    clip owned no stationary seed rows), and a mask whose shape does not
+    match the handoff shape is reported as a contract violation instead of
+    being silently broadcast or raised as an ambiguous truth test.
+
+    Returns ``(mask_or_None, status)`` with status in
+    ``{'absent', 'empty', 'present', 'malformed'}``.
+    """
+    rows = (constraints.get('materialSeedPins')
+            if isinstance(constraints, dict) else None)
+    if rows is None:
+        return None, 'absent'
+    try:
+        mask = np.asarray(rows, dtype=bool)
+    except (TypeError, ValueError):
+        return None, 'malformed'
+    if mask.ndim != 2 or mask.shape != tuple(shape):
+        return None, 'malformed'
+    return mask, ('empty' if not bool(mask.any()) else 'present')
 
 
 def native_material_contact_verdict(metrics, required=None, required_by_side=None):
@@ -395,6 +475,8 @@ def native_material_contact_verdict(metrics, required=None, required_by_side=Non
 
     reported_by_side = metrics.get('bySide')
     reported_by_side = reported_by_side if isinstance(reported_by_side, dict) else {}
+    keyframe_by_side = metrics.get('keyframeBySide')
+    keyframe_by_side = keyframe_by_side if isinstance(keyframe_by_side, dict) else reported_by_side
     side_modes = (
         ('keyframe', 'stationary_xyz', 'keyframeStationarySampleCount',
          'keyframeStationaryMaximumErrorMeters', KEYFRAME_CONTACT_LIMIT_METERS,
@@ -413,12 +495,12 @@ def native_material_contact_verdict(metrics, required=None, required_by_side=Non
         expected = required_by_side.get(side)
         if not isinstance(expected, dict):
             continue
-        row = reported_by_side.get(side)
-        row = row if isinstance(row, dict) else {}
         for clock, label, count_key, error_key, limit, strict in side_modes:
             needed = sample_count(expected.get(count_key))
             if needed <= 0:
                 continue
+            row = (keyframe_by_side if clock == 'keyframe' else reported_by_side).get(side)
+            row = row if isinstance(row, dict) else {}
             count = sample_count(row.get(count_key))
             error = measure(row.get(error_key))
             missing = count < needed
@@ -753,6 +835,25 @@ SUPPORT_HEAD_ARTICULATION_FIT_WEIGHT = 5000.
 POLISH_RESERVE_FRACTION = .18
 POLISH_RESERVE_MAX_SECONDS = 25.
 POLISH_RESERVE_MIN_SECONDS = 12.
+# Maximum early-stop margin the solve fence may apply when it stops one
+# measured optimization unit before the deadline. The validation and polish
+# reservations are larger than this, so a single cost spike can shorten the
+# solve by at most this many seconds while keeping the finalization windows
+# real on every clip.
+MAX_SOFT_SOLVE_FENCE_UNIT_SECONDS = 8.
+# A rigid full-sole endpoint projection is a bounded, deterministic
+# per-frame FK owner, not an open-ended search. When the soft solve has
+# already consumed the shared repair window, it must still get this much
+# wall clock instead of silently returning the unprojected iterate.
+FULLSOLE_ENDPOINT_PROJECTION_SECONDS = 8.
+# When the solve cutoff already consumed the scheduled validation repair
+# window, reclaim the real leftover wall-clock for finalization but keep a
+# floor for the terminal repair/capture owners that run after validation.
+FINALIZATION_RECLAIM_TERMINAL_FLOOR_SECONDS = 4.
+FINALIZATION_RECLAIM_TERMINAL_FLOOR_FRACTION = .25
+# A repair window shorter than this never executed a bounded finalization
+# owner; its checks measured a non-final pose.
+FINALIZATION_WINDOW_MIN_REPAIR_BUDGET_SECONDS = 0.5
 SOURCE_PROJECTION_FIT_WEIGHT = 2.0
 # Native toe-only phase is direct source evidence; keep its fit row at the
 # existing hard articulation scale while relaxing only the local 3D phase prior.
@@ -774,6 +875,13 @@ SOURCE_ENDPOINT_POSTURE_MAX_WINDOW_SECONDS = 0.2
 REQUIRED_FIT_CHECKS = ('anatomy', 'contacts', 'sourceArticulation', 'trajectoryFit',
                        'sourceKneeEnvelope', 'rootTravel', 'jointRange', 'jointShake', 'settling', 'jerk',
                        'fixedRig', 'playback', 'relativeJointShake', 'bodyRotation', 'rootContinuity', 'equipment', 'motionDiscontinuity', 'bodySupport', 'supportAlignment', 'sourceSupportAuthority', 'sourceSupportTrajectory')
+
+# The fitter records this complete vector for every fully evaluated candidate.
+# Candidate repair may only replace a rejected fit when the whole vector is
+# present and true; a partial report cannot prove the repaired child.
+CANDIDATE_REPAIR_REQUIRED_CHECKS = REQUIRED_FIT_CHECKS + (
+    'heightOnlyContacts', 'sourceFootPatchClock',
+    'sourceFootContactArticulation')
 
 
 
@@ -801,6 +909,15 @@ def controlled_fit_processing_incomplete(report):
         return False
     if (report.get('boundedRefinement') or {}).get('stopReason') in EVIDENCE_TERMINATIONS:
         return False
+    if (report.get('optimizerTermination') in INCOMPLETE_OPTIMIZER_TERMINATIONS
+            and fit_finalization_window_starved(report)):
+        # The solve cutoff consumed the initial validation's bounded repair
+        # window, so the deadline-guarded finalization owners never ran. The
+        # published checks measured a half-finalized pose: that is missing
+        # processing evidence, not a decisive geometry rejection, and a
+        # retried fit (or the reclaimed window in the same fit) can complete
+        # the movement on the same unweakened gates.
+        return True
     # A validated reject is decisive even when the soft LS hit its phase budget.
     if report.get('reason') == 'fit_validation_failed' and report.get('checks'):
         return False
@@ -1425,10 +1542,18 @@ def _height_only_contact_violation_metrics(report):
     for key in (
             'maximumHeightOnlyContactErrorMeters',
             'maximumPlaybackHeightOnlyContactErrorMeters'):
-        excess = _normalized_excess(
-            report.get(key), PLAYBACK_FLOOR_LIMIT_METERS)
-        if excess is not None:
-            metrics[key] = excess
+        # The key names a displacement in meters, but progress needs a scale-free
+        # over-limit ratio. Report both explicitly: the *Meters key carries the
+        # true measured displacement (so it can never be mistaken for a solver
+        # error in metres) and the sibling OverLimitRatio carries the normalized
+        # value the progress comparison consumes. Both are monotonic in the raw
+        # measurement, so acceptance-progress decisions are unchanged.
+        value = _numeric_path(report, key)
+        excess = _normalized_excess(value, PLAYBACK_FLOOR_LIMIT_METERS)
+        if value is None or excess is None:
+            continue
+        metrics[key] = value
+        metrics[key[:-len('Meters')] + 'OverLimitRatio'] = excess
     return metrics
 
 
@@ -1486,6 +1611,9 @@ def _playback_violation_metrics(report):
             (('materialShoes', 'maximumFullSoleContactErrorMeters'),
              PLAYBACK_CONTACT_LIMIT_METERS,
              'materialMaximumFullSoleContactErrorMeters'),
+            (('materialShoes', 'maximumSupportSurfaceContactErrorMeters'),
+             PLAYBACK_CONTACT_LIMIT_METERS,
+             'materialMaximumSupportSurfaceContactErrorMeters'),
             (('canonicalMaterialShoes', 'maximumReflectedVertexErrorMeters'),
              canonical_material_tolerance,
              'canonicalMaterialMaximumReflectedVertexErrorMeters')):
@@ -1850,6 +1978,7 @@ def _playback_preserves_passed_subchecks(previous_playback, trial_playback):
         (('maximumFloorPenetrationMeters',), PLAYBACK_FLOOR_LIMIT_METERS),
         (('materialShoes', 'maximumSurfacePenetrationMeters'), PLAYBACK_FLOOR_LIMIT_METERS),
         (('materialShoes', 'maximumFullSoleContactErrorMeters'), PLAYBACK_CONTACT_LIMIT_METERS),
+        (('materialShoes', 'maximumSupportSurfaceContactErrorMeters'), PLAYBACK_CONTACT_LIMIT_METERS),
     )
 
     def at_path(mapping, path):
@@ -2281,6 +2410,21 @@ INCOMPLETE_OPTIMIZER_TERMINATIONS = frozenset({
 })
 
 
+def fit_finalization_window_starved(report):
+    """True when the initial validation never got its bounded repair window.
+
+    Every deadline-guarded finalization owner inside ``_validate_solution_impl``
+    (playback plants, spike projection, knee-hinge plane, native fullsole
+    orientation, numerical anatomy polish, neck clearance) is skipped when the
+    outer clock already passed the repair deadline. A report with a
+    near-zero recorded repair budget therefore measured a non-final pose.
+    """
+    budget = report.get('initialValidationRepairBudgetSeconds')
+    if isinstance(budget, bool) or not isinstance(budget, (int, float)):
+        return False
+    return float(budget) < FINALIZATION_WINDOW_MIN_REPAIR_BUDGET_SECONDS
+
+
 def unreachable_without_polish(report):
     """Conflicts that more soft LS will not repair — stop without burning budget."""
     if not isinstance(report, dict):
@@ -2415,6 +2559,12 @@ def seam_over_limit_ratios(playback):
         velocity_limit = playback.get('seamVelocityMismatchLimitMetersPerSecond')
     if velocity is not None and velocity_limit is not None and float(velocity_limit) > 0:
         ratios.append(float(velocity) / float(velocity_limit))
+    # The seam-event authority (distal root-relative wrap step + junction
+    # curvature). Without it the caller cannot see a wrap-kink repair land (or
+    # regress) when the stored proxy rows stay near zero.
+    closure = playback.get('seamClosureScore')
+    if closure is not None:
+        ratios.append(float(closure))
     return ratios
 
 
@@ -2937,6 +3087,7 @@ def can_reuse_controlled_motion(payload):
         else not controlled_motion_has_source_fit_evidence(payload)
     )
     return bool(payload.get('fixedRig') and report.get('applied')
+                and trajectory_fit_reuse_proof(report, payload)
                 and report.get('strategy') == CONTROLLED_MOTION_STRATEGY
                 and required_ok and checks_ok and seam_ok
                 and source_evidence_ok
@@ -2950,6 +3101,32 @@ def can_reuse_controlled_motion(payload):
                 and canonical_execution_policy_evidence(payload)['passed']
                 and canonical_material_shoe_evidence(payload)['passed']
                 and report.get('outputPoseDigest') == pose_digest(payload))
+
+
+def trajectory_fit_reuse_proof(report, payload):
+    """Do not reuse fits that never retained their independent trajectory target."""
+    if not isinstance(report, dict) or not isinstance(payload, dict):
+        return False
+    digest = report.get('trajectoryFitTargetInputDigest')
+    source_digest = report.get('trajectoryFitTargetSourceDigest')
+    outer_digest = report.get('trajectoryFitTargetOuterSourceDigest')
+    solver_digest = report.get('solverInputPayloadDigest')
+    if (not isinstance(digest, str) or len(digest) != 64
+            or any(c not in '0123456789abcdef' for c in digest.lower())
+            or (source_digest is not None and (
+                not isinstance(source_digest, str) or len(source_digest) != 64
+                or any(c not in '0123456789abcdef' for c in source_digest.lower())))
+            or (outer_digest is not None and (
+                not isinstance(outer_digest, str) or len(outer_digest) != 64
+                or any(c not in '0123456789abcdef' for c in outer_digest.lower())))
+            or (solver_digest is not None and solver_digest not in (digest, source_digest, outer_digest))):
+        return False
+    try:
+        target = np.asarray(report.get('trajectoryFitTarget'), dtype=float)
+    except (TypeError, ValueError):
+        return False
+    shape = (len(payload.get('frames') or []), len(payload.get('jointNames') or []), 3)
+    return bool(shape[0] and shape[1] and target.shape == shape and np.isfinite(target).all())
 
 
 def source_foot_patch_pose_binding_failure(payload, evidence=None):
@@ -4101,6 +4278,67 @@ def contact_tangent_temporal_repair_eligible(report, *, allow_canonical_pose_rep
     return True
 
 
+def temporal_restoration_fallback_required(report):
+    """Whether a retained near-miss still owes the constrained temporal owner.
+
+    A soft least-squares timeout can be the final polish block even when the
+    retained candidate already has passing contacts and playback and fails only
+    temporal gates. That state belongs to the key-pin tangent-space
+    restoration, which the candidate-repair route proves can validate it. Give
+    the same owner one final measured attempt instead of publishing the input
+    on the soft-LS result alone.
+
+    The obligation is satisfied by a measured attempt even when it does not
+    apply. Re-entering the identical owner after a failed attempt adds no new
+    information and repeated it for the same fit (measured: v872 review
+    finding 2), so any recorded attempt or evaluated flag closes the window.
+    """
+    if not isinstance(report, dict):
+        return False
+    if (report.get('checks') or {}).get('contacts') is not True:
+        return False
+    if (report.get('playback') or {}).get('passed') is not True:
+        return False
+    refinement = report.get('boundedRefinement') or {}
+    evidence = (refinement.get('contactTangentTemporalRestoration') or {})
+    if evidence.get('applied') is True or evidence.get('attempted') is True:
+        return False
+    if (refinement.get('contactTangentTemporalRestorationAttempted') is True
+            or refinement.get('contactTangentTemporalRestorationEvaluated') is True):
+        return False
+    # The evaluation continuation stores its own restoration evidence outside
+    # ``boundedRefinement``. An applied continuation attempt satisfies the
+    # terminal obligation; ignoring it re-ran the identical owner attempt with
+    # no new information (measured: v872 review finding 3).
+    continuation = ((report.get('evaluationContinuation') or {}).get(
+        'temporalRestoration') or {})
+    if continuation.get('applied') is True or continuation.get('attempted') is True:
+        return False
+    return contact_tangent_temporal_repair_eligible(
+        report, allow_canonical_pose_repair=True)
+
+
+def temporal_restoration_fallback_gate(
+        report, *, started, timeout_seconds, validation_reserve, now):
+    """Single terminal decision shared by every final publish path.
+
+    Returns ``(run_owner, evidence)``. The owner is owed exactly when the
+    retained report still fails only temporal gates it owns, and may be
+    entered only while its own validation fence is open. The former terminal
+    sites admitted entry up to ``started + timeout - 1``, which is past the
+    owner fence (``timeout - validation_reserve``); entering with a closed
+    fence did no solver step yet recorded a misleading attempted attempt and
+    spent a full validation (measured: v872 review finding 2). A closed fence
+    is now recorded as truthful evidence without owner setup.
+    """
+    if not temporal_restoration_fallback_required(report):
+        return False, None
+    if not temporal_restoration_window_open(
+            started, timeout_seconds, validation_reserve, now):
+        return False, {'attempted': False, 'reason': 'restoration_window_closed'}
+    return True, None
+
+
 def dense_root_continuity_only_seam_failure(report):
     """Admit restoration only when cyclic root acceleration alone fails playback seam."""
     if not isinstance(report, dict):
@@ -4512,6 +4750,66 @@ def fit_soft_solve_deadline(
     return solve_deadline, solve_budget
 
 
+def solve_fence_blocks_next_unit(*, now, deadline, last_unit_seconds):
+    """True when the next optimization unit can no longer finish before the fence.
+
+    ``check_optimizer_budget`` used to raise only after the deadline had
+    already passed, so the final residual/Jacobian unit always ran past the
+    solve fence and ate the validation and post-validation repair reservations.
+    Estimating the next unit from the previously measured between-check
+    segment (clamped to ``MAX_SOFT_SOLVE_FENCE_UNIT_SECONDS``) bounds that
+    overrun to the work already unavoidable inside a unit, on every clip cost
+    scale, without any per-exercise tuning.
+    """
+    unit = max(0., min(MAX_SOFT_SOLVE_FENCE_UNIT_SECONDS, float(last_unit_seconds)))
+    return float(now) + unit >= float(deadline)
+
+
+def fit_validation_repair_schedule(*, started, timeout_seconds, validation_started,
+                                   validation_reserve_seconds,
+                                   post_validation_polish_reserve_seconds):
+    """Bounded repair window for a fitted candidate's first validation.
+
+    Normally the validation owns ``validation_reserve_seconds`` ending before
+    the reserved post-validation polish window, so it cannot spend Stage-A/B/C
+    time first. When the solve cutoff overran into that polish window the
+    scheduled deadline is already in the past: every deadline-guarded
+    finalization owner would then silently starve while real outer wall-clock
+    remains. In that inverted state the actual leftover is reclaimed for
+    finalization, minus a floor that still lets the terminal repair and
+    capture owners run after validation.
+
+    Returns ``(deadline_seconds, reclaimed)``.
+    """
+    outer_deadline = float(started) + max(0., float(timeout_seconds))
+    polish_reserve = max(0., float(post_validation_polish_reserve_seconds))
+    scheduled = outer_deadline - polish_reserve
+    if float(validation_started) < scheduled:
+        return (min(scheduled, float(validation_started)
+                    + max(0., float(validation_reserve_seconds))), False)
+    outer_remaining = max(0., outer_deadline - float(validation_started))
+    terminal_owner_floor = min(
+        polish_reserve,
+        max(FINALIZATION_RECLAIM_TERMINAL_FLOOR_SECONDS,
+            FINALIZATION_RECLAIM_TERMINAL_FLOOR_FRACTION * outer_remaining))
+    return max(float(validation_started),
+               outer_deadline - terminal_owner_floor), True
+
+
+def fullsole_endpoint_projection_schedule(*, repair_deadline, now,
+                                          seconds=FULLSOLE_ENDPOINT_PROJECTION_SECONDS):
+    """Give the owning rigid full-sole projection its own bounded slice.
+
+    Returns ``(deadline, reclaimed)``. When the shared validation window is
+    still open it is used unchanged. When the soft solve has already consumed
+    it, the owner gets at most ``seconds`` of dedicated wall clock so a
+    deadline-gated TRF cannot silently return the unprojected iterate.
+    """
+    if repair_deadline is not None and float(now) < float(repair_deadline):
+        return float(repair_deadline), False
+    return float(now) + max(0., float(seconds)), True
+
+
 def supported_geometry_ready_for_skip_soft_solve(
         *, anchored, playback_anchored, floor_clear, points, names, equipment, payload,
         support_strategy=None, playback_support_geometry_passed=True,
@@ -4657,7 +4955,14 @@ def seam_velocity_neighbor_nudge(coordinates, rig, pinned, *, strength=0.55):
 
 
 def seam_playback_over_limit_score(points, *, scale, fps):
-    """Spatial bridge excess only; playback owns rendered derivative checks."""
+    """Spatial bridge excess only; playback owns rendered derivative checks.
+
+    The neighbour-relative row alone is the closure trigger; the raw distal
+    wrap step (the quantity the playback seam-event gate rejects absolutely)
+    is an explicit residual row of ``project_loop_seam_coordinates``. A proxy
+    velocity mismatch on its own stays a ranking concern, never a reason to
+    alter a rendered-continuous seam.
+    """
     from .loop_seam import seam_errors, MAX_STEP_EXCESS_BODY_RATIO
     _, excess, _ = seam_errors(points)
     step_limit = MAX_STEP_EXCESS_BODY_RATIO * float(scale)
@@ -4699,6 +5004,831 @@ def project_contact_root_translation(coordinates, rig, pinned, contact_targets, 
     return coords
 
 
+def project_root_leg_extension(coordinates, rig, pinned, source_distances,
+                               *, passes=8):
+    """Follow the source hip-ankle extension profile with planted contacts.
+
+    A knee-only extension retarget is infeasible: with a pinned ankle and a
+    fixed calf the knee must stay on the shin sphere, so a source hip-ankle
+    distance can only be reached by moving the hip. Each frame gets one pelvis
+    translation and an exact two-bone solve with the ankle pinned, leaving
+    contact points, bone lengths and every non-leg joint unchanged.
+
+    ``source_distances`` may be one profile for both sides (legacy callers) or
+    one profile per side ordered ``left, right``. Per-side profiles preserve a
+    legitimate asymmetric bilateral stance; an unreachable asymmetric target
+    fails closed instead of silently equalising both legs to a mean.
+    """
+    coords = np.asarray(coordinates, dtype=float).copy()
+    if coords.ndim != 2 or coords.shape[1] != rig.width or not np.any(pinned):
+        return coords
+    names = list(rig.names)
+    sides = ('left', 'right')
+    required = [f'{side}_{part}' for side in sides
+                for part in ('hip', 'knee', 'ankle', 'foot')]
+    if any(name not in names for name in required):
+        return coords
+    targets = np.asarray(source_distances, dtype=float)
+    legacy_shared_targets = targets.ndim == 1
+    if legacy_shared_targets:
+        targets = targets.reshape(-1, 1)
+    if targets.shape == (len(coords), 1):
+        targets = np.repeat(targets, 2, axis=1)
+        legacy_shared_targets = True
+    if targets.shape != (len(coords), 2) or not np.isfinite(targets).all():
+        return coords
+    index = {name: i for i, name in enumerate(names)}
+    points = rig.decode(coords)
+    lengths = {}
+    for side in sides:
+        hip, knee, ankle = (index[f'{side}_{part}']
+                            for part in ('hip', 'knee', 'ankle'))
+        lengths[side] = (
+            float(np.median(np.linalg.norm(points[:, knee] - points[:, hip], axis=1))),
+            float(np.median(np.linalg.norm(points[:, ankle] - points[:, knee], axis=1))),
+        )
+    for frame in range(len(coords)):
+        target_by_side = {'left': float(targets[frame, 0]),
+                          'right': float(targets[frame, 1])}
+        hips = np.asarray([points[frame, index[f'{side}_hip']] for side in sides])
+        ankles = np.asarray([points[frame, index[f'{side}_ankle']] for side in sides])
+        shift = np.zeros(3)
+        for _ in range(max(1, int(passes))):
+            axes, residuals = [], []
+            for side, hip, ankle in zip(sides, hips, ankles):
+                delta = ankle - (hip + shift)
+                distance = float(np.linalg.norm(delta))
+                axes.append(delta / max(distance, 1e-12))
+                residuals.append(distance - target_by_side[side])
+            step = np.linalg.lstsq(np.asarray(axes), np.asarray(residuals),
+                                   rcond=None)[0]
+            shift += step
+            if np.linalg.norm(step) < 1e-13:
+                break
+        for side in sides:
+            target = target_by_side[side]
+            upper, lower = lengths[side]
+            reachable = np.clip(target, abs(upper - lower) + 1e-9,
+                                upper + lower - 1e-9)
+            hip_i, knee_i, ankle_i = (index[f'{side}_{part}']
+                                      for part in ('hip', 'knee', 'ankle'))
+            new_hip = points[frame, hip_i] + shift
+            if not legacy_shared_targets:
+                achieved = float(np.linalg.norm(
+                    points[frame, ankle_i] - new_hip))
+                if abs(achieved - target) > (
+                        ROOT_LEG_EXTENSION_DISTANCE_TOLERANCE_METERS):
+                    raise SourceContactProjectionUnsupported(
+                        'asymmetric_source_leg_extension_unresolved')
+            new_knee = _two_bone_knee(
+                new_hip, points[frame, ankle_i], points[frame, knee_i],
+                points[frame, index[f'{side}_foot']], reachable, upper, lower)
+            _reencode_pinned_leg(
+                coords, rig, points, frame, side, new_hip, new_knee)
+        coords[frame, :3] += shift
+    return coords
+
+
+def _two_bone_knee(hip, ankle, knee, foot, target, upper, lower):
+    thigh = knee - hip
+    axis = (ankle - hip) / max(float(np.linalg.norm(ankle - hip)), 1e-12)
+    along = (upper ** 2 - lower ** 2 + target ** 2) / (2. * target)
+    height = np.sqrt(max(upper ** 2 - along ** 2, 0.))
+    pole = thigh - axis * np.dot(thigh, axis)
+    magnitude = float(np.linalg.norm(pole))
+    if magnitude < 1e-9:
+        toe = foot - ankle
+        pole = toe - axis * np.dot(toe, axis)
+        magnitude = float(np.linalg.norm(pole))
+        if magnitude < 1e-9:
+            pole = np.cross(axis, np.eye(3)[np.argmin(np.abs(axis))])
+            magnitude = max(float(np.linalg.norm(pole)), 1e-12)
+    return hip + along * axis + height * (pole / magnitude)
+
+
+def _reencode_pinned_leg(coords, rig, points, frame, side, new_hip, new_knee):
+    index = {name: i for i, name in enumerate(rig.names)}
+    hip, knee, ankle, foot = (index[f'{side}_{part}']
+                              for part in ('hip', 'knee', 'ankle', 'foot'))
+    rotations = Rotation.from_rotvec(
+        coords[frame, 3:].reshape(-1, 3)).as_matrix()
+    matrices = {}
+    for joint in rig.order:
+        parent = rig.parents[joint]
+        local = (rotations[(rig.slots[joint] - 3) // 3]
+                 if joint in rig.slots else np.eye(3))
+        matrices[joint] = local if parent < 0 else matrices[parent] @ local
+    delta_knee = Rotation.from_rotvec(align_vectors(
+        (points[frame, knee] - points[frame, hip])[None],
+        (new_knee - new_hip)[None])[0]).as_matrix()
+    new_world_knee = delta_knee @ matrices[knee]
+    delta_ankle = Rotation.from_rotvec(align_vectors(
+        (points[frame, ankle] - points[frame, knee])[None],
+        (points[frame, ankle] - new_knee)[None])[0]).as_matrix()
+    new_world_ankle = delta_ankle @ matrices[ankle]
+    # The shin re-aim rotates the ankle frame; the planted foot keeps its old
+    # world pose so its position cannot follow that rotation.
+    new_world_foot = matrices[foot]
+    for joint, world in ((knee, new_world_knee),
+                         (ankle, new_world_ankle),
+                         (foot, new_world_foot)):
+        local = matrices[rig.parents[joint]].T @ world
+        slot = rig.slots[joint]
+        coords[frame, slot:slot + 3] = Rotation.from_matrix(local).as_rotvec()
+        matrices[joint] = world
+
+
+ROOT_LEG_EXTENSION_TEMPORAL_CHECKS = frozenset(
+    {'jointShake', 'relativeJointShake', 'jerk'})
+ROOT_LEG_EXTENSION_CONTACT_LIMIT_METERS = 1e-6
+ROOT_LEG_EXTENSION_DISTANCE_TOLERANCE_METERS = 1e-6
+
+
+def root_leg_extension_source_distances(reference, names):
+    """Per-side source hip-ankle distance profiles ordered ``left, right``.
+
+    Each leg must follow its own source motion. Averaging both sides would
+    equalise a legitimate asymmetric bilateral stance and distort the shorter
+    or longer source leg.
+    """
+    reference = np.asarray(reference, dtype=float)
+    index = {name: i for i, name in enumerate(names)}
+    required = [f'{side}_{part}' for side in ('left', 'right')
+                for part in ('hip', 'ankle')]
+    if reference.ndim != 3 or any(name not in index for name in required):
+        return None
+    result = np.stack([
+        np.linalg.norm(reference[:, index[f'{side}_hip']]
+                       - reference[:, index[f'{side}_ankle']], axis=1)
+        for side in ('left', 'right')
+    ], axis=1)
+    return result if np.isfinite(result).all() else None
+
+
+def root_leg_extension_projection_applicable(report, pinned, names, tracks=None):
+    """Only temporal leftovers with planted contacts and no contact residual.
+
+    With no planted pins an active native material track is the only other
+    authority; ``tracks`` is optional so callers without track context keep
+    the strict planted-contacts behaviour instead of raising.
+    """
+    failed = set(failed_check_names((report or {}).get('checks')))
+    if not failed:
+        return False, 'no_failed_checks'
+    if not failed <= ROOT_LEG_EXTENSION_TEMPORAL_CHECKS:
+        return False, 'non_temporal_failures'
+    track_active = any(
+        np.any(np.asarray(
+            (((tracks or {}).get(side) or {}).get('active') or ()), dtype=bool))
+        for side in ('left', 'right'))
+    if not (pinned is not None and np.asarray(pinned).ndim == 2
+            and np.any(pinned)) and not track_active:
+        return False, 'no_planted_contacts'
+    if float((report or {}).get('maximumContactErrorMeters') or 0.) > (
+            ROOT_LEG_EXTENSION_CONTACT_LIMIT_METERS):
+        return False, 'contact_residual'
+    required = [f'{side}_{part}' for side in ('left', 'right')
+                for part in ('hip', 'knee', 'ankle', 'foot')]
+    if any(name not in set(names) for name in required):
+        return False, 'leg_joints_unavailable'
+    return True, None
+
+
+def root_leg_extension_projection_retained(previous_report, trial_report):
+    """Keep a trial only when it removes failures without any measured regression."""
+    previous_checks = (previous_report or {}).get('checks') or {}
+    trial_checks = (trial_report or {}).get('checks') or {}
+    previous_failed = set(failed_check_names(previous_checks))
+    trial_failed = set(failed_check_names(trial_checks))
+    reasons = []
+    if not trial_failed < previous_failed:
+        reasons.append('failed_checks_not_strictly_reduced')
+    regressed = sorted(
+        name for name, passed in previous_checks.items()
+        if passed is True and trial_checks.get(name) is not True)
+    if regressed:
+        reasons.append('previously_passing_checks_regressed')
+    previous_contact = float(previous_report.get('maximumContactErrorMeters') or 0.)
+    trial_contact = float(trial_report.get('maximumContactErrorMeters') or 0.)
+    if trial_contact > previous_contact + 1e-9:
+        reasons.append('contact_error_worsened')
+    if trial_report.get('rangePreserved') is False:
+        reasons.append('joint_range_not_preserved')
+    if polish_worsened_jerk(trial_report, previous_report.get('jerkAfter')):
+        reasons.append('jerk_worsened')
+    return not reasons, reasons
+
+
+SOURCE_CONTACT_LEG_PROJECTION_ALLOWED_CHECKS = frozenset(
+    {'sourceFootContactArticulation', 'rootTravel'}
+    | ROOT_LEG_EXTENSION_TEMPORAL_CHECKS)
+# The anchored leg projection rewrites each hip-ankle source distance, and the
+# root-travel gate measures the root span those same legs carry. Root travel is
+# therefore eligible to be repaired by this owner; retention below still
+# requires a strict failure reduction, resolved contacts and no regression.
+# A coupled `contacts` failure is eligible only alongside the articulation
+# failure the same native-material leg move repairs. The anchored projection
+# carries both feet onto their source material targets, so the contact residual
+# it is meant to rewrite must not exclude it from eligibility.
+SOURCE_CONTACT_LEG_PROJECTION_COUPLED_CONTACT_CHECKS = frozenset({'contacts'})
+SOURCE_CONTACT_MATERIAL_CLOSURE_METERS = 5e-4
+
+
+class SourceContactProjectionUnsupported(ValueError):
+    """Projection is inapplicable for this native contact topology."""
+
+    def __init__(self, reason):
+        super().__init__(reason)
+        self.reason = reason
+
+
+_NATIVE_CONTACT_TRACK_KEYS = frozenset({'version', 'left', 'right'})
+
+
+def _native_track_frame_count(tracks):
+    """Uniform native side-track frame count, or ``None`` when unreadable."""
+    if (not isinstance(tracks, dict) or tracks.get('version') != 2
+            or type(tracks.get('version')) is not int):
+        return None
+    counts = []
+    for side in ('left', 'right'):
+        track = tracks.get(side)
+        if track is None:
+            continue
+        if not isinstance(track, dict):
+            return None
+        active = track.get('active')
+        if not isinstance(active, (list, tuple)):
+            return None
+        counts.append(len(active))
+    return counts[0] if counts and all(count == counts[0] for count in counts) else None
+
+
+def _validated_native_tracks(tracks, frame_count):
+    """Fully validate native material tracks before they own playback.
+
+    Mirrors the renderer's version-2 schema: exact top-level fields, one
+    uniform frame count, and complete per-side validation including episode
+    coverage. A track that fails here cannot be reconstructed by production
+    playback, so it must never be used as the validation binding.
+    """
+    if (not isinstance(tracks, dict) or tracks.get('version') != 2
+            or type(tracks.get('version')) is not int):
+        raise ValueError('native material tracks are unavailable')
+    if set(tracks) - _NATIVE_CONTACT_TRACK_KEYS:
+        raise ValueError('native material tracks have unsupported fields')
+    if type(frame_count) is not int or frame_count <= 0:
+        raise ValueError('native material track frame count is unavailable')
+    from .contact_interpolation import _validated_native_side_track
+    validated = {}
+    for side in ('left', 'right'):
+        track = tracks.get(side)
+        if track is None:
+            continue
+        if not isinstance(track, dict):
+            raise ValueError(f'{side} native contact foot track is malformed')
+        active, _, _, _ = _validated_native_side_track(track, frame_count, side)
+        validated[side] = {'track': track, 'active': active}
+    return validated
+
+
+def _authorized_native_track_contact(tracks, frame_count):
+    """True only when a native material side can anchor a leg projection.
+
+    Authorization mirrors exactly what ``project_source_contact_articulation``
+    consumes as material evidence: a version-2 track whose side carries at
+    least one material episode and an active mask of the pose frame count with
+    an active frame. An active mask without episodes is not anchored material.
+    """
+    try:
+        validated = _validated_native_tracks(tracks, frame_count)
+    except (KeyError, TypeError, ValueError, IndexError):
+        return False
+    return any(entry['track']['episodes'] and np.any(entry['active'])
+               for entry in validated.values())
+
+
+def source_contact_leg_projection_applicable(report, pinned, names, tracks, payload):
+    """Source-foot articulation leftovers on an anchored native contact.
+
+    A pre-existing ``contacts`` failure is coupled-eligible with the
+    articulation failure because the same anchored leg projection rewrites the
+    foot pose that owns both. Eligibility is not acceptance: strict retention
+    still requires the failed vector to shrink and ``contacts`` to pass.
+    """
+    failed = set(failed_check_names((report or {}).get('checks')))
+    if 'sourceFootContactArticulation' not in failed:
+        return False, 'no_source_foot_articulation_failure'
+    coupled_contact_failure = bool(
+        failed & SOURCE_CONTACT_LEG_PROJECTION_COUPLED_CONTACT_CHECKS)
+    allowed = SOURCE_CONTACT_LEG_PROJECTION_ALLOWED_CHECKS
+    if coupled_contact_failure:
+        allowed = allowed | SOURCE_CONTACT_LEG_PROJECTION_COUPLED_CONTACT_CHECKS
+    if not failed <= allowed:
+        return False, 'non_articulation_failures'
+    pinned_array = (np.asarray(pinned, dtype=bool)
+                    if pinned is not None and np.asarray(pinned).ndim == 2 else None)
+    planted = bool(np.any(pinned_array)) if pinned_array is not None else False
+    frame_count = (int(pinned_array.shape[0])
+                   if pinned_array is not None else None)
+    if frame_count is None:
+        frame_count = _native_track_frame_count(tracks)
+    if not planted:
+        if not _authorized_native_track_contact(tracks, frame_count):
+            if isinstance(tracks, dict) and tracks.get('version') == 2:
+                try:
+                    _validated_native_tracks(tracks, frame_count)
+                except (KeyError, TypeError, ValueError, IndexError):
+                    return False, 'native_material_tracks_malformed'
+            return False, 'no_planted_contacts'
+    # A coupled contact failure is the residual this projection rewrites; the
+    # post-projection strict retention owns whether it actually closed.
+    if (not coupled_contact_failure
+            and float((report or {}).get('maximumContactErrorMeters') or 0.) > (
+                ROOT_LEG_EXTENSION_CONTACT_LIMIT_METERS)):
+        return False, 'contact_residual'
+    required = [f'{side}_{part}' for side in ('left', 'right')
+                for part in ('hip', 'knee', 'ankle', 'foot')]
+    if any(name not in set(names) for name in required):
+        return False, 'leg_joints_unavailable'
+    if not isinstance(tracks, dict) or tracks.get('version') != 2:
+        return False, 'native_material_tracks_unavailable'
+    try:
+        validated = _validated_native_tracks(tracks, frame_count)
+    except (KeyError, TypeError, ValueError, IndexError):
+        return False, 'native_material_tracks_malformed'
+    material = [entry for entry in validated.values()
+                if entry['track']['episodes'] and np.any(entry['active'])]
+    if not material:
+        return False, 'no_native_material_episode'
+    if any(str(episode.get('mode')) != 'stationary'
+           for entry in material for episode in entry['track']['episodes']):
+        # Height-only material has no world tangent anchor; the material
+        # projection has no target to carry and normal height validation owns
+        # those contacts.
+        return False, 'vertical_only_native_contact'
+    geometry = (payload or {}).get('nativeFootGeometry') or {}
+    if not (geometry.get('sides') or {}):
+        return False, 'native_foot_geometry_unavailable'
+    return True, None
+
+
+def _source_contact_leg_targets(points, reference, names, tracks, payload,
+                                axes, foot_scale):
+    """Rotate each foot onto the source-conditioned reference direction.
+
+    A frame bound to a native material episode is anchored to that episode's
+    world target, so the foot rotates about its physical contact point and the
+    ankle follows. Unbound frames only re-aim the foot bone about a fixed
+    ankle. The returned per-side goals are exact fixed-rig target positions.
+    """
+    from .contact_interpolation import _native_material_point
+    from .native_foot_geometry import validated_native_foot_geometry
+
+    geometry = validated_native_foot_geometry(payload.get('nativeFootGeometry'))
+    if geometry is None:
+        raise ValueError('native foot geometry is unavailable')
+    side_geometry = geometry.get('sides') or {}
+    index = {name: i for i, name in enumerate(names)}
+    count = len(points)
+    goals = {}
+    anchored = {}
+    for side in ('left', 'right'):
+        if side not in side_geometry:
+            continue
+        ankle_i, foot_i, knee_i = (index[f'{side}_{part}']
+                                   for part in ('ankle', 'foot', 'knee'))
+        direction = reference[:, foot_i] - reference[:, ankle_i]
+        lengths = np.linalg.norm(direction, axis=1)
+        if np.any(lengths <= 1e-9):
+            raise ValueError(f'{side} reference foot direction is degenerate')
+        direction = direction / lengths[:, None]
+        current = points[:, foot_i] - points[:, ankle_i]
+        current /= np.maximum(np.linalg.norm(current, axis=1, keepdims=True),
+                              1e-12)
+        rotations = [
+            Rotation.align_vectors(direction[frame][None], current[frame][None])[0]
+            for frame in range(count)]
+        side_track = tracks.get(side)
+        episodes = (side_track.get('episodes')
+                    if isinstance(side_track, dict) else None) or []
+        by_frame = {}
+        for episode in episodes:
+            if not isinstance(episode, dict):
+                raise SourceContactProjectionUnsupported(
+                    'native_material_tracks_malformed')
+            if str(episode.get('mode')) != 'stationary':
+                raise SourceContactProjectionUnsupported(
+                    'vertical_only_native_contact')
+            if episode.get('targetWorld') is None:
+                raise SourceContactProjectionUnsupported(
+                    'stationary_native_contact_target_unavailable')
+            for frame in range(int(episode['startFrame']),
+                               int(episode['endFrame']) + 1):
+                by_frame[frame] = episode
+        side_anchored = np.asarray(
+            [frame in by_frame for frame in range(count)], dtype=bool)
+        ankle_goal = points[:, ankle_i].copy()
+        toe_goal = np.empty((count, 3), dtype=float)
+        knee_goal = points[:, knee_i].copy()
+        for frame in range(count):
+            episode = by_frame.get(frame)
+            if episode is None:
+                toe_goal[frame] = points[frame, ankle_i] + rotations[frame].apply(
+                    points[frame, foot_i] - points[frame, ankle_i])
+                continue
+            pivot = _native_material_point(
+                points[frame, ankle_i], points[frame, foot_i],
+                axes[side][frame], episode, side_geometry[side], foot_scale)
+            target = np.asarray(episode['targetWorld'], dtype=float)
+            ankle_goal[frame] = target + rotations[frame].apply(
+                points[frame, ankle_i] - pivot)
+            toe_goal[frame] = target + rotations[frame].apply(
+                points[frame, foot_i] - pivot)
+            knee_goal[frame] = points[frame, knee_i] + (
+                ankle_goal[frame] - points[frame, ankle_i])
+        goals[side] = {
+            'ankle': ankle_goal, 'toe': toe_goal, 'knee': knee_goal,
+            'ankleIndex': ankle_i, 'toeIndex': foot_i, 'kneeIndex': knee_i,
+            'episodesByFrame': by_frame,
+        }
+        anchored[side] = side_anchored
+    return goals, anchored
+
+
+def _mirror_leg_targets(target_points, names, source_side, target_side):
+    """Reflect a supported leg chain across the hip line onto the model side."""
+    left_hip = names.index('left_hip')
+    right_hip = names.index('right_hip')
+    lateral = target_points[:, right_hip] - target_points[:, left_hip]
+    lateral /= np.maximum(np.linalg.norm(lateral, axis=1, keepdims=True), 1e-12)
+    midpoint = .5 * (target_points[:, left_hip] + target_points[:, right_hip])
+    for part in ('knee', 'ankle', 'foot'):
+        source = target_points[:, names.index(f'{source_side}_{part}')]
+        offset = source - midpoint
+        target_points[:, names.index(f'{target_side}_{part}')] = (
+            source - 2. * np.sum(offset * lateral, axis=1, keepdims=True)
+            * lateral)
+
+
+def source_contact_asymmetry_supported(anchored_sides, mirror_from):
+    """Whether every anchored leg can move without guessing a free-leg target.
+
+    A single anchored leg is only safe when it is the authoritative mirror
+    source, because the unsupported leg is then reconstructed from it. Two
+    anchored legs are self-supporting. A single anchored leg with no mirror
+    source would translate the body while the free leg keeps its old world
+    targets, distorting an unsupported limb.
+    """
+    anchored = set(anchored_sides)
+    if not anchored:
+        return True
+    if mirror_from is None:
+        return len(anchored) == 2
+    return anchored == {mirror_from}
+
+
+def project_source_contact_articulation(coordinates, rig, reference, tracks,
+                                        payload, pinned, *, maximum_iterations=6):
+    """Move solved feet onto their source-conditioned, material-anchored pose.
+
+    The reference is the fit's already conditioned articulation authority. Only
+    leg joints move: feet are rotated to that direction, native material
+    episodes keep their world anchor by carrying the ankle, and a canonical
+    mirrored model-side leg is mirrored from the supported chain. Bone lengths,
+    contact activity, timing and every non-leg joint stay unchanged.
+    """
+    from .contact_interpolation import (
+        _native_material_point, reconcile_fragment_material_targets,
+        refresh_contact_foot_tracks)
+    from .contact_heel_repair import _encode_targets
+    from .foot_geometry import foot_scale_from_pose
+    from .native_material_frames import material_axes
+    from .support_alignment import authoritative_mirror_sides
+
+    names = list(rig.names)
+    coords = np.asarray(coordinates, dtype=float).copy()
+    points = rig.decode(coords)
+    reference = np.asarray(reference, dtype=float)
+    if reference.shape != points.shape or not np.isfinite(reference).all():
+        raise ValueError('articulation reference does not match the rig pose')
+    if not isinstance(tracks, dict) or tracks.get('version') != 2:
+        raise ValueError('native material tracks are unavailable')
+    reconciled = reconcile_fragment_material_targets(deepcopy(tracks))
+    sampling = _sampling_payload(rig, coords)
+    axes = material_axes(sampling, np.arange(len(points)))
+    if not isinstance(axes, dict):
+        raise ValueError('native material foot axes are unavailable')
+    scale = foot_scale_from_pose(points[0], names)
+    goals, anchored = _source_contact_leg_targets(
+        points, reference, names, reconciled, payload, axes, scale)
+    if not goals:
+        raise ValueError('no native foot side is available')
+    effective_pins = (np.asarray(pinned, dtype=bool).copy()
+                      if pinned is not None and np.asarray(pinned).ndim == 2
+                      else np.zeros((len(points), len(names)), dtype=bool))
+    for side in ('left', 'right'):
+        side_track = reconciled.get(side)
+        active = (np.asarray(side_track.get('active') or (), dtype=bool)
+                  if isinstance(side_track, dict)
+                  else np.empty(0, dtype=bool))
+        if active.shape == (len(points),):
+            effective_pins[:, names.index(f'{side}_foot')] |= active
+    execution = (payload or {}).get('canonicalExecution') or {}
+    mirror_authority = authoritative_mirror_sides(effective_pins, names, execution)
+    mirror_from = mirror_authority.get('legs') if mirror_authority else None
+    if mirror_from not in ('left', 'right'):
+        mirror_from = None
+    anchored_sides = [side for side, mask in anchored.items() if np.any(mask)]
+    if not source_contact_asymmetry_supported(anchored_sides, mirror_from):
+        raise SourceContactProjectionUnsupported(
+            'asymmetric_native_contact_projection')
+    moving = [index for side in goals for index in (
+        goals[side]['kneeIndex'], goals[side]['ankleIndex'],
+        goals[side]['toeIndex'])]
+    closure = []
+    encoded = corrected = None
+    for iteration in range(max(1, int(maximum_iterations))):
+        shifts = np.zeros((len(points), 3), dtype=float)
+        if anchored_sides:
+            shifts = np.mean([
+                goals[side]['ankle'] - points[:, goals[side]['ankleIndex']]
+                for side in anchored_sides], axis=0)
+        target_points = points + shifts[:, None, :]
+        for values in goals.values():
+            target_points[:, values['kneeIndex']] = values['knee']
+            target_points[:, values['ankleIndex']] = values['ankle']
+            target_points[:, values['toeIndex']] = values['toe']
+        if mirror_from is not None:
+            other = 'left' if mirror_from == 'right' else 'right'
+            if mirror_from in goals and other in goals:
+                _mirror_leg_targets(
+                    target_points, names, mirror_from, other)
+        trial = coords.copy()
+        trial[:, :3] += shifts
+        encoded = _encode_targets(rig, trial, target_points, moving)
+        if encoded is None:
+            raise ValueError('source-contact leg projection could not be encoded')
+        corrected = rig.decode(encoded)
+        trial_axes = material_axes(
+            _sampling_payload(rig, encoded), np.arange(len(points)))
+        if not isinstance(trial_axes, dict):
+            raise ValueError('projected material axes are unavailable')
+        maximum = 0.
+        errors = {}
+        for side, values in goals.items():
+            sample, frames = [], []
+            for frame in range(len(points)):
+                episode = values['episodesByFrame'].get(frame)
+                if episode is None:
+                    continue
+                actual = _native_material_point(
+                    corrected[frame, values['ankleIndex']],
+                    corrected[frame, values['toeIndex']],
+                    trial_axes[side][frame], episode,
+                    payload['nativeFootGeometry']['sides'][side], scale)
+                sample.append(np.asarray(episode['targetWorld'], dtype=float)
+                              - actual)
+                frames.append(frame)
+            if frames:
+                sample = np.asarray(sample, dtype=float)
+                errors[side] = (np.asarray(frames, dtype=int), sample)
+                maximum = max(maximum, float(np.max(np.linalg.norm(
+                    sample, axis=1))))
+        closure.append({
+            'iteration': iteration,
+            'materialMaximumErrorMeters': maximum,
+        })
+        if maximum <= 2.5e-4:
+            break
+        for side, (frames, sample) in errors.items():
+            values = goals[side]
+            values['ankle'][frames] += sample
+            values['toe'][frames] += sample
+            values['knee'][frames] += sample
+    if encoded is None or corrected is None:
+        raise ValueError('source-contact leg projection produced no pose')
+    if closure[-1]['materialMaximumErrorMeters'] > (
+            SOURCE_CONTACT_MATERIAL_CLOSURE_METERS):
+        raise ValueError('native material anchor did not close')
+    refreshed = refresh_contact_foot_tracks(
+        _sampling_payload(rig, encoded), corrected, reconciled,
+        side_axes=material_axes(
+            _sampling_payload(rig, encoded), np.arange(len(points))))
+    evidence = {
+        'method': 'source_contact_material_anchored_articulation_projection',
+        'materialClosure': closure,
+        'anchoredFrameCountBySide': {
+            side: int(np.count_nonzero(mask)) for side, mask in anchored.items()},
+        'mirrorFrom': mirror_from,
+        'maximumAnkleDisplacementMeters': float(np.max(np.linalg.norm(
+            corrected[:, [values['ankleIndex'] for values in goals.values()]]
+            - points[:, [values['ankleIndex'] for values in goals.values()]],
+            axis=-1), initial=0.)),
+        'maximumFootDisplacementMeters': float(np.max(np.linalg.norm(
+            corrected[:, [values['toeIndex'] for values in goals.values()]]
+            - points[:, [values['toeIndex'] for values in goals.values()]],
+            axis=-1), initial=0.)),
+    }
+    return encoded, refreshed, evidence
+
+
+def source_contact_leg_projection_retained(previous_report, trial_report):
+    """Retain only a strict failure reduction without any measured regression."""
+    previous_checks = (previous_report or {}).get('checks') or {}
+    trial_checks = (trial_report or {}).get('checks') or {}
+    previous_failed = set(failed_check_names(previous_checks))
+    trial_failed = set(failed_check_names(trial_checks))
+    reasons = []
+    if not trial_failed < previous_failed:
+        reasons.append('failed_checks_not_strictly_reduced')
+    # When the projection was admitted to repair a pre-existing contact
+    # failure, a proposal that leaves `contacts` failing has not delivered the
+    # coupled correction it was measured for, even if articulation cleared.
+    if 'contacts' in previous_failed and 'contacts' in trial_failed:
+        reasons.append('contact_failure_not_resolved')
+    regressed = sorted(
+        name for name, passed in previous_checks.items()
+        if passed is True and trial_checks.get(name) is not True)
+    if regressed:
+        reasons.append('previously_passing_checks_regressed')
+    previous_contact = float(previous_report.get('maximumContactErrorMeters') or 0.)
+    trial_contact = float(trial_report.get('maximumContactErrorMeters') or 0.)
+    if trial_contact > previous_contact + 1e-9:
+        reasons.append('contact_error_worsened')
+    if trial_report.get('rangePreserved') is False:
+        reasons.append('joint_range_not_preserved')
+    return not reasons, reasons
+
+
+def source_contact_projection_pins(pinned, tracks, names, frame_count):
+    """Planted frames for the source-contact leg projection.
+
+    Joint fit pins are suppressed on native material sides, so the proposal's
+    refreshed active tracks are the only remaining planted authority there.
+    The distance projection silently no-ops without any planted frame.
+    """
+    pins = (np.asarray(pinned, dtype=bool).copy()
+            if pinned is not None and np.asarray(pinned).ndim == 2
+            else np.zeros((int(frame_count), len(names)), dtype=bool))
+    if pins.shape != (int(frame_count), len(names)):
+        raise ValueError('source contact projection pins do not match the rig')
+    try:
+        validated = _validated_native_tracks(tracks, int(frame_count))
+    except (KeyError, TypeError, ValueError, IndexError) as error:
+        raise ValueError(
+            'source contact projection tracks are malformed') from error
+    for side, entry in validated.items():
+        pins[:, names.index(f'{side}_foot')] |= entry['active']
+    return pins
+
+
+def attempt_source_contact_leg_projection(
+        coordinates, rig, pinned, source_reference, tracks, payload, names,
+        previous_report, validate, *, stage='C'):
+    """Project source foot articulation and leg extension before temporal repair.
+
+    ``validate`` receives ``(coordinates, refreshed_tracks)`` and must return
+    ``(candidate, report)``. The caller owns the rig state; a rejected trial
+    rolls ``rig.initial``/``rig.offsets`` back.
+    """
+    block = {
+        'method': 'source_contact_leg_projection',
+        'stage': stage,
+        'failedChecksBefore': sorted(failed_check_names(
+            previous_report.get('checks'))),
+        'contactBefore': float(
+            previous_report.get('maximumContactErrorMeters') or 0.),
+        'jerkBefore': previous_report.get('jerkAfter'),
+    }
+    applicable, reason = source_contact_leg_projection_applicable(
+        previous_report, pinned, names, tracks, payload)
+    block['attempted'] = bool(applicable)
+    if not applicable:
+        block['reason'] = reason
+        return None, block
+    # Retention compares against the report as it was before the proposal.
+    # Snapshot the measured fields so a validator call that mutates the shared
+    # report in place cannot turn this comparison into a self-comparison.
+    previous_measurement = {
+        'checks': dict(previous_report.get('checks') or {}),
+        'maximumContactErrorMeters': previous_report.get('maximumContactErrorMeters'),
+        'jerkAfter': previous_report.get('jerkAfter'),
+        'rangePreserved': previous_report.get('rangePreserved'),
+    }
+    previous_initial = rig.initial.copy()
+    previous_offsets = rig.offsets.copy()
+    effective_pins = source_contact_projection_pins(
+        pinned, tracks, names, rig.initial.shape[0])
+    try:
+        corrected, refreshed_tracks, projection = (
+            project_source_contact_articulation(
+                coordinates, rig, source_reference, tracks, payload, pinned))
+        source_distances = root_leg_extension_source_distances(
+            source_reference, names)
+        if source_distances is not None:
+            corrected = project_root_leg_extension(
+                corrected, rig, effective_pins, source_distances)
+            projection['distanceProjectionApplied'] = True
+        trial_candidate, trial_report = validate(corrected, refreshed_tracks)
+    except SourceContactProjectionUnsupported as error:
+        rig.initial[:] = previous_initial
+        rig.offsets[:] = previous_offsets
+        block.update(retained=False, reason=error.reason,
+                     error=f'{type(error).__name__}: {error}')
+        return None, block
+    except Exception as error:
+        rig.initial[:] = previous_initial
+        rig.offsets[:] = previous_offsets
+        block.update(retained=False, reason='projection_validation_exception',
+                     error=f'{type(error).__name__}: {error}')
+        return None, block
+    retained, rejection_reasons = source_contact_leg_projection_retained(
+        previous_measurement, trial_report)
+    block.update({
+        'projection': projection,
+        'failedChecksAfter': sorted(failed_check_names(
+            trial_report.get('checks'))),
+        'contactAfter': float(trial_report.get('maximumContactErrorMeters') or 0.),
+        'jerkAfter': trial_report.get('jerkAfter'),
+        'rangePreserved': trial_report.get('rangePreserved'),
+        'retained': bool(retained),
+        'rejectionReasons': rejection_reasons,
+    })
+    if not retained:
+        rig.initial[:] = previous_initial
+        rig.offsets[:] = previous_offsets
+        return None, block
+    return (corrected, refreshed_tracks, trial_candidate, trial_report), block
+
+
+def attempt_root_leg_extension_projection(
+        coordinates, rig, pinned, source_reference, names, previous_report,
+        validate, *, stage='C', tracks=None):
+    """Project source leg extension before costlier temporal restoration.
+
+    The caller owns the solved state. ``validate`` receives projected
+    coordinates and must return ``(candidate, report)``. A trial is returned
+    only when it strictly reduces failed checks while preserving contact,
+    range and jerk; otherwise rig state is rolled back and ``None`` returned.
+    """
+    reported_contact = float(previous_report.get('maximumContactErrorMeters') or 0.)
+    block = {
+        'method': 'root_leg_extension_projection',
+        'stage': stage,
+        'failedChecksBefore': sorted(failed_check_names(
+            previous_report.get('checks'))),
+        'contactBefore': reported_contact,
+        'jerkBefore': previous_report.get('jerkAfter'),
+    }
+    applicable, reason = root_leg_extension_projection_applicable(
+        previous_report, pinned, names, tracks)
+    block['attempted'] = bool(applicable)
+    if not applicable:
+        block['reason'] = reason
+        return None, block
+    # See attempt_source_contact_leg_projection: the baseline must not alias a
+    # report that the proposal validator may mutate.
+    previous_measurement = {
+        'checks': dict(previous_report.get('checks') or {}),
+        'maximumContactErrorMeters': previous_report.get('maximumContactErrorMeters'),
+        'jerkAfter': previous_report.get('jerkAfter'),
+        'rangePreserved': previous_report.get('rangePreserved'),
+    }
+    source_distances = root_leg_extension_source_distances(source_reference, names)
+    if source_distances is None:
+        block.update(reason='source_extension_unavailable', attempted=False)
+        return None, block
+    previous_initial = rig.initial.copy()
+    previous_offsets = rig.offsets.copy()
+    try:
+        projected = project_root_leg_extension(
+            np.asarray(coordinates, dtype=float), rig, pinned, source_distances)
+        trial_candidate, trial_report = validate(projected)
+    except Exception as error:
+        rig.initial[:] = previous_initial
+        rig.offsets[:] = previous_offsets
+        block.update(retained=False, reason='projection_validation_exception',
+                     error=f'{type(error).__name__}: {error}')
+        return None, block
+    retained, rejection_reasons = root_leg_extension_projection_retained(
+        previous_measurement, trial_report)
+    block.update({
+        'failedChecksAfter': sorted(failed_check_names(
+            trial_report.get('checks'))),
+        'contactAfter': float(trial_report.get('maximumContactErrorMeters') or 0.),
+        'jerkAfter': trial_report.get('jerkAfter'),
+        'rangePreserved': trial_report.get('rangePreserved'),
+        'retained': bool(retained),
+        'rejectionReasons': rejection_reasons,
+    })
+    if not retained:
+        rig.initial[:] = previous_initial
+        rig.offsets[:] = previous_offsets
+        return None, block
+    return (projected, trial_candidate, trial_report), block
+
+
 def _sampling_payload(rig, coordinates):
     result = {
         'jointNames': list(rig.names),
@@ -4712,8 +5842,15 @@ def _sampling_payload(rig, coordinates):
     if getattr(rig, 'native_foot_geometry_for_sampling', None) is not None:
         result['_nativeFootGeometryForSampling'] = rig.native_foot_geometry_for_sampling
         result['_nativeFootScaleForSampling'] = rig.native_foot_scale_for_sampling
-    if getattr(rig, 'material_frames', None) is not None:
-        result['materialFrames'] = rig.material_frames
+    material_frames = getattr(rig, 'material_frames', None)
+    if material_frames is not None:
+        # Material frames describe the complete rig clock. Local failing-interval
+        # probes sample a 2-frame slice and cannot carry that clock; attaching it
+        # would raise inside material_axes instead of returning the joint probe.
+        reference = (material_frames.get('referenceCoordinates')
+                     if isinstance(material_frames, dict) else None)
+        if reference is not None and len(reference) == len(np.asarray(coordinates)):
+            result['materialFrames'] = material_frames
     return result
 
 
@@ -4728,6 +5865,72 @@ def _refresh_native_foot_contact_tracks(rig, coordinates, tracks, evidence):
     from .contact_interpolation import refresh_contact_foot_tracks
     return refresh_contact_foot_tracks(
         rig, rig.decode(coordinates), tracks, side_axes=side_axes)
+
+
+def bind_native_foot_material_tracks(tracks, *evidence_owners):
+    """Bind one refreshed track set to every shared native-foot evidence owner.
+
+    A projection produces tracks derived from its corrected pose. Downstream
+    consumers read ``_nativeFootMaterialTracks`` from shared fit evidence when a
+    validation call does not carry its own tracks, so a retained proposal must
+    rebind that evidence atomically rather than only forwarding the tracks into
+    the immediate validation call.
+    """
+    if not (isinstance(tracks, dict) and tracks.get('version') == 2):
+        raise ValueError('refreshed native foot material tracks are unavailable')
+    owners = [owner for owner in evidence_owners if isinstance(owner, dict)]
+    if not owners:
+        raise ValueError('no shared native foot material evidence owner')
+    for owner in owners:
+        owner['_nativeFootMaterialTracks'] = tracks
+    return tracks
+
+
+def validated_native_material_binding(contact_foot_tracks, evidence):
+    """The submitted proposal's refreshed tracks own validation playback.
+
+    A projection proposal carries its post-projection tracks in
+    ``contact_foot_tracks``. Falling back to the fit-input evidence would make
+    the playback contact IK reconstruct stale ankle targets and reject a valid
+    proposal with an unreachable/contact failure. A proposal is only accepted
+    when it is a fully valid version-2 binding that preserves every native
+    material episode the evidence owns; malformed or authority-dropping
+    proposals fall back to the evidence binding (or fail closed when there is
+    nothing trustworthy to bind).
+    """
+    evidence_tracks = (evidence or {}).get('_nativeFootMaterialTracks')
+    if contact_foot_tracks is None:
+        return evidence_tracks
+    frame_count = (_native_track_frame_count(contact_foot_tracks)
+                   or _native_track_frame_count(evidence_tracks))
+    try:
+        proposal = _validated_native_tracks(contact_foot_tracks, frame_count)
+    except (KeyError, TypeError, ValueError, IndexError) as error:
+        if evidence_tracks is None:
+            raise ValueError(
+                'native material proposal tracks are malformed') from error
+        return evidence_tracks
+    if evidence_tracks is None:
+        return contact_foot_tracks
+    evidence_count = _native_track_frame_count(evidence_tracks)
+    try:
+        evidence_valid = _validated_native_tracks(evidence_tracks, evidence_count)
+    except (KeyError, TypeError, ValueError, IndexError):
+        return contact_foot_tracks
+    if evidence_count != frame_count:
+        return evidence_tracks
+    evidence_active = {
+        side: entry['active'] for side, entry in evidence_valid.items()}
+    if any(np.any(active) for active in evidence_active.values()):
+        for side in ('left', 'right'):
+            expected = evidence_active.get(side)
+            actual = proposal.get(side)
+            if expected is not None and np.any(expected):
+                if actual is None or not np.array_equal(actual['active'], expected):
+                    return evidence_tracks
+            elif actual is not None and np.any(actual['active']):
+                return evidence_tracks
+    return contact_foot_tracks
 
 
 def native_material_tracks_active(tracks):
@@ -5256,27 +6459,53 @@ def playback_contact_repair_needed(coordinates, rig, pinned, contact_targets, *,
 
 
 def _playback_vertical_contact_sample_error(
-        coordinates, rig, vertical_mask, vertical_targets, *, cyclic=False,
-        contact_foot_tracks=None):
-    """Peak height-only contact error at the production playback subframes."""
+        coordinates, rig, contract, *, cyclic=False, contact_foot_tracks=None):
+    """Peak height-only error at production playback subframes.
+
+    Absolute rows compare each qualified sample to their unchanged target.
+    Relative ankle rows use one shared, keyframe-measured nuisance height per
+    evidence-linked episode (never a per-sample re-centering), so a legitimate
+    common placement leaves the residual unchanged while ankle bobbing fails.
+    """
     coords = np.asarray(coordinates, dtype=float)
-    targets = np.asarray(vertical_targets, dtype=float)
     count = len(coords)
-    if count < 2 or not np.any(vertical_mask):
+    absolute = np.asarray(contract.get('absoluteMask'), dtype=bool)
+    relative = np.asarray(contract.get('relativeMask'), dtype=bool)
+    if count < 2 or not (np.any(absolute) or np.any(relative)):
         return 0.
     from .rig_playback import sample_rig
     interval_count = count if cyclic else count - 1
     cursors = (np.arange(interval_count)[:, None] + np.array([.25, .5, .75])).ravel()
     first = np.floor(cursors).astype(int)
     last = (first + 1) % count if cyclic else np.minimum(first + 1, count - 1)
-    active = vertical_mask[first] & vertical_mask[last]
-    if not np.any(active):
-        return 0.
     sampling_payload = _sampling_payload(rig, coords)
     if contact_foot_tracks is not None:
         sampling_payload['contactFootTracks'] = contact_foot_tracks
     sampled = sample_rig(sampling_payload, cursors, wrap=cyclic)
-    return float(np.max(np.abs(sampled[:, :, 1][active] - targets[first, :, 1][active]), initial=0.))
+    errors = []
+    absolute_active = absolute[first] & absolute[last]
+    if np.any(absolute_active):
+        targets = np.asarray(contract.get('targets'), dtype=float)
+        errors.append(np.abs(sampled[:, :, 1][absolute_active]
+                             - targets[first, :, 1][absolute_active]))
+    episode_index = np.asarray(contract.get('episodeIndex'), dtype=int)
+    relative_active = ((relative[first] & relative[last])
+                       & (episode_index[first] == episode_index[last])
+                       & (episode_index[first] >= 0))
+    if np.any(relative_active):
+        # The episode scalar is measured on the same production final pose as
+        # the qualified samples, never on a raw decode subset.
+        keyframes = sample_rig(sampling_payload, np.arange(count), wrap=cyclic)
+        heights = height_only_contract_heights(keyframes, contract)
+        episode_at_sample = episode_index[first]
+        baseline = np.empty_like(sampled[:, :, 1])
+        for episode_id, height in heights.items():
+            baseline[episode_at_sample == episode_id] = height
+        errors.append(np.abs(sampled[:, :, 1][relative_active]
+                             - baseline[relative_active]))
+    if not errors:
+        return 0.
+    return float(np.max(np.concatenate([value.ravel() for value in errors]), initial=0.))
 
 
 def _playback_support_geometry_passed(coordinates, rig, payload, *, cyclic=False):
@@ -5434,11 +6663,15 @@ def project_reliable_knee_hinge_planes(coordinates, rig, source_references, *,
                 info["reliability"][label] &= np.all(authority[:, [name_index[n] for n in (a,b,c)]], axis=1)
 
     def events_from_info(current, infos, *, reference_ids=None):
-        current_parent, current_bend, current_strength = hinge_coordinates(current, names)
         events = []
         for ref_id, info in enumerate(infos):
             if reference_ids is not None:
                 ref_id = reference_ids[ref_id]
+            # Compare each reference and the candidate in that reference's
+            # torso frame; a baseline-only torso/arm placement difference must
+            # not register as a knee-plane change.
+            current_parent, current_bend, current_strength = hinge_coordinates(
+                current, names, basis_points=info['source'])
             for label, *_parts, tolerance in knee_specs:
                 column = hinge_column[label]
                 active = info['reliability'][label] & (
@@ -5603,7 +6836,8 @@ def project_reliable_knee_hinge_planes(coordinates, rig, source_references, *,
                 return -np.inf
             trial = points[frame:frame+1].copy()
             trial[0, knee_i] = knee
-            cp, cb, _ = hinge_coordinates(trial, names)
+            cp, cb, _ = hinge_coordinates(
+                trial, names, basis_points=ref[frame:frame+1])
             dots = transported_hinge_dots(source_parent, source_bend, cp, cb)[0, hinge_column[event['joint']]]
             return float(dots-required_dot)
 
@@ -5711,7 +6945,8 @@ def project_reliable_knee_hinge_planes(coordinates, rig, source_references, *,
             def quarter_margin(proposed):
                 sampled = sample_rig(_sampling_payload(rig, proposed), np.asarray([cursor]), wrap=cyclic)
                 source_parent, source_bend, _ = hinge_coordinates(reference_sample[None, ...], names)
-                current_parent, current_bend, _ = hinge_coordinates(sampled, names)
+                current_parent, current_bend, _ = hinge_coordinates(
+                    sampled, names, basis_points=reference_sample[None, ...])
                 return float(transported_hinge_dots(
                     source_parent, source_bend, current_parent, current_bend
                 )[0, hinge_column[event['joint']]]-target_dot)
@@ -5805,6 +7040,8 @@ def _root_shift_failing_playback_intervals(coordinates, rig, pinned, contact_tar
             active = pair_pin[0] & pair_pin[1]
             if not np.any(active):
                 continue
+            # Local two-frame root-shift probe; only sampled joint positions are
+            # read, and _sampling_payload omits a material clock it cannot match.
             sampled = sample_rig(_sampling_payload(rig, pair), sample_cursors, wrap=False)
             delta = targets[start] - sampled
             mean = np.mean(delta[:, active], axis=(0, 1))
@@ -6465,6 +7702,7 @@ def project_interval_playback_plants(coordinates, rig, pinned, contact_targets, 
 def apply_supported_floor_clearance(coordinates, rig, pinned, contact_targets, floor, *,
                                     cyclic=False, material_reference=None,
                                     source_reference=None, contact_foot_tracks=None,
+                                    height_only_contact_mask=None,
                                     ownership_report=None):
     """Lift unsupported interpolated geometry, keeping the result only if plants still hold."""
     coords = np.asarray(coordinates, dtype=float).copy()
@@ -6476,6 +7714,58 @@ def apply_supported_floor_clearance(coordinates, rig, pinned, contact_targets, f
     tracks = contact_foot_tracks
     if tracks is None and isinstance(material_reference, dict):
         tracks = (material_reference.get('fixedRig') or {}).get('contactFootTracks')
+    owned = native_active_contact_ownership(
+        tracks, count=len(coords), cyclic=cyclic)
+    height_only_owned = False
+    height_only = None
+    height_only_by_side: dict[str, int] = {}
+    if height_only_contact_mask is not None:
+        height_only = np.asarray(height_only_contact_mask, dtype=bool)
+        if height_only.shape != np.asarray(pinned, dtype=bool).shape:
+            raise ValueError('height-only contact mask must match playback pin shape')
+        height_only_owned = bool(height_only.any())
+        if height_only_owned:
+            joint_names = list(rig.names)
+            for side in ('left', 'right'):
+                name = f'{side}_foot'
+                if name in joint_names:
+                    side_count = int(np.count_nonzero(
+                        height_only[:, joint_names.index(name)]))
+                    if side_count:
+                        height_only_by_side[side] = side_count
+    # Native height-only rows are genuine floor ownership even though they do
+    # not create XYZ pins or necessarily survive in the rebuilt playback track.
+    # Decide ownership before measuring optional material clearance: that
+    # measurement replays contact IK and can itself fail after a global lift
+    # has made the unchanged ankle target unreachable.
+    if owned or height_only_owned:
+        if ownership_report is not None:
+            native_owned_sides = sorted(owned)
+            height_only_sides = sorted(height_only_by_side)
+            if height_only_owned and owned:
+                reason = 'nativeMaterialAndHeightOnlyContactOwnsFloor'
+            elif height_only_owned:
+                reason = 'nativeHeightOnlyContactOwnsFloor'
+            else:
+                reason = 'nativeMaterialContactOwnsFloor'
+            ownership_report.update({
+                'suppressed': True,
+                'reason': reason,
+                # Floor ownership is claimed by every side that actually owns a
+                # row, not only the native material sides. Reporting only the
+                # native sides hid the height-only trigger (and its side/frame
+                # coverage) that the suppression actually rests on.
+                'ownedSides': sorted(set(native_owned_sides) | set(height_only_sides)),
+                'nativeOwnedSides': native_owned_sides,
+                'heightOnlyOwnedSides': height_only_sides,
+                'heightOnlyContactSampleCountBySide': dict(height_only_by_side),
+                'heightOnlyContactSampleCount': int(
+                    np.count_nonzero(height_only) if height_only is not None else 0),
+                'candidateLiftMeters': None,
+                'materialLiftMeters': None,
+                'jointLiftMeters': None,
+            })
+        return coords, 0.0
 
     def material_lift(values):
         if not material_reference or not material_reference.get('frames'):
@@ -6496,8 +7786,6 @@ def apply_supported_floor_clearance(coordinates, rig, pinned, contact_targets, f
     if not np.any(pinned):
         lift = max(material_before, unanchored_floor_clearance_lift(
             payload, floor, pinned, cyclic=cyclic))
-        owned = native_active_contact_ownership(
-            tracks, count=len(coords), cyclic=cyclic)
         # Native material contacts own their floor state even though their point
         # pins are intentionally suppressed. A rig-wide translation here would
         # raise the anchored foot without moving its target, breaking reach; the
@@ -7347,7 +8635,12 @@ def project_loop_seam_coordinates(coordinates, rig, pinned, *, scale, fps, max_n
     Anatomy is constrained alongside the seam. The caller still independently
     validates the complete interpolated motion, contacts and source fidelity.
     """
-    from .loop_seam import seam_errors, MAX_STEP_EXCESS_BODY_RATIO
+    from .loop_seam import (seam_errors, MAX_STEP_EXCESS_BODY_RATIO,
+                            SEAM_EVENT_STEP_BODY_LIMIT,
+                            SEAM_EVENT_CURVATURE_BODY_LIMIT,
+                            SEAM_EVENT_DISTAL_SUFFIXES,
+                            root_relative_seam_errors,
+                            seam_closure_acceptance_score)
     from .physical_validation import span_rigidity_fit_residuals
     from .equipment_constraints import grip_residual, validate_grip
     equipment = equipment or {}
@@ -7361,7 +8654,32 @@ def project_loop_seam_coordinates(coordinates, rig, pinned, *, scale, fps, max_n
     original_points = rig.decode(coords[list(boundary)])
     step_limit = MAX_STEP_EXCESS_BODY_RATIO * float(scale)
     _, initial_excess, _ = seam_errors(original_points)
-    if float(np.max(initial_excess, initial=0.)) < step_limit:
+    distal_indices = np.flatnonzero([
+        str(name).endswith(SEAM_EVENT_DISTAL_SUFFIXES)
+        for name in rig.names])
+    seam_root = rig.names.index('pelvis') if 'pelvis' in rig.names else rig.root
+    step_floor = SEAM_EVENT_STEP_BODY_LIMIT * float(scale)
+    curvature_target = 0.95 * SEAM_EVENT_CURVATURE_BODY_LIMIT * float(scale)
+    risk_indices = np.zeros(0, dtype=int)
+    if distal_indices.size and step_floor > 0 and curvature_target > 0:
+        _, _, initial_increments = root_relative_seam_errors(original_points, seam_root)
+        initial_step = np.linalg.norm(
+            (original_points[0, distal_indices] - original_points[0, seam_root])
+            - (original_points[-1, distal_indices] - original_points[-1, seam_root]),
+            axis=-1)
+        initial_curvature_ratio = (np.linalg.norm(
+            initial_increments[:, distal_indices], axis=-1)
+            / curvature_target).max(axis=0)
+        risk_indices = distal_indices[(initial_step > step_floor)
+                                      & (initial_curvature_ratio > 1.)]
+    # Fire only where the gate's absolute-candidate rule can fire: a
+    # neighbour-relative spatial excess, or a distal joint whose
+    # root-relative wrap step AND junction curvature both exceed the gate
+    # floors. A fast but continuous limb crosses the wrap without ever
+    # producing a seam event, so it must not be pulled by repair either;
+    # the paired curvature row keeps a real closure smooth instead of
+    # relocating the kink one frame in.
+    if float(np.max(initial_excess, initial=0.)) < step_limit and not risk_indices.size:
         return coords
     # A supported limb may need pelvis motion even when the pelvis passes its
     # own seam limit; world-space contact residuals constrain that motion.
@@ -7449,6 +8767,23 @@ def project_loop_seam_coordinates(coordinates, rig, pinned, *, scale, fps, max_n
         # Continuity applies to every joint, including joints that are planted
         # elsewhere in the repetition but moving at this boundary.
         step_err = np.maximum(excess - 0.95 * step_limit, 0.) / max(float(scale), 1e-6)
+        # Root-relative junction curvature on distal tracks at the wrap — the
+        # gate's paired ``step``+``changes`` absolute-candidate condition. A
+        # wood-chopper arm may legitimately cross the wrap fast, but no distal
+        # track may kink there; smoothing the kink without dragging endpoints
+        # together avoids opening fresh spikes one frame back from the seam.
+        if risk_indices.size:
+            _, _, relative_increments = root_relative_seam_errors(points, seam_root)
+            curvature_err = np.maximum(
+                np.linalg.norm(relative_increments[:, risk_indices], axis=-1)
+                - curvature_target, 0.) / max(float(scale), 1e-6)
+            endpoint_err = np.maximum(
+                np.linalg.norm(
+                    (points[0, risk_indices] - points[0, seam_root])
+                    - (points[-1, risk_indices] - points[-1, seam_root]), axis=-1)
+                - 0.95 * step_floor, 0.) / max(float(scale), 1e-6)
+        else:
+            curvature_err = endpoint_err = np.zeros(0)
         contact_err = np.zeros(0)
         if planted:
             deltas = []
@@ -7463,6 +8798,8 @@ def project_loop_seam_coordinates(coordinates, rig, pinned, *, scale, fps, max_n
         result = np.r_[
             # Playback separately checks the actual interpolated derivative.
             2000. * step_err.ravel(),
+            2000. * curvature_err.ravel(),
+            2000. * endpoint_err.ravel(),
             20000. * contact_err,
             ANATOMY_FIT_WEIGHT * anatomical_structure_residuals(
                 unconstrained_points, rig.names, pose_only=True,
@@ -7557,8 +8894,12 @@ def project_loop_seam_coordinates(coordinates, rig, pinned, *, scale, fps, max_n
     if (validate_grip(before_points, rig.names, equipment)['passed']
             and not validate_grip(after_points, rig.names, equipment)['passed']):
         return coords
-    before = seam_playback_over_limit_score(before_points, scale=scale, fps=fps)
-    after = seam_playback_over_limit_score(after_points, scale=scale, fps=fps)
+    # Acceptance judges the gate's own quantities (raw distal wrap step and
+    # spatial excess), not the neighbour-relative excess alone: an endpoint
+    # closure that shifts excess onto another joint still removes the defect
+    # the loopSeam gate rejects.
+    before = seam_closure_acceptance_score(before_points, rig.names, scale=scale)
+    after = seam_closure_acceptance_score(after_points, rig.names, scale=scale)
     return projected if after <= before else coords
 
 
@@ -7699,10 +9040,21 @@ def excursion_constraints(target, root, scale):
     return center, np.where(active[:,:,None],unit(centered),0.), .9*radius, active
 
 
-def hinge_coordinates(points, names):
-    """Vectorized version of the final validator's body-local hinge frame."""
-    right = unit(points[:,names.index('right_shoulder')]-points[:,names.index('left_shoulder')])
-    forward = unit(np.cross(points[:,names.index('neck')]-points[:,names.index('pelvis')],right))
+def hinge_coordinates(points, names, *, basis_points=None):
+    """Vectorized version of the final validator's body-local hinge frame.
+
+    ``basis_points`` optionally supplies the torso pose defining the shared body
+    frame. When two poses carry the same limb geometry but different torso/arm
+    placement (e.g. an initializer baseline versus its source reference), each
+    pose must be expressed in one common frame before comparing hinge planes;
+    otherwise the per-parent transport mistakes the frame rotation for a limb
+    bend change. Limb directions always come from ``points``.
+    """
+    frame = points if basis_points is None else np.asarray(basis_points, dtype=float)
+    if frame.shape != np.shape(points):
+        raise ValueError('hinge basis must match the candidate pose shape')
+    right = unit(frame[:,names.index('right_shoulder')]-frame[:,names.index('left_shoulder')])
+    forward = unit(np.cross(frame[:,names.index('neck')]-frame[:,names.index('pelvis')],right))
     up = unit(np.cross(right,forward))
     basis = np.stack([right,up,forward],axis=1)
     specs = [spec for spec in ARTICULATIONS if spec[0].endswith(('_knee','_elbow'))]
@@ -7726,9 +9078,9 @@ def source_hinge_reliability(parent, bend, sine, fps):
 
 
 def reliable_knee_hinge_residuals(candidate, names, source_parent, source_bend, source_reliable,
-                                  *, scaled_candidate=True):
+                                  *, scaled_candidate=True, basis_points=None):
     """The existing source-conditioned keyframe/subframe knee-plane objective."""
-    parent, bend, sine = hinge_coordinates(candidate, names)
+    parent, bend, sine = hinge_coordinates(candidate, names, basis_points=basis_points)
     dots = transported_hinge_dots(source_parent, source_bend, parent, bend)
     specs = [spec for spec in ARTICULATIONS if spec[0].endswith(('_knee', '_elbow'))]
     columns = [index for index, spec in enumerate(specs) if spec[0].endswith('_knee')]
@@ -7941,6 +9293,46 @@ def solve_trajectory(residual, initial, pattern, max_evaluations, *,
     # toward cancellation at tiny rotations, especially under stiff penalties.
     # Reuse the coloring; one-sided grouped differences avoid doubling all FK
     # and interpolated-frame evaluations as central differences would.
+    started = monotonic()
+    work = {
+        'status': 'completed',
+        'residualEvaluationCount': 0,
+        'jacobianEvaluationCount': 0,
+        'jacobianProbeResidualCount': 0,
+        'residualWallSeconds': 0.,
+        'jacobianWallSeconds': 0.,
+        'totalWallSeconds': 0.,
+        # One entry per residual evaluation: the cost sequence makes a
+        # rejected first trial visible instead of collapsing it into an
+        # unexplained zero-step return.
+        'residualCosts': [],
+        'residualEvaluationSeconds': [],
+        'solverStatus': None,
+        'solverCost': None,
+        'solverOptimality': None,
+        'solverNfev': None,
+        'solverNjev': None,
+        'solverMessage': None,
+        'stepNorm': None,
+    }
+
+    def timed_residual(values):
+        moment = monotonic()
+        errors = None
+        try:
+            errors = residual(values)
+            return errors
+        finally:
+            elapsed = max(0., monotonic() - moment)
+            work['residualEvaluationCount'] += 1
+            work['residualWallSeconds'] += elapsed
+            work['residualEvaluationSeconds'].append(elapsed)
+            if errors is not None:
+                array = np.asarray(errors, dtype=float).reshape(-1)
+                work['residualCosts'].append(
+                    0.5 * float(np.dot(array, array))
+                    if np.all(np.isfinite(array)) else float('inf'))
+
     tail_rows = 0 if tail_jacobian is None else tail_jacobian(initial).shape[0]
     local_pattern = pattern[:-tail_rows] if tail_rows else pattern
     groups = group_columns(local_pattern) if local_jacobian is None else None
@@ -7953,26 +9345,5639 @@ def solve_trajectory(residual, initial, pattern, max_evaluations, *,
     def evaluate_local(values):
         if local_residual is not None:
             return local_residual(values)
-        errors = residual(values)
+        errors = timed_residual(values)
         return errors[:-tail_rows] if tail_rows else errors
+
     def jacobian(values):
         nonlocal seeded_jacobian
-        if seeded_jacobian is not None:
-            if np.array_equal(np.asarray(values, dtype=float), initial_values):
-                result = seeded_jacobian
+        moment = monotonic()
+        probe_start = work['residualEvaluationCount']
+        try:
+            if seeded_jacobian is not None:
+                if np.array_equal(np.asarray(values, dtype=float), initial_values):
+                    result = seeded_jacobian
+                    seeded_jacobian = None
+                    return result
                 seeded_jacobian = None
-                return result
-            seeded_jacobian = None
-        if local_jacobian is not None:
-            local = local_jacobian(values)
-            return vstack([local, tail_jacobian(values)], format='csr') if tail_rows else local
-        local = approx_derivative(evaluate_local, values, method='2-point',
-            abs_step=np.sqrt(np.finfo(float).eps), sparsity=(local_pattern, groups))
-        return vstack([local, tail_jacobian(values)], format='csr') if tail_rows else local
+            if local_jacobian is not None:
+                local = local_jacobian(values)
+                return (vstack([local, tail_jacobian(values)], format='csr')
+                        if tail_rows else local)
+            local = approx_derivative(evaluate_local, values, method='2-point',
+                abs_step=np.sqrt(np.finfo(float).eps), sparsity=(local_pattern, groups))
+            return (vstack([local, tail_jacobian(values)], format='csr')
+                    if tail_rows else local)
+        finally:
+            work['jacobianEvaluationCount'] += 1
+            work['jacobianProbeResidualCount'] += (
+                work['residualEvaluationCount'] - probe_start)
+            work['jacobianWallSeconds'] += max(0., monotonic() - moment)
     # Coordinates are meters/radians; residual stiffness must not set trust-region units.
-    return least_squares(residual,initial,jac=jacobian,
-                         max_nfev=max_evaluations,ftol=TRAJECTORY_SOLVER_FTOL,xtol=None,gtol=1e-6,
-                         x_scale=1.0,tr_options={'maxiter':600})
+    solved = least_squares(timed_residual, initial, jac=jacobian,
+                           max_nfev=max_evaluations, ftol=TRAJECTORY_SOLVER_FTOL,
+                           xtol=None, gtol=1e-6,
+                           x_scale=1.0, tr_options={'maxiter': 600})
+    work['totalWallSeconds'] = max(0., monotonic() - started)
+    for attribute, key in (
+            ('status', 'solverStatus'), ('cost', 'solverCost'),
+            ('optimality', 'solverOptimality'), ('nfev', 'solverNfev'),
+            ('njev', 'solverNjev'), ('message', 'solverMessage')):
+        try:
+            value = getattr(solved, attribute)
+        except (AttributeError, TypeError):
+            continue
+        work[key] = value.item() if isinstance(value, np.generic) else value
+    work['stepNorm'] = float(np.linalg.norm(
+        np.asarray(solved.x, dtype=float).reshape(-1) - initial_values))
+    work['evaluations'] = int(getattr(solved, 'nfev', 0) or 0)
+    if work['residualEvaluationCount'] > 0:
+        work['secondsPerResidualEvaluation'] = (
+            work['residualWallSeconds'] / work['residualEvaluationCount'])
+    else:
+        work['secondsPerResidualEvaluation'] = None
+    if work['jacobianEvaluationCount'] > 0:
+        work['secondsPerJacobianEvaluation'] = (
+            work['jacobianWallSeconds'] / work['jacobianEvaluationCount'])
+    else:
+        work['secondsPerJacobianEvaluation'] = None
+    try:
+        solved['solverWork'] = dict(work)
+        solved['residualEvaluationCount'] = work['residualEvaluationCount']
+        solved['jacobianEvaluationCount'] = work['jacobianEvaluationCount']
+        solved['residualWallSeconds'] = work['residualWallSeconds']
+        solved['jacobianWallSeconds'] = work['jacobianWallSeconds']
+        solved['totalWallSeconds'] = work['totalWallSeconds']
+    except (AttributeError, TypeError):
+        pass
+    return solved
+
+
+def solver_work_report(solved):
+    """Return measured solver work, preserving unreported as null, not zero."""
+    work = None
+    if isinstance(solved, dict):
+        work = solved.get('solverWork')
+        if work is None and 'residualEvaluationCount' in solved:
+            work = {
+                key: solved.get(key) for key in (
+                    'residualEvaluationCount', 'jacobianEvaluationCount',
+                    'residualWallSeconds', 'jacobianWallSeconds',
+                    'totalWallSeconds', 'evaluations')
+            }
+            work['status'] = 'completed'
+    if work is None:
+        work = getattr(solved, 'solverWork', None)
+    if not isinstance(work, dict):
+        return {
+            'status': 'unreported', 'reported': False,
+            'reason': 'solver_work_not_reported',
+            'residualEvaluationCount': None,
+            'jacobianEvaluationCount': None,
+            'residualWallSeconds': None,
+            'jacobianWallSeconds': None,
+            'totalWallSeconds': None,
+        }
+    return {'reported': True, **deepcopy(work)}
+
+
+def bounded_polish_readiness(*, measured_work_unit_seconds, validation_seconds,
+                             reserve_seconds, available_seconds):
+    """Whether one measured polish work unit plus full validation can fit.
+
+    ``None`` is unreported, not zero. A zero or non-finite work unit cannot
+    fund a measured attempt. The returned budget never exceeds the caller's
+    existing available window; this helper does not extend the fit budget.
+    """
+    def optional_nonnegative(value):
+        if value is None:
+            return None
+        try:
+            value = float(value)
+        except (TypeError, ValueError, OverflowError):
+            return None
+        if not math.isfinite(value):
+            return None
+        return max(0., value)
+
+    work = optional_nonnegative(measured_work_unit_seconds)
+    validation = optional_nonnegative(validation_seconds) or 0.
+    reserve = optional_nonnegative(reserve_seconds) or 0.
+    available = optional_nonnegative(available_seconds) or 0.
+    required = None if work is None else work + validation
+    if work is None:
+        status = 'not_started_unmeasured_work_unit'
+    elif work <= 0.:
+        status = 'not_started_zero_work_unit'
+    elif required > available + 1e-9:
+        status = 'not_started_insufficient_budget'
+    else:
+        status = 'ready'
+    return {
+        'status': status,
+        'started': status == 'ready',
+        'reason': None if status == 'ready' else status,
+        'measuredWorkUnitSeconds': work,
+        'validationSeconds': validation,
+        'reserveSeconds': reserve,
+        'availableSeconds': available,
+        'requiredSeconds': required,
+        'shortfallSeconds': (None if required is None
+                             else max(0., required - available)),
+        'budgetExtended': False,
+        'optimizerCalled': False,
+    }
+
+
+REDUCED_COUPLED_INITIAL_STEP = 1e-6
+REDUCED_COUPLED_AGREEMENT_STEP = 1e-4
+REDUCED_COUPLED_VALIDATION_SECONDS_FLOOR = 3.48
+REDUCED_COUPLED_VALIDATION_COUNT = 2
+REDUCED_COUPLED_ACCEPTANCE_EPSILON = 1e-9
+REDUCED_COUPLED_JOINTS = ('knee', 'ankle', 'foot')
+REDUCED_COUPLED_COMPONENTS = 3
+# TRF `max_nfev` counts residual evaluations, not iterations. The solver spends
+# one evaluation on the initial residual and one per trial step; a trial may be
+# rejected against the local model and retried inside the same iteration. A
+# budget of two evaluations therefore buys the initial residual plus one
+# rejected trial and can only return q0 unchanged.
+REDUCED_COUPLED_TRF_TRIALS_PER_USEFUL_ITERATION = 2
+REDUCED_COUPLED_MIN_USEFUL_EVALUATIONS = (
+    1 + REDUCED_COUPLED_TRF_TRIALS_PER_USEFUL_ITERATION)
+# Measured work is priced with a modest safety factor so a slower-than-measured
+# Jacobian cannot consume the two-validation reserve.
+REDUCED_COUPLED_WORK_SAFETY_FACTOR = 1.25
+
+
+def _reduced_coupled_frame_clusters(frames, frame_count, *, cyclic, merge_gap):
+    """Cluster offending frames, joining the seam only when cyclic evidence wraps."""
+    unique = sorted({int(frame) for frame in frames})
+    if not unique:
+        return []
+    clusters = [[unique[0], unique[0]]]
+    for frame in unique[1:]:
+        if frame - clusters[-1][1] <= merge_gap:
+            clusters[-1][1] = frame
+        else:
+            clusters.append([frame, frame])
+    if (cyclic and len(clusters) > 1
+            and (clusters[0][0] + frame_count) - clusters[-1][1] <= merge_gap):
+        first = clusters.pop(0)
+        last = clusters.pop()
+        clusters.insert(0, [last[0] - frame_count, first[1]])
+    return clusters
+
+
+def derive_reduced_coupled_windows(
+        *, height_frame_scores, heading_frame_scores, frame_count,
+        height_tolerance_meters, heading_tolerance_degrees,
+        cyclic=False, halo=1, taper=1, merge_gap=3):
+    """Derive compact per-side repair windows from measured offenders only.
+
+    ``height_frame_scores`` and ``heading_frame_scores`` map ``left``/``right``
+    to per-frame residual magnitudes. Adjacent offender frames are clustered,
+    extended by an interpolation dependency ``halo`` plus a ``taper`` that
+    returns the increments to zero, and wrapped at the seam only when the clip
+    is cyclic. No exercise name or fixed frame number enters this function.
+    """
+    height_tolerance = float(height_tolerance_meters)
+    heading_tolerance = np.deg2rad(float(heading_tolerance_degrees))
+    windows = []
+    for side in ('left', 'right'):
+        height = np.asarray(height_frame_scores.get(side, np.zeros(frame_count)),
+                            dtype=float).reshape(-1)
+        heading = np.asarray(heading_frame_scores.get(side, np.zeros(frame_count)),
+                             dtype=float).reshape(-1)
+        if height.size != frame_count or heading.size != frame_count:
+            raise ValueError('reduced coupled offender scores must match frame count')
+        reasons_by_frame = {}
+        for frame in np.flatnonzero(np.abs(height) > height_tolerance):
+            reasons_by_frame.setdefault(int(frame), set()).add('height')
+        for frame in np.flatnonzero(np.abs(heading) > heading_tolerance):
+            reasons_by_frame.setdefault(int(frame), set()).add('heading')
+        clusters = _reduced_coupled_frame_clusters(
+            reasons_by_frame, frame_count, cyclic=bool(cyclic),
+            merge_gap=int(merge_gap))
+        for first, last in clusters:
+            offender_frames = sorted(
+                frame for frame in reasons_by_frame
+                if first <= frame <= last or (
+                    cyclic and first <= frame - frame_count <= last))
+            reasons = sorted({
+                reason for frame in offender_frames
+                for reason in reasons_by_frame.get(frame, ())})
+            windows.append({
+                'side': side,
+                'lo': int(first - int(halo) - int(taper)),
+                'hi': int(last + int(halo) + int(taper)),
+                'offenderFrames': offender_frames,
+                'reasons': reasons,
+            })
+    return sorted(windows, key=lambda item: (
+        item['side'], item['lo'], item['hi'], item['reasons']))
+
+
+def reduced_coupled_basis(
+        frame_count, coordinate_width, windows, rotation_slots,
+        *, joints=REDUCED_COUPLED_JOINTS, cyclic=False):
+    """Build q=q0+Bz increments for every knee/ankle/foot rotation component.
+
+    Each window contributes ``3 joints * 3 rotation components`` columns. The
+    compact basis is ``sin(pi*(f-lo)/(hi-lo))**2`` over the padded support, so
+    it is exactly zero at both fixed boundary increments and only changes
+    rotations of the affected side. Root and upper-body rows stay untouched.
+    """
+    columns = []
+    seen = set()
+    for window in windows:
+        side = str(window['side'])
+        lo, hi = int(window['lo']), int(window['hi'])
+        span = hi - lo
+        if span <= 0:
+            continue
+        reason_key = tuple(window.get('reasons') or ())
+        for suffix in joints:
+            joint = f'{side}_{suffix}'
+            if joint not in rotation_slots:
+                continue
+            slot = int(rotation_slots[joint])
+            for component in range(REDUCED_COUPLED_COMPONENTS):
+                identity = (side, joint, component, lo, hi, reason_key)
+                if identity in seen:
+                    continue
+                seen.add(identity)
+                values = np.zeros(frame_count * coordinate_width, dtype=float)
+                for frame in range(lo, hi + 1):
+                    weight = math.sin(math.pi * (frame - lo) / span) ** 2
+                    if weight <= 1e-12:
+                        continue
+                    target = frame % frame_count if cyclic else frame
+                    if 0 <= target < frame_count:
+                        offset = target * coordinate_width + slot + component
+                        values[offset] += weight
+                columns.append({
+                    'side': side,
+                    'joint': joint,
+                    'component': component,
+                    'slot': slot,
+                    'windowLo': lo,
+                    'windowHi': hi,
+                    'reasons': list(window.get('reasons') or ()),
+                    'values': values,
+                })
+    return columns
+
+
+
+def reduced_coupled_extended_basis(
+        frame_count, coordinate_width, windows, rotation_slots,
+        *, distal_joints=('knee', 'ankle', 'foot'),
+        shared_joint_names=(), root_translation=True, root_rotation=True,
+        cyclic=False):
+    """Compact increments over window-local distal chains plus shared ancestors.
+
+    Unlike :func:`reduced_coupled_basis`, a *shared* column (root translation,
+    root rotation, spine/hip/shoulder/elbow ancestors) is emitted once over the
+    union of every window support so a common articulated ancestor is not
+    duplicated per event. Distal joints stay window-local and are still tapered
+    to zero increment at both window boundaries. Columns carry an explicit
+    ``shared`` flag and a deduplicated ``identity`` so separate callers can
+    concatenate and rank them without double-counting a direction.
+    """
+    columns = []
+    seen = set()
+
+    def add(side, joint, component, slot, lo, hi, reasons, shared):
+        identity = (side, joint, component, int(lo), int(hi), bool(shared))
+        if identity in seen:
+            return
+        span = int(hi) - int(lo)
+        if span <= 0:
+            return
+        seen.add(identity)
+        values = np.zeros(int(frame_count) * int(coordinate_width), dtype=float)
+        for frame in range(int(lo), int(hi) + 1):
+            weight = math.sin(math.pi * (frame - lo) / span) ** 2
+            if weight <= 1e-12:
+                continue
+            target = frame % frame_count if cyclic else frame
+            if 0 <= target < frame_count:
+                values[target * coordinate_width + int(slot) + int(component)] += weight
+        columns.append({
+            'side': side,
+            'joint': joint,
+            'component': int(component),
+            'slot': int(slot),
+            'windowLo': int(lo),
+            'windowHi': int(hi),
+            'reasons': list(reasons or ()),
+            'shared': bool(shared),
+            'identity': identity,
+            'values': values,
+        })
+
+    windows = [window for window in windows if int(window['hi']) > int(window['lo'])]
+    if windows:
+        union_lo = min(int(window['lo']) for window in windows)
+        union_hi = max(int(window['hi']) for window in windows)
+        union_reasons = sorted({
+            str(reason) for window in windows
+            for reason in (window.get('reasons') or ())})
+        if root_translation:
+            for component in range(3):
+                add('shared', 'pelvis_translation', component, 0,
+                    union_lo, union_hi, union_reasons, True)
+        if root_rotation:
+            pelvis_slot = rotation_slots.get('pelvis')
+            if pelvis_slot is not None:
+                for component in range(3):
+                    add('shared', 'pelvis_rotation', component,
+                        int(pelvis_slot), union_lo, union_hi,
+                        union_reasons, True)
+        for joint in shared_joint_names:
+            slot = rotation_slots.get(joint)
+            if slot is None:
+                continue
+            for component in range(3):
+                add('shared', joint, component, int(slot),
+                    union_lo, union_hi, union_reasons, True)
+    for window in windows:
+        side = str(window.get('side'))
+        lo, hi = int(window['lo']), int(window['hi'])
+        reasons = list(window.get('reasons') or ())
+        joints = window.get('joints') or distal_joints
+        for suffix in joints:
+            joint = f'{side}_{suffix}' if side not in ('', 'shared') else suffix
+            slot = rotation_slots.get(joint)
+            if slot is None:
+                continue
+            for component in range(3):
+                add(side, joint, component, int(slot), lo, hi, reasons, False)
+    return columns
+
+
+def reduced_coupled_budget(
+        base_seconds, perturbed_seconds, column_count, *, available_seconds,
+        preflight_seconds=0., solver_overhead_seconds=None,
+        validation_seconds=REDUCED_COUPLED_VALIDATION_SECONDS_FLOOR,
+        validation_count=REDUCED_COUPLED_VALIDATION_COUNT,
+        nominal_available_seconds=None):
+    """Price one direct reduced Jacobian plus two full validations conservatively.
+
+    The larger of the measured base/perturbed full-residual evaluations prices
+    ``column_count + 1`` probes (cached base plus one forward probe per column).
+    Solver overhead defaults to twice the Jacobian estimate (minimum one second)
+    and the caller may only spend its existing window; this helper never
+    extends a budget.
+    """
+    def measured(value):
+        try:
+            value = float(value)
+        except (TypeError, ValueError, OverflowError):
+            return None
+        return value if math.isfinite(value) and value > 0. else None
+
+    base = measured(base_seconds)
+    perturbed = measured(perturbed_seconds)
+    unit = max(value for value in (base, perturbed) if value is not None) \
+        if (base is not None or perturbed is not None) else None
+    if unit is None:
+        return {
+            'status': 'not_started_unmeasured_reduced_work_budget',
+            'started': False,
+            'reason': 'not_started_unmeasured_reduced_work_budget',
+            'unitSeconds': None,
+            'requiredSeconds': None,
+            'availableSeconds': float(available_seconds or 0.),
+            'budgetExtended': False,
+            'optimizerCalled': False,
+        }
+    columns = max(0, int(column_count))
+    jacobian_seconds = float(columns + 1) * unit
+    overhead = (max(1., 2. * jacobian_seconds)
+                if solver_overhead_seconds is None
+                else max(0., float(solver_overhead_seconds)))
+    verification_seconds = 3. * unit
+    validation = (max(float(validation_seconds),
+                      REDUCED_COUPLED_VALIDATION_SECONDS_FLOOR)
+                  * max(1, int(validation_count)))
+    preflight = max(0., float(preflight_seconds or 0.))
+    required = (preflight + jacobian_seconds + overhead
+                + verification_seconds + validation)
+    available = max(0., float(available_seconds or 0.))
+    fits = required <= available + 1e-9
+    nominal = (None if nominal_available_seconds is None
+               else max(0., float(nominal_available_seconds)))
+    return {
+        'status': 'ready' if fits else 'not_started_insufficient_reduced_work_budget',
+        'started': bool(fits),
+        'reason': None if fits else 'not_started_insufficient_reduced_work_budget',
+        'unitSeconds': unit,
+        'baseSeconds': base,
+        'perturbedSeconds': perturbed,
+        'preflightSeconds': preflight,
+        'jacobianProbeCount': columns + 1,
+        'jacobianSeconds': jacobian_seconds,
+        'solverOverheadSeconds': overhead,
+        'solverOverheadModel': ('2x direct reduced Jacobian estimate, minimum 1s'
+                                if solver_overhead_seconds is None
+                                else 'caller_supplied'),
+        'verificationSeconds': verification_seconds,
+        'validationReserveSeconds': validation,
+        'validationCount': max(1, int(validation_count)),
+        'requiredSeconds': required,
+        'availableSeconds': available,
+        'shortfallSeconds': max(0., required - available),
+        'nominalAvailableSeconds': nominal,
+        'nominalWindowSufficient': (None if nominal is None
+                                    else required <= nominal + 1e-9),
+        'requiresEarlierReserve': bool(nominal is not None and required > nominal + 1e-9),
+        'budgetExtended': False,
+        'optimizerCalled': False,
+    }
+
+
+def reduced_coupled_evaluation_policy(
+        *, residual_seconds, jacobian_seconds, available_seconds,
+        validation_seconds=REDUCED_COUPLED_VALIDATION_SECONDS_FLOOR,
+        validation_count=REDUCED_COUPLED_VALIDATION_COUNT,
+        initial_jacobian_cached=False, maximum_evaluations=None):
+    """Choose a measured TRF ``max_nfev`` that can accept at least one step.
+
+    ``max_nfev`` counts residual evaluations, not Jacobian evaluations. TRF
+    evaluates the initial residual once and then one residual per trial step.
+    Because a trial can be rejected and retried within the same iteration, a
+    budget of two evaluations (initial + one rejected trial) cannot produce an
+    accepted movement. The floor is therefore three evaluations: initial, one
+    rejected trial, one accepted trial.
+
+    The per-iteration price is one measured Jacobian plus the worst-case two
+    residual trials; the first iteration reuses an already-computed direct
+    reduced Jacobian when ``initial_jacobian_cached`` is true. Both validations
+    are reserved at the caller's floor and the result never exceeds
+    ``available_seconds``; this helper never extends a budget.
+    """
+    def measured_positive(value):
+        try:
+            value = float(value)
+        except (TypeError, ValueError, OverflowError):
+            return None
+        return value if math.isfinite(value) and value > 0. else None
+
+    residual = measured_positive(residual_seconds)
+    jacobian = measured_positive(jacobian_seconds)
+    available = max(0., float(available_seconds or 0.))
+    validation = (max(float(validation_seconds),
+                      REDUCED_COUPLED_VALIDATION_SECONDS_FLOOR)
+                  * max(1, int(validation_count)))
+    base = {
+        'status': 'not_started_unmeasured_reduced_work_budget',
+        'started': False,
+        'reason': 'not_started_unmeasured_reduced_work_budget',
+        'residualSeconds': residual,
+        'jacobianSeconds': jacobian,
+        'trialsPerUsefulIteration':
+            REDUCED_COUPLED_TRF_TRIALS_PER_USEFUL_ITERATION,
+        'minimumUsefulEvaluations': REDUCED_COUPLED_MIN_USEFUL_EVALUATIONS,
+        'usefulIterations': 0,
+        'maxEvaluations': 0,
+        'firstIterationSeconds': None,
+        'perIterationSeconds': None,
+        'pricedFirstIterationSeconds': None,
+        'pricedPerIterationSeconds': None,
+        'safetyFactor': REDUCED_COUPLED_WORK_SAFETY_FACTOR,
+        'requiredSeconds': None,
+        'usableSeconds': max(0., available - validation),
+        'validationReserveSeconds': validation,
+        'validationCount': max(1, int(validation_count)),
+        'availableSeconds': available,
+        'shortfallSeconds': None,
+        'initialJacobianCached': bool(initial_jacobian_cached),
+        'model': ('initial residual + one measured Jacobian per iteration + '
+                  'two residual trials per useful iteration'),
+        'budgetExtended': False,
+        'optimizerCalled': False,
+    }
+    if residual is None or jacobian is None:
+        return base
+
+    usable = available - validation
+    first_iteration = (
+        REDUCED_COUPLED_TRF_TRIALS_PER_USEFUL_ITERATION * residual)
+    per_iteration = jacobian + first_iteration
+    priced_first = first_iteration * REDUCED_COUPLED_WORK_SAFETY_FACTOR
+    priced_per = per_iteration * REDUCED_COUPLED_WORK_SAFETY_FACTOR
+    required = validation + priced_first
+    if usable + 1e-9 < priced_first:
+        base.update(
+            status='not_started_insufficient_reduced_work_budget',
+            reason='not_started_insufficient_reduced_work_budget',
+            firstIterationSeconds=first_iteration,
+            perIterationSeconds=per_iteration,
+            pricedFirstIterationSeconds=priced_first,
+            pricedPerIterationSeconds=priced_per,
+            requiredSeconds=required,
+            usableSeconds=max(0., usable),
+            shortfallSeconds=max(0., required - available))
+        return base
+
+    useful_iterations = 1
+    spent = priced_first
+    while spent + priced_per <= usable + 1e-9:
+        spent += priced_per
+        useful_iterations += 1
+    chosen = 1 + REDUCED_COUPLED_TRF_TRIALS_PER_USEFUL_ITERATION * useful_iterations
+    capped = False
+    if maximum_evaluations is not None:
+        try:
+            caller_cap = int(maximum_evaluations)
+        except (TypeError, ValueError):
+            caller_cap = None
+        if caller_cap is not None and caller_cap >= 0:
+            capped = caller_cap < chosen
+            chosen = min(chosen, caller_cap)
+    if chosen < REDUCED_COUPLED_MIN_USEFUL_EVALUATIONS:
+        base.update(
+            status='not_started_insufficient_reduced_work_budget',
+            reason='not_started_below_minimum_useful_evaluations',
+            firstIterationSeconds=first_iteration,
+            perIterationSeconds=per_iteration,
+            pricedFirstIterationSeconds=priced_first,
+            pricedPerIterationSeconds=priced_per,
+            requiredSeconds=required,
+            usableSeconds=max(0., usable),
+            shortfallSeconds=0.,
+            usefulIterations=useful_iterations,
+            maxEvaluations=max(0, chosen))
+        return base
+    return {
+        **base,
+        'status': 'ready',
+        'started': True,
+        'reason': None,
+        'usefulIterations': useful_iterations,
+        'maxEvaluations': chosen,
+        'firstIterationSeconds': first_iteration,
+        'perIterationSeconds': per_iteration,
+        'pricedFirstIterationSeconds': priced_first,
+        'pricedPerIterationSeconds': priced_per,
+        'requiredSeconds': required,
+        'usableSeconds': max(0., usable),
+        'shortfallSeconds': 0.,
+        'callerCapApplied': capped,
+    }
+
+
+def reduced_coupled_jacobian(
+        residual, baseline_coordinates, basis, *, step=REDUCED_COUPLED_INITIAL_STEP,
+        agreement_step=REDUCED_COUPLED_AGREEMENT_STEP, deadline=None,
+        baseline_residual=None, baseline_seconds=None, clock=None):
+    """Direct absolute-step FD of the composed full residual through q0+Bz.
+
+    The residual already contains every tail row exactly once, so this routine
+    never calls a full-coordinate Jacobian and never appends a tail Jacobian.
+    It caches the baseline row and checks the deadline before each column.
+    """
+    clock = monotonic if clock is None else clock
+    started = clock()
+    q0 = np.asarray(baseline_coordinates, dtype=float).reshape(-1)
+    B = np.asarray(basis, dtype=float)
+    if B.ndim != 2 or B.shape[0] != q0.size:
+        raise ValueError('reduced coupled basis must be (coordinate, column)')
+    if baseline_residual is None:
+        base_started = clock()
+        base = np.asarray(residual(q0), dtype=float).reshape(-1)
+        baseline_seconds = max(0., clock() - base_started)
+    else:
+        base = np.asarray(baseline_residual, dtype=float).reshape(-1)
+    column_count = int(B.shape[1])
+    jacobian = np.zeros((base.size, column_count), dtype=float)
+    completed = 0
+    last_unit = max(float(baseline_seconds or 0.), 1e-9)
+    evaluations = 1 if baseline_residual is None else 0
+    for index in range(column_count):
+        moment = clock()
+        if deadline is not None and moment + last_unit > float(deadline):
+            break
+        probe = q0 + float(step) * B[:, index]
+        probe_started = clock()
+        perturbed = np.asarray(residual(probe), dtype=float).reshape(-1)
+        last_unit = max(last_unit, clock() - probe_started)
+        evaluations += 1
+        jacobian[:, index] = (perturbed - base) / float(step)
+        completed += 1
+    status = ('completed' if completed == column_count
+              else 'aborted_deadline')
+    agreement = None
+    if completed:
+        column = 0
+        probe = q0 + float(agreement_step) * B[:, column]
+        coarse_started = clock()
+        coarse = np.asarray(residual(probe), dtype=float).reshape(-1)
+        evaluations += 1
+        coarse_seconds = max(0., clock() - coarse_started)
+        fine = jacobian[:, column]
+        coarse_derivative = (coarse - base) / float(agreement_step)
+        scale = np.maximum(np.abs(coarse_derivative), np.abs(fine))
+        absolute = np.abs(coarse_derivative - fine)
+        agreement = {
+            'column': column,
+            'fineStep': float(step),
+            'coarseStep': float(agreement_step),
+            'maximumAbsoluteDifference': float(np.max(absolute, initial=0.)),
+            'maximumRelativeDifference': float(np.max(
+                absolute / np.maximum(scale, 1e-12), initial=0.)),
+            'coarseSeconds': coarse_seconds,
+        }
+    return {
+        'status': status,
+        'completedColumns': int(completed),
+        'columnCount': int(column_count),
+        'rowCount': int(base.size),
+        'step': float(step),
+        'evaluationCount': int(evaluations),
+        'wallSeconds': max(0., clock() - started),
+        'baselineResidual': base,
+        'baselineSeconds': float(baseline_seconds or 0.),
+        'jacobian': jacobian,
+        'agreement': agreement,
+    }
+
+
+def reduced_coupled_directional_check(
+        residual, baseline_coordinates, basis, jacobian, direction,
+        *, step=REDUCED_COUPLED_AGREEMENT_STEP, deadline=None, clock=None):
+    """Compare reduced ``Jv`` with a central full-residual directional difference."""
+    clock = monotonic if clock is None else clock
+    q0 = np.asarray(baseline_coordinates, dtype=float).reshape(-1)
+    B = np.asarray(basis, dtype=float)
+    vector = B @ np.asarray(direction, dtype=float).reshape(-1)
+    moment = clock()
+    if deadline is not None and moment >= float(deadline):
+        return {'status': 'aborted_deadline', 'evaluationCount': 0}
+    plus = np.asarray(residual(q0 + float(step) * vector), dtype=float).reshape(-1)
+    minus = np.asarray(residual(q0 - float(step) * vector), dtype=float).reshape(-1)
+    central = (plus - minus) / (2. * float(step))
+    predicted = np.asarray(jacobian, dtype=float) @ np.asarray(direction, dtype=float)
+    absolute = np.abs(predicted - central)
+    scale = np.maximum(np.abs(predicted), np.abs(central))
+    relative = absolute / np.maximum(scale, 1e-12)
+    # A clamped one-sided row sits at zero on the forward side and only opens on
+    # the opposite side; its central average is not comparable to the forward
+    # subgradient. The percentile statistics below keep those rows visible.
+    return {
+        'status': 'completed',
+        'step': float(step),
+        'evaluationCount': 2,
+        'rowCount': int(central.size),
+        'maximumAbsoluteDifference': float(np.max(absolute, initial=0.)),
+        'maximumRelativeDifference': float(np.max(relative, initial=0.)),
+        'medianAbsoluteDifference': float(np.median(absolute)),
+        'p99AbsoluteDifference': float(np.percentile(absolute, 99)),
+        'fractionRowsAboveRelativeTolerance': float(np.mean(relative > 1e-3)),
+        'smoothRowsAgreeWithin1e6': bool(np.percentile(absolute, 99) < 1e-6),
+        'predictedMaximum': float(np.max(np.abs(predicted), initial=0.)),
+    }
+
+
+REDUCED_COUPLED_FEASIBILITY_MAX_ITERATIONS = 80
+REDUCED_COUPLED_FEASIBILITY_FTOL = 1e-10
+REDUCED_COUPLED_FEASIBILITY_MARGIN_CAP_RATIO = 0.25
+REDUCED_COUPLED_FEASIBILITY_MODEL_STEP = 1e-4
+
+
+def reduced_coupled_heading_offender_frames(samples, frame_count,
+                                            tolerance_degrees):
+    """Union of above-limit heading brackets that can enter the p95 tail.
+
+    The heading gate is a per-side 95th percentile. Selecting only errors at or
+    above the *current* p95 omits the next active cluster: as the current
+    offenders descend the tail migrates to lower observations. Every
+    observation above the unchanged tolerance, plus both interpolated
+    order-statistic neighbours of the p95 rank, is therefore a candidate. The
+    unchanged tolerance still decides which frames become offender windows.
+    """
+    frame_count = int(frame_count)
+    scores = {side: np.zeros(frame_count, dtype=float)
+              for side in ('left', 'right')}
+    tolerance = float(tolerance_degrees)
+    for side in ('left', 'right'):
+        side_samples = [sample for sample in (samples or [])
+                        if sample.get('side') == side and 'degrees' in sample]
+        if not side_samples:
+            continue
+        errors = np.asarray([abs(float(sample['degrees']))
+                             for sample in side_samples], dtype=float)
+        finite = np.isfinite(errors)
+        if not np.any(finite):
+            continue
+        selected = set(np.flatnonzero(finite & (errors > tolerance)).tolist())
+        order = np.argsort(np.where(finite, errors, np.inf), kind='stable')
+        rank = 0.95 * max(len(errors) - 1, 0)
+        for neighbour in (int(math.floor(rank)), int(math.ceil(rank))):
+            if 0 <= neighbour < len(order):
+                index = int(order[neighbour])
+                if finite[index]:
+                    selected.add(index)
+        for index in selected:
+            sample = side_samples[index]
+            error = float(errors[index])
+            left = int(sample['leftFrame']) % frame_count
+            right = int(sample['rightFrame']) % frame_count
+            scores[side][left] = max(scores[side][left], error)
+            scores[side][right] = max(scores[side][right], error)
+            if left != right:
+                lo, hi = sorted((left, right))
+                scores[side][lo:hi + 1] = np.maximum(
+                    scores[side][lo:hi + 1], error)
+    return scores
+
+
+def reduced_coupled_interior_margin(actual, predicted, probe_scale, limit):
+    """Numerical interior margin measured from linearization disagreement.
+
+    The production limit is never changed. The returned margin is doubled
+    measured model error scaled to the full admissible radius, floored by a
+    small fraction of the limit and capped so an implausibly poor model is
+    reported instead of silently swallowing the whole allowance.
+    """
+    limit = abs(float(limit))
+    actual = np.asarray(actual, dtype=float).reshape(-1)
+    predicted = np.asarray(predicted, dtype=float).reshape(-1)
+    measured = float(np.max(np.abs(actual - predicted), initial=0.))
+    scale = float(probe_scale)
+    if scale > 0.:
+        measured /= scale
+    margin = max(limit * 1e-4, 2. * measured)
+    capped = min(margin, limit * REDUCED_COUPLED_FEASIBILITY_MARGIN_CAP_RATIO)
+    return capped, measured
+
+
+REDUCED_COUPLED_EVENT_GATE_RATIO = 0.01
+REDUCED_COUPLED_PRIMARY_TIEBREAK = 1e-6
+# Normalized-units allowance for the per-identity no-growth admission. Both
+# sides are the identical deterministic detector evaluation on the same rig,
+# so the only legitimate difference is float round-off; the value is a
+# relative guard, never a relaxed physical threshold.
+REDUCED_COUPLED_EVENT_NO_GROWTH_TOLERANCE = 1e-9
+
+
+def reduced_event_branch_violation(sample, *, body_scale=None, evaluation_fps=None):
+    """Normalized positive event-branch violation for one fixed metric sample.
+
+    This uses the detector's *own* branch quantities (the candidate/reference
+    residual norms and the two unchanged branch floors) rather than a norm
+    surrogate. At the fixed integer sample the magnitude-branch excess is
+    ``candidate - reference - magnitudeFloor`` and the vector-branch excess is
+    ``added - vectorFloor``. Each is expressed in its own unchanged threshold
+    units (the floor), so the scalar is dimensionless and comparable across
+    joints. A sample that opens neither branch has zero violation, and the
+    detector's ``changes > .01`` branch gate is preserved. A missing sample is
+    reported ``None`` and is never treated as a zero.
+    """
+    if not sample or sample.get('missing') or sample.get('available') is False:
+        return None
+    required = ('candidateResidualMeters', 'referenceResidualMeters',
+                'addedResidualMeters', 'magnitudeBranchFloorMeters',
+                'vectorBranchFloorMeters')
+    if any(sample.get(name) is None for name in required):
+        return None
+    candidate = float(sample['candidateResidualMeters'])
+    reference = float(sample['referenceResidualMeters'])
+    added = float(sample['addedResidualMeters'])
+    magnitude_floor = max(float(sample['magnitudeBranchFloorMeters']), 1e-12)
+    vector_floor = max(float(sample['vectorBranchFloorMeters']), 1e-12)
+    scale = float(body_scale if body_scale is not None
+                  else sample.get('bodyScaleMeters') or 0.)
+    fps = float(evaluation_fps if evaluation_fps is not None
+                else sample.get('evaluationFps') or 30.)
+    rate = max(30., fps) / 30.
+    changes = (candidate / max(scale, 1e-8) * rate ** 3) if scale > 0. else None
+    gate_open = bool(changes is None or changes > REDUCED_COUPLED_EVENT_GATE_RATIO)
+    magnitude_violation = max(0., candidate - reference - magnitude_floor) / magnitude_floor
+    vector_violation = max(0., added - vector_floor) / vector_floor
+    if not gate_open:
+        magnitude_violation = 0.
+        vector_violation = 0.
+    return {
+        'value': float(max(magnitude_violation, vector_violation)),
+        'magnitudeViolation': float(magnitude_violation),
+        'vectorViolation': float(vector_violation),
+        'magnitudeExcessMeters': float(candidate - reference - magnitude_floor),
+        'vectorExcessMeters': float(added - vector_floor),
+        # Raw (unclamped) branch ratios. The gated violation is
+        # ``max(0, a, b)``; the per-branch ceiling needs the underlying raw
+        # quantity so an inactive branch is not fabricated as zero.
+        'magnitudeExcessRatio': float(
+            (candidate - reference - magnitude_floor) / magnitude_floor),
+        'vectorExcessRatio': float((added - vector_floor) / vector_floor),
+        'magnitudeFloorMeters': float(magnitude_floor),
+        'vectorFloorMeters': float(vector_floor),
+        'changesGateRatio': None if changes is None else float(changes),
+        'gateOpen': gate_open,
+    }
+
+
+def reduced_event_violation_gradient(sample, candidate_derivative, violation):
+    """Gradient of :func:`reduced_event_branch_violation` over the reduced basis.
+
+    ``candidate_derivative`` is the 3xP derivative of the signed candidate
+    residual vector at the fixed sample. The reference residual is frozen
+    source evidence, so the added vector derivative equals the candidate
+    derivative. The gradient is the analytic norm chain rule of whichever
+    detector branch binds; it is exactly zero when the sample opens neither
+    branch or when the detector gate is closed.
+    """
+    if violation is None or candidate_derivative is None:
+        return None
+    derivative = np.asarray(candidate_derivative, dtype=float)
+    if derivative.ndim != 2 or derivative.shape[0] != 3:
+        return None
+    if violation['value'] <= 0. or not violation['gateOpen']:
+        return np.zeros(int(derivative.shape[1]), dtype=float)
+    gradients = reduced_event_branch_gradients(
+        sample, candidate_derivative, violation)
+    if gradients is None:
+        return None
+    if violation['magnitudeViolation'] >= violation['vectorViolation']:
+        return gradients['magnitude']
+    return gradients['vector']
+
+
+def reduced_event_branch_gradients(sample, candidate_derivative, violation):
+    """Both branch gradients (magnitude ``a`` and vector ``b``) over the basis.
+
+    ``V = max(0, a, b)``; its per-row upper bound needs *both* branch bounds,
+    not only the currently maximal branch's derivative. Each gradient is the
+    analytic norm chain rule on the same signed candidate residual and the
+    unchanged floor. ``None`` when the detector's unchanged changes gate is
+    closed (then the truthful gated violation is zero and no branch claim is
+    made).
+    """
+    if violation is None or candidate_derivative is None or not violation.get('gateOpen'):
+        return None
+    derivative = np.asarray(candidate_derivative, dtype=float)
+    if derivative.ndim != 2 or derivative.shape[0] != 3:
+        return None
+    candidate = np.asarray(sample['signedCandidateResidualMeters'], dtype=float)
+    added = np.asarray(sample['signedAddedResidualMeters'], dtype=float)
+    candidate_norm = max(float(np.linalg.norm(candidate)), 1e-12)
+    added_norm = max(float(np.linalg.norm(added)), 1e-12)
+    return {
+        'magnitude': (candidate / candidate_norm) @ derivative
+                     / violation['magnitudeFloorMeters'],
+        'vector': (added / added_norm) @ derivative
+                  / violation['vectorFloorMeters'],
+    }
+
+
+def reduced_event_finite_norm_branches(
+        sample, candidate_derivative, violation, *,
+        baseline_violation=None):
+    """Finite affine vector-norm specs for both detector branches.
+
+    The scalar tangent ceilings are not the branch truth: at a binding
+    baseline the magnitude branch is ``||candidate|| <= ||reference|| + floor``
+    and the vector branch is ``||added|| <= floor``.  Linearizing only the norm
+    derivative drops the strictly positive squared displacement and can admit
+    finite-model norm growth.  These specs keep the *whole* affine vector
+    ``v + C z`` and its fixed physical right-hand side, so the consuming
+    inequality is the finite norm bound (convex), not a tangent half-space.
+
+    ``baseline_violation`` is the unchanged global normalized baseline
+    violation (``V0``) used by the per-original-row ceiling; the physical RHS
+    is the unchanged floor/reference truth and is never rescaled.
+    """
+    if (violation is None or candidate_derivative is None
+            or not violation.get('gateOpen')):
+        return None
+    derivative = np.asarray(candidate_derivative, dtype=float)
+    if derivative.ndim != 2 or derivative.shape[0] != 3:
+        return None
+    candidate = np.asarray(sample['signedCandidateResidualMeters'], dtype=float)
+    reference = np.asarray(sample['signedReferenceResidualMeters'], dtype=float)
+    added = np.asarray(sample['signedAddedResidualMeters'], dtype=float)
+    magnitude_floor = float(violation['magnitudeFloorMeters'])
+    vector_floor = float(violation['vectorFloorMeters'])
+    v0 = float(violation['value'] if baseline_violation is None
+               else baseline_violation)
+    magnitude_physical_rhs = float(np.linalg.norm(reference)) + magnitude_floor
+    vector_physical_rhs = vector_floor
+    return {
+        'magnitude': {
+            'branch': 'magnitude',
+            'vector': candidate.tolist(),
+            'A': derivative.tolist(),
+            'floorMeters': magnitude_floor,
+            'physicalRightHandSideMeters': magnitude_physical_rhs,
+            'capRightHandSideMeters': float(
+                magnitude_physical_rhs + magnitude_floor * v0),
+            'baselineBranchViolation': float(
+                (float(np.linalg.norm(candidate)) - magnitude_physical_rhs)
+                / magnitude_floor),
+            'baselineViolation': v0,
+        },
+        'vector': {
+            'branch': 'vector',
+            'vector': added.tolist(),
+            'A': derivative.tolist(),
+            'floorMeters': vector_floor,
+            'physicalRightHandSideMeters': vector_physical_rhs,
+            'capRightHandSideMeters': float(vector_floor * (1. + v0)),
+            'baselineBranchViolation': float(
+                (float(np.linalg.norm(added)) - vector_physical_rhs)
+                / vector_floor),
+            'baselineViolation': v0,
+        },
+    }
+
+
+def reduced_event_actual_no_growth_guard(
+        baseline_values, candidate_values, *,
+        tolerance=REDUCED_COUPLED_EVENT_NO_GROWTH_TOLERANCE):
+    """Actual (production-measured) per-identity no-growth guard.
+
+    ``baseline_values`` and ``candidate_values`` are real detector violations
+    measured by the unchanged production owner at the recovered checkpoint and
+    the trial.  This is deliberately separate from the model no-growth caps:
+    it may not be installed as a stored-affine row and it is never satisfied by
+    a model-only evaluation.  A missing candidate is reported, never zero.
+    """
+    def _keyed(values):
+        keyed = {}
+        for item in values or []:
+            identity = item.get('identity') or {}
+            joint = identity.get('joint', item.get('joint'))
+            index = identity.get('metricSampleIndex',
+                                 item.get('metricSampleIndex'))
+            if joint is None or index is None:
+                continue
+            keyed[(str(joint), int(index))] = item
+        return keyed
+
+    baseline = _keyed(baseline_values)
+    candidate = _keyed(candidate_values)
+    rows = []
+    for key, before in baseline.items():
+        after = candidate.get(key)
+        before_value = before.get('value', before.get('violation'))
+        after_value = (None if after is None
+                       else after.get('value', after.get('violation')))
+        allowance = float(tolerance) * max(1., float(before_value or 0.))
+        rows.append({
+            'identity': {'family': 'actual_event_no_growth',
+                         'joint': key[0], 'metricSampleIndex': int(key[1])},
+            'baselineViolation': (None if before_value is None
+                                  else float(before_value)),
+            'candidateViolation': (None if after_value is None
+                                   else float(after_value)),
+            'allowance': allowance,
+            'missingCandidate': bool(after is None or after_value is None),
+            'nonIncrease': bool(
+                after_value is not None
+                and float(after_value) <= float(before_value) + allowance),
+        })
+    return rows
+
+
+def reduced_event_no_growth_violations(
+        baseline_samples, candidate_samples, *, body_scale=None,
+        evaluation_fps=None,
+        tolerance=REDUCED_COUPLED_EVENT_NO_GROWTH_TOLERANCE):
+    """Per-identity no-growth check for the original positive event rows.
+
+    ``baseline_samples`` and ``candidate_samples`` must be the *same* fixed
+    integer metric positions measured unconditionally by the production
+    detector. Only identities whose baseline violation is strictly positive are
+    constrained: a cleared identity is a legitimate decrease and is never
+    required to stay severe. Both values come from the unchanged detector
+    branch floors/gate, so no threshold is relaxed and no rounded timestamp is
+    used as an identity. ``missingCandidate`` is reported (never treated as a
+    zero/clear).
+    """
+    def _keyed(samples):
+        keyed = {}
+        for sample in samples or []:
+            if not sample or sample.get('missing') or sample.get('available') is False:
+                continue
+            index = sample.get('metricSampleIndex')
+            if index is None:
+                continue
+            keyed[(str(sample.get('joint')), int(index))] = sample
+        return keyed
+
+    def _branch(violation):
+        if violation is None:
+            return None
+        return ('magnitude' if violation['magnitudeViolation']
+                >= violation['vectorViolation'] else 'vector')
+
+    baseline = _keyed(baseline_samples)
+    candidate = _keyed(candidate_samples)
+    rows = []
+    for key, before in baseline.items():
+        before_violation = reduced_event_branch_violation(
+            before, body_scale=body_scale, evaluation_fps=evaluation_fps)
+        if before_violation is None or before_violation['value'] <= 0.:
+            continue
+        after = candidate.get(key)
+        after_violation = (None if after is None else
+                           reduced_event_branch_violation(
+                               after, body_scale=body_scale,
+                               evaluation_fps=evaluation_fps))
+        allowance = float(tolerance) * max(1., before_violation['value'])
+        rows.append({
+            'identity': {'family': 'event_no_growth', 'joint': key[0],
+                         'metricSampleIndex': int(key[1])},
+            'baselineViolation': float(before_violation['value']),
+            'candidateViolation': (None if after_violation is None
+                                   else float(after_violation['value'])),
+            'baselineBranch': _branch(before_violation),
+            'candidateBranch': _branch(after_violation),
+            'baselineSignedCandidateResidualMeters': list(
+                before['signedCandidateResidualMeters']),
+            'baselineSignedReferenceResidualMeters': list(
+                before['signedReferenceResidualMeters']),
+            'baselineSignedAddedResidualMeters': list(
+                before['signedAddedResidualMeters']),
+            'candidateSignedCandidateResidualMeters': (
+                None if after is None else list(
+                    after['signedCandidateResidualMeters'])),
+            'candidateSignedReferenceResidualMeters': (
+                None if after is None else list(
+                    after['signedReferenceResidualMeters'])),
+            'candidateSignedAddedResidualMeters': (
+                None if after is None else list(
+                    after['signedAddedResidualMeters'])),
+            'candidateBranchSlacksMeters': (None if after is None else {
+                'magnitude': after.get('magnitudeBranchSlackMeters'),
+                'vector': after.get('vectorBranchSlackMeters'),
+            }),
+            'candidateBranches': (None if after_violation is None else {
+                'magnitudeViolation': float(
+                    after_violation['magnitudeViolation']),
+                'vectorViolation': float(after_violation['vectorViolation']),
+                'gateOpen': bool(after_violation['gateOpen']),
+                'changesGateRatio': after_violation.get('changesGateRatio'),
+            }),
+            'tolerance': allowance,
+            'missingCandidate': bool(after is None),
+            'nonIncrease': bool(
+                after_violation is not None
+                and after_violation['value']
+                <= before_violation['value'] + allowance),
+        })
+    return rows
+
+
+def reduced_event_no_growth_passed(rows):
+    """True iff every measured original fixed event row is non-increasing."""
+    return all(row.get('nonIncrease') is True for row in rows or [])
+
+
+def solve_reduced_coupled_feasible_step(
+        *, residual, jacobian, contact_constraints, temporal_constraints,
+        radius, scalar_constraints=None, epigraph_constraints=None,
+        enforce_full_cost_nonincrease=False,
+        max_iterations=REDUCED_COUPLED_FEASIBILITY_MAX_ITERATIONS,
+        deadline=None, clock=monotonic):
+    """One bounded SLSQP subproblem over the reduced coefficients.
+
+    The objective is the original complete reduced cost ``0.5*||r+Jz||^2``
+    unless an epigraph family is supplied. With epigraph rows the primary
+    objective is ``t`` (the minimax normalized positive event violation) and
+    the full reduced cost only enters as a tiny deterministic tie-break; the
+    cost *non-increase* is then a hard inequality. Contact inequalities bound
+    the norm of the linearized material XYZ vector; temporal inequalities bound
+    the squared RMS of the linearized second-difference (or D3) vector,
+    retaining the cross term and quadratic energy; scalar rows are the
+    linearized fixed-sample heading/height/cost inequalities; epigraph rows are
+    ``t - (v0 + G z) >= 0``. The radius inequality bounds the joint
+    coefficient direction only. A feasible point is checked from actual
+    constraint residuals, never from the solver's success flag alone.
+    """
+    from scipy.optimize import minimize
+    clock = monotonic if clock is None else clock
+    r0 = np.asarray(residual, dtype=float).reshape(-1)
+    J = np.asarray(jacobian, dtype=float)
+    if J.ndim != 2 or J.shape[0] != r0.size:
+        raise ValueError('reduced feasibility Jacobian must match residual rows')
+    column_count = int(J.shape[1])
+    radius = float(radius)
+    core = 0.5 * float(r0 @ r0)
+    objective_scale = max(core, 1.)
+    JtJ = J.T @ J
+    Jtr = J.T @ r0
+    contacts = list(contact_constraints or [])
+    temporals = list(temporal_constraints or [])
+    scalars = list(scalar_constraints or [])
+    epigraph = list(epigraph_constraints or [])
+    use_epigraph = bool(epigraph)
+    dimension = column_count + (1 if use_epigraph else 0)
+    linear_scalars = [item for item in scalars
+                      if item.get('normKind') != 'finite_vector_norm']
+    norm_scalars = [item for item in scalars
+                    if item.get('normKind') == 'finite_vector_norm']
+    epigraph_terms = []
+    for item in epigraph:
+        branches = []
+        for name in ('magnitude', 'vector'):
+            spec = (item.get('normBranches') or {}).get(name)
+            if (spec and spec.get('A') is not None
+                    and spec.get('vector') is not None
+                    and float(spec.get('floorMeters') or 0.) > 0.):
+                branches.append(spec)
+        epigraph_terms.append(
+            ('norm', item, branches) if branches else ('linear', item, None))
+    radii = [float(item['effectiveLimit']) for item in contacts]
+    temporal_limits = [float(item['effectiveLimit']) for item in temporals]
+    primary_initial = max([0.] + [float(item.get('value0', 0.)) for item in epigraph])
+    primary_upper = max(1., primary_initial + 1.)
+
+    def _z(coefficients):
+        return np.asarray(coefficients, dtype=float).reshape(-1)[:column_count]
+
+    def objective(coefficients):
+        z = _z(coefficients)
+        value = core + float(Jtr @ z) + 0.5 * float(z @ (JtJ @ z))
+        if use_epigraph:
+            return float(coefficients[column_count]) + (
+                REDUCED_COUPLED_PRIMARY_TIEBREAK * value / objective_scale)
+        return value / objective_scale
+
+    def gradient(coefficients):
+        z = _z(coefficients)
+        grad = (Jtr + JtJ @ z) / objective_scale
+        if use_epigraph:
+            out = np.zeros(dimension, dtype=float)
+            out[:column_count] = REDUCED_COUPLED_PRIMARY_TIEBREAK * grad
+            out[column_count] = 1.
+            return out
+        return grad
+
+    def _deadline_check():
+        if deadline is not None and clock() > float(deadline):
+            raise TimeoutError('reduced feasibility deadline exceeded')
+
+    def constraint_values(coefficients):
+        _deadline_check()
+        z = _z(coefficients)
+        values = []
+        for item, limit in zip(contacts, radii):
+            vector = (np.asarray(item['c0'], dtype=float)
+                      + np.asarray(item['A'], dtype=float) @ z)
+            values.append(1. - float(vector @ vector) / (limit * limit))
+        for item, limit in zip(temporals, temporal_limits):
+            vector = (np.asarray(item['v0'], dtype=float)
+                      + np.asarray(item['V'], dtype=float) @ z)
+            values.append(1. - float(vector @ vector) / (
+                float(item['sampleCount']) * limit * limit))
+        for item in linear_scalars:
+            value = float(item['g0']) + float(np.asarray(item['G'], dtype=float) @ z)
+            limit = float(item['limit'])
+            if item.get('kind', 'upper') == 'upper':
+                values.append(limit - value)
+            else:
+                values.append(value - limit)
+        for item in norm_scalars:
+            vector = (np.asarray(item['vector'], dtype=float)
+                      + np.asarray(item['A'], dtype=float) @ z)
+            ceiling_radius = float(item['radiusMeters'])
+            values.append(1. - float(vector @ vector) / (
+                ceiling_radius * ceiling_radius))
+        for kind, item, branches in epigraph_terms:
+            if kind == 'norm':
+                t = float(coefficients[column_count])
+                for spec in branches:
+                    vector = (np.asarray(spec['vector'], dtype=float)
+                              + np.asarray(spec['A'], dtype=float) @ z)
+                    floor = float(spec['floorMeters'])
+                    violation = (float(np.linalg.norm(vector))
+                                 - float(spec['physicalRightHandSideMeters'])) / floor
+                    # Variable-t affine RHS: keep the unsquared norm callback.
+                    # Squaring a t-dependent right-hand side is non-convex.
+                    values.append(t - violation)
+            else:
+                value = (float(item['value0'])
+                         + float(np.asarray(item['gradient'], dtype=float) @ z))
+                values.append(float(coefficients[column_count]) - value)
+        if use_epigraph:
+            values.append(float(coefficients[column_count]))
+        if enforce_full_cost_nonincrease:
+            values.append(-float(Jtr @ z))
+        values.append(1. - float(z @ z) / (radius * radius))
+        return np.asarray(values, dtype=float)
+
+    def constraint_gradient(coefficients):
+        z = _z(coefficients)
+        rows = []
+        pad = np.zeros(dimension, dtype=float)
+        for item, limit in zip(contacts, radii):
+            A = np.asarray(item['A'], dtype=float)
+            vector = np.asarray(item['c0'], dtype=float) + A @ z
+            row = pad.copy()
+            row[:column_count] = -2. * (vector @ A) / (limit * limit)
+            rows.append(row)
+        for item, limit in zip(temporals, temporal_limits):
+            V = np.asarray(item['V'], dtype=float)
+            vector = np.asarray(item['v0'], dtype=float) + V @ z
+            row = pad.copy()
+            row[:column_count] = -2. * (vector @ V) / (
+                float(item['sampleCount']) * limit * limit)
+            rows.append(row)
+        for item in linear_scalars:
+            row = pad.copy()
+            sign = -1. if item.get('kind', 'upper') == 'upper' else 1.
+            row[:column_count] = sign * np.asarray(item['G'], dtype=float)
+            rows.append(row)
+        for item in norm_scalars:
+            A = np.asarray(item['A'], dtype=float)
+            vector = np.asarray(item['vector'], dtype=float) + A @ z
+            ceiling_radius = float(item['radiusMeters'])
+            row = pad.copy()
+            row[:column_count] = -2. * (vector @ A) / (
+                ceiling_radius * ceiling_radius)
+            rows.append(row)
+        for kind, item, branches in epigraph_terms:
+            if kind == 'norm':
+                for spec in branches:
+                    A = np.asarray(spec['A'], dtype=float)
+                    vector = np.asarray(spec['vector'], dtype=float) + A @ z
+                    norm = max(float(np.linalg.norm(vector)), 1e-12)
+                    floor = float(spec['floorMeters'])
+                    row = pad.copy()
+                    row[:column_count] = -(vector @ A) / (norm * floor)
+                    row[column_count] = 1.
+                    rows.append(row)
+            else:
+                row = pad.copy()
+                row[:column_count] = -np.asarray(item['gradient'], dtype=float)
+                row[column_count] = 1.
+                rows.append(row)
+        if use_epigraph:
+            row = pad.copy()
+            row[column_count] = 1.
+            rows.append(row)
+        if enforce_full_cost_nonincrease:
+            row = pad.copy()
+            row[:column_count] = -Jtr
+            rows.append(row)
+        row = pad.copy()
+        row[:column_count] = -2. * z / (radius * radius)
+        rows.append(row)
+        return np.asarray(rows, dtype=float)
+
+    constraints = [{'type': 'ineq', 'fun': constraint_values,
+                    'jac': constraint_gradient}]
+    bounds = [(-radius, radius)] * column_count
+    if use_epigraph:
+        bounds = bounds + [(0., primary_upper)]
+    started = clock()
+    initial = np.zeros(dimension, dtype=float)
+    try:
+        result = minimize(
+            objective, initial, jac=gradient, method='SLSQP',
+            bounds=bounds, constraints=constraints,
+            options={'maxiter': int(max_iterations),
+                     'ftol': REDUCED_COUPLED_FEASIBILITY_FTOL,
+                     'disp': False})
+    except TimeoutError:
+        return {'status': 'aborted_deadline', 'optimizerCalled': False,
+                'coefficients': initial.tolist(), 'columnCount': column_count,
+                'radius': radius, 'wallSeconds': max(0., clock() - started)}
+    except Exception as error:  # pragma: no cover - surfaced honestly
+        return {'status': 'solver_error', 'optimizerCalled': False,
+                'error': f'{type(error).__name__}: {error}',
+                'coefficients': initial.tolist(), 'columnCount': column_count,
+                'radius': radius, 'wallSeconds': max(0., clock() - started)}
+    z = np.asarray(result.x, dtype=float).reshape(-1)[:column_count]
+    contact_slacks = []
+    for item, limit in zip(contacts, radii):
+        vector = (np.asarray(item['c0'], dtype=float)
+                  + np.asarray(item['A'], dtype=float) @ z)
+        norm = float(np.linalg.norm(vector))
+        contact_slacks.append({
+            'identity': item.get('identity'),
+            'limitMeters': float(item.get('limitMeters', limit)),
+            'effectiveLimitMeters': limit,
+            'normMeters': norm,
+            'slackMeters': limit - norm,
+        })
+    temporal_slacks = []
+    for item, limit in zip(temporals, temporal_limits):
+        vector = (np.asarray(item['v0'], dtype=float)
+                  + np.asarray(item['V'], dtype=float) @ z)
+        rms = float(np.sqrt(float(vector @ vector)
+                            / float(item['sampleCount'])))
+        temporal_slacks.append({
+            'identity': item.get('identity'),
+            'limit': float(item.get('limit', limit)),
+            'effectiveLimit': limit,
+            'rms': rms,
+            'slack': limit - rms,
+        })
+    scalar_slacks = []
+    for item in scalars:
+        if item.get('normKind') == 'finite_vector_norm':
+            vector = (np.asarray(item['vector'], dtype=float)
+                      + np.asarray(item['A'], dtype=float) @ z)
+            norm = float(np.linalg.norm(vector))
+            ceiling_radius = float(item['radiusMeters'])
+            scalar_slacks.append({
+                'identity': item.get('identity'),
+                'units': item.get('units'),
+                'physicalUnits': 'meters',
+                'kind': item.get('kind', 'upper'),
+                'normKind': 'finite_vector_norm',
+                'branch': item.get('branch'),
+                'predictedNormMeters': norm,
+                'baselineBranchNormMeters': float(np.linalg.norm(
+                    np.asarray(item['vector'], dtype=float))),
+                'physicalRightHandSideMeters': float(
+                    item.get('physicalRightHandSideMeters')),
+                'baselineValue': item.get('g0'),
+                'limit': ceiling_radius,
+                'baselineViolation': item.get('baselineViolation'),
+                'margin': item.get('margin'),
+                'slack': float(ceiling_radius - norm),
+                'slackMeters': float(ceiling_radius - norm),
+            })
+            continue
+        value = float(item['g0']) + float(np.asarray(item['G'], dtype=float) @ z)
+        limit = float(item['limit'])
+        slack = (limit - value) if item.get('kind', 'upper') == 'upper' else (value - limit)
+        scalar_slacks.append({
+            'identity': item.get('identity'),
+            'units': item.get('units'),
+            'kind': item.get('kind', 'upper'),
+            'predictedValue': value,
+            'baselineValue': item.get('g0'),
+            'limit': limit,
+            'margin': item.get('margin'),
+            'slack': float(slack),
+        })
+    epigraph_slacks = []
+    epigraph_value = float(result.x[column_count]) if use_epigraph else None
+    for kind, item, branches in epigraph_terms:
+        if kind == 'norm' and use_epigraph:
+            branch_slacks = []
+            for spec in branches:
+                vector = (np.asarray(spec['vector'], dtype=float)
+                          + np.asarray(spec['A'], dtype=float) @ z)
+                norm = float(np.linalg.norm(vector))
+                floor = float(spec['floorMeters'])
+                violation = (norm - float(spec['physicalRightHandSideMeters'])) / floor
+                branch_slacks.append({
+                    'branch': spec.get('branch'),
+                    'normMeters': norm,
+                    'physicalRightHandSideMeters': float(
+                        spec['physicalRightHandSideMeters']),
+                    'floorMeters': floor,
+                    'branchViolation': float(violation),
+                    'slack': float(epigraph_value - violation),
+                    'slackMeters': float(
+                        float(spec['physicalRightHandSideMeters'])
+                        + floor * epigraph_value - norm),
+                })
+            epigraph_slacks.append({
+                'identity': item.get('identity'),
+                'units': item.get('units'),
+                'kind': 'finite_vector_norm_epigraph',
+                'predictedValue': float(max(
+                    [0.] + [b['branchViolation'] for b in branch_slacks])),
+                'baselineValue': float(item['value0']),
+                'branchSlacks': branch_slacks,
+                'slack': float(min(b['slack'] for b in branch_slacks)),
+            })
+            continue
+        value = (float(item['value0'])
+                 + float(np.asarray(item['gradient'], dtype=float) @ z))
+        epigraph_slacks.append({
+            'identity': item.get('identity'),
+            'units': item.get('units'),
+            'predictedValue': float(value),
+            'baselineValue': float(item['value0']),
+            'slack': float(epigraph_value - value) if use_epigraph else None,
+        })
+    full_cost_final = float(core + Jtr @ z + 0.5 * float(z @ (JtJ @ z)))
+    contact_violation = max([0.] + [-value['slackMeters']
+                                    for value in contact_slacks])
+    temporal_violation = max([0.] + [-value['slack'] for value in temporal_slacks])
+    scalar_violation = max([0.] + [-value['slack'] for value in scalar_slacks])
+    epigraph_violation = max([0.] + [-value['slack'] for value in epigraph_slacks])
+    linear_cost_change = float(Jtr @ z)
+    cost_violation = max(0., linear_cost_change)
+    contact_ok = all(
+        value['slackMeters'] >= -reduced_primal_row_tolerance(
+            value['effectiveLimitMeters'])
+        for value in contact_slacks)
+    temporal_ok = all(
+        value['slack'] >= -reduced_primal_row_tolerance(
+            value['effectiveLimit'])
+        for value in temporal_slacks)
+    scalar_ok = all(
+        value['slack'] >= -reduced_primal_row_tolerance(value['limit'])
+        for value in scalar_slacks)
+    epigraph_ok = all(
+        value['slack'] >= -reduced_primal_row_tolerance(
+            1., dimensionless=True)
+        for value in epigraph_slacks)
+    radius_ok = float(np.linalg.norm(z)) <= radius * (1. + 1e-9)
+    cost_ok = ((not enforce_full_cost_nonincrease)
+               or cost_violation <= 1e-9 * max(core, 1.))
+    return {
+        'status': 'completed',
+        'optimizerCalled': True,
+        'coefficients': z.tolist(),
+        'columnCount': column_count,
+        'radius': radius,
+        'stepNorm': float(np.linalg.norm(z)),
+        'objectiveInitial': core,
+        'objectiveFinal': full_cost_final,
+        'fullCostInitial': core,
+        'fullCostFinal': full_cost_final,
+        'fullCostNonIncrease': bool(cost_ok),
+        'fullCostQuadraticModelNonIncrease': bool(full_cost_final <= core + 1e-9 * max(core, 1.)),
+        'primaryObjectiveInitial': float(primary_initial),
+        'primaryObjectiveFinal': epigraph_value,
+        'solverSuccess': bool(result.success),
+        'solverStatus': int(getattr(result, 'status', -1)),
+        'solverMessage': str(getattr(result, 'message', '')),
+        'solverIterations': int(getattr(result, 'nit', 0)),
+        'solverFunctionEvaluations': int(getattr(result, 'nfev', 0)),
+        'contactSlacks': contact_slacks,
+        'temporalSlacks': temporal_slacks,
+        'scalarSlacks': scalar_slacks,
+        'epigraphSlacks': epigraph_slacks,
+        'maximumContactViolationMeters': float(contact_violation),
+        'maximumTemporalViolation': float(temporal_violation),
+        'maximumScalarViolation': float(scalar_violation),
+        'maximumEpigraphViolation': float(epigraph_violation),
+        'feasible': bool(contact_ok and temporal_ok and scalar_ok
+                         and epigraph_ok and radius_ok and cost_ok),
+        'contactWithinNumericalTolerance': bool(contact_ok),
+        'temporalWithinNumericalTolerance': bool(temporal_ok),
+        'scalarWithinNumericalTolerance': bool(scalar_ok),
+        'epigraphWithinNumericalTolerance': bool(epigraph_ok),
+        'radiusRespected': bool(radius_ok),
+        'wallSeconds': max(0., clock() - started),
+    }
+# ---------------------------------------------------------------------------
+# v1582 scaled feasible phase (implementation + no-solve initialization only)
+# ---------------------------------------------------------------------------
+#
+# q = q0 + B z uses a mixed-coordinate Euclidean coefficient radius
+# ||z|| <= radius (0.03 in production) and original per-component bounds
+# |z_i| <= radius.  This phase changes variables to y = z / radius, so
+# ||y|| <= 1 and |y_i| <= 1 exactly; it does not invent a physical-distance
+# metric and does not normalise/orthogonalise B.
+#
+# Row scaling uses only positive recorded limits: heading degrees by 15,
+# height metres by 0.002, the linear full-cost row by max(core, 1).  The
+# contact/temporal/event/radius rows are already dimensionless.  Gradients and
+# Hessians are transformed consistently (z = radius*y).
+#
+# Phase I minimises normalized heading violation h/15 only.  The event minimax
+# objective is deferred to a separately authorized Phase II and is not replaced
+# by an implicit weighted/lexicographic objective.  Original strict admission
+# (right heading <= 15 deg, left non-worse) is untouched.
+
+REDUCED_COUPLED_PHASE1_HEADING_REFERENCE_DEGREES = 15.0
+REDUCED_COUPLED_PHASE1_HEIGHT_REFERENCE_METERS = 0.002
+REDUCED_COUPLED_PHASE1_MAX_ITERATIONS = REDUCED_COUPLED_FEASIBILITY_MAX_ITERATIONS
+REDUCED_COUPLED_PHASE1_GTOL = 1e-8
+REDUCED_COUPLED_PHASE1_XTOL = 1e-10
+
+# One explicit row-unit policy.  Physical rows use 1e-6 * max(|scale|, 1e-12),
+# never weaker than either former gate (-1e-6*max(1,|R|) in the shared model
+# check and -1e-6*max(|R|,1e-9) in the solver): for every nonzero scale it is
+# the smaller (stricter) tolerance.  Dimensionless rows keep 1e-6.
+REDUCED_PRIMAL_ROW_RELATIVE_TOLERANCE = 1e-6
+REDUCED_PRIMAL_ROW_ABSOLUTE_FLOOR = 1e-12
+
+# Feasibility-preserving Phase-I options.  SciPy trust-constr's interior-point
+# barrier evaluates ``s = -c`` for ``keep_feasible`` rows, so an active or
+# roundoff-boundary row would make the barrier objective infinite.  Only rows
+# that are strictly interior at the exactly certified initial point may be
+# marked keep-feasible; zero-slack elastic-heading, left-heading, bound and
+# roundoff-event rows are protected by independent best-iterate retention.
+REDUCED_COUPLED_PHASE1_KEEP_FEASIBLE_MIN_SLACK = 1e-8
+REDUCED_COUPLED_PHASE1_ITERATION_COST_SAFETY_FACTOR = 4.0
+REDUCED_COUPLED_PHASE1_MAX_ITERATION_HARD_CAP = 1500
+REDUCED_COUPLED_PHASE1_MIN_ITERATIONS = 50
+REDUCED_COUPLED_PHASE1_DEADLINE_RESERVE_SECONDS = 1.0
+
+
+def reduced_primal_row_tolerance(row_scale, *, dimensionless=False):
+    """Single primal-row tolerance policy shared by model check and solver."""
+    if dimensionless:
+        return float(REDUCED_PRIMAL_ROW_RELATIVE_TOLERANCE)
+    return float(REDUCED_PRIMAL_ROW_RELATIVE_TOLERANCE) * max(
+        abs(float(row_scale)), REDUCED_PRIMAL_ROW_ABSOLUTE_FLOOR)
+
+
+def strict_detector_inner_cap(threshold):
+    """Map the existing tolerant squared row into the unchanged strict gate.
+
+    For s=1-dot(v,v)/C² >= -tau, ||v|| <= C*sqrt(1+tau).
+    Keep tau=2*tolerance(T)/T unchanged and solve that implication for C.
+    Binary64 gamma bounds cover eight operations in the three-component
+    squared row (three products, two sums, denominator, division, subtraction)
+    and twenty in norm/threshold construction and detector comparison.
+    These are arithmetic bounds on identical exact-provider vectors, not a
+    measured model-error reserve or a change to a detector threshold.
+    """
+    threshold = float(threshold)
+    if not np.isfinite(threshold) or threshold <= 0.:
+        raise ValueError('strict detector threshold must be finite and positive')
+    unit_roundoff = np.finfo(float).eps / 2.
+    gamma = lambda count: count * unit_roundoff / (1. - count * unit_roundoff)
+    physical_tolerance = reduced_primal_row_tolerance(threshold)
+    normalized_tolerance = 2. * physical_tolerance / threshold
+    normalized_roundoff = gamma(8) * (1. + normalized_tolerance)
+    detector_roundoff = gamma(20) * threshold
+    cap = np.nextafter(
+        (threshold - detector_roundoff)
+        / np.sqrt(1. + normalized_tolerance + normalized_roundoff), 0.)
+    return {
+        'thresholdMeters': threshold, 'innerCapMeters': float(cap),
+        'physicalToleranceMeters': physical_tolerance,
+        'normalizedTolerance': normalized_tolerance,
+        'normalizedRoundoff': normalized_roundoff,
+        'detectorRoundoffMeters': detector_roundoff,
+        'maxAcceptedNormMeters': float(cap * np.sqrt(
+            1. + normalized_tolerance + normalized_roundoff)),
+        'transform': 'C=(T-gamma20*T)/sqrt(1+2*tol(T)/T+gamma8*(1+2*tol(T)/T)); rounded inward',
+    }
+
+
+def _reduced_phase1_norm_branches(item):
+    """Valid finite affine-vector branches of one epigraph item, in order."""
+    branches = []
+    for name in ('magnitude', 'vector'):
+        spec = (item.get('normBranches') or {}).get(name)
+        if not spec:
+            continue
+        try:
+            A = np.asarray(spec.get('A'), dtype=float)
+            vector = np.asarray(spec.get('vector'), dtype=float).reshape(-1)
+            floor = float(spec.get('floorMeters') or 0.)
+            rhs = float(spec.get('physicalRightHandSideMeters') or 0.)
+        except Exception:
+            continue
+        if (A.ndim == 2 and A.shape[0] == 3 and vector.size == 3
+                and floor > 0. and np.all(np.isfinite(A))
+                and np.all(np.isfinite(vector))):
+            branches.append((name, spec))
+    return branches
+
+
+def _reduced_phase1_branch_value(vector, rhs, floor):
+    return (float(np.linalg.norm(np.asarray(vector, dtype=float)))
+            - float(rhs)) / float(floor)
+
+
+def reduced_coupled_epigraph_branch_values_at_zero(model):
+    """Every actually assembled epigraph branch value at z=0.
+
+    The correct epigraph initialization is the maximum of these assembled
+    values, not a summary field and never zero.  Returns per-branch rows and
+    the scalar ``t0 = max(0, values)``.
+    """
+    rows = []
+    for item in (model or {}).get('epigraphConstraints') or []:
+        identity = dict(item.get('identity') or {})
+        branches = _reduced_phase1_norm_branches(item)
+        if branches:
+            for name, spec in branches:
+                rows.append({
+                    'identity': identity,
+                    'branch': str(name),
+                    'value': _reduced_phase1_branch_value(
+                        spec['vector'],
+                        spec['physicalRightHandSideMeters'],
+                        spec['floorMeters']),
+                    'units': 'normalized_branch_threshold',
+                    'source': 'finite_affine_vector_norm_at_zero',
+                })
+            continue
+        rows.append({
+            'identity': identity,
+            'branch': None,
+            'value': float(item.get('value0') or 0.),
+            'units': 'normalized_branch_threshold',
+            'source': 'linear_epigraph_value0',
+        })
+    values = [row['value'] for row in rows] or [0.]
+    return {'rows': rows, 't0': float(max([0.] + values))}
+
+
+REDUCED_COUPLED_EVENT_RESTORATION = 'event_restoration'
+REDUCED_COUPLED_JOINT_CLOSURE = 'joint_closure'
+REDUCED_COUPLED_EVENT_RESTORATION_MAGNITUDE = 'magnitude'
+REDUCED_COUPLED_EVENT_RESTORATION_VECTOR = 'vector'
+
+
+def reduced_coupled_event_branch_values_at_state(model, z):
+    """Unscaled model branch ratios for every finite event branch at ``z``.
+
+    Severe identities keep the stored finite affine vectors/derivatives.  A
+    non-severe identity whose stored row has no finite branch is rebuilt from
+    its signed candidate/reference vectors and reduced derivative: an open
+    detector gate yields both zero-violation branch caps, a closed gate yields
+    the detector's own candidate-norm guard.  A closed gate is never replaced
+    by a zero tangent.
+    """
+    model = model or {}
+    z = np.asarray(z, dtype=float).reshape(-1)
+    body_scale = float(model.get('eventBodyScaleMeters') or 0.)
+    fps = float(model.get('eventEvaluationFps') or 30.)
+    rate = max(30., fps) / 30.
+    rows = []
+    for item in model.get('epigraphConstraints') or []:
+        identity = dict(item.get('identity') or {})
+        branches = _reduced_phase1_norm_branches(item)
+        if branches:
+            for name, spec in branches:
+                vector = (np.asarray(spec['vector'], dtype=float)
+                          + np.asarray(spec['A'], dtype=float) @ z)
+                value = ((float(np.linalg.norm(vector))
+                          - float(spec['physicalRightHandSideMeters']))
+                         / float(spec['floorMeters']))
+                rows.append({'identity': identity, 'branch': str(name),
+                             'value': float(value), 'gateOpen': True,
+                             'source': 'stored_finite_branch'})
+            continue
+        derivative = item.get('candidateDerivative')
+        candidate0 = item.get('signedCandidateResidualMeters')
+        if derivative is None or candidate0 is None:
+            continue
+        A = np.asarray(derivative, dtype=float)
+        c0 = np.asarray(candidate0, dtype=float).reshape(-1)
+        if A.ndim != 2 or A.shape[0] != 3 or A.shape[1] != z.size:
+            continue
+        candidate = c0 + A @ z
+        changes = (float(np.linalg.norm(candidate))
+                   / max(body_scale, 1e-8) * rate ** 3)
+        gate_open = bool(changes > REDUCED_COUPLED_EVENT_GATE_RATIO)
+        if not gate_open:
+            rows.append({'identity': identity, 'branch': 'gate_closed_norm',
+                         'value': 0., 'gateOpen': False,
+                         'source': 'detector_gate_closed_norm_guard'})
+            continue
+        reference = np.asarray(item['signedReferenceResidualMeters'],
+                               dtype=float).reshape(-1)
+        added0 = np.asarray(item['signedAddedResidualMeters'],
+                            dtype=float).reshape(-1)
+        magnitude_floor = float(item['magnitudeBranchFloorMeters'])
+        vector_floor = float(item['vectorBranchFloorMeters'])
+        rows.append({
+            'identity': identity, 'branch': 'magnitude',
+            'value': (float(np.linalg.norm(candidate))
+                      - (float(np.linalg.norm(reference)) + magnitude_floor))
+                     / magnitude_floor,
+            'gateOpen': True, 'source': 'rebuilt_open_gate_magnitude'})
+        rows.append({
+            'identity': identity, 'branch': 'vector',
+            'value': (float(np.linalg.norm(added0 + A @ z)) - vector_floor)
+                     / vector_floor,
+            'gateOpen': True, 'source': 'rebuilt_open_gate_vector'})
+    values = [row['value'] for row in rows if row.get('gateOpen')]
+    return {'rows': rows, 't': float(max([0.] + values))}
+
+
+def contract_reduced_sequential_model(fresh, radius):
+    """Rescale measured numerical reserves, never the physical row limits.
+
+    The producer stores error normalized to its model radius. Use its existing
+    interior-margin rule (including floor/cap) at the smaller radius; a margin
+    from an old origin is not an immutable physical contact threshold.
+    """
+    from copy import deepcopy
+
+    model = deepcopy(fresh)
+    original_radius = float(model['sequentialDomain']['radius'])
+    if not 0 < radius <= original_radius:
+        raise ValueError('sequential radius can only contract')
+    factor = float(radius) / original_radius
+    for row in model['contactConstraints']:
+        margin, _ = reduced_coupled_interior_margin(
+            [row['measuredLinearizationErrorMeters']], [0.], 1. / factor,
+            row['limitMeters'])
+        row['marginMeters'] = margin
+        row['effectiveLimit'] = row['limitMeters'] - margin
+    for row in model['temporalConstraints']:
+        divisor = math.sqrt(row['sampleCount'])
+        margin, _ = reduced_coupled_interior_margin(
+            [row['measuredLinearizationError'] * divisor], [0.], 1. / factor,
+            row['limit'] * divisor)
+        row['margin'] = margin / divisor
+        row['effectiveLimit'] = row['limit'] - row['margin']
+    for row in model['scalarConstraints']:
+        row['margin'] *= factor
+    model['sequentialDomain']['radius'] = float(radius)
+    model['sequentialDomain']['refreshRadius'] = original_radius
+    model['sequentialDomain']['reservePolicy'] = 'existing producer margin rule at contracted radius; physical limits unchanged'
+    return model
+
+
+def bind_sequential_exact_events(fresh, original, provider, anchor_delta, acceptance):
+    """Bind frozen event identities/caps to actual local-origin constants.
+
+    Zero placeholder matrices are never an affine event approximation: the
+    sequential program requires the exact provider for every event row.
+    """
+    from copy import deepcopy
+
+    model = deepcopy(fresh)
+    zero = np.zeros(provider.basis.shape[1])
+    origin = provider.samples(zero)
+    anchor = provider.samples(anchor_delta)
+    for key in ('eventBodyScaleMeters', 'eventEvaluationFps'):
+        model[key] = original[key]
+    model['sequentialAcceptance'] = deepcopy(acceptance)
+    zeros = np.zeros((3, zero.size)).tolist()
+    epigraph = deepcopy(original['epigraphConstraints'])
+    if getattr(provider, 'full_domain', False):
+        existing = {(r['identity']['joint'], int(r['identity']['metricSampleIndex']))
+                    for r in epigraph}
+        for key, sample in origin['samples'].items():
+            if key not in existing:
+                epigraph.append({
+                    **sample, 'identity': {
+                        'joint': key[0], 'metricSampleIndex': key[1]},
+                    'normBranches': {},
+                })
+        model['eventDomainCoverage'] = {
+            'complete': True, 'positions': provider.positions,
+            'rule': 'production joint suffixes and metric residual clock before seam',
+            'closure': 'origin-safe gate or both source-relative branches',
+        }
+    for row in epigraph:
+        key = (row['identity']['joint'], int(row['identity']['metricSampleIndex']))
+        sample = origin['samples'][key]
+        violation = reduced_event_branch_violation(
+            sample, body_scale=origin['raw']['bodyScaleMeters'],
+            evaluation_fps=origin['raw']['evaluationFps'])
+        for field in ('signedCandidateResidualMeters', 'signedReferenceResidualMeters',
+                      'signedAddedResidualMeters'):
+            row[field] = list(sample[field])
+        row['sequentialAnchorCandidate'] = (
+            sample['signedCandidateResidualMeters'] if getattr(provider, 'full_domain', False)
+            else anchor['samples'][key]['signedCandidateResidualMeters'])
+        row['candidateDerivative'] = zeros
+        row['gradient'] = zero.tolist()
+        row['magnitudeGradient'] = zero.tolist()
+        row['vectorGradient'] = zero.tolist()
+        row['value0'] = float(violation['value'])
+        for branch, spec in (row.get('normBranches') or {}).items():
+            spec['vector'] = list(sample['signedCandidateResidualMeters'
+                                         if branch == 'magnitude'
+                                         else 'signedAddedResidualMeters'])
+            spec['A'] = zeros
+        row['derivativeCoverage'] = 'exact_provider_required_no_affine_event_model'
+    model['epigraphConstraints'] = epigraph
+    model['eventConstraints'] = epigraph
+    model['eventCeilingConstraints'] = deepcopy(original['eventCeilingConstraints'])
+    for row in model['eventCeilingConstraints']:
+        key = (row['identity']['joint'], int(row['identity']['metricSampleIndex']))
+        row['vector'] = list(origin['samples'][key][
+            'signedCandidateResidualMeters' if row['branch'] == 'magnitude'
+            else 'signedAddedResidualMeters'])
+        row['A'] = zeros
+        row['G'] = zero.tolist()
+        row['derivativeCoverage'] = 'exact_provider_required_no_affine_event_model'
+    return model
+
+
+def bind_sequential_physical_limits(fresh, original):
+    """Keep physical ceilings, not an earlier origin's approximation reserves."""
+    from copy import deepcopy
+
+    fresh = deepcopy(fresh)
+    for family, physical_fields in (
+            ('contactConstraints', ('limitMeters',)),
+            ('temporalConstraints', ('limit', 'sampleCount')),
+            ('scalarConstraints', ('limit',))):
+        old_rows = {repr(sorted(row['identity'].items())): row
+                    for row in original[family]}
+        new_rows = {repr(sorted(row['identity'].items())): row
+                    for row in fresh[family]}
+        if old_rows.keys() != new_rows.keys():
+            raise ValueError('local refresh changed %s row ownership' % family)
+        for identity, row in new_rows.items():
+            previous = old_rows[identity]
+            limit_field = physical_fields[0]
+            margin_field = 'marginMeters' if family == 'contactConstraints' else 'margin'
+            margin = (float(row.get(margin_field,
+                                   row[limit_field] - row['effectiveLimit']))
+                      if 'effectiveLimit' in row else None)
+            for field in physical_fields:
+                row[field] = deepcopy(previous[field])
+            if 'effectiveLimit' in row:
+                row['effectiveLimit'] = float(row[limit_field]) - margin
+                row[margin_field] = margin
+                if not 0. < row['effectiveLimit'] <= row[limit_field]:
+                    raise ValueError('local approximation reserve consumes physical limit')
+    return fresh
+
+
+def residual_directional_jacobian(residual, origin, basis, *, step, deadline,
+                                 chunk_columns=8):
+    """Central differences in original row/column order, with bounded storage."""
+    origin = np.asarray(origin, dtype=float).reshape(-1)
+    basis = np.asarray(basis, dtype=float)
+    if basis.ndim != 2 or basis.shape[0] != origin.size or chunk_columns < 1:
+        raise ValueError('invalid residual directional basis or chunk size')
+    if monotonic() > deadline:
+        raise TimeoutError('sequential residual derivative deadline')
+    r = np.asarray(residual(origin), dtype=float).reshape(-1)
+    jacobian = np.empty((r.size, basis.shape[1]))
+    batch_call = getattr(residual, 'directional_batch', None)
+    for first in range(0, basis.shape[1], chunk_columns):
+        if monotonic() > deadline:
+            raise TimeoutError('sequential residual derivative deadline')
+        last = min(first + chunk_columns, basis.shape[1])
+        probes = np.empty((2 * (last - first), origin.size))
+        probes[0::2] = origin + step * basis[:, first:last].T
+        probes[1::2] = origin - step * basis[:, first:last].T
+        rows = np.asarray(batch_call(probes) if batch_call else
+                          [residual(probe) for probe in probes], dtype=float)
+        if rows.shape != (len(probes), r.size) or not np.all(np.isfinite(rows)):
+            raise ValueError('invalid directional residual rows')
+        jacobian[:, first:last] = ((rows[0::2] - rows[1::2]) / (2 * step)).T
+    if not np.all(np.isfinite(r)):
+        raise ValueError('nonfinite residual origin')
+    return r, jacobian
+
+
+def reduced_sequential_local_model(model, *, model_factory, residual, q0,
+                                   basis, expansion_z, radius, deadline):
+    """Refresh nonexact rows at q*, without changing their physical ceilings."""
+    basis = np.asarray(basis, dtype=float)
+    origin = np.asarray(q0, dtype=float) + basis @ np.asarray(expansion_z)
+    fresh = model_factory(origin, basis, radius, deadline,
+                          exact_events_only=True)
+    if fresh.get('status') != 'ready':
+        raise ValueError('local producer is not ready: %s' % fresh.get('status'))
+    fresh = bind_sequential_physical_limits(fresh, model)
+    r, jacobian = residual_directional_jacobian(
+        residual, origin, basis, step=REDUCED_COUPLED_FEASIBILITY_MODEL_STEP,
+        deadline=deadline)
+    if not np.all(np.isfinite(jacobian)) or not np.all(np.isfinite(r)):
+        raise ValueError('nonfinite sequential residual model')
+    fresh['sequentialDomain'] = {
+        'originOriginalZ': np.asarray(expansion_z).tolist(),
+        'radius': float(radius), 'warmStartDelta': np.zeros(basis.shape[1]).tolist(),
+        'transform': 'q=q0+B*(originOriginalZ+delta)',
+        'eventsRequireExactProvider': True,
+    }
+    return fresh, origin, r, jacobian
+
+
+def reduced_event_local_vector_model(model, *, event_signed_vectors, q0, basis,
+                                     expansion_z, acceptance_anchor_z,
+                                     local_radius, original_radius):
+    """Refresh only event vectors; neither the physical anchor nor caps move.
+
+    This separate approximation is deliberately not an accepted incumbent.
+    Its domain is an expansion-centered ball intersected with the original
+    ball and coordinate bounds. No residual callback or residual J is used.
+    """
+    basis = np.asarray(basis, dtype=float)
+    expansion = np.asarray(expansion_z, dtype=float).reshape(-1)
+    anchor = np.asarray(acceptance_anchor_z, dtype=float).reshape(-1)
+    q0 = np.asarray(q0, dtype=float).reshape(-1)
+    if (basis.shape != (q0.size, expansion.size) or anchor.shape != expansion.shape
+            or not np.all(np.isfinite(basis)) or not np.all(np.isfinite(expansion))
+            or not np.all(np.isfinite(anchor)) or not np.all(np.isfinite(q0))
+            or not 0. < local_radius <= original_radius):
+        raise ValueError('invalid event local-model coordinates or domain')
+    identities = {
+        (str(row['identity']['joint']), int(row['identity']['metricSampleIndex']))
+        for row in model.get('epigraphConstraints', [])
+    }
+    positions = [{'joint': joint, 'metricSampleIndex': index}
+                 for joint, index in sorted(identities)]
+
+    def samples_at(z):
+        capture = event_signed_vectors(q0 + basis @ z, positions)
+        samples = {(str(s['joint']), int(s['metricSampleIndex'])): s
+                   for s in capture['fixedSamples']}
+        if set(samples) != identities:
+            raise ValueError('event refresh fixed identity coverage mismatch')
+        return samples
+
+    samples = samples_at(expansion)
+    derivatives = {key: np.empty((3, expansion.size)) for key in identities}
+    step = float(REDUCED_COUPLED_FEASIBILITY_MODEL_STEP)
+    for column in range(expansion.size):
+        offset = np.zeros_like(expansion)
+        offset[column] = step
+        plus, minus = samples_at(expansion + offset), samples_at(expansion - offset)
+        for key in identities:
+            derivatives[key][:, column] = (
+                np.asarray(plus[key]['signedCandidateResidualMeters'])
+                - np.asarray(minus[key]['signedCandidateResidualMeters'])) / (2. * step)
+    return {
+        'kind': 'event_only_local_affine_vector_model',
+        'eventExpansionZ': expansion.tolist(),
+        'restorationAnchorZ': anchor.tolist(),
+        'expansionIsAcceptedIncumbent': False,
+        'domain': {'centerZ': expansion.tolist(), 'radiusL2': float(local_radius),
+                   'originalRadiusL2': float(original_radius),
+                   'coordinateBounds': [-float(original_radius),
+                                        float(original_radius)],
+                   'validity': 'provisional; empirical points are not a uniform guarantee'},
+        'derivative': {'method': 'central_difference', 'step': step,
+                       'eventCalls': 1 + 2 * expansion.size,
+                       'residualJacobianAcquisitions': 0},
+        'rows': [{'identity': {'joint': key[0], 'metricSampleIndex': key[1]},
+                  'candidateAtExpansionMeters': samples[key]['signedCandidateResidualMeters'],
+                  'referenceMeters': samples[key]['signedReferenceResidualMeters'],
+                  'addedAtExpansionMeters': samples[key]['signedAddedResidualMeters'],
+                  'Jevent': derivatives[key].tolist()}
+                 for key in sorted(identities)],
+    }
+
+
+def reduced_event_local_vector_prediction(local_model, row, z):
+    """Evaluate v_actual(exp) + J_event (z-exp), without rebasing acceptance."""
+    delta = np.asarray(z, dtype=float) - np.asarray(local_model['eventExpansionZ'])
+    change = np.asarray(row['Jevent'], dtype=float) @ delta
+    return {branch: np.asarray(row[field], dtype=float) + change
+            for branch, field in (
+                ('candidate', 'candidateAtExpansionMeters'),
+                ('added', 'addedAtExpansionMeters'))}
+
+
+def reduced_event_local_domain_slacks(local_model, z):
+    """Independent original-z intersection guards, not physical acceptance."""
+    z = np.asarray(z, dtype=float)
+    domain = local_model['domain']
+    original_radius = float(domain['originalRadiusL2'])
+    return {
+        'localRadius': float(domain['radiusL2']) - float(np.linalg.norm(
+            z - np.asarray(domain['centerZ']))),
+        'originalRadius': original_radius - float(np.linalg.norm(z)),
+        'coordinateBounds': (original_radius - np.abs(z)).tolist(),
+    }
+
+
+def reduced_event_vector_error_reserves(evidence_rows):
+    """Measured meter reserves, NOT uniform error bounds or physical admission.
+
+    The same FK-vector error affects both the magnitude and reference-subtracted
+    norm. Keep the largest observed vector error, including the anchor, rather
+    than a signed scalar tangent error that can cancel or change with direction.
+    """
+    reserves = {}
+    for row in evidence_rows:
+        identity = row['identity']
+        key = (identity['joint'], int(identity['metricSampleIndex']))
+        errors = [float(branch[field]) for branch in row['branches']
+                  for field in ('candidateVectorErrorNormMeters',
+                                'anchorVectorErrorNormMeters')]
+        if not errors or not all(math.isfinite(x) and x >= 0. for x in errors):
+            raise ValueError('invalid measured event vector error')
+        reserves[key] = max(reserves.get(key, 0.), max(errors))
+    return reserves
+
+
+def reduced_coupled_event_no_growth_caps_at_state(model, z):
+    """Model no-growth cap per severe identity and branch at ``z``.
+
+    Returns ``{(joint, sample, branch): {'capMeters', 'oldCapMeters',
+    'modelVhat', 'tightened'}}``.  The effective cap is
+    ``min(old_cap, physical_rhs + floor * Vhat(z))``; it is a model-to-model
+    bound and never an actual/physical certificate.
+    """
+    state = reduced_coupled_event_branch_values_at_state(model, z)
+    vhat = {}
+    for row in state['rows']:
+        if not row.get('gateOpen'):
+            continue
+        key = (row['identity'].get('joint'),
+               int(row['identity'].get('metricSampleIndex')))
+        vhat[key] = max(vhat.get(key, 0.), float(row['value']))
+    caps = {}
+    for item in (model or {}).get('eventCeilingConstraints') or []:
+        if item.get('normKind') != 'finite_vector_norm':
+            continue
+        identity = item.get('identity') or {}
+        key = (identity.get('joint'), int(identity.get('metricSampleIndex')))
+        value = float(vhat.get(key, 0.))
+        rhs = float(item['physicalRightHandSideMeters'])
+        floor = float(item['floorMeters'])
+        old_cap = float(item['radiusMeters'])
+        new_cap = rhs + floor * value
+        reserve = float(item.get('measuredVectorErrorReserveMeters', 0.))
+        if not math.isfinite(reserve) or reserve < 0.:
+            raise ValueError('invalid measured vector error reserve')
+        proposal_cap = min(old_cap, new_cap) - reserve
+        if proposal_cap <= 0.:
+            raise ValueError('vector error reserve exhausts event norm cap')
+        caps[(identity.get('joint'), int(identity.get('metricSampleIndex')),
+              str(item.get('branch')))] = {
+            'capMeters': float(proposal_cap),
+            'unreservedCapMeters': float(min(old_cap, new_cap)),
+            'measuredVectorErrorReserveMeters': reserve,
+            'oldCapMeters': old_cap,
+            'modelVhat': value,
+            'physicalRightHandSideMeters': rhs,
+            'floorMeters': floor,
+            'tightened': bool(new_cap < old_cap - 1e-15),
+        }
+    return caps
+
+
+def reduced_coupled_joint_closure_deficits(model, anchor_z):
+    """Anchor-normalized heading and event deficits for the joint closure.
+
+    ``D_heading = max(anchor right heading - strict right limit, 0)`` and
+    ``D_event = max(anchor maximum positive branch violation, 0)`` are computed
+    here in shared code from the stored model and the recovered anchor ``z``.
+    A zero deficit is an already-closed dimension and therefore becomes a hard
+    row rather than a division by zero.  Only branches that are positive at the
+    anchor contribute to ``D_event`` and receive a rho-bound row; non-positive
+    branches are already inside their ceilings and are left to the unchanged
+    no-growth guards.
+    """
+    model = model or {}
+    anchor = np.asarray(anchor_z, dtype=float).reshape(-1)
+    if anchor.size == 0 or not np.all(np.isfinite(anchor)):
+        raise ValueError('joint closure requires a finite nonzero anchor z')
+    heading = _reduced_phase1_heading_state(model)
+    roles = _reduced_phase1_scalar_roles(model)
+    right = roles.get('right')
+    if not heading.get('available') or right is None:
+        raise ValueError('joint closure requires the right heading row')
+    right_gradient = np.asarray(right['G'], dtype=float)
+    anchor_right = float(right['g0']) + float(right_gradient @ anchor)
+    strict_limit = float(heading['phaseIStrictRightLimitDegrees'])
+    d_heading = max(anchor_right - strict_limit, 0.)
+    state = reduced_coupled_event_branch_values_at_state(model, anchor)
+    d_event = max(0., float(state['t']))
+    positive = []
+    branches = []
+    for item in model.get('epigraphConstraints') or []:
+        identity = dict(item.get('identity') or {})
+        for name, spec in _reduced_phase1_norm_branches(item):
+            vector = (np.asarray(spec['vector'], dtype=float)
+                      + np.asarray(spec['A'], dtype=float) @ anchor)
+            value = ((float(np.linalg.norm(vector))
+                      - float(spec['physicalRightHandSideMeters']))
+                     / float(spec['floorMeters']))
+            entry = {'identity': identity, 'branch': str(name),
+                     'anchorValue': float(value), 'spec': spec}
+            branches.append(entry)
+            if value > 0.:
+                positive.append(entry)
+    acceptance = model.get('sequentialAcceptance') or {}
+    if acceptance:
+        anchor_right = float(acceptance['rightHeadingDegrees'])
+        d_heading = float(acceptance['headingDeficitDegrees'])
+        d_event = float(acceptance['eventDeficit'])
+    return {
+        'anchorRightHeadingDegrees': anchor_right,
+        'strictRightLimitDegrees': strict_limit,
+        'headingDeficitDegrees': float(d_heading),
+        'eventDeficit': float(d_event),
+        'positiveBranches': positive,
+        'positiveBranchCount': int(len(positive)),
+        # Every mandatory finite event branch, including branches that are
+        # non-positive at the anchor.  The per-identity ceiling uses the max
+        # violation, so an initially non-positive branch can still become
+        # positive; closure must bound all of them with the same D_event.
+        'branches': branches,
+        'branchCount': int(len(branches)),
+        'branchValuesAtAnchor': state['rows'],
+        'anchorZ': anchor.tolist(),
+    }
+
+
+def reduced_coupled_joint_closure_metrics(model, z):
+    """Model heading/height/event measurements at one original-space ``z``."""
+    model = model or {}
+    z = np.asarray(z, dtype=float).reshape(-1)
+    roles = _reduced_phase1_scalar_roles(model)
+
+    def scalar(item):
+        if item is None:
+            return None
+        return float(item['g0']) + float(np.asarray(item['G'], dtype=float) @ z)
+
+    state = reduced_coupled_event_branch_values_at_state(model, z)
+    return {
+        'rightHeadingDegrees': scalar(roles.get('right')),
+        'leftHeadingDegrees': scalar(roles.get('left')),
+        'heightMeters': scalar(roles.get('height')),
+        'eventBranchMax': float(state['t']),
+        'eventBranchRows': state['rows'],
+    }
+
+
+def reduced_coupled_joint_closure_rho_start(program, y):
+    """Common closure fraction consistent with the certified event seed ``y``.
+
+    The seed is the existing least-curvature interior event seed; its
+    coefficient block is reused unchanged and only the shared scalar is set.
+    ``rho`` is placed strictly between the largest row ratio at that seed and
+    the upper bound 1 so every rho row starts strictly interior, without any
+    additional optimization or seed search.
+    """
+    y = np.asarray(y, dtype=float).reshape(-1)
+    if y.size != program.column_count:
+        raise ValueError('joint closure seed has %d coefficients; needs %d'
+                         % (y.size, program.column_count))
+    rates = {}
+    deficits = program.closure_deficits
+    z = program.radius * y
+    d_event = float(deficits['eventDeficit'])
+    d_heading = float(deficits['headingDeficitDegrees'])
+    if d_event > 0.:
+        state = reduced_coupled_event_branch_values_at_state(program.model, z)
+        branch_ratios = [float(row['value']) / d_event
+                         for row in state['rows']
+                         if row.get('gateOpen') and float(row['value']) > 0.]
+        if branch_ratios:
+            rates['event'] = max(branch_ratios)
+    if d_heading > 0.:
+        roles = _reduced_phase1_scalar_roles(program.model)
+        right = roles['right']
+        heading = (float(right['g0'])
+                   + float(np.asarray(right['G'], dtype=float) @ z))
+        rates['heading'] = (heading - float(deficits['strictRightLimitDegrees'])) / d_heading
+    max_rate = max(rates.values()) if rates else 0.
+    if max_rate > 1. + 1e-9:
+        raise ValueError(
+            'certified event seed is not closure-feasible: max row ratio %.17g '
+            'exceeds rho upper bound 1' % (max_rate,))
+    rho_start = min(1., max_rate + 0.5 * (1. - max_rate))
+    return {
+        'rhoStart': float(rho_start),
+        'maxRowRatio': float(max_rate),
+        'rowRateByDimension': {k: float(v) for k, v in rates.items()},
+        'deficits': {
+            'headingDegrees': d_heading,
+            'event': d_event,
+        },
+        'note': ('rho initialised from the existing certified interior event '
+                 'seed; no seed search, no optimizer'),
+    }
+
+
+REDUCED_COUPLED_EVENT_RESTORATION_T_LIFT = 1e-3
+
+
+def reduced_coupled_event_restoration_initial_point(
+        model, *, radius, anchor_z, h_seed=None,
+        t_lift=REDUCED_COUPLED_EVENT_RESTORATION_T_LIFT):
+    """Explicit event-restoration start ``x=(y,t)`` at the recovered z*.
+
+    ``t`` is the maximum finite branch ratio at ``z*`` plus an explicit
+    numerical lift that changes ``t`` only and is never progress.  ``h`` is not
+    a decision variable; the fixed recovered elastic allowance is returned for
+    the model heading anchors.
+    """
+    radius = float(radius)
+    anchor = np.asarray(anchor_z, dtype=float).reshape(-1)
+    if not np.all(np.isfinite(anchor)):
+        raise ValueError('event restoration anchor contains non-finite entries')
+    state = reduced_coupled_event_branch_values_at_state(model, anchor)
+    t_model = float(state['t'])
+    heading = _reduced_phase1_heading_state(model)
+    if not heading.get('available'):
+        raise ValueError('event restoration requires the right heading row')
+    if h_seed is None:
+        h_seed = max(float(heading['baselineRightDegrees'])
+                     - float(heading['phaseIStrictRightLimitDegrees']), 0.)
+    x = np.concatenate([anchor / radius, [t_model + float(t_lift)]])
+    return {
+        'x': x,
+        'z': anchor.copy(),
+        'tModelMax': t_model,
+        'tLift': float(t_lift),
+        'tStart': float(t_model + float(t_lift)),
+        'hSeedDegrees': float(h_seed),
+        'branchValuesAtAnchor': state['rows'],
+        'branchRowCount': int(len(state['rows'])),
+    }
+
+
+REDUCED_COUPLED_EVENT_INTERIOR_SLACK_MULTIPLIER = 10.
+REDUCED_COUPLED_EVENT_INTERIOR_T_MARGIN = 1e-4
+REDUCED_COUPLED_EVENT_INTERIOR_MAX_HALVINGS = 24
+REDUCED_COUPLED_EVENT_INTERIOR_COST_SAMPLES = 32
+
+
+def _reduced_coupled_cost_curvature_matrix(program):
+    """Residual-curvature operator ``K^T K`` for the finite cost row.
+
+    ``K = radius * J`` acts only on the coefficient block of ``y = z/radius``
+    (the epigraph/t column has zero curvature).  The quadratic form
+    ``d^T (K^T K) d = radius^2 ||J d_y||^2`` is exactly twice the second-order
+    term the normalized finite cost row loses along a step ``d``.  Returns
+    ``None`` when the program carries no stored residual/Jacobian pair, in
+    which case the caller keeps the pure linear equal-margin ray.
+    """
+    jacobian = getattr(program, 'cost_jacobian', None)
+    if jacobian is None:
+        return None
+    jacobian = np.asarray(jacobian, dtype=float)
+    if jacobian.ndim != 2 or jacobian.shape[1] != program.column_count:
+        return None
+    matrix = np.zeros((program.dimension, program.dimension), dtype=float)
+    matrix[:program.column_count, :program.column_count] = (
+        program.radius * program.radius * (jacobian.T @ jacobian))
+    return matrix
+
+
+def _reduced_coupled_cost_interior_interval(linear, quadratic, offset):
+    """Open ``alpha`` interval where ``quadratic*a^2 + linear*a + offset < 0``.
+
+    ``linear`` is the directional cost slope ``(r+Jz)^T J p`` and ``quadratic``
+    is ``0.5 ||J p||^2`` with ``p = radius*d``; ``offset`` is the strict
+    tolerance scaled by the anchor cost ``tau*C(anchor)``.  The strict
+    tolerance gives the interval a positive lower root.  ``None`` is returned
+    for a non-finite or closed interval instead of guessing a step.
+    """
+    if not (math.isfinite(linear) and math.isfinite(quadratic)
+            and math.isfinite(offset)):
+        return None
+    if quadratic <= 0.:
+        if linear < 0.:
+            return (max(-offset / linear, 0.), math.inf)
+        return None
+    discriminant = linear * linear - 4. * quadratic * offset
+    if discriminant <= 0.:
+        return None
+    root = math.sqrt(discriminant)
+    return ((-linear - root) / (2. * quadratic),
+            (-linear + root) / (2. * quadratic))
+
+
+def reduced_coupled_event_restoration_interior_seed(
+        program, x_start=None, *,
+        slack_multiplier=REDUCED_COUPLED_EVENT_INTERIOR_SLACK_MULTIPLIER,
+        t_margin=REDUCED_COUPLED_EVENT_INTERIOR_T_MARGIN,
+        max_halvings=REDUCED_COUPLED_EVENT_INTERIOR_MAX_HALVINGS):
+    """Fixed-anchor, strictly interior, event-improving start from stored algebra.
+
+    The tightened event-restoration caps, the heading rows and the finite cost
+    row all equal their model values at the recovered anchor ``z*``.  The
+    anchor is therefore on their boundary by construction and cannot be a
+    strict barrier start.  This routine forms the outward gradients of exactly
+    the boundary rows and solves the stored linear system ``G d = 1`` for a
+    compatible equal-margin direction.  Caps remain anchored at ``z*``; the
+    seed is a continuation witness, never a physical result.
+
+    The linear system treats every active row as affine, but the finite cost
+    row is concave in ``y = z/radius`` and loses a second-order term
+    ``-0.5*||K d||^2`` (``K = radius*J``) that can close its interior step
+    interval before a purely linear row (e.g. the elastic heading) reaches its
+    own tolerance.  When the program carries the stored residual/Jacobian the
+    direction is therefore chosen within the same affine family ``G d = 1`` as
+    its least-curvature member::
+
+        min 0.5*||K d||^2 + 0.5*lambda*||d||^2   subject to   G d = 1
+
+    with the numerical ridge ``lambda = sqrt(eps) * ||K||_2^2``.  That ridge
+    only controls null-space conditioning; it relaxes no row, bound, tolerance,
+    cap, source authority or cost policy.  The step length is then selected
+    inside the finite-cost interior interval intersected with the existing
+    component/radius/t bounds rather than by blindly halving toward zero,
+    because the strict tolerance gives that interval a positive lower endpoint.
+
+    A candidate is certified only when every assembled row is strictly interior
+    beyond its own tolerance, the actual model branch maximum is lower than at
+    the anchor, and the epigraph scalar ``t`` is strictly between the seed and
+    anchor maxima.  No optimizer, model rebuild or Jacobian acquisition occurs.
+    """
+    if not getattr(program, 'event_restoration', False):
+        raise ValueError(
+            'event interior seed requires the event-restoration phase')
+    x = (program.start_x() if x_start is None
+         else np.asarray(x_start, dtype=float).reshape(-1))
+    if x.size != program.dimension:
+        raise ValueError(
+            'event interior start has %d entries; program needs %d'
+            % (x.size, program.dimension))
+    if not np.all(np.isfinite(x)):
+        raise ValueError('event interior start contains non-finite entries')
+    certificate = program.certificate(x)
+    by_id = {row.row_id: row for row in program.rows}
+    active = [row for row in certificate['rows']
+              if float(row['normalizedSlack']) <= float(row['tolerance'])]
+    active_ids = [str(row['id']) for row in active]
+    if not active:
+        return {'certified': False,
+                'reason': 'start is already strictly interior',
+                'activeRowIds': [], 'activeRowCount': 0}
+    if any(row_id not in by_id for row_id in active_ids):
+        return {'certified': False,
+                'reason': 'an active row has no assembled program row',
+                'activeRowIds': active_ids,
+                'activeRowCount': len(active_ids)}
+    G = np.vstack([by_id[row_id].gradient(x) for row_id in active_ids])
+    rank = int(np.linalg.matrix_rank(G))
+    singular_values = np.linalg.svd(G, compute_uv=False)
+    direction, _, _, _ = np.linalg.lstsq(
+        G, np.ones(len(active_ids)), rcond=None)
+    linear_residual = float(np.linalg.norm(G @ direction - 1.))
+    linear_margin = float(np.min(G @ direction))
+    compatibility_tolerance = 1e-10 * max(1., math.sqrt(len(active_ids)))
+    if (rank < len(active_ids)
+            or linear_residual > compatibility_tolerance
+            or linear_margin <= 0.):
+        return {
+            'certified': False,
+            'reason': ('the active outward gradients admit no strictly '
+                       'positive common direction in the stored linear algebra'),
+            'activeRowIds': active_ids,
+            'activeRowCount': len(active_ids),
+            'gradientRank': rank,
+            'singularValues': [float(v) for v in singular_values],
+            'linearSystemResidual': linear_residual,
+            'linearSystemMarginMin': linear_margin,
+        }
+
+    curvature_matrix = _reduced_coupled_cost_curvature_matrix(program)
+    curvature_report = None
+    equal_margin_direction = direction.copy()
+    if curvature_matrix is not None:
+        spectral_norm = float(np.linalg.norm(curvature_matrix, 2))
+        regularization = (math.sqrt(float(np.finfo(float).eps))
+                          * spectral_norm
+                          if math.isfinite(spectral_norm)
+                          and spectral_norm > 0. else 0.)
+        if regularization > 0.:
+            _, null_singular, null_vt = np.linalg.svd(G, full_matrices=True)
+            null_rank = int(np.sum(null_singular
+                                   > null_singular[0] * 1e-10))
+            null_basis = null_vt[null_rank:].T
+            if null_basis.shape[1] > 0:
+                projected = null_basis.T @ curvature_matrix @ null_basis
+                rhs = -(null_basis.T @ curvature_matrix @ direction)
+                try:
+                    weights = np.linalg.solve(
+                        projected + regularization * np.eye(
+                            projected.shape[0]), rhs)
+                except np.linalg.LinAlgError:
+                    weights = None
+                if weights is not None and np.all(np.isfinite(weights)):
+                    candidate_direction = direction + null_basis @ weights
+                    candidate_residual = float(
+                        np.linalg.norm(G @ candidate_direction - 1.))
+                    candidate_margin = float(np.min(G @ candidate_direction))
+                    if (candidate_residual <= compatibility_tolerance
+                            and candidate_margin > 0.
+                            and np.all(np.isfinite(candidate_direction))):
+                        equal_curvature = float(
+                            equal_margin_direction @ curvature_matrix
+                            @ equal_margin_direction)
+                        selected_curvature = float(
+                            candidate_direction @ curvature_matrix
+                            @ candidate_direction)
+                        direction = candidate_direction
+                        linear_residual = candidate_residual
+                        linear_margin = candidate_margin
+                        curvature_report = {
+                            'mode': 'curvature_aware_least_curvature',
+                            'operator': 'K = radius * J (finite cost residual)',
+                            'spectralNormSquared': spectral_norm,
+                            'regularization': regularization,
+                            'nullSpaceDimension': int(null_basis.shape[1]),
+                            'equalMarginCurvatureSquared': equal_curvature,
+                            'curvatureSquared': selected_curvature,
+                            'curvatureReductionFactor': (
+                                selected_curvature / equal_curvature
+                                if equal_curvature > 0. else None),
+                            'fallbackToEqualMargin': False,
+                        }
+                    else:
+                        curvature_report = {
+                            'mode': 'curvature_aware_least_curvature',
+                            'operator': 'K = radius * J (finite cost residual)',
+                            'spectralNormSquared': spectral_norm,
+                            'regularization': regularization,
+                            'nullSpaceDimension': int(null_basis.shape[1]),
+                            'fallbackToEqualMargin': True,
+                            'reason': ('rank-revealing null-space direction did '
+                                       'not preserve G d = 1; equal-margin ray '
+                                       'kept'),
+                        }
+    column_count = int(program.column_count)
+    y = x[:column_count]
+    component = np.abs(direction[:column_count])
+    positive = component > 0.
+    if not np.any(positive):
+        return {'certified': False,
+                'reason': 'active-gradient direction has no y component',
+                'activeRowIds': active_ids,
+                'activeRowCount': len(active_ids),
+                'gradientRank': rank}
+    bound_alpha = 0.5 * float(np.min(
+        (1. - np.abs(y[positive])) / component[positive]))
+    tolerance_max = max(float(row['tolerance'])
+                        for row in certificate['rows'])
+    tolerance_by_id = {str(row['id']): float(row['tolerance'])
+                       for row in certificate['rows']}
+    epigraph_tolerance = max(
+        [float(row['tolerance']) for row in certificate['rows']
+         if row['family'] == 'epigraph_branch'] or [t_margin])
+    t_margin = max(float(t_margin), 10. * epigraph_tolerance)
+    anchor_model_max = float(program.restoration_t_seed_model)
+    t_start = float(x[program.t_index])
+    attempts = []
+
+    def _model_max_at(coordinates):
+        return float(reduced_coupled_event_branch_values_at_state(
+            program.model, coordinates)['t'])
+
+    def _evaluate_alpha(alpha):
+        candidate = x + alpha * direction
+        z_candidate = program.radius * candidate[:column_count]
+        model_max = _model_max_at(z_candidate)
+        model_decrease = float(anchor_model_max - model_max)
+        t_step = (min(max(float(t_margin), 0.25 * model_decrease),
+                      0.5 * model_decrease)
+                  if model_decrease > 0. else 0.)
+        candidate[program.t_index] = model_max + t_step
+        candidate_certificate = program.certificate(candidate)
+        strict = bool(all(
+            float(row['normalizedSlack']) > float(row['tolerance'])
+            for row in candidate_certificate['rows']))
+        lower = bool(model_max < anchor_model_max - 1e-15)
+        t_between = bool(model_max + 1e-15
+                         < float(candidate[program.t_index])
+                         < anchor_model_max - 1e-15)
+        worst_row = min(candidate_certificate['rows'],
+                        key=lambda row: float(row['normalizedSlack'])
+                        - float(row['tolerance']))
+        margin_ratio = min(
+            (float(row['normalizedSlack']) / float(row['tolerance'])
+             if float(row['tolerance']) > 0. else math.inf)
+            for row in candidate_certificate['rows'])
+        attempt = {
+            'alpha': float(alpha),
+            'strictlyInterior': strict,
+            'modelBranchMax': model_max,
+            't': float(candidate[program.t_index]),
+            'modelBranchDecrease': float(anchor_model_max - model_max),
+            'tStrictlyBetweenMaxima': t_between,
+            'worstRowId': str(worst_row['id']),
+            'worstNormalizedSlack': float(worst_row['normalizedSlack']),
+            'worstTolerance': float(worst_row['tolerance']),
+            'minimumNormalizedMarginRatio': float(margin_ratio),
+        }
+        return candidate, candidate_certificate, strict, lower, t_between, attempt
+
+    def _certified_payload(alpha, candidate, candidate_certificate, model_max):
+        worst = min(candidate_certificate['rows'],
+                    key=lambda row: float(row['normalizedSlack']))
+        component_bound_min_slack = float(np.min(
+            1. - np.abs(candidate[:column_count])))
+        radius_norm = float(np.linalg.norm(
+            program.radius * candidate[:column_count]))
+        radius_slack = float(program.radius - radius_norm)
+        t_bound_slack = float(
+            program.bounds()[-1][1] - candidate[program.t_index])
+        caps_digest = hashlib.sha256(json.dumps(
+            {str(key): float(value.get('capMeters'))
+             for key, value in sorted(program.event_caps.items())},
+            sort_keys=True, separators=(',', ':')).encode('utf-8')).hexdigest()
+        payload = {
+            'certified': True,
+            'kind': 'event_restoration_interior_seed',
+            'phase': program.phase,
+            'source': ('fixed_anchor_curvature_aware_finite_step'
+                       if curvature_report is not None
+                       else 'fixed_anchor_active_gradient_finite_step'),
+            'anchorZ': program.anchor_z.tolist(),
+            'z': (program.radius * candidate[:column_count]).tolist(),
+            't': float(candidate[program.t_index]),
+            'hFixedDegrees': float(program.restoration_h_seed),
+            'alpha': float(alpha),
+            'direction': direction.tolist(),
+            'directionT': float(direction[program.t_index]),
+            'activeRowIds': active_ids,
+            'activeRowCount': len(active_ids),
+            'gradientRank': rank,
+            'singularValues': [float(v) for v in singular_values],
+            'linearSystemResidual': linear_residual,
+            'linearSystemMarginMin': linear_margin,
+            'modelBranchMaxAtAnchor': anchor_model_max,
+            'modelBranchMaxAtSeed': model_max,
+            'modelBranchMaxDecrease': float(anchor_model_max - model_max),
+            'tStartAtAnchor': t_start,
+            'tSeed': float(candidate[program.t_index]),
+            'tMarginUsed': float(candidate[program.t_index] - model_max),
+            'tDecreaseVsStart': float(t_start
+                                      - candidate[program.t_index]),
+            'tStrictlyBetweenMaxima': True,
+            'strictlyInterior': True,
+            'rowCount': int(len(candidate_certificate['rows'])),
+            'boundaryRows': list(candidate_certificate['excludedRows']),
+            'minNormalizedSlack': float(worst['normalizedSlack']),
+            'minSlackRow': str(worst['id']),
+            'capsUnchanged': True,
+            'capsDigest': caps_digest,
+            'capsAnchorSource': 'recovered_anchor_z_star',
+            'componentBoundMinSlack': component_bound_min_slack,
+            'radiusNorm': radius_norm,
+            'radiusSlack': radius_slack,
+            'tBoundSlack': t_bound_slack,
+            'attempts': attempts,
+        }
+        if curvature_report is not None:
+            payload['curvatureSelection'] = dict(curvature_report)
+        if cost_step_report is not None:
+            payload.update(cost_step_report)
+        return payload
+
+    def _bounds_ok(payload):
+        return bool(payload['componentBoundMinSlack'] > 0.
+                    and payload['radiusSlack'] > 0.
+                    and payload['tBoundSlack'] > 0.)
+
+    cost_step_report = None
+    cost_row = next(
+        (by_id[row_id] for row_id in active_ids
+         if isinstance(by_id[row_id], _FiniteCostFeasibilityRow)), None)
+    residual = getattr(program, 'cost_residual', None)
+    jacobian = getattr(program, 'cost_jacobian', None)
+    alpha_lower = None
+    alpha_upper = None
+    alpha_candidates = []
+    if (cost_row is not None and residual is not None
+            and jacobian is not None):
+        residual = np.asarray(residual, dtype=float).reshape(-1)
+        jacobian = np.asarray(jacobian, dtype=float)
+        anchor_affine = residual + jacobian @ np.asarray(
+            program.anchor_z, dtype=float)
+        step_p = program.radius * direction[:column_count]
+        cost_j_step = jacobian @ step_p
+        directional_linear = float(anchor_affine @ cost_j_step)
+        directional_quadratic = 0.5 * float(cost_j_step @ cost_j_step)
+        anchor_cost = 0.5 * float(anchor_affine @ anchor_affine)
+        cost_tolerance = float(tolerance_by_id.get(cost_row.row_id, 1e-6))
+        interval = _reduced_coupled_cost_interior_interval(
+            directional_linear, directional_quadratic,
+            cost_tolerance * anchor_cost)
+        cost_step_report = {
+            'costInteriorInterval': (None if interval is None
+                                     else [float(interval[0]),
+                                           float(interval[1])]),
+            'costDirectionalLinearL': directional_linear,
+            'costDirectionalQuadraticQ': directional_quadratic,
+            'costAnchorValueCa': anchor_cost,
+            'costRowToleranceTau': cost_tolerance,
+            'costOffsetTauCa': cost_tolerance * anchor_cost,
+            'costStepSearch': 'bounded_interior_subdivision',
+        }
+        if interval is not None:
+            alpha_lower = max(0., float(interval[0]))
+            alpha_upper = min(float(interval[1]), bound_alpha)
+            if alpha_upper > alpha_lower:
+                samples = int(REDUCED_COUPLED_EVENT_INTERIOR_COST_SAMPLES)
+                alpha_candidates = [
+                    float(value) for value in
+                    np.linspace(alpha_lower, alpha_upper, samples + 2)[1:-1]]
+        cost_step_report['alphaLowerBound'] = (
+            None if alpha_lower is None else float(alpha_lower))
+        cost_step_report['alphaUpperBound'] = (
+            None if alpha_upper is None else float(alpha_upper))
+        cost_step_report['alphaCandidateCount'] = len(alpha_candidates)
+
+    if alpha_candidates:
+        best_payload = None
+        best_ratio = -math.inf
+        for alpha in alpha_candidates:
+            candidate, ccert, strict, lower, t_between, attempt = (
+                _evaluate_alpha(alpha))
+            attempts.append(attempt)
+            if not (strict and lower and t_between):
+                continue
+            payload = _certified_payload(
+                alpha, candidate, ccert, attempt['modelBranchMax'])
+            if not _bounds_ok(payload):
+                continue
+            if attempt['minimumNormalizedMarginRatio'] > best_ratio:
+                best_ratio = attempt['minimumNormalizedMarginRatio']
+                best_payload = payload
+        if best_payload is not None:
+            best_payload['alphaLowerBound'] = (
+                None if alpha_lower is None else float(alpha_lower))
+            best_payload['alphaUpperBound'] = (
+                None if alpha_upper is None else float(alpha_upper))
+            return best_payload
+
+    alpha = min(max(float(slack_multiplier) * tolerance_max, 1e-5),
+                bound_alpha)
+    for _ in range(int(max_halvings) + 1):
+        candidate, ccert, strict, lower, t_between, attempt = (
+            _evaluate_alpha(alpha))
+        attempts.append(attempt)
+        if strict and lower and t_between:
+            payload = _certified_payload(
+                alpha, candidate, ccert, attempt['modelBranchMax'])
+            if _bounds_ok(payload):
+                if alpha_lower is not None:
+                    payload['alphaLowerBound'] = float(alpha_lower)
+                    payload['alphaUpperBound'] = float(alpha_upper)
+                return payload
+        alpha *= 0.5
+    return {
+        'certified': False,
+        'reason': ('no finite step on the deterministic halving sequence kept '
+                   'all rows strictly interior while lowering both the model '
+                   'maximum and the epigraph scalar below the anchor maximum'),
+        'activeRowIds': active_ids,
+        'activeRowCount': len(active_ids),
+        'gradientRank': rank,
+        'singularValues': [float(v) for v in singular_values],
+        'linearSystemResidual': linear_residual,
+        'linearSystemMarginMin': linear_margin,
+        'curvatureSelection': (None if curvature_report is None
+                               else dict(curvature_report)),
+        'costStepReport': cost_step_report,
+        'attempts': attempts,
+        'lastAttempt': attempts[-1] if attempts else None,
+    }
+
+
+
+
+def _reduced_phase1_scalar_roles(model):
+    """Split the three scalar rows into left heading / right heading / height."""
+    roles = {}
+    for item in (model or {}).get('scalarConstraints') or []:
+        identity = item.get('identity') or {}
+        family = str(identity.get('family') or '')
+        if family == 'heading':
+            roles[str(identity.get('side') or '')] = item
+        elif family == 'height':
+            roles['height'] = item
+    return roles
+
+
+def _reduced_phase1_heading_state(model):
+    """Strict right limit, elastic h0 and unchanged left limit.
+
+    If the baseline right heading already violates 15 deg, the Phase-I row is
+    ``g_right(z) <= 15 + h`` with ``0 <= h <= h0 = g_right(0) - 15``.  If the
+    baseline already passes, its existing harder model limit (base - 0.01 deg)
+    is preserved unchanged and h0 is zero.  This is explicit Phase-I
+    continuation, never the final 15 deg admission gate.
+    """
+    roles = _reduced_phase1_scalar_roles(model)
+    right = roles.get('right')
+    left = roles.get('left')
+    if right is None:
+        return {'available': False, 'reason': 'right_heading_row_missing'}
+    g0 = float(right.get('g0') or 0.)
+    recorded_limit = float(right.get('limit') or 0.)
+    gate = float(REDUCED_COUPLED_PHASE1_HEADING_REFERENCE_DEGREES)
+    if g0 > gate:
+        strict_limit = gate
+        h0 = g0 - gate
+    else:
+        # Already passing: preserve the existing harder model row unchanged.
+        strict_limit = recorded_limit
+        h0 = 0.
+
+    return {
+        'available': True,
+        'baselineRightDegrees': g0,
+        'recordedRightLimitDegrees': recorded_limit,
+        'phaseIStrictRightLimitDegrees': strict_limit,
+        'h0Degrees': float(h0),
+        'elasticRightLimitDegrees': float(strict_limit + h0),
+        'left': (None if left is None else {
+            'baselineDegrees': float(left.get('g0') or 0.),
+            'hardLimitDegrees': float(left.get('limit') or 0.),
+        }),
+        'finalStrictAdmissionLimitDegrees': float(
+            REDUCED_COUPLED_PHASE1_HEADING_REFERENCE_DEGREES),
+        'finalAdmissionUnchanged': True,
+    }
+
+
+class _ScaledFeasibilityRow:
+    """One Phase-I inequality row with value, gradient and Hessian in y,h."""
+
+    is_affine = False
+
+    def __init__(self, *, row_id, family, units, scale, identity=None,
+                 physical_units=None, extra=None):
+        self.row_id = str(row_id)
+        self.family = str(family)
+        self.units = str(units)
+        self.scale = float(scale)
+        self.identity = dict(identity or {})
+        self.physical_units = physical_units
+        self.extra = dict(extra or {})
+
+    def value(self, x):  # pragma: no cover - abstract
+        raise NotImplementedError
+
+    def gradient(self, x):  # pragma: no cover - abstract
+        raise NotImplementedError
+
+    def hessian(self, x):  # pragma: no cover - abstract
+        raise NotImplementedError
+
+    def physical(self, x, dimension):
+        return {}
+
+
+class _AffineFeasibilityRow(_ScaledFeasibilityRow):
+    is_affine = True
+
+    def __init__(self, *, constant, gradient, **kwargs):
+        super().__init__(**kwargs)
+        self.constant = float(constant)
+        self.gradient_vector = np.asarray(gradient, dtype=float).reshape(-1)
+        self._scaled_constant = self.scale * self.constant
+        self._scaled_gradient = self.scale * self.gradient_vector
+
+    def value(self, x):
+        return self.scale * (
+            self.constant + float(self.gradient_vector @ np.asarray(x, dtype=float)))
+
+    def gradient(self, x):
+        return self._scaled_gradient.copy()
+
+    def hessian(self, x):
+        return np.zeros((self.gradient_vector.size, self.gradient_vector.size),
+                        dtype=float)
+
+    def physical(self, x, dimension):
+        extra = self.extra
+        if 'baselineValue' not in extra:
+            return {}
+        if 'radius' not in extra:
+            raise ValueError(
+                'affine physical report requires the coefficient radius; '
+                'refusing to default it to zero')
+        radius = float(extra['radius'])
+        column_count = int(extra.get('columnCount',
+                                     self.gradient_vector.size - 1))
+        y = np.asarray(x, dtype=float)[:column_count]
+        z = radius * y
+        predicted = (float(extra.get('baselineValue', 0.))
+                     + float(np.asarray(extra.get('gradientOriginal',
+                                                  np.zeros(z.size)),
+                                        dtype=float) @ z))
+        if extra.get('elastic'):
+            h_index = int(extra.get('hIndex', column_count))
+            limit = float(extra.get('strictLimit', 0.)) + float(
+                np.asarray(x, dtype=float)[h_index])
+        else:
+            limit = float(extra.get('limit', 0.))
+        return {'predictedValue': predicted, 'limit': limit,
+                'slack': limit - predicted, 'radius': radius}
+
+    @property
+    def scaled_constant(self):
+        return self._scaled_constant
+
+    @property
+    def scaled_gradient(self):
+        return self._scaled_gradient
+
+
+def exact_intra_clip_signed_vectors(rig, coordinates, context, fixed_positions=None):
+    """One production FK/metric path, also replayable from its frozen inputs."""
+    from .temporal_quality import intra_clip_event_signed_vectors, intra_clip_detector_domain
+    names = context['jointNames']
+    knots = rig.decode(np.asarray(coordinates, dtype=float).reshape(-1, rig.width))
+    doubled = np.concatenate((knots, knots), axis=0)
+    if isinstance(fixed_positions, str) and fixed_positions == 'production_domain':
+        fixed_positions = intra_clip_detector_domain(
+            doubled, names, fps=context['fps'], knot_count=len(knots))
+    return intra_clip_event_signed_vectors(
+        {name: doubled[:, index].tolist() for index, name in enumerate(names)},
+        root_joint=context['rootJoint'], fps=context['fps'],
+        body_height=context['bodyHeight'],
+        reference_tracks=context['referenceTracks'],
+        reference_fps=context['referenceFps'], fixed_positions=fixed_positions)
+
+
+def bind_derived_fit_artifact_state(parent, candidate):
+    """Seal changed fit geometry without inventing source/selection evidence.
+
+    A derived fit is not a new source bake or a new cycle selection. Preserve
+    that proof verbatim, replace only the derived endpoint identity, and let the
+    existing artifact owner validate the resulting payload. This is not a
+    physical-quality approval.
+    """
+    from .artifact_state import (
+        CYCLIC_REBAKE, BOUNDED_MOVEMENT_REBAKE, CYCLE_SELECTION,
+        BOUNDED_MOVEMENT_SELECTION, baked_payload_identity, build_artifact_state,
+        validate_artifact_state)
+
+    state = parent.get('artifactState')
+    if state is None:
+        return None
+    validate_artifact_state(state)
+    kind = state['artifactClass']
+    endpoint, selection = {
+        CYCLIC_REBAKE: ('cyclicRebake', CYCLE_SELECTION),
+        BOUNDED_MOVEMENT_REBAKE: ('boundedMovementRebake', BOUNDED_MOVEMENT_SELECTION),
+    }.get(kind, (None, None))
+    if endpoint is None:
+        raise ValueError('derived fit requires a retained movement-rebake lineage')
+    evidence = deepcopy(state['selectionEvidence'])
+    evidence[endpoint] = baked_payload_identity(candidate)
+    rebound = build_artifact_state(
+        artifact_class=kind, selection_class=selection,
+        required_class=state.get('requiredClass'), selection_evidence=evidence)
+    validate_artifact_state(rebound, movement_payload=candidate)
+    candidate['artifactState'] = rebound
+    candidate.pop('controlledMotionFit', None)
+    return {'parentState': deepcopy(state),
+            'parentActualIdentity': baked_payload_identity(parent),
+            'derivedIdentity': evidence[endpoint],
+            'sourceSelectionEvidencePreserved': all(
+                evidence[key] == value for key, value in state['selectionEvidence'].items()
+                if key != endpoint),
+            'physicalApproval': False}
+
+
+def exact_intra_clip_directional_vectors(rig, coordinates, context, positions):
+    """Batch FK/socket and value-dependent metric PCHIP, with time kept separate.
+
+    Only candidate signed vectors are needed for central derivatives: the
+    source/reference is immutable, so added-vector derivatives are identical.
+    Event detection and all acceptance decisions still use the scalar owner.
+    """
+    from .temporal_quality import _metric_grid_samples
+
+    coordinates = np.asarray(coordinates, dtype=float)
+    if coordinates.ndim != 2 or coordinates.shape[1] % rig.width:
+        raise ValueError('directional event coordinates must be batch by pose')
+    batch, frame_count = coordinates.shape[0], coordinates.shape[1] // rig.width
+    knots = rig.decode(coordinates.reshape(-1, rig.width)).reshape(
+        batch, frame_count, len(rig.names), 3)
+    doubled = np.concatenate((knots, knots), axis=1).transpose(1, 0, 2, 3)
+    _, sampled = _metric_grid_samples(doubled, context['fps'])
+    root = context['jointNames'].index(context['rootJoint'])
+    relative = sampled - sampled[:, :, root:root + 1]
+    velocity = np.diff(relative, axis=0)
+    residual = velocity[1:-1] - .5 * (velocity[:-2] + velocity[2:])
+    return np.stack([
+        residual[int(p['metricSampleIndex']), :, context['jointNames'].index(p['joint'])]
+        for p in positions], axis=1)
+
+
+class ExactEventVectors:
+    """Production event values and central z derivatives, shared by all rows.
+
+    The callable owns FK, socket projection and value-dependent PCHIP. No
+    resampling matrix is substituted. A fixed reference makes the candidate
+    and added-vector derivatives identical. All columns are retained: absence
+    of an affine derivative is not evidence of structural independence.
+    """
+
+    def __init__(self, model, *, event_signed_vectors, q0, basis, step=None):
+        self.call = event_signed_vectors
+        self.q0 = np.asarray(q0, dtype=float).reshape(-1).copy()
+        self.basis = np.asarray(basis, dtype=float).copy()
+        # Exact nonlinear FK/PCHIP callbacks need a local derivative, not the
+        # larger displacement used to fit the saved affine model. Balance
+        # central-difference truncation and roundoff in coefficient units.
+        self.step = float(np.cbrt(np.finfo(float).eps) if step is None else step)
+        self.positions = [
+            {'joint': joint, 'metricSampleIndex': index}
+            for joint, index in sorted({
+                (str(row['identity']['joint']),
+                 int(row['identity']['metricSampleIndex']))
+                for field in ('epigraphConstraints', 'eventCeilingConstraints')
+                for row in model.get(field, [])})]
+        self.cache = {}
+        self.deadline = None
+        self.stats = {'actualCalls': 0, 'jacobians': 0, 'valueCacheHits': 0,
+                      'jacobianCacheHits': 0, 'actualSeconds': 0.,
+                      'directionalBatchCalls': 0, 'directionalPoses': 0,
+                      'directionalSeconds': 0.}
+
+    def cover_production_domain(self):
+        """Discover the complete domain through the owning production callable."""
+        self.check_deadline()
+        started = time.perf_counter()
+        raw = self.call(self.q0, 'production_domain')
+        self.stats['actualCalls'] += 1
+        self.stats['actualSeconds'] += time.perf_counter() - started
+        samples = raw.get('fixedSamples') or []
+        if not raw.get('available') or not samples or any(
+                not sample.get('available') for sample in samples):
+            raise ValueError('production detector domain unavailable')
+        keys = {(str(s['joint']), int(s['metricSampleIndex'])) for s in samples}
+        if not {(p['joint'], p['metricSampleIndex']) for p in self.positions} <= keys:
+            raise ValueError('original event identities outside production domain')
+        self.positions = [{'joint': joint, 'metricSampleIndex': index}
+                          for joint, index in sorted(keys)]
+        self.cache.clear()
+        self.full_domain = True
+        self.stats['domainIdentities'] = len(keys)
+
+    def check_deadline(self):
+        if self.deadline is not None and time.perf_counter() >= self.deadline:
+            raise TimeoutError('exact event callback wall deadline')
+
+    def separate_domain(self, z, accepted_identities):
+        """Exact full-domain separation and independent detector equivalence."""
+        if not getattr(self, 'full_domain', False):
+            raise ValueError('full production event domain required')
+        entry = self.samples(z)
+        raw = entry['raw']
+        severe = set()
+        for key, sample in entry['samples'].items():
+            violation = reduced_event_branch_violation(
+                sample, body_scale=raw['bodyScaleMeters'],
+                evaluation_fps=raw['evaluationFps'])
+            if violation is None:
+                raise ValueError('missing full-domain event sample')
+            if violation['value'] > 0.:
+                severe.add(key)
+        detected = {(str(s['joint']), int(s['metricSampleIndex']))
+                    for s in raw['events'] if s.get('introducedByProcessing')}
+        detected &= set(entry['samples'])
+        new = severe - set(accepted_identities)
+        return {'complete': True, 'identityCount': len(entry['samples']),
+                'detectorEquivalent': severe == detected,
+                'severeIdentities': sorted(severe), 'newIdentities': sorted(new),
+                'passed': severe == detected and not new}
+
+    def no_growth_caps(self, model, anchor_z):
+        """Protect actual run03 V, not an affine prediction at run03.
+
+        The solver targets zero growth. Admission permits only the unchanged
+        actual dimensionless allowance, converted through this branch's floor.
+        The original physical cap remains an independent upper bound.
+        """
+        anchor = self.samples(anchor_z)
+        raw = anchor['raw']
+        result = {}
+        for item in model.get('eventCeilingConstraints', []):
+            identity = item['identity']
+            key = (str(identity['joint']), int(identity['metricSampleIndex']))
+            sample = anchor['samples'][key]
+            violation = reduced_event_branch_violation(
+                sample, body_scale=raw['bodyScaleMeters'],
+                evaluation_fps=raw['evaluationFps'])
+            if violation is None:
+                raise ValueError('protected actual anchor event sample is missing')
+            branch = item['branch']
+            floor = violation[('magnitude' if branch == 'magnitude'
+                               else 'vector') + 'FloorMeters']
+            rhs = (sample['referenceResidualMeters'] + floor
+                   if branch == 'magnitude' else floor)
+            if (abs(floor - item['floorMeters']) > 1e-12
+                    or abs(rhs - item['physicalRightHandSideMeters']) > 1e-12):
+                raise ValueError('event reference/floor/RHS authority mismatch')
+            actual_cap = rhs + floor * violation['value']
+            allowance = REDUCED_COUPLED_EVENT_NO_GROWTH_TOLERANCE * max(
+                1., violation['value'])
+            old_cap = float(item['radiusMeters'])
+            cap = min(old_cap, actual_cap)
+            acceptance_cap = min(
+                old_cap + reduced_primal_row_tolerance(old_cap),
+                actual_cap + floor * allowance)
+            result[(*key, branch)] = {
+                'capMeters': cap, 'oldCapMeters': old_cap,
+                'actualAnchorViolation': violation['value'],
+                'actualAnchorCapMeters': actual_cap,
+                'actualAllowance': allowance, 'floorMeters': floor,
+                'physicalRightHandSideMeters': rhs,
+                'acceptanceCapMeters': acceptance_cap,
+                'physicalToleranceMeters': acceptance_cap - cap,
+                'normalizedTolerance': (acceptance_cap / cap) ** 2 - 1.,
+                'tightened': cap < old_cap, 'exactActualAnchor': True}
+        return result
+
+    def samples(self, z):
+        z = np.asarray(z, dtype=float).reshape(-1)
+        if z.size != self.basis.shape[1] or not np.all(np.isfinite(z)):
+            raise ValueError('invalid exact event coefficients')
+        key = z.tobytes()
+        if key in self.cache:
+            self.stats['valueCacheHits'] += 1
+            return self.cache[key]
+        self.check_deadline()
+        started = time.perf_counter()
+        raw = self.call(self.q0 + self.basis @ z, self.positions)
+        self.stats['actualCalls'] += 1
+        self.stats['actualSeconds'] += time.perf_counter() - started
+        samples = {(str(s['joint']), int(s['metricSampleIndex'])): s
+                   for s in raw['fixedSamples']}
+        if set(samples) != {(p['joint'], p['metricSampleIndex'])
+                            for p in self.positions}:
+            raise ValueError('exact event identity coverage mismatch')
+        entry = {'raw': raw, 'samples': samples, 'derivatives': None}
+        self.cache[key] = entry
+        return entry
+
+    def vectors(self, z, identity, branch, *, derivative=False):
+        entry = self.samples(z)
+        key = (str(identity['joint']), int(identity['metricSampleIndex']))
+        if branch == 'gate_closed_norm':
+            branch = 'magnitude'
+        if branch not in ('magnitude', 'vector'):
+            raise ValueError('unknown exact event branch')
+        vector = np.asarray(entry['samples'][key][
+            'signedCandidateResidualMeters' if branch == 'magnitude'
+            else 'signedAddedResidualMeters'], dtype=float)
+        if not derivative:
+            return vector
+        if entry['derivatives'] is None:
+            derivatives = {k: np.empty((3, self.basis.shape[1]))
+                           for k in entry['samples']}
+            z = np.asarray(z, dtype=float)
+            batch_call = getattr(self.call, 'directional_batch', None)
+            if batch_call is not None:
+                # Small fixed chunks bound memory and deadline latency. Every
+                # column participates, including zero saved-affine columns.
+                for first in range(0, z.size, 8):
+                    self.check_deadline()
+                    columns = np.arange(first, min(first + 8, z.size))
+                    probes = np.repeat(z[None, :], 2 * len(columns), axis=0)
+                    probes[2 * np.arange(len(columns)), columns] += self.step
+                    probes[2 * np.arange(len(columns)) + 1, columns] -= self.step
+                    started = time.perf_counter()
+                    vectors = np.asarray(batch_call(
+                        self.q0[None, :] + probes @ self.basis.T, self.positions))
+                    self.stats['directionalSeconds'] += time.perf_counter() - started
+                    self.stats['directionalBatchCalls'] += 1
+                    self.stats['directionalPoses'] += len(probes)
+                    self.check_deadline()
+                    if (vectors.shape != (len(probes), len(self.positions), 3)
+                            or not np.all(np.isfinite(vectors))):
+                        raise ValueError('invalid batched exact event vectors')
+                    difference = (vectors[::2] - vectors[1::2]) / (2. * self.step)
+                    for index, position in enumerate(self.positions):
+                        k = (position['joint'], position['metricSampleIndex'])
+                        derivatives[k][:, columns] = difference[:, index].T
+                entry['derivatives'] = derivatives
+                self.stats['jacobians'] += 1
+                return vector, entry['derivatives'][key]
+            for column in range(z.size):
+                self.check_deadline()
+                offset = np.zeros_like(z)
+                offset[column] = self.step
+                plus = self.samples(z + offset)['samples']
+                minus = self.samples(z - offset)['samples']
+                for k in derivatives:
+                    derivatives[k][:, column] = (
+                        np.asarray(plus[k]['signedCandidateResidualMeters'])
+                        - np.asarray(minus[k]['signedCandidateResidualMeters'])
+                    ) / (2. * self.step)
+            entry['derivatives'] = derivatives
+            self.stats['jacobians'] += 1
+        else:
+            self.stats['jacobianCacheHits'] += 1
+        return vector, entry['derivatives'][key]
+
+
+class _SquaredBallFeasibilityRow(_ScaledFeasibilityRow):
+    """``scale * (1 - ||v + radius*A y||^2 / denominator)`` (convex ball)."""
+
+    def __init__(self, *, vector, A, denominator, **kwargs):
+        super().__init__(**kwargs)
+        self.vector = np.asarray(vector, dtype=float).reshape(-1)
+        self.A = np.asarray(A, dtype=float)
+        self.denominator = float(denominator)
+        self._AtA = self.A.T @ self.A
+
+    def _affine(self, x):
+        radius = float(self.extra.get('radius', 0.))
+        if getattr(self, 'exact_events', None) is not None:
+            return self.exact_events.vectors(
+                radius * np.asarray(x)[:self.A.shape[1]],
+                self.identity, self.extra['branch'])
+        return self.vector + radius * (
+            self.A @ np.asarray(x, dtype=float)[:self.A.shape[1]])
+
+    def value(self, x):
+        affine = self._affine(x)
+        return self.scale * (1. - float(affine @ affine) / self.denominator)
+
+    def gradient(self, x):
+        radius = float(self.extra.get('radius', 0.))
+        affine = self._affine(x)
+        A = self.A
+        if getattr(self, 'exact_events', None) is not None:
+            _, A = self.exact_events.vectors(
+                radius * np.asarray(x)[:self.A.shape[1]],
+                self.identity, self.extra['branch'], derivative=True)
+        out = np.zeros(np.asarray(x, dtype=float).size, dtype=float)
+        out[:self.A.shape[1]] = (
+            -2. * radius * (affine @ A) / self.denominator)
+        return self.scale * out
+
+    def hessian(self, x):
+        if getattr(self, 'exact_events', None) is not None:
+            raise NotImplementedError('exact event rows require first-order SLSQP')
+        radius = float(self.extra.get('radius', 0.))
+        size = np.asarray(x, dtype=float).size
+        out = np.zeros((size, size), dtype=float)
+        block = -2. * radius * radius * self._AtA / self.denominator
+        out[:self.A.shape[1], :self.A.shape[1]] = self.scale * block
+        return out
+
+    def physical(self, x, dimension):
+        affine = self._affine(x)
+        norm = float(np.linalg.norm(affine))
+        effective = float(self.extra.get('effectiveLimit'))
+        physical = float(self.extra.get('physicalLimit'))
+        return {
+            'normMeters': norm,
+            # The admitted row domain is ||v|| <= effective (the model cap).
+            'effectiveLimit': effective,
+            'effectiveLimitMeters': effective,
+            # ``physicalLimit`` is the raw physical threshold, which a
+            # baseline-violating event identity already exceeds by design.
+            'physicalLimit': physical,
+            'physicalThresholdSlackMeters': physical - norm,
+            # Row-level slack is measured against the *actual* admitted cap.
+            'rowSlackMeters': effective - norm,
+            'rowViolationMeters': max(0., norm - effective),
+            'physicalSlack': physical - norm,
+        }
+
+
+class _FiniteCostFeasibilityRow(_SquaredBallFeasibilityRow):
+    """``1 - ||r + J z||^2 / ||r + J z_anchor||^2 >= 0`` in ``y = z/radius``.
+
+    The full reduced cost is ``0.5*||r + J z||^2``; dividing by the anchor
+    squared residual norm makes the row a positive-normalized relative cost
+    bound and keeps the gradient/Hessian exactly transformed by ``z = radius*y``.
+    """
+
+    def physical(self, x, dimension):
+        affine = self._affine(x)
+        cost = 0.5 * float(affine @ affine)
+        anchor_cost = 0.5 * float(self.denominator)
+        return {
+            'fullCost': cost,
+            'anchorCost': anchor_cost,
+            'modelCostSlack': anchor_cost - cost,
+            'modelCostSlackRelative': (anchor_cost - cost) / anchor_cost,
+        }
+
+
+class _NormEpigraphFeasibilityRow(_ScaledFeasibilityRow):
+    """``t - (||v + radius*A y|| - rhs) / floor >= 0`` (unsquared norm).
+
+    ``t_index`` is ``None`` in Phase I, where ``t`` is the fixed model ``t0``.
+    In the event-restoration phase the same row consumes the optimized scalar
+    ``t`` at ``t_index``; the norm stays unsquared so the affine right-hand
+    side ``rhs + floor*t`` remains convex in ``(y, t)``.
+    """
+
+    def __init__(self, *, vector, A, rhs, floor, t_fixed=None, t_index=None,
+                 scalar_coefficient=1.0, **kwargs):
+        super().__init__(**kwargs)
+        self.vector = np.asarray(vector, dtype=float).reshape(-1)
+        self.A = np.asarray(A, dtype=float)
+        self.rhs = float(rhs)
+        self.floor = float(floor)
+        self.t_fixed = None if t_fixed is None else float(t_fixed)
+        self.t_index = None if t_index is None else int(t_index)
+        # Coefficient on the shared scalar.  1 for the event-restoration
+        # epigraph ``t``; for the joint-closure phase the scalar is the common
+        # closure fraction rho and the coefficient is the anchor event deficit
+        # D_event, so the row reads ``D_event*rho >= branch violation``.
+        self.scalar_coefficient = float(scalar_coefficient)
+
+    def _affine(self, x):
+        radius = float(self.extra.get('radius', 0.))
+        if getattr(self, 'exact_events', None) is not None:
+            return self.exact_events.vectors(
+                radius * np.asarray(x)[:self.A.shape[1]],
+                self.identity, self.extra['branch'])
+        return self.vector + radius * (
+            self.A @ np.asarray(x, dtype=float)[:self.A.shape[1]])
+
+    def _t(self, x):
+        if self.t_index is not None:
+            return float(np.asarray(x, dtype=float)[self.t_index])
+        if self.t_fixed is None:
+            raise ValueError('norm epigraph row has neither fixed nor variable t')
+        return self.t_fixed
+
+    def value(self, x):
+        affine = self._affine(x)
+        norm = float(np.linalg.norm(affine))
+        return self.scale * (
+            self.scalar_coefficient * self._t(x)
+            - (norm - self.rhs) / self.floor)
+
+    def gradient(self, x):
+        radius = float(self.extra.get('radius', 0.))
+        affine = self._affine(x)
+        norm = float(np.linalg.norm(affine))
+        out = np.zeros(np.asarray(x, dtype=float).size, dtype=float)
+        A = self.A
+        if getattr(self, 'exact_events', None) is not None:
+            _, A = self.exact_events.vectors(
+                radius * np.asarray(x)[:self.A.shape[1]],
+                self.identity, self.extra['branch'], derivative=True)
+        if norm <= 1e-12:
+            return out
+        out[:self.A.shape[1]] = (
+            -radius * (affine @ A) / (norm * self.floor))
+        if self.t_index is not None:
+            out[self.t_index] = self.scalar_coefficient
+        return self.scale * out
+
+    def hessian(self, x):
+        if getattr(self, 'exact_events', None) is not None:
+            raise NotImplementedError('exact event rows require first-order SLSQP')
+        radius = float(self.extra.get('radius', 0.))
+        affine = self._affine(x)
+        norm = float(np.linalg.norm(affine))
+        size = np.asarray(x, dtype=float).size
+        out = np.zeros((size, size), dtype=float)
+        if norm <= 1e-12:
+            # Reported as nonsmooth, never replaced by a fabricated derivative.
+            return out
+        column_count = self.A.shape[1]
+        outer = np.outer(self.A.T @ affine, self.A.T @ affine)
+        block = -(radius * radius / self.floor) * (
+            (self.A.T @ self.A) / norm - outer / (norm ** 3))
+        out[:column_count, :column_count] = self.scale * block
+        return out
+
+    def physical(self, x, dimension):
+        affine = self._affine(x)
+        norm = float(np.linalg.norm(affine))
+        t = self.scalar_coefficient * self._t(x)
+        return {
+            'normMeters': norm,
+            'physicalRightHandSideMeters': self.rhs,
+            'floorMeters': self.floor,
+            'branchViolation': (norm - self.rhs) / self.floor,
+            't': t,
+            'scalarCoefficient': self.scalar_coefficient,
+            'unsquaredSlackMeters': self.rhs + self.floor * t - norm,
+        }
+
+
+class _RadiusFeasibilityRow(_ScaledFeasibilityRow):
+    def __init__(self, *, column_count, radius, **kwargs):
+        super().__init__(**kwargs)
+        self.column_count = int(column_count)
+        self.radius = float(radius)
+
+    def value(self, x):
+        y = np.asarray(x, dtype=float)[:self.column_count]
+        return self.scale * (1. - float(y @ y))
+
+    def gradient(self, x):
+        out = np.zeros(np.asarray(x, dtype=float).size, dtype=float)
+        out[:self.column_count] = (
+            -2. * self.scale * np.asarray(x, dtype=float)[:self.column_count])
+        return out
+
+    def hessian(self, x):
+        size = np.asarray(x, dtype=float).size
+        out = np.zeros((size, size), dtype=float)
+        out[:self.column_count, :self.column_count] = (
+            -2. * self.scale * np.eye(self.column_count, dtype=float))
+        return out
+
+    def physical(self, x, dimension):
+        y = np.asarray(x, dtype=float)[:self.column_count]
+        return {
+            'stepNorm': float(np.linalg.norm(y)) * self.radius,
+            'radius': self.radius,
+            'slackMeters': self.radius * (1. - float(np.linalg.norm(y))),
+        }
+
+
+def reduced_coupled_phase1_keep_feasible_mask(program, x0=None):
+    """Per-row ``keep_feasible`` flags from an exactly certified initial point.
+
+    A row may be kept feasible only when its certified normalized slack is
+    strictly positive beyond both its own tolerance and a strict-interior
+    floor.  Every excluded row is returned as a boundary row so the caller can
+    verify it through independent best-iterate retention rather than assuming
+    the barrier keeps it feasible.
+    """
+    x0 = program.initial_x() if x0 is None else np.asarray(x0, dtype=float)
+    certificate = program.certificate(x0)
+    mask = {}
+    boundary = []
+    for entry in certificate['rows']:
+        slack = float(entry['normalizedSlack'])
+        tolerance = float(entry['tolerance'])
+        # Keep every row that is strictly interior beyond its own certified
+        # tolerance.  A 10x-tolerance floor silently dropped interior rows
+        # whose normalized slack is small by construction; SciPy then
+        # initialised their barrier slack to 1 (max(-1.5*c0, 1)) and the
+        # merit function could trade the row away instead of protecting it.
+        threshold = max(REDUCED_COUPLED_PHASE1_KEEP_FEASIBLE_MIN_SLACK,
+                        tolerance)
+        interior = bool(slack > threshold)
+        mask[str(entry['id'])] = interior
+        if not interior:
+            boundary.append(str(entry['id']))
+    return mask, boundary, certificate
+
+
+class ReducedCoupledScaledFeasibilityProgram:
+    """Small fixed-model Phase-I program over ``x = (y, h)``.
+
+    ``y = z/radius`` keeps the coefficient Euclidean radius and original
+    component bounds exactly.  All rows are ``>= 0`` and carry an analytic
+    gradient/Hessian.  The objective is ``h/15`` only; the event minimax
+    objective is retained as a deferred secondary objective.
+    """
+
+    def __init__(self, model, *, radius, residual=None, jacobian=None,
+                 baseline_cost=None,
+                 initial_point=None,
+                 heading_reference_degrees=REDUCED_COUPLED_PHASE1_HEADING_REFERENCE_DEGREES,
+                 phase='phase1_heading',
+                 restoration_anchor_z=None,
+                 restoration_h_seed=None, exact_events=None):
+        model = model or {}
+        self.model = model
+        self.phase = str(phase)
+        self.joint_closure = self.phase == REDUCED_COUPLED_JOINT_CLOSURE
+        self.event_restoration = self.phase in (
+            REDUCED_COUPLED_EVENT_RESTORATION, REDUCED_COUPLED_JOINT_CLOSURE)
+        if self.phase not in ('phase1_heading',
+                              REDUCED_COUPLED_EVENT_RESTORATION,
+                              REDUCED_COUPLED_JOINT_CLOSURE):
+            raise ValueError('unknown scaled feasibility phase %r' % (self.phase,))
+        self.radius = float(radius)
+        if not math.isfinite(self.radius) or self.radius <= 0.:
+            raise ValueError('scaled feasible phase requires a positive radius')
+        self.heading_reference_degrees = float(heading_reference_degrees)
+        column_count = None
+        for item in (model.get('contactConstraints') or []):
+            A = np.asarray(item.get('A'), dtype=float)
+            if A.ndim == 2:
+                column_count = int(A.shape[1])
+                break
+        if column_count is None:
+            for item in (model.get('temporalConstraints') or []):
+                V = np.asarray(item.get('V'), dtype=float)
+                if V.ndim == 2:
+                    column_count = int(V.shape[1])
+                    break
+        if column_count is None:
+            for item in (model.get('epigraphConstraints') or []):
+                for _, spec in _reduced_phase1_norm_branches(item):
+                    column_count = int(np.asarray(spec['A'], dtype=float).shape[1])
+                    break
+                if column_count is not None:
+                    break
+        if column_count is None:
+            raise ValueError('scaled feasible phase cannot infer column count')
+        self.column_count = int(column_count)
+        self.dimension = self.column_count + 1
+        self.t_index = (self.column_count if self.event_restoration else None)
+        self.h_index = (None if self.event_restoration else self.column_count)
+        # In the joint-closure phase the shared scalar is rho (the common
+        # normalized closure fraction), stored at the same trailing index.
+        self.rho_index = (self.column_count if self.joint_closure else None)
+
+        self.epigraph_values = reduced_coupled_epigraph_branch_values_at_zero(model)
+        self.t0 = float(self.epigraph_values['t0'])
+        self.heading = _reduced_phase1_heading_state(model)
+        if not self.heading.get('available'):
+            raise ValueError('scaled feasible phase requires the right heading row')
+        self.h0 = float(self.heading['h0Degrees'])
+        self.sequential_acceptance = model.get('sequentialAcceptance') or {}
+        if self.sequential_acceptance:
+            if exact_events is None:
+                raise ValueError('sequential program requires exact event provider')
+            self.h0 = max(self.h0, float(self.sequential_acceptance['originalH0']))
+        self.strict_right_limit = float(
+            self.heading['phaseIStrictRightLimitDegrees'])
+        self.anchor_z = None
+        self.anchor_state = None
+        self.event_caps = {}
+        self.restoration_h_seed = None
+        self.restoration_t_seed_model = None
+        self.closure_deficits = None
+        if self.event_restoration:
+            if restoration_anchor_z is None:
+                raise ValueError(
+                    'event restoration requires the recovered nonzero anchor z')
+            anchor = np.asarray(restoration_anchor_z, dtype=float).reshape(-1)
+            if anchor.size != self.column_count:
+                raise ValueError(
+                    'event restoration anchor z has %d entries; program needs %d'
+                    % (anchor.size, self.column_count))
+            if not np.all(np.isfinite(anchor)) or float(np.linalg.norm(anchor)) <= 0.:
+                raise ValueError(
+                    'event restoration anchor must be finite and nonzero')
+            self.anchor_z = anchor.copy()
+            self.anchor_state = reduced_coupled_event_branch_values_at_state(
+                model, anchor)
+            self.restoration_t_seed_model = float(self.anchor_state['t'])
+            self.event_caps = reduced_coupled_event_no_growth_caps_at_state(
+                model, anchor)
+            if exact_events is not None:
+                self.event_caps = exact_events.no_growth_caps(model, anchor)
+                if self.sequential_acceptance:
+                    incumbent_caps = exact_events.no_growth_caps(
+                        model, np.zeros(self.column_count))
+                    for key, cap in self.event_caps.items():
+                        incumbent = incumbent_caps[key]
+                        effective = min(cap['capMeters'], incumbent['capMeters'])
+                        admission = min(cap['acceptanceCapMeters'],
+                                        incumbent['acceptanceCapMeters'])
+                        cap.update(capMeters=effective, acceptanceCapMeters=admission,
+                                   physicalToleranceMeters=admission - effective,
+                                   normalizedTolerance=(admission / effective) ** 2 - 1.)
+            self.restoration_h_seed = float(
+                restoration_h_seed
+                if restoration_h_seed is not None
+                else max(self.heading['baselineRightDegrees']
+                         - self.strict_right_limit, 0.))
+            if not (0. <= self.restoration_h_seed <= self.h0 + 1e-12):
+                raise ValueError(
+                    'event restoration heading seed %.17g is outside [0, h0]'
+                    % self.restoration_h_seed)
+            if self.joint_closure:
+                self.closure_deficits = reduced_coupled_joint_closure_deficits(
+                    model, self.anchor_z)
+
+        core = None
+        Jtr = None
+        self.cost_residual = None
+        self.cost_jacobian = None
+        if residual is not None and jacobian is not None:
+            J = np.asarray(jacobian, dtype=float)
+            r = np.asarray(residual, dtype=float).reshape(-1)
+            if (J.ndim == 2 and J.shape[1] == self.column_count
+                    and J.shape[0] == r.size):
+                core = 0.5 * float(r @ r)
+                Jtr = J.T @ r
+                self.cost_residual = r.copy()
+                self.cost_jacobian = J.copy()
+        self.core = core
+        self.Jtr = Jtr
+        if baseline_cost is not None:
+            self.baseline_cost = float(baseline_cost)
+        elif core is not None:
+            self.baseline_cost = float(core)
+        else:
+            self.baseline_cost = 0.
+        self.rows = []
+        self._build_rows(list(model.get('contactConstraints') or []),
+                         list(model.get('temporalConstraints') or []))
+        if model.get('eventDomainCoverage', {}).get('complete'):
+            for row in self.rows:
+                if row.family not in ('event_neighbour_gate', 'event_neighbour_branch'):
+                    continue
+                contract = strict_detector_inner_cap(row.extra['physicalLimit'])
+                row.denominator = contract['innerCapMeters'] ** 2
+                row.extra.update(
+                    effectiveLimit=contract['innerCapMeters'],
+                    strictDetectorContract=contract,
+                    exactNormalizedTolerance=contract['normalizedTolerance'],
+                    exactPhysicalToleranceMeters=contract['physicalToleranceMeters'])
+        self.exact_events = exact_events
+        if exact_events is not None:
+            for row in self.rows:
+                if (row.family in ('event_ceiling', 'epigraph_branch')
+                        or (self.sequential_acceptance and row.family in (
+                            'event_neighbour_gate', 'event_neighbour_branch'))):
+                    row.exact_events = exact_events
+        self.initial_point = (None if initial_point is None
+                              else self._validate_initial_point(initial_point))
+
+    def _validate_initial_point(self, values):
+        """Accept only an explicit (y, h) start inside the original bounds."""
+        x = np.asarray(values, dtype=float).reshape(-1)
+        if x.size != self.dimension:
+            raise ValueError(
+                'initial point has %d entries; program needs %d'
+                % (x.size, self.dimension))
+        if not np.all(np.isfinite(x)):
+            raise ValueError('initial point contains non-finite entries')
+        if self.event_restoration:
+            t = float(x[self.t_index])
+            if t < 0.:
+                raise ValueError(
+                    'initial point minimax t %.17g is negative' % t)
+        else:
+            h = float(x[self.column_count])
+            if not (0. <= h <= self.h0):
+                raise ValueError(
+                    'initial point h %.17g is outside the original [0, h0]=[0, %.17g]'
+                    % (h, self.h0))
+        y = x[:self.column_count]
+        if y.size and float(np.max(np.abs(y))) > 1.:
+            raise ValueError('initial point leaves the component bounds')
+        return x.copy()
+
+    def _build_neighbour_guard_rows(self, item, identity):
+        """Finite norms for a non-severe neighbour identity (never a zero tangent).
+
+        A closed detector gate keeps its own candidate-norm guard.  An open
+        gate at the recovered point requires both zero-violation branch caps.
+        """
+        derivative = item.get('candidateDerivative')
+        candidate0 = item.get('signedCandidateResidualMeters')
+        if derivative is None or candidate0 is None:
+            return
+        A = np.asarray(derivative, dtype=float)
+        c0 = np.asarray(candidate0, dtype=float).reshape(-1)
+        if A.ndim != 2 or A.shape[0] != 3 or A.shape[1] != self.column_count:
+            return
+        body_scale = float(self.model.get('eventBodyScaleMeters') or 0.)
+        fps = float(self.model.get('eventEvaluationFps') or 30.)
+        rate = max(30., fps) / 30.
+        candidate = c0 + A @ self.anchor_z
+        if self.sequential_acceptance:
+            candidate = np.asarray(item['sequentialAnchorCandidate'])
+        changes = (float(np.linalg.norm(candidate))
+                   / max(body_scale, 1e-8) * rate ** 3)
+        joint = identity.get('joint')
+        sample = identity.get('metricSampleIndex')
+        if not bool(changes > REDUCED_COUPLED_EVENT_GATE_RATIO):
+            threshold = body_scale * REDUCED_COUPLED_EVENT_GATE_RATIO / rate ** 3
+            self.rows.append(_SquaredBallFeasibilityRow(
+                row_id='event_neighbour:%s:%s:gate_closed_norm' % (joint, sample),
+                family='event_neighbour_gate',
+                units='meters',
+                physical_units='meters_squared_normalized',
+                scale=1.,
+                identity=identity,
+                vector=c0.tolist(),
+                A=A.tolist(),
+                denominator=threshold * threshold,
+                extra={'radius': self.radius,
+                       'effectiveLimit': float(threshold),
+                       'physicalLimit': float(threshold),
+                       'branch': 'gate_closed_norm',
+                       'capDomain': 'detector_gate_closed_actual_norm_guard',
+                       'changesAtAnchor': float(changes)},
+            ))
+            return
+        reference = np.asarray(item['signedReferenceResidualMeters'],
+                               dtype=float).reshape(-1)
+        added0 = np.asarray(item['signedAddedResidualMeters'],
+                            dtype=float).reshape(-1)
+        magnitude_floor = float(item['magnitudeBranchFloorMeters'])
+        vector_floor = float(item['vectorBranchFloorMeters'])
+        magnitude_cap = float(np.linalg.norm(reference)) + magnitude_floor
+        self.rows.append(_SquaredBallFeasibilityRow(
+            row_id='event_neighbour:%s:%s:magnitude_zero_cap' % (joint, sample),
+            family='event_neighbour_branch',
+            units='meters',
+            physical_units='meters_squared_normalized',
+            scale=1.,
+            identity=identity,
+            vector=c0.tolist(),
+            A=A.tolist(),
+            denominator=magnitude_cap * magnitude_cap,
+            extra={'radius': self.radius,
+                   'effectiveLimit': float(magnitude_cap),
+                   'physicalLimit': float(magnitude_cap),
+                   'branch': 'magnitude',
+                   'floorMeters': magnitude_floor,
+                   'capDomain': 'open_gate_zero_violation_cap',
+                   'changesAtAnchor': float(changes)},
+        ))
+        self.rows.append(_SquaredBallFeasibilityRow(
+            row_id='event_neighbour:%s:%s:vector_zero_cap' % (joint, sample),
+            family='event_neighbour_branch',
+            units='meters',
+            physical_units='meters_squared_normalized',
+            scale=1.,
+            identity=identity,
+            vector=added0.tolist(),
+            A=A.tolist(),
+            denominator=vector_floor * vector_floor,
+            extra={'radius': self.radius,
+                   'effectiveLimit': float(vector_floor),
+                   'physicalLimit': float(vector_floor),
+                   'branch': 'vector',
+                   'floorMeters': vector_floor,
+                   'capDomain': 'open_gate_zero_violation_cap',
+                   'changesAtAnchor': float(changes)},
+        ))
+
+    def _build_rows(self, contacts, temporals):
+        radius = self.radius
+        dimension = self.dimension
+        for index, item in enumerate(contacts):
+            effective = float(item.get('effectiveLimit'))
+            physical = float(item.get('limitMeters', effective))
+            self.rows.append(_SquaredBallFeasibilityRow(
+                row_id='contact:%d' % index,
+                family='contact',
+                units='meters',
+                physical_units='meters_squared_normalized',
+                scale=1.,
+                identity=item.get('identity'),
+                vector=item['c0'],
+                A=item['A'],
+                denominator=effective * effective,
+                extra={'radius': radius, 'effectiveLimit': effective,
+                       'physicalLimit': physical},
+            ))
+        for index, item in enumerate(temporals):
+            effective = float(item.get('effectiveLimit'))
+            physical = float(item.get('limit', effective))
+            sample_count = int(item.get('sampleCount') or 1)
+            self.rows.append(_SquaredBallFeasibilityRow(
+                row_id='temporal:%d' % index,
+                family='temporal',
+                units='meters_per_second_rms',
+                physical_units='meters_squared_normalized',
+                scale=1.,
+                identity=item.get('identity'),
+                vector=item['v0'],
+                A=item['V'],
+                denominator=float(sample_count) * effective * effective,
+                extra={'radius': radius, 'effectiveLimit': effective,
+                       'physicalLimit': physical,
+                       'sampleCount': sample_count},
+            ))
+        roles = _reduced_phase1_scalar_roles(self.model)
+        heading_scale = 1. / self.heading_reference_degrees
+        height_scale = 1. / REDUCED_COUPLED_PHASE1_HEIGHT_REFERENCE_METERS
+        left = roles.get('left')
+        if left is not None:
+            left_gradient_original = np.asarray(left['G'], dtype=float)
+            left_limit = float(left['limit'])
+            if self.event_restoration:
+                left_limit = float(left['g0']) + float(
+                    left_gradient_original @ self.anchor_z)
+                if self.sequential_acceptance:
+                    left_limit = float(self.sequential_acceptance['leftHeadingDegrees'])
+            gradient = np.zeros(dimension, dtype=float)
+            gradient[:self.column_count] = radius * left_gradient_original
+            self.rows.append(_AffineFeasibilityRow(
+                row_id='heading:left', family='heading_left',
+                units='degrees', physical_units='degrees',
+                scale=heading_scale, identity=left.get('identity'),
+                constant=left_limit - float(left['g0']),
+                gradient=-gradient,
+                extra={'baselineValue': float(left['g0']),
+                       'limit': left_limit,
+                       'gradientOriginal': left_gradient_original,
+                       'radius': radius, 'columnCount': self.column_count,
+                       'hIndex': self.column_count,
+                       'kind': 'upper', 'side': 'left',
+                       'anchorDegrees': left_limit,
+                       'anchorMode': ('model_value_at_recovered_point'
+                                      if self.event_restoration else 'hard_limit')},
+            ))
+        right = roles.get('right')
+        right_gradient_original = np.asarray(right['G'], dtype=float)
+        gradient = np.zeros(dimension, dtype=float)
+        gradient[:self.column_count] = radius * right_gradient_original
+        right_gradient = -gradient
+        if self.event_restoration:
+            right_limit = float(right['g0']) + float(
+                right_gradient_original @ self.anchor_z)
+            if self.sequential_acceptance:
+                right_limit = float(self.sequential_acceptance['rightHeadingDegrees'])
+            right_constant = right_limit - float(right['g0'])
+            right_extra = {'baselineValue': float(right['g0']),
+                           'limit': right_limit,
+                           'strictLimit': self.strict_right_limit,
+                           'h0': self.h0,
+                           'hSeed': float(self.restoration_h_seed),
+                           'gradientOriginal': right_gradient_original,
+                           'radius': radius, 'columnCount': self.column_count,
+                           'hIndex': self.column_count,
+                           'kind': 'upper', 'side': 'right', 'elastic': False,
+                           'anchorDegrees': right_limit,
+                           'anchorMode': 'model_value_at_recovered_point',
+                           'fixedElasticAllowanceDegrees': float(
+                               self.restoration_h_seed)}
+        else:
+            right_gradient[self.column_count] = 1.
+            right_constant = self.strict_right_limit - float(right['g0'])
+            right_extra = {'baselineValue': float(right['g0']),
+                           'strictLimit': self.strict_right_limit,
+                           'h0': self.h0,
+                           'gradientOriginal': right_gradient_original,
+                           'radius': radius, 'columnCount': self.column_count,
+                           'hIndex': self.column_count,
+                           'kind': 'upper', 'side': 'right', 'elastic': True}
+        self.rows.append(_AffineFeasibilityRow(
+            row_id='heading:right:elastic', family='heading_right_elastic',
+            units='degrees', physical_units='degrees',
+            scale=heading_scale, identity=right.get('identity'),
+            constant=right_constant, gradient=right_gradient,
+            extra=right_extra,
+        ))
+        if self.joint_closure:
+            # Joint closure row: D_heading*rho - (right heading - 15) >= 0.
+            # The two heading non-growth rows above are preserved unchanged;
+            # this is the additional baseline-normalized closure fraction row.
+            closure_gradient = right_gradient.copy()
+            closure_gradient[self.rho_index] = float(
+                self.closure_deficits['headingDeficitDegrees'])
+            self.rows.append(_AffineFeasibilityRow(
+                row_id='heading:right:closure',
+                family='heading_right_closure',
+                units='degrees', physical_units='degrees',
+                scale=heading_scale, identity=right.get('identity'),
+                constant=(self.strict_right_limit - float(right['g0'])),
+                gradient=closure_gradient,
+                extra={'gradientOriginal': right_gradient_original,
+                       'radius': radius, 'columnCount': self.column_count,
+                       'rhoIndex': self.rho_index, 'kind': 'upper',
+                       'side': 'right',
+                       'headingDeficitDegrees': float(
+                           self.closure_deficits['headingDeficitDegrees']),
+                       'strictRightLimitDegrees': float(
+                           self.strict_right_limit)},
+            ))
+        height = roles.get('height')
+        if height is not None:
+            gradient = np.zeros(dimension, dtype=float)
+            gradient[:self.column_count] = radius * np.asarray(
+                height['G'], dtype=float)
+            self.rows.append(_AffineFeasibilityRow(
+                row_id='height', family='height',
+                units='meters', physical_units='meters',
+                scale=height_scale, identity=height.get('identity'),
+                constant=float(height['limit']) - float(height['g0']),
+                gradient=-gradient,
+                extra={'baselineValue': float(height['g0']),
+                       'limit': float(height['limit']),
+                       'gradientOriginal': np.asarray(height['G'], dtype=float),
+                       'radius': radius,
+                       'kind': 'upper'},
+            ))
+        for index, item in enumerate(self.model.get('eventCeilingConstraints') or []):
+            if item.get('normKind') != 'finite_vector_norm':
+                continue
+            identity = item.get('identity') or {}
+            effective = float(item.get('radiusMeters'))
+            cap_info = {}
+            if self.event_restoration:
+                cap_info = self.event_caps.get(
+                    (identity.get('joint'),
+                     int(identity.get('metricSampleIndex')),
+                     str(item.get('branch'))), {})
+                effective = float(cap_info.get('capMeters', effective))
+            physical = float(item.get('physicalRightHandSideMeters'))
+            self.rows.append(_SquaredBallFeasibilityRow(
+                row_id='event_ceiling:%s:%s:%s' % (
+                    identity.get('joint'), identity.get('metricSampleIndex'),
+                    item.get('branch')),
+                family='event_ceiling',
+                units='meters',
+                physical_units='meters_squared_normalized',
+                scale=1.,
+                identity=identity,
+                vector=item['vector'],
+                A=item['A'],
+                denominator=effective * effective,
+                extra={'radius': radius, 'effectiveLimit': effective,
+                       'physicalLimit': physical,
+                       'branch': item.get('branch'),
+                       'floorMeters': item.get('floorMeters'),
+                       'oldCapMeters': float(cap_info.get(
+                           'oldCapMeters', item.get('radiusMeters'))),
+                       'modelVhat': cap_info.get('modelVhat'),
+                       'capTightened': bool(cap_info.get('tightened', False)),
+                       'exactActualAnchor': bool(cap_info.get('exactActualAnchor')),
+                       'exactNormalizedTolerance': cap_info.get('normalizedTolerance'),
+                       'exactPhysicalToleranceMeters': cap_info.get('physicalToleranceMeters'),
+                       'actualAnchorViolation': cap_info.get('actualAnchorViolation'),
+                       'capDomain': ('actual_no_growth_at_run03'
+                                     if cap_info.get('exactActualAnchor') else
+                                     'model_no_growth_at_recovered_point'
+                                     if self.event_restoration
+                                     else 'original_baseline_cap')},
+            ))
+        for index, item in enumerate(self.model.get('epigraphConstraints') or []):
+            identity = dict(item.get('identity') or {})
+            branches = _reduced_phase1_norm_branches(item)
+            if branches:
+                if self.joint_closure:
+                    continue
+                for name, spec in branches:
+                    self.rows.append(_NormEpigraphFeasibilityRow(
+                        row_id='epigraph:%s:%s:%s' % (
+                            identity.get('joint'),
+                            identity.get('metricSampleIndex'), name),
+                        family='epigraph_branch',
+                        units='normalized_branch_threshold',
+                        physical_units='meters',
+                        scale=1.,
+                        identity=identity,
+                        vector=spec['vector'],
+                        A=spec['A'],
+                        rhs=float(spec['physicalRightHandSideMeters']),
+                        floor=float(spec['floorMeters']),
+                        t_fixed=(None if self.event_restoration else self.t0),
+                        t_index=self.t_index,
+                        extra={'radius': radius, 'branch': name,
+                               'value0': float(item.get('value0') or 0.)},
+                    ))
+            elif self.event_restoration:
+                self._build_neighbour_guard_rows(item, identity)
+            else:
+                gradient_original = np.asarray(
+                    item.get('gradient') or np.zeros(self.column_count),
+                    dtype=float)
+                gradient = np.zeros(dimension, dtype=float)
+                gradient[:self.column_count] = radius * gradient_original
+                self.rows.append(_AffineFeasibilityRow(
+                    row_id='epigraph:%s:%s:linear' % (
+                        identity.get('joint'), identity.get('metricSampleIndex')),
+                    family='epigraph_linear',
+                    units='normalized_branch_threshold',
+                    physical_units='normalized_branch_threshold',
+                    scale=1.,
+                    identity=identity,
+                    constant=self.t0 - float(item.get('value0') or 0.),
+                    gradient=-gradient,
+                    extra={'value0': float(item.get('value0') or 0.),
+                           'radius': radius,
+                           'gradientOriginal': gradient_original},
+                ))
+        if self.joint_closure:
+            # Every mandatory finite event branch gets one baseline-normalized
+            # row D_event*rho - branch_violation >= 0, not only the branches
+            # that are positive at the anchor.  The per-identity ceiling uses
+            # the max violation, so an initially non-positive branch can still
+            # become positive; a zero event deficit makes the coefficient 0 and
+            # the row a hard branch<=0 closure row.  The unchanged no-growth
+            # event ceilings are retained separately.
+            event_deficit = float(self.closure_deficits['eventDeficit'])
+            for entry in self.closure_deficits['branches']:
+                spec = entry['spec']
+                identity = entry['identity']
+                self.rows.append(_NormEpigraphFeasibilityRow(
+                    row_id='epigraph:%s:%s:%s' % (
+                        identity.get('joint'),
+                        identity.get('metricSampleIndex'), entry['branch']),
+                    family='epigraph_branch',
+                    units='normalized_branch_threshold',
+                    physical_units='meters',
+                    scale=1.,
+                    identity=identity,
+                    vector=spec['vector'],
+                    A=spec['A'],
+                    rhs=float(spec['physicalRightHandSideMeters']),
+                    floor=float(spec['floorMeters']),
+                    t_fixed=None,
+                    t_index=self.rho_index,
+                    scalar_coefficient=event_deficit,
+                    extra={'radius': radius, 'branch': entry['branch'],
+                           'value0': float(entry['anchorValue']),
+                           'rhoClosure': True,
+                           'anchorBranchValue': float(entry['anchorValue']),
+                           'eventDeficit': event_deficit},
+                ))
+        if self.Jtr is not None:
+            # The full reduced cost is 0.5*||r + J z||^2.  Enforcing only the
+            # linear term Jtr.(z - z_anchor) <= 0 is not a cost constraint: the
+            # quadratic term can outweigh it (retained counterexample linear
+            # -0.9759, quadratic +174.234).  Bind the exact finite quadratic
+            # model cost 0.5*||r + J z||^2 <= 0.5*||r + J z_anchor||^2 instead.
+            cost_anchor = (np.zeros(self.column_count, dtype=float)
+                           if self.anchor_z is None else self.anchor_z)
+            anchor_residual = (self.cost_residual
+                               + self.cost_jacobian @ cost_anchor)
+            anchor_cost = 0.5 * float(anchor_residual @ anchor_residual)
+            if self.sequential_acceptance:
+                anchor_cost = float(self.sequential_acceptance['fullCost'])
+            if not math.isfinite(anchor_cost):
+                raise ValueError('finite cost row anchor cost is non-finite')
+            if anchor_cost <= 0.:
+                # Zero residual and zero Jacobian: the cost is identically
+                # zero, so C(z) <= C(anchor) is trivially satisfied.  Keep a
+                # constant interior row so row identity/count stays stable.
+                self.rows.append(_AffineFeasibilityRow(
+                    row_id='full_cost:nonincrease',
+                    family='cost_finite_quadratic',
+                    units='half_squared_residual_relative',
+                    physical_units='half_squared_residual',
+                    scale=1.,
+                    identity={'family': 'cost'},
+                    constant=1.,
+                    gradient=np.zeros(dimension, dtype=float),
+                    extra={'radius': self.radius,
+                           'columnCount': self.column_count,
+                           'core': float(self.core or 0.),
+                           'anchorCost': 0.,
+                           'limit': 1.,
+                           'semantics': ('degenerate_zero_cost_'
+                                         'trivially_satisfied')},
+                ))
+            else:
+                self.rows.append(_FiniteCostFeasibilityRow(
+                    row_id='full_cost:nonincrease',
+                    family='cost_finite_quadratic',
+                    units='half_squared_residual_relative',
+                    physical_units='half_squared_residual',
+                    scale=1., identity={'family': 'cost'},
+                    vector=self.cost_residual.tolist(),
+                    A=self.cost_jacobian.tolist(),
+                    denominator=2. * anchor_cost,
+                    extra={'radius': self.radius,
+                           'columnCount': self.column_count,
+                           'core': float(self.core or 0.),
+                           'anchorCost': float(anchor_cost),
+                           'anchorZ': (None if self.anchor_z is None
+                                       else self.anchor_z.tolist()),
+                           'limit': 1.,
+                           'semantics': ('finite_quadratic_half_squared_'
+                                         'residual_vs_anchor')},
+                ))
+        self.rows.append(_RadiusFeasibilityRow(
+            row_id='radius:euclidean', family='radius',
+            units='dimensionless', physical_units='meters_coefficient_norm',
+            scale=1., column_count=self.column_count, radius=self.radius,
+        ))
+
+    def initial_x(self):
+        """Reference point: zero/h0 for Phase I, the explicit restoration anchor.
+
+        The event-restoration program may not use the old zero point: tightening
+        the original event caps to ``Vhat(z*)`` makes the zero point infeasible
+        by construction, so the recovered nonzero point is the reference.
+        """
+        if self.event_restoration:
+            if self.initial_point is None:
+                raise ValueError(
+                    'event restoration requires an explicit recovered initial point')
+            return self.initial_point.copy()
+        x = np.zeros(self.dimension, dtype=float)
+        x[self.column_count] = self.h0
+        return x
+
+    def start_x(self):
+        """Optimizer start: the explicit initial point when one was given."""
+        return (self.initial_point.copy() if self.initial_point is not None
+                else self.initial_x())
+
+    def bounds(self):
+        values = [(-1., 1.)] * self.column_count
+        if self.joint_closure:
+            # rho is a bounded fraction of the anchor deficits.
+            values.append((0., 1.))
+        elif self.event_restoration:
+            upper = max(float(self.t0), float(self.restoration_t_seed_model or 0.))
+            values.append((0., max(upper, 0.)))
+        else:
+            values.append((0., max(self.h0, 0.)))
+        return values
+
+    def values(self, x):
+        return np.asarray([row.value(x) for row in self.rows], dtype=float)
+
+    def jacobian(self, x):
+        return np.vstack([row.gradient(x) for row in self.rows])
+
+    def hessian_stack(self, x):
+        return np.asarray([row.hessian(x) for row in self.rows], dtype=float)
+
+    def objective(self, x):
+        if self.event_restoration:
+            return float(np.asarray(x, dtype=float)[self.t_index])
+        return float(np.asarray(x, dtype=float)[self.column_count]) / (
+            self.heading_reference_degrees)
+
+    def objective_gradient(self, x):
+        out = np.zeros(self.dimension, dtype=float)
+        if self.event_restoration:
+            out[self.t_index] = 1.
+        else:
+            out[self.column_count] = 1. / self.heading_reference_degrees
+        return out
+
+    def objective_hessian(self, x):
+        return np.zeros((self.dimension, self.dimension), dtype=float)
+
+    def nonsmooth_row_ids(self, x, threshold=1e-12):
+        ids = []
+        for row in self.rows:
+            if (isinstance(row, _NormEpigraphFeasibilityRow)
+                    and float(np.linalg.norm(row._affine(x))) <= float(threshold)):
+                ids.append(row.row_id)
+        return ids
+
+    def constraints(self, *, keep_feasible=False, keep_feasible_mask=None,
+                    deadline_check=None):
+        """SciPy constraints for this fixed-model program.
+
+        ``keep_feasible`` is opt-in.  It is applied only to rows whose exactly
+        certified initial slack is strictly positive; active/boundary rows stay
+        ordinary barrier inequalities because a zero slack would make the
+        interior-point barrier singular.  Every callback may carry the shared
+        deadline check so a single bounded invocation cannot exceed its budget.
+        """
+        from scipy.optimize import LinearConstraint, NonlinearConstraint
+        if keep_feasible and keep_feasible_mask is None:
+            keep_feasible_mask, _, _ = reduced_coupled_phase1_keep_feasible_mask(
+                self)
+        mask = dict(keep_feasible_mask or {})
+
+        def guard(function):
+            if deadline_check is None:
+                return function
+
+            def checked(*args, **kwargs):
+                deadline_check()
+                return function(*args, **kwargs)
+
+            return checked
+
+        constraints = []
+        affine = [row for row in self.rows if row.is_affine]
+        if affine:
+            A = np.vstack([-row.scaled_gradient for row in affine])
+            ub = np.asarray([row.scaled_constant for row in affine], dtype=float)
+            if keep_feasible:
+                flags = np.asarray(
+                    [bool(mask.get(row.row_id, False)) for row in affine],
+                    dtype=bool)
+            else:
+                flags = False
+            constraints.append(LinearConstraint(A, -np.inf, ub,
+                                                keep_feasible=flags))
+        for row in self.rows:
+            if row.is_affine:
+                continue
+            constraints.append(NonlinearConstraint(
+                guard(lambda x, item=row: float(item.value(x))),
+                0., np.inf,
+                jac=guard(lambda x, item=row: item.gradient(x)),
+                hess=guard(lambda x, v, item=row: _scaled_row_constraint_hessian(
+                    item, x, v)),
+                keep_feasible=bool(keep_feasible and mask.get(row.row_id, False)),
+            ))
+        return constraints
+
+    def certificate(self, x=None):
+        x = (self.initial_x() if x is None
+             else np.asarray(x, dtype=float).reshape(-1))
+        if x.size != self.dimension:
+            raise ValueError('scaled feasible phase certificate dimension mismatch')
+        rows = []
+        for row in self.rows:
+            value = float(row.value(x))
+            dimensionless = row.units in (
+                'dimensionless', 'normalized_branch_threshold')
+            scale_for_tolerance = row.extra.get(
+                'limit', row.extra.get('effectiveLimit', 1.))
+            if row.family in ('contact', 'temporal', 'event_ceiling'):
+                scale_for_tolerance = row.extra['effectiveLimit']
+            tolerance = reduced_primal_row_tolerance(
+                scale_for_tolerance, dimensionless=dimensionless)
+            if row.extra.get('exactActualAnchor') or row.extra.get('strictDetectorContract'):
+                tolerance = float(row.extra['exactNormalizedTolerance'])
+            rows.append({
+                'id': row.row_id,
+                'family': row.family,
+                'units': row.units,
+                'physicalUnits': row.physical_units,
+                'scale': row.scale,
+                'identity': row.identity,
+                'normalizedSlack': value,
+                'tolerance': tolerance,
+                'passed': bool(value >= -tolerance),
+                'physical': row.physical(x, self.dimension),
+            })
+        y = x[:self.column_count]
+        if self.event_restoration:
+            h = float(self.restoration_h_seed)
+            t = float(x[self.t_index])
+        else:
+            h = float(x[self.column_count])
+            t = float(self.t0)
+        component_slack = 1. - np.abs(y)
+        component_min = (float(np.min(component_slack, initial=1.))
+                         if y.size else 1.)
+        excluded = [row['id'] for row in rows if not row['passed']]
+        roles = _reduced_phase1_scalar_roles(self.model)
+        right = roles.get('right') or {}
+        right_predicted = float(right.get('g0') or 0.) + float(
+            np.asarray(right.get('G') or np.zeros(self.column_count),
+                       dtype=float) @ (self.radius * y))
+        return {
+            'phase': self.phase,
+            'tVariable': bool(self.event_restoration),
+            'jointClosure': bool(self.joint_closure),
+            't': float(t),
+            'rho': (float(t) if self.joint_closure else None),
+            'closureDeficits': (
+                None if self.closure_deficits is None else {
+                    'headingDeficitDegrees': float(
+                        self.closure_deficits['headingDeficitDegrees']),
+                    'eventDeficit': float(
+                        self.closure_deficits['eventDeficit']),
+                    'positiveBranchCount': int(
+                        self.closure_deficits['positiveBranchCount']),
+                }),
+            'restorationAnchorZNorm': (
+                None if self.anchor_z is None
+                else float(np.linalg.norm(self.anchor_z))),
+            'restorationModelTSeed': self.restoration_t_seed_model,
+            'restorationHSeedDegrees': self.restoration_h_seed,
+            'kind': 'v1582_scaled_feasible_phase_zero_point_certificate',
+            'status': ('q0_excluded_by_effective_margins'
+                       if excluded else 'certified'),
+            'dimension': int(self.dimension),
+            'columnCount': int(self.column_count),
+            'radius': self.radius,
+            'coordinateTransform': 'y = z / radius',
+            'componentBounds': [-1., 1.],
+            'headingElastic': {
+                **self.heading,
+                'hDegrees': h,
+                'hLowerBoundDegrees': 0.,
+                'hUpperBoundDegrees': self.h0,
+                'rightPredictedDegrees': right_predicted,
+                'rightRowValueDegrees': float(
+                    self.strict_right_limit + h - right_predicted),
+            },
+            'minimax': {
+                't0': self.t0,
+                'fixedT': (None if self.event_restoration else self.t0),
+                't': float(t),
+                'branchValuesAtZero': self.epigraph_values['rows'],
+                'branchValuesAtAnchor': (None if self.anchor_state is None
+                                         else self.anchor_state['rows']),
+                'modelTAtAnchor': self.restoration_t_seed_model,
+                'primaryObjectiveBaseline': float(
+                    (self.model.get('primaryObjective') or {}).get(
+                        'baselineValue') or 0.),
+                'phase': ('event_minimax_restoration' if self.event_restoration
+                          else 'phase_i_fixed_t0_no_growth_bound'),
+                'phaseIIAuthorized': bool(self.event_restoration),
+            },
+            'bounds': {
+                'componentMinSlack': component_min,
+                'componentWorstIndex': (int(np.argmin(component_slack))
+                                        if y.size else None),
+                'hLowerSlack': h,
+                'hUpperSlack': max(0., self.h0 - h),
+                't': float(t),
+                'tLowerSlack': float(t),
+                'tUpperSlack': max(0., float(self.bounds()[-1][1]) - float(t)),
+            },
+            'rows': rows,
+            'rowCount': len(rows),
+            'familyMinSlack': {
+                family: min(
+                    [row['normalizedSlack'] for row in rows
+                     if row['family'] == family] or [float('nan')])
+                for family in sorted({row['family'] for row in rows})},
+            'excludedRows': excluded,
+            'feasible': bool(not excluded),
+            'passed': bool(not excluded),
+            'passedRowCount': int(sum(1 for row in rows if row['passed'])),
+        }
+
+
+def _reduced_coupled_supporting_bound_lp(
+        gradients, row_values, objective_gradient, point, lower, upper, f0,
+        *, time_limit=55.0):
+    """Maximise the nonnegative supporting-hyperplane lower bound with one LP.
+
+    For concave rows ``c_i(x) >= 0`` and any nonnegative weights ``lambda``,
+    concavity gives
+    ``lambda_i c_i(x) <= lambda_i c_i(x0) + lambda_i g_i.(x - x0)``.
+    On a feasible ``x`` each ``c_i(x) >= 0`` therefore forces
+    ``(A^T lambda).(x - x0) >= -lambda.c(x0)``.  Writing
+    ``e = grad(f) - A^T lambda`` and bounding ``e.(x - x0)`` over the full
+    coordinate box gives the supporting lower bound
+
+        f(x) >= f(x0) - lambda.c(x0)
+                + sum_j min(e_j (lower_j - x0_j), e_j (upper_j - x0_j)).
+
+    The right-hand side is concave piecewise linear in ``lambda``, so its
+    maximisation over ``lambda >= 0`` is exactly a linear program.  This
+    routine returns the weights, the supporting residual and the bound; it is
+    pure linear algebra plus one LP and performs no motion optimisation, seed
+    search or model rebuild.
+    """
+    A = np.asarray(gradients, dtype=float)
+    c0 = np.asarray(row_values, dtype=float).reshape(-1)
+    g = np.asarray(objective_gradient, dtype=float).reshape(-1)
+    x0 = np.asarray(point, dtype=float).reshape(-1)
+    lo = np.asarray(lower, dtype=float).reshape(-1)
+    hi = np.asarray(upper, dtype=float).reshape(-1)
+    if A.ndim != 2 or A.shape[0] != c0.size:
+        raise ValueError('supporting bound: gradient/row-value shape mismatch')
+    row_count, dimension = A.shape
+    if g.size != dimension or x0.size != dimension:
+        raise ValueError('supporting bound: dimension mismatch')
+    if lo.size != dimension or hi.size != dimension:
+        raise ValueError('supporting bound: bound dimension mismatch')
+    if not (np.all(np.isfinite(A)) and np.all(np.isfinite(c0))
+            and np.all(np.isfinite(g)) and np.all(np.isfinite(x0))
+            and np.all(np.isfinite(lo)) and np.all(np.isfinite(hi))):
+        raise ValueError('supporting bound: non-finite input')
+    if np.any(lo > hi):
+        raise ValueError('supporting bound: lower bound exceeds upper bound')
+    tolerance = 1e-9
+    if np.any(x0 < lo - tolerance) or np.any(x0 > hi + tolerance):
+        raise ValueError('supporting bound: point outside the coordinate box')
+    d_lo = lo - x0
+    d_hi = hi - x0
+    from scipy.optimize import linprog
+    # z_j <= d_j * e_j(lambda); the lambda term is moved left so the LP is in
+    # the standard A_ub x <= b_ub form.  z_j appears with +1.
+    A_ub = np.zeros((2 * dimension, row_count + dimension), dtype=float)
+    b_ub = np.zeros(2 * dimension, dtype=float)
+    for j in range(dimension):
+        column = A[:, j]
+        lo_row = A_ub[2 * j]
+        lo_row[:row_count] = d_lo[j] * column
+        lo_row[row_count + j] = 1.
+        b_ub[2 * j] = d_lo[j] * g[j]
+        hi_row = A_ub[2 * j + 1]
+        hi_row[:row_count] = d_hi[j] * column
+        hi_row[row_count + j] = 1.
+        b_ub[2 * j + 1] = d_hi[j] * g[j]
+    cost = np.concatenate([c0, -np.ones(dimension, dtype=float)])
+    variable_bounds = ([(0., None)] * row_count
+                       + [(None, None)] * dimension)
+    result = linprog(cost, A_ub=A_ub, b_ub=b_ub, bounds=variable_bounds,
+                     method='highs',
+                     options={'time_limit': float(time_limit),
+                              'presolve': True})
+    base = {
+        'timeLimitSeconds': float(time_limit),
+        'objectiveAtPoint': float(f0),
+        'rowCount': int(row_count),
+        'dimension': int(dimension),
+        'bounds': {'lower': lo.tolist(), 'upper': hi.tolist()},
+        'point': x0.tolist(),
+        'boxWidthSum': float((hi - lo).sum()),
+    }
+    if not result.success:
+        base.update({
+            'solved': False,
+            'status': int(result.status),
+            'message': str(result.message),
+        })
+        return base
+    weights = np.array(result.x[:row_count], dtype=float)
+    # Nonnegativity is an LP constraint; snapping only numerical dust keeps the
+    # emitted certificate exactly nonnegative without deleting real weight.
+    weights[np.abs(weights) < 1e-12] = 0.
+    slack_aux = np.array(result.x[row_count:], dtype=float)
+    residual = g - A.T @ weights
+    box_terms = np.minimum(residual * d_lo, residual * d_hi)
+    weighted_rows = float(c0 @ weights)
+    bound = float(f0) - weighted_rows + float(box_terms.sum())
+    base.update({
+        'solved': True,
+        'status': int(result.status),
+        'message': str(result.message),
+        'bound': bound,
+        'boundFromLpObjective': float(f0) - float(result.fun),
+        'weights': weights.tolist(),
+        'weightSum': float(weights.sum()),
+        'minWeight': (float(weights.min()) if weights.size else 0.),
+        'weightedRowValues': weighted_rows,
+        'boxTerm': float(box_terms.sum()),
+        'boxTerms': box_terms.tolist(),
+        'residual': residual.tolist(),
+        'residualInfinityNorm': (float(np.max(np.abs(residual)))
+                                 if residual.size else 0.),
+        'residualL1Norm': (float(np.abs(residual).sum())
+                           if residual.size else 0.),
+        'auxiliarySlack': slack_aux.tolist(),
+        'auxiliaryResidualMax': (float(np.max(np.abs(slack_aux - box_terms)))
+                                 if slack_aux.size else 0.),
+        'note': ('max of the supporting-hyperplane lower bound over '
+                 'nonnegative weights; one LP, no motion optimisation'),
+    })
+    return base
+
+
+def reduced_coupled_target_separation_certificate(
+        program, x, *, target=0.9, time_limit=55.0):
+    """Emitted useful-target separation certificate for the stored program.
+
+    Assembles the row gradients, row values, coordinate bounds and objective
+    gradient from the live ``ReducedCoupledScaledFeasibilityProgram`` at the
+    stored point ``x`` and solves the one bounded supporting-bound LP.  The
+    returned mapping carries the emitted weights, row values, gradients, bounds
+    and point so an independent original-array verifier can recompute the
+    bound without this program object.
+    """
+    point = np.asarray(x, dtype=float).reshape(-1)
+    if point.size != program.dimension:
+        raise ValueError(
+            'target separation certificate point has %d entries; program needs %d'
+            % (point.size, program.dimension))
+    bounds = program.bounds()
+    lower = np.asarray([float(entry[0]) for entry in bounds], dtype=float)
+    upper = np.asarray([float(entry[1]) for entry in bounds], dtype=float)
+    gradients = program.jacobian(point)
+    row_values = program.values(point)
+    objective_gradient = program.objective_gradient(point)
+    f0 = program.objective(point)
+    result = _reduced_coupled_supporting_bound_lp(
+        gradients, row_values, objective_gradient, point, lower, upper, f0,
+        time_limit=time_limit)
+    result.update({
+        'target': float(target),
+        'programPhase': str(program.phase),
+        'programRowCount': int(len(program.rows)),
+        'dimension': int(program.dimension),
+        'columnCount': int(program.column_count),
+        'rhoIndex': (None if program.rho_index is None
+                     else int(program.rho_index)),
+        'rowIds': [row.row_id for row in program.rows],
+        'families': [row.family for row in program.rows],
+        'rowValues': np.asarray(row_values, dtype=float).tolist(),
+        'gradients': np.asarray(gradients, dtype=float).tolist(),
+        'objectiveGradient': np.asarray(objective_gradient, dtype=float).tolist(),
+        'coordinateTransform': 'x=(y,rho); y=z/radius; z=radius*y',
+    })
+    if result.get('solved'):
+        weights = np.asarray(result['weights'], dtype=float)
+        contributions = [{
+            'id': row_id,
+            'family': family,
+            'weight': float(weight),
+            'rowValue': float(value),
+            'weightedSlack': float(weight * value),
+        } for row_id, family, weight, value in zip(
+            result['rowIds'], result['families'], weights,
+            np.asarray(row_values, dtype=float))]
+        contributions.sort(key=lambda item: abs(item['weightedSlack']),
+                           reverse=True)
+        result['rowContributions'] = contributions
+    return result
+
+def _reduced_phase1_independent_row_values(model, *, z, t, radius,
+                                           residual=None, jacobian=None,
+                                           h=0.0, anchor_z=None):
+    """Independent unscaled evaluation of the Phase-I row set at z.
+
+    Deliberately re-implements the row math from the model arrays (not from the
+    program objects) so the certificate can cross-check both callbacks.
+    """
+    values = []
+    z = np.asarray(z, dtype=float).reshape(-1)
+    roles = _reduced_phase1_scalar_roles(model)
+    heading_phase = _reduced_phase1_heading_state(model)
+    for index, item in enumerate(model.get('contactConstraints') or []):
+        effective = float(item['effectiveLimit'])
+        vector = (np.asarray(item['c0'], dtype=float)
+                  + np.asarray(item['A'], dtype=float) @ z)
+        values.append({
+            'id': 'contact:%d' % index, 'family': 'contact',
+            'value': 1. - float(vector @ vector) / (effective * effective),
+            'physicalSlack': float(item.get('limitMeters', effective))
+                             - float(np.linalg.norm(vector)),
+            'effectiveLimit': effective,
+            'physicalLimit': float(item.get('limitMeters', effective)),
+        })
+    for index, item in enumerate(model.get('temporalConstraints') or []):
+        effective = float(item['effectiveLimit'])
+        sample_count = int(item.get('sampleCount') or 1)
+        vector = (np.asarray(item['v0'], dtype=float)
+                  + np.asarray(item['V'], dtype=float) @ z)
+        values.append({
+            'id': 'temporal:%d' % index, 'family': 'temporal',
+            'value': 1. - float(vector @ vector) / (
+                float(sample_count) * effective * effective),
+            'physicalSlack': float(item.get('limit', effective))
+                             - float(np.sqrt(float(vector @ vector) / sample_count)),
+            'effectiveLimit': effective,
+            'physicalLimit': float(item.get('limit', effective)),
+        })
+    if roles.get('left') is not None:
+        item = roles['left']
+        predicted = float(item['g0']) + float(np.asarray(item['G'], dtype=float) @ z)
+        values.append({'id': 'heading:left', 'family': 'heading_left',
+                       'value': float(item['limit']) - predicted,
+                       'limit': float(item['limit']), 'predicted': predicted})
+    if roles.get('right') is not None:
+        item = roles['right']
+        predicted = float(item['g0']) + float(np.asarray(item['G'], dtype=float) @ z)
+        values.append({
+            'id': 'heading:right:elastic',
+            'family': 'heading_right_elastic',
+            'value': (heading_phase['phaseIStrictRightLimitDegrees']
+                      + float(h) - predicted),
+            'limit': heading_phase['phaseIStrictRightLimitDegrees'],
+            'predicted': predicted, 'h': float(h),
+        })
+    if roles.get('height') is not None:
+        item = roles['height']
+        predicted = float(item['g0']) + float(np.asarray(item['G'], dtype=float) @ z)
+        values.append({'id': 'height', 'family': 'height',
+                       'value': float(item['limit']) - predicted,
+                       'limit': float(item['limit']), 'predicted': predicted})
+    for index, item in enumerate(model.get('eventCeilingConstraints') or []):
+        if item.get('normKind') != 'finite_vector_norm':
+            continue
+        identity = item.get('identity') or {}
+        effective = float(item['radiusMeters'])
+        vector = (np.asarray(item['vector'], dtype=float)
+                  + np.asarray(item['A'], dtype=float) @ z)
+        values.append({
+            'id': 'event_ceiling:%s:%s:%s' % (
+                identity.get('joint'), identity.get('metricSampleIndex'),
+                item.get('branch')),
+            'family': 'event_ceiling',
+            'value': 1. - float(vector @ vector) / (effective * effective),
+            'physicalSlack': float(item['physicalRightHandSideMeters'])
+                             - float(np.linalg.norm(vector)),
+            'rowSlackMeters': effective - float(np.linalg.norm(vector)),
+            'rowViolationMeters': max(
+                0., float(np.linalg.norm(vector)) - effective),
+            'effectiveLimit': effective,
+            'physicalLimit': float(item['physicalRightHandSideMeters']),
+        })
+    for index, item in enumerate(model.get('epigraphConstraints') or []):
+        identity = dict(item.get('identity') or {})
+        branches = _reduced_phase1_norm_branches(item)
+        if branches:
+            for name, spec in branches:
+                vector = (np.asarray(spec['vector'], dtype=float)
+                          + np.asarray(spec['A'], dtype=float) @ z)
+                norm = float(np.linalg.norm(vector))
+                rhs = float(spec['physicalRightHandSideMeters'])
+                floor = float(spec['floorMeters'])
+                values.append({
+                    'id': 'epigraph:%s:%s:%s' % (
+                        identity.get('joint'),
+                        identity.get('metricSampleIndex'), name),
+                    'family': 'epigraph_branch',
+                    'value': float(t) - (norm - rhs) / floor,
+                    'physicalSlack': rhs + floor * float(t) - norm,
+                    'effectiveLimit': rhs + floor * float(t),
+                    'physicalLimit': rhs,
+                })
+        else:
+            values.append({
+                'id': 'epigraph:%s:%s:linear' % (
+                    identity.get('joint'),
+                    identity.get('metricSampleIndex')),
+                'family': 'epigraph_linear',
+                'value': float(t) - (
+                    float(item.get('value0') or 0.)
+                    + float(np.asarray(item['gradient'], dtype=float) @ z)),
+            })
+    if jacobian is not None and residual is not None:
+        base = np.asarray(residual, dtype=float).reshape(-1)
+        J = np.asarray(jacobian, dtype=float)
+        anchor = (np.zeros(z.size, dtype=float) if anchor_z is None
+                  else np.asarray(anchor_z, dtype=float).reshape(-1))
+        anchor_residual = base + J @ anchor
+        anchor_cost = 0.5 * float(anchor_residual @ anchor_residual)
+        candidate_residual = base + J @ z
+        candidate_cost = 0.5 * float(candidate_residual @ candidate_residual)
+        if anchor_cost <= 0.:
+            values.append({
+                'id': 'full_cost:nonincrease',
+                'family': 'cost_finite_quadratic',
+                'value': 1.,
+                'physicalSlack': None,
+                'anchorCost': 0.,
+                'fullCost': 0.,
+                'core': 0.,
+                'semantics': 'degenerate_zero_cost_trivially_satisfied',
+            })
+        else:
+            cost_slack = float(anchor_cost - candidate_cost)
+            values.append({
+                'id': 'full_cost:nonincrease',
+                'family': 'cost_finite_quadratic',
+                # Positive normalization by the anchor full cost; must equal
+                # the program's 1 - ||r+Jz||^2 / ||r+Jz_anchor||^2 exactly.
+                'value': cost_slack / anchor_cost,
+                'physicalSlack': cost_slack,
+                'anchorCost': float(anchor_cost),
+                'fullCost': float(candidate_cost),
+                'core': 0.5 * float(base @ base),
+                'semantics': 'finite_quadratic_half_squared_residual_vs_anchor',
+            })
+    values.append({
+        'id': 'radius:euclidean', 'family': 'radius',
+        'value': 1. - float(z @ z) / (float(radius) * float(radius)),
+        'physicalSlack': float(radius) - float(np.linalg.norm(z)),
+    })
+    return values
+
+
+def reduced_coupled_scaled_derivative_check(
+        program, x=None, *, step=1e-6, relative_tolerance=1e-3,
+        absolute_tolerance=1e-7):
+    """Finite-difference check of the scaled value/Jacobian/Hessian callbacks.
+
+    Each row's analytic gradient is compared with a central difference of its
+    own value, and each row's analytic Hessian with a central difference of its
+    own gradient.  Zero-vector norm rows are reported as nonsmooth and are not
+    claimed as smooth derivatives.
+    """
+    x = (program.initial_x() if x is None
+         else np.asarray(x, dtype=float).reshape(-1))
+    rows = []
+    worst_jacobian = 0.
+    worst_hessian = 0.
+    for row in program.rows:
+        analytic_jacobian = row.gradient(x)
+        fd_jacobian = np.zeros(program.dimension, dtype=float)
+        for column in range(program.dimension):
+            delta = np.zeros(program.dimension, dtype=float)
+            delta[column] = float(step)
+            fd_jacobian[column] = (
+                row.value(x + delta) - row.value(x - delta)) / (2. * float(step))
+        jacobian_error = float(np.max(
+            np.abs(analytic_jacobian - fd_jacobian), initial=0.))
+        analytic_hessian = row.hessian(x)
+        fd_hessian = np.zeros((program.dimension, program.dimension), dtype=float)
+        for column in range(program.dimension):
+            delta = np.zeros(program.dimension, dtype=float)
+            delta[column] = float(step)
+            fd_hessian[:, column] = (
+                row.gradient(x + delta) - row.gradient(x - delta)) / (
+                    2. * float(step))
+        hessian_error = float(np.max(
+            np.abs(analytic_hessian - fd_hessian), initial=0.))
+        jacobian_scale = max(
+            1., float(np.max(np.abs(analytic_jacobian), initial=0.)),
+            float(np.max(np.abs(fd_jacobian), initial=0.)))
+        hessian_scale = max(
+            1., float(np.max(np.abs(analytic_hessian), initial=0.)),
+            float(np.max(np.abs(fd_hessian), initial=0.)))
+        jacobian_ok = bool(
+            jacobian_error <= absolute_tolerance
+            + relative_tolerance * jacobian_scale)
+        hessian_ok = bool(
+            hessian_error <= absolute_tolerance
+            + relative_tolerance * hessian_scale)
+        worst_jacobian = max(worst_jacobian, jacobian_error / jacobian_scale)
+        worst_hessian = max(worst_hessian, hessian_error / hessian_scale)
+        rows.append({
+            'id': row.row_id,
+            'family': row.family,
+            'jacobianMaxAbsError': jacobian_error,
+            'hessianMaxAbsError': hessian_error,
+            'jacobianPassed': jacobian_ok,
+            'hessianPassed': hessian_ok,
+            'nonsmoothZeroNorm': bool(
+                isinstance(row, _NormEpigraphFeasibilityRow)
+                and float(np.linalg.norm(row._affine(x))) <= 1e-12),
+        })
+    nonsmooth_rows = [row['id'] for row in rows if row['nonsmoothZeroNorm']]
+    return {
+        'kind': 'v1582_scaled_derivative_check',
+        'step': float(step),
+        'dimension': int(program.dimension),
+        'rowCount': len(rows),
+        'rows': rows,
+        'nonsmoothRowIds': nonsmooth_rows,
+        'maximumRelativeJacobianError': float(worst_jacobian),
+        'maximumRelativeHessianError': float(worst_hessian),
+        'passed': bool(
+            not nonsmooth_rows
+            and all(row['jacobianPassed'] and row['hessianPassed']
+                    for row in rows)),
+    }
+
+
+def _scaled_row_constraint_hessian(row, x, multipliers):
+    """Return ``sum_k v[k] * H_k(x)`` for one scalar Phase-I constraint.
+
+    SciPy's ``NonlinearConstraint.hess`` contract is ``hess(x, v)`` where ``v``
+    is the multiplier vector. Every Phase-I nonlinear row is scalar
+    (``m == 1``), so the required weighted sum is ``v[0] * row.hessian(x)``.
+    """
+    weights = np.asarray(multipliers, dtype=float).reshape(-1)
+    if weights.size != 1:
+        raise ValueError(
+            'scaled feasibility scalar row expected one multiplier, got %d'
+            % weights.size)
+    return float(weights[0]) * row.hessian(x)
+
+
+def _reduced_trust_constr_minimize(*args, **kwargs):
+    """Single indirection so unit tests never invoke a real optimizer."""
+    from scipy.optimize import minimize
+    return minimize(*args, method='trust-constr', **kwargs)
+
+
+def solve_reduced_coupled_feasible_phase1(
+        *, residual, jacobian, model, radius,
+        max_iterations=None,
+        deadline=None, clock=monotonic, optimizer_call_counter=None,
+        minimize_function=None, feasibility_preserving=False,
+        initial_point=None,
+        phase='phase1_heading',
+        restoration_anchor_z=None,
+        restoration_h_seed=None,
+        require_strict_seed=None,
+        iteration_cost_safety_factor=(
+            REDUCED_COUPLED_PHASE1_ITERATION_COST_SAFETY_FACTOR),
+        max_iteration_hard_cap=(
+            REDUCED_COUPLED_PHASE1_MAX_ITERATION_HARD_CAP)):
+    """Phase-I scaled/elastic trust-constr step returning a primal certificate.
+
+    The optimizer invocation is counted *before* entering ``minimize`` and the
+    count is retained on exception, deadline, or an invalid returned primal.
+    No real optimizer is invoked by the no-solve certificate; this function is
+    the future authorized call only.
+
+    ``feasibility_preserving=True`` is opt-in.  It (a) marks ``keep_feasible``
+    only the rows whose exactly certified initial slack is strictly interior,
+    (b) enforces the deadline in the objective, gradient, constraint and
+    Hessian callbacks, (c) derives a finite ``maxiter`` from a measured callback
+    cost when ``max_iterations`` is ``None``, and (d) records an explicit
+    per-iteration trace and retains the lowest-``h`` iterate that independently
+    passes every original Phase-I row.  SciPy returns its last iterate; that
+    last iterate is never treated as the retained best primal by itself.
+
+    ``initial_point`` is an explicit, already certified (y, h) start.  It is
+    a continuation seed, never a result: the zero/boundary ``initial_x()`` is
+    still the certificate reference, the original ``h0`` still bounds h, and
+    an iterate is retained only when it is strictly better than the seed.
+    """
+    clock = monotonic if clock is None else clock
+    counter = optimizer_call_counter if optimizer_call_counter is not None else {}
+    if not isinstance(counter, dict):
+        raise TypeError('optimizer_call_counter must be a mutable dict')
+    program = ReducedCoupledScaledFeasibilityProgram(
+        model, radius=radius, residual=residual, jacobian=jacobian,
+        initial_point=initial_point, phase=phase,
+        restoration_anchor_z=restoration_anchor_z,
+        restoration_h_seed=restoration_h_seed)
+    restoration = bool(program.event_restoration)
+    if require_strict_seed is None:
+        require_strict_seed = not restoration
+    x0 = program.start_x()
+    initialization = program.certificate(program.initial_x())
+    initialization['epigraphT0'] = program.t0
+    initialization['headingState'] = dict(program.heading)
+    report = {
+        'kind': 'v1582_scaled_feasible_phase_step',
+        'status': 'not_started',
+        'optimizerCalled': False,
+        'optimizerCalls': int(counter.get('optimizerCalls', 0)),
+        'programDimension': int(program.dimension),
+        'columnCount': int(program.column_count),
+        'radius': float(program.radius),
+        'phase': program.phase,
+        'objective': ('joint_normalized_closure_fraction_rho'
+                      if program.joint_closure else
+                      ('event_minimax_positive_violation_t'
+                       if restoration else 'normalized_heading_violation_phase_i')),
+        'objectiveNormalizationDegrees': float(
+            program.heading_reference_degrees),
+        'feasibilityPreserving': bool(feasibility_preserving),
+        'solverMethod': 'trust-constr/tr_interior_point',
+        'secondaryObjectiveDeferred': {
+            'kind': 'minimax_normalized_positive_event_violation',
+            'status': ('primary_objective_event_restoration'
+                       if restoration else 'deferred_phase_ii_not_authorized'),
+            'retainedAsFixedT0Bound': (None if restoration else float(program.t0)),
+            'weightedIntoPhaseI': False,
+            'phaseIIAuthorized': bool(restoration),
+            'modelTSeedAtAnchor': program.restoration_t_seed_model,
+        },
+        'initialization': initialization,
+        'derivativeCheck': None,
+        'primalCertificate': None,
+    }
+    seed_h = None
+    seed_metric = None
+    if program.initial_point is not None:
+        seed_certificate = program.certificate(x0)
+        seed_rows = seed_certificate['rows']
+        worst = min(seed_rows, key=lambda row: float(row['normalizedSlack']))
+        strictly_interior = bool(all(
+            float(row['normalizedSlack']) > float(row['tolerance'])
+            for row in seed_rows))
+        boundary_rows = [row['id'] for row in seed_rows
+                         if not (float(row['normalizedSlack'])
+                                 > float(row['tolerance']))]
+        feasible = bool(seed_certificate['feasible'])
+        seed_h = float(x0[program.column_count]) if not restoration else float(
+            program.restoration_h_seed)
+        if program.joint_closure:
+            seed_metric = float(x0[program.t_index])
+            report['seedPoint'] = {
+                'used': True,
+                'source': 'certified_event_interior_seed',
+                'phase': program.phase,
+                'hDegreesFixed': seed_h,
+                'h0Degrees': float(program.h0),
+                'coefficientNorm': float(np.linalg.norm(
+                    x0[:program.column_count]) * program.radius),
+                'rhoStart': seed_metric,
+                'rowCount': int(len(seed_rows)),
+                'minNormalizedSlack': float(worst['normalizedSlack']),
+                'minSlackRow': worst['id'],
+                'minSlackTolerance': float(worst['tolerance']),
+                'strictlyInterior': strictly_interior,
+                'boundaryRows': boundary_rows,
+                'strictSeedRequired': bool(require_strict_seed),
+                'notACompletedStep': True,
+            }
+        elif restoration:
+            seed_t_lifted = float(x0[program.t_index])
+            seed_metric = float(program.restoration_t_seed_model)
+            report['seedPoint'] = {
+                'used': True,
+                'source': 'recovered_run03_continuation_anchor',
+                'phase': program.phase,
+                'hDegreesFixed': seed_h,
+                'h0Degrees': float(program.h0),
+                'coefficientNorm': float(np.linalg.norm(
+                    x0[:program.column_count]) * program.radius),
+                'modelTSeed': seed_metric,
+                'tLifted': seed_t_lifted,
+                'tLift': float(seed_t_lifted - seed_metric),
+                'tLiftIsProgress': False,
+                'rowCount': int(len(seed_rows)),
+                'minNormalizedSlack': float(worst['normalizedSlack']),
+                'minSlackRow': worst['id'],
+                'minSlackTolerance': float(worst['tolerance']),
+                'strictlyInterior': strictly_interior,
+                'boundaryRows': boundary_rows,
+                'strictSeedRequired': bool(require_strict_seed),
+                'notACompletedStep': True,
+            }
+        else:
+            seed_metric = float(seed_h)
+            report['seedPoint'] = {
+                'used': True,
+                'source': 'explicit_receipt_bound_initial_point',
+                'hDegrees': seed_h,
+                'h0Degrees': float(program.h0),
+                'coefficientNorm': float(np.linalg.norm(
+                    x0[:program.column_count]) * program.radius),
+                'rowCount': int(len(seed_rows)),
+                'minNormalizedSlack': float(worst['normalizedSlack']),
+                'minSlackRow': worst['id'],
+                'minSlackTolerance': float(worst['tolerance']),
+                'strictlyInterior': strictly_interior,
+                'notACompletedStep': True,
+            }
+        if not feasible:
+            report['status'] = 'not_started_seed_infeasible'
+            report['reason'] = (
+                'the supplied initial point violates at least one assembled row')
+            report['excludedRows'] = seed_certificate.get('excludedRows')
+            return report
+        if require_strict_seed and not strictly_interior:
+            report['status'] = 'not_started_seed_not_strictly_feasible'
+            report['reason'] = (
+                'the supplied initial point is not strictly interior beyond '
+                'every row tolerance; a boundary seed repeats the zero-point '
+                'barrier defect')
+            return report
+    keep_mask = {}
+    boundary_rows = []
+    if feasibility_preserving:
+        keep_mask, boundary_rows, _ = reduced_coupled_phase1_keep_feasible_mask(
+            program, x0)
+        report['initializationClassification'] = {
+            'keepFeasibleRows': sorted(
+                row_id for row_id, flag in keep_mask.items() if flag),
+            'boundaryRows': list(boundary_rows),
+            'keepFeasibleMinSlack': float(
+                REDUCED_COUPLED_PHASE1_KEEP_FEASIBLE_MIN_SLACK),
+            'note': ('active/roundoff-boundary rows cannot be keep_feasible '
+                     'for the interior-point barrier; they are protected by '
+                     'independent best-iterate certification'),
+        }
+    if not initialization['feasible']:
+        report['status'] = 'not_started_q0_excluded_by_effective_margins'
+        report['reason'] = 'zero point violates assembled effective rows'
+        report['excludedRows'] = initialization['excludedRows']
+        return report
+    nonsmooth = program.nonsmooth_row_ids(x0)
+    if nonsmooth:
+        report['status'] = 'not_started_nonsmooth_zero_norm'
+        report['reason'] = 'norm epigraph vector is zero at initialization'
+        report['nonsmoothRowIds'] = nonsmooth
+        return report
+    if deadline is not None and clock() > float(deadline):
+        report['status'] = 'aborted_deadline_before_optimizer'
+        report['reason'] = 'deadline exceeded before minimize'
+        report['optimizerCalls'] = int(counter.get('optimizerCalls', 0))
+        return report
+
+    def _deadline_check():
+        if deadline is not None and clock() > float(deadline):
+            raise TimeoutError('scaled feasible phase deadline exceeded')
+
+    if max_iterations is None:
+        if feasibility_preserving:
+            probe_started = clock()
+            program.values(x0)
+            program.jacobian(x0)
+            program.hessian_stack(x0)
+            probe_cost = max(float(clock() - probe_started), 1e-9)
+            per_iteration = probe_cost * float(iteration_cost_safety_factor)
+            if deadline is None:
+                available = None
+                derived = int(max_iteration_hard_cap)
+            else:
+                available = max(
+                    0., float(deadline) - clock()
+                    - REDUCED_COUPLED_PHASE1_DEADLINE_RESERVE_SECONDS)
+                derived = int(available / per_iteration)
+            max_iterations = int(min(
+                max(derived, REDUCED_COUPLED_PHASE1_MIN_ITERATIONS),
+                int(max_iteration_hard_cap)))
+            report['maxIterationsDerivation'] = {
+                'probeSeconds': probe_cost,
+                'safetyFactor': float(iteration_cost_safety_factor),
+                'estimatedIterationSeconds': per_iteration,
+                'availableSeconds': available,
+                'derivedIterations': derived,
+                'adoptedMaxIterations': int(max_iterations),
+                'hardCap': int(max_iteration_hard_cap),
+                'floor': int(REDUCED_COUPLED_PHASE1_MIN_ITERATIONS),
+                'note': ('finite, measured-cost, deadline-derived bound; no '
+                         'unbounded/automatic extra invocations'),
+            }
+        else:
+            max_iterations = REDUCED_COUPLED_PHASE1_MAX_ITERATIONS
+    max_iterations = int(max_iterations)
+    report['maxIterations'] = max_iterations
+
+    minimize_function = (
+        _reduced_trust_constr_minimize if minimize_function is None
+        else minimize_function)
+    constraints = program.constraints(
+        keep_feasible=bool(feasibility_preserving),
+        keep_feasible_mask=keep_mask if feasibility_preserving else None,
+        deadline_check=_deadline_check if deadline is not None else None)
+    report['options'] = {
+        'maxiter': int(max_iterations),
+        'gtol': float(REDUCED_COUPLED_PHASE1_GTOL),
+        'xtol': float(REDUCED_COUPLED_PHASE1_XTOL),
+        'barrier_tol': 'scipy_default',
+        'keep_feasible': bool(feasibility_preserving),
+        'deadlineInCallbacks': bool(deadline is not None),
+    }
+    # Reserve/increment the attempt BEFORE entering the optimizer.
+    counter['optimizerCalls'] = int(counter.get('optimizerCalls', 0)) + 1
+    report['optimizerCalled'] = True
+    report['optimizerCalls'] = int(counter['optimizerCalls'])
+
+    def _objective(x):
+        _deadline_check()
+        return program.objective(x)
+
+    def _gradient(x):
+        _deadline_check()
+        return program.objective_gradient(x)
+
+    def _hessian(x):
+        return program.objective_hessian(x)
+
+    trace = []
+    retention = {
+        'seedH': seed_h,
+        'seedMetric': seed_metric,
+        'bestH': None, 'bestT': None, 'bestMetricValue': None,
+        'bestX': None, 'bestCertificate': None,
+        'bestSource': None, 'bestIteration': None,
+        'feasibleIterations': 0, 'recordedIterations': 0,
+        'observedMinH': None, 'observedMinHSource': None,
+        'observedMinHWorstRow': None, 'observedMinHMaxViolation': None,
+        'observedMinHFeasible': None,
+        'observedMinT': None, 'observedMinTSource': None,
+    }
+    column_count = int(program.column_count)
+
+    def _state_value(state, name):
+        value = getattr(state, name, None)
+        try:
+            return float(value)
+        except (TypeError, ValueError):
+            return None
+
+    def _record_iterate(x, *, source, nit, state):
+        values = np.asarray(x, dtype=float).reshape(-1)
+        if values.size != program.dimension or not np.all(np.isfinite(values)):
+            trace.append({'iteration': nit, 'source': source,
+                          'recorded': False, 'reason': 'invalid_vector'})
+            return False
+        certificate = program.certificate(values)
+        slacks = [float(row['normalizedSlack'])
+                  for row in certificate['rows']]
+        worst_index = int(np.argmin(slacks)) if slacks else None
+        worst = (certificate['rows'][worst_index]
+                 if worst_index is not None else {})
+        h_degrees = (float(values[column_count]) if not restoration
+                     else float(program.restoration_h_seed))
+        feasible = bool(certificate['feasible'])
+        max_violation = float(max(
+            0., -float(worst.get('normalizedSlack', 0.) or 0.)))
+        model_right_heading = None
+        model_left_heading = None
+        model_height = None
+        if program.joint_closure:
+            z_iter = program.radius * values[:column_count]
+            state_iter = reduced_coupled_event_branch_values_at_state(
+                program.model, z_iter)
+            model_max = float(state_iter['t'])
+            metrics_iter = reduced_coupled_joint_closure_metrics(
+                program.model, z_iter)
+            model_right_heading = metrics_iter['rightHeadingDegrees']
+            model_left_heading = metrics_iter['leftHeadingDegrees']
+            model_height = metrics_iter['heightMeters']
+            metric = float(values[program.t_index])  # rho (the objective)
+            t_value = metric
+        elif restoration:
+            model_max = float(reduced_coupled_event_branch_values_at_state(
+                program.model, program.radius * values[:column_count])['t'])
+            metric = model_max
+            t_value = float(values[program.t_index])
+        else:
+            model_max = None
+            metric = h_degrees
+            t_value = float(program.t0)
+        if (retention['observedMinH'] is None
+                or h_degrees < retention['observedMinH']):
+            retention['observedMinH'] = h_degrees
+            retention['observedMinHSource'] = source
+            retention['observedMinHWorstRow'] = worst.get('id')
+            retention['observedMinHMaxViolation'] = max_violation
+            retention['observedMinHFeasible'] = feasible
+        if (restoration and (retention['observedMinT'] is None
+                             or metric < retention['observedMinT'])):
+            retention['observedMinT'] = metric
+            retention['observedMinTSource'] = source
+        # A continuation seed is not a completed step: it can only be
+        # retained once an independent iterate improves on it.  For event
+        # restoration the metric is the model branch maximum at z, never the
+        # artificial t lift and never the fixed heading.
+        floor = (retention['bestMetricValue']
+                 if retention['bestMetricValue'] is not None
+                 else retention.get('seedMetric'))
+        retained = bool(feasible and (
+            floor is None or metric < floor - 1e-15))
+        if retained:
+            retention['bestH'] = h_degrees
+            retention['bestT'] = t_value
+            retention['bestMetricValue'] = metric
+            retention['bestX'] = values.copy()
+            retention['bestCertificate'] = certificate
+            retention['bestSource'] = source
+            retention['bestIteration'] = nit
+        if feasible:
+            retention['feasibleIterations'] += 1
+        retention['recordedIterations'] = len(trace) + 1
+        trace.append({
+            'iteration': nit,
+            'source': source,
+            'recorded': True,
+            'hDegrees': h_degrees,
+            't': t_value,
+            'rho': (t_value if program.joint_closure else None),
+            'modelBranchMax': model_max,
+            'modelRightHeadingDegrees': model_right_heading,
+            'modelLeftHeadingDegrees': model_left_heading,
+            'modelHeightMeters': model_height,
+            'retentionMetric': metric,
+            'maxPrimalViolation': max_violation,
+            'worstRow': worst.get('id'),
+            'worstRowSlack': worst.get('normalizedSlack'),
+            'worstRowTolerance': worst.get('tolerance'),
+            'feasible': feasible,
+            'retained': retained,
+            'retainedBestHDegrees': retention['bestH'],
+            'trustRadius': _state_value(state, 'tr_radius'),
+            'barrierParameter': _state_value(state, 'barrier_parameter'),
+            'optimality': _state_value(state, 'optimality'),
+            'constraintViolation': _state_value(state, 'constr_violation'),
+        })
+        return retained
+
+    def _iteration_callback(x_or_state, state=None):
+        # SciPy >=1.11 trust-constr calls ``callback(x, state)``; keep the
+        # single-argument state form working for direct/unit use.
+        if state is None:
+            state = x_or_state
+            x = getattr(state, 'x', None)
+        else:
+            x = x_or_state
+        _deadline_check()
+        if not feasibility_preserving:
+            return False
+        if x is not None:
+            _record_iterate(x, source='callback',
+                            nit=getattr(state, 'nit', None), state=state)
+        if (retention['bestH'] is not None
+                and retention['bestH'] <= 1e-12):
+            raise StopIteration
+        return False
+
+    def _emit_retention(default_status):
+        report['trace'] = trace
+        report['retention'] = {
+            'bestH': retention['bestH'],
+            'bestSource': retention['bestSource'],
+            'bestIteration': retention['bestIteration'],
+            'recordedIterations': retention['recordedIterations'],
+            'feasibleIterations': retention['feasibleIterations'],
+            'observedMinH': retention['observedMinH'],
+            'observedMinHSource': retention['observedMinHSource'],
+            'observedMinHWorstRow': retention['observedMinHWorstRow'],
+            'observedMinHMaxViolation': retention['observedMinHMaxViolation'],
+            'observedMinHFeasible': retention['observedMinHFeasible'],
+            'seedH': retention.get('seedH'),
+            'seedMetric': retention.get('seedMetric'),
+            'bestT': retention.get('bestT'),
+            'bestMetricValue': retention.get('bestMetricValue'),
+            'observedMinT': retention.get('observedMinT'),
+            'observedMinTSource': retention.get('observedMinTSource'),
+            'retainedImprovedOverSeed': bool(
+                retention.get('seedMetric') is None
+                or (retention['bestMetricValue'] is not None
+                    and retention['bestMetricValue']
+                    < retention['seedMetric'] - 1e-15)) if restoration else bool(
+                retention.get('seedH') is None
+                or (retention['bestH'] is not None
+                    and retention['bestH'] < retention['seedH'] - 1e-15)),
+            'rule': ('retain the lowest model event-branch maximum iterate '
+                     'independently certified against ALL event-restoration '
+                     'rows; the explicit t lift is never counted as progress'
+                     if restoration else
+                     'retain the lowest-h iterate independently certified '
+                     'against ALL original Phase-I rows; never the last '
+                     'iterate merely because the optimizer returned it'),
+        }
+        if retention['bestX'] is None:
+            report['primalFeasible'] = False
+            report['status'] = default_status
+            report.setdefault('reason',
+                              'no recorded iterate passed the independent '
+                              'primal certificate')
+            if retention.get('seedH') is not None:
+                report['reason'] = (
+                    'the seed is a continuation point, not a completed step; '
+                    'no solver iterate was feasible and strictly better than '
+                    'the seed h')
+            return report
+        best_x = retention['bestX']
+        aborted = default_status in ('aborted_deadline', 'solver_error',
+                                     'invalid_optimizer_result')
+        report['status'] = ('phase1_primal_feasible_deadline_retained'
+                            if aborted else 'phase1_primal_feasible')
+        report['retainedBestPrimal'] = True
+        report['retainedBestSource'] = retention['bestSource']
+        report['retainedBestIteration'] = retention['bestIteration']
+        report['coefficients'] = (
+            program.radius * best_x[:column_count]).tolist()
+        report['scaledCoefficients'] = best_x.tolist()
+        if restoration:
+            report['minimaxT'] = float(best_x[program.t_index])
+            if program.joint_closure:
+                report['rho'] = float(best_x[program.t_index])
+            report['headingElasticDegrees'] = float(program.restoration_h_seed)
+        else:
+            report['headingElasticDegrees'] = float(best_x[column_count])
+        report['t0'] = float(program.t0)
+        report['primalCertificate'] = retention['bestCertificate']
+        report['primalFeasible'] = True
+        report.pop('excludedRows', None)
+        return report
+
+    started = clock()
+    try:
+        result = minimize_function(
+            _objective, x0, jac=_gradient, hess=_hessian,
+            bounds=program.bounds(), constraints=constraints,
+            options={'maxiter': int(max_iterations),
+                     'gtol': REDUCED_COUPLED_PHASE1_GTOL,
+                     'xtol': REDUCED_COUPLED_PHASE1_XTOL,
+                     'verbose': 0},
+            callback=(_iteration_callback
+                      if feasibility_preserving else None))
+    except TimeoutError:
+        report['status'] = 'aborted_deadline'
+        report['reason'] = 'deadline exceeded inside minimized callback'
+        report['optimizerCalls'] = int(counter.get('optimizerCalls', 0))
+        report['wallSeconds'] = max(0., clock() - started)
+        if feasibility_preserving:
+            return _emit_retention('aborted_deadline')
+        return report
+    except Exception as error:
+        report['status'] = 'solver_error'
+        report['error'] = '%s: %s' % (type(error).__name__, error)
+        report['optimizerCalls'] = int(counter.get('optimizerCalls', 0))
+        report['wallSeconds'] = max(0., clock() - started)
+        if feasibility_preserving:
+            return _emit_retention('solver_error')
+        return report
+    report['wallSeconds'] = max(0., clock() - started)
+    try:
+        x_result = np.asarray(result.x, dtype=float).reshape(-1)
+    except Exception:
+        report['status'] = 'invalid_optimizer_result'
+        report['reason'] = 'optimizer returned no coefficient vector'
+        report['optimizerCalls'] = int(counter.get('optimizerCalls', 0))
+        if feasibility_preserving:
+            return _emit_retention('invalid_optimizer_result')
+        return report
+    report['solverSuccess'] = bool(getattr(result, 'success', False))
+    report['solverStatus'] = int(getattr(result, 'status', -1))
+    report['solverMessage'] = str(getattr(result, 'message', ''))
+    report['solverIterations'] = int(getattr(result, 'nit', 0))
+    report['solverConstraintViolation'] = float(
+        getattr(result, 'constr_violation', 0.) or 0.)
+    report['solverOptimality'] = float(getattr(result, 'optimality', 0.) or 0.)
+    if x_result.size != program.dimension or not np.all(np.isfinite(x_result)):
+        report['status'] = 'invalid_optimizer_result'
+        report['reason'] = 'returned vector has wrong dimension or non-finite entries'
+        if feasibility_preserving:
+            return _emit_retention('invalid_optimizer_result')
+        return report
+    if feasibility_preserving:
+        _record_iterate(x_result, source='final_result',
+                        nit=report['solverIterations'], state=result)
+        report['lastOptimizerPrimalFeasible'] = bool(
+            program.certificate(x_result)['feasible'])
+        return _emit_retention('phase1_primal_infeasible')
+    certificate = program.certificate(x_result)
+    report['primalCertificate'] = certificate
+    report['coefficients'] = (
+        program.radius * x_result[:program.column_count]).tolist()
+    report['scaledCoefficients'] = x_result.tolist()
+    if restoration:
+        report['minimaxT'] = float(x_result[program.t_index])
+        report['headingElasticDegrees'] = float(program.restoration_h_seed)
+    else:
+        report['headingElasticDegrees'] = float(x_result[program.column_count])
+    report['t0'] = float(program.t0)
+    report['primalFeasible'] = bool(certificate['feasible'])
+    if certificate['feasible']:
+        report['status'] = 'phase1_primal_feasible'
+    else:
+        report['status'] = 'phase1_primal_infeasible'
+        report['reason'] = 'returned primal violates assembled certificate rows'
+        report['excludedRows'] = certificate['excludedRows']
+    return report
+
+
+def reduced_coupled_zero_point_certificate(
+        program, *, independent_values=None, derivative_check=None):
+    """Assemble the persisted no-solve initialization certificate."""
+    x = program.initial_x()
+    certificate = program.certificate(x)
+    certificate['headingState'] = dict(program.heading)
+    certificate['epigraph'] = {
+        't0': float(program.t0),
+        'branchValuesAtZero': program.epigraph_values['rows'],
+        'fixedT': float(program.t0),
+    }
+    certificate['operators'] = {
+        'variableTransform': 'y = z / radius',
+        'radius': float(program.radius),
+        'columnCount': int(program.column_count),
+        'rowCount': int(len(program.rows)),
+        'rowUnits': [{'id': row.row_id, 'units': row.units,
+                      'scale': row.scale} for row in program.rows],
+        'coordinateOrder': (
+            'q flattened row-major as (frame, coordinateComponent); '
+            'z is the reduced coefficient vector; y = z/radius'),
+        'componentBoundsOriginal': [-float(program.radius),
+                                    float(program.radius)],
+        'componentBoundsScaled': [-1., 1.],
+        'headingReferenceDegrees': float(program.heading_reference_degrees),
+        'heightReferenceMeters': float(
+            REDUCED_COUPLED_PHASE1_HEIGHT_REFERENCE_METERS),
+        'costReference': float(max(float(program.core or 0.), 1.)),
+    }
+    if independent_values is not None:
+        program_values = {
+            row.row_id: float(row.value(x)) / row.scale
+            for row in program.rows}
+        mismatches = []
+        maximum = 0.
+        for item in independent_values:
+            key = item['id']
+            actual = program_values.get(key)
+            expected = item.get('value')
+            if actual is None or expected is None:
+                continue
+            absolute = abs(float(actual) - float(expected))
+            maximum = max(maximum, absolute)
+            if absolute > 1e-9:
+                mismatches.append({'id': key, 'absoluteDifference': absolute})
+        certificate['independentRowCheck'] = {
+            'rowCount': len(independent_values),
+            'maximumAbsoluteDifference': float(maximum),
+            'mismatches': mismatches,
+            'passed': bool(not mismatches),
+        }
+    if derivative_check is not None:
+        certificate['derivativeCheck'] = derivative_check
+    certificate['passed'] = bool(
+        certificate['passed']
+        and (independent_values is None
+             or certificate['independentRowCheck']['passed'])
+        and (derivative_check is None or derivative_check['passed']))
+    return certificate
+
+
+
+def reduced_feasibility_model_constraint_check(
+        z_value, model, *, radius, baseline_cost=None, jacobian=None,
+        residual=None, heading_mode='final', h=None, h0=None,
+        anchor_z=None):
+    """Independent hard-constraint check of a reduced coefficient vector.
+
+    Scaling a solver step is not a feasibility argument. Re-evaluate every
+    fixed hard family - contact norm, temporal RMS, heading/height scalars,
+    finite event ceilings, Euclidean coefficient radius and the linearized
+    full-cost non-increase - on the scaled coefficients before actual
+    admission. The minimax epigraph is an objective bound in ``t``, not a
+    fixed inequality on ``z``, so it is not a gate here.
+
+    ``heading_mode='final'`` is the unchanged admission gate: the right
+    heading must satisfy the stored 15 degree limit.  ``heading_mode=
+    'phase1_elastic'`` evaluates the explicit Phase-I continuation boundary
+    instead: ``15 + h`` for the right heading plus a required ``h < h0`` and
+    left-heading non-growth.  Passing continuation is never final admission.
+    """
+    if heading_mode not in ('final', 'phase1_elastic', 'event_restoration'):
+        raise ValueError(
+            'heading_mode must be final, phase1_elastic or event_restoration')
+    if heading_mode == 'phase1_elastic' and h is None:
+        raise ValueError('phase1_elastic check requires h')
+    if heading_mode == 'event_restoration' and anchor_z is None:
+        raise ValueError('event_restoration check requires the recovered anchor z')
+    anchor = (None if anchor_z is None
+              else np.asarray(anchor_z, dtype=float).reshape(-1))
+    event_caps = ({} if anchor is None else
+                  reduced_coupled_event_no_growth_caps_at_state(model, anchor))
+    z_value = np.asarray(z_value, dtype=float).reshape(-1)
+    rows = []
+    passed = True
+    left_baseline = None
+    left_predicted = None
+    for item in (model or {}).get('contactConstraints') or []:
+        vector = (np.asarray(item['c0'], dtype=float)
+                  + np.asarray(item['A'], dtype=float) @ z_value)
+        limit = float(item['effectiveLimit'])
+        norm = float(np.linalg.norm(vector))
+        slack = limit - norm
+        ok = bool(slack >= -reduced_primal_row_tolerance(limit))
+        passed = passed and ok
+        rows.append({'family': 'contact', 'identity': item.get('identity'),
+                     'limitMeters': limit, 'normMeters': norm,
+                     'slackMeters': slack, 'passed': ok})
+    for item in (model or {}).get('temporalConstraints') or []:
+        vector = (np.asarray(item['v0'], dtype=float)
+                  + np.asarray(item['V'], dtype=float) @ z_value)
+        limit = float(item['effectiveLimit'])
+        rms = float(np.sqrt(float(vector @ vector)
+                            / float(item['sampleCount'])))
+        slack = limit - rms
+        ok = bool(slack >= -reduced_primal_row_tolerance(limit))
+        passed = passed and ok
+        rows.append({'family': 'temporal', 'identity': item.get('identity'),
+                     'limit': limit, 'rms': rms, 'slack': slack, 'passed': ok})
+    for item in (model or {}).get('scalarConstraints') or []:
+        identity = item.get('identity') or {}
+        value = (float(item['g0'])
+                 + float(np.asarray(item['G'], dtype=float) @ z_value))
+        if (heading_mode == 'phase1_elastic'
+                and identity.get('family') == 'heading'
+                and identity.get('side') == 'right'):
+            # Explicit Phase-I continuation: 15 + h, not the final 15.
+            limit = float(item['limit']) + float(h)
+        elif (heading_mode == 'event_restoration'
+              and identity.get('family') == 'heading'):
+            # Model value at the recovered point; h is not a decision variable.
+            limit = float(item['g0']) + float(
+                np.asarray(item['G'], dtype=float) @ anchor)
+        else:
+            limit = float(item['limit'])
+        slack = ((limit - value) if item.get('kind', 'upper') == 'upper'
+                 else (value - limit))
+        ok = bool(slack >= -reduced_primal_row_tolerance(limit))
+        if identity.get('family') == 'heading' and identity.get('side') == 'left':
+            left_baseline = float(item['g0'])
+            left_predicted = float(value)
+        passed = passed and ok
+        rows.append({'family': 'scalar', 'identity': item.get('identity'),
+                     'predictedValue': float(value), 'limit': limit,
+                     'slack': float(slack), 'passed': ok})
+    for item in (model or {}).get('eventCeilingConstraints') or []:
+        if item.get('normKind') != 'finite_vector_norm':
+            continue
+        vector = (np.asarray(item['vector'], dtype=float)
+                  + np.asarray(item['A'], dtype=float) @ z_value)
+        limit = float(item['radiusMeters'])
+        if heading_mode == 'event_restoration':
+            identity = item.get('identity') or {}
+            cap_info = event_caps.get(
+                (identity.get('joint'),
+                 int(identity.get('metricSampleIndex')),
+                 str(item.get('branch'))), {})
+            limit = float(cap_info.get('capMeters', limit))
+        norm = float(np.linalg.norm(vector))
+        slack = limit - norm
+        ok = bool(slack >= -reduced_primal_row_tolerance(limit))
+        passed = passed and ok
+        rows.append({'family': 'finite_vector_norm',
+                     'identity': item.get('identity'),
+                     'branch': item.get('branch'),
+                     'limitMeters': limit, 'normMeters': norm,
+                     'slackMeters': slack, 'passed': ok})
+    if heading_mode == 'event_restoration':
+        for item in (model or {}).get('epigraphConstraints') or []:
+            if _reduced_phase1_norm_branches(item):
+                continue
+            derivative = item.get('candidateDerivative')
+            candidate0 = item.get('signedCandidateResidualMeters')
+            if derivative is None or candidate0 is None:
+                continue
+            A = np.asarray(derivative, dtype=float)
+            c0 = np.asarray(candidate0, dtype=float).reshape(-1)
+            if A.ndim != 2 or A.shape[0] != 3 or A.shape[1] != z_value.size:
+                continue
+            identity = item.get('identity') or {}
+            body_scale = float(model.get('eventBodyScaleMeters') or 0.)
+            fps = float(model.get('eventEvaluationFps') or 30.)
+            rate = max(30., fps) / 30.
+            candidate_anchor = c0 + A @ anchor
+            changes = (float(np.linalg.norm(candidate_anchor))
+                       / max(body_scale, 1e-8) * rate ** 3)
+            if not bool(changes > REDUCED_COUPLED_EVENT_GATE_RATIO):
+                threshold = (body_scale * REDUCED_COUPLED_EVENT_GATE_RATIO
+                             / rate ** 3)
+                norm = float(np.linalg.norm(c0 + A @ z_value))
+                ok = bool(norm <= threshold + reduced_primal_row_tolerance(
+                    threshold))
+                passed = passed and ok
+                rows.append({'family': 'event_neighbour_gate',
+                             'identity': identity,
+                             'branch': 'gate_closed_norm',
+                             'limitMeters': float(threshold),
+                             'normMeters': norm, 'passed': ok,
+                             'branchViolation': max(0., norm - threshold)})
+            else:
+                reference = np.asarray(item['signedReferenceResidualMeters'],
+                                       dtype=float).reshape(-1)
+                added0 = np.asarray(item['signedAddedResidualMeters'],
+                                    dtype=float).reshape(-1)
+                magnitude_floor = float(item['magnitudeBranchFloorMeters'])
+                vector_floor = float(item['vectorBranchFloorMeters'])
+                magnitude_cap = float(np.linalg.norm(reference)) + magnitude_floor
+                magnitude_norm = float(np.linalg.norm(c0 + A @ z_value))
+                vector_norm = float(np.linalg.norm(added0 + A @ z_value))
+                mag_ok = bool(magnitude_norm <= magnitude_cap
+                              + reduced_primal_row_tolerance(magnitude_cap))
+                vec_ok = bool(vector_norm <= vector_floor
+                              + reduced_primal_row_tolerance(vector_floor))
+                passed = passed and mag_ok and vec_ok
+                rows.append({'family': 'event_neighbour_branch',
+                             'identity': identity, 'branch': 'magnitude',
+                             'limitMeters': float(magnitude_cap),
+                             'normMeters': magnitude_norm,
+                             'passed': mag_ok})
+                rows.append({'family': 'event_neighbour_branch',
+                             'identity': identity, 'branch': 'vector',
+                             'limitMeters': float(vector_floor),
+                             'normMeters': vector_norm, 'passed': vec_ok})
+    radius_norm = float(np.linalg.norm(z_value))
+    radius_ok = bool(radius_norm <= float(radius) * (1. + 1e-9))
+    passed = passed and radius_ok
+    linear_cost = None
+    linear_cost_ok = True
+    model_cost = None
+    anchor_cost = None
+    cost_slack = None
+    cost_ok = True
+    if jacobian is not None and residual is not None:
+        J = np.asarray(jacobian, dtype=float)
+        r = np.asarray(residual, dtype=float).reshape(-1)
+        base_anchor = (np.zeros(z_value.size, dtype=float)
+                       if anchor is None else anchor)
+        linear_cost = float(J.T @ r @ (z_value - base_anchor))
+        linear_cost_ok = bool(linear_cost <= 1e-9 * max(
+            float(baseline_cost or 0.), 1.))
+        anchor_residual = r + J @ base_anchor
+        anchor_cost = 0.5 * float(anchor_residual @ anchor_residual)
+        candidate_residual = r + J @ z_value
+        model_cost = 0.5 * float(candidate_residual @ candidate_residual)
+        cost_slack = float(anchor_cost - model_cost)
+        cost_ok = bool(model_cost <= anchor_cost + 1e-9 * max(
+            1., anchor_cost))
+        passed = passed and cost_ok
+    continuation = {'headingMode': heading_mode}
+    if heading_mode == 'event_restoration':
+        right_row = next((row for row in rows
+                          if row.get('family') == 'scalar'
+                          and (row.get('identity') or {}).get('family') == 'heading'
+                          and (row.get('identity') or {}).get('side') == 'right'),
+                         None)
+        left_row = next((row for row in rows
+                         if row.get('family') == 'scalar'
+                         and (row.get('identity') or {}).get('family') == 'heading'
+                         and (row.get('identity') or {}).get('side') == 'left'),
+                        None)
+        continuation.update({
+            'anchorModelRightHeadingDegrees': (None if right_row is None
+                                               else right_row['limit']),
+            'anchorModelLeftHeadingDegrees': (None if left_row is None
+                                              else left_row['limit']),
+            'rightNonGrowthPassed': (None if right_row is None
+                                     else bool(right_row['passed'])),
+            'leftNonGrowthPassed': (None if left_row is None
+                                    else bool(left_row['passed'])),
+            'note': ('event restoration fixes h at the recovered allowance; '
+                     'right/left model headings are bounded by their recovered '
+                     'values and the final strict 15 gate is separate'),
+        })
+        passed = passed and bool(continuation['rightNonGrowthPassed']) and bool(
+            continuation['leftNonGrowthPassed'])
+    if heading_mode == 'phase1_elastic':
+        h_decrease = (None if h0 is None else bool(float(h) < float(h0) - 1e-12))
+        left_non_growth = (
+            None if left_baseline is None or left_predicted is None
+            else bool(left_predicted <= left_baseline
+                      + reduced_primal_row_tolerance(left_baseline)))
+        continuation.update({
+            'h': float(h),
+            'h0': None if h0 is None else float(h0),
+            'hDecrease': h_decrease,
+            'leftNonGrowth': left_non_growth,
+            'rightHeadingLimitDegrees': 15.0 + float(h),
+            'note': ('Phase-I continuation is 15 + h with h decrease and left '
+                     'non-growth; final acceptance remains the strict 15 gate'),
+        })
+        passed = passed and bool(h_decrease) and bool(left_non_growth)
+    return {
+        'passed': bool(passed),
+        'rows': rows,
+        'radiusNorm': radius_norm,
+        'radiusLimit': float(radius),
+        'radiusPassed': radius_ok,
+        'fullCostLinearChange': linear_cost,
+        'fullCostLinearPassed': bool(linear_cost_ok),
+        'fullCostModel': model_cost,
+        'fullCostAnchor': anchor_cost,
+        'fullCostModelSlack': cost_slack,
+        'fullCostQuadraticPassed': bool(cost_ok),
+        'fullCostModelPassed': bool(cost_ok),
+        'fullCostSemantics': (
+            'finite_quadratic_half_squared_residual_vs_anchor'
+            if model_cost is not None else None),
+        'continuation': continuation,
+    }
+
+
+def reduced_feasibility_trial_record(
+        trial_id, raw_z, evaluated_scale, evaluated_z, coordinate_sha256,
+        model_check, admission=None, admitted=False, *, phase='phase1_heading',
+        minimax_t=None, anchor_z=None, actual_event_comparison=None):
+    """Immutable per-trial receipt for one actually evaluated coefficient.
+
+    ``evaluated_z`` is the exact vector measured by admission; it is never a
+    further-halved untested vector. Rejected trials stay rejected and carry no
+    promotable pointer.
+    """
+    raw_z = np.asarray(raw_z, dtype=float).reshape(-1)
+    evaluated_z = np.asarray(evaluated_z, dtype=float).reshape(-1)
+    return {
+        'trialId': str(trial_id),
+        'evaluatedScale': float(evaluated_scale),
+        'rawZ': raw_z.tolist(),
+        'evaluatedZ': evaluated_z.tolist(),
+        'rawStepNorm': float(np.linalg.norm(raw_z)),
+        'evaluatedStepNorm': float(np.linalg.norm(evaluated_z)),
+        'coordinateSha256': str(coordinate_sha256),
+        'modelPredictedSlacks': model_check,
+        'modelConstraintsPassed': bool((model_check or {}).get('passed')),
+        'phase': str(phase),
+        'minimaxT': (None if minimax_t is None else float(minimax_t)),
+        'anchorZ': (None if anchor_z is None
+                    else np.asarray(anchor_z, dtype=float).reshape(-1).tolist()),
+        'actualSignedVectors': (
+            None if admission is None
+            else (admission.get('fixedEventNonIncrease') or {}).get('rows')),
+        'actualEventComparison': actual_event_comparison,
+        'admission': admission,
+        'admitted': bool(admitted),
+        'promotable': False,
+    }
+
+
+def _reduced_coupled_metric(report, key):
+    value = (report or {}).get(key)
+    try:
+        value = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return value if math.isfinite(value) else None
+
+
+def _reduced_coupled_height(report):
+    values = [
+        _reduced_coupled_metric(report, 'maximumHeightOnlyContactErrorMeters'),
+        _reduced_coupled_metric(report, 'maximumPlaybackHeightOnlyContactErrorMeters'),
+    ]
+    values = [value for value in values if value is not None]
+    return max(values) if values else None
+
+
+def _reduced_coupled_heading(report):
+    by_side = (((report or {}).get('sourceFootRay') or {}).get('bySide') or {})
+    values = []
+    for side in ('left', 'right'):
+        value = _reduced_coupled_metric(
+            by_side.get(side) or {}, 'absoluteAngularResidualP95Degrees')
+        if value is not None:
+            values.append(value)
+    return max(values) if values else None
+
+
+def reduced_coupled_acceptance_guard(
+        previous_report, candidate_report, *, height_tolerance_meters,
+        heading_tolerance_degrees, raw_stationary_contact_meters=None,
+        raw_contact_limit_meters=KEYFRAME_CONTACT_LIMIT_METERS):
+    """Reject any pass loss, new unavailable gate, cost-only move or raw contact break.
+
+    Stage acceptance additionally needs useful coupled progress: both height
+    and heading must improve, or one must close while the other does not
+    worsen. A lower weighted solver cost alone can never satisfy this guard.
+    """
+    previous_checks = dict((previous_report or {}).get('checks') or {})
+    candidate_checks = dict((candidate_report or {}).get('checks') or {})
+    regressed = sorted(
+        name for name, passed in candidate_checks.items()
+        if passed is False and previous_checks.get(name) is not False)
+    newly_unavailable = sorted(
+        name for name, passed in candidate_checks.items()
+        if passed is None and previous_checks.get(name) is not None)
+    raw_contact = (None if raw_stationary_contact_meters is None
+                   else float(raw_stationary_contact_meters))
+    raw_contact_ok = (raw_contact is None
+                      or raw_contact < float(raw_contact_limit_meters))
+    height_before = _reduced_coupled_height(previous_report)
+    height_after = _reduced_coupled_height(candidate_report)
+    heading_before = _reduced_coupled_heading(previous_report)
+    heading_after = _reduced_coupled_heading(candidate_report)
+    height_tolerance = float(height_tolerance_meters)
+    heading_tolerance = float(heading_tolerance_degrees)
+    improved_height = (height_before is not None and height_after is not None
+                       and height_after < height_before - REDUCED_COUPLED_ACCEPTANCE_EPSILON)
+    improved_heading = (heading_before is not None and heading_after is not None
+                        and heading_after < heading_before - REDUCED_COUPLED_ACCEPTANCE_EPSILON)
+    height_closed = (height_after is not None
+                     and height_after <= height_tolerance + REDUCED_COUPLED_ACCEPTANCE_EPSILON)
+    heading_closed = (heading_after is not None
+                      and heading_after <= heading_tolerance + REDUCED_COUPLED_ACCEPTANCE_EPSILON)
+    height_not_worse = (height_before is None or height_after is None
+                        or height_after <= height_before + REDUCED_COUPLED_ACCEPTANCE_EPSILON)
+    heading_not_worse = (heading_before is None or heading_after is None
+                         or heading_after <= heading_before + REDUCED_COUPLED_ACCEPTANCE_EPSILON)
+    coupled_progress = bool(
+        (improved_height and improved_heading)
+        or (height_closed and heading_not_worse)
+        or (heading_closed and height_not_worse))
+    reasons = []
+    if regressed:
+        reasons.append('previously_passing_gate_regressed')
+    if newly_unavailable:
+        reasons.append('gate_became_unavailable')
+    if not raw_contact_ok:
+        reasons.append('raw_stationary_contact_exceeded')
+    if not coupled_progress:
+        reasons.append('no_useful_coupled_height_heading_progress')
+    return {
+        'accepted': not reasons,
+        'reasons': reasons,
+        'regressedChecks': regressed,
+        'newlyUnavailableChecks': newly_unavailable,
+        'rawStationaryContactMeters': raw_contact,
+        'rawContactLimitMeters': float(raw_contact_limit_meters),
+        'rawContactPreserved': bool(raw_contact_ok),
+        'heightBeforeMeters': height_before,
+        'heightAfterMeters': height_after,
+        'headingBeforeDegrees': heading_before,
+        'headingAfterDegrees': heading_after,
+        'improvedHeight': bool(improved_height),
+        'improvedHeading': bool(improved_heading),
+        'heightClosed': bool(height_closed),
+        'headingClosed': bool(heading_closed),
+        'usefulCoupledProgress': bool(coupled_progress),
+        'costOnlyRejected': bool(not coupled_progress),
+        'optimizerCalled': False,
+    }
 
 
 def root_travel_preservation_residual(root_track, target_root_track, *, body_scale):
@@ -8024,6 +15029,93 @@ def world_jerk_feasibility_residual(points, world_d3, fit_target):
         return float(ANATOMY_FIT_WEIGHT)
     rms_jerk = float(np.sqrt(np.mean(point_jerk ** 2)))
     return ANATOMY_FIT_WEIGHT * max(0., rms_jerk / fit_target - 1.)
+
+
+def world_jerk_feasibility_vector(points, world_d3):
+    """Actual flattened world third-difference vector used by the jerk gate."""
+    points = np.asarray(points, dtype=float)
+    if points.ndim != 3:
+        raise ValueError('points must be frame x joint x component')
+    return np.asarray(
+        world_d3 @ points.reshape(len(points), -1), dtype=float).reshape(-1)
+
+
+def world_jerk_feasibility_constraint(points, world_d3, fit_target):
+    """Finite-slack inequality on the underlying world jerk vector.
+
+    The production residual is a one-sided hinge on ``RMS(D3 F(q))``. At the
+    retained seed that hinge is inactive, so its analytic derivative is exactly
+    zero and a linear solver cannot see the boundary it may cross. This exposes
+    the actual vector, its RMS and its finite slack so a constrained model can
+    bound the identical quantity while the hinge is inactive. No production
+    threshold, weight or row is changed.
+    """
+    vector = world_jerk_feasibility_vector(points, world_d3)
+    sample_count = int(vector.size)
+    limit = float(fit_target)
+    rms = (float(np.sqrt(np.mean(vector ** 2))) if sample_count else 0.)
+    feasible = bool(
+        sample_count and np.isfinite(limit) and np.isfinite(rms)
+        and limit > 0. and rms <= limit)
+    return {
+        'vector': vector,
+        'sampleCount': sample_count,
+        'limit': limit,
+        'rms': rms,
+        'slack': float(limit - rms) if sample_count else float('nan'),
+        'feasible': feasible,
+    }
+
+
+def intra_clip_admission_events(points, names, *, fps, body_height,
+                               reference_tracks, cyclic=True):
+    """Production intra-clip events for one explicit pose's knot track."""
+    from .temporal_quality import loop_intra_clip_events
+    points = np.asarray(points, dtype=float)
+    if not cyclic:
+        return []
+    doubled = np.concatenate((points, points), axis=0)
+    tracks = {name: doubled[:, index].tolist()
+              for index, name in enumerate(names)}
+    return loop_intra_clip_events(
+        tracks, fps=float(fps), body_height=float(body_height),
+        knot_count=len(points), reference_tracks=reference_tracks,
+        cyclic=True)[0]
+
+
+def intra_clip_admission_regressions(baseline_points, proposal_points, names, *,
+                                     fps, body_height, reference_tracks,
+                                     cyclic=True):
+    """Admission event guard bound to an explicit baseline pose.
+
+    The baseline must be the actual retained checkpoint pose (``q0``), not the
+    source payload. The source carries no introduced events, so using it as the
+    baseline reports ``baselineEventCount=0`` while the checkpoint already
+    carries nine and the guard cannot certify checkpoint-relative
+    non-regression. This helper takes the baseline points explicitly and never
+    falls back to a fixed source.
+    """
+    baseline_events = intra_clip_admission_events(
+        baseline_points, names, fps=fps, body_height=body_height,
+        reference_tracks=reference_tracks, cyclic=cyclic)
+    proposal_events = intra_clip_admission_events(
+        proposal_points, names, fps=fps, body_height=body_height,
+        reference_tracks=reference_tracks, cyclic=cyclic)
+    if not cyclic:
+        return {'applicable': False,
+                'baselineSource': 'explicit_baseline_coordinates',
+                'baselineEventCount': 0, 'proposalEventCount': 0,
+                'regressions': [], 'passed': True}
+    from .temporal_quality import intra_clip_event_regressions
+    regressions = intra_clip_event_regressions(baseline_events, proposal_events)
+    return {
+        'applicable': True,
+        'baselineSource': 'explicit_baseline_coordinates',
+        'baselineEventCount': len(baseline_events),
+        'proposalEventCount': len(proposal_events),
+        'regressions': regressions,
+        'passed': not regressions,
+    }
 
 
 def world_jerk_feasibility_target(jerk_limit):
@@ -8378,6 +15470,87 @@ def _authoritative_support_projection_joints(body_support, names):
     return stationary & plane_constrained_joints
 
 
+def _canonical_fingerprint_sha256(value):
+    """Stable digest for already-finite JSON-like provenance data."""
+    encoded = json.dumps(value, sort_keys=True, separators=(',', ':'),
+                         default=str).encode('utf-8')
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def _source_calibration_provenance(payload, frames, projection, side_mapping,
+                                   gauge_by_side, times):
+    """Freeze where the ray gauge came from, independent of any candidate pose.
+
+    The exact solver authority owns the source pose, source axes, native shoe
+    geometry, camera, source clock and side mapping. Candidate coordinates must
+    never enter this record: if these inputs are present, recomputing the gauge
+    from the same authority yields the same provenance and the same constant.
+    """
+    payload = payload if isinstance(payload, dict) else {}
+    reference = payload.get('sourcePoseCameraReference') or {}
+    source_pose = reference.get('sourcePose') or {}
+    camera = reference.get('camera') or {}
+    geometry = payload.get('nativeFootGeometry') or {}
+    missing = []
+    source_pose_sha256 = None
+    if source_pose:
+        try:
+            from .pose_fidelity import _canonical_source_pose_sha256
+            source_pose_sha256 = _canonical_source_pose_sha256(source_pose)
+        except (KeyError, TypeError, ValueError, OverflowError):
+            missing.append('source_pose_digest_unavailable')
+    else:
+        missing.append('source_pose')
+    if not camera.get('cameraRotation'):
+        missing.append('source_camera_rotation')
+    if not geometry:
+        missing.append('native_foot_geometry')
+    if not side_mapping:
+        missing.append('source_foot_side_mapping')
+    axes = [frame.get('boneSides') for frame in frames or []
+            if isinstance(frame, dict)]
+    if not any(isinstance(axis, dict) and axis for axis in axes):
+        missing.append('source_axes')
+    gauge = {}
+    for side, value in sorted((gauge_by_side or {}).items()):
+        if not isinstance(value, dict):
+            continue
+        gauge[side] = {
+            'biasDegrees': value.get('biasDegrees'),
+            'sampleCount': value.get('sampleCount'),
+            'observationCount': value.get('observationCount'),
+            'dispersionP95Degrees': value.get('dispersionP95Degrees'),
+            'basis': value.get('basis'),
+        }
+    return {
+        'status': 'source_authority_resolved' if not missing else 'source_authority_unresolved',
+        'missing': missing,
+        'basis': 'exact_solver_input_source_pose_axes_geometry_camera_time_side',
+        'candidatePoseContributes': False,
+        'sourcePoseSha256': source_pose_sha256,
+        'sourceVideoSha256': source_pose.get('sourceVideoSha256'),
+        'sourceTimelineMapping': {
+            key: (reference.get('sourceTimelineMapping') or {}).get(key)
+            for key in ('selectedSegmentSha256', 'parentSourceSha256')
+        },
+        'sourceAxesSha256': _canonical_fingerprint_sha256(axes),
+        'nativeFootGeometrySha256': (
+            _canonical_fingerprint_sha256(geometry) if geometry else None),
+        'cameraRotationSha256': (
+            _canonical_fingerprint_sha256(camera.get('cameraRotation'))
+            if camera.get('cameraRotation') else None),
+        'cameraImageTransformSha256': (
+            _canonical_fingerprint_sha256(camera.get('cameraImageTransform'))
+            if camera.get('cameraImageTransform') else None),
+        'sourceTimeSha256': _canonical_fingerprint_sha256(
+            np.asarray(times, dtype=float).tolist() if times is not None else None),
+        'projectionSha256': _canonical_fingerprint_sha256(
+            np.asarray(projection, dtype=float).tolist() if projection is not None else None),
+        'sideMapping': dict(side_mapping or {}),
+        'materialGaugeBySide': gauge,
+    }
+
+
 def _source_projection_constraint_report(constraint):
     diagnostics = {
         key: constraint.get(key)
@@ -8388,6 +15561,7 @@ def _source_projection_constraint_report(constraint):
             'cycleBoundaryFitMultiplier',
             'supportAnchorObservationCount', 'supportAnchorProjectionOmittedCount',
             'sourceFootRayObservationCount', 'sourceFootRaySideMapping',
+            'sourceCalibrationProvenance', 'sourceFootMaterialGaugeBySide',
             'sourceFootHeelPhaseObservationCount',
             'sourceFootHeelImageObservationCount',
             'sourceFootHeelTrajectoryObservationCount',
@@ -8887,6 +16061,7 @@ def _prepare_source_projection_fit_constraints(payload, frames, names, points, p
     source_foot_point_observations = []
     source_foot_point_offset_by_side = {}
     source_foot_ray_side_mapping = {}
+    source_foot_material_gauge_by_side = {}
     source_foot_heel_trajectory_observations = []
     source_foot_heel_trajectory_events = []
     source_foot_heel_image_observations = []
@@ -8894,6 +16069,7 @@ def _prepare_source_projection_fit_constraints(payload, frames, names, points, p
     source_foot_heel_calibration_by_side = {}
     source_foot_heel_calibration_observations = []
     source_foot_heel_neutral_context = {}
+    source_foot_heel_relative_stance_rest_pitch = {}
     source_foot_heel_unresolved_toe_only_count = 0
     source_foot_heel_unresolved_toe_only_by_side = {}
     source_foot_pitch_reference_source_by_side = {}
@@ -9078,6 +16254,8 @@ def _prepare_source_projection_fit_constraints(payload, frames, names, points, p
                 'state': str(ray.get('state', 'unknown')),
                 'stationaryAnchorGroupId': ray.get('stationaryAnchorGroupId'),
                 'sourceSide': source_side, 'motionSide': motion_side,
+                'measurementBasis': ray.get(
+                    'measurementBasis', 'landmark_estimator_prediction'),
             })
         if len(side_rays) < 3:
             continue
@@ -9159,6 +16337,27 @@ def _prepare_source_projection_fit_constraints(payload, frames, names, points, p
                         'acceptanceMinimumRatio': .85,
                     }
             source_foot_ray_observations.append(ray)
+        if not stance_offsets:
+            # Without any full-sole stance frame the absolute angle between a
+            # 2D toe-keypoint ray and the reconstructed material toe vector is
+            # not identifiable: the ray gauge carries a per-clip constant bias
+            # the stance calibration cannot measure. Estimate that single
+            # constant from the fixed authoritative SOURCE observations only
+            # (the source pose's own material toe vectors against the same
+            # rays). Candidates never contribute, so every per-frame angular
+            # change and any candidate heading deviation from the source stay
+            # fully observable; only the unobservable constant is absorbed.
+            gauge = _source_material_gauge_bias(
+                frames, names, side_rays, projection,
+                (payload.get('nativeFootGeometry') or {}).get('sides'),
+                motion_side, source_side,
+            )
+            if gauge is not None:
+                for ray in side_rays:
+                    ray['materialGaugeBiasRadians'] = gauge['biasRadians']
+                    ray['materialGaugeSampleCount'] = gauge['sampleCount']
+                    ray['materialGaugeDispersionP95Degrees'] = gauge['dispersionP95Degrees']
+                source_foot_material_gauge_by_side[source_side] = gauge
         if len(stance_toe_offsets) >= 3:
             toe_offset = np.median(np.asarray(stance_toe_offsets), axis=0)
             source_foot_point_offset_by_side[source_side] = toe_offset.tolist()
@@ -9248,47 +16447,117 @@ def _prepare_source_projection_fit_constraints(payload, frames, names, points, p
                          if row['state'] == 'full_sole'
                          and row.get('stationaryAnchorGroupId') is not None]
         source_foot_heel_neutral_context[motion_side] = source_heel_calibration_context
+        # A toe-anchored stance can carry the same source heel lift without a
+        # classified full-sole row. Its pitch is relative to that anchor's own
+        # observed stance, so calibrate one baseline per stationary anchor group
+        # instead of requiring a full-sole row that the classifier never saw.
+        toe_rows_by_group = {}
+        for row in native_heel_rows:
+            if (row['state'] == 'toe_only'
+                    and row.get('stationaryAnchorGroupId') is not None):
+                toe_rows_by_group.setdefault(
+                    row['stationaryAnchorGroupId'], []).append(row)
+        relative_stance_source = str(
+            foot_data.get('pitchReferenceSource') or '').casefold()
+        relative_stance_supported = (
+            relative_stance_source == 'relative_stance'
+            and any(len(rows) >= 3 for rows in toe_rows_by_group.values()))
         if len(source_heel_calibration_context) >= 3 and fullsole_rows:
+            calibration_rows = fullsole_rows
+            calibration_context = source_heel_calibration_context
+            calibration_basis = 'full_sole_stance'
+        elif relative_stance_supported:
+            calibration_rows = [row for rows in toe_rows_by_group.values()
+                                if len(rows) >= 3 for row in rows]
+            calibration_context = calibration_rows
+            calibration_basis = 'per_anchor_relative_stance_toe_contact'
+        else:
+            calibration_rows = []
+            calibration_context = []
+            calibration_basis = None
+        if calibration_basis is not None:
             lift_direction = projection @ np.asarray([0., 1., 0.])
             lift_direction /= max(float(np.linalg.norm(lift_direction)), 1e-12)
-            cursors = [row['leftFrame'] + row['alpha'] for row in fullsole_rows]
+            cursors = [row['leftFrame'] + row['alpha'] for row in calibration_rows]
             material = sample_material_foot_points(payload, cursors, points=points)[motion_side]
             predicted = np.asarray([
                 projection @ (heel - toe)
                 for heel, toe in zip(material['heel'], material['toe'])
             ])
-            observed = np.asarray([row['sourceHeelToToeVector'] for row in fullsole_rows])
+            observed = np.asarray([row['sourceHeelToToeVector'] for row in calibration_rows])
             image_offset = np.median(predicted - observed, axis=0)
             grouped_baselines = {}
-            for group_id in {row['stationaryAnchorGroupId'] for row in fullsole_rows}:
-                group_indices = [index for index, row in enumerate(fullsole_rows)
-                                 if row['stationaryAnchorGroupId'] == group_id]
-                source_group = [row for row in source_heel_calibration_context
+            calibration_observations = []
+            for group_id in {row['stationaryAnchorGroupId'] for row in calibration_rows}:
+                group_indices = [index for index, row in enumerate(calibration_rows)
+                                 if row.get('stationaryAnchorGroupId') == group_id]
+                source_group = [row for row in calibration_context
                                 if row['stationaryAnchorGroupId'] == group_id]
                 if len(source_group) < 3:
                     continue
+                group_calibration_rows = source_group
+                if calibration_basis == 'per_anchor_relative_stance_toe_contact':
+                    # The neutral reference is the flattest observed part of
+                    # this anchor's stance, not its median (a median would put
+                    # half the measured heel lift below the inversion baseline).
+                    source_matrix = np.asarray([
+                        row['sourceHeelToToeVector'] for row in source_group])
+                    group_lifts = source_matrix @ lift_direction
+                    flat_limit = float(np.quantile(group_lifts, .25))
+                    group_calibration_rows = [
+                        row for row, lift in zip(source_group, group_lifts)
+                        if float(lift) <= flat_limit]
+                    if not group_calibration_rows:
+                        continue
+                    calibration_ids = {id(row) for row in group_calibration_rows}
+                    group_indices = [
+                        index for index, row in enumerate(calibration_rows)
+                        if id(row) in calibration_ids]
                 source_vector = np.asarray([
-                    row['sourceHeelToToeVector'] for row in source_group])
+                    row['sourceHeelToToeVector'] for row in group_calibration_rows])
                 source_lift_samples = source_vector @ lift_direction
+                group_predicted = (predicted[group_indices]
+                                   if group_indices else np.asarray([]))
+                group_observed = (observed[group_indices]
+                                  if group_indices else np.asarray([]))
+                if not len(group_predicted):
+                    continue
+                group_image_offset = np.median(
+                    group_predicted - group_observed, axis=0)
                 grouped_baselines[group_id] = {
                     'sourceVector': np.median(source_vector, axis=0),
-                    'fitVector': np.median(predicted[group_indices], axis=0),
+                    'fitVector': np.median(group_predicted, axis=0),
+                    'imageOffset': group_image_offset,
                     'sourceNoiseImageUnits': float(max(
                         1. / max(float(source_pose.get('imageHeight') or 1000), 1.),
                         3 * 1.4826 * np.median(np.abs(
                             source_lift_samples - np.median(source_lift_samples))),
                     )),
-                    'observationCount': len(source_group),
+                    'observationCount': len(group_calibration_rows),
+                    'groupObservationCount': len(source_group),
                     'renderedCalibrationObservationCount': len(group_indices),
-                    'sourceCalibrationTimes': [row['sourceTime'] for row in source_group],
+                    'sourceCalibrationTimes': [
+                        row['sourceTime'] for row in group_calibration_rows],
+                    'calibrationState': (
+                        'full_sole' if calibration_basis == 'full_sole_stance'
+                        else 'toe_only'),
                 }
+                calibration_observations.extend(group_calibration_rows)
+            if calibration_basis == 'full_sole_stance':
+                # Full-sole calibration observations stay bound to the fit
+                # clock, as before; the wider source context is contextual.
+                calibration_observations = list(fullsole_rows)
             source_foot_heel_calibration_by_side[source_side] = {
                 'imageOffset': image_offset.tolist(),
-                'observationCount': len(fullsole_rows),
+                'calibrationBasis': calibration_basis,
+                'pitchReferenceSource': relative_stance_source,
+                'observationCount': len(calibration_observations),
                 'sourceCalibrationGroups': {
                     key: {**baseline,
                           'sourceVector': baseline['sourceVector'].tolist(),
-                          'fitVector': baseline['fitVector'].tolist()}
+                          'fitVector': baseline['fitVector'].tolist(),
+                          'imageOffset': np.asarray(
+                              baseline['imageOffset']).tolist()}
                     for key, baseline in grouped_baselines.items()
                 },
                 'groupBaselineCount': len(grouped_baselines),
@@ -9302,7 +16571,30 @@ def _prepare_source_projection_fit_constraints(payload, frames, names, points, p
                     predicted - observed - image_offset, axis=1)
                     * max(float(source_pose.get('imageHeight') or 1.), 1.))),
             }
-            source_foot_heel_calibration_observations.extend(fullsole_rows)
+            source_foot_heel_calibration_observations.extend(
+                calibration_observations)
+            if calibration_basis == 'per_anchor_relative_stance_toe_contact':
+                # The same flat relative-stance rows also define the rig-side
+                # neutral foot pitch. This mirrors full-sole neutral
+                # calibration without inventing a full-sole contact.
+                neutral_pitches = []
+                for row in calibration_observations:
+                    cursor = float(row['leftFrame']) + float(row['alpha'])
+                    left = int(np.clip(math.floor(cursor), 0, len(points) - 1))
+                    right = min(left + 1, len(points) - 1)
+                    fraction = cursor - math.floor(cursor)
+                    ankle = (points[right, ankle_index] * fraction
+                             + points[left, ankle_index] * (1. - fraction))
+                    toe = (points[right, foot_index] * fraction
+                           + points[left, foot_index] * (1. - fraction))
+                    bone = toe - ankle
+                    length = float(np.linalg.norm(bone))
+                    if length > 1e-9 and np.isfinite(bone).all():
+                        neutral_pitches.append(float(np.arcsin(np.clip(
+                            bone[1] / length, -1., 1.))))
+                if neutral_pitches:
+                    source_foot_heel_relative_stance_rest_pitch[motion_side] = float(
+                        np.median(neutral_pitches))
             side_unresolved_toe_only = sum(
                 row['state'] == 'toe_only'
                 and row.get('stationaryAnchorGroupId') not in grouped_baselines
@@ -9321,7 +16613,9 @@ def _prepare_source_projection_fit_constraints(payload, frames, names, points, p
                 row_baselines[id(row)] = baseline
                 image_row = {
                     **row,
-                    'imageOffset': image_offset,
+                    'imageOffset': (
+                        baseline['imageOffset'] if baseline is not None
+                        else image_offset),
                     'sourceNoiseImageUnits': (
                         baseline['sourceNoiseImageUnits'] if baseline else side_noise),
                 }
@@ -9601,9 +16895,17 @@ def _prepare_source_projection_fit_constraints(payload, frames, names, points, p
     anatomical_calibrations = calibrate_anatomical_heel_markers(
         payload, points, names, projection, source_foot_heel_image_observations,
         source_foot_heel_neutral_context)
+    relative_stance_calibrated_motion_sides = {
+        source_foot_ray_side_mapping.get(source_side, source_side)
+        for source_side, calibration in source_foot_heel_calibration_by_side.items()
+        if calibration.get('calibrationBasis')
+        == 'per_anchor_relative_stance_toe_contact'
+    }
     unmapped_anatomical = [row for row in source_foot_heel_image_observations
                           if row.get('sourceFeature') == 'anatomical_heel_to_toe'
-                          and row['motionSide'] not in anatomical_calibrations]
+                          and row['motionSide'] not in anatomical_calibrations
+                          and row['motionSide']
+                          not in relative_stance_calibrated_motion_sides]
     if unmapped_anatomical:
         unresolved_sides = {row['motionSide'] for row in unmapped_anatomical}
         source_foot_heel_unresolved_toe_only_count = max(
@@ -9688,7 +16990,11 @@ def _prepare_source_projection_fit_constraints(payload, frames, names, points, p
         'observations': observations,
         'sourceFootRayObservations': source_foot_ray_observations,
         'sourceFootRaySideMapping': source_foot_ray_side_mapping,
+        'sourceFootMaterialGaugeBySide': dict(source_foot_material_gauge_by_side),
         'sourceFootRayWeight': SOURCE_PROJECTION_FIT_WEIGHT,
+        'sourceCalibrationProvenance': _source_calibration_provenance(
+            payload, frames, projection, source_foot_ray_side_mapping,
+            source_foot_material_gauge_by_side, times),
         'sourceFootPointObservations': source_foot_point_observations,
         'sourceFootHeelTrajectoryObservations': source_foot_heel_trajectory_observations,
         'sourceFootHeelTrajectoryEvents': source_foot_heel_trajectory_events,
@@ -9727,10 +17033,15 @@ def _prepare_source_projection_fit_constraints(payload, frames, names, points, p
         },
         'sourceFootHeelTrajectoryCalibrationBySide': source_foot_heel_calibration_by_side,
         'sourceFootHeelCalibrationObservations': source_foot_heel_calibration_observations,
+        'sourceFootHeelRelativeStanceRestPitchByMotionSide': dict(
+            source_foot_heel_relative_stance_rest_pitch),
         # Bind heel baselines to the shoe calibration used to measure them.
         'footGeometryPayload': {
             **payload,
-            'footRestPitchRadians': dict(payload.get('footRestPitchRadians') or {}),
+            'footRestPitchRadians': {
+                **dict(payload.get('footRestPitchRadians') or {}),
+                **source_foot_heel_relative_stance_rest_pitch,
+            },
         },
         'sourceFootPointOffsetBySide': source_foot_point_offset_by_side,
         'supportRelativeObservations': support_relative_observations,
@@ -9879,6 +17190,26 @@ def _align_shared_contact_anchors_to_source_projection(
     }
 
 
+def _material_foot_ray_observations(observations):
+    """Bind source-owned ray calibration identically for initialization and scoring."""
+    rays = []
+    for row in observations:
+        if 'sourceRay' not in row:
+            raise ValueError('physical foot ray requires its observed sourceRay')
+        bias = float(row.get('materialGaugeBiasRadians') or 0.)
+        cosine, sine = np.cos(bias), np.sin(bias)
+        rotation = np.asarray([[cosine, -sine], [sine, cosine]])
+        observed = {**row, 'targetRay': rotation @ row['sourceRay'],
+                    'headingOffsetRadians': bias}
+        if row.get('heelPhasePreservation'):
+            observed['heelPhasePreservation'] = {
+                **row['heelPhasePreservation'],
+                'stanceTargetAngleRadians': row['heelPhasePreservation']['stanceTargetAngleRadians']
+                    - float(row.get('headingOffsetRadians', 0.)) + bias}
+        rays.append(observed)
+    return rays
+
+
 def _source_foot_pose_constraint(constraint, *, sampling_rig=None, playback_payload=None):
     """Bind an explicit raw-fit or actual-playback material pose to observations."""
     result = dict(constraint)
@@ -9888,18 +17219,8 @@ def _source_foot_pose_constraint(constraint, *, sampling_rig=None, playback_payl
     if playback_payload is not None and 'materialFrames' in (playback_payload.get('fixedRig') or {}):
         result['_nativeFootObservationPayload'] = playback_payload
     if '_nativeFootObservationRig' in result or '_nativeFootObservationPayload' in result:
-        rays = []
-        for row in result.get('sourceFootRayObservations') or []:
-            if 'sourceRay' not in row:
-                raise ValueError('physical foot ray requires its observed sourceRay')
-            observed = {**row, 'targetRay': row['sourceRay'], 'headingOffsetRadians': 0.}
-            if row.get('heelPhasePreservation'):
-                observed['heelPhasePreservation'] = {
-                    **row['heelPhasePreservation'],
-                    'stanceTargetAngleRadians': row['heelPhasePreservation']['stanceTargetAngleRadians']
-                        - float(row.get('headingOffsetRadians', 0.))}
-            rays.append(observed)
-        result['sourceFootRayObservations'] = rays
+        result['sourceFootRayObservations'] = _material_foot_ray_observations(
+            result.get('sourceFootRayObservations') or [])
     return result
 
 
@@ -10088,6 +17409,114 @@ def _source_projection_point_observations(constraint):
     ]
 
 
+def _source_material_gauge_bias(frames, names, rays, projection, geometry_sides,
+                                motion_side, source_side):
+    """Estimate one side's constant camera-ray gauge bias from fixed source data.
+
+    The returned ``biasRadians`` is the circular median of the signed angle
+    from each observed ray to the SOURCE pose's own material toe vector under
+    the same native foot geometry the fit gate scores. It is computed only
+    from retained source observations, never from a candidate, so applying it
+    cannot conceal a candidate heading that differs from the source: such a
+    candidate still shows the full deviation in its residual. It returns
+    ``None`` when the constant-bias estimate is not identifiable (fewer than
+    three finite residuals, missing material geometry, or a non-finite
+    median), leaving the existing absolute ray behaviour untouched.
+    """
+    if (not isinstance(geometry_sides, dict) or len(rays) < 3
+            or projection is None or not frames):
+        return None
+    side_geometry = geometry_sides.get(motion_side)
+    if not isinstance(side_geometry, dict):
+        return None
+    from .native_foot_geometry import native_foot_marker_world
+    residuals = []
+    try:
+        for ray in rays:
+            left, right = int(ray['leftFrame']), int(ray['rightFrame'])
+            alpha = float(ray['alpha'])
+            if not 0 <= left < len(frames) or not 0 <= right < len(frames):
+                continue
+            axis_key = f'{motion_side}_ankle->{motion_side}_foot'
+            axis = (np.asarray(frames[left].get('boneSides', {}).get(axis_key), dtype=float) * (1. - alpha)
+                    + np.asarray(frames[right].get('boneSides', {}).get(axis_key), dtype=float) * alpha)
+            if axis.shape != (3,) or not np.isfinite(axis).all():
+                continue
+            axis = axis / max(float(np.linalg.norm(axis)), 1e-12)
+            left_pose = frames[left].get('sourceJoints') or frames[left].get('joints') or {}
+            right_pose = frames[right].get('sourceJoints') or frames[right].get('joints') or {}
+            def source_point(name):
+                for pose in (left_pose, right_pose):
+                    if name not in pose:
+                        return None
+                return (np.asarray(left_pose[name], dtype=float) * (1. - alpha)
+                        + np.asarray(right_pose[name], dtype=float) * alpha)
+            ankle = source_point(f'{motion_side}_ankle')
+            foot = source_point(f'{motion_side}_foot')
+            if ankle is None or foot is None:
+                continue
+            heel, toe = native_foot_marker_world(ankle, foot, axis, side_geometry)
+            vector = projection @ (toe - ankle)
+            if not np.isfinite(vector).all() or float(np.linalg.norm(vector)) <= 1e-9:
+                continue
+            target = np.asarray(ray['targetRay'], dtype=float)
+            residuals.append(float(np.degrees(np.arctan2(
+                target[0] * vector[1] - target[1] * vector[0],
+                float(np.dot(target, vector))))))
+    except (KeyError, TypeError, ValueError, IndexError):
+        return None
+    if len(residuals) < 3:
+        return None
+    radians = np.radians(np.asarray(residuals, dtype=float))
+    circular_center = float(np.arctan2(np.mean(np.sin(radians)), np.mean(np.cos(radians))))
+    unwrapped = radians - circular_center
+    unwrapped = np.arctan2(np.sin(unwrapped), np.cos(unwrapped))
+    bias = float(np.median(unwrapped)) + circular_center
+    centered = np.degrees(unwrapped - float(np.median(unwrapped)))
+    mad_scale = 1.4826 * float(np.median(np.abs(centered)))
+    if not np.isfinite(bias) or not np.isfinite(mad_scale):
+        return None
+    return {
+        'biasRadians': float(bias),
+        'biasDegrees': float(np.degrees(bias)),
+        'sampleCount': int(len(residuals)),
+        'observationCount': int(len(rays)),
+        'dispersionP95Degrees': float(np.percentile(np.abs(centered), 95)),
+        'circularMadDegrees': float(mad_scale),
+        'sourceSide': source_side, 'motionSide': motion_side,
+        'basis': 'source_material_toe_vs_camera_ray_circular_median',
+        'frameSource': 'exact_solver_input_source_axes_and_source_pose_joints',
+        'candidatePoseContributes': False,
+    }
+
+
+def _source_foot_ray_heading_tolerance_radians():
+    """Single shared heading tolerance used by the ray gate and its fit hinge."""
+    ankle_tolerances = [limit for label, _, _, _, limit in ARTICULATIONS
+                        if label.endswith('_ankle')]
+    tolerance = float(min(15., *ankle_tolerances)) if ankle_tolerances else 15.
+    return float(np.deg2rad(tolerance))
+
+
+def _source_foot_ray_hinge_sides(constraint):
+    """Gauge-debiased sides whose heading hinge rows the objective needs.
+
+    The hinge exists only for the material-rebound gauge where a side carries
+    the source-calibrated constant bias and has enough rows for a p95.  The
+    shared residual rows and the physical Jacobian layout must select exactly
+    the same sides, so both derive them here from observation metadata alone.
+    """
+    if (constraint.get('_nativeFootObservationRig') is None
+            and constraint.get('_nativeFootObservationPayload') is None):
+        return []
+    observations = constraint.get('sourceFootRayObservations') or []
+    sides = sorted({row.get('sourceSide') for row in observations
+                    if 'materialGaugeBiasRadians' in row
+                    and row.get('sourceSide') in ('left', 'right')})
+    return [side for side in sides
+            if sum(row.get('sourceSide') == side for row in observations) >= 3]
+
+
 def _source_foot_ray_fit_rows(candidate, constraint):
     """Preserve observed ankle-to-toe heading changes without adding contact pins."""
     observations = constraint.get('sourceFootRayObservations') or []
@@ -10097,6 +17526,7 @@ def _source_foot_ray_fit_rows(candidate, constraint):
     weight = constraint.get('sourceFootRayWeight', constraint['weight'])
     rows = []
     physical = _source_physical_foot_vectors(constraint, observations)
+    residuals_by_side = {}
     for observation_index, observation in enumerate(observations):
         left, right, alpha = (
             observation['leftFrame'], observation['rightFrame'], observation['alpha'],
@@ -10115,7 +17545,22 @@ def _source_foot_ray_fit_rows(candidate, constraint):
             continue
         target = observation['targetRay']
         cross = float(target[0] * fitted_ray[1] - target[1] * fitted_ray[0])
+        dot = float(np.dot(target, fitted_ray))
+        residuals_by_side.setdefault(observation.get('sourceSide'), []).append(
+            abs(float(np.arctan2(cross, dot))))
         rows.append(weight * observation['confidenceWeight'] * cross / length)
+    # A gauge-debiased side (toe-only clip, source-calibrated constant) must
+    # also be convergible inside the objective: the raw tracking rows share
+    # one scale with the far stronger material floor rows, so the previous
+    # objective could never buy the heading the acceptance gate requires.
+    # Append the same bounded p95 hinge the accepted direction guards use,
+    # zero inside the unchanged tolerance so the objective and the gate can
+    # never disagree inside acceptance.
+    for side in _source_foot_ray_hinge_sides(constraint):
+        values = residuals_by_side.get(side) or []
+        rows.append(SUPPORT_ARTICULATION_FIT_WEIGHT * max(0., (
+            float(np.percentile(values, 95)) - _source_foot_ray_heading_tolerance_radians()
+            if len(values) >= 3 else 0.)))
     return np.asarray(rows, dtype=float)
 
 
@@ -10663,8 +18108,14 @@ def canonicalize_heel_unobserved_articulation_reference(
     for side, source in sources_override.items():
         if side in pitch_sources:
             pitch_sources[side] = str(source or pitch_sources[side])
+    # ``unknown`` is the same unobservable source state as ``heel_unobserved``:
+    # neither side's raw reconstructed foot vector is observed heel pitch. Both
+    # remain subject to the independent-source guards below (mirrored execution,
+    # an observed/calibrated opposite side, no target heel trajectory and only
+    # non-owned uncertain frames), and the result stays a labelled model estimate.
+    unobservable_sources = {'heel_unobserved', 'unknown'}
     unobserved = [side for side in ('left', 'right')
-                  if pitch_sources[side].casefold() == 'heel_unobserved']
+                  if pitch_sources[side].casefold() in unobservable_sources]
     if len(unobserved) != 1:
         return reference, None
     target = unobserved[0]
@@ -10730,6 +18181,66 @@ def canonicalize_heel_unobserved_articulation_reference(
         'sourcePitchReferenceSource': pitch_sources[source],
         'targetPitchReferenceSource': pitch_sources[target],
     }
+
+
+def _source_foot_ray_heading_offender_samples(candidate, constraint):
+    """Per-observation signed camera-ray heading errors for window derivation.
+
+    This is a diagnostic consumer of the same production observations and
+    physical vectors as ``_source_foot_ray_fit_evidence``. It never scores or
+    changes the gate; it only exposes which frame brackets exceed the unchanged
+    15 degree tolerance so the reduced adapter can derive windows dynamically.
+    """
+    observations = constraint.get('sourceFootRayObservations') or []
+    ankle_tolerances = [limit for label, _, _, _, limit in ARTICULATIONS
+                        if label.endswith('_ankle')]
+    tolerance = float(min(15., *ankle_tolerances)) if ankle_tolerances else 15.
+    if not constraint.get('available') or not observations:
+        return {'available': False,
+                'reason': 'independent_source_foot_ray_unavailable',
+                'toleranceDegrees': tolerance, 'samples': []}
+    projection = np.asarray(constraint.get('projection'), dtype=float)
+    if projection.shape != (2, 3) or not np.isfinite(projection).all():
+        return {'available': False,
+                'reason': 'invalid_source_foot_ray_projection',
+                'toleranceDegrees': tolerance, 'samples': []}
+    physical = _source_physical_foot_vectors(constraint, observations)
+    samples = []
+    for observation_index, observation in enumerate(observations):
+        side = observation.get('sourceSide')
+        if side not in ('left', 'right'):
+            continue
+        left = int(observation['leftFrame'])
+        right = int(observation['rightFrame'])
+        alpha = float(observation['alpha'])
+        ankle_index = int(observation['ankleJointIndex'])
+        foot_index = int(observation['footJointIndex'])
+        ankle = (np.asarray(candidate[left, ankle_index], dtype=float) * (1. - alpha)
+                 + np.asarray(candidate[right, ankle_index], dtype=float) * alpha)
+        foot = (np.asarray(candidate[left, foot_index], dtype=float) * (1. - alpha)
+                + np.asarray(candidate[right, foot_index], dtype=float) * alpha)
+        fitted = (physical[observation_index, 0] if physical is not None
+                  else projection @ (foot - ankle))
+        target = np.asarray(observation.get('targetRay'), dtype=float)
+        if (target.shape != (2,) or not np.isfinite(target).all()
+                or np.linalg.norm(target) <= 1e-9
+                or not np.isfinite(fitted).all()
+                or np.linalg.norm(fitted) <= 1e-9):
+            continue
+        angle = np.arctan2(
+            target[0] * fitted[1] - target[1] * fitted[0],
+            float(np.dot(target, fitted)))
+        samples.append({
+            'side': side,
+            'leftFrame': left,
+            'rightFrame': right,
+            'alpha': alpha,
+            'degrees': float(np.degrees(angle)),
+        })
+    return {'available': bool(samples),
+            'reason': None if samples else 'no_projected_source_foot_ray_samples',
+            'toleranceDegrees': tolerance,
+            'samples': samples}
 
 
 def _source_foot_ray_fit_evidence(candidate, constraint, *, physical_vectors=None):
@@ -10822,6 +18333,22 @@ def _source_foot_ray_fit_evidence(candidate, constraint, *, physical_vectors=Non
             'passed': (None if not values else
                        bool(degenerate_by_side[side] == 0 and p95 <= tolerance)),
         }
+        gauge_rows = [row for row in observations
+                      if row.get('sourceSide') == side
+                      and 'materialGaugeBiasRadians' in row]
+        per_side[side]['gaugeMode'] = (
+            'source_material_gauge_debiased' if gauge_rows else 'raw_camera_ray')
+        if gauge_rows:
+            per_side[side].update({
+                'materialGaugeBiasDegrees': float(np.degrees(np.median(
+                    [row['materialGaugeBiasRadians'] for row in gauge_rows]))),
+                'materialGaugeSampleCount': int(max(
+                    int(row.get('materialGaugeSampleCount', len(gauge_rows)))
+                    for row in gauge_rows)),
+                'materialGaugeDispersionP95Degrees': float(np.median(
+                    [float(row.get('materialGaugeDispersionP95Degrees', 0.))
+                     for row in gauge_rows])),
+            })
         if degenerate_by_side[side]:
             regressions.append({
                 'feature': f'{side}_observed_camera_foot_heading',
@@ -11003,8 +18530,10 @@ def _native_fullsole_camera_yaw_by_side(
         if material_side_axes is not None:
             if any('sourceRay' not in row for row in side_observations):
                 raise ValueError('physical camera yaw requires observed source rays')
-            side_observations = [{**row, 'motionSide':side, 'targetRay':row['sourceRay'],
-                                  'headingOffsetRadians':0.} for row in side_observations]
+            # Initializing against raw rays while the objective and validator
+            # use calibrated material rays imposes two different headings on
+            # the same rigid sole. Preserve the source-owned calibration here.
+            side_observations = _material_foot_ray_observations(side_observations)
             side_constraint['sourceFootRayObservations'] = side_observations
 
         def yawed_material_vectors(yaw, candidate):
@@ -11471,6 +19000,20 @@ def _source_physical_foot_jacobian(constraint, rig, coordinates):
     native = constraint.get('sourceFootNativeMarkerVectorObservations') or []
     calibration = constraint.get('sourceFootHeelCalibrationObservations') or []
     layout = patterns(ray)
+    # The physical rows are always rebound to the material gauge before they
+    # are differentiated, so the hinge-side selection must be evaluated on the
+    # rebound view exactly as ``_source_foot_ray_fit_rows`` sees it.
+    hinge_sides = _source_foot_ray_hinge_sides(
+        _source_foot_pose_constraint(constraint, sampling_rig=sampling))
+    if hinge_sides:
+        hinge_sampler = SourceFootMarkerSampler(sampling, ray, geometry, wrap=wrap)
+        for side in hinge_sides:
+            indices = [index for index, row in enumerate(ray)
+                       if row.get('sourceSide') == side]
+            combined = hinge_sampler.pattern.getrow(indices[0] * 4)
+            for index in indices[1:]:
+                combined = combined + hinge_sampler.pattern.getrow(index * 4)
+            layout.append(combined.astype(bool))
     heel_patterns = patterns(heel)
     layout.extend(row for pattern in heel_patterns for row in (pattern, pattern))
     calibration_patterns = patterns(calibration) if heel else []
@@ -11918,6 +19461,201 @@ def _source_foot_direction_fit_evidence(points, target_directions, authority_mas
     }
 
 
+def _source_foot_direction_obligations(constraint, *, direction_guard_required):
+    """Explicit, side-scoped reasons a measured heel direction is owed.
+
+    This deliberately excludes bare foot-contact ownership and height-only
+    ankle evidence. Owning a contact point says the foot must stay planted; it
+    does not observe the heel-to-toe heading. An affirmatively heel-unobserved
+    toe/forefoot clip therefore has no direction obligation to measure, and its
+    missing heel samples must not be promoted to a measured pass.
+    """
+    constraint = constraint if isinstance(constraint, dict) else {}
+    sides = ('left', 'right')
+    source_mapping = constraint.get('sourceFootRaySideMapping') or {}
+    obligations = {side: [] for side in sides}
+
+    def motion_side(value):
+        return source_mapping.get(value, value)
+
+    def add(value, reason):
+        side = motion_side(value)
+        if side in obligations and reason not in obligations[side]:
+            obligations[side].append(reason)
+
+    for row in constraint.get('sourceFootHeelImageObservations') or []:
+        add(row.get('motionSide') or row.get('sourceSide'), 'heel_image_observation')
+    for row in constraint.get('sourceFootHeelCalibrationObservations') or []:
+        add(row.get('motionSide') or row.get('sourceSide'), 'heel_calibration_observation')
+    for row in constraint.get('sourceFootHeelTrajectoryObservations') or []:
+        add(row.get('motionSide') or row.get('sourceSide'), 'heel_trajectory_observation')
+    for row in constraint.get('sourceFootHeelTrajectoryEvents') or []:
+        add(row.get('motionSide') or row.get('sourceSide'), 'heel_trajectory_event')
+    if direction_guard_required:
+        for side in sides:
+            obligations[side].append('validated_support_orientation_guard')
+    contract = constraint.get('sourceFootDirectionContract')
+    if isinstance(contract, dict) and contract.get('required') is True:
+        required_sides = contract.get('requiredSides') or sides
+        for side in required_sides:
+            add(side, 'explicit_direction_contract')
+    return obligations
+
+
+def _source_foot_direction_applicability(
+        constraint, *, direction_guard_required,
+        expected_authority_samples_by_side=None):
+    """Classify the heel-direction obligation per side, never per contact owner.
+
+    Status is ``applicable`` when source evidence or a validated guard/contract
+    actually owes a heel direction, ``not_applicable`` only for affirmative
+    heel-unobserved toe/height-only support with no independent obligation, and
+    ``unresolved`` when provenance is unknown or an expected measurement has
+    disappeared. Applicable or unresolved inputs fail closed.
+    """
+    constraint = constraint if isinstance(constraint, dict) else {}
+    sides = ('left', 'right')
+    source_mapping = constraint.get('sourceFootRaySideMapping') or {}
+    obligations = _source_foot_direction_obligations(
+        constraint, direction_guard_required=direction_guard_required)
+    reference_by_motion = constraint.get(
+        'sourceFootPitchReferenceSourceByMotionSide') or {}
+    unresolved_by_motion = constraint.get(
+        'sourceFootHeelUnresolvedToeOnlyObservationCountByMotionSide') or {}
+    ray_counts = {side: 0 for side in sides}
+    for row in constraint.get('sourceFootRayObservations') or []:
+        side = row.get('motionSide') or source_mapping.get(row.get('sourceSide'))
+        if side in ray_counts:
+            ray_counts[side] += 1
+    expected = expected_authority_samples_by_side or {}
+    by_side = {}
+    for side in sides:
+        reasons = list(obligations[side])
+        source = reference_by_motion.get(side)
+        unresolved_count = int(unresolved_by_motion.get(side, 0) or 0)
+        expected_count = expected.get(side)
+        side_has_evidence = (
+            source is not None or ray_counts[side] > 0
+            or unresolved_count > 0
+            or (expected_count is not None and int(expected_count) > 0))
+        if reasons:
+            status = 'applicable'
+            reason = 'explicit_direction_obligation'
+        elif not side_has_evidence:
+            status = 'not_applicable'
+            reason = 'no_source_direction_evidence_for_side'
+        elif source is None or str(source).casefold() == 'unknown':
+            status = 'unresolved'
+            reason = 'source_foot_direction_provenance_unknown'
+        elif str(source).casefold() in ('full_sole', 'relative_stance'):
+            # A resolved pitch reference is itself a direction obligation; if
+            # its authority samples vanished, fail closed rather than exempt.
+            status = 'applicable'
+            reasons.append('resolved_pitch_reference_requires_direction')
+            reason = 'resolved_pitch_reference_authority_unavailable'
+        elif str(source).casefold() == 'heel_unobserved' and (
+                unresolved_count > 0 or ray_counts[side] > 0):
+            status = 'not_applicable'
+            reason = 'heel_unobserved_toe_or_height_only_no_direction_obligation'
+        elif ray_counts[side] > 0:
+            status = 'not_applicable'
+            reason = 'observed_camera_ray_has_its_own_heading_gate'
+        else:
+            status = 'unresolved'
+            reason = 'source_foot_direction_evidence_indeterminate'
+        by_side[side] = {
+            'status': status,
+            'reason': reason,
+            'obligations': reasons,
+            'sourcePitchReference': source,
+            'expectedAuthoritySampleCount': (
+                None if expected_count is None else int(expected_count)),
+            'heelUnresolvedToeOnlyObservationCount': unresolved_count,
+            'rayObservationCount': ray_counts[side],
+        }
+    applicable_sides = [side for side in sides if by_side[side]['status'] == 'applicable']
+    unresolved_sides = [side for side in sides if by_side[side]['status'] == 'unresolved']
+    if unresolved_sides:
+        status = 'unresolved'
+        reason = 'source_foot_direction_applicability_unresolved'
+    elif applicable_sides:
+        status = 'applicable'
+        reason = 'explicit_direction_obligation'
+    else:
+        status = 'not_applicable'
+        reason = 'heel_unobserved_toe_or_height_only_no_direction_obligation'
+    return {
+        'status': status,
+        'applicable': status in ('applicable', 'unresolved'),
+        'reason': reason,
+        'bySide': by_side,
+        'applicableSides': applicable_sides,
+        'unresolvedSides': unresolved_sides,
+        'footContactOwnedIsNotAnObligation': True,
+    }
+
+
+def _source_foot_direction_gate_applicable(
+        constraint, *, foot_contact_owned=False, direction_guard_required,
+        expected_authority_samples_by_side=None):
+    """Backward-compatible bool view of the explicit per-side applicability."""
+    return _source_foot_direction_applicability(
+        constraint, direction_guard_required=direction_guard_required,
+        expected_authority_samples_by_side=expected_authority_samples_by_side,
+    )['applicable']
+
+
+def _apply_source_foot_direction_gate(evidence, *, applicable):
+    """Fail closed only for a real or unresolved direction obligation."""
+    if isinstance(applicable, dict):
+        applicability = applicable
+        gate_applicable = bool(applicability.get('applicable'))
+    else:
+        applicability = {
+            'status': 'applicable' if applicable else 'not_applicable',
+            'applicable': bool(applicable),
+            'bySide': {},
+        }
+        gate_applicable = bool(applicable)
+    evidence = {**evidence, 'gateApplicable': gate_applicable,
+                'applicability': applicability}
+    if not gate_applicable:
+        evidence['passed'] = True
+        evidence['measured'] = False
+        evidence['reason'] = (applicability.get('reason')
+                              or 'source_foot_direction_not_applicable')
+        return evidence
+    if applicability.get('status') == 'unresolved':
+        evidence['passed'] = False
+        evidence['measured'] = False
+        evidence['reason'] = 'source_foot_direction_applicability_unresolved'
+        return evidence
+    by_side = dict(evidence.get('bySide') or {})
+    missing_sides = []
+    for side, side_applicability in (applicability.get('bySide') or {}).items():
+        if side_applicability.get('status') != 'applicable':
+            continue
+        side_evidence = by_side.get(side) or {}
+        if not side_evidence.get('observationCount'):
+            missing_sides.append(side)
+            by_side[side] = {
+                **side_evidence,
+                'passed': False,
+                'reason': 'source_foot_direction_authority_unavailable',
+            }
+    if by_side:
+        evidence['bySide'] = by_side
+    if missing_sides or not evidence.get('available'):
+        evidence['passed'] = False
+        evidence['measured'] = False
+        evidence['reason'] = 'source_foot_direction_authority_unavailable'
+        if missing_sides:
+            evidence['missingSides'] = missing_sides
+    else:
+        evidence['measured'] = True
+    return evidence
+
+
 def _source_foot_ray_coverage_by_side(source_projection_constraint, names, frame_count):
     """Frames where an authoritative source camera ray observes each ankle side.
 
@@ -11942,6 +19680,10 @@ def _support_heading_authority_masks(source_foot_coverage, frame_count):
     A reconstructed 3D ankle-to-foot heading never observes yaw. Where the
     source camera rays do cover a side/frame they own that heading component,
     so the inferred 3D heading prior must not compete with the measured ray.
+    Ownership is unchanged by the material gauge calibration: a toe-only side's
+    ray rows keep their heading authority, but against the source-calibrated
+    (bias-invariant) target, so the ray no longer owns an unobservable
+    constant gauge offset.
     Pitch, anatomy, joint range and the unchanged 15 degree ray gate remain
     untouched; frames without an authoritative ray keep the prior.
     """
@@ -11960,11 +19702,293 @@ def rotation_prior_dependencies(width):
     return pattern
 
 
-def validate_controlled_motion_candidate(payload, candidate, *, timeout_seconds=None):
+def _resolved_root_travel_authority(target, source, *, provenance=None,
+                                    stationary_source_reference=False,
+                                    candidate_derived_fallback=False,
+                                    authority='fit_time',
+                                    provenance_verified=False):
+    return {
+        'authority': authority,
+        'source': source,
+        'targetRangeMeters': float(target),
+        'candidateDerivedFallback': bool(candidate_derived_fallback),
+        'provenance': deepcopy(provenance),
+        'provenanceVerified': bool(provenance_verified),
+        'stationarySourceReference': bool(stationary_source_reference),
+    }
+
+
+def _unavailable_root_travel_authority(source, reason, *,
+                                       candidate_derived_fallback=False):
+    return {
+        'authority': 'unavailable',
+        'source': source,
+        'targetRangeMeters': None,
+        'candidateDerivedFallback': bool(candidate_derived_fallback),
+        'provenance': None,
+        'provenanceVerified': False,
+        'stationarySourceReference': False,
+        'reason': reason,
+    }
+
+
+def _validated_root_travel_authority(authority):
+    """Validate an explicit authority mapping; malformed input fails closed."""
+    if not isinstance(authority, dict):
+        return None, _unavailable_root_travel_authority(
+            'explicit_malformed', 'explicit_root_travel_authority_malformed')
+    source = authority.get('source')
+    source = source if isinstance(source, str) and source else 'explicit_caller'
+    if 'targetRangeMeters' not in authority:
+        return None, _unavailable_root_travel_authority(
+            'explicit_malformed', 'explicit_root_travel_target_missing')
+    value = authority.get('targetRangeMeters')
+    if isinstance(value, bool):
+        return None, _unavailable_root_travel_authority(
+            'explicit_malformed', 'explicit_root_travel_target_malformed')
+    try:
+        target = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return None, _unavailable_root_travel_authority(
+            'explicit_malformed', 'explicit_root_travel_target_malformed')
+    if not math.isfinite(target) or target < 0.:
+        return None, _unavailable_root_travel_authority(
+            'explicit_invalid', 'explicit_root_travel_target_invalid')
+    provenance = authority.get('provenance')
+    if not isinstance(provenance, dict) or not provenance:
+        return None, _unavailable_root_travel_authority(
+            'explicit_unprovenanced', 'explicit_root_travel_provenance_missing')
+    # A provenance mapping must identify a producer handle. An arbitrary
+    # non-empty dict cannot stand in for fit lineage.
+    if not any(key in provenance for key in (
+            'solverInputPayloadDigest', 'fitInputReceiptSha256',
+            'solverInputPoseDigest', 'boundToPayloadDigest', 'kind')):
+        return None, _unavailable_root_travel_authority(
+            'explicit_unprovenanced', 'explicit_root_travel_provenance_unrecognized')
+    stationary = authority.get('stationarySourceReference') is True
+    if target == 0. and not stationary:
+        return None, _unavailable_root_travel_authority(
+            'explicit_zero_unauthenticated',
+            'explicit_root_travel_zero_requires_stationary_source_reference')
+    authority_kind = (authority.get('authority')
+                      if authority.get('authority') in ('fit_time', 'explicit_caller')
+                      else 'explicit_caller')
+    return target, _resolved_root_travel_authority(
+        target, source, provenance=provenance,
+        stationary_source_reference=stationary,
+        authority=authority_kind)
+
+
+def _authentic_root_travel_target_meters(explicit_target=None,
+                                         explicit_authority=None):
+    """Return ``(target, authority)`` for validation root travel.
+
+    Validation binds ``rig.initial`` to the submitted candidate, so both the
+    candidate's realized span and any fit block persisted inside it compare the
+    candidate against itself. An unkeyed digest embedded next to that block
+    cannot authenticate it either: a caller-controlled artifact can carry a
+    matching digest and an arbitrary target. Only an explicit target/authority
+    supplied by trusted fit-time context is accepted; otherwise the gate is
+    unavailable and callers fail it closed. A malformed explicit value is
+    terminal and never falls back to candidate-derived data.
+    """
+    if explicit_authority is not None:
+        return _validated_root_travel_authority(explicit_authority)
+    if explicit_target is not None:
+        if isinstance(explicit_target, bool):
+            return None, _unavailable_root_travel_authority(
+                'explicit_malformed', 'explicit_root_travel_target_malformed')
+        try:
+            target = float(explicit_target)
+        except (TypeError, ValueError, OverflowError):
+            return None, _unavailable_root_travel_authority(
+                'explicit_malformed', 'explicit_root_travel_target_malformed')
+        if not math.isfinite(target) or target < 0.:
+            return None, _unavailable_root_travel_authority(
+                'explicit_invalid', 'explicit_root_travel_target_invalid')
+        if target == 0.:
+            return None, _unavailable_root_travel_authority(
+                'explicit_zero_unauthenticated',
+                'explicit_root_travel_zero_requires_stationary_source_reference')
+        # Legacy scalar callers pass a bare number with no provenance handle.
+        # Preserve the accepted value but never label it as a fit-report target.
+        return target, _resolved_root_travel_authority(
+            target, 'explicit_caller_scalar',
+            provenance={'kind': 'explicit_caller_scalar'},
+            authority='explicit_caller')
+    return None, _unavailable_root_travel_authority(
+        'fit_time_authority_unavailable', 'root_travel_authority_unavailable')
+
+
+def _root_travel_target_meters_for_route(target, root_index, validation_candidate,
+                                         authentic_target):
+    """Resolve ``(target_range_meters, authority_available)`` for the gate.
+
+    Generation derives the target from the source-conditioned fit target.
+    Validation/repair must use only the carried fit-time scalar; when it is
+    absent the gate is unavailable and the caller fails it closed, because the
+    candidate-bound rig no longer represents the fit's source target.
+    """
+    if validation_candidate is not None:
+        if authentic_target is None:
+            return 0., False
+        return float(authentic_target), True
+    return float(np.linalg.norm(np.ptp(target[:, root_index], axis=0))), True
+
+
+# Trust labels distinguish the failed fit's own report from an independently
+# produced generation report. Both are source-conditioned targets; only the
+# latter is independent evidence.
+SAME_INVOCATION_GENERATION_FIT_REPORT = 'same_invocation_failed_generation_fit'
+OUT_OF_BAND_GENERATION_FIT_REPORT = 'out_of_band_generation_report'
+
+
+def canonical_solver_input_digest(payload):
+    """Canonical digest of the exact payload handed to the solver.
+
+    The producer/capture boundary recomputes this from the actual solver input
+    so a report cannot be bound to a different, merely asserted, digest string.
+    """
+    if not isinstance(payload, dict):
+        return None
+    try:
+        encoded = json.dumps(
+            payload, sort_keys=True, separators=(',', ':')).encode('utf-8')
+    except (TypeError, ValueError):
+        return None
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def root_travel_authority_from_generation_fit_report(
+        fit_report, *, source_payload_digest=None,
+        solver_input_payload=None, trust=SAME_INVOCATION_GENERATION_FIT_REPORT):
+    """Build explicit root-travel authority from a generation fit report.
+
+    This helper never reads ``candidate['controlledMotionFit']``. Only a
+    source-conditioned generation target (``targetAuthority == 'fit_target'``)
+    is eligible. Validation/reused reports and repair-owned targets are
+    rejected because their target came from the candidate-bound rig or from a
+    caller scalar, not from the generation fit target.
+
+    A real generation report may carry a ``candidateRepair`` block; the block
+    only describes candidate motion and never supplies the target, so it does
+    not by itself disqualify the source-conditioned target. When the block does
+    record a repair target, that target must agree with the generation target.
+
+    ``trust`` labels where the report came from; production same-invocation
+    repair passes the failed fit's own report and must not claim independence.
+    A matching payload digest binds the scalar to the exact fitting input.
+    """
+    if not isinstance(fit_report, dict):
+        return None
+    if fit_report.get('validationOnly') is True or fit_report.get('reused') is True:
+        return None
+    evidence = fit_report.get('rootTravelEvidence')
+    if not isinstance(evidence, dict):
+        return None
+    if (evidence.get('targetAuthority') != 'fit_target'
+            or evidence.get('targetAuthorityAvailable') is not True):
+        return None
+    value = evidence.get('targetRangeMeters')
+    if isinstance(value, bool):
+        return None
+    try:
+        target = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    if not math.isfinite(target) or target < 0.:
+        return None
+    repair_block = fit_report.get('candidateRepair')
+    if isinstance(repair_block, dict):
+        repair_authority = repair_block.get('rootTravelTargetAuthority')
+        if isinstance(repair_authority, dict):
+            value = repair_authority.get('targetRangeMeters')
+            if isinstance(value, bool):
+                return None
+            try:
+                repair_target = float(value)
+            except (TypeError, ValueError, OverflowError):
+                return None
+            if not math.isfinite(repair_target) or repair_target != target:
+                return None
+    declared_digest = fit_report.get('solverInputPayloadDigest')
+    if solver_input_payload is not None:
+        # Recompute from the captured solver input. Two matching asserted
+        # strings are not binding evidence when the actual input is available.
+        actual_digest = canonical_solver_input_digest(solver_input_payload)
+        if actual_digest is None:
+            return None
+        if declared_digest is not None and declared_digest != actual_digest:
+            return None
+        if (source_payload_digest is not None
+                and source_payload_digest != actual_digest):
+            return None
+        source_payload_digest = actual_digest
+    if source_payload_digest is not None:
+        if declared_digest is not None and declared_digest != source_payload_digest:
+            return None
+        digest = source_payload_digest
+    else:
+        digest = declared_digest
+    if (not isinstance(digest, str) or len(digest) != 64
+            or any(character not in '0123456789abcdef' for character in digest.lower())):
+        return None
+    authority = _resolved_root_travel_authority(
+        target, 'source_generation_fit_report',
+        provenance={
+            'kind': 'source_generation_fit_report',
+            'solverInputPayloadDigest': digest,
+            'boundToPayloadDigest': digest,
+            'trust': trust,
+        },
+        stationary_source_reference=(
+            evidence.get('stationarySourceReference') is True),
+        authority='fit_time',
+    )
+    # The trust label is caller-supplied provenance, not cryptographic proof.
+    authority['trust'] = trust
+    if (isinstance(fit_report.get('trajectoryFitTarget'), list)
+            and digest in (fit_report.get('trajectoryFitTargetInputDigest'),
+                           fit_report.get('trajectoryFitTargetSourceDigest'),
+                           fit_report.get('trajectoryFitTargetOuterSourceDigest'))):
+        authority['trajectoryFitTarget'] = deepcopy(fit_report['trajectoryFitTarget'])
+        authority['trajectoryFitInputDigests'] = [
+            value for value in (
+                fit_report.get('trajectoryFitTargetInputDigest'),
+                fit_report.get('trajectoryFitTargetSourceDigest'),
+                fit_report.get('trajectoryFitTargetOuterSourceDigest'))
+            if isinstance(value, str) and len(value) == 64
+            and all(c in '0123456789abcdef' for c in value.lower())
+        ]
+    return authority
+
+
+def _trajectory_fit_target_from_authority(authority, payload, shape, *, input_digest=None):
+    """Resolve the generation target only when it belongs to this fitting input."""
+    if not isinstance(authority, dict):
+        return None
+    provenance = authority.get('provenance') or {}
+    digest = provenance.get('solverInputPayloadDigest')
+    allowed = authority.get('trajectoryFitInputDigests') or []
+    if (not digest or not isinstance(allowed, list)
+            or (input_digest or canonical_solver_input_digest(payload)) not in (digest, *allowed)):
+        return None
+    try:
+        target = np.asarray(authority.get('trajectoryFitTarget'), dtype=float)
+    except (TypeError, ValueError):
+        return None
+    return target if target.shape == shape and np.isfinite(target).all() else None
+
+
+def validate_controlled_motion_candidate(payload, candidate, *, timeout_seconds=None,
+                                         root_travel_target_meters=None,
+                                         root_travel_target_authority=None):
     """Validate an immutable, source-bound rig proposal without a soft solve."""
     validated, report = fit_controlled_motion(
         payload, max_evaluations=0, timeout_seconds=timeout_seconds,
-        _validation_candidate=deepcopy(candidate))
+        _validation_candidate=deepcopy(candidate),
+        _root_travel_target_meters=root_travel_target_meters,
+        _root_travel_target_authority=root_travel_target_authority)
     if report.get('applied') is not True or report.get('validationOnly') is not True:
         return _rejected_immutable_validation_result(candidate, report)
     from .native_foot_geometry import (
@@ -11993,6 +20017,37 @@ def validate_controlled_motion_candidate(payload, candidate, *, timeout_seconds=
                       immutableCandidatePreservation={'passed': False,
                           'reason': str(error)})
         return _rejected_immutable_validation_result(candidate, report)
+
+
+def validate_retained_rejected_candidate(capture_record, solver_input_payload, *,
+                                         timeout_seconds=None,
+                                         trust=OUT_OF_BAND_GENERATION_FIT_REPORT):
+    """Revalidate one retained rejected candidate with its fit-time authority.
+
+    A retained capture pairs the exact candidate with the generation fit
+    report that produced it. The root-travel and trajectory-fit gates bind to
+    the fit's source-conditioned targets; replaying the capture without that
+    binding makes both gates fail closed on the fit's own passing pose and
+    reports a geometry failure that the pose never had. This shared owner
+    reconstructs the authenticated authority from the out-of-band report and
+    the recomputed digest of the actual solver input through the existing
+    helper, then runs exactly the production immutable validation.
+    """
+    if not isinstance(capture_record, dict) or not isinstance(
+            solver_input_payload, dict):
+        raise ValueError(
+            'retained candidate replay needs the capture record and solver input')
+    candidate = capture_record.get('candidatePayload')
+    fit_report = capture_record.get('report')
+    if not isinstance(candidate, dict) or not isinstance(fit_report, dict):
+        raise ValueError(
+            'retained candidate record needs candidatePayload and report blocks')
+    authority = root_travel_authority_from_generation_fit_report(
+        fit_report, solver_input_payload=solver_input_payload, trust=trust)
+    return validate_controlled_motion_candidate(
+        solver_input_payload, candidate,
+        timeout_seconds=timeout_seconds,
+        root_travel_target_authority=authority)
 
 
 def _rejected_immutable_validation_result(candidate, report):
@@ -12063,6 +20118,16 @@ def _preserve_immutable_validation_candidate(payload, candidate, validated, repo
         if candidate.get(key) != validated.get(key):
             raise ValueError(f'validated candidate physical context {key} differs')
 
+    # Playback validation samples the validated export. If its material binding
+    # differs from the submitted candidate, a passing playback gate would prove
+    # a different artifact than the one returned below.
+    original_binding = original_rig.get('materialFrames')
+    validated_binding = validated_rig.get('materialFrames')
+    if (original_binding is None) != (validated_binding is None):
+        raise ValueError('validated candidate fixed-rig materialFrames presence differs')
+    if original_binding is not None:
+        _require_preserved_material_binding(original_binding, validated_binding)
+
     result = deepcopy(candidate)
     # Refresh only current fit evidence, retaining bake-identity fields,
     # geometry, loop, source frame data, fixed rig, placement, and lineage.
@@ -12097,6 +20162,49 @@ def _preserve_immutable_validation_candidate(payload, candidate, validated, repo
     if isinstance(result.get('artifactState'), dict):
         validate_artifact_state(result['artifactState'], movement_payload=result)
     return result
+
+
+def _require_preserved_material_binding(original, validated):
+    """Fail closed unless immutable validation measured the submitted binding."""
+    if not isinstance(original, dict) or not isinstance(validated, dict):
+        raise ValueError('validated candidate fixed-rig materialFrames is malformed')
+    if original.get('version') != validated.get('version'):
+        raise ValueError('validated candidate fixed-rig materialFrames version differs')
+    before = np.asarray(original.get('referenceCoordinates'), dtype=float)
+    after = np.asarray(validated.get('referenceCoordinates'), dtype=float)
+    if (before.shape != after.shape or not np.isfinite(before).all()
+            or not np.isfinite(after).all()
+            or float(np.max(np.abs(before - after), initial=0.))
+            > RIG_NUMERICAL_CONSISTENCY_METERS):
+        raise ValueError(
+            'validated candidate fixed-rig materialFrames referenceCoordinates differ')
+    before_sides = original.get('referenceBoneSides')
+    after_sides = validated.get('referenceBoneSides')
+    if (not isinstance(before_sides, dict) or not isinstance(after_sides, dict)
+            or set(before_sides) != set(after_sides)):
+        raise ValueError(
+            'validated candidate fixed-rig materialFrames referenceBoneSides differ')
+    for key, vectors in before_sides.items():
+        before_axis = np.asarray(vectors, dtype=float)
+        after_axis = np.asarray(after_sides[key], dtype=float)
+        if (before_axis.shape != after_axis.shape
+                or not np.isfinite(before_axis).all()
+                or not np.isfinite(after_axis).all()
+                or float(np.max(np.abs(before_axis - after_axis), initial=0.))
+                > RIG_NUMERICAL_CONSISTENCY_METERS):
+            raise ValueError(
+                'validated candidate fixed-rig materialFrames referenceBoneSides differ')
+    if (original.get('stationaryLocalBindings', {})
+            != validated.get('stationaryLocalBindings', {})):
+        raise ValueError(
+            'validated candidate fixed-rig materialFrames stationaryLocalBindings differ')
+    material_keys = {
+        'version', 'referenceCoordinates', 'referenceBoneSides',
+        'stationaryLocalBindings'}
+    if ({key: value for key, value in original.items() if key not in material_keys}
+            != {key: value for key, value in validated.items()
+                if key not in material_keys}):
+        raise ValueError('validated candidate fixed-rig materialFrames metadata differs')
 
 
 def _immutable_candidate_coordinates(payload, candidate, rig):
@@ -12161,6 +20269,175 @@ def _immutable_candidate_coordinates(payload, candidate, rig):
     # Bind directions are inferred pose coordinates; bone lengths remain invariant.
     rig.offsets[:] = offsets
     return coordinates
+
+
+def _immutable_candidate_articulation_reference(candidate, names, frame_count):
+    """Return the candidate's persisted articulation reference in fit gauge.
+
+    A finalized candidate owns the articulation reference its fit was validated
+    against. Immutable validation must replay that authored reference instead of
+    re-deriving fit-time foot directions from the source payload. The persisted
+    reference is serialized in the candidate's presentation gauge, so apply the
+    exact inverse scene placement used for ``_immutable_candidate_coordinates``.
+    A legacy candidate without the field fails closed: falling back to the
+    source reference would repeat the ownership bug rather than validate the
+    submitted artifact.
+    """
+    frames = candidate.get('frames') or []
+    if len(frames) != int(frame_count):
+        raise ValueError('immutable candidate articulation frame count differs')
+    rows = []
+    for index, frame in enumerate(frames):
+        reference = frame.get('controlledArticulationReferenceJoints')
+        if not isinstance(reference, dict):
+            raise ValueError(
+                f'immutable candidate frame {index} has no articulation reference')
+        try:
+            rows.append([reference[name] for name in names])
+        except KeyError as error:
+            raise ValueError(
+                f'immutable candidate articulation reference lacks {error.args[0]}') from error
+    values = np.asarray(rows, dtype=float)
+    if (values.shape != (int(frame_count), len(names), 3)
+            or not np.isfinite(values).all()):
+        raise ValueError('immutable candidate articulation reference is incomplete')
+    placement = candidate.get('scenePlacement') or {}
+    if not placement:
+        return values
+    if placement.get('version') != 1:
+        raise ValueError('immutable candidate scene placement is unsupported')
+    rotation_vector = np.asarray(placement.get('rotationVector'), dtype=float)
+    origin = np.asarray(placement.get('originAfterRotation'), dtype=float)
+    if (rotation_vector.shape != (3,) or origin.shape != (3,)
+            or not np.isfinite(rotation_vector).all()
+            or not np.isfinite(origin).all()):
+        raise ValueError('immutable candidate scene placement is malformed')
+    inverse = Rotation.from_rotvec(rotation_vector).inv()
+    return inverse.apply(
+        (values.reshape(-1, 3) + origin)).reshape(values.shape)
+
+
+def _persisted_foot_direction_reference(reference, names):
+    """Measure foot directions from an already-authored articulation reference."""
+    points = np.asarray(reference, dtype=float)
+    directions = np.zeros((len(points), 2, 3), dtype=float)
+    sides = {}
+    for side_index, side in enumerate(('left', 'right')):
+        ankle, toe = names.index(f'{side}_ankle'), names.index(f'{side}_foot')
+        bone = points[:, toe] - points[:, ankle]
+        lengths = np.linalg.norm(bone, axis=1)
+        if np.any(lengths <= 1e-12):
+            raise ValueError(
+                f'{side} persisted articulation reference has no foot bone')
+        directions[:, side_index] = bone / lengths[:, None]
+        sides[side] = {
+            'available': True,
+            'passed': True,
+            'source': 'candidate_persisted_articulation_reference',
+            'observationCount': int(len(points)),
+        }
+    empty = np.zeros(len(points), dtype=bool)
+    return directions, {
+        'available': True,
+        'passed': True,
+        'method': 'candidate_persisted_articulation_reference',
+        'eventCount': 0,
+        'inversionFailureCount': 0,
+        'inversionFailures': [],
+        'sides': sides,
+        'pitchAuthorityMaskBySide': {
+            side: empty.tolist() for side in ('left', 'right')},
+        'pitchTrajectoryMaskBySide': {
+            side: empty.tolist() for side in ('left', 'right')},
+    }
+
+
+def _independent_source_foot_direction_evidence(payload, names, points, pinned,
+                                                fps, constraint, contact_targets,
+                                                deadline):
+    """Reconstruct measured foot directions from retained source evidence.
+
+    Immutable validation cannot reuse the candidate's authored articulation
+    reference as its own source authority. This producer therefore runs the
+    shared heel-pitch measurement against the retained fit-input pose, camera
+    projection and heel/patch observation rows only. Its directions and masks
+    are independent source evidence: they may authorize a direction check but
+    are never fed back into the candidate reference.
+    """
+    from .contact_heel_pitch import propose_source_heel_pitch
+
+    # The submitted candidate may have changed the derived rig-side rest pitch.
+    # Drop that derived value and let the producer recalibrate it from the
+    # retained fit-input pose and relative-stance observations.
+    source_payload = {**payload, 'footRestPitchRadians': {}}
+    source_points = np.asarray(points, dtype=float)
+    source_rig = FixedRig(source_points, list(names))
+    source_points = source_rig.decode(source_rig.initial)
+    source_constraint = _source_only_foot_direction_constraint(
+        constraint, _source_foot_rest_pitch_selection(
+            constraint, source_payload, names, source_points))
+    return propose_source_heel_pitch(
+        source_rig, source_rig.initial.copy(), source_payload, source_constraint,
+        np.asarray(pinned, dtype=bool), float(fps), deadline=deadline,
+        contact_targets=contact_targets)
+
+
+def _source_foot_rest_pitch_selection(constraint, payload, names, points):
+    """Select the rest pitch an independent inversion may use from source only.
+
+    ``propose_source_heel_pitch`` resolves a side from the payload first, then
+    from a source full-sole calibration, then from a source relative-stance
+    calibration. The independent caller passes an empty payload rest pitch, so
+    reproduce exactly that source-selected context for the prepared geometry
+    baseline instead of inheriting any candidate-derived value it copied.
+    """
+    from .contact_constraints import motion_space_support_evidence
+    from .foot_geometry import calibrated_foot_rest_pitches
+
+    calibrated = calibrated_foot_rest_pitches(
+        np.asarray(points, dtype=float), list(names),
+        motion_space_support_evidence(payload),
+        frame_times=[frame.get('sourceTimeSec')
+                     for frame in payload.get('frames') or []],
+        canonical_execution=payload.get('canonicalExecution'))
+    relative = (
+        (constraint if isinstance(constraint, dict) else {}).get(
+            'sourceFootHeelRelativeStanceRestPitchByMotionSide') or {})
+    selected = {}
+    for side in ('left', 'right'):
+        value = calibrated.get(side)
+        if value is None:
+            value = relative.get(side)
+        try:
+            value = float(value)
+        except (TypeError, ValueError, OverflowError):
+            continue
+        if np.isfinite(value):
+            selected[side] = value
+    return selected
+
+
+def _source_only_foot_direction_constraint(constraint, source_rest_pitch):
+    """Return a constraint whose nested geometry baseline is source-derived.
+
+    The prepared geometry payload embeds the payload's ``footRestPitchRadians``
+    at preparation time. Immutable validation later recalibrates that field
+    from the candidate's authored reference, so the independent reconstruction
+    must replace it before the shared inversion compares the selected pitch
+    against its material baseline.
+    """
+    if not isinstance(constraint, dict):
+        return constraint
+    geometry = constraint.get('footGeometryPayload')
+    if not isinstance(geometry, dict):
+        return constraint
+    return {
+        **constraint,
+        'footGeometryPayload': {
+            **geometry,
+            'footRestPitchRadians': dict(source_rest_pitch),
+        },
+    }
 
 
 def _unplaced_contact_foot_tracks(tracks, placement):
@@ -12252,7 +20529,9 @@ def _immutable_validation_native_foot_geometry(payload, candidate):
     return None, None
 
 
-def repair_controlled_motion_candidate(payload, candidate, *, timeout_seconds=None):
+def repair_controlled_motion_candidate(payload, candidate, *, timeout_seconds=None,
+                                       root_travel_target_meters=None,
+                                       root_travel_target_authority=None):
     """Repair a source-bound candidate with the fitter's existing owners.
 
     Unlike :func:`validate_controlled_motion_candidate` this route may move the
@@ -12260,13 +20539,19 @@ def repair_controlled_motion_candidate(payload, candidate, *, timeout_seconds=No
     references, rig/native geometry, masks, gauge anchors, stance/canonical
     targets and mirror provenance) and only runs the existing constrained
     temporal-policy restoration. It never enters the global trajectory fit.
+    ``root_travel_target_meters`` carries the authentic fit-time target so the
+    repair route validates root travel against the source-conditioned fit, not
+    against the candidate's own realized span.
     """
     from .sequence_stabilization import pose_digest
 
     submitted = deepcopy(candidate)
     result, report = fit_controlled_motion(
         payload, max_evaluations=0, timeout_seconds=timeout_seconds,
-        _validation_candidate=deepcopy(candidate), _candidate_repair=True)
+        _validation_candidate=deepcopy(candidate),
+        _root_travel_target_meters=root_travel_target_meters,
+        _root_travel_target_authority=root_travel_target_authority,
+        _candidate_repair=True)
     report = deepcopy(report)
     repair = deepcopy(report.get('candidateRepair') or {})
     repair.update({
@@ -12274,6 +20559,8 @@ def repair_controlled_motion_candidate(payload, candidate, *, timeout_seconds=No
         'mode': repair.get(
             'mode', 'existing_constrained_temporal_policy_restoration'),
         'validationOnly': False,
+        'rootTravelTargetAuthority': deepcopy(
+            report.get('rootTravelTargetAuthority')),
         'inputPoseDigest': pose_digest(submitted),
         'inputSourcePoseDigest': pose_digest(payload),
         'outputPoseDigest': pose_digest(result),
@@ -12296,10 +20583,173 @@ def repair_controlled_motion_candidate(payload, candidate, *, timeout_seconds=No
     return result, report
 
 
+def candidate_repair_non_regression(initial_checks, repair_report, *,
+                                    cyclic=None):
+    """Require a repaired candidate to preserve the rejected check vector.
+
+    The repair route may move the rejected child, but it must re-measure that
+    exact child and then satisfy the complete canonical vector. A dropped or
+    missing check, a mismatched measured vector, or any remaining failure is a
+    non-regression failure; the caller keeps the rejected fit instead.
+
+    ``cyclic`` is the producer's loop state. A cyclic repair must also carry
+    and pass ``loopSeam``; a non-cyclic repair must not silently drop it when
+    the rejected report measured it.
+    """
+    if not isinstance(repair_report, dict) or repair_report.get('applied') is not True:
+        return {
+            'passed': False,
+            'reason': 'candidate_repair_not_applied',
+            'missingChecks': [],
+            'failedChecks': sorted(failed_check_names(
+                (repair_report or {}).get('checks')
+                if isinstance(repair_report, dict) else None)),
+        }
+    if repair_report.get('validationOnly') is not False:
+        return {
+            'passed': False,
+            'reason': 'candidate_repair_mode_unverified',
+            'missingChecks': [],
+            'failedChecks': [],
+        }
+    if not isinstance(initial_checks, dict) or not initial_checks:
+        return {
+            'passed': False,
+            'reason': 'initial_checks_unavailable',
+            'missingChecks': [],
+            'failedChecks': [],
+        }
+    required_checks = (
+        CANDIDATE_REPAIR_REQUIRED_CHECKS + ('loopSeam',)
+        if cyclic is True
+        else CANDIDATE_REPAIR_REQUIRED_CHECKS)
+    initial_missing = sorted(
+        name for name in required_checks
+        if type(initial_checks.get(name)) is not bool)
+    if initial_missing:
+        return {
+            'passed': False,
+            'reason': 'initial_checks_incomplete',
+            'missingChecks': initial_missing,
+            'failedChecks': sorted(failed_check_names(initial_checks)),
+            'requiredCheckCount': len(required_checks),
+            'initialCheckCount': len(initial_checks),
+        }
+    repaired_checks = repair_report.get('checks')
+    if not isinstance(repaired_checks, dict) or not repaired_checks:
+        return {
+            'passed': False,
+            'reason': 'repaired_checks_unavailable',
+            'missingChecks': sorted(required_checks),
+            'failedChecks': [],
+        }
+    measured_checks = (
+        (repair_report.get('candidateRepair') or {}).get('initialMeasurement') or {}
+    ).get('checks')
+    if not isinstance(measured_checks, dict) or measured_checks != initial_checks:
+        return {
+            'passed': False,
+            'reason': 'repaired_candidate_identity_mismatch',
+            'missingChecks': sorted(
+                (set(initial_checks) | set(required_checks))
+                - set(repaired_checks)),
+            'failedChecks': sorted(failed_check_names(repaired_checks)),
+            'measuredChecks': measured_checks,
+        }
+    missing_checks = sorted(
+        (set(required_checks) - set(repaired_checks))
+        | (set(initial_checks) - set(repaired_checks)))
+    failed_checks = sorted(failed_check_names(repaired_checks))
+    lost_checks = sorted(
+        name for name, passed in initial_checks.items()
+        if passed is True and repaired_checks.get(name) is not True)
+    passed = not missing_checks and not failed_checks and not lost_checks
+    return {
+        'passed': passed,
+        'reason': None if passed else 'candidate_repair_check_regression',
+        'missingChecks': missing_checks,
+        'failedChecks': failed_checks,
+        'lostChecks': lost_checks,
+        'initialFailedChecks': sorted(failed_check_names(initial_checks)),
+        'requiredCheckCount': len(required_checks),
+        'repairedCheckCount': len(repaired_checks),
+        'initialCheckCount': len(initial_checks),
+    }
+
+
+def candidate_repair_strict_progress(previous_checks, repair_report):
+    """Allow one bounded follow-up repair only for a measured improvement."""
+    if not isinstance(repair_report, dict):
+        return {'passed': False, 'reason': 'candidate_repair_report_unavailable'}
+    repaired_checks = repair_report.get('checks')
+    if not isinstance(previous_checks, dict) or not previous_checks:
+        return {'passed': False, 'reason': 'previous_checks_unavailable'}
+    if not isinstance(repaired_checks, dict) or not repaired_checks:
+        return {'passed': False, 'reason': 'repaired_checks_unavailable'}
+    missing_checks = sorted(set(previous_checks) - set(repaired_checks))
+    lost_checks = sorted(
+        name for name, passed in previous_checks.items()
+        if passed is True and repaired_checks.get(name) is not True)
+    previous_failed = set(failed_check_names(previous_checks))
+    repaired_failed = set(failed_check_names(repaired_checks))
+    if missing_checks or lost_checks:
+        return {
+            'passed': False,
+            'reason': 'candidate_repair_regressed_passing_checks',
+            'missingChecks': missing_checks,
+            'lostChecks': lost_checks,
+        }
+    if not repaired_failed < previous_failed:
+        return {
+            'passed': False,
+            'reason': 'failed_checks_not_strictly_reduced',
+            'failedChecksBefore': sorted(previous_failed),
+            'failedChecksAfter': sorted(repaired_failed),
+        }
+    if (repair_report.get('rangePreserved') is False
+            or repair_report.get('noNewJointShake') is False):
+        return {
+            'passed': False,
+            'reason': 'candidate_repair_quality_regression',
+            'failedChecksBefore': sorted(previous_failed),
+            'failedChecksAfter': sorted(repaired_failed),
+        }
+    return {
+        'passed': True,
+        'failedChecksBefore': sorted(previous_failed),
+        'failedChecksAfter': sorted(repaired_failed),
+    }
+
+
 def fit_controlled_motion(payload, *, max_evaluations=None, timeout_seconds=None,
                           _validation_candidate=None, _candidate_repair=False,
-                          retained_interval_reserve_seconds=0.):
+                          _root_travel_target_meters=None,
+                          _root_travel_target_authority=None,
+                          retained_interval_reserve_seconds=0.,
+                          cycle_only=False):
     """Schedule numerical fitting separately from concurrent browser/review work."""
+    from .source_observability import (
+        source_foot_endpoint_readiness, source_observability_review_failure)
+    observability_failure = source_observability_review_failure(payload)
+    if observability_failure is not None:
+        return payload, {
+            'applied': False,
+            'strategy': CONTROLLED_MOTION_STRATEGY,
+            'reason': observability_failure['reason'],
+            'failureStage': 'source_support_contact_readiness',
+            'sourceObservability': observability_failure,
+            'checks': {'sourceSupportAuthority': False},
+        }
+    endpoints = source_foot_endpoint_readiness(payload.get('sourceFootSupportEvidence'))
+    if not endpoints['passed']:
+        return payload, {
+            'applied': False, 'strategy': CONTROLLED_MOTION_STRATEGY,
+            'reason': 'physical_endpoint_visibility_unresolved',
+            'failureStage': 'source_support_contact_readiness',
+            'sourceEndpointEvidence': endpoints,
+            'checks': {'sourceSupportAuthority': False},
+        }
+    trajectory_input_digest = canonical_solver_input_digest(payload)
     from .native_foot_geometry import (
         calibrate_avatar_foot_geometry, promote_native_foot_geometry,
         validated_native_foot_geometry)
@@ -12327,6 +20777,15 @@ def fit_controlled_motion(payload, *, max_evaluations=None, timeout_seconds=None
                     'strategy': CONTROLLED_MOTION_STRATEGY,
                     'reason': 'native_foot_geometry_calibration_unresolved',
                 }
+            if 'nativeFootGeometry' not in payload:
+                from .native_marker_projection import source_foot_span_estimate
+                from .native_foot_geometry import calibrate_source_foot_span
+                estimate = source_foot_span_estimate(payload, native_geometry)
+                if estimate is not None:
+                    calibrated = calibrate_source_foot_span(
+                        native_geometry, estimate['spanScale'], estimate['sourceVideoSha256'])
+                    if calibrated is not None:
+                        native_geometry = calibrated
             payload = {**payload, 'nativeFootGeometry': native_geometry}
     else:
         native_geometry, geometry_failure = (
@@ -12383,6 +20842,7 @@ def fit_controlled_motion(payload, *, max_evaluations=None, timeout_seconds=None
                          'reviewRequired': support_readiness.get('status') == 'incomplete',
                          'failureStage': 'source_support_contact_readiness',
                          'sourceContactReadiness': support_readiness}
+    derived_entry_digest = canonical_solver_input_digest(payload)
     from .fit_runtime import FitSlotTimeout, cpu_fit_slot
     try:
         with cpu_fit_slot(timeout_seconds=timeout_seconds) as waited:
@@ -12393,11 +20853,15 @@ def fit_controlled_motion(payload, *, max_evaluations=None, timeout_seconds=None
             if _validation_candidate is None:
                 result, report = _fit_candidate_motion(
                     payload, max_evaluations=max_evaluations, timeout_seconds=fit_timeout,
-                    retained_interval_reserve_seconds=retained_interval_reserve_seconds)
+                    retained_interval_reserve_seconds=retained_interval_reserve_seconds,
+                    cycle_only=cycle_only)
             else:
                 result, report = _fit_controlled_motion(
                     payload, max_evaluations=0, timeout_seconds=fit_timeout,
                     validation_candidate=_validation_candidate,
+                    root_travel_target_meters=_root_travel_target_meters,
+                    root_travel_target_authority=_root_travel_target_authority,
+                    trajectory_input_digest=trajectory_input_digest,
                     candidate_repair=_candidate_repair)
     except FitSlotTimeout as exc:
         return payload, {
@@ -12408,6 +20872,10 @@ def fit_controlled_motion(payload, *, max_evaluations=None, timeout_seconds=None
             "error": str(exc),
         }
     report['cpuFitQueueWaitSeconds'] = waited
+    if (_validation_candidate is None and report.get('reused') is not True
+            and report.get('trajectoryFitTargetSourceDigest') == derived_entry_digest):
+        # This fit itself links the outer input to its calibrated copy.
+        report['trajectoryFitTargetOuterSourceDigest'] = trajectory_input_digest
     if report.get('applied') and not isinstance(report.get('fitSourceEvidenceDigest'), str):
         report['fitSourceEvidenceDigest'] = controlled_motion_fit_source_evidence_digest(result)
     return result, report
@@ -12626,6 +21094,20 @@ def _native_material_subframe_axis_jacobian(
         shape=block_shape).tocsr()
 
 
+def _sum_disjoint_episode_corrections(parts):
+    """Sum full-height per-episode coupling matrices.
+
+    Each ``height_episode_coupling`` result is already full-height, with
+    entries only on its own episode's rows.  ``vstack`` doubles the row count
+    when more than one episode is measurable; addition keeps the shared row
+    space and accumulates the disjoint rows.
+    """
+    total = parts[0]
+    for part in parts[1:]:
+        total = total + part
+    return total
+
+
 def _hybrid_jacobian_enabled():
     raw_flag = os.environ.get('EXERCISE_MOTION_HYBRID_JACOBIAN')
     if raw_flag is None:
@@ -12645,16 +21127,17 @@ def _cyclic_frame_probe_colors(frame_count):
 
 
 def _fit_candidate_motion(payload, *, max_evaluations=None, timeout_seconds=None,
-                          retained_interval_reserve_seconds=0.):
+                          retained_interval_reserve_seconds=0., cycle_only=False):
     """Reuse equivalent fits and share one deadline across candidate variants."""
     from .fit_runtime import current_fit_session, fit_input_key
     session = current_fit_session()
     if session is None:
         return _fit_observed_cycles(
             payload, max_evaluations=max_evaluations, timeout_seconds=timeout_seconds,
-            retained_interval_reserve_seconds=retained_interval_reserve_seconds)
+            retained_interval_reserve_seconds=retained_interval_reserve_seconds,
+            cycle_only=cycle_only)
     fit_key_payload = {'payload': payload, 'maxEvaluations': max_evaluations,
-                       'timeoutSeconds': timeout_seconds}
+                       'timeoutSeconds': timeout_seconds, 'cycleOnly': cycle_only}
     if retained_interval_reserve_seconds > 0.:
         fit_key_payload['retainedIntervalReserveSeconds'] = retained_interval_reserve_seconds
     key = fit_input_key(fit_key_payload)
@@ -12700,7 +21183,8 @@ def _fit_candidate_motion(payload, *, max_evaluations=None, timeout_seconds=None
             allocated = min(remaining, base)
         result, report = _fit_observed_cycles(payload, max_evaluations=max_evaluations,
             timeout_seconds=allocated,
-            retained_interval_reserve_seconds=retained_interval_reserve_seconds)
+            retained_interval_reserve_seconds=retained_interval_reserve_seconds,
+            cycle_only=cycle_only)
     finally:
         # Browser work and rendering between fits do not consume the fit budget.
         session.previously_spent += max(0., monotonic() - session.started)
@@ -13081,9 +21565,26 @@ def _post_support_wrap_still_unrepairable(attempts, frame_count):
     return False
 
 
+def _source_confirmed_support_wrap_deferral(payload, boundary):
+    """Defer only the stored-sample support-wrap proxy for a confirmed source cycle.
+
+    ``loop_seam.MAX_RANKED_SOURCE_WRAP_RATIO`` is a ranking proxy for candidate
+    source windows; rendered continuity is owned by the post-fit playback and
+    ``loopSeam`` gates. A movement whose stance pivots rather than plants can
+    never satisfy ``_verified_support_wrap_deferral`` (it requires support pins
+    at both endpoints), yet its exact retained interval may already be confirmed
+    as one complete source cycle. In that case the stored proxy must not stop the
+    fit from running: only the unchanged post-fit gates decide the seam.
+    """
+    from .loop_cycles import support_wrap_only_failure
+    return (support_wrap_only_failure(boundary)
+            and _source_phase_confirms_interval(payload))
+
+
 def _fit_observed_cycles(payload, *, max_evaluations=None, timeout_seconds=None,
-                         retained_interval_reserve_seconds=0.):
+                         retained_interval_reserve_seconds=0., cycle_only=False):
     """Prefer a source-confirmed cycle, retaining the full interval as fallback."""
+    original_payload = payload
     timeout_seconds = fit_time_budget(payload, timeout_seconds)
     from .source_evidence import verified_source_pair_execution_unit
     pair_declared = bool((payload.get('preReconstructionSourceIntervalAuthority') or {}).get('sourcePairExecutionUnit'))
@@ -13111,6 +21612,7 @@ def _fit_observed_cycles(payload, *, max_evaluations=None, timeout_seconds=None,
         else False
     )
     deferred_full_interval_wrap = False
+    drift_repair = None
     if (pair_unit is not None or not (payload.get('loop') or {}).get('enabled') or payload.get('fixedRig')
             or payload.get('loopCycleSelection') or has_artifact_selected_interval
             or timeout_seconds <= 0):
@@ -13135,11 +21637,38 @@ def _fit_observed_cycles(payload, *, max_evaluations=None, timeout_seconds=None,
             }
         if (timeout_seconds > 0 and (payload.get('loop') or {}).get('enabled')
                 and not payload.get('fixedRig')):
-            from .loop_cycles import cycle_boundary_motion_metrics, source_support_boundary_deferable
+            from .loop_cycles import (
+                cycle_boundary_motion_metrics, repair_source_cycle_drift,
+                source_support_boundary_deferable, support_wrap_only_failure,
+            )
             boundary = cycle_boundary_motion_metrics(
                 payload, support_aware=allow_support_wrap_deferral)
-            defer_wrap = source_support_boundary_deferable(boundary) and allow_support_wrap_deferral
+            defer_wrap = source_support_boundary_deferable(boundary) and (
+                allow_support_wrap_deferral
+                or _source_confirmed_support_wrap_deferral(payload, boundary))
             deferred_full_interval_wrap = defer_wrap
+            if (not boundary['passed'] and not defer_wrap
+                    and support_wrap_only_failure(boundary)):
+                # A coherent world-horizontal step on planted support at the wrap
+                # is reconstruction drift, not athlete travel. Remove the bounded
+                # drift once, then re-gate with the unchanged source-wrap checks.
+                # Anything non-coherent, unbounded or still failing is left
+                # untouched and rejected below.
+                try:
+                    repaired, drift_repair = repair_source_cycle_drift(
+                        payload, boundary=boundary,
+                        support_aware=allow_support_wrap_deferral)
+                except (KeyError, TypeError, ValueError, IndexError):
+                    repaired, drift_repair = None, None
+                if repaired is not None:
+                    payload = repaired
+                    boundary = drift_repair['repairedBoundary']
+                    # The repair closed the wrap, so nothing is deferred any
+                    # more. Only a still-failing repaired boundary would be
+                    # deferred to the fitter, and the repair itself already
+                    # refuses that case.
+                    defer_wrap = not boundary['passed']
+                    deferred_full_interval_wrap = defer_wrap
             if not boundary['passed'] and not defer_wrap:
                 fitted, fit_report = _fit_first_verified_source_orientation_cycle(
                     payload, max_evaluations=max_evaluations,
@@ -13156,8 +21685,20 @@ def _fit_observed_cycles(payload, *, max_evaluations=None, timeout_seconds=None,
                     'sourceCyclePreflight': payload.get('sourceCyclePreflight', []),
                     'elapsedSeconds': 0.,
                 }
-        return _fit_controlled_motion(payload, max_evaluations=max_evaluations,
-                                      timeout_seconds=timeout_seconds)
+        result, report = _fit_controlled_motion(payload, max_evaluations=max_evaluations,
+                                                timeout_seconds=timeout_seconds)
+        if drift_repair and drift_repair.get('applied'):
+            if report.get('applied'):
+                report['sourceCycleDriftRepair'] = drift_repair
+            else:
+                # The repaired frames were only fit input. A failed fit returns
+                # the caller's payload, so claiming the artifact was repaired
+                # would be false; keep the provenance clearly separated.
+                report['sourceCycleDriftRepairInputOnly'] = {
+                    **drift_repair, 'applied': False,
+                    'inputRepairApplied': True, 'appliedToArtifact': False}
+                result = original_payload
+        return result, report
     from .loop_cycles import (
         cycle_boundary_motion_metrics, rank_loop_cycles, slice_loop_cycle,
         source_support_boundary_deferable,
@@ -13432,6 +21973,20 @@ def _fit_observed_cycles(payload, *, max_evaluations=None, timeout_seconds=None,
             cycle_retry_stop_reason = 'repeated_unreachable_root_travel'
             break
     remaining_before_retained = max(0., timeout_seconds - (monotonic() - started))
+    if cycle_only:
+        return original_payload, {
+            'applied': False,
+            'strategy': CONTROLLED_MOTION_STRATEGY,
+            'reason': (attempts[-1].get('reason') if attempts else
+                       cycle_retry_stop_reason or 'no_validated_loop_cycle'),
+            'retainedIntervalFit': False,
+            'cycleSelectionAttempts': attempts,
+            'sourceCyclePreflight': payload.get('sourceCyclePreflight', []),
+            'cycleRetryStopReason': cycle_retry_stop_reason,
+            'elapsedSeconds': monotonic() - started,
+            'attemptScope': 'cyclic',
+            'checksScope': 'cyclic_attempts_only',
+        }
     if external_retained_budget > 0.:
         # Spend only what is left of the provisioned pot; a primary soft
         # overrun may already have consumed a few seconds of it.
@@ -13757,12 +22312,18 @@ def _registered_ground_contact_placement(payload, points, names, frames, evidenc
 
 def _fit_controlled_motion(payload, *, max_evaluations=None, timeout_seconds=None,
                            shared_support=None, validation_candidate=None,
+                           root_travel_target_meters=None,
+                           root_travel_target_authority=None,
+                           trajectory_input_digest=None,
                            candidate_repair=False):
     """Fit with one local, motion-space view of materialized support evidence."""
     from .body_support_observation import materialize_stationary_sole_support
     from .contact_constraints import fit_motion_space_support_evidence_scope
 
+    if trajectory_input_digest is None:
+        trajectory_input_digest = canonical_solver_input_digest(payload)
     fit_support_evidence = materialize_stationary_sole_support(payload)
+    fit_support_evidence = _qualify_toe_only_fit_anchors(fit_support_evidence)
     with fit_motion_space_support_evidence_scope(payload, fit_support_evidence):
         from .foot_geometry import _build_shoe_orientation_context, shoe_orientation_context
         orientation_context = _build_shoe_orientation_context(payload)
@@ -13774,6 +22335,9 @@ def _fit_controlled_motion(payload, *, max_evaluations=None, timeout_seconds=Non
                 shared_support=shared_support,
                 fit_support_evidence=fit_support_evidence,
                 validation_candidate=validation_candidate,
+                root_travel_target_meters=root_travel_target_meters,
+                root_travel_target_authority=root_travel_target_authority,
+                trajectory_input_digest=trajectory_input_digest,
                 candidate_repair=candidate_repair,
             )
     # Bind the persisted fit to canonical evidence after the scoped fit-only
@@ -13783,6 +22347,42 @@ def _fit_controlled_motion(payload, *, max_evaluations=None, timeout_seconds=Non
     if report.get('applied'):
         report['fitSourceEvidenceDigest'] = controlled_motion_fit_source_evidence_digest(result)
     return result, report
+
+
+def _qualify_toe_only_fit_anchors(evidence):
+    """Keep toe-only support height without inventing a fixed world-space point.
+
+    A toe patch identifies the supported shoe region, but image-space patch
+    stationarity alone does not establish that the toe stayed at one world
+    position. Only a scene-registered material-stationarity proof attached to
+    that exact contact may authorize an XYZ anchor. The fit-local downgrade
+    leaves contact timing, floor height, and independent articulation intact.
+    """
+    if not isinstance(evidence, dict):
+        return evidence
+    from copy import deepcopy
+    from .source_support_tracking import material_episode_scene_registered
+
+    result = deepcopy(evidence)
+    for key in ('contacts', 'supportContacts'):
+        contacts = result.get(key)
+        if not isinstance(contacts, list):
+            continue
+        for contact in contacts:
+            if (not isinstance(contact, dict)
+                    or contact.get('supportKind') != 'observed_foot_patch'
+                    or contact.get('contactState') != 'toe_only'
+                    or contact.get('verticalOnly') is True):
+                continue
+            material = contact.get('materialStationarityEvidence')
+            if (isinstance(material, dict)
+                    and material.get('passed') is True
+                    and material_episode_scene_registered(material)):
+                continue
+            contact['verticalOnly'] = True
+            contact['_fitStationarityAuthority'] = (
+                'toe_only_height_without_scene_registered_material_anchor')
+    return result
 
 
 def _post_support_initialization_cycle_payload(
@@ -13813,7 +22413,8 @@ def _initialized_cycle_wrap_deferrable(payload, boundary):
     return bool(
         source_support_boundary_deferable(boundary)
         and _source_phase_confirms_interval(payload)
-        and _verified_support_wrap_deferral(payload)
+        and (_verified_support_wrap_deferral(payload)
+             or _source_confirmed_support_wrap_deferral(payload, boundary))
     )
 
 
@@ -13859,7 +22460,11 @@ def initialized_root_seed_decision(smoothed, seed_factory, *, admit):
 
 def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_seconds=None,
                                 shared_support=None, fit_support_evidence=None,
-                                validation_candidate=None, candidate_repair=False):
+                                validation_candidate=None,
+                                root_travel_target_meters=None,
+                                root_travel_target_authority=None,
+                                trajectory_input_digest=None,
+                                candidate_repair=False):
     """Return only a validated fit; otherwise retain the input with a report."""
     from .fit_runtime import fit_input_key
     # Calibration below updates derived metadata; resumable identity owns the input.
@@ -13880,6 +22485,23 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
               'timeBudgetSeconds': timeout_seconds, 'polishReserveSeconds': reserved_polish,
               'validationReserveSeconds': validation_reserve,
               'temporalRestorationReserveSeconds': temporal_restoration_reserve}
+    validation_root_travel_target = None
+    validation_root_travel_target_source = 'fit_target'
+    validation_root_travel_stationary = False
+    validation_root_travel_authority = None
+    if validation_candidate is not None:
+        (validation_root_travel_target,
+         validation_root_travel_authority) = (
+            _authentic_root_travel_target_meters(
+                root_travel_target_meters, root_travel_target_authority))
+        validation_root_travel_target_source = (
+            validation_root_travel_authority.get('source')
+            or 'unavailable')
+        validation_root_travel_stationary = (
+            validation_root_travel_authority.get('stationarySourceReference')
+            is True)
+        report['rootTravelTargetAuthority'] = deepcopy(
+            validation_root_travel_authority)
     if payload.get('canonicalExecution'):
         report['canonicalExecution'] = deepcopy(payload['canonicalExecution'])
     polish_left = reserved_polish
@@ -13944,7 +22566,27 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
     points = np.array([[f['joints'][n] for n in names] for f in frames], dtype=float)
     if not np.isfinite(points).all():
         return payload, {**report, 'reason': 'nonfinite_input'}
+    immutable_articulation_reference = None
+    if validation_candidate is not None:
+        try:
+            immutable_articulation_reference = (
+                _immutable_candidate_articulation_reference(
+                    validation_candidate, names, len(frames)))
+        except (ValueError, KeyError, TypeError) as error:
+            return payload, {
+                **report,
+                'applied': False,
+                'validationOnly': True,
+                'evaluations': 0,
+                'reason': 'immutable_candidate_articulation_reference_unavailable',
+                'immutableCandidateArticulationReference': {
+                    'passed': False,
+                    'reason': str(error),
+                },
+            }
     reference = np.asarray([[f.get('controlledArticulationReferenceJoints',f['joints'])[n] for n in names] for f in frames],dtype=float)
+    if immutable_articulation_reference is not None:
+        reference = immutable_articulation_reference
     if not np.isfinite(reference).all():
         return payload, {**report, 'reason': 'nonfinite_articulation_reference'}
     # Keep the original source pose for articulation-preservation targets.
@@ -14102,9 +22744,15 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         )
     from .contact_constraints import observed_ground_contact_mask
     ground_contacts = observed_ground_contact_mask(fit_support_evidence, names, len(frames))
-    points, registration = register_contact_placement(points, pinned, root_index, fps, root_reference,
-                                                     ground_contacts=ground_contacts, floor=payload.get('renderFloorY'))
-    registration['reference'] = placement_reference
+    pre_registration_points = points
+    # Placement registration is a source-derived 2D/temporal correction. Use
+    # the immutable source contact mask, which retains reconstructed
+    # source-pose stationarity, rather than the solver pin mask that demotes
+    # inferred world points to priors for the joint plant.
+    points, registration = register_contact_placement(
+        points, source_contact_pinned, root_index, fps, root_reference,
+        ground_contacts=ground_contacts, floor=payload.get('renderFloorY'),
+        cyclic=bool((payload.get('loop') or {}).get('enabled')))
     if registration.get('reason') in {
             'placement_registration_did_not_converge', 'placement_registration_temporal_conflict'}:
         return payload, {**report, 'reason': registration['reason'], 'placementRegistration': registration}
@@ -14113,8 +22761,26 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         points, height_shift = align_registered_contacts_above_floor(
             points, pinned, [names.index(n) for n in ('left_foot', 'right_foot')], payload.get('renderFloorY'))
     registration['floorHeightGaugeCorrectionMeters'] = height_shift
+    if (native_foot_tracks is not None and validation_candidate is None
+            and not np.array_equal(points, pre_registration_points)):
+        # Native material episodes are bound in the pre-registration pose. The
+        # stance registration (and optional floor-height gauge) is a measured
+        # frame-uniform rigid translation of the fitting gauge, so world-space
+        # material targets must ride it. Identity, body-frame offsets and the
+        # observed support plane are gauge-free and stay untouched, and the
+        # normal component stays on the plane, so real floor penetration is not
+        # zeroed: the same physical shoe point simply follows its ankle instead
+        # of keeping a ~0.2 m stale world position.
+        from .contact_interpolation import transport_native_material_world_fields
+        # Registration and the floor gauge translate every joint identically, so
+        # the per-frame translation is the same for all joints.
+        native_foot_tracks = transport_native_material_world_fields(
+            native_foot_tracks, (points - pre_registration_points)[:, 0])
+        fit_support_evidence['_nativeFootMaterialTracks'] = native_foot_tracks
     report['placementRegistration'] = registration
-    pre_contact_articulation_reference = points.copy()
+    pre_contact_articulation_reference = (
+        immutable_articulation_reference.copy()
+        if immutable_articulation_reference is not None else points.copy())
     # Calibrate the material sole once from immutable, motion-space source
     # evidence before support targets are materialized; every later stage uses
     # this same rig-side pitch rather than recalibrating from edited anchors.
@@ -14297,28 +22963,102 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
     source_foot_projection_rest_pitch = deepcopy(payload.get('footRestPitchRadians'))
     source_foot_projection_constraint = _prepare_source_projection_fit_constraints(
         payload, frames, names, points, source_contact_pinned, body_scale(points, names))
-    from .contact_heel_pitch import propose_source_heel_pitch
     source_heel_deadline = joint_plant_initialization_deadline(
         started, timeout_seconds, polish_reserve_seconds=reserved_polish,
         validation_reserve_seconds=validation_reserve,
         temporal_restoration_reserve_seconds=temporal_restoration_reserve,
-        validation_only=validation_candidate is not None)
-    try:
-        desired_world_foot_directions, source_heel_initialization = propose_source_heel_pitch(
-            rig, rig.initial.copy(), payload, source_foot_projection_constraint, pinned, fps,
-            deadline=source_heel_deadline, contact_targets=contact_targets)
-    except TimeoutError:
-        return payload, {**report, 'reason': 'source_heel_direction_timed_out',
-                         'sourceHeelDirectionTimedOut': True,
-                         'elapsedSeconds': monotonic() - started}
-    pitch_authority_mask_by_side = {
-        side: np.asarray(mask, dtype=bool) for side, mask in (
-            source_heel_initialization.get('pitchAuthorityMaskBySide') or {}).items()
+        validation_only=immutable_articulation_reference is not None)
+    independent_source_directions = None
+    independent_source_initialization = None
+    independent_source_reconstruction = {
+        'available': False,
+        'reason': 'not_required_for_generative_fit',
     }
-    pitch_trajectory_mask_by_side = {
-        side: np.asarray(mask, dtype=bool) for side, mask in (
-            source_heel_initialization.get('pitchTrajectoryMaskBySide') or {}).items()
-    }
+    if immutable_articulation_reference is not None:
+        # The submitted candidate already owns the articulation/foot-direction
+        # reference its fit was measured against. Re-running the fit-time source
+        # heel inversion here would replace that authored reference during
+        # immutable validation. The independent source heel-trajectory gate
+        # still measures the payload evidence later in this function, so this
+        # skips only the reference producer, not source fidelity.
+        desired_world_foot_directions, source_heel_initialization = (
+            _persisted_foot_direction_reference(
+                immutable_articulation_reference, names))
+        # The persisted reference above is an authoring target, not source
+        # authority. Reconstruct the measured direction evidence separately
+        # from the retained fit-input pose and observation rows; only that
+        # independent result may authorize the direction gate.
+        try:
+            (independent_source_directions,
+             independent_source_initialization) = (
+                _independent_source_foot_direction_evidence(
+                    payload, names, points, pinned, fps,
+                    source_foot_projection_constraint, contact_targets,
+                    source_heel_deadline))
+        except TimeoutError:
+            independent_source_reconstruction = {
+                'available': False,
+                'reason': 'source_heel_direction_timed_out',
+            }
+        except (KeyError, TypeError, ValueError, IndexError) as error:
+            independent_source_reconstruction = {
+                'available': False,
+                'reason': 'independent_source_foot_direction_unavailable',
+                'error': str(error),
+            }
+        else:
+            independent_sides = independent_source_initialization.get('sides') or {}
+            independent_source_reconstruction = {
+                'available': bool(
+                    independent_source_initialization.get('available')),
+                'reason': independent_source_initialization.get('reason'),
+                'method': independent_source_initialization.get('method'),
+                'eventCount': independent_source_initialization.get('eventCount'),
+                'inversionFailureCount': independent_source_initialization.get(
+                    'inversionFailureCount'),
+                'restPitchSourceBySide': {
+                    side: (independent_sides.get(side) or {}).get(
+                        'restPitchSource')
+                    for side in ('left', 'right')
+                },
+                'baselinePitchContextErrorsBySide': (
+                    independent_source_initialization.get(
+                        'baselinePitchContextErrorsBySide') or {}),
+                'sourceReference': 'retained_fit_input_pose_and_observations',
+                'candidateAuthoredReferenceUsed': False,
+            }
+    else:
+        from .contact_heel_pitch import propose_source_heel_pitch
+        try:
+            desired_world_foot_directions, source_heel_initialization = propose_source_heel_pitch(
+                rig, rig.initial.copy(), payload, source_foot_projection_constraint, pinned, fps,
+                deadline=source_heel_deadline, contact_targets=contact_targets)
+        except TimeoutError:
+            return payload, {**report, 'reason': 'source_heel_direction_timed_out',
+                             'sourceHeelDirectionTimedOut': True,
+                             'elapsedSeconds': monotonic() - started}
+    def _masks_from_initialization(initialization, field):
+        return {
+            side: np.asarray(mask, dtype=bool)
+            for side, mask in (initialization.get(field) or {}).items()
+        }
+
+    reference_pitch_authority_mask_by_side = _masks_from_initialization(
+        source_heel_initialization, 'pitchAuthorityMaskBySide')
+    reference_pitch_trajectory_mask_by_side = _masks_from_initialization(
+        source_heel_initialization, 'pitchTrajectoryMaskBySide')
+    if independent_source_initialization is not None:
+        # Source-observed masks authorize the direction check; the persisted
+        # reference masks remain reference provenance only.
+        pitch_authority_mask_by_side = _masks_from_initialization(
+            independent_source_initialization, 'pitchAuthorityMaskBySide')
+        pitch_trajectory_mask_by_side = _masks_from_initialization(
+            independent_source_initialization, 'pitchTrajectoryMaskBySide')
+        direction_evidence_targets = independent_source_directions
+    else:
+        pitch_authority_mask_by_side = reference_pitch_authority_mask_by_side
+        pitch_trajectory_mask_by_side = reference_pitch_trajectory_mask_by_side
+        direction_evidence_targets = desired_world_foot_directions
     qualified_foot_directions = foot_direction_mask(direction_authority, names)
     for column, side in enumerate(('left', 'right')):
         if side in pitch_authority_mask_by_side:
@@ -14335,7 +23075,41 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             side: int(mask.sum()) for side, mask in pitch_authority_mask_by_side.items()},
         pitchTrajectoryFrameCountBySide={
             side: int(mask.sum()) for side, mask in pitch_trajectory_mask_by_side.items()},
+        referencePitchAuthorityFrameCountBySide={
+            side: int(mask.sum())
+            for side, mask in reference_pitch_authority_mask_by_side.items()},
+        referencePitchTrajectoryFrameCountBySide={
+            side: int(mask.sum())
+            for side, mask in reference_pitch_trajectory_mask_by_side.items()},
+        observedMaskSource=(
+            independent_source_initialization.get('method')
+            if independent_source_initialization is not None
+            else source_heel_initialization.get('method')),
     )
+    if (immutable_articulation_reference is not None
+            and independent_source_directions is not None):
+        persisted = np.asarray(desired_world_foot_directions, dtype=float)
+        measured = np.asarray(independent_source_directions, dtype=float)
+        deltas = {}
+        for side_index, side in enumerate(('left', 'right')):
+            mask = pitch_authority_mask_by_side.get(side)
+            if mask is None or not np.any(mask):
+                continue
+            first = measured[mask, side_index]
+            second = persisted[mask, side_index]
+            first /= np.maximum(np.linalg.norm(first, axis=1, keepdims=True), 1e-12)
+            second /= np.maximum(np.linalg.norm(second, axis=1, keepdims=True), 1e-12)
+            deltas[side] = float(np.rad2deg(np.max(np.arccos(
+                np.clip(np.sum(first * second, axis=1), -1., 1.)))))
+        independent_source_reconstruction.update(
+            maximumPersistedReferenceDirectionDeltaDegrees=deltas or None,
+            frame47Authority=(
+                {side: bool(mask[47]) for side, mask in
+                 pitch_authority_mask_by_side.items() if mask is not None}
+                if len(immutable_articulation_reference) > 47 else None),
+        )
+    report['sourceFootDirectionIndependentReconstruction'] = (
+        independent_source_reconstruction)
     from .joint_plant_initialization import (
         contact_conditioned_articulation_reference,
         source_conditioned_foot_direction_reference,
@@ -14352,7 +23126,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
      source_direction_correction_transport) = (
         source_conditioned_foot_direction_reference(
             support_articulation_reference, source_contact_pinned, names,
-            desired_world_foot_directions, pitch_trajectory_mask_by_side,
+            desired_world_foot_directions,
+            reference_pitch_trajectory_mask_by_side,
             source_reference=pre_contact_articulation_reference,
             frame_times=[frame.get('sourceTimeSec') for frame in frames])
     )
@@ -14367,6 +23142,28 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             payload.get('canonicalExecution'),
         )
     )
+    if native_foot_tracks is not None:
+        if validation_candidate is None:
+            # Resolved native material tracks were bound before the measured
+            # heel pitch existed. Their stored forward vectors must follow the
+            # same measured source direction as the fit reference, otherwise
+            # the material seed, the fit and playback sampling describe
+            # different foot frames for the same contact point.
+            from .contact_interpolation import refresh_contact_foot_tracks
+            try:
+                native_foot_tracks = refresh_contact_foot_tracks(
+                    rig, support_articulation_reference, native_foot_tracks)
+            except (KeyError, TypeError, ValueError, IndexError) as error:
+                return payload, {
+                    **report, 'reason': 'native_foot_direction_refresh_unresolved',
+                    'nativeFootDirectionError': str(error),
+                }
+        # Immutable validation measures the submitted artifact as authored.
+        # Its persisted contactFootTracks forward vectors are the candidate's
+        # own measured foot frame; re-deriving them from the source reference
+        # would overwrite an authored pitch correction and make the playback
+        # sampler follow a different foot frame than the keyframes under test.
+        fit_support_evidence['_nativeFootMaterialTracks'] = native_foot_tracks
     if heel_reference_authority:
         conditioning_report['heelUnobservedFootVectorReference'] = (
             heel_reference_authority)
@@ -14412,6 +23209,25 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                              if body_support.get('status') == 'confirmed' else [])
     local_geometry_evidence = ({**body_support, '_floorMaterialContacts': []}
                                if body_support.get('_floorMaterialContacts') else body_support)
+
+    def bind_retained_native_contact_tracks(refreshed_tracks):
+        """Point every shared native-foot evidence owner at a retained projection.
+
+        A source-contact projection rebuilds its ``contactFootTracks`` from the
+        corrected pose, but the fit's shared evidence and the late
+        ``native_foot_tracks`` binding were captured from the pre-projection
+        input. Temporal-restoration trials validate without a per-trial track
+        argument, so they read that shared evidence; leaving it stale makes
+        every trial reconstruct the pre-projection material binding and re-open
+        ``contacts``/``playback``. This is exactly the state a fresh repair pass
+        rebuilds from the saved candidate, so bind it here instead of requiring
+        a second pass.
+        """
+        nonlocal native_foot_tracks
+        native_foot_tracks = bind_native_foot_material_tracks(
+            refreshed_tracks, fit_support_evidence, body_support,
+            local_geometry_evidence)
+        return native_foot_tracks
     from .support_alignment import (alignment_features, alignment_constraint_errors, alignment_dependencies, policy_alignment_errors, policy_alignment_dependencies,
                                     POLICY_ALIGNMENT_FIT_WEIGHT,
                                     validate_alignment, payload_alignment_reference,
@@ -15484,28 +24300,19 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
     positional_range_fit_enabled = (
         not (body_support.get('required') and support_articulation_tracks)
         and not pinned_foot_contact_owned)
-    height_only_mask = vertical_only_contact_mask(
-        fit_support_evidence, names, len(frames),
-    ) & ~pinned
-    height_only_targets_mask, height_only_targets = vertical_only_contact_targets(
-        reference, fit_support_evidence, names, floor=payload.get('renderFloorY'),
-    )
-    height_only_mask &= height_only_targets_mask
-    # A native-owned height-only contact is owned by its calibrated shoe
-    # material point, not by the nominal foot joint. Playback already
-    # suppresses these joint rows; mirror that ownership in the fit so the
-    # optimizer is not asked to move a joint to the floor while the material
-    # plane (and the real outsole) would penetrate. The material-plane equality
-    # remains an independent residual and check below.
-    # Bind fit suppression to the same native tracks the material residuals and
-    # validation consume, so an unbound cache cannot empty the joint mask while
-    # leaving the material plane unmeasured.
+    # Height-only evidence is split by authority before native suppression:
+    # resolved/observed rows keep an absolute target, while an unresolved
+    # ankle-height-only fallback is a relative stationarity contract on the
+    # independently observed ankle. Identity comes from the raw source rows so
+    # native material overlap cannot split or discharge one ankle episode.
     native_height_tracks = local_geometry_evidence.get('_nativeFootMaterialTracks')
-    if isinstance(native_height_tracks, dict) and native_height_tracks.get('version') == 2:
-        from .contact_interpolation import suppress_native_foot_pins
-        height_only_mask = suppress_native_foot_pins(
-            height_only_mask, names, native_height_tracks,
-            support_evidence=fit_support_evidence)
+    height_only_contract = height_only_contact_contract(
+        reference, fit_support_evidence, names,
+        floor=payload.get('renderFloorY'), native_tracks=native_height_tracks,
+    )
+    height_only_mask = (
+        height_only_contract['absoluteMask'] | height_only_contract['relativeMask'])
+    height_only_targets = height_only_contract['targets']
     native_height_frame_count = sum(
         int(episode['endFrame']) - int(episode['startFrame']) + 1
         for side in ('left', 'right')
@@ -15519,6 +24326,19 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         'nativeMaterialMeasured': False,
         'axis': 'floor_normal_y',
         'materialPlaneAxis': 'calibrated_shoe_material_normal',
+        'contractVersion': height_only_contract['version'],
+        'contractKind': height_only_contract['kind'],
+        'absoluteFrameJointCount': height_only_contract['coverage'][
+            'absoluteFrameJointCount'],
+        'relativeFrameJointCount': height_only_contract['coverage'][
+            'relativeFrameJointCount'],
+        'relativeEpisodeCount': height_only_contract['coverage'][
+            'measuredEpisodeCount'],
+        'relativeObservedJoints': height_only_contract['coverage']['observedJoints'],
+        'unmatchedUnresolvedContactCount': height_only_contract['coverage'][
+            'unmatchedContactCount'],
+        'unmeasuredStationarityRowCount': height_only_contract['coverage'][
+            'unmeasuredUnresolvedFrameJointCount'],
     }
     # Initializers evaluate guarded geometry and can leave rotations far beyond
     # the socket boundary behind that guard. Commit the identical decoded pose
@@ -15636,6 +24456,20 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             projectedToRigBones=True,
             mismatchAfterProjectionMeters=round(float(projected_mismatch), 6),
         )
+    if validation_candidate is None:
+        # Validation must measure against this source-conditioned target, not its own pose.
+        report['trajectoryFitTarget'] = target.tolist()
+        report['trajectoryFitTargetInputDigest'] = canonical_solver_input_digest(payload)
+        report['trajectoryFitTargetSourceDigest'] = trajectory_input_digest
+        trajectory_fit_target = target
+    else:
+        trajectory_fit_target = _trajectory_fit_target_from_authority(
+            root_travel_target_authority, payload, target.shape,
+            input_digest=trajectory_input_digest)
+        if trajectory_fit_target is not None:
+            report['trajectoryFitTarget'] = trajectory_fit_target.tolist()
+            report['trajectoryFitTargetInputDigest'] = trajectory_input_digest
+            report['trajectoryFitTargetSourceDigest'] = trajectory_input_digest
     # Registration owns root placement; a second contact-average translation
     # would introduce jumps whenever the active contact set changes.
     scale = body_scale(points, names)
@@ -15670,7 +24504,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         for side in ('left', 'right')
     }
     source_foot_direction_targets = np.asarray(
-        desired_world_foot_directions, dtype=float).copy()
+        direction_evidence_targets, dtype=float).copy()
     if source_foot_direction_targets.shape != (count, 2, 3):
         raise ValueError('source heel pitch directions must match the fitted frame count')
     source_foot_direction_targets /= np.maximum(
@@ -15803,9 +24637,15 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             fit_contact_targets=(fit_contact_targets if targets is None else targets),
             joint_contact_pinned=joint_pinned,
             joint_contact_targets=joint_targets,
-            height_contact_pinned=height_only_mask,
+            height_contact_pinned=height_only_contract['absoluteMask'],
             height_contact_targets=height_only_targets[:, :, 1],
             height_contact_limit=PLAYBACK_FLOOR_LIMIT_METERS,
+            height_contract_version=height_only_contract['version'],
+            height_relative_pinned=height_only_contract['relativeMask'],
+            height_relative_episode_ids=height_only_contract['episodeIndex'],
+            height_relative_reference_frames=height_only_contract['referenceFrame'],
+            height_relative_episodes=height_only_contract['episodes'],
+            height_contract_evaluation=height_only_contract.get('evaluation'),
             temporal_reference=temporal_reference,
             jerk_limit=jerk_limit,
             contact_anchor_ids=getattr(rig, 'contact_anchor_ids', None),
@@ -15868,13 +24708,21 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             track, names, foot_rest_pitches, material_foot_scale, axes)
 
     def native_height_material_metrics(track, cursors, *, keyframe_points=None,
-                                       side_axes_override=None, tracks=None):
+                                       side_axes_override=None, tracks=None,
+                                       wrap=False):
         """Actual rendered shoe material-plane equality for height-only feet.
 
         ``tracks`` carries the binding measured against this pose. Fresh fits
         pass their refreshed playback tracks; omitting it keeps the historical
         source-evidence binding so immutable validation still measures the
         submitted artifact's own persisted tracks.
+
+        ``wrap`` must match the clock that produced ``track``: a cyclic dense
+        playback clock samples quarter frames past the final keyframe, and
+        their episode intervals wrap around the seam. Without the wrap the
+        sampler clips those intervals to the last frame and measures a seam
+        continuation sample against the previous cycle's release plane,
+        fabricating a height-only error the renderer never produces.
         """
         from .contact_interpolation import native_height_material_plane_residuals
         if tracks is None:
@@ -15891,7 +24739,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         return native_height_material_plane_residuals(
             track, names, tracks, cursors, side_axes=side_axes,
             native_geometry=payload.get('nativeFootGeometry'),
-            foot_scale=material_foot_scale, return_metrics=True)
+            foot_scale=material_foot_scale, wrap=wrap, return_metrics=True)
 
     def playback_native_height_material_metrics(coordinates, *, cyclic, tracks=None):
         """Measure the material plane on the actual native playback samples.
@@ -15919,7 +24767,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             sampling_payload, cursors, wrap=cyclic, return_side_axes=True)
         return native_height_material_metrics(
             sampled, cursors, keyframe_points=rig.decode(coordinates),
-            side_axes_override=side_axes, tracks=tracks)
+            side_axes_override=side_axes, tracks=tracks, wrap=cyclic)
 
     floor_pattern = rig.dependencies[1::3].copy()
     for side in ('left', 'right'):
@@ -16073,7 +24921,19 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         fit_contact_pinned, subframe_first, subframe_last, rig.contact_anchor_ids,
         model_pinned=rig.model_intent_contact_mask)
     subframe_targets = fit_contact_targets[subframe_first]
-    subframe_height_pinned = height_only_mask[subframe_first] & height_only_mask[subframe_last]
+    # Absolute resolved rows stay hard-pinned to their unchanged targets.
+    # Relative ankle rows are a shared episode scalar evaluated on the final
+    # production pose; they must not be mixed into the absolute union mask.
+    absolute_height_mask = height_only_contract['absoluteMask']
+    relative_height_mask = height_only_contract['relativeMask']
+    height_episode_index = np.asarray(height_only_contract['episodeIndex'], dtype=int)
+    subframe_height_pinned = (absolute_height_mask[subframe_first]
+                              & absolute_height_mask[subframe_last])
+    subframe_height_relative_active = (
+        relative_height_mask[subframe_first] & relative_height_mask[subframe_last]
+        & (height_episode_index[subframe_first] == height_episode_index[subframe_last])
+        & (height_episode_index[subframe_first] >= 0))
+    subframe_episode_at_sample = height_episode_index[subframe_first]
     subframe_height_targets = height_only_targets[subframe_first, :, 1]
     subframe_alpha = (subframe_cursors-subframe_first)[:, None, None]
     # Keep knee/elbow articulation phase aligned with playback's linear
@@ -16397,7 +25257,82 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         support_root_track = gaussian_filter1d(
             support_root_track, max(.5, fps * .08), axis=0, mode='nearest')
 
-    def keyframe_pre_rows(candidate, contact_weight, native_side_axes=None):
+    def production_contract_state(coordinates, *, keyframe_points=None,
+                                  subframe_points=None, subframe_axes=None):
+        """Sample the production final pose for the shared height contract.
+
+        Keys and quarter subframes go through the same ``sample_rig`` path the
+        renderer/validator consume (socket projection plus contact-foot IK),
+        and the episode scalar is measured once on the final keyframes.  If a
+        contact-foot IK solve is unreachable we preserve the raw decode for
+        fitting continuity and report it; the production validator still
+        rejects the artifact.
+        """
+        from .rig_playback import final_pose_contract_state
+        sampling = _sampling_payload(rig, coordinates)
+        # ``_sampling_payload`` already carries the frozen material frames used
+        # by a fresh fit.  Only the canonical execution authority needs to be
+        # transported explicitly so mirrored native contact sampling matches
+        # the renderer.
+        canonical = payload.get('canonicalExecution')
+        sampling['_canonicalExecutionForSampling'] = (
+            dict(canonical) if isinstance(canonical, dict) else {})
+        tracks = local_geometry_evidence.get('_nativeFootMaterialTracks')
+        if isinstance(tracks, dict) and tracks.get('version') == 2:
+            sampling['contactFootTracks'] = tracks
+        try:
+            state = final_pose_contract_state(
+                sampling, coordinates, height_only_contract, cyclic=cyclic,
+                subframe_cursors=subframe_cursors,
+                keyframe_points=keyframe_points,
+                subframe_points=subframe_points,
+                subframe_side_axes=subframe_axes)
+            state['unreachable'] = False
+            return state
+        except Exception as error:
+            if type(error).__name__ != 'ContactFootIKUnreachable':
+                raise
+            from .rig_playback import decode_rig
+            from .rig_playback import sample_rig_coordinates as _sample_coords
+            key = (rig.decode(np.asarray(coordinates, dtype=float))
+                   if keyframe_points is None else np.asarray(keyframe_points, dtype=float))
+            raw_sub_coords = _sample_coords(
+                {**playback_rig, 'coordinates': np.asarray(coordinates, dtype=float)},
+                subframe_cursors, wrap=cyclic)
+            raw_sub = (rig.decode(raw_sub_coords) if subframe_points is None
+                       else np.asarray(subframe_points, dtype=float))
+            report['finalPoseContractSamplingFallback'] = str(error)
+            relative = np.asarray(height_only_contract['relativeMask'], dtype=bool)
+            episode_index = np.asarray(height_only_contract['episodeIndex'], dtype=int)
+            first, last = subframe_first, subframe_last
+            return {
+                'keyframePoints': key,
+                'subframePoints': raw_sub,
+                'subframeCursors': subframe_cursors,
+                'heights': height_only_contract_heights(key, height_only_contract),
+                'subframeEpisodeIds': subframe_episode_at_sample,
+                'subframeRelativeActive': subframe_height_relative_active,
+                'unreachable': True,
+            }
+
+    def final_contract_key_rows(keyframes, heights, contact_weight):
+        if heights is None:
+            heights = height_only_contract_heights(keyframes, height_only_contract)
+        residual = height_only_contract_residuals(
+            keyframes, height_only_contract, heights=heights)
+        return contact_weight * residual
+
+    def final_contract_subframe_rows(subframe, heights, contact_weight):
+        residual = height_only_contract_sample_residuals(
+            subframe, height_only_contract, heights,
+            episode_ids=subframe_episode_at_sample,
+            active=subframe_height_relative_active)
+        absolute = contact_weight * (
+            subframe[:, :, 1] - subframe_height_targets) * subframe_height_pinned
+        return absolute + contact_weight * residual
+
+    def keyframe_pre_rows(candidate, contact_weight, native_side_axes=None,
+                          final_key_points=None, shared_heights=None):
         current_angles = np.stack([angles(*(candidate[:,i] for i in cols)) for _,cols,_ in specs],axis=1)
         artic_weight = (SUPPORT_ARTICULATION_FIT_WEIGHT if body_support.get('required') else 500.)
         articulation = artic_weight*(np.minimum(current_angles-low,0.)+np.maximum(current_angles-high,0.))
@@ -16426,8 +25361,9 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         return np.concatenate([pose_error.reshape(count,-1),
                                (contact_weight*(candidate-fit_contact_targets)
                                 *fit_contact_pinned[:,:,None]).reshape(count,-1),
-                               (contact_weight*(candidate[:,:,1]-height_only_targets[:,:,1])
-                                * height_only_mask).reshape(count,-1),
+                               final_contract_key_rows(
+                                   candidate if final_key_points is None else final_key_points,
+                                   shared_heights, contact_weight).reshape(count,-1),
                                articulation, source_direction, floor_error,
                                head_penalty],axis=1)
 
@@ -16441,7 +25377,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             spec for spec in ARTICULATIONS if spec[0].endswith(('_knee', '_elbow')))
             if spec[0].endswith('_knee')]
         branch_penalty[:, knee_columns] = reliable_knee_hinge_residuals(
-            candidate, names, source_parent, source_bend, branch_supported)
+            candidate, names, source_parent, source_bend, branch_supported,
+            basis_points=source_conditioned_articulation_reference)
         return np.concatenate([
             100.*np.minimum(collision_clearances(candidate,names,scale)[0]/scale-COLLISION_FIT_MARGIN_RATIO,0.),
             excursion_penalty,branch_penalty],axis=1)
@@ -16555,17 +25492,26 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         )
         branch_residual = reliable_knee_hinge_residuals(
             subframe, names, subframe_reference_parent, subframe_reference_bend,
-            subframe_branch_supported, scaled_candidate=False)
+            subframe_branch_supported, scaled_candidate=False,
+            basis_points=subframe_articulation_reference)
         return angle_residual, branch_residual
 
     def subframe_point_sections(subframe, contact_weight, grip_weight, keyframe_points,
-                                native_side_axes=None):
+                                native_side_axes=None, height_points=None,
+                                floor_points=None, floor_side_axes=None,
+                                shared_heights=None):
         subframe_contacts = contact_weight*(subframe-subframe_targets)*subframe_pinned[:,:,None]
-        subframe_height = (contact_weight * (subframe[:, :, 1] - subframe_height_targets)
-                           * subframe_height_pinned)
+        height_source = subframe if height_points is None else height_points
+        subframe_height = final_contract_subframe_rows(
+            height_source,
+            (height_only_contract_heights(keyframe_points, height_only_contract)
+             if shared_heights is None else shared_heights),
+            contact_weight)
+        floor_source = subframe if floor_points is None else floor_points
+        floor_axes = native_side_axes if floor_side_axes is None else floor_side_axes
         subframe_floor = np.zeros((subframe_count,joints)) if floor is None else FLOOR_FIT_WEIGHT*np.minimum(
             material_floor_values(
-                subframe, subframe_cursors, keyframe_points, native_side_axes)-float(floor),0.)
+                floor_source, subframe_cursors, keyframe_points, floor_axes)-float(floor),0.)
         subframe_angles, subframe_knee_branches = subframe_articulation_sections(subframe)
         subframe_directions = source_foot_direction_residuals(
             subframe, subframe_direction_targets, subframe_direction_masks)
@@ -16592,11 +25538,15 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     subframe, native_side_axes, subframe_first, subframe_last)).reshape(subframe_count, -1)]
 
     def subframe_point_rows(subframe, contact_weight, grip_weight, keyframe_points,
-                            native_side_axes=None):
+                            native_side_axes=None, height_points=None,
+                            floor_points=None, floor_side_axes=None,
+                            shared_heights=None):
         return np.concatenate(
             subframe_point_sections(
                 subframe, contact_weight, grip_weight, keyframe_points,
-                native_side_axes=native_side_axes), axis=1)
+                native_side_axes=native_side_axes, height_points=height_points,
+                floor_points=floor_points, floor_side_axes=floor_side_axes,
+                shared_heights=shared_heights), axis=1)
 
     def subframe_anatomy_rows(unconstrained_subframe):
         structure = fit_anatomy_structure_residuals(
@@ -16620,7 +25570,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
 
     def point_rows(candidate, unconstrained_candidate, subframe, unconstrained_subframe,
                    contact_weight, grip_weight, key_native_side_axes,
-                   subframe_native_side_axes):
+                   subframe_native_side_axes, final_contract_state=None):
         """Every residual row that is a function of decoded points.
 
         ``candidate``/``unconstrained_candidate`` are the keyframe point
@@ -16629,7 +25579,17 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         these out lets the Jacobian probe points directly and chain through
         the analytic FK Jacobian instead of grouped coordinate differences.
         """
-        keyframe_pre = keyframe_pre_rows(candidate, contact_weight, key_native_side_axes)
+        final_key_points = (None if final_contract_state is None
+                            else final_contract_state['keyframePoints'])
+        final_subframe = (None if final_contract_state is None
+                          else final_contract_state['subframePoints'])
+        final_subframe_axes = (None if final_contract_state is None
+                               else final_contract_state.get('subframeSideAxes'))
+        shared_heights = (None if final_contract_state is None
+                          else final_contract_state['heights'])
+        keyframe_pre = keyframe_pre_rows(
+            candidate, contact_weight, key_native_side_axes,
+            final_key_points=final_key_points, shared_heights=shared_heights)
         keyframe_mid = keyframe_mid_rows(candidate)
         anatomy = anatomy_rows(unconstrained_candidate)
         keyframe_post = keyframe_post_rows(
@@ -16637,8 +25597,14 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             native_side_axes=key_native_side_axes)
         temporal = temporal_rows(candidate)
         subframe_sections = subframe_point_sections(
-            subframe, contact_weight, grip_weight, candidate,
-            native_side_axes=subframe_native_side_axes)
+            subframe, contact_weight, grip_weight,
+            candidate if final_key_points is None else final_key_points,
+            native_side_axes=subframe_native_side_axes,
+            height_points=final_subframe,
+            floor_points=final_subframe,
+            floor_side_axes=(
+                final_subframe_axes if final_subframe_axes else None),
+            shared_heights=shared_heights)
         subframe_anatomy = subframe_anatomy_rows(unconstrained_subframe)
         subframe_rows = np.concatenate([*subframe_sections, subframe_anatomy], axis=1)
         return {'keyframe_pre': keyframe_pre, 'keyframe_mid': keyframe_mid,
@@ -16648,10 +25614,28 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 'subframeAnatomy': subframe_anatomy}
 
     last_residual_state = None
+    last_budget_check = None
+    last_budget_unit_seconds = 0.
 
     def check_optimizer_budget():
-        """Stop residual and Jacobian work at the same solve-phase fence."""
-        if fit_should_yield_for_priority() or monotonic() >= optimization_deadline:
+        """Stop residual and Jacobian work one measured unit before the fence.
+
+        The fence previously raised only after it passed, so the unavoidable
+        in-flight unit ran past the deadline and consumed the validation and
+        post-validation repair reservations (ev60 replay: ≥12.2 s overrun
+        zeroed the initial validation repair window). Measuring each
+        between-check segment lets the next unit be refused before it would
+        cross the fence, keeping those reservations atomic for finalization.
+        """
+        nonlocal last_budget_check, last_budget_unit_seconds
+        now = monotonic()
+        if last_budget_check is not None:
+            last_budget_unit_seconds = max(0., now - last_budget_check)
+        last_budget_check = now
+        if (fit_should_yield_for_priority()
+                or solve_fence_blocks_next_unit(
+                    now=now, deadline=optimization_deadline,
+                    last_unit_seconds=last_budget_unit_seconds)):
             raise TimeoutError
 
     def candidate_heel_evidence(values):
@@ -16674,33 +25658,39 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         return _source_foot_material_heel_fit_evidence(
             geometry_payload, source_projection_constraint)
 
-    def residual(values):
+    def residual(values, *, _geometry=None):
         nonlocal last_residual_state
         nonlocal best_coordinates, best_cost, best_feasible_coordinates, best_feasible_cost
         nonlocal best_feasible_heel_passed
         check_optimizer_budget()
         coordinates = values.reshape(count,rig.width)
-        candidate = rig.decode(coordinates)
+        candidate = (rig.decode(coordinates) if _geometry is None else _geometry[0])
         # A clipped socket hides its violation from the optimizer and creates
         # velocity corners where the interpolated path enters the clamp. Score
         # the underlying geometry so fitting can remove the need for clipping.
-        unconstrained_candidate = rig.decode(coordinates, project_socket=False)
+        unconstrained_candidate = (rig.decode(coordinates, project_socket=False)
+                                   if _geometry is None else _geometry[1])
         rotation_prior = .01*(initial_rotations.inv()*Rotation.from_rotvec(coordinates[:,3:].reshape(-1,3))).as_rotvec().reshape(count,-1)
         contact_weight = CONTACT_FIT_WEIGHT * contact_polish_weight
         grip_weight = grip_fit_weight * equipment_polish_weight
-        subframe_coordinates = sample_rig_coordinates(
+        subframe_coordinates = (sample_rig_coordinates(
             {**playback_rig,'coordinates':coordinates},subframe_cursors,wrap=cyclic)
-        subframe = rig.decode(subframe_coordinates)
-        unconstrained_subframe = rig.decode(subframe_coordinates, project_socket=False)
+            if _geometry is None else _geometry[2])
+        subframe = (rig.decode(subframe_coordinates)
+                    if _geometry is None else _geometry[3])
+        unconstrained_subframe = (rig.decode(subframe_coordinates, project_socket=False)
+                                 if _geometry is None else _geometry[4])
         from .support_geometry import _native_side_axes_for_coordinates
         key_native_side_axes = _native_side_axes_for_coordinates(
             rig, coordinates, local_geometry_evidence)
         subframe_native_side_axes = _native_side_axes_for_coordinates(
             rig, subframe_coordinates, local_geometry_evidence,
             frame_positions=subframe_cursors, wrap=cyclic)
+        final_contract = production_contract_state(
+            coordinates, keyframe_points=candidate)
         rows = point_rows(candidate, unconstrained_candidate, subframe, unconstrained_subframe,
                           contact_weight, grip_weight, key_native_side_axes,
-                          subframe_native_side_axes)
+                          subframe_native_side_axes, final_contract_state=final_contract)
         # least_squares evaluates fun(x) immediately before jac(x). Retain its
         # baseline arrays and point-space sections so the hybrid Jacobian can
         # probe from this exact state without decoding and evaluating the
@@ -16715,6 +25705,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             'unconstrainedSubframe': unconstrained_subframe,
             'keyNativeSideAxes': key_native_side_axes,
             'subframeNativeSideAxes': subframe_native_side_axes,
+            'finalContract': final_contract,
             'contactWeight': contact_weight,
             'gripWeight': grip_weight,
             'rows': rows,
@@ -16846,6 +25837,34 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                             'nativeMaterialVerdict': admission_verdict,
                         }
         return errors
+    def residual_directional_batch(values):
+        """Reuse batched FK; retain the scalar owner for every residual row.
+
+        Time-dependent interpolation/contracts are deliberately evaluated per
+        trajectory, never across the independent directional-probe dimension.
+        """
+        values = np.asarray(values, dtype=float)
+        if values.ndim != 2 or values.shape[1] != count * rig.width:
+            raise ValueError('residual probes must be batch by full coordinates')
+        check_optimizer_budget()
+        batch = len(values)
+        coordinates = values.reshape(batch, count, rig.width)
+        subcoordinates = np.stack([sample_rig_coordinates(
+            {**playback_rig, 'coordinates': pose}, subframe_cursors, wrap=cyclic)
+            for pose in coordinates])
+
+        def decode(poses, project_socket):
+            return rig.decode(poses.reshape(-1, rig.width),
+                              project_socket=project_socket).reshape(
+                batch, poses.shape[1], len(names), 3)
+
+        key, raw_key = decode(coordinates, True), decode(coordinates, False)
+        sub, raw_sub = decode(subcoordinates, True), decode(subcoordinates, False)
+        return np.stack([residual(value, _geometry=(
+            key[i], raw_key[i], subcoordinates[i], sub[i], raw_sub[i]))
+            for i, value in enumerate(values)])
+
+    residual.directional_batch = residual_directional_batch
     hybrid_jacobian_enabled = _hybrid_jacobian_enabled()
 
     pattern_support_cache = {}
@@ -16873,6 +25892,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             unconstrained_subframe = cached['unconstrainedSubframe']
             key_native_side_axes = cached['keyNativeSideAxes']
             subframe_native_side_axes = cached['subframeNativeSideAxes']
+            final_contract = cached.get('finalContract')
             contact_weight = cached['contactWeight']
             grip_weight = cached['gripWeight']
             cached_rows = cached['rows']
@@ -16890,6 +25910,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             subframe_native_side_axes = _native_side_axes_for_coordinates(
                 rig, subframe_coordinates, local_geometry_evidence,
                 frame_positions=subframe_cursors, wrap=cyclic)
+            final_contract = production_contract_state(
+                coordinates, keyframe_points=candidate)
             contact_weight = CONTACT_FIT_WEIGHT * contact_polish_weight
             grip_weight = grip_fit_weight * equipment_polish_weight
             cached_rows = None
@@ -17066,8 +26088,19 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 off += width
             return order.ravel()
 
+        final_key_points = (None if final_contract is None
+                            else final_contract['keyframePoints'])
+        final_subframe = (None if final_contract is None
+                          else final_contract['subframePoints'])
+        final_subframe_axes = (None if final_contract is None
+                               else final_contract.get('subframeSideAxes'))
+        shared_heights = (None if final_contract is None
+                          else final_contract['heights'])
         pre = (cached_rows['keyframe_pre'] if cached_rows is not None
-               else keyframe_pre_rows(candidate, contact_weight, key_native_side_axes))
+               else keyframe_pre_rows(
+                   candidate, contact_weight, key_native_side_axes,
+                   final_key_points=final_key_points,
+                   shared_heights=shared_heights))
         mid = (cached_rows['keyframe_mid'] if cached_rows is not None
                else keyframe_mid_rows(candidate))
         post = (cached_rows['keyframe_post'] if cached_rows is not None
@@ -17083,7 +26116,9 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
 
         def keyframe_composite(points, unconstrained):
             return np.concatenate([
-                pre if points is candidate else keyframe_pre_rows(points, contact_weight, key_native_side_axes),
+                pre if points is candidate else keyframe_pre_rows(
+                    points, contact_weight, key_native_side_axes,
+                    final_key_points=points, shared_heights=shared_heights),
                 mid if points is candidate else keyframe_mid_rows(points),
                 post if points is candidate else keyframe_post_rows(
                     points, grip_weight, contact_weight,
@@ -17181,6 +26216,36 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     row_start=start, row_stride=w_key_total, axis_scale=weight,
                     fd_step=fd_step, budget_check=check_optimizer_budget)
 
+        def height_episode_coupling(rows_per_frame, joint, episode, row_offset,
+                                    stride, row_frames):
+            """Dense d/dq of the shared keyframe-derived episode scalar.
+
+            The frame-local color probe perturbs every frame of a joint color
+            together, so a mean over the episode cancels locally.  The episode
+            mean is a global dependency: r_i = y_i - mean_k(y_k) implies
+            dr_i/dy_k = delta_ik - 1/N for every linked row, keyframe or
+            subframe.  Add that off-diagonal term explicitly.
+            """
+            if episode.get('fixedHeightMeters') is not None:
+                return None
+            start, end = int(episode['startFrame']), int(episode['endFrame'])
+            frames = np.arange(start, end + 1)
+            count_e = len(frames)
+            if count_e < 2:
+                return None
+            y_row = (frames * joints + int(joint)) * 3 + 1
+            base = fk[y_row]
+            coo = base.tocoo()
+            if not coo.nnz:
+                return None
+            row_ids = (np.asarray(row_frames, dtype=int)[:, None] * stride
+                       + row_offset)
+            rows = np.repeat(row_ids.ravel(), coo.nnz)
+            columns = np.tile(coo.col, len(row_frames))
+            values = np.tile(-coo.data / count_e, len(row_frames))
+            return sparse_from([values], [rows], [columns],
+                               (rows_per_frame, count * rig.width))
+
         def rotation_prior_rows(point_coordinates):
             return .01*(initial_rotations.inv()*Rotation.from_rotvec(
                 point_coordinates[:, 3:].reshape(-1, 3))).as_rotvec().reshape(count, -1)
@@ -17200,6 +26265,20 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             rp_entries.append(diff[fr, out])
         J_rp = sparse_from(rp_entries, rp_rows, rp_columns, (count * 3 * n_rot, count * rig.width))
 
+        key_correction_parts = []
+        for episode in height_only_contract.get('episodes') or []:
+            if not episode.get('measurable'):
+                continue
+            joint = int(episode['jointIndex'])
+            start, end = int(episode['startFrame']), int(episode['endFrame'])
+            correction = height_episode_coupling(
+                count * w_key_total, joint, episode, 6 * joints, w_key_total,
+                np.arange(start, end + 1))
+            if correction is not None:
+                key_correction_parts.append(correction)
+        if key_correction_parts:
+            J_key_chain = J_key_chain + _sum_disjoint_episode_corrections(
+                key_correction_parts)
         wrp = base_rp.shape[1]
         J_pf = vstack([J_key_chain, J_rp], format='csr')[np.concatenate([
             interleave_rows((
@@ -17306,9 +26385,17 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             w_sub_total = base_sub.shape[1]
             base_sub_points = base_sub[:, :w_sub_pts]
         else:
+            # The sparse point probe is exact where the interpolation clock is
+            # the production map (contact IK inactive).  Where the production
+            # final pose applies contact-foot IK, the residual reads the mapped
+            # pose; the probe below maps its perturbed points through the same
+            # production sampler so both the FD baseline and the derivative are
+            # the production rows instead of the pre-IK decode.
             sub_sections_list = subframe_point_sections(
-                subframe, contact_weight, grip_weight, candidate,
-                native_side_axes=subframe_native_side_axes)
+                subframe, contact_weight, grip_weight,
+                candidate if final_key_points is None else final_key_points,
+                native_side_axes=subframe_native_side_axes,
+                shared_heights=shared_heights)
             section_widths = tuple(section.shape[1] for section in sub_sections_list)
             base_sub_anat = subframe_anatomy_rows(unconstrained_subframe)
             w_sub_pts = sum(section.shape[1] for section in sub_sections_list)
@@ -17316,11 +26403,58 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             w_sub_total = w_sub_pts + w_sub_anat
             base_sub_points = np.concatenate(sub_sections_list, axis=1)
 
+        # Production `sample_rig` applies contact-foot IK to decoded subframe
+        # points before the height/floor sections read them.  The point-space
+        # probe differentiates the decoded points, so without this map it would
+        # both baseline and differentiate the pre-IK pose.  Build the minimal
+        # sampling view (no coordinate loop) only for samples the map actually
+        # moves.  Fall back to the raw decode on `ContactFootIKUnreachable`,
+        # mirroring `production_contract_state`'s documented unreachable branch.
+        contact_ik_sample = None
+        if (final_contract is not None and not final_contract.get('unreachable', False)
+                and final_subframe is not None):
+            moved = np.abs(np.asarray(final_subframe, dtype=float)
+                           - np.asarray(subframe, dtype=float)).max(axis=(1, 2))
+            if np.any(moved > 1e-12):
+                from .contact_interpolation import (
+                    ContactFootIKUnreachable, sample_contact_foot_tracks)
+                sampling_view = _sampling_payload(rig, coordinates)
+                canonical = payload.get('canonicalExecution')
+                sampling_view['_canonicalExecutionForSampling'] = (
+                    dict(canonical) if isinstance(canonical, dict) else {})
+                sampling_tracks = local_geometry_evidence.get('_nativeFootMaterialTracks')
+                if isinstance(sampling_tracks, dict) and sampling_tracks.get('version') == 2:
+                    sampling_view['contactFootTracks'] = sampling_tracks
+
+                def contact_ik_sample(sample_points):
+                    try:
+                        mapped_points, mapped_axes = sample_contact_foot_tracks(
+                            sampling_view, subframe_cursors, sample_points,
+                            wrap=cyclic, return_side_axes=True,
+                            native_foot_geometry=sampling_view.get(
+                                '_nativeFootGeometryForSampling'),
+                            foot_scale=sampling_view.get('_nativeFootScaleForSampling'))
+                    except ContactFootIKUnreachable:
+                        return sample_points, None
+                    return mapped_points, mapped_axes
+
         def subframe_composite(points, unconstrained):
+            if points is subframe:
+                point_rows = base_sub_points
+            else:
+                if contact_ik_sample is not None:
+                    height_points, floor_axes = contact_ik_sample(points)
+                else:
+                    height_points, floor_axes = points, final_subframe_axes
+                point_rows = subframe_point_rows(
+                    points, contact_weight, grip_weight,
+                    candidate if final_key_points is None else final_key_points,
+                    native_side_axes=subframe_native_side_axes,
+                    height_points=height_points, floor_points=height_points,
+                    floor_side_axes=floor_axes,
+                    shared_heights=shared_heights)
             return np.concatenate([
-                base_sub_points if points is subframe else subframe_point_rows(
-                    points, contact_weight, grip_weight, candidate,
-                    native_side_axes=subframe_native_side_axes),
+                point_rows,
                 base_sub_anat if unconstrained is unconstrained_subframe else subframe_anatomy_rows(unconstrained),
             ], axis=1)
         if cached_rows is None:
@@ -17554,6 +26688,27 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         # point_rows appends subframe anatomy after the point sections, so the
         # composite row order already matches the residual exactly.
         J_sub = J_sub_src
+        sub_correction_parts = []
+        for episode in height_only_contract.get('episodes') or []:
+            if not episode.get('measurable'):
+                continue
+            joint = int(episode['jointIndex'])
+            key = int(episode['episodeIndex'])
+            # Height rows are per (sample, joint); the coupling row offset
+            # already selects this episode's joint, so the qualifying rows are
+            # sample indices from the joint-specific relative mask.
+            active_frames = np.flatnonzero(
+                subframe_height_relative_active[:, joint]
+                & (subframe_episode_at_sample[:, joint] == key))
+            if not active_frames.size:
+                continue
+            correction = height_episode_coupling(
+                subframe_count * w_sub_total, joint, episode, 3 * joints,
+                w_sub_total, active_frames)
+            if correction is not None:
+                sub_correction_parts.append(correction)
+        if sub_correction_parts:
+            J_sub = J_sub + _sum_disjoint_episode_corrections(sub_correction_parts)
 
         parts = [J_pf, J_temporal, J_sub]
         if cyclic:
@@ -17641,7 +26796,1664 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
     solver_options['tail_jacobian'] = fit_tail_jacobian
 
     trajectory_solver = partial(solve_trajectory, **solver_options) if solver_options else solve_trajectory
+    def _reduced_coupled_side_height_scores(coordinates):
+        coordinates = np.asarray(coordinates, dtype=float).reshape(count, rig.width)
+        keyframe_points = rig.decode(coordinates)
+        state = production_contract_state(
+            coordinates, keyframe_points=keyframe_points)
+        key_residuals = height_only_contract_residuals(
+            state['keyframePoints'], height_only_contract,
+            heights=state['heights'])
+        sample_residuals = height_only_contract_sample_residuals(
+            state['subframePoints'], height_only_contract, state['heights'],
+            episode_ids=state['subframeEpisodeIds'],
+            active=state['subframeRelativeActive'])
+        scores = {side: np.zeros(count, dtype=float)
+                  for side in ('left', 'right')}
+        for side in ('left', 'right'):
+            joints = [index for index, name in enumerate(names)
+                      if name.startswith(side + '_')]
+            if not joints:
+                continue
+            key_side = np.max(np.abs(key_residuals[:, joints]), axis=1)
+            scores[side] = np.maximum(scores[side], key_side)
+            for sample, frame in enumerate(state['firstFrames']):
+                frame = int(frame) % count
+                scores[side][frame] = max(
+                    scores[side][frame],
+                    float(np.max(np.abs(sample_residuals[sample, joints]))))
+        return scores
+
+    def _reduced_coupled_heading_samples(coordinates):
+        coordinates = np.asarray(coordinates, dtype=float).reshape(count, rig.width)
+        rebound = _source_foot_pose_constraint(
+            source_projection_constraint,
+            sampling_rig={**_sampling_payload(rig, coordinates),
+                          '_observationWrap': cyclic})
+        return _source_foot_ray_heading_offender_samples(
+            rig.decode(coordinates), rebound)
+
+    def _reduced_coupled_heading_tolerance():
+        values = [limit for label, _, _, _, limit in ARTICULATIONS
+                  if label.endswith('_ankle')]
+        return float(min(15., *values)) if values else 15.
+
+    def _reduced_coupled_side_heading_scores(coordinates):
+        samples = _reduced_coupled_heading_samples(coordinates)
+        # The gate stays a 15-degree p95. The window set must be the union of
+        # above-limit brackets that can become the tail as current offenders
+        # descend, not only the observations at or above the current p95.
+        return reduced_coupled_heading_offender_frames(
+            samples.get('samples') or [], count,
+            _reduced_coupled_heading_tolerance())
+
+    def _reduced_coupled_side_heading_p95(coordinates):
+        samples = _reduced_coupled_heading_samples(coordinates)
+        result = {}
+        for side in ('left', 'right'):
+            errors = [abs(float(sample.get('degrees', 0.)))
+                      for sample in samples.get('samples') or []
+                      if sample.get('side') == side]
+            result[side] = (float(np.percentile(errors, 95))
+                            if errors else None)
+        return result
+
+    # Source-owned and invariant throughout this fit/capture. Serialize this
+    # exact context for replay rather than inferring a reference from a proposal.
+    from .rig_playback import _playback_loop_reference_tracks
+    intra_clip_event_context = {
+        'jointNames': list(names), 'rootJoint': 'pelvis',
+        'fps': float(fps), 'referenceFps': float(fps),
+        'bodyHeight': float(scale),
+        'referenceTracks': _playback_loop_reference_tracks(payload, names),
+    }
+
+    def _intra_clip_signed_vectors(coordinates_value, fixed_positions=None):
+        """Exact production detector on the serialized knots (never a surrogate).
+
+        Returns every candidate event (seam + intra) with signed vectors so the
+        caller can split. ``fixed_positions`` are evaluated unconditionally at
+        their integer metric sample so a cleared event keeps a measured,
+        non-zero-filled vector (see temporal_quality.fixed_position_event_vectors).
+        Defined in the shared owner scope (not the probe-only block) so the
+        feasibility model and the production adapter can call it in every mode.
+        """
+        return exact_intra_clip_signed_vectors(
+            rig, coordinates_value, intra_clip_event_context, fixed_positions)
+
+    _intra_clip_signed_vectors.directional_batch = (
+        lambda coordinates, positions: exact_intra_clip_directional_vectors(
+            rig, coordinates, intra_clip_event_context, positions))
+
+    def _reduced_coupled_height_scalar(coordinates):
+        """Largest actual relative ankle-stationary height error, in metres."""
+        scores = _reduced_coupled_side_height_scores(coordinates)
+        return max([float(np.max(values, initial=0.))
+                    for values in scores.values()] or [0.])
+
+    def _reduced_coupled_intra_events(coordinates):
+        """Detected *introduced* intra-clip events at the production detector."""
+        vectors = _intra_clip_signed_vectors(coordinates)
+        seam_time = float(count) / float(fps)
+        tolerance = max(1.5 / float(fps),
+                        1.5 / float(vectors.get('evaluationFps') or 30.))
+        return [event for event in vectors.get('events') or []
+                if event.get('introducedByProcessing') is True
+                and float(event.get('metricTimeSec', 0.)) < seam_time - tolerance
+                and event.get('metricSampleIndex') is not None]
+
+    def _reduced_coupled_rotation_slots():
+        return {names[joint]: int(slot) for joint, slot in rig.slots.items()}
+
+    def _reduced_coupled_problem(coordinates):
+        height_scores = _reduced_coupled_side_height_scores(coordinates)
+        heading_scores = _reduced_coupled_side_heading_scores(coordinates)
+        heading_tolerance = 15.
+        for side in ('left', 'right'):
+            values = [
+                limit for label, _, _, _, limit in ARTICULATIONS
+                if label.endswith('_ankle')]
+            if values:
+                heading_tolerance = min(heading_tolerance, *values)
+        windows = derive_reduced_coupled_windows(
+            height_frame_scores=height_scores,
+            heading_frame_scores=heading_scores,
+            frame_count=count,
+            height_tolerance_meters=PLAYBACK_FLOOR_LIMIT_METERS,
+            heading_tolerance_degrees=heading_tolerance,
+            cyclic=bool(cyclic), halo=1, taper=1, merge_gap=3)
+        columns = reduced_coupled_basis(
+            count, rig.width, windows, _reduced_coupled_rotation_slots(),
+            cyclic=bool(cyclic))
+        basis = np.zeros((count * rig.width, len(columns)), dtype=float)
+        for index, column in enumerate(columns):
+            basis[:, index] = column['values']
+        return {
+            'windows': windows,
+            'columns': columns,
+            'basis': basis,
+            'heightScores': {side: values.tolist()
+                             for side, values in height_scores.items()},
+            'headingScores': {side: values.tolist()
+                              for side, values in heading_scores.items()},
+            'headingToleranceDegrees': float(heading_tolerance),
+        }
+
+    def _reduced_coupled_extended_problem(coordinates, problem=None):
+        """Rig-dependency closure: window-local distal chains + shared ancestors.
+
+        Event and heading samples depend on shared ancestors (root, spine, hip,
+        shoulder, elbow). The compact basis only moves knee/ankle/foot of the
+        heading windows, so it cannot reach the wrist/hand events. This adds the
+        ancestors derived from the serialized rig dependency matrix (never a
+        joint-name hardcode) plus one local window per event stencil sample.
+        """
+        problem = problem if problem is not None else _reduced_coupled_problem(coordinates)
+        intra = _reduced_coupled_intra_events(coordinates)
+        rotation_slots = _reduced_coupled_rotation_slots()
+        windows = list(problem['windows'])
+        distal = set()
+        for window in problem['windows']:
+            distal.update('%s_%s' % (window['side'], suffix)
+                          for suffix in ('knee', 'ankle', 'foot'))
+        for event in intra:
+            joint = str(event['joint'])
+            index = int(event['metricSampleIndex'])
+            side, _, suffix = joint.partition('_')
+            if suffix in ('knee', 'ankle', 'foot'):
+                joints = ['knee', 'ankle', 'foot']
+            elif suffix in ('elbow', 'wrist', 'hand'):
+                joints = ['shoulder', 'elbow', 'wrist', 'hand']
+            else:
+                joints = [suffix]
+            distal.update('%s_%s' % (side, name) for name in joints)
+            windows.append({'side': side, 'lo': index - 3, 'hi': index + 3,
+                            'offenderFrames': [index],
+                            'reasons': ['event:stencil'], 'joints': joints})
+        ancestor_slots = set()
+        for joint in distal:
+            if joint not in names:
+                continue
+            joint_index = names.index(joint)
+            ancestor_slots.update(
+                int(column) for column in
+                np.flatnonzero(rig.dependencies[joint_index * 3]))
+        ancestor_slots -= {0, 1, 2}
+        if 'pelvis' in rotation_slots:
+            ancestor_slots.discard(rotation_slots['pelvis'])
+        shared = sorted(
+            joint for joint, slot in rotation_slots.items()
+            if slot in ancestor_slots and joint not in distal)
+        columns = reduced_coupled_extended_basis(
+            count, rig.width, windows, rotation_slots,
+            distal_joints=('knee', 'ankle', 'foot'),
+            shared_joint_names=tuple(shared),
+            root_translation=True, root_rotation=True, cyclic=bool(cyclic))
+        basis = np.zeros((count * rig.width, len(columns)), dtype=float)
+        for index, column in enumerate(columns):
+            basis[:, index] = column['values']
+        return {
+            **problem,
+            'windows': windows,
+            'columns': columns,
+            'basis': basis,
+            'sharedJointNames': shared,
+            'extended': True,
+            'eventCount': int(len(intra)),
+        }
+
+    def _native_key_material_vectors(coordinates):
+        """Actual keyframe material XYZ residuals with stable sample identities."""
+        from .contact_interpolation import native_material_playback_residuals
+        coordinates = np.asarray(coordinates, dtype=float).reshape(count, rig.width)
+        key_points = rig.decode(coordinates)
+        geometry = material_foot_geometry(key_points, np.arange(count, dtype=float))
+        key_side_axes = {side: values['lateral']
+                         for side, values in geometry.items()}
+        tracks = local_geometry_evidence.get('_nativeFootMaterialTracks')
+        if not (isinstance(tracks, dict) and tracks.get('version') == 2):
+            # Immutable validation keeps the submitted artifact's own version-2
+            # binding on the validation candidate; the fit-evidence copy can be
+            # absent on this route. Never substitute a weaker/stale binding.
+            tracks = None
+            if validation_candidate is not None:
+                tracks = _unplaced_contact_foot_tracks(
+                    (validation_candidate.get('fixedRig') or {}).get(
+                        'contactFootTracks'),
+                    validation_candidate.get('scenePlacement') or {})
+        if not (isinstance(tracks, dict) and tracks.get('version') == 2):
+            tracks = (payload.get('fixedRig') or {}).get('contactFootTracks')
+        samples = []
+        if not isinstance(tracks, dict) or tracks.get('version') != 2:
+            return key_points, samples, np.zeros(0, dtype=float)
+        for side in ('left', 'right'):
+            track = tracks.get(side)
+            if not isinstance(track, dict):
+                continue
+            # Per-side call keeps the residual column mapping unambiguous when
+            # the other side has no active material episode.
+            residuals, _ = native_material_playback_residuals(
+                key_points, names, rig.offsets,
+                {'version': 2, side: track}, np.arange(count, dtype=float),
+                wrap=False, interpolation=INTERPOLATION,
+                return_metrics=True,
+                key_side_axes={side: key_side_axes.get(side)} if side in key_side_axes else None,
+                native_geometry=local_geometry_evidence.get('nativeFootGeometry'),
+                foot_scale=material_foot_scale)
+            if residuals.shape[1] < 3:
+                continue
+            active = np.asarray(track.get('active') or [], dtype=bool)
+            mode_by_frame = {}
+            for episode in track.get('episodes') or []:
+                start = max(0, int(episode.get('startFrame', 0)))
+                end = min(count - 1, int(episode.get('endFrame', -1)))
+                for frame in range(start, end + 1):
+                    mode_by_frame[frame] = str(episode.get('mode'))
+            for frame in np.flatnonzero(active[:count]):
+                frame = int(frame)
+                mode = mode_by_frame.get(frame)
+                if mode not in ('stationary', 'verticalOnly'):
+                    continue
+                vector = np.asarray(residuals[frame, :3], dtype=float)
+                limit = (KEYFRAME_CONTACT_LIMIT_METERS
+                         if mode == 'stationary'
+                         else PLAYBACK_FLOOR_LIMIT_METERS)
+                samples.append({
+                    'identity': {'clock': 'keyframe', 'side': side,
+                                 'frame': frame, 'mode': mode},
+                    'vector': vector,
+                    'limit': float(limit),
+                })
+        vector = (np.concatenate([sample['vector'] for sample in samples])
+                  if samples else np.zeros(0, dtype=float))
+        return key_points, samples, vector
+
+    def _second_difference_vectors(points):
+        points = np.asarray(points, dtype=float)
+        world = np.diff(points, n=2, axis=0).reshape(-1)
+        relative = np.diff(points - points[:, rig.root:rig.root + 1],
+                           n=2, axis=0).reshape(-1)
+        return world, relative
+
+    def _temporal_joint_rows(joint):
+        frames = count - 2
+        stride = len(names) * 3
+        rows = (np.arange(frames)[:, None] * stride + joint * 3
+                + np.arange(3))
+        return rows.reshape(-1)
+
+    def _build_reduced_coupled_feasibility_model(q0, basis, radius, deadline,
+                                               *, exact_events_only=False):
+        """Linearize actual key material vectors and world/relative shake."""
+        started = monotonic()
+        basis = np.asarray(basis, dtype=float)
+        columns = int(basis.shape[1])
+        fd_step = REDUCED_COUPLED_FEASIBILITY_MODEL_STEP
+        q0_matrix = np.asarray(q0, dtype=float).reshape(count, rig.width)
+        _, samples, vector0 = _native_key_material_vectors(q0)
+        points0 = rig.decode(q0_matrix)
+        world0, relative0 = _second_difference_vectors(points0)
+        world_jerk0 = world_jerk_feasibility_constraint(
+            points0, world_d3, jerk_fit_target)
+        from .temporal_quality import _metric_grid_samples
+        root_index = int(names.index('pelvis'))
+        joint_indices = {name: int(index) for index, name in enumerate(names)}
+        baseline_events = _intra_clip_signed_vectors(q0)
+        # Sequential consumers use the exact event provider. Do not acquire an
+        # unused affine event Jacobian or rediscover the acceptance identities.
+        intra_events = ([] if exact_events_only
+                        else _reduced_coupled_intra_events(q0))
+        event_positions = []
+        for event in intra_events:
+            joint = str(event['joint'])
+            if joint not in joint_indices:
+                continue
+            center = int(event['metricSampleIndex'])
+            for offset in (-1, 0, 1):
+                position = {'joint': joint, 'metricSampleIndex': center + offset}
+                if position not in event_positions:
+                    event_positions.append(position)
+        baseline_fixed = (_intra_clip_signed_vectors(q0, event_positions)
+                          if event_positions else {'fixedSamples': []})
+        fixed_samples = {}
+        for sample in baseline_fixed.get('fixedSamples') or []:
+            if sample.get('available'):
+                fixed_samples[(str(sample['joint']),
+                               int(sample['metricSampleIndex']))] = sample
+        event_body_scale = float(baseline_events.get('bodyScaleMeters') or scale)
+        event_evaluation_fps = float(
+            baseline_events.get('evaluationFps') or max(30., float(fps)))
+
+        def _metric_residual_vectors_at(points_value):
+            _, sampled = _metric_grid_samples(
+                np.asarray(points_value, dtype=float), float(fps))
+            relative = sampled - sampled[:, root_index:root_index + 1]
+            velocity = np.diff(relative, axis=0)
+            residual = velocity[1:-1] - 0.5 * (velocity[:-2] + velocity[2:])
+            result = {}
+            for joint, index in fixed_samples:
+                column = joint_indices[joint]
+                if 0 <= index < residual.shape[0]:
+                    result[(joint, index)] = np.asarray(
+                        residual[index, column], dtype=float)
+            return result
+
+        baseline_residual_vectors = _metric_residual_vectors_at(points0)
+        event_derivatives = {
+            key: np.zeros((3, columns), dtype=float) for key in fixed_samples}
+        if not samples:
+            return {'status': 'not_started_no_native_key_material'}
+        sample_axes = []
+        A = np.zeros((vector0.size, columns), dtype=float)
+        for index in range(columns):
+            if monotonic() > deadline:
+                raise TimeoutError
+            _, _, vector = _native_key_material_vectors(
+                q0 + fd_step * basis[:, index])
+            A[:, index] = (vector - vector0) / fd_step
+        world_derivative = np.zeros((world0.size, columns), dtype=float)
+        relative_derivative = np.zeros_like(world_derivative)
+        world_jerk_derivative = np.zeros(
+            (world_jerk0['vector'].size, columns), dtype=float)
+        for index in range(columns):
+            if monotonic() > deadline:
+                raise TimeoutError
+            step_points = rig.decode((q0 + fd_step * basis[:, index]).reshape(
+                count, rig.width))
+            world, relative = _second_difference_vectors(step_points)
+            world_derivative[:, index] = (world - world0) / fd_step
+            relative_derivative[:, index] = (relative - relative0) / fd_step
+            world_jerk_derivative[:, index] = (
+                world_jerk_feasibility_vector(step_points, world_d3)
+                - world_jerk0['vector']) / fd_step
+            if event_derivatives:
+                step_vectors = _metric_residual_vectors_at(step_points)
+                for key, derivative in event_derivatives.items():
+                    vector = step_vectors.get(key)
+                    if vector is not None:
+                        derivative[:, index] = (
+                            vector - baseline_residual_vectors[key]) / fd_step
+        # Deterministic probe for the measured numerical interior margin.
+        probe = np.cos(np.arange(columns) * 0.7) + 0.5 * np.sin(
+            np.arange(columns) * 1.3)
+        probe *= min(0.05, radius) / max(float(np.linalg.norm(probe)), 1e-12)
+        probe_norm = float(np.linalg.norm(probe))
+        _, _, vector_probe = _native_key_material_vectors(q0 + basis @ probe)
+        probe_points = rig.decode((q0 + basis @ probe).reshape(count, rig.width))
+        world_probe, relative_probe = _second_difference_vectors(probe_points)
+        world_jerk_probe = world_jerk_feasibility_vector(
+            probe_points, world_d3)
+        contact_constraints = []
+        for index, sample in enumerate(samples):
+            rows = slice(3 * index, 3 * index + 3)
+            margin, measured = reduced_coupled_interior_margin(
+                vector_probe[rows], vector0[rows] + A[rows] @ probe,
+                probe_norm / radius, sample['limit'])
+            contact_constraints.append({
+                'identity': sample['identity'],
+                'c0': vector0[rows].tolist(),
+                'A': A[rows].tolist(),
+                'limitMeters': float(sample['limit']),
+                'effectiveLimit': float(sample['limit'] - margin),
+                'marginMeters': float(margin),
+                'measuredLinearizationErrorMeters': float(measured),
+            })
+        relative_limits = relative_acceleration_limits(
+            shake_basis, names, fps)
+        sample_count = 3 * (count - 2)
+        temporal_constraints = []
+        for joint, name in enumerate(names):
+            rows = _temporal_joint_rows(joint)
+            for kind, base, derivative, limits, actual in (
+                    ('world', world0, world_derivative, shake_limits, world_probe),
+                    ('root_relative', relative0, relative_derivative,
+                     relative_limits, relative_probe)):
+                vector_limit = float(limits[joint]) * math.sqrt(sample_count)
+                margin, measured = reduced_coupled_interior_margin(
+                    actual[rows],
+                    base[rows] + derivative[rows] @ probe,
+                    probe_norm / radius, vector_limit)
+                effective = float(limits[joint]) - margin / math.sqrt(sample_count)
+                temporal_constraints.append({
+                    'identity': {'motion': kind, 'joint': name},
+                    'v0': base[rows].tolist(),
+                    'V': derivative[rows].tolist(),
+                    'sampleCount': int(sample_count),
+                    'limit': float(limits[joint]),
+                    'effectiveLimit': float(effective),
+                    'margin': float(margin / math.sqrt(sample_count)),
+                    'measuredLinearizationError': float(
+                        measured / math.sqrt(sample_count)),
+                })
+                if effective <= 0.:
+                    return {
+                        'status': 'not_started_temporal_margin_consumed_allowance',
+                        'reason': 'measured_linearization_error_exceeds_limit',
+                        'identity': {'motion': kind, 'joint': name},
+                    }
+        # Finite-slack bound on the underlying world D3 vector. The production
+        # hinge is inactive at the retained seed, so differentiating the hinge
+        # alone returns a zero row; this explicit constraint carries the actual
+        # 58x61 operator's RMS and the measured nonlinear margin instead.
+        if world_jerk0['sampleCount']:
+            jerk_sample_count = int(world_jerk0['sampleCount'])
+            jerk_vector_limit = (float(jerk_fit_target)
+                                 * math.sqrt(jerk_sample_count))
+            margin, measured = reduced_coupled_interior_margin(
+                world_jerk_probe,
+                world_jerk0['vector'] + world_jerk_derivative @ probe,
+                probe_norm / radius, jerk_vector_limit)
+            effective = (float(jerk_fit_target)
+                         - margin / math.sqrt(jerk_sample_count))
+            temporal_constraints.append({
+                'identity': {'motion': 'world_d3', 'joint': 'world'},
+                'v0': world_jerk0['vector'].tolist(),
+                'V': world_jerk_derivative.tolist(),
+                'sampleCount': jerk_sample_count,
+                'limit': float(jerk_fit_target),
+                'effectiveLimit': float(effective),
+                'margin': float(margin / math.sqrt(jerk_sample_count)),
+                'measuredLinearizationError': float(
+                    measured / math.sqrt(jerk_sample_count)),
+                'seedRms': float(world_jerk0['rms']),
+                'seedSlack': float(world_jerk0['slack']),
+            })
+            if effective <= 0.:
+                return {
+                    'status': 'not_started_world_jerk_margin_consumed_allowance',
+                    'reason': 'measured_linearization_error_exceeds_limit',
+                    'identity': {'motion': 'world_d3', 'joint': 'world'},
+                    'seedRms': float(world_jerk0['rms']),
+                    'seedSlack': float(world_jerk0['slack']),
+                }
+        # ---- Fixed-sample event epigraph (primary restoration objective) --
+        # The baseline violation of every original intra-clip identity and its
+        # +-1 metric-sample neighbours is a minimax target in normalized branch
+        # threshold units. Neighbours are included so the step cannot clear one
+        # sample by pushing a new severe residual onto an adjacent one.
+        epigraph_rows = []
+        for key, sample in fixed_samples.items():
+            violation = reduced_event_branch_violation(
+                sample, body_scale=event_body_scale,
+                evaluation_fps=event_evaluation_fps)
+            if violation is None:
+                continue
+            gradient = reduced_event_violation_gradient(
+                sample, event_derivatives.get(key), violation)
+            if gradient is None:
+                continue
+            branch_gradients = reduced_event_branch_gradients(
+                sample, event_derivatives.get(key), violation) or {}
+            finite_norm_branches = reduced_event_finite_norm_branches(
+                sample, event_derivatives.get(key), violation,
+                baseline_violation=float(violation['value']))
+            epigraph_rows.append({
+                'identity': {'family': 'event', 'joint': key[0],
+                             'metricSampleIndex': int(key[1]),
+                             'metricTimeSec': float(sample.get('metricTimeSec', 0.))},
+                'units': 'normalized_branch_threshold',
+                'value0': float(violation['value']),
+                'gradient': gradient.tolist(),
+                'magnitudeGradient': (None if 'magnitude' not in branch_gradients
+                                      else list(branch_gradients['magnitude'])),
+                'vectorGradient': (None if 'vector' not in branch_gradients
+                                   else list(branch_gradients['vector'])),
+                'candidateDerivative': (None if event_derivatives.get(key) is None
+                                        else np.asarray(event_derivatives[key]).tolist()),
+                'signedCandidateResidualMeters': list(
+                    sample['signedCandidateResidualMeters']),
+                'signedReferenceResidualMeters': list(
+                    sample['signedReferenceResidualMeters']),
+                'signedAddedResidualMeters': list(
+                    sample['signedAddedResidualMeters']),
+                'magnitudeBranchFloorMeters': float(
+                    sample['magnitudeBranchFloorMeters']),
+                'vectorBranchFloorMeters': float(
+                    sample['vectorBranchFloorMeters']),
+                'magnitudeViolation0': float(violation['magnitudeViolation']),
+                'vectorViolation0': float(violation['vectorViolation']),
+                'magnitudeBranchSlackMeters': float(
+                    sample['magnitudeBranchSlackMeters']),
+                'vectorBranchSlackMeters': float(
+                    sample['vectorBranchSlackMeters']),
+                'changesGateOpen': bool(violation['gateOpen']),
+                'changesGateRatio': violation.get('changesGateRatio'),
+                'detectedAtBaseline': bool(sample.get('detected', False)),
+                'normBranches': finite_norm_branches,
+                'derivativeCoverage': ('finite_affine_vector_norm_from_reduced_fd'
+                                       if finite_norm_branches
+                                       else 'analytic_norm_chain_rule_from_reduced_fd'),
+            })
+        baseline_primary = max([0.] + [row['value0'] for row in epigraph_rows])
+
+        # Measured linearization margin for each event row from the same
+        # deterministic probe used by the contact/temporal families.
+        if epigraph_rows:
+            probe_fixed = _intra_clip_signed_vectors(q0 + basis @ probe, event_positions)
+            probe_by_key = {
+                (str(sample['joint']), int(sample['metricSampleIndex'])): sample
+                for sample in probe_fixed.get('fixedSamples') or []
+                if sample.get('available')}
+            probe_scale = probe_norm / max(radius, 1e-12)
+            for row in epigraph_rows:
+                key = (row['identity']['joint'],
+                       row['identity']['metricSampleIndex'])
+                actual = reduced_event_branch_violation(
+                    probe_by_key.get(key), body_scale=event_body_scale,
+                    evaluation_fps=event_evaluation_fps)
+                predicted = (row['value0'] + float(
+                    np.asarray(row['gradient'], dtype=float) @ probe))
+                if actual is not None and probe_scale > 0.:
+                    error = abs(float(actual['value']) - predicted)
+                    row['measuredProbeError'] = error
+                    row['margin'] = float(error / probe_scale)
+
+        # ---- Per-original-row no-growth ceilings --------------------------
+        # The minimax epigraph only bounds the *largest* row, so it legitimately
+        # permits an individual original row to grow while the maximum falls.
+        # Each original identity that already violates (exact source predicate
+        # ``detectedAtBaseline and value0 > 0``) gets the exact linear no-growth
+        # ceiling ``v0 + G z <= v0`` on its unchanged branch quantity. The
+        # physical threshold is not changed; only the true baseline is the cap.
+        event_ceiling_rows = []
+        for key, sample in fixed_samples.items():
+            violation = reduced_event_branch_violation(
+                sample, body_scale=event_body_scale,
+                evaluation_fps=event_evaluation_fps)
+            if (violation is None or not violation['gateOpen']
+                    or violation['value'] <= 0.):
+                continue
+            if not any(row['identity']['joint'] == key[0]
+                       and int(row['identity']['metricSampleIndex']) == key[1]
+                       and row['detectedAtBaseline'] and row['value0'] > 0.
+                       for row in epigraph_rows):
+                continue
+            gradients = reduced_event_branch_gradients(
+                sample, event_derivatives.get(key), violation)
+            finite_norm_branches = reduced_event_finite_norm_branches(
+                sample, event_derivatives.get(key), violation,
+                baseline_violation=float(violation['value']))
+            if gradients is None or finite_norm_branches is None:
+                continue
+            for branch, gradient in gradients.items():
+                baseline_branch = float(
+                    violation['magnitudeExcessRatio']
+                    if branch == 'magnitude' else violation['vectorExcessRatio'])
+                finite = finite_norm_branches[branch]
+                event_ceiling_rows.append({
+                    'identity': {'family': 'event_no_growth',
+                                 'joint': key[0],
+                                 'metricSampleIndex': int(key[1])},
+                    'units': 'normalized_branch_threshold',
+                    'physicalUnits': 'meters',
+                    'kind': 'upper',
+                    'normKind': 'finite_vector_norm',
+                    'branch': branch,
+                    'g0': baseline_branch,
+                    'G': list(gradient),
+                    'limit': float(violation['value']),
+                    'baselineViolation': float(violation['value']),
+                    'vector': list(finite['vector']),
+                    'A': [list(row) for row in finite['A']],
+                    'floorMeters': float(finite['floorMeters']),
+                    'physicalRightHandSideMeters': float(
+                        finite['physicalRightHandSideMeters']),
+                    'radiusMeters': float(finite['capRightHandSideMeters']),
+                    'baselineBranchViolation': float(
+                        finite['baselineBranchViolation']),
+                    'sourcePredicate': ('detectedAtBaseline and value0 > 0 '
+                                        'and gateOpen'),
+                    'derivativeCoverage': 'finite_affine_vector_norm_from_reduced_fd',
+                })
+
+        # ---- Heading progress + non-worse (real ray, frozen bias) ----------
+        baseline_heading = _reduced_coupled_side_heading_p95(q0)
+        heading_derivatives = {
+            side: np.zeros(columns, dtype=float) for side in ('left', 'right')}
+        for side in ('left', 'right'):
+            base_value = baseline_heading.get(side)
+            if base_value is None:
+                continue
+            for index in range(columns):
+                if monotonic() > deadline:
+                    raise TimeoutError
+                values = _reduced_coupled_side_heading_p95(
+                    q0 + fd_step * basis[:, index])
+                step_value = values.get(side)
+                if step_value is not None:
+                    heading_derivatives[side][index] = (
+                        float(step_value) - float(base_value)) / fd_step
+        probe_heading = _reduced_coupled_side_heading_p95(q0 + basis @ probe)
+        scalar_rows = []
+        for side in ('left', 'right'):
+            base_value = baseline_heading.get(side)
+            if base_value is None:
+                continue
+            base_value = float(base_value)
+            if side == 'right':
+                limit = 15.0 if base_value > 15.0 else base_value - 0.01
+            else:
+                limit = min(15.0, base_value)
+            predicted = base_value + float(heading_derivatives[side] @ probe)
+            actual = probe_heading.get(side)
+            margin = 0.
+            if actual is not None and probe_norm > 0.:
+                margin = abs(float(actual) - predicted) / (
+                    probe_norm / max(radius, 1e-12))
+            scalar_rows.append({
+                'identity': {'family': 'heading', 'side': side,
+                             'quantity': 'absoluteAngularResidualP95Degrees'},
+                'units': 'degrees',
+                'kind': 'upper',
+                'g0': base_value,
+                'G': heading_derivatives[side].tolist(),
+                'limit': float(limit),
+                'margin': float(margin),
+                'derivativeCoverage': 'reduced_fd_of_shared_ray_heading_p95',
+                'frozenBiasAndSourceCalibration': True,
+            })
+
+        # ---- Actual relative height (2 mm) floor inequality ---------------
+        baseline_height = _reduced_coupled_height_scalar(q0)
+        height_derivative = np.zeros(columns, dtype=float)
+        for index in range(columns):
+            if monotonic() > deadline:
+                raise TimeoutError
+            height_derivative[index] = (
+                _reduced_coupled_height_scalar(q0 + fd_step * basis[:, index])
+                - baseline_height) / fd_step
+        probe_height = _reduced_coupled_height_scalar(q0 + basis @ probe)
+        predicted_height = baseline_height + float(height_derivative @ probe)
+        height_margin = 0.
+        if probe_norm > 0.:
+            height_margin = abs(probe_height - predicted_height) / (
+                probe_norm / max(radius, 1e-12))
+        scalar_rows.append({
+            'identity': {'family': 'height',
+                         'quantity': 'relativeAnkleStationaryHeightMeters'},
+            'units': 'meters',
+            'kind': 'upper',
+            'g0': float(baseline_height),
+            'G': height_derivative.tolist(),
+            'limit': float(PLAYBACK_FLOOR_LIMIT_METERS),
+            'margin': float(height_margin),
+            'derivativeCoverage': 'reduced_fd_of_shared_height_contract',
+        })
+
+        # ---- Persist the per-row constraint manifest ----------------------
+        constraint_manifest = []
+        for row in epigraph_rows:
+            constraint_manifest.append({
+                'id': 'event:%s@%d' % (
+                    row['identity']['joint'],
+                    row['identity']['metricSampleIndex']),
+                'family': 'fixed_sample_event_slack',
+                'units': row['units'],
+                'kind': 'epigraph',
+                'limit': 0.0,
+                'baselineQuantity': float(row['value0']),
+                'margin': row.get('margin'),
+                'detectedAtBaseline': bool(row['detectedAtBaseline']),
+                'finiteVectorNormBranches': sorted(
+                    (row.get('normBranches') or {}).keys()),
+                'derivativeCoverage': row['derivativeCoverage'],
+            })
+        for row in event_ceiling_rows:
+            constraint_manifest.append({
+                'id': 'event_no_growth:%s@%d:%s' % (
+                    row['identity']['joint'],
+                    row['identity']['metricSampleIndex'],
+                    row['branch']),
+                'family': 'fixed_event_no_growth',
+                'units': row['units'],
+                'kind': 'upper',
+                'branch': row['branch'],
+                'limit': row['limit'],
+                'baselineQuantity': row['baselineViolation'],
+                'baselineBranchQuantity': row['g0'],
+                'margin': 0.0,
+                'gradient': list(row['G']),
+                'normKind': row.get('normKind'),
+                'branch': row.get('branch'),
+                'vector': list(row.get('vector') or ()),
+                'A': [list(values) for values in row.get('A') or ()],
+                'floorMeters': row.get('floorMeters'),
+                'physicalRightHandSideMeters': row.get(
+                    'physicalRightHandSideMeters'),
+                'radiusMeters': row.get('radiusMeters'),
+                'sourcePredicate': row['sourcePredicate'],
+                'derivativeCoverage': row['derivativeCoverage'],
+            })
+        for row in scalar_rows:
+            identity = row['identity']
+            suffix = identity.get('side') or identity.get('quantity')
+            constraint_manifest.append({
+                'id': '%s:%s' % (identity['family'], suffix),
+                'family': ('heading_progress' if identity['family'] == 'heading'
+                           else 'relative_height_floor'),
+                'units': row['units'],
+                'kind': row['kind'],
+                'limit': float(row['limit']),
+                'baselineQuantity': float(row['g0']),
+                'margin': float(row.get('margin') or 0.),
+                'derivativeCoverage': row['derivativeCoverage'],
+            })
+        constraint_manifest.append({
+            'id': 'full_cost:nonincrease',
+            'family': 'secondary_full_cost_nonincrease',
+            'units': 'half_squared_residual',
+            'kind': 'nonincrease',
+            'limit': None,
+            'baselineQuantity': None,
+            'margin': 0.,
+            'derivativeCoverage': 'quadratic_reduced_model_in_solver',
+        })
+
+        return {
+            'status': 'ready',
+            'contactConstraints': contact_constraints,
+            'temporalConstraints': temporal_constraints,
+            'eventConstraints': epigraph_rows,
+            'epigraphConstraints': epigraph_rows,
+            'eventCeilingConstraints': event_ceiling_rows,
+            'scalarConstraints': scalar_rows,
+            'primaryObjective': {
+                'kind': 'minimax_normalized_positive_event_violation',
+                'units': 'normalized_branch_threshold',
+                'baselineValue': float(baseline_primary),
+                'rowCount': int(len(epigraph_rows)),
+                'eventCount': int(len(intra_events)),
+                'fixedPositionCount': int(len(fixed_samples)),
+            },
+            'constraintManifest': constraint_manifest,
+            'eventBodyScaleMeters': float(event_body_scale),
+            'eventEvaluationFps': float(event_evaluation_fps),
+            'baselineHeadingP95Degrees': {
+                side: (None if value is None else float(value))
+                for side, value in baseline_heading.items()},
+            'baselineHeightMeters': float(baseline_height),
+            'worldJerkLimit': float(jerk_fit_target),
+            'worldJerkSeedRms': float(world_jerk0['rms']),
+            'worldJerkSeedSlack': float(world_jerk0['slack']),
+            'worldJerkSampleCount': int(world_jerk0['sampleCount']),
+            'sampleCount': int(len(samples)),
+            'temporalConstraintCount': int(len(temporal_constraints)),
+            'scalarConstraintCount': int(len(scalar_rows)),
+            'epigraphConstraintCount': int(len(epigraph_rows)),
+            'eventCeilingConstraintCount': int(len(event_ceiling_rows)),
+            'modelColumns': columns,
+            'probeNorm': probe_norm,
+            'wallSeconds': max(0., monotonic() - started),
+        }
+
+    def _reduced_local_quantities(coordinates):
+        """Actual non-event rows on the frozen producer clock and row ordering."""
+        _, samples, vectors = _native_key_material_vectors(coordinates)
+        points = rig.decode(np.asarray(coordinates).reshape(count, rig.width))
+        world, relative = _second_difference_vectors(points)
+        temporal = []
+        for joint, name in enumerate(names):
+            rows = _temporal_joint_rows(joint)
+            for kind, values in (('world', world), ('root_relative', relative)):
+                temporal.append({
+                    'identity': {'motion': kind, 'joint': name},
+                    'vector': values[rows].tolist()})
+        jerk = world_jerk_feasibility_constraint(points, world_d3, jerk_fit_target)
+        if jerk['sampleCount']:
+            temporal.append({
+                'identity': {'motion': 'world_d3', 'joint': 'world'},
+                'vector': jerk['vector'].tolist()})
+        return {
+            'contact': [{'identity': sample['identity'],
+                         'vector': vectors[3 * i:3 * i + 3].tolist()}
+                        for i, sample in enumerate(samples)],
+            'temporal': temporal,
+            'heading': _reduced_coupled_side_heading_p95(coordinates),
+            'height': float(_reduced_coupled_height_scalar(coordinates)),
+        }
+
+    def _reduced_coupled_feasibility_admission(
+            coordinates, *, baseline_coordinates=None,
+            baseline_residual_cost=None):
+        coordinates = np.asarray(coordinates, dtype=float).reshape(count, rig.width)
+        points = rig.decode(coordinates)
+        baseline_pose = (
+            rig.initial if baseline_coordinates is None
+            else np.asarray(baseline_coordinates, dtype=float).reshape(
+                count, rig.width))
+        baseline_points = rig.decode(baseline_pose)
+        actual_residual = np.asarray(residual(coordinates.reshape(-1)),
+                                     dtype=float).reshape(-1)
+        full_cost = 0.5 * float(actual_residual @ actual_residual)
+        if baseline_residual_cost is None:
+            baseline_residual = np.asarray(
+                residual(baseline_pose.reshape(-1)), dtype=float).reshape(-1)
+            baseline_cost = 0.5 * float(baseline_residual @ baseline_residual)
+        else:
+            baseline_cost = float(baseline_residual_cost)
+        full_cost_ok = bool(full_cost <= baseline_cost + 1e-9 * max(1., baseline_cost))
+        height_scalar = _reduced_coupled_height_scalar(coordinates)
+        height_ok = bool(height_scalar <= PLAYBACK_FLOOR_LIMIT_METERS)
+        _, samples, _ = _native_key_material_vectors(coordinates)
+        material = []
+        for sample in samples:
+            norm = float(np.linalg.norm(sample['vector']))
+            material.append({
+                'identity': sample['identity'],
+                'normMeters': norm,
+                'limitMeters': float(sample['limit']),
+                'slackMeters': float(sample['limit']) - norm,
+                'passed': bool(norm < float(sample['limit'])),
+            })
+        material_ok = all(item['passed'] for item in material)
+        world = np.sqrt(np.mean(
+            np.diff(points, n=2, axis=0) ** 2, axis=(0, 2)))
+        world_ratios = world / np.maximum(shake_limits, 1e-12)
+        world_ok = bool(np.all(world_ratios <= 1.))
+        relative_limits = relative_acceleration_limits(shake_basis, names, fps)
+        relative = root_relative_acceleration(points, names)
+        relative_ratios = relative / np.maximum(relative_limits, 1e-12)
+        relative_ok = bool(np.all(relative_ratios <= 1.))
+        quality = relative_motion_quality(
+            points, shake_basis, names, fps, spike_reference=spike_reference)
+        spikes_ok = not bool(
+            (quality.get('introducedSpikes') or {}).get('severe'))
+        rotation_ok = bool(quality.get('bodyRotation', True))
+        world_jerk = world_jerk_feasibility_constraint(
+            points, world_d3, jerk_fit_target)
+        world_jerk_ok = bool(world_jerk['feasible'])
+        # The production ``loopSeam`` gate is measured on rendered playback
+        # (``seamContinuous``), not on keyframe ``seam_errors``. The latter is a
+        # stricter, non-production predicate that the retained baseline itself
+        # fails, so it cannot be an admission inequality. The immutable
+        # full-25 validation owns the actual seam gate.
+        #
+        # Playback owns one separate admission criterion: the dense intra-clip
+        # severe-event set. The reduced step previously passed admission while
+        # the exact same candidate failed playback on intra-clip events
+        # (v1567: 9 real right-ankle/foot and wrist events already present in
+        # the baseline candidate). Gate the step on the same shared event
+        # identities so no reduced step can *add* a new intra-clip severe
+        # event. The pre-existing baseline set is preserved (a zero-event rule
+        # would refuse the legitimate baseline and block the height/heading
+        # repair); magnitude regressions of an existing identity stay owned by
+        # the immutable full-25 playback validation.
+        from .rig_playback import _playback_loop_reference_tracks
+        if cyclic:
+            loop_reference = _playback_loop_reference_tracks(payload, names)
+            playback_intra_clip = intra_clip_admission_regressions(
+                baseline_points, points, names,
+                fps=float(fps), body_height=float(scale),
+                reference_tracks=loop_reference, cyclic=True)
+            playback_intra_clip['baselineSource'] = 'q0_coordinates'
+        else:
+            playback_intra_clip = {
+                'applicable': False,
+                'baselineSource': 'explicit_baseline_coordinates',
+                'baselineEventCount': 0,
+                'proposalEventCount': 0,
+                'regressions': [],
+                'passed': True,
+            }
+        playback_intra_clip_ok = bool(playback_intra_clip['passed'])
+        # Per-original-row non-increase: identity preservation alone admits a
+        # surviving event that grows materially worse (v1574 right_foot@15,
+        # left_hand@14, left_wrist@14). Measure the *same* fixed integer
+        # positions as the baseline original detection set, with the unchanged
+        # detector floors, and refuse any actual growth. A cleared event is a
+        # legitimate decrease; a missing measurement is never a zero.
+        fixed_event_nonincrease = {
+            'applicable': False,
+            'baselineSource': 'q0_coordinates',
+            'rowCount': 0,
+            'rows': [],
+            'passed': True,
+        }
+        if cyclic:
+            baseline_positions = [
+                {'joint': str(event['joint']),
+                 'metricSampleIndex': int(event['metricSampleIndex'])}
+                for event in _reduced_coupled_intra_events(baseline_pose)
+                if event.get('metricSampleIndex') is not None]
+            baseline_fixed = (
+                _intra_clip_signed_vectors(baseline_pose, baseline_positions)
+                if baseline_positions else {'fixedSamples': []})
+            candidate_fixed = (
+                _intra_clip_signed_vectors(coordinates, baseline_positions)
+                if baseline_positions else {'fixedSamples': []})
+            scale_value = baseline_fixed.get('bodyScaleMeters')
+            fps_value = baseline_fixed.get('evaluationFps')
+            fixed_rows = reduced_event_no_growth_violations(
+                baseline_fixed.get('fixedSamples'),
+                candidate_fixed.get('fixedSamples'),
+                body_scale=(None if scale_value is None else float(scale_value)),
+                evaluation_fps=(None if fps_value is None else float(fps_value)))
+            fixed_event_nonincrease = {
+                'applicable': True,
+                'baselineSource': 'q0_coordinates',
+                'rowCount': len(fixed_rows),
+                'rows': fixed_rows,
+                'passed': reduced_event_no_growth_passed(fixed_rows),
+            }
+        fixed_event_nonincrease_ok = bool(fixed_event_nonincrease['passed'])
+        # Bounded backtrack recovery may scale the solver step, but scaling is
+        # not a lawful admissibility argument: recheck the actual heading ray
+        # on the same candidate. Right is the unchanged 15 deg gate; left is
+        # non-worse than its own baseline. A failed baseline heading is never
+        # assumed preserved by a smaller step.
+        baseline_heading = _reduced_coupled_side_heading_p95(baseline_pose)
+        candidate_heading = _reduced_coupled_side_heading_p95(coordinates)
+        heading_rows = {}
+        for side in ('left', 'right'):
+            base_value = baseline_heading.get(side)
+            value = candidate_heading.get(side)
+            if base_value is None or value is None:
+                heading_rows[side] = {
+                    'baseline': base_value, 'candidate': value,
+                    'limit': None, 'slack': None, 'passed': False,
+                    'unavailable': True,
+                }
+                continue
+            base_value = float(base_value)
+            limit = 15.0 if side == 'right' else base_value
+            heading_rows[side] = {
+                'baseline': base_value,
+                'candidate': float(value),
+                'limit': float(limit),
+                'slack': float(limit - value),
+                'passed': bool(value <= limit + 1e-9),
+                'unavailable': False,
+            }
+        heading_ok = all(row['passed'] for row in heading_rows.values())
+        return {
+            'materialPassed': bool(material_ok),
+            'worldShakePassed': bool(world_ok),
+            'relativeShakePassed': bool(relative_ok),
+            'introducedSpikesPassed': bool(spikes_ok),
+            'bodyRotationPassed': bool(rotation_ok),
+            'worldJerkPassed': world_jerk_ok,
+            'worldJerkRms': float(world_jerk['rms']),
+            'worldJerkLimit': float(world_jerk['limit']),
+            'worldJerkSlack': float(world_jerk['slack']),
+            'seamGate': 'deferred_to_immutable_playback_loopSeam',
+            'playbackIntraClip': playback_intra_clip,
+            'playbackIntraClipPassed': bool(playback_intra_clip_ok),
+            'fixedEventNonIncrease': fixed_event_nonincrease,
+            'fixedEventNonIncreasePassed': bool(fixed_event_nonincrease_ok),
+            'fullCost': float(full_cost),
+            'baselineFullCost': float(baseline_cost),
+            'fullCostNonIncrease': bool(full_cost_ok),
+            'relativeHeightErrorMeters': float(height_scalar),
+            'relativeHeightLimitMeters': float(PLAYBACK_FLOOR_LIMIT_METERS),
+            'relativeHeightPassed': bool(height_ok),
+            'headingPassed': bool(heading_ok),
+            'heading': heading_rows,
+            'feasible': bool(material_ok and world_ok and relative_ok
+                             and spikes_ok and rotation_ok and world_jerk_ok
+                             and playback_intra_clip_ok and full_cost_ok
+                             and height_ok and heading_ok
+                             and fixed_event_nonincrease_ok),
+            'material': material,
+            'worldShakeMaximumRatio': float(np.max(world_ratios, initial=0.)),
+            'relativeShakeMaximumRatio': float(
+                np.max(relative_ratios, initial=0.)),
+            'introducedSpikesSevere': bool(
+                (quality.get('introducedSpikes') or {}).get('severe')),
+        }
+
+    def _run_reduced_coupled_feasibility_step(
+            *, q0, basis, base_residual, jacobian, options, deadline):
+        radius = options.get('radius')
+        control = options.get('controlCoordinates')
+        control_projection = None
+        if radius is None and control is not None:
+            delta = (np.asarray(control, dtype=float).reshape(-1)
+                     - np.asarray(q0, dtype=float).reshape(-1))
+            coefficients, _, _, _ = np.linalg.lstsq(basis, delta, rcond=None)
+            control_projection = {
+                'coefficients': coefficients.tolist(),
+                'norm': float(np.linalg.norm(coefficients)),
+                'residualNormMeters': float(np.linalg.norm(
+                    basis @ coefficients - delta)),
+            }
+            radius = control_projection['norm']
+        if radius is None or not math.isfinite(float(radius)) or float(radius) <= 0.:
+            return {'status': 'not_started_feasibility_radius_unspecified',
+                    'optimizerCalled': False,
+                    'reason': 'positive_radius_or_control_coordinates_required'}
+        radius = float(radius)
+        model = options.get('prebuiltModel')
+        if model is None:
+            model = _build_reduced_coupled_feasibility_model(
+                q0, basis, radius, deadline)
+        if model.get('status') != 'ready':
+            return {'status': model.get('status'),
+                    'reason': model.get('reason'),
+                    'identity': model.get('identity'),
+                    'optimizerCalled': False,
+                    'controlProjection': control_projection}
+        solved = solve_reduced_coupled_feasible_step(
+            residual=base_residual, jacobian=jacobian,
+            contact_constraints=model['contactConstraints'],
+            temporal_constraints=model['temporalConstraints'],
+            scalar_constraints=((model.get('scalarConstraints') or [])
+                                + (model.get('eventCeilingConstraints') or [])),
+            epigraph_constraints=model.get('epigraphConstraints'),
+            enforce_full_cost_nonincrease=True,
+            radius=radius, deadline=deadline,
+            max_iterations=int(options.get(
+                'feasibilityMaxIterations',
+                REDUCED_COUPLED_FEASIBILITY_MAX_ITERATIONS)))
+        report = {
+            'status': ('reduced_feasibility_step_admitted'
+                       if solved.get('status') == 'completed'
+                       else solved.get('status')),
+            'optimizerCalled': bool(solved.get('optimizerCalled')),
+            'radius': radius,
+            'controlProjection': control_projection,
+            'model': {key: value for key, value in model.items()
+                      if key not in ('contactConstraints', 'temporalConstraints',
+                                     'eventConstraints', 'epigraphConstraints',
+                                     'eventCeilingConstraints',
+                                     'scalarConstraints')},
+            'constraintManifest': model.get('constraintManifest'),
+            'primaryObjective': model.get('primaryObjective'),
+            'solver': {key: value for key, value in solved.items()
+                       if key != 'coefficients'},
+        }
+        if solved.get('status') != 'completed':
+            return report
+        z = np.asarray(solved['coefficients'], dtype=float)
+        raw_solver_z = z.copy()
+        baseline_cost = 0.5 * float(
+            np.asarray(base_residual, dtype=float) @ np.asarray(base_residual, dtype=float))
+        jacobian_array = np.asarray(jacobian, dtype=float)
+        base_array = np.asarray(base_residual, dtype=float)
+        Jtr = jacobian_array.T @ base_array
+
+        def _coordinate_digest(coordinates_value):
+            array = np.asarray(coordinates_value, dtype=float).reshape(
+                count, rig.width)
+            return hashlib.sha256(array.tobytes()).hexdigest()
+
+        def _model_constraint_check(z_value):
+            return reduced_feasibility_model_constraint_check(
+                z_value, model, radius=radius, baseline_cost=baseline_cost,
+                jacobian=jacobian_array, residual=base_array)
+
+        def _trial_record(attempt, scale, z_value, admission, model_check,
+                          *, admitted=False):
+            coordinates = (np.asarray(q0, dtype=float).reshape(-1)
+                           + basis @ z_value)
+            return reduced_feasibility_trial_record(
+                'trial-%02d' % int(attempt), raw_solver_z, scale, z_value,
+                _coordinate_digest(coordinates), model_check, admission,
+                admitted=admitted)
+
+        # A returned primal that is itself infeasible is not a nominal feasible
+        # step. SLSQP status 9 (iteration limit) is only a message; the decisive
+        # own check is the actual constraint slack vector. Explicitly reject.
+        if solved.get('feasible') is False:
+            z_check = _model_constraint_check(raw_solver_z)
+            report['status'] = 'reduced_feasibility_primal_infeasible'
+            report['primalFeasible'] = False
+            report['reason'] = (
+                'solver_returned_unsatisfied_own_constraint_slacks')
+            report['rawSolverCoefficients'] = raw_solver_z.tolist()
+            report['rawSolverStepNorm'] = float(np.linalg.norm(raw_solver_z))
+            report['appliedCoefficientScale'] = None
+            report['appliedStepNorm'] = None
+            report['admission'] = None
+            report['promotable'] = False
+            report['coefficients'] = []
+            report['evaluatedTrials'] = [_trial_record(
+                0, 1.0, raw_solver_z, None, z_check)]
+            report['solverPrimalFeasible'] = False
+            return report
+
+        backtracks = int(options.get('admissionBacktracks', 5))
+        evaluated_trials = []
+        admission = None
+        admitted = False
+        applied_scale = 1.0
+        applied_z = np.zeros_like(raw_solver_z)
+        for attempt in range(backtracks + 1):
+            applied_scale = 1.0 / float(2 ** attempt)
+            trial_z = raw_solver_z * applied_scale
+            model_check = _model_constraint_check(trial_z)
+            trial_admission = None
+            if model_check['passed']:
+                coordinates = (np.asarray(q0, dtype=float).reshape(-1)
+                               + basis @ trial_z)
+                trial_admission = _reduced_coupled_feasibility_admission(
+                    coordinates, baseline_coordinates=q0,
+                    baseline_residual_cost=baseline_cost)
+                trial_admission['backtrackCount'] = int(attempt)
+                trial_admission['appliedCoefficientScale'] = float(applied_scale)
+            record = _trial_record(
+                attempt, applied_scale, trial_z, trial_admission, model_check)
+            evaluated_trials.append(record)
+            admission = trial_admission
+            applied_z = trial_z
+            if (model_check['passed'] and trial_admission is not None
+                    and trial_admission['feasible']
+                    and float(np.linalg.norm(trial_z)) > 1e-12):
+                admitted = True
+                record['admitted'] = True
+                break
+        report['admission'] = admission
+        report['evaluatedTrials'] = evaluated_trials
+        report['evaluatedTrialCount'] = int(len(evaluated_trials))
+        report['rawSolverCoefficients'] = raw_solver_z.tolist()
+        report['rawSolverStepNorm'] = float(np.linalg.norm(raw_solver_z))
+        report['appliedCoefficientScale'] = float(applied_scale)
+        report['appliedStepNorm'] = float(np.linalg.norm(applied_z))
+        report['promotable'] = False
+        # Report predictions only on the *same* evaluated trial; the half
+        # prediction is explicitly a hypothetical, never a stored proposal.
+        z = applied_z
+        report['eventRowPredictions'] = {
+            'appliedCoefficientScale': float(applied_scale),
+            'rows': [{
+                'identity': dict(row['identity']),
+                'value0': float(row['value0']),
+                'predictedRawSolver': float(
+                    row['value0'] + np.asarray(row['gradient'], float)
+                    @ raw_solver_z),
+                'predictedApplied': float(
+                    row['value0'] + np.asarray(row['gradient'], float) @ z),
+                'predictedHalf': float(
+                    row['value0'] + np.asarray(row['gradient'], float)
+                    @ (0.5 * z)),
+                'normBranchPredictions': {
+                    branch: {
+                        'predictedAppliedViolation': float(
+                            (np.linalg.norm(
+                                np.asarray(spec['vector'], dtype=float)
+                                + np.asarray(spec['A'], dtype=float) @ z)
+                             - float(spec['physicalRightHandSideMeters']))
+                            / float(spec['floorMeters'])),
+                        'predictedHalfViolation': float(
+                            (np.linalg.norm(
+                                np.asarray(spec['vector'], dtype=float)
+                                + np.asarray(spec['A'], dtype=float) @ (0.5 * z))
+                             - float(spec['physicalRightHandSideMeters']))
+                            / float(spec['floorMeters'])),
+                    } for branch, spec in (
+                        row.get('normBranches') or {}).items()},
+            } for row in model.get('epigraphConstraints') or []],
+        }
+        report['admitted'] = bool(admitted)
+        if not admitted:
+            report['status'] = 'reduced_feasibility_admission_failed'
+            report['reason'] = (
+                'linearized_feasible_step_failed_actual_nonlinear_admission'
+                if admission is not None and not admission['feasible']
+                else 'evaluated_trial_failed_model_or_actual_constraints')
+            report['coefficients'] = np.asarray(z, dtype=float).tolist()
+            return report
+        report['status'] = 'reduced_feasibility_step_admitted'
+        report['promotable'] = True
+        report['coefficients'] = np.asarray(z, dtype=float).tolist()
+        report['admittedStepNorm'] = float(np.linalg.norm(z))
+        full_trial = _reduced_coupled_restoration_metrics(
+            q0, basis @ z, baseline_cost)
+        full_trial['coefficientScale'] = float(applied_scale)
+        half_trial = _reduced_coupled_restoration_metrics(
+            q0, 0.5 * (basis @ z), baseline_cost)
+        half_trial['coefficientScale'] = float(0.5 * applied_scale)
+        report['trials'] = {
+            'admittedCoefficientScale': float(applied_scale),
+            'full': full_trial,
+            'half': half_trial,
+        }
+        return report
+
+    def _reduced_coupled_restoration_metrics(q0_value, delta, baseline_cost):
+        """Actual nonlinear trial evidence on the exact serialized pose.
+
+        Every fixed event position is re-measured (missing stays unavailable,
+        never zero); heading, actual relative height, full residual cost, the
+        production intra-clip identity set and the shared feasibility admission
+        are all read from the same production owners.
+        """
+        coordinates = (np.asarray(q0_value, dtype=float).reshape(-1)
+                       + np.asarray(delta, dtype=float).reshape(-1))
+        intra_events = _reduced_coupled_intra_events(coordinates)
+        positions = [
+            {'joint': str(event['joint']),
+             'metricSampleIndex': int(event['metricSampleIndex'])}
+            for event in intra_events]
+        fixed = (_intra_clip_signed_vectors(coordinates, positions)
+                 if positions else {'fixedSamples': []})
+        trial_body_scale = fixed.get('bodyScaleMeters')
+        trial_evaluation_fps = fixed.get('evaluationFps')
+        event_rows = []
+        for sample in fixed.get('fixedSamples') or []:
+            violation = reduced_event_branch_violation(
+                sample,
+                body_scale=(None if trial_body_scale is None
+                            else float(trial_body_scale)),
+                evaluation_fps=(None if trial_evaluation_fps is None
+                                else float(trial_evaluation_fps)))
+            event_rows.append({
+                'joint': str(sample.get('joint')),
+                'metricSampleIndex': int(sample.get('metricSampleIndex', -1)),
+                'available': bool(sample.get('available')),
+                'missing': bool(sample.get('missing')),
+                'violation': None if violation is None else float(violation['value']),
+                'magnitudeBranchSlackMeters': sample.get('magnitudeBranchSlackMeters'),
+                'vectorBranchSlackMeters': sample.get('vectorBranchSlackMeters'),
+            })
+        # Per-original-row non-increase on the *same* fixed integer positions
+        # as the baseline original detection set. This is the persist/accept
+        # evidence: a surviving event that grows must be visible even if the
+        # proposal detector no longer reports it as severe.
+        baseline_events = _reduced_coupled_intra_events(q0_value)
+        baseline_positions = [
+            {'joint': str(event['joint']),
+             'metricSampleIndex': int(event['metricSampleIndex'])}
+            for event in baseline_events
+            if event.get('metricSampleIndex') is not None]
+        baseline_fixed = (
+            _intra_clip_signed_vectors(q0_value, baseline_positions)
+            if baseline_positions else {'fixedSamples': []})
+        candidate_baseline_fixed = (
+            _intra_clip_signed_vectors(coordinates, baseline_positions)
+            if baseline_positions else {'fixedSamples': []})
+        compare_scale = baseline_fixed.get('bodyScaleMeters')
+        compare_fps = baseline_fixed.get('evaluationFps')
+        fixed_event_rows = reduced_event_no_growth_violations(
+            baseline_fixed.get('fixedSamples'),
+            candidate_baseline_fixed.get('fixedSamples'),
+            body_scale=(None if compare_scale is None else float(compare_scale)),
+            evaluation_fps=(None if compare_fps is None else float(compare_fps)))
+        residual_vector = np.asarray(residual(coordinates), dtype=float).reshape(-1)
+        full_cost = 0.5 * float(residual_vector @ residual_vector)
+        heading = _reduced_coupled_side_heading_p95(coordinates)
+        height = _reduced_coupled_height_scalar(coordinates)
+        admission = _reduced_coupled_feasibility_admission(
+            coordinates, baseline_coordinates=q0_value,
+            baseline_residual_cost=baseline_cost)
+        return {
+            'stepNorm': float(np.linalg.norm(delta)),
+            'coordinateMax': float(np.max(np.abs(delta), initial=0.)),
+            'events': event_rows,
+            'fixedEventRows': fixed_event_rows,
+            'allFixedNonIncrease': reduced_event_no_growth_passed(
+                fixed_event_rows),
+            'eventCount': int(len(intra_events)),
+            'eventIdentities': sorted(
+                '%s@%.3f' % (event['joint'], float(event.get('metricTimeSec', 0.)))
+                for event in intra_events),
+            'maxViolation': max(
+                [0.] + [row['violation'] for row in event_rows
+                        if row['violation'] is not None]),
+            'headingP95Degrees': {
+                side: (None if value is None else float(value))
+                for side, value in heading.items()},
+            'relativeHeightMeters': float(height),
+            'fullCost': float(full_cost),
+            'baselineFullCost': float(baseline_cost),
+            'fullCostNonIncrease': bool(full_cost <= baseline_cost + 1e-9 * max(1., baseline_cost)),
+            'admission': admission,
+        }
+
+    def _reduced_coupled_readiness_metrics(
+            coordinates, *, baseline_coordinates=None,
+            baseline_residual_cost=None):
+        """Cheap nonlinear control metrics on the same production pose.
+
+        The actual full-cost baseline is an explicit argument so an event
+        restoration candidate is compared with the recovered run03 anchor pose,
+        not the original parent q0.
+        """
+        scores = _reduced_coupled_side_height_scores(coordinates)
+        height = max(
+            [float(np.max(values, initial=0.)) for values in scores.values()]
+            or [0.])
+        heading = _reduced_coupled_side_heading_p95(coordinates)
+        admission = _reduced_coupled_feasibility_admission(
+            coordinates, baseline_coordinates=baseline_coordinates,
+            baseline_residual_cost=baseline_residual_cost)
+        return {
+            'heightMetricMeters': height,
+            'heightMetricMillimeters': 1000. * height,
+            'headingP95Degrees': heading,
+            'admission': admission,
+        }
+
+    def run_reduced_coupled_stage_c_adapter(options=None):
+        """Preflight and optionally solve a reduced q=q0+Bz coupled Stage-C repair.
+
+        The composed residual is the owning fit's complete objective (tail rows
+        included once). This adapter owns no new feasibility model: it only
+        builds compact increments, measures the actual full objective, prices a
+        direct reduced Jacobian against the existing deadline, and, only when
+        separately authorized, hands the reduced residual to ``solve_trajectory``.
+        """
+        options = dict(options or {})
+        adapter_started = monotonic()
+        q0 = np.asarray(
+            rig.initial if options.get('coordinates') is None
+            else options['coordinates'], dtype=float).ravel().copy()
+        problem = _reduced_coupled_problem(q0)
+        if options.get('extendEventAncestors'):
+            problem = _reduced_coupled_extended_problem(q0, problem)
+        columns = problem['columns']
+        basis = problem['basis']
+        column_count = len(columns)
+        report_adapter = {
+            'schemaVersion': 1,
+            'kind': 'reduced_coupled_stage_c_adapter',
+            'optimizerCalled': False,
+            'solveAuthorized': bool(options.get('authorizeSolve')),
+            'frameCount': int(count),
+            'coordinateCount': int(q0.size),
+            'coefficientCount': int(column_count),
+            'jointsPerWindow': list(REDUCED_COUPLED_JOINTS),
+            'componentsPerJoint': REDUCED_COUPLED_COMPONENTS,
+            'rootAndUpperBodyColumnsUnchanged': True,
+            'cyclic': bool(cyclic),
+            'basisExtendedWithSharedAncestors': bool(problem.get('extended')),
+            'sharedJointNames': list(problem.get('sharedJointNames') or ()),
+            'basisFormula': 'sin(pi*(f-lo)/(hi-lo))^2 within padded window',
+            'headingToleranceDegrees': problem['headingToleranceDegrees'],
+            'heightToleranceMeters': float(PLAYBACK_FLOOR_LIMIT_METERS),
+            'windows': [
+                {'side': window['side'], 'lo': int(window['lo']),
+                 'hi': int(window['hi']),
+                 'offenderFrames': [int(frame) for frame in window['offenderFrames']],
+                 'reasons': list(window['reasons'])}
+                for window in problem['windows']],
+            'columns': [
+                {'side': column['side'], 'joint': column['joint'],
+                 'component': int(column['component']),
+                 'windowLo': int(column['windowLo']),
+                 'windowHi': int(column['windowHi']),
+                 'reasons': list(column['reasons'])}
+                for column in columns],
+            'heightScores': problem['heightScores'],
+            'headingScores': problem['headingScores'],
+        }
+        if column_count == 0:
+            report_adapter.update(
+                status='not_started_no_offender_windows',
+                reason='no_height_or_heading_offender_frames',
+                wallSeconds=max(0., monotonic() - adapter_started))
+            return report_adapter
+        deadline = float(options.get('deadline')
+                         or (started + timeout_seconds))
+        base_started = monotonic()
+        base_residual = np.asarray(residual(q0), dtype=float).reshape(-1)
+        base_seconds = max(0., monotonic() - base_started)
+        perturbed_started = monotonic()
+        residual(q0 + REDUCED_COUPLED_INITIAL_STEP * basis[:, 0])
+        perturbed_seconds = max(0., monotonic() - perturbed_started)
+        preflight_seconds = base_seconds + perturbed_seconds
+        available = float(options.get(
+            'availableSeconds',
+            max(0., started + timeout_seconds - monotonic())))
+        nominal = float(options.get('nominalAvailableSeconds', polish_left))
+        feasibility_mode = bool(options.get('feasibilityAware'))
+        validation_floor = max(
+            REDUCED_COUPLED_VALIDATION_SECONDS_FLOOR,
+            float(options.get('validationSeconds')
+                  or REDUCED_COUPLED_VALIDATION_SECONDS_FLOOR))
+        if feasibility_mode:
+            # A feasibility step prices one cached reduced Jacobian, the
+            # measured linearization work and a bounded SLSQP call. It never
+            # refreshes the Jacobian per iteration, so the TRF overhead model
+            # does not apply; the caller's validation reserve still does.
+            validation_count = max(1, int(options.get('validationCount', 2)))
+            unit = max(base_seconds, perturbed_seconds, 1e-9)
+            priced_jacobian = ((column_count + 1) * unit
+                               * REDUCED_COUPLED_WORK_SAFETY_FACTOR)
+            priced_model = (column_count * unit * 0.5
+                            * REDUCED_COUPLED_WORK_SAFETY_FACTOR)
+            priced_solver = max(1., 0.25 * priced_jacobian)
+            required = (priced_jacobian + priced_model + priced_solver
+                        + validation_count * validation_floor)
+            budget = {
+                'started': False,
+                'status': ('ready' if required <= available
+                           else 'not_started_insufficient_reduced_work_budget'),
+                'reason': (None if required <= available
+                           else 'not_started_insufficient_reduced_work_budget'),
+                'mode': 'feasibility_aware_single_jacobian_no_refresh',
+                'unitSeconds': unit,
+                'pricedJacobianSeconds': priced_jacobian,
+                'pricedModelSeconds': priced_model,
+                'pricedSolverSeconds': priced_solver,
+                'requiredSeconds': required,
+                'availableSeconds': available,
+                'validationCount': validation_count,
+                'validationReserveSeconds': validation_count * validation_floor,
+                'budgetExtended': False,
+                'optimizerCalled': False,
+            }
+        else:
+            budget = reduced_coupled_budget(
+                base_seconds, perturbed_seconds, column_count,
+                available_seconds=available,
+                preflight_seconds=preflight_seconds,
+                validation_seconds=validation_floor,
+                validation_count=2,
+                nominal_available_seconds=nominal)
+        report_adapter.update(
+            fullResidualBaseSeconds=base_seconds,
+            fullResidualPerturbedSeconds=perturbed_seconds,
+            fullResidualPreflightSeconds=preflight_seconds,
+            fullResidualRowCount=int(base_residual.size),
+            budget=budget,
+            status=budget['status'],
+            reason=budget['reason'],
+            wallSeconds=max(0., monotonic() - adapter_started))
+        if budget['status'] != 'ready':
+            return report_adapter
+        if not options.get('computeJacobian', True):
+            report_adapter['status'] = 'ready_jacobian_not_requested'
+            return report_adapter
+        validation_seconds = float(budget['validationReserveSeconds'])
+        jacobian_deadline = min(
+            deadline,
+            monotonic() + max(0., available - validation_seconds - 1.))
+        reduced = reduced_coupled_jacobian(
+            residual, q0, basis, step=REDUCED_COUPLED_INITIAL_STEP,
+            agreement_step=REDUCED_COUPLED_AGREEMENT_STEP,
+            deadline=jacobian_deadline,
+            baseline_residual=base_residual,
+            baseline_seconds=base_seconds)
+        report_adapter['jacobian'] = {
+            key: value for key, value in reduced.items()
+            if key not in ('jacobian', 'baselineResidual')}
+        report_adapter['status'] = reduced['status']
+        if reduced['status'] != 'completed':
+            report_adapter['wallSeconds'] = max(
+                0., monotonic() - adapter_started)
+            return report_adapter
+        direction = options.get('direction')
+        if direction is None:
+            order = np.arange(column_count, dtype=float)
+            direction = np.cos(order * 0.7) + 0.5 * np.sin(order * 1.3)
+            direction /= max(float(np.linalg.norm(direction)), 1e-12)
+        agreement = reduced.get('agreement') or {}
+        branch_sensitive = bool(
+            float(agreement.get('maximumRelativeDifference') or 0.) > 1e-3)
+        direction_step = (REDUCED_COUPLED_INITIAL_STEP if branch_sensitive
+                          else REDUCED_COUPLED_AGREEMENT_STEP)
+        report_adapter['branchSensitivity'] = {
+            'assessmentStep1e4Vs1e6': agreement,
+            'branchSensitive': branch_sensitive,
+            'directionalStep': float(direction_step),
+            'reason': ('active_set_or_clip_changed_at_1e-4' if branch_sensitive
+                       else 'agreement_within_1e-3'),
+        }
+        check = reduced_coupled_directional_check(
+            residual, q0, basis, reduced['jacobian'], direction,
+            step=direction_step, deadline=jacobian_deadline)
+        report_adapter['directionalCheck'] = check
+        if check.get('status') != 'completed':
+            report_adapter['status'] = check.get('status')
+            report_adapter['wallSeconds'] = max(
+                0., monotonic() - adapter_started)
+            return report_adapter
+        report_adapter['status'] = 'preflight_and_jacobian_completed'
+        # Size nfev from measured residual and Jacobian costs. This replaces the
+        # former floor(slack / jacobian) count, which priced a per-iteration
+        # Jacobian as if it were one residual evaluation and admitted nfev=2.
+        remaining = max(0., deadline - monotonic())
+        policy = reduced_coupled_evaluation_policy(
+            residual_seconds=max(base_seconds, perturbed_seconds),
+            jacobian_seconds=float(reduced.get('wallSeconds') or 0.),
+            available_seconds=remaining,
+            validation_seconds=max(
+                REDUCED_COUPLED_VALIDATION_SECONDS_FLOOR,
+                float(options.get('validationSeconds')
+                      or REDUCED_COUPLED_VALIDATION_SECONDS_FLOOR)),
+            validation_count=int(budget.get('validationCount')
+                                 or REDUCED_COUPLED_VALIDATION_COUNT),
+            initial_jacobian_cached=True,
+            maximum_evaluations=options.get('maxEvaluations'))
+        report_adapter['evaluationPolicy'] = policy
+        report_adapter['deadlineChecked'] = True
+        report_adapter['remainingSecondsAtSolveDecision'] = remaining
+        # Authoritative solve deadline: the remaining window net of both
+        # validations, padded by the policy's safety factor. Every solver
+        # Jacobian column checks this same deadline.
+        solve_deadline = min(
+            deadline, monotonic() + float(policy.get('usableSeconds') or 0.))
+        report_adapter['solveDeadlineMode'] = (
+            'outer_deadline_minus_two_validation_reserve_with_safety_factor')
+        report_adapter['solveBudgetSeconds'] = max(0., solve_deadline - monotonic())
+        initial_gradient = np.asarray(reduced['jacobian']).T @ base_residual
+        report_adapter['initialCost'] = 0.5 * float(
+            np.dot(base_residual, base_residual))
+        report_adapter['initialGradientInfNorm'] = float(
+            np.max(np.abs(initial_gradient), initial=0.))
+        if options.get('feasibilityAware'):
+            feasibility_validation = float(
+                budget.get('validationReserveSeconds') or 0.)
+            solve_deadline = min(
+                deadline,
+                monotonic() + max(0., remaining
+                                  - feasibility_validation - 0.5))
+            report_adapter['solveDeadlineMode'] = (
+                'feasibility_single_jacobian_with_validation_reserve')
+            report_adapter['solveBudgetSeconds'] = max(
+                0., solve_deadline - monotonic())
+            try:
+                feasibility = _run_reduced_coupled_feasibility_step(
+                    q0=q0, basis=basis, base_residual=base_residual,
+                    jacobian=reduced['jacobian'], options=options,
+                    deadline=solve_deadline)
+            except TimeoutError:
+                feasibility = {'status': 'aborted_deadline',
+                               'optimizerCalled': False}
+            report_adapter['feasibility'] = feasibility
+            report_adapter['optimizerCalled'] = bool(
+                feasibility.get('optimizerCalled'))
+            report_adapter['status'] = feasibility.get('status')
+            report_adapter['reason'] = feasibility.get('reason')
+            if feasibility.get('admitted'):
+                report_adapter['coefficients'] = list(
+                    feasibility['coefficients'])
+                report_adapter['solvedCoordinates'] = (
+                    q0 + basis @ np.asarray(
+                        feasibility['coefficients'], dtype=float)).tolist()
+            report_adapter['wallSeconds'] = max(
+                0., monotonic() - adapter_started)
+            return report_adapter
+        if options.get('authorizeSolve') and policy['status'] == 'ready':
+            max_evaluations = int(policy['maxEvaluations'])
+            report_adapter['maxEvaluationsSelected'] = max_evaluations
+            reduced_pattern = np.ones(
+                (base_residual.size, column_count), dtype=np.int8)
+
+            def reduced_residual(coefficients):
+                return residual(q0 + basis @ np.asarray(
+                    coefficients, dtype=float).reshape(-1))
+
+            def reduced_jacobian(coefficients):
+                work = reduced_coupled_jacobian(
+                    reduced_residual, np.zeros(column_count),
+                    np.eye(column_count), step=REDUCED_COUPLED_INITIAL_STEP,
+                    deadline=solve_deadline)
+                if work['status'] != 'completed':
+                    raise TimeoutError
+                return work['jacobian']
+
+            solved = solve_trajectory(
+                reduced_residual, np.zeros(column_count), reduced_pattern,
+                max_evaluations,
+                local_jacobian=reduced_jacobian, tail_jacobian=None,
+                initial_jacobian=reduced['jacobian'])
+            report_adapter['optimizerCalled'] = True
+            report_adapter['solveWork'] = solver_work_report(solved)
+            report_adapter['coefficients'] = np.asarray(
+                solved.x, dtype=float).tolist()
+            report_adapter['solvedCoordinates'] = (
+                q0 + basis @ np.asarray(solved.x, dtype=float)).tolist()
+            report_adapter['status'] = 'reduced_solve_completed_validation_pending'
+        elif options.get('authorizeSolve'):
+            report_adapter['status'] = policy['status']
+            report_adapter['reason'] = policy['reason']
+        report_adapter['wallSeconds'] = max(
+            0., monotonic() - adapter_started)
+        return report_adapter
+
+    probe_sink = _REDUCED_COUPLED_PROBE.get()
+    if probe_sink is not None and validation_candidate is not None:
+        from .rig_playback import _playback_loop_reference_tracks
+        from .temporal_quality import intra_clip_event_signed_vectors
+
+        def _side_heading_p95(coordinates_value):
+            return _reduced_coupled_side_heading_p95(
+                np.asarray(coordinates_value, dtype=float).reshape(count, rig.width))
+
+        probe_sink['adapter'] = run_reduced_coupled_stage_c_adapter
+        probe_sink['problemFactory'] = _reduced_coupled_problem
+        probe_sink['residual'] = residual
+        probe_sink['sourceProjectionConstraint'] = source_projection_constraint
+        probe_sink['rig'] = rig
+        probe_sink['baselineCoordinates'] = np.asarray(
+            rig.initial, dtype=float).ravel().copy()
+        probe_sink['frameCount'] = int(count)
+        probe_sink['coordinateWidth'] = int(rig.width)
+        probe_sink['readinessMetrics'] = _reduced_coupled_readiness_metrics
+        probe_sink['nativeKeySampleVectors'] = _native_key_material_vectors
+        probe_sink['eventSignedVectors'] = _intra_clip_signed_vectors
+        probe_sink['eventInputFps'] = float(fps)
+        probe_sink['eventInputBodyScaleMeters'] = float(scale)
+        probe_sink['eventContext'] = intra_clip_event_context
+        probe_sink['headingP95'] = _side_heading_p95
+        probe_sink['headingScores'] = _reduced_coupled_side_heading_scores
+        probe_sink['feasibilityModelFactory'] = _build_reduced_coupled_feasibility_model
+        probe_sink['localQuantities'] = _reduced_local_quantities
+        probe_sink['feasibilityStep'] = _run_reduced_coupled_feasibility_step
+        probe_sink['scaledFeasibilityProgram'] = (
+            ReducedCoupledScaledFeasibilityProgram)
+        probe_sink['scaledFeasibilityInitialization'] = (
+            reduced_coupled_epigraph_branch_values_at_zero)
+        probe_sink['scaledFeasibilityCertificate'] = (
+            reduced_coupled_zero_point_certificate)
+        probe_sink['scaledFeasibilityDerivativeCheck'] = (
+            reduced_coupled_scaled_derivative_check)
+        probe_sink['scaledFeasibilityStep'] = (
+            solve_reduced_coupled_feasible_phase1)
+        probe_sink['restorationMetrics'] = _reduced_coupled_restoration_metrics
+        probe_sink['heightScalar'] = _reduced_coupled_height_scalar
+        probe_sink['intraEvents'] = _reduced_coupled_intra_events
+        probe_sink['extendedProblem'] = _reduced_coupled_extended_problem
+        probe_sink['feasibilityAdmission'] = _reduced_coupled_feasibility_admission
+        if not probe_sink.get('retainValidation'):
+            raise ReducedCoupledProbeCaptured()
+
     try:
+        if probe_sink is not None and probe_sink.get('retainValidation'):
+            # Define the existing numerical validator below without running
+            # soft fitting or initialization quality probes a second time.
+            raise ReducedCoupledProbeCaptured()
         if fit_should_yield_for_priority() or monotonic()-started > timeout_seconds:
             raise TimeoutError
         # Soft LS must leave room for first validation and the normal polish window.
@@ -17670,10 +28482,10 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             and report.get('supportInitializationStrategy') == 'plant_projection'
         ) else 0.
         height_anchored = np.max(np.abs(
-            (initial_points[:, :, 1] - height_only_targets[:, :, 1])[height_only_mask]
+            height_only_contract_residuals(initial_points, height_only_contract)
         ), initial=0.) <= PLAYBACK_FLOOR_LIMIT_METERS
         playback_height_anchored = _playback_vertical_contact_sample_error(
-            rig.initial, rig, height_only_mask, height_only_targets, cyclic=cyclic,
+            rig.initial, rig, height_only_contract, cyclic=cyclic,
         ) <= PLAYBACK_FLOOR_LIMIT_METERS
         native_height_initial = native_height_material_metrics(
             initial_points, np.arange(count, dtype=float),
@@ -17744,6 +28556,24 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             polish_left = min(float(polish_left), 18.)
         else:
             solve_start = rig.initial.ravel()
+            root_initialization = (report.get('supportInitializationSolver') or {}).get('root') or {}
+            if (root_initialization.get('kneeTemporalAdjusted')
+                    and isinstance(native_foot_tracks, dict)):
+                try:
+                    proposal, _, _ = project_source_contact_articulation(
+                        rig.initial, rig, source_conditioned_articulation_reference,
+                        native_foot_tracks, payload, pinned)
+                    proposal = temporal_coordinate_smooth(proposal, cyclic=cyclic, sigma=.5)
+                    proposal, _, _ = project_source_contact_articulation(
+                        proposal, rig, source_conditioned_articulation_reference,
+                        native_foot_tracks, payload, pinned)
+                    current_error, proposed_error = residual(solve_start), residual(proposal.ravel())
+                    if proposed_error @ proposed_error < current_error @ current_error:
+                        solve_start = proposal.ravel()
+                        report['sourceContactTemporalSeed'] = True
+                except (ValueError, KeyError, TypeError, IndexError,
+                        SourceContactProjectionUnsupported):
+                    pass
             if fit_session is not None and trajectory_key in fit_session.trajectories:
                 proposal = np.asarray(fit_session.trajectories[trajectory_key], dtype=float)
                 if proposal.shape == solve_start.shape and np.isfinite(proposal).all():
@@ -17758,15 +28588,38 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             minimum_update_seconds = 0.
             if int(max_evaluations) <= 0:
                 report['optimizerTermination'] = 'evaluation_limit'
+                report['solverWork'] = {
+                    'status': 'not_started',
+                    'reason': 'max_evaluations_non_positive',
+                    'reported': False,
+                    'evaluations': None,
+                    'residualEvaluationCount': 0,
+                    'jacobianEvaluationCount': 0,
+                    'residualWallSeconds': 0.,
+                    'jacobianWallSeconds': 0.,
+                    'totalWallSeconds': 0.,
+                }
             elif monotonic() >= optimization_deadline - 1.0:
                 report['softSolveStatus'] = 'not_started_budget'
                 report['optimizerTermination'] = 'solve_phase_budget'
+                report['solverWork'] = {
+                    'status': 'not_started',
+                    'reason': 'solve_phase_budget',
+                    'reported': False,
+                    'evaluations': None,
+                    'residualEvaluationCount': 0,
+                    'jacobianEvaluationCount': 0,
+                    'residualWallSeconds': 0.,
+                    'jacobianWallSeconds': 0.,
+                    'totalWallSeconds': 0.,
+                }
                 polish_left += max(0., optimization_deadline - monotonic())
             else:
                 block_started = monotonic()
                 report['softSolveStatus'] = 'started'
                 solved = trajectory_solver(
                     residual, current, pattern, int(max_evaluations))
+                report['solverWork'] = solver_work_report(solved)
                 block_evaluations = int(solved.nfev or max_evaluations)
                 minimum_update_seconds = 2. * (monotonic() - block_started) / max(1, block_evaluations)
                 if allow_refinement and minimum_update_seconds > 0.:
@@ -17794,6 +28647,17 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     report['polishReserveRemainingSeconds'] = float(polish_left)
                     report['postValidationPolishReserveSeconds'] = float(
                         post_validation_polish_reserve)
+                    measured_solve_work = solver_work_report(solved)
+                    measured_unit = measured_solve_work.get('jacobianWallSeconds')
+                    if measured_unit is None:
+                        measured_unit = measured_solve_work.get(
+                            'totalWallSeconds')
+                    report['polishReadiness'] = bounded_polish_readiness(
+                        measured_work_unit_seconds=measured_unit,
+                        validation_seconds=validation_reserve,
+                        reserve_seconds=reserved_polish,
+                        available_seconds=available_post_validation,
+                    )
                     if unfunded_stage_c_reserve > 1e-6:
                         report['stageCPolishReservationStatus'] = 'unfunded_within_outer_budget'
                 solved.nfev = block_evaluations
@@ -17813,6 +28677,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     report['selectedContactFeasibleIterate'] = True
                 solved = SimpleNamespace(x=preferred, nfev=getattr(solved, 'nfev', 0),
                                          status=getattr(solved, 'status', 0))
+    except ReducedCoupledProbeCaptured:
+        solved = SimpleNamespace(x=rig.initial.ravel().copy(), nfev=0, status=1)
     except TimeoutError:
         # A budget ends optimization, not validation. Prefer the best soft-LS
         # iterate; if none was scored yet, still try the initialized rig rather
@@ -17973,6 +28839,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     rig.initial, rig, fit_contact_pinned, contact_targets, floor, cyclic=cyclic,
                     material_reference=payload, source_reference=gate_articulation_reference,
                     contact_foot_tracks=contact_foot_tracks,
+                    height_only_contact_mask=height_only_mask,
                     ownership_report=floor_clearance_ownership)
             except ContactFootIKUnreachable as error:
                 # Retain the actual failed FK pose and native refs instead of
@@ -18074,6 +28941,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         # smoothing updates rig.initial/result but does not run through the
         # projection branches above.
         fixed_rig_payload['coordinates'] = rig.initial.tolist()
+        effective_canonical_execution = payload.get('canonicalExecution') or {}
         if allow_repairs:
             try:
                 from .canonical_rig_projection import exact_canonical_coordinates
@@ -18081,11 +28949,17 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 fixed_rig_payload['coordinates'] = transported_support_gauge_coordinates(
                     fixed_rig_payload, support_gauge_anchors).tolist()
                 canonical_execution = payload.get('canonicalExecution') or {}
+                from .supported_contact_rig import canonical_execution_with_verified_legs
+
+                projection_execution, _ = canonical_execution_with_verified_legs(
+                    rig, rig.initial, canonical_execution, native_foot_tracks,
+                    source_contact_pinned)
+                effective_canonical_execution = projection_execution
                 rig.initial[:] = exact_canonical_coordinates(
                     fixed_rig_payload,
-                    canonical_execution,
+                    projection_execution,
                     authoritative_sides=authoritative_mirror_sides(
-                        source_contact_pinned, names, canonical_execution))
+                        source_contact_pinned, names, projection_execution))
                 canonical_projection_applied = True
             except (ValueError, KeyError) as error:
                 return payload, {**report, 'applied': False,
@@ -18096,7 +28970,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             contact_targets, _, inferred_target_report = (
                 _propagate_inferred_mirrored_contact_targets(
                     contact_targets, result, names, fit_contact_pinned, source_contact_pinned,
-                    mirrored=(payload.get('canonicalExecution') or {}).get('legs') == 'mirrored',
+                    mirrored=effective_canonical_execution.get('legs') == 'mirrored',
                     native_foot_mirror_required=(
                         body_support.get('_nativeFootMirrorRequired') is True)))
             if inferred_target_report.get('applied'):
@@ -18150,7 +29024,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     return payload, {**report, 'applied': False,
                                      'reason': 'mirrored_arm_construction_unavailable',
                                      'mirroredArmConstructionError': str(error)}
-                if (canonical_execution.get('legs') == 'mirrored'
+                if (leg_authority in ('left', 'right')
                         and body_support.get('_nativeFootMirrorRequired') is True):
                     try:
                         from .supported_contact_rig import project_mirrored_native_foot_axes
@@ -18165,18 +29039,37 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     contact_targets, _, inferred_target_report = (
                         _propagate_inferred_mirrored_contact_targets(
                         contact_targets, result, names, fit_contact_pinned, source_contact_pinned,
-                            mirrored=canonical_execution.get('legs') == 'mirrored',
+                            mirrored=leg_authority in ('left', 'right'),
                             native_foot_mirror_required=(
                                 body_support.get('_nativeFootMirrorRequired') is True)))
                     if inferred_target_report.get('applied'):
                         report['canonicalInferredContactTargets'] = inferred_target_report
                 solved.x = rig.initial.ravel().copy()
                 fixed_rig_payload['coordinates'] = rig.initial.tolist()
+        material_seed_pins, material_seed_status = native_fullsole_seed_pin_rows(
+            native_fullsole_fit_constraints, fit_contact_pinned.shape)
+        if (native_fullsole_fit_constraints is not None
+                and material_seed_status == 'malformed'):
+            return payload, {**report, 'applied': False,
+                             'reason': 'native_fullsole_fit_seed_pin_contract_mismatch',
+                             'materialSeedPinStatus': material_seed_status}
         if (allow_repairs and native_fullsole_fit_constraints is not None
-                and np.any(fit_contact_pinned & ~pinned)):
+                and (np.any(fit_contact_pinned & ~pinned)
+                     or bool(np.any(material_seed_pins)))):
+            # This is the owning rigid full-sole endpoint projection. It must not
+            # inherit an already-exhausted optimizer clock: when the soft solve
+            # consumes the shared repair window a deadline-gated TRF returns the
+            # unprojected iterate, which then gets mislabeled as a projection
+            # failure (measured: 6.2459 mm with a 0 s repair window). Reclaim a
+            # bounded deterministic slice for this owner only.
+            projection_deadline, projection_reclaimed = (
+                fullsole_endpoint_projection_schedule(
+                    repair_deadline=repair_deadline, now=monotonic()))
+            if projection_reclaimed:
+                report['nativeFullsoleEndpointProjectionWindowReclaimed'] = True
             projected = project_contact_plant_coordinates(
                 rig.initial, rig, fit_contact_pinned, contact_targets,
-                max_nfev=20, deadline=repair_deadline,
+                max_nfev=20, deadline=projection_deadline,
             )
             if projected is not None:
                 rig.initial[:] = projected
@@ -18192,7 +29085,23 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             endpoint_error = float(np.max(np.linalg.norm(
                 (result - contact_targets)[fit_contact_pinned], axis=-1), initial=0.))
             if endpoint_error > PLAYBACK_CONTACT_LIMIT_METERS:
-                return payload, {**report, 'applied': False,
+                # Retain the actual projected pose so a failed endpoint fit is
+                # replayable instead of discarding the only copy of the
+                # post-optimizer candidate.
+                rejected = deepcopy(payload)
+                rejected['frames'] = [
+                    {**frame, 'joints': dict(zip(names, row.tolist()))}
+                    for frame, row in zip(rejected.get('frames') or [], result)]
+                rejected['fixedRig'] = deepcopy({
+                    **fixed_rig_payload, 'coordinates': rig.initial.tolist()})
+                retain_rejected_fit_candidate(
+                    rejected, report, payload,
+                    fit_context_factory=lambda: rejected_fit_context_factory(
+                        rejected, pinned=fit_contact_pinned,
+                        targets=contact_targets,
+                        joint_pinned=pinned, joint_targets=contact_targets,
+                        stage='native_fullsole_fit_endpoint_projection'))
+                return rejected, {**report, 'applied': False,
                                  'reason': 'native_fullsole_fit_endpoint_projection_failed',
                                  'maximumErrorMeters': endpoint_error}
             from .support_geometry import _native_side_axes_for_coordinates
@@ -18206,6 +29115,45 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 orientation_error = max(orientation_error, float(np.max(
                     np.linalg.norm(current_axes[side][rows] - target_axes, axis=1),
                     initial=0.)) * axis_scale)
+            # Re-apply the emitted material-anchor placement (the same
+            # projector the initializer runs after its root track) so the
+            # strict keyframe-stationary authority the final gate measures is
+            # owned by the fit output. Only clips whose anchors are owned by
+            # this projector take the path: clips whose material rows went
+            # through the dedicated rigid full-sole orientation owner keep
+            # that authority untouched.
+            material_anchor_projection = None
+            if (material_seed_pins is not None and bool(np.any(material_seed_pins))
+                    and not any(values['frames'].size
+                                for values in orientation_targets.values())):
+                from .supported_contact_rig import (
+                    project_supported_native_foot_coordinates)
+                from .contact_interpolation import native_material_playback_residuals
+                projected_native = project_supported_native_foot_coordinates(
+                    rig, rig.initial, native_foot_tracks, {},
+                    current_knee_pivot=True)
+                if projected_native is not None:
+                    rig.initial[:] = projected_native
+                    result = rig.decode(rig.initial)
+                    seed_key_axes = material_foot_geometry(
+                        result, np.arange(count, dtype=float))
+                    _, seed_metrics = native_material_playback_residuals(
+                        result, names, rig.offsets, native_foot_tracks,
+                        np.arange(count, dtype=float), wrap=False,
+                        interpolation=INTERPOLATION, return_metrics=True,
+                        key_side_axes={side: values['lateral']
+                                       for side, values in seed_key_axes.items()},
+                        native_geometry=payload.get('nativeFootGeometry'),
+                        foot_scale=material_foot_scale)
+                    material_anchor_projection = {
+                        'seedFrameCount': int(np.count_nonzero(
+                            material_seed_pins)),
+                        'maximumKeyStationaryErrorMeters': float(
+                            seed_metrics.get('keyframeStationaryMaximumErrorMeters')
+                            or 0.),
+                        'keyStationarySampleCount': int(
+                            seed_metrics.get('keyframeStationarySampleCount') or 0),
+                    }
             solved.x = rig.initial.ravel().copy()
             fixed_rig_payload['coordinates'] = rig.initial.tolist()
             report['nativeFullsoleFitProjection'] = {
@@ -18219,6 +29167,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     side: int(len(values['frames']))
                     for side, values in orientation_targets.items()
                 },
+                'materialAnchorProjection': material_anchor_projection,
+                'materialSeedPinStatus': material_seed_status,
             }
         bilateral_support = np.all(fit_contact_pinned[:,[
             names.index(n) for n in ('left_ankle','left_foot','right_ankle','right_foot')]], axis=1)
@@ -18237,9 +29187,14 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         contact_error = float(np.max(np.linalg.norm(
             (result-contact_targets)[fit_contact_pinned], axis=-1), initial=0.))
         height_contact_error = float(np.max(np.abs(
-            (result[:, :, 1] - height_only_targets[:, :, 1])[height_only_mask]
+            height_only_contract_residuals(result, height_only_contract)
         ), initial=0.))
-        native_material_tracks = local_geometry_evidence.get('_nativeFootMaterialTracks')
+        # A projected proposal carries its own refreshed native binding in
+        # ``contact_foot_tracks``. Validate the artifact it actually submits,
+        # not the binding materialized for the pre-proposal fit input, or the
+        # playback contact IK reconstructs stale ankle targets.
+        native_material_tracks = validated_native_material_binding(
+            contact_foot_tracks, local_geometry_evidence)
         # Establish the fresh-fit playback contact binding from the CURRENT
         # solved pose before any native playback metric samples it. This is the
         # same production refresh the publish block reuses below. Immutable
@@ -18254,8 +29209,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         from .contact_interpolation import ContactFootIKUnreachable
         try:
             playback_height_contact_error = _playback_vertical_contact_sample_error(
-                rig.initial, rig, height_only_mask, height_only_targets, cyclic=cyclic,
-                contact_foot_tracks=contact_foot_tracks,
+                rig.initial, rig, height_only_contract, cyclic=cyclic,
+                contact_foot_tracks=playback_native_material_tracks,
             )
             native_height_key = native_height_material_metrics(
                 result, np.arange(count, dtype=float), keyframe_points=result,
@@ -18319,7 +29274,14 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         knee_envelope = source_knee_envelope_metrics(
             gate_articulation_reference, result, names)
         report['sourceKneeEnvelope'] = knee_envelope
-        travel_before = np.linalg.norm(np.ptp(target[:,rig.root],axis=0))
+        # A validation/repair candidate is bound to ``rig.initial`` above, so
+        # deriving the target span from ``target`` would compare the candidate
+        # with itself and mask the fit's proportional source-range loss.
+        # Use the authentic fit-time target carried into this route; when it is
+        # absent, fail root travel closed instead of substituting the candidate.
+        travel_before, root_travel_target_available = (
+            _root_travel_target_meters_for_route(
+                target, rig.root, validation_candidate, validation_root_travel_target))
         travel_after = np.linalg.norm(np.ptp(result[:,rig.root],axis=0))
         fit_error = float(np.sqrt(np.mean((result-target)**2)))
         source_camera = ((payload.get('sourcePoseCameraReference') or {}).get('camera') or {})
@@ -18327,13 +29289,17 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         body_support_anchor_samples = verified_body_support_anchor_samples(
             fit_support_evidence, names, frames, source_pose)
         trajectory_fit = trajectory_fit_evidence(
-            result, target, names, scale, root_index=rig.root, pinned=pinned,
+            result, trajectory_fit_target if trajectory_fit_target is not None else target,
+            names, scale, root_index=rig.root, pinned=pinned,
             support_evidence=fit_support_evidence,
             source_projection_constraint=source_projection_constraint,
             source_camera=source_camera,
             source_contact_mask=source_contact_pinned,
             body_support_anchor_samples=body_support_anchor_samples,
         )
+        if trajectory_fit_target is None:
+            trajectory_fit.update(passed=False, sourcePoseFidelityClaimed=False,
+                                  status='source_target_unavailable')
         report['trajectoryFitEvidence'] = trajectory_fit
         jerk_after = float(np.sqrt(np.mean(np.diff(result,n=3,axis=0)**2)))
         if jerk_after > jerk_limit:
@@ -18389,21 +29355,38 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             result, shake_basis, names, fps, spike_reference=spike_reference)
         root_quality = root_motion_quality(result[:,rig.root], fps, scale)
         root_travel_small = bool(
-            travel_before < ROOT_TRAVEL_SMALL_MOTION_BODY_RATIO * scale)
-        root_travel_shortfall = max(
-            0., ROOT_TRAVEL_MINIMUM_PRESERVED_RATIO * travel_before - travel_after)
+            root_travel_target_available
+            and travel_before < ROOT_TRAVEL_SMALL_MOTION_BODY_RATIO * scale)
+        root_travel_shortfall = (
+            max(0., ROOT_TRAVEL_MINIMUM_PRESERVED_RATIO * travel_before - travel_after)
+            if root_travel_target_available else None)
         root_travel_preserved = bool(
-            root_travel_shortfall <= ROOT_TRAVEL_PRESERVATION_TOLERANCE_METERS)
+            root_travel_target_available
+            and root_travel_shortfall <= ROOT_TRAVEL_PRESERVATION_TOLERANCE_METERS)
         report['rootTravelEvidence'] = {
-            'targetRangeMeters': float(travel_before),
+            'targetRangeMeters': (float(travel_before)
+                                  if root_travel_target_available else None),
             'fittedRangeMeters': float(travel_after),
-            'preservedRatio': float(travel_after / max(travel_before, 1e-9)),
+            'preservedRatio': (float(travel_after / max(travel_before, 1e-9))
+                               if root_travel_target_available else 0.),
             'smallTravelAllowanceMeters': float(.05 * scale),
             'minimumPreservedRatio': ROOT_TRAVEL_MINIMUM_PRESERVED_RATIO,
             'preservationToleranceMeters': ROOT_TRAVEL_PRESERVATION_TOLERANCE_METERS,
-            'preservationShortfallMeters': float(root_travel_shortfall),
+            'preservationShortfallMeters': (float(root_travel_shortfall)
+                                            if root_travel_shortfall is not None
+                                            else None),
             'smallTravelAllowancePassed': root_travel_small,
             'preservedRangePassed': root_travel_preserved,
+            'targetAuthority': validation_root_travel_target_source,
+            'targetAuthorityAvailable': root_travel_target_available,
+            # A zero-range target is only authoritative when the source itself
+            # is stationary. Generation owns that source reference; validation
+            # preserves the caller's verified stationary proof.
+            'stationarySourceReference': bool(
+                root_travel_target_available and travel_before <= 1e-9
+                and (validation_root_travel_stationary
+                     if validation_candidate is not None
+                     else True)),
         }
         source_support_trajectory = _source_support_relative_fit_evidence(
             result, source_projection_constraint,
@@ -18451,6 +29434,17 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             foot_contact_indices and np.any(height_only_mask[:, foot_contact_indices]))
         source_foot_ray_observations = (
             source_projection_constraint.get('sourceFootRayObservations') or [])
+        source_direction_applicability = _source_foot_direction_applicability(
+            source_projection_constraint,
+            direction_guard_required=source_direction_guard_required,
+            expected_authority_samples_by_side={
+                side: int(np.count_nonzero(mask))
+                for side, mask in pitch_authority_mask_by_side.items()
+                if mask is not None})
+        source_direction_gate_applicable = source_direction_applicability['applicable']
+        if immutable_articulation_reference is not None:
+            report['sourceFootDirectionIndependentReconstruction'][
+                'gateApplicable'] = source_direction_gate_applicable
         camera_heading_evidence = report['sourceFootRay']
         foot_articulation_regressions = (
             support_initialization_articulation_regressions(
@@ -18488,10 +29482,9 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             names,
         )
         source_foot_direction_evidence['samplePolicy'] = 'fit_keys_and_quarterframes'
-        if (source_projection_constraint.get('sourceFootHeelTrajectoryObservations')
-                and not source_foot_direction_evidence['available']):
-            source_foot_direction_evidence['passed'] = False
-            source_foot_direction_evidence['reason'] = 'source_foot_direction_authority_unavailable'
+        source_foot_direction_evidence = _apply_source_foot_direction_gate(
+            source_foot_direction_evidence,
+            applicable=source_direction_applicability)
         report['sourceFootContactArticulation'] = {
             'available': (foot_contact_owned or source_direction_guard_required
                           or bool(source_foot_ray_observations)),
@@ -18512,6 +29505,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             'reconstructedFootHeadingDiagnostic': reconstructed_foot_heading_diagnostic,
             'nativeHeelPhase': source_foot_phase,
             'sourceFootDirection': source_foot_direction_evidence,
+            'sourceFootDirectionApplicability': source_direction_applicability,
         }
         patch_clock_failure = source_foot_patch_clock_failure(
             payload, fit_support_evidence)
@@ -18708,7 +29702,9 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         report['equipment'] = equipment_report
         accepted = all(checks.values())
         report.update(evidence=evidence,checks=checks,reason='validated_controlled_motion' if accepted else 'fit_validation_failed',
-                      applied=bool(accepted),evaluations=solved.nfev,elapsedSeconds=monotonic()-started,
+                      applied=bool(accepted),evaluations=solved.nfev,
+                      evaluationsReported=(solved.nfev is not None),
+                      elapsedSeconds=monotonic()-started,
                       maximumBoneLengthVariationMeters=float(np.max(np.ptp(lengths,axis=1))),
                       maximumContactErrorMeters=contact_error,maximumArticulationChangeDegrees=float(np.rad2deg(change)),
                       maximumHeightOnlyContactErrorMeters=height_contract_error,
@@ -18829,7 +29825,12 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 report.update(applied=False, reason='fit_validation_failed')
         if 'materialFrames' in fixed_rig_payload:
             from .native_material_frames import publish_material_frames
-            publish_material_frames(candidate)
+            # Immutable validation measures the submitted binding exactly.
+            # Generation and explicit candidate repair may author the canonical
+            # mirrored model-side reference before playback validation.
+            publish_material_frames(
+                candidate,
+                canonicalize_reference=(validation_candidate is None or candidate_repair))
             shoe_tracks = {}
         else:
             shoe_tracks = shoe_orientation_tracks(candidate, candidate_points)
@@ -18905,10 +29906,9 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             names)
         serialized_direction_evidence['samplePolicy'] = (
             'serialized_renderer_keys_and_quarterframes')
-        if (source_projection_constraint.get('sourceFootHeelTrajectoryObservations')
-                and not serialized_direction_evidence['available']):
-            serialized_direction_evidence['passed'] = False
-            serialized_direction_evidence['reason'] = 'source_foot_direction_authority_unavailable'
+        serialized_direction_evidence = _apply_source_foot_direction_gate(
+            serialized_direction_evidence,
+            applicable=source_direction_applicability)
         report['sourceFootDirection'] = serialized_direction_evidence
         report['sourceFootContactArticulation']['sourceFootDirection'] = (
             serialized_direction_evidence)
@@ -18967,9 +29967,16 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         return candidate,report
 
     def validate_solution(solved, *, project_playback_plants=True, repair_deadline=None,
-                          contact_foot_tracks=native_foot_tracks, allow_repairs=True,
+                          contact_foot_tracks=None, allow_repairs=True,
                           report_seed=None):
         nonlocal report
+        # Resolve the shared native-foot binding at call time. A default
+        # argument would freeze the pre-repair tracks when this closure is
+        # created, so temporal-restoration trials that validate without their
+        # own tracks would keep reconstructing the stale material binding even
+        # after a retained projection rebinds the shared evidence.
+        if contact_foot_tracks is None:
+            contact_foot_tracks = native_foot_tracks
         if allow_repairs and report_seed is None:
             # Legacy refinement keeps references to its report blocks.
             return _validate_solution_impl(
@@ -18986,10 +29993,68 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         finally:
             report = previous_report
 
+    if probe_sink is not None and probe_sink.get('retainValidation'):
+        validation_seed = deepcopy(report)
+        polish_until = started + timeout_seconds
+
+        def validate_live_candidate(candidate, *, deadline):
+            """Reuse the fit's authoritative validator; never refit or recapture."""
+            nonlocal validation_candidate, polish_until
+            if monotonic() >= deadline:
+                raise TimeoutError('live immutable validation deadline')
+            previous_candidate = validation_candidate
+            previous_initial, previous_offsets = rig.initial.copy(), rig.offsets.copy()
+            previous_polish = polish_until
+            validation_attempt = {'candidatePayload': deepcopy(candidate),
+                                  'sourceEvidenceDigest': controlled_motion_fit_source_evidence_digest(candidate)}
+            probe_sink['lastValidationAttempt'] = validation_attempt
+            try:
+                validation_candidate = deepcopy(candidate)
+                coordinates = _immutable_candidate_coordinates(payload, candidate, rig)
+                solved_value = SimpleNamespace(x=coordinates.ravel().copy(), nfev=0, status=1)
+                tracks = _unplaced_contact_foot_tracks(
+                    (candidate.get('fixedRig') or {}).get('contactFootTracks'),
+                    candidate.get('scenePlacement') or {})
+                polish_until = deadline
+                seed = deepcopy(validation_seed)
+                seed.update(validationOnly=True, evaluations=0,
+                            optimizerTermination='validation_only')
+                measured, measured_report = validate_solution(
+                    solved_value, allow_repairs=False, contact_foot_tracks=tracks,
+                    repair_deadline=deadline, report_seed=seed)
+                measured_report['immutableCandidateUnchanged'] = bool(
+                    np.array_equal(solved_value.x, coordinates.ravel()))
+                validation_attempt.update(measuredCandidate=measured,
+                                          report=measured_report)
+                # The same preservation owner also checks export/source binding;
+                # a failed target does not justify replacing this candidate.
+                preserved = _preserve_immutable_validation_candidate(
+                    payload, candidate, measured, measured_report)
+                preserved['controlledMotionFit'] = deepcopy(measured_report)
+                if monotonic() >= deadline:
+                    raise TimeoutError('live immutable validation deadline')
+                validation_attempt['preservationPassed'] = True
+                return preserved, measured_report
+            except Exception as error:
+                validation_attempt['error'] = '%s: %s' % (type(error).__name__, error)
+                raise
+            finally:
+                validation_candidate = previous_candidate
+                rig.initial[:], rig.offsets[:] = previous_initial, previous_offsets
+                polish_until = previous_polish
+
+        probe_sink['validateCandidate'] = validate_live_candidate
+        raise ReducedCoupledProbeCaptured()
+
     def construct_temporal_policy_coordinates(coordinates):
         from .canonical_rig_projection import exact_canonical_coordinates
 
         canonical_execution = payload.get('canonicalExecution') or {}
+        from .supported_contact_rig import canonical_execution_with_verified_legs
+
+        projection_execution, _ = canonical_execution_with_verified_legs(
+            rig, coordinates, canonical_execution, native_foot_tracks,
+            source_contact_pinned)
         proposal = {
             'jointNames': names, 'parents': rig.parents, 'offsets': rig.offsets,
             'order': rig.order,
@@ -18999,9 +30064,9 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             proposal, support_gauge_anchors)
         return exact_canonical_coordinates(
             proposal,
-            canonical_execution,
+            projection_execution,
             authoritative_sides=authoritative_mirror_sides(
-                source_contact_pinned, names, canonical_execution))
+                source_contact_pinned, names, projection_execution))
 
     def construct_temporal_policy_proposal(coordinates):
         return retract_contact_root_pose_coordinates(
@@ -19592,18 +30657,26 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         return accepted_solved, accepted_candidate, accepted_report, evidence
 
     validation_started = monotonic()
-    validation_repair_deadline = min(
-        started + timeout_seconds - post_validation_polish_reserve,
-        validation_started + validation_reserve,
-    )
     # Initial validation has its own bounded repair window. Later Stage-A/B/C
-    # work owns the remaining outer budget, so validation cannot spend it first.
+    # work owns the remaining outer budget, so validation cannot spend it
+    # first. If the solve cutoff already consumed that schedule, the real
+    # leftover wall-clock is reclaimed for the finalization owners (with a
+    # floor for the terminal owners) instead of a zero-second window that
+    # silently skips them and publishes a non-final pose's checks.
+    validation_repair_deadline, repair_window_reclaimed = (
+        fit_validation_repair_schedule(
+            started=started, timeout_seconds=timeout_seconds,
+            validation_started=validation_started,
+            validation_reserve_seconds=validation_reserve,
+            post_validation_polish_reserve_seconds=post_validation_polish_reserve))
     polish_until = validation_repair_deadline
     report['postValidationPolishReserveSeconds'] = float(post_validation_polish_reserve)
     report['initialValidationRepairDeadlineSeconds'] = float(
         validation_repair_deadline - started)
     report['initialValidationRepairBudgetSeconds'] = float(
         max(0., validation_repair_deadline - validation_started))
+    if repair_window_reclaimed:
+        report['initialValidationRepairWindowReclaimed'] = True
     if validation_candidate is not None:
         validation_source_offsets = rig.offsets.copy()
         try:
@@ -19666,6 +30739,95 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 failedChecksAfter=[],
                 outputPoseDigest=pose_digest(candidate),
                 geometryChanged=False,
+                elapsedSeconds=monotonic() - repair_started,
+            )
+            repaired_report['candidateRepair'] = repair_report
+            repaired_report['validationOnly'] = False
+            repaired_report.pop('immutableCandidateUnchanged', None)
+            repaired_report.pop('immutableCandidatePreservation', None)
+            return candidate, repaired_report
+
+        projection_ready, projection_reason = (
+            source_contact_leg_projection_applicable(
+                validation_report, pinned, names, tracks, payload))
+        projection_block = {
+            'attempted': bool(projection_ready),
+            'reason': None if projection_ready else projection_reason,
+        }
+        if projection_ready:
+            previous_initial = rig.initial.copy()
+            previous_offsets = rig.offsets.copy()
+            try:
+                projected, projected_tracks, projection = (
+                    project_source_contact_articulation(
+                        solved.x.reshape(count, rig.width), rig,
+                        source_conditioned_articulation_reference, tracks,
+                        payload, pinned))
+                source_distances = root_leg_extension_source_distances(
+                    source_conditioned_articulation_reference, names)
+                if source_distances is not None:
+                    # The joint fit pins are suppressed on native material
+                    # sides; the projection's own refreshed tracks own those
+                    # planted frames. Following the source hip-ankle profile
+                    # still needs them, or the extension pass silently no-ops.
+                    projection_pins = source_contact_projection_pins(
+                        pinned, tracks, names, count)
+                    projected = project_root_leg_extension(
+                        projected, rig, projection_pins, source_distances)
+                    projection['distanceProjectionApplied'] = True
+                projected_solved = SimpleNamespace(
+                    x=np.asarray(projected, dtype=float).ravel(), nfev=0, status=1)
+                projected_candidate, projected_report = validate_solution(
+                    projected_solved, allow_repairs=False,
+                    contact_foot_tracks=projected_tracks)
+                retained, rejection_reasons = (
+                    source_contact_leg_projection_retained(
+                        validation_report, projected_report))
+                projection_block = {
+                    'attempted': True,
+                    'projection': projection,
+                    'failedChecksBefore': failed_check_names(initial_checks),
+                    'failedChecksAfter': failed_check_names(
+                        projected_report.get('checks')),
+                    'retained': bool(retained),
+                    'rejectionReasons': rejection_reasons,
+                }
+                if retained:
+                    bind_retained_native_contact_tracks(projected_tracks)
+                    solved, candidate, validation_report, tracks = (
+                        projected_solved, projected_candidate,
+                        projected_report, projected_tracks)
+                else:
+                    rig.initial[:] = previous_initial
+                    rig.offsets[:] = previous_offsets
+            except SourceContactProjectionUnsupported as error:
+                rig.initial[:] = previous_initial
+                rig.offsets[:] = previous_offsets
+                projection_block = {
+                    'attempted': True, 'retained': False,
+                    'reason': error.reason,
+                    'error': f'{type(error).__name__}: {error}',
+                }
+            except Exception as error:
+                rig.initial[:] = previous_initial
+                rig.offsets[:] = previous_offsets
+                projection_block = {
+                    'attempted': True, 'retained': False,
+                    'reason': 'projection_validation_exception',
+                    'error': f'{type(error).__name__}: {error}',
+                }
+        repair_report['sourceContactLegProjection'] = projection_block
+        if validation_report.get('applied'):
+            repaired_report = deepcopy(validation_report)
+            repair_report.update(
+                applied=True,
+                validatedResult=True,
+                reason='source_contact_leg_projection_validated',
+                failedChecksAfter=[],
+                outputPoseDigest=pose_digest(candidate),
+                geometryChanged=(
+                    repair_report['inputPoseDigest']
+                    != pose_digest(candidate)),
                 elapsedSeconds=monotonic() - repair_started,
             )
             repaired_report['candidateRepair'] = repair_report
@@ -20507,6 +31669,75 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             'initialFailedChecks': failed_checks, 'evaluationsPerBlock': polish_evaluations, 'blocks': []})
         refinement['evaluationsPerBlock'] = polish_evaluations
         refinement['stage'] = stage
+        # `contacts` normally routes to Stage A, which owns generic contact
+        # hardening but cannot re-anchor the feet. When the coupled native
+        # material projection is applicable it is the only owner that can
+        # repair a contact + articulation failure together, so give it the
+        # Stage-C attempt once. If the proposal is not retained, the one-shot
+        # flag restores normal Stage-A routing on the next iteration.
+        if (stage == 'A'
+                and not refinement.get('sourceContactLegProjection')
+                and 'sourceFootContactArticulation' in failed_checks
+                and source_contact_leg_projection_applicable(
+                    report, pinned, names, native_foot_tracks, payload)[0]):
+            stage = 'C'
+            refinement['stage'] = stage
+        if (stage == 'C'
+                and failed_checks
+                and not refinement.get('sourceContactLegProjection')):
+            refinement['sourceContactLegProjection'] = True
+            previous_report = report
+            trial, projection_block = attempt_source_contact_leg_projection(
+                solved.x.reshape(count, rig.width), rig, pinned,
+                source_conditioned_articulation_reference,
+                native_foot_tracks, payload, names, report,
+                lambda coordinates, tracks: validate_solution(
+                    SimpleNamespace(
+                        x=np.asarray(coordinates, dtype=float).ravel(),
+                        nfev=solved.nfev,
+                        status=getattr(solved, 'status', 1)),
+                    contact_foot_tracks=tracks, allow_repairs=False,
+                    report_seed=report),
+                stage=stage)
+            refinement['blocks'].append(projection_block)
+            if trial is None:
+                report = previous_report
+            else:
+                projected, refreshed_tracks, candidate, report = trial
+                bind_retained_native_contact_tracks(refreshed_tracks)
+                solved = SimpleNamespace(
+                    x=np.asarray(projected, dtype=float).ravel(),
+                    nfev=solved.nfev,
+                    status=getattr(solved, 'status', 1))
+                if report.get('applied'):
+                    break
+            failed_checks = failed_check_names(report.get('checks'))
+        if (stage == 'C'
+                and failed_checks
+                and not refinement.get('rootLegExtensionProjection')):
+            refinement['rootLegExtensionProjection'] = True
+            previous_report = report
+            trial, root_leg_block = attempt_root_leg_extension_projection(
+                solved.x.reshape(count, rig.width), rig, pinned,
+                gate_articulation_reference, names, report,
+                lambda coordinates: validate_solution(SimpleNamespace(
+                    x=np.asarray(coordinates, dtype=float).ravel(),
+                    nfev=solved.nfev,
+                    status=getattr(solved, 'status', 1)),
+                    allow_repairs=False, report_seed=report),
+                stage=stage, tracks=native_foot_tracks)
+            refinement['blocks'].append(root_leg_block)
+            if trial is None:
+                report = previous_report
+            else:
+                projected, candidate, report = trial
+                solved = SimpleNamespace(
+                    x=np.asarray(projected, dtype=float).ravel(),
+                    nfev=solved.nfev,
+                    status=getattr(solved, 'status', 1))
+                if report.get('applied'):
+                    break
+            failed_checks = failed_check_names(report.get('checks'))
         # Correct coupled temporal failures while preserving the valid geometry.
         if (stage == 'C' and contact_tangent_temporal_repair_eligible(report, allow_canonical_pose_repair=True)
                 and not refinement.get('contactTangentTemporalRestorationAttempted')
@@ -20518,6 +31749,12 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     solved, candidate, report,
                     proposal_constructor=temporal_proposal_constructor))
             refinement = report.setdefault('boundedRefinement', refinement)
+            # Early restoration exits (for example a transiently unavailable
+            # material tangent) must remain visible to the final fallback; do
+            # not let a one-shot flag hide the only measured owner of a
+            # temporal near-miss.
+            refinement['contactTangentTemporalRestoration'] = restoration_evidence
+            refinement['contactTangentTemporalRestorationEvaluated'] = True
             failed_checks = failed_check_names(report.get('checks'))
             if report.get('applied'):
                 break
@@ -20531,12 +31768,26 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     or refinement.get('playbackPlantProjection')
                 ),
             )
+            measured_work = solver_work_report({'solverWork': report.get('solverWork')})
+            measured_work_unit = measured_work.get('jacobianWallSeconds')
+            if measured_work_unit is None:
+                measured_work_unit = measured_work.get('totalWallSeconds')
+            readiness = bounded_polish_readiness(
+                measured_work_unit_seconds=measured_work_unit,
+                validation_seconds=validation_reserve,
+                reserve_seconds=polish_reserve_seconds(
+                    timeout_seconds, cyclic=cyclic),
+                available_seconds=remaining,
+            )
+            report['polishReadiness'] = readiness
             block_budget = stage_fit_refinement_budget(
                 remaining,
                 stage=stage,
                 minimum_update_seconds=minimum_update_seconds,
                 prioritize_fit=prioritize_fit,
             )
+            if readiness['status'] == 'not_started_insufficient_budget':
+                block_budget = None
             if block_budget is None:
                 report['optimizerTermination'] = 'solve_phase_budget'
                 report['deferredStageCOptimizerBlock'] = {
@@ -20943,11 +32194,24 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             continue
         # Stage-B: cheap nudge, then hard free-DOF wrap projection. Soft LS does
         # not close near-miss seams under support — do not burn polish on it.
-        if (stage == 'B' and cyclic and 'loopSeam' in failed_checks
-                and set(failed_checks) <= POLISH_STAGE_B
+        # The retention path below already accepts a closed seam with temporal
+        # leftovers, but the entry condition kept it unreachable whenever a
+        # Stage-C check failed alongside the seam: the stage machine routes the
+        # mixed set to C, C cannot clear defects the open wrap contributes to,
+        # and the seam never gets its one owned repair attempt. Admit the seam
+        # owners once from a mixed B/C stage after the cheap temporal owners
+        # have run; pure Stage-B routing keeps its exact previous semantics.
+        seam_temporal_mixed_entry = (
+            stage == 'C' and cyclic and 'loopSeam' in failed_checks
+            and set(failed_checks) <= (POLISH_STAGE_B | POLISH_STAGE_C)
+            and not refinement.get('seamBoundaryNudge'))
+        if ((stage == 'B' and set(failed_checks) <= POLISH_STAGE_B
+                or seam_temporal_mixed_entry)
+                and cyclic and 'loopSeam' in failed_checks
                 and (report.get('maximumContactErrorMeters') or 0.) < 0.0005
                 and (report.get('maximumArticulationChangeDegrees') or 0.) < 15.):
             stage_b_start = solved.x.copy()
+            previous_checks = set(failed_checks)
             stage_b_ratios = seam_over_limit_ratios(report.get('playback') or {})
             ratios = stage_b_ratios
             large_seam = bool(ratios) and max(ratios) > SEAM_NEAR_MISS_CYCLE_SKIP_MULTIPLE
@@ -20971,7 +32235,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 nudge_failed = failed_check_names(report.get('checks'))
                 if ((previous_score is not None
                      and (new_score is None or float(new_score) > float(previous_score) + 1e-9))
-                        or (nudge_failed and not set(nudge_failed) <= POLISH_STAGE_B)):
+                        or (nudge_failed
+                            and not set(nudge_failed) - previous_checks <= POLISH_STAGE_B)):
                     solved = SimpleNamespace(x=previous_coordinates, nfev=solved.nfev, status=0)
                     candidate, report = validate_solution(solved)
             if (not refinement.get('seamHardProjection')
@@ -21026,25 +32291,32 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 # Revert if wrap score worsened or body checks regressed.
                 if ((previous_score is not None
                      and (new_score is None or float(new_score) > float(previous_score) + 1e-9))
-                        or (block_failed and not set(block_failed) <= POLISH_STAGE_B)):
+                        or (block_failed
+                            and not set(block_failed) - previous_checks <= POLISH_STAGE_B)):
                     solved = SimpleNamespace(x=previous_coordinates, nfev=solved.nfev, status=0)
                     candidate, report = validate_solution(solved)
                     new_ratios = seam_over_limit_ratios(report.get('playback') or {})
                     block_failed = failed_check_names(report.get('checks'))
                 if not report.get('applied') and (
-                        block_failed and not set(block_failed) <= POLISH_STAGE_B):
+                        block_failed
+                        and not set(block_failed) - previous_checks <= POLISH_STAGE_B):
                     solved = SimpleNamespace(x=stage_b_start, nfev=solved.nfev, status=0)
                     candidate, report = validate_solution(solved)
                     new_ratios = seam_over_limit_ratios(report.get('playback') or {})
                 # Continue only with measured progress and clear body checks,
                 # inside the original episode and candidate deadlines.
-                if (block_failed and set(block_failed) <= POLISH_STAGE_B
+                if (block_failed and set(block_failed) - previous_checks <= POLISH_STAGE_B
                         and previous_score is not None and new_ratios
                         and max(new_ratios) < previous_score - 1e-4
                         and seam_repair_deadline - monotonic() >= 5.):
                     refinement['seamProjectionRetryPending'] = True
                     polish_until = min(seam_repair_deadline,
                                        max(polish_until, monotonic() + 12.))
+                    continue
+                if seam_temporal_mixed_entry:
+                    # One mixed-stage closure attempt is enough here; leave the
+                    # terminal seam-cycle verdicts to pure Stage-B routing so
+                    # temporal owners keep their remaining polish budget.
                     continue
                 ratios_now = new_ratios or previous_ratios or stage_b_ratios or []
                 if ratios_now and max(ratios_now) > SEAM_NEAR_MISS_CYCLE_SKIP_MULTIPLE:
@@ -21143,6 +32415,29 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             refinement['stopReason'] = 'hard_polish_exhausted'
             report['termination'] = 'hard_polish_exhausted'
             break
+        # A temporal-only near-miss whose contacts and playback already pass is
+        # owned by the constrained key-pin restoration. Do not let the soft LS
+        # block consume the remaining polish window before that owner has
+        # measured a step; the candidate-repair route proves this exact state
+        # closes in one step.
+        if (stage == 'C'
+                and not refinement.get('contactTangentTemporalRestorationEvaluated')
+                and contact_tangent_temporal_repair_eligible(
+                    report, allow_canonical_pose_repair=True)
+                and temporal_restoration_window_open(
+                    started, timeout_seconds, validation_reserve, monotonic())):
+            refinement['contactTangentTemporalRestorationEvaluated'] = True
+            solved, candidate, report, restoration_evidence = (
+                restore_temporal_gates_in_key_pin_tangent_space(
+                    solved, candidate, report,
+                    proposal_constructor=temporal_proposal_constructor))
+            refinement = report.setdefault('boundedRefinement', refinement)
+            refinement['contactTangentTemporalRestoration'] = restoration_evidence
+            failed_checks = failed_check_names(report.get('checks'))
+            if report.get('applied'):
+                break
+            if restoration_evidence.get('retainedStepCount'):
+                continue
         initial_evaluations = solved.nfev or 0
         previous_coordinates = solved.x.copy()
         previous_candidate = deepcopy(candidate)
@@ -21183,9 +32478,37 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             fit_deadline=started + timeout_seconds,
         )
         try:
+            reduced_request = _REDUCED_COUPLED_STAGE_C_REQUEST.get()
+            reduced_proposal = None
+            if (reduced_request is not None and validation_candidate is None
+                    and 'reducedCoupledStageC' not in report):
+                request_options = dict(reduced_request)
+                request_options.setdefault('coordinates', solved.x)
+                request_options.setdefault('nominalAvailableSeconds', polish_left)
+                try:
+                    adapter_report = run_reduced_coupled_stage_c_adapter(
+                        request_options)
+                    report['reducedCoupledStageC'] = adapter_report
+                    if (adapter_report.get('optimizerCalled')
+                            and adapter_report.get('solvedCoordinates') is not None):
+                        reduced_proposal = np.asarray(
+                            adapter_report['solvedCoordinates'],
+                            dtype=float).reshape(-1)
+                except TimeoutError:
+                    report['reducedCoupledStageC'] = {
+                        'status': 'not_started_insufficient_reduced_work_budget',
+                        'reason': 'time_budget',
+                        'optimizerCalled': False,
+                        'budgetExtended': False,
+                    }
             errors = residual(solved.x)
             cost_before = float(errors@errors)
-            solved = trajectory_solver(residual, solved.x, pattern, polish_evaluations)
+            if reduced_proposal is not None:
+                solved = SimpleNamespace(x=reduced_proposal, nfev=0, status=1)
+            else:
+                solved = trajectory_solver(
+                    residual, solved.x, pattern, polish_evaluations)
+            report['stageCSolverWork'] = solver_work_report(solved)
             solved.nfev = (solved.nfev or 0) + initial_evaluations
             errors = residual(solved.x)
             cost_after = float(errors@errors)
@@ -21355,6 +32678,44 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 refinement['stopReason'] = 'objective_stalled'
                 report['termination'] = 'objective_stalled'
             break
+    def evaluate_temporal_restoration_fallback():
+        """Give the constrained temporal owner its final measured attempt.
+
+        Every path that can publish a rejected fit — the evidence-termination
+        early return and the post-loop terminal site — must pass through this
+        shared owner decision first. The owner is entered only through the
+        single fence in :func:`temporal_restoration_fallback_gate`, so a
+        ``polish_stalled`` near-miss (measured: v869 artifact, 24/25 jerk-only
+        at elapsed 340.6 s inside the open owner fence) can no longer be
+        published without the attempt that owns its remaining failures.
+        Returns True when the attempt made the fit applied.
+        """
+        nonlocal solved, candidate, report
+        if not allow_refinement or candidate is None or report.get('applied'):
+            return False
+        run_owner, closed_evidence = temporal_restoration_fallback_gate(
+            report, started=started, timeout_seconds=timeout_seconds,
+            validation_reserve=validation_reserve, now=monotonic())
+        if not run_owner and closed_evidence is None:
+            return False
+        refinement = report.setdefault('boundedRefinement', {})
+        if closed_evidence is not None:
+            refinement['temporalRestorationFallback'] = closed_evidence
+            return False
+        solved, candidate, report, restoration_evidence = (
+            restore_temporal_gates_in_key_pin_tangent_space(
+                solved, candidate, report,
+                proposal_constructor=temporal_proposal_constructor))
+        refinement = report.setdefault('boundedRefinement', {})
+        refinement['contactTangentTemporalRestoration'] = restoration_evidence
+        refinement['temporalRestorationFallback'] = {
+            'attempted': True, 'applied': bool(report.get('applied'))}
+        if report.get('applied'):
+            refinement.pop('stopReason', None)
+            report.pop('termination', None)
+            report['reason'] = 'validated_controlled_motion'
+        report['elapsedSeconds'] = monotonic() - started
+        return bool(report.get('applied'))
     # Map evidence stops to decisive outcomes; do not leave fit_timeout when we
     # already know acceptance cannot move.
     stop = (report.get('boundedRefinement') or {}).get('stopReason') or report.get('termination')
@@ -21382,6 +32743,15 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 'seamVelocityMismatchMetersPerSecond')
             report.update(applied=True, reason='validated_controlled_motion_open_seam')
             return candidate, report
+        # Only the measured polish-stalled near-miss owes this owner. Reopening
+        # it for every evidence termination duplicated the owner after
+        # hard_polish_exhausted and similar states that already made their
+        # measured attempt (v872 review finding 1).
+        if stop == 'polish_stalled' and evaluate_temporal_restoration_fallback():
+            return candidate, report
+        # The fallback may have mutated checks; map the reason from the report
+        # that will actually be published rather than the stale pre-fallback set.
+        failed = set(failed_check_names(report.get('checks')))
         if report.get('reason') in {
                 None, 'fit_timeout', 'fit_evaluation_limit', 'fit_validation_failed'}:
             if failed <= {'loopSeam', 'playback'}:
@@ -21497,7 +32867,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 fit_session.trajectories[trajectory_key] = previous_coordinates.tolist()
         if (not report.get('applied')
                 and contact_tangent_temporal_repair_eligible(report, allow_canonical_pose_repair=True)
-                and monotonic() < started + timeout_seconds - 1.):
+                and temporal_restoration_window_open(
+                    started, timeout_seconds, validation_reserve, monotonic())):
             solved, candidate, report, restoration_evidence = (
                 restore_temporal_gates_in_key_pin_tangent_space(
                     solved, candidate, report,
@@ -21516,6 +32887,13 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         report['reason'] = 'fit_validation_failed'
         if report.get('optimizerTermination') == 'objective_stalled':
             report['termination'] = 'objective_stalled'
+    # The polish loop can end on a soft-LS timeout without any measured
+    # temporal-restoration step, even though the retained candidate's contacts
+    # and playback already pass. That exact state is owned by the constrained
+    # tangent-space restoration (the candidate-repair route validates the same
+    # diagnostic in one step). Run the existing owner once more before
+    # publishing the input; never make the soft-LS timeout the final word.
+    evaluate_temporal_restoration_fallback()
     attempt_contact_heel_repair()
     # Final safety: completed checks must never leave an incomplete fit_timeout
     # label just because the soft LS burned its watchdog.

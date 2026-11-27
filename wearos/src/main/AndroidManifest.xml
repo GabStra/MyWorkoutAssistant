@@ -7,8 +7,19 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_HEALTH" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
         <uses-permission android:name="android.permission.WAKE_LOCK" />
         <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
+        <!-- Samsung One UI Watch runs with ignoreOrientationRequest=true (verified on SM-R860
+        and SM-L310): the system drops every app orientation request (locked, nosensor and
+        portrait all arrive as UNSPECIFIED) and rotates from the wrist sensor, so NO manifest
+        value can lock the screen. The only honored switch is the display override
+        `wm fixed-to-user-rotation enabled`, applied once per watch by
+        scripts/apply_wear_rotation_lock.ps1 (WindowManagerService.setFixedToUserRotation
+        returns before the sensor is read). portrait stays declared for watches that do honor
+        app orientation; the ACCELEROMETER_ROTATION toggle (WRITE_SETTINGS appop) is a
+        best-effort fallback elsewhere. -->
+        <uses-permission android:name="android.permission.WRITE_SETTINGS" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.HIGH_SAMPLING_RATE_SENSORS" />
     <uses-permission android:name="android.permission.BODY_SENSORS" />
@@ -124,6 +135,11 @@
             android:foregroundServiceType="health|location" />
 
         <service
+            android:name=".services.FreeformRecordingService"
+            android:exported="false"
+            android:foregroundServiceType="health|dataSync|connectedDevice|location" />
+
+        <service
             android:name=".services.ScreenWakeService"
             android:exported="false" />
 
@@ -171,6 +187,7 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:screenOrientation="portrait"
             android:theme="@style/MyCustomWearTheme"
             android:taskAffinity="">
             <intent-filter>
@@ -182,6 +199,7 @@
         <activity
             android:name=".WorkoutAlarmActivity"
             android:exported="false"
+            android:screenOrientation="portrait"
             android:showWhenLocked="true"
             android:taskAffinity=""
             android:turnScreenOn="true" />

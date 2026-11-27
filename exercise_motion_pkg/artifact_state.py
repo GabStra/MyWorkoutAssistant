@@ -110,6 +110,20 @@ def validate_artifact_state(
         evidence = state.get("selectionEvidence")
         if not _has_complete_cycle_lineage(history, evidence):
             raise ValueError("Cyclic rebake is missing its full-clip bake or cycle-selection evidence")
+        if source_parent_payload is not None:
+            if baked_payload_identity(source_parent_payload) != evidence["fullClipBake"]:
+                raise ValueError(
+                    "Cyclic rebake full-clip identity does not match its parent payload"
+                )
+            if "sourceInterval" in evidence["cycleSelection"]:
+                expected_source_interval = _source_interval_for_selected_parent(
+                    source_parent_payload,
+                    evidence["cycleSelection"]["interval"],
+                )
+                if expected_source_interval != evidence["cycleSelection"].get("sourceInterval"):
+                    raise ValueError(
+                        "Cyclic rebake source interval does not match its parent payload"
+                    )
         if movement_payload is not None:
             persisted_identity = evidence["cyclicRebake"]
             if baked_payload_identity(movement_payload) != persisted_identity:

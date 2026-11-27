@@ -73,6 +73,8 @@
     <string name="loc_scr_sync_transferring">Transferring data</string>
     <string name="loc_scr_sync_processing">Processing data</string>
     <string name="loc_scr_sync_complete">Sync complete</string>
+    <string name="loc_scr_sync_movement_error">Sync stopped: a movement file is missing or invalid. Restore the movement data, then sync again.</string>
+    <string name="loc_scr_sync_phase_with_profile">%1$s · %2$s</string>
     <string name="loc_scr_select_workout_plan">Select workout plan</string>
     <string name="loc_scr_workout_plan_label">Workout Plan:</string>
     <string name="loc_scr_workout_plan">Workout Plan</string>

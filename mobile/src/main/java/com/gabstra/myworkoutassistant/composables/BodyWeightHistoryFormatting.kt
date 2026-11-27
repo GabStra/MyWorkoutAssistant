@@ -8,16 +8,13 @@ fun formatHistoricalBodyWeightSetValue(
     setData: BodyWeightSetData,
     equipment: WeightLoadedEquipment?
 ): String {
-    val bodyWeightText = formatWeight(setData.relativeBodyWeightInKg)
     val additionalWeight = setData.additionalWeight
 
     if (additionalWeight == 0.0) {
-        return bodyWeightText
+        return "—"
     }
 
     val formattedAdditionalWeight = equipment?.formatWeight(kotlin.math.abs(additionalWeight))
         ?: formatWeight(kotlin.math.abs(additionalWeight))
-    val separator = if (additionalWeight > 0) " + " else " - "
-
-    return bodyWeightText + separator + formattedAdditionalWeight
+    return if (additionalWeight < 0) "-$formattedAdditionalWeight" else formattedAdditionalWeight
 }

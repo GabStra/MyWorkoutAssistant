@@ -9617,6 +9617,14 @@ def _build_html(
       }}
       invalidateSceneBoundsCache();
       activeRootAnchor = computeActiveRootAnchor(playbackState.boundsFrames);
+      // Bake options change the very inputs these anchors are derived from
+      // (fixedRoot/lockYDrift/autoWorldAlignment/manual rotation). Recompute
+      // them here so an export cannot inherit an anchor that was classified
+      // under the previous page state: bakeLoop() selects the range before
+      // applying options, which otherwise leaks a stale vertical-movement
+      // anchor into the exported poses.
+      activeHandSupportAnchor = computeActiveHandSupportAnchor(playbackState.boundsFrames);
+      activeVerticalMovementAnchor = computeActiveVerticalMovementAnchor(playbackState.boundsFrames);
       applySceneReframe();
       if (Number.isFinite(Number(options.cameraYawDegrees))) {{
         yaw = Number(options.cameraYawDegrees) * Math.PI / 180;
@@ -11215,6 +11223,46 @@ def _build_html(
       return result.map(v => v / norm);
     }}
 
+    const mirroredLegSourceAuthorityCache = new WeakMap();
+    function mirroredLegSourceAuthority(rig, quaternion) {{
+      const cached = mirroredLegSourceAuthorityCache.get(rig);
+      if (cached?.coordinates === rig.coordinates && cached?.offsets === rig.offsets
+          && cached?.tracks === rig.contactFootTracks) return cached.value;
+      const slots = new Map(rig.rotationJointNames.map((name, i) => [name, 3 + i * 3]));
+      const points = [];
+      let value = true;
+      for (let frame = 0; frame < rig.coordinates.length && value; frame++) {{
+        const row = rig.coordinates[frame], world = [];
+        for (const index of rig.order) {{
+          const slot = slots.get(rig.jointNames[index]);
+          const local = slot == null ? new THREE.Quaternion() : quaternion(row, slot);
+          world[index] = rig.parents[index] < 0 ? local : world[rig.parents[index]].clone().multiply(local);
+          points[index] = rig.parents[index] < 0
+            ? new THREE.Vector3(...row.slice(0, 3))
+            : new THREE.Vector3(...rig.offsets[index]).applyQuaternion(world[index]).add(points[rig.parents[index]]);
+        }}
+        const leftHip = rig.jointNames.indexOf('left_hip'), rightHip = rig.jointNames.indexOf('right_hip');
+        if (leftHip < 0 || rightHip < 0) {{ value = false; break; }}
+        const normal = points[rightHip].clone().sub(points[leftHip]);
+        if (normal.length() <= 1e-9) {{ value = false; break; }}
+        normal.normalize();
+        for (const part of [['knee', 'hip'], ['ankle', 'knee'], ['foot', 'ankle']]) {{
+          const left = rig.jointNames.indexOf(`left_${{part[0]}}`);
+          const leftParent = rig.jointNames.indexOf(`left_${{part[1]}}`);
+          const right = rig.jointNames.indexOf(`right_${{part[0]}}`);
+          const rightParent = rig.jointNames.indexOf(`right_${{part[1]}}`);
+          if (Math.min(left, leftParent, right, rightParent) < 0) {{ value = false; break; }}
+          const leftBone = points[left].clone().sub(points[leftParent]);
+          const rightBone = points[right].clone().sub(points[rightParent]);
+          rightBone.addScaledVector(normal, -2 * rightBone.dot(normal));
+          if (leftBone.distanceTo(rightBone) > 5e-4) {{ value = false; break; }}
+        }}
+      }}
+      mirroredLegSourceAuthorityCache.set(rig, {{
+        coordinates: rig.coordinates, offsets: rig.offsets,
+        tracks: rig.contactFootTracks, value}});
+      return value;
+    }}
     function interpolateFixedRig(rig, first, last, alpha) {{
       const a = rig.coordinates[first], b = rig.coordinates[last];
       if (!a || !b) return null;
@@ -11289,7 +11337,8 @@ def _build_html(
       // Exact keys keep their stored weight; only the between-key samples fade.
       const nativeContactProjectionWeight = (track, exactKey) => {{
         const smooth = alpha * alpha * (3 - 2 * alpha);
-        const raw = track.active[first] && track.active[last] ? 1
+        const bothActive = track.active[first] && track.active[last];
+        const raw = bothActive ? 1
           : track.active[first] ? 1 - smooth : track.active[last] ? smooth : 0;
         if (track.version !== 2 || exactKey || raw <= 0) return raw;
         return raw * 16 * alpha * alpha * (1 - alpha) * (1 - alpha);
@@ -11502,16 +11551,29 @@ def _build_html(
       }};
       const leftContactWeight = nativeContactWeight('left');
       const rightContactWeight = nativeContactWeight('right');
+      const mirroredLegAuthority = rig._canonicalExecutionForSampling?.legs === 'mirrored'
+        && mirroredLegSourceAuthority(rig, quaternion);
+      const contactTouches = side => {{
+        const track = spline?.contactFeet?.[side];
+        return track?.version === 2 && Boolean(track.active[first] || track.active[last]);
+      }};
       const protectedSupportJoint = (side, joint) => {{
         const ids = spline?.supportJointTracks?.[`${{side}}_${{joint}}`];
         return Boolean(ids && (sampleIsExactKey ? ids[first] : ids[first] && ids[first] === ids[last]));
       }};
+      const leftDrives = mirroredLegAuthority ? contactTouches('left') : leftContactWeight > 0;
+      const rightDrives = mirroredLegAuthority ? contactTouches('right') : rightContactWeight > 0;
       if (!sampleIsExactKey && rig._canonicalExecutionForSampling?.legs === 'mirrored'
-          && (leftContactWeight > 0) !== (rightContactWeight > 0)) {{
-        const activeSide = leftContactWeight > 0 ? 'left' : 'right';
+          && leftDrives !== rightDrives) {{
+        const activeSide = leftDrives ? 'left' : 'right';
         const driverTrack = spline.contactFeet[activeSide];
-        if (nativeContactWeight(activeSide) > 0) {{
+        if (mirroredLegAuthority || nativeContactWeight(activeSide) > 0) {{
           const oppositeSide = activeSide === 'left' ? 'right' : 'left';
+          const oppositeTrack = spline.contactFeet[oppositeSide];
+          if (oppositeTrack?.episodes?.length) {{
+            Object.defineProperty(joints, 'contactSideAxes', {{value: contactSideAxes}});
+            return joints;
+          }}
           if (protectedSupportJoint(oppositeSide, 'ankle') || protectedSupportJoint(oppositeSide, 'foot')) {{
             Object.defineProperty(joints, 'contactSideAxes', {{value: contactSideAxes}});
             return joints;
@@ -11522,7 +11584,29 @@ def _build_html(
           normal.normalize();
           const reflect = vector => vector.addScaledVector(normal, -2 * vector.dot(normal));
           const parts = ['hip', 'knee', 'ankle', 'foot'];
-          const mirrorWeight = nativeContactWeight(activeSide);
+          const mirrorWeight = mirroredLegAuthority ? 1 : nativeContactWeight(activeSide);
+          // Python's sampler owns the between-key side axis: Hermite-sample the
+          // stored axes and orthogonalize them against the sampled stored foot
+          // direction. The transition interval has zero projection weight, so
+          // contactSideAxes is absent there; using the raw first-key axis would
+          // twist the opposite shoe differently from Python.
+          const sampledTrackAxis = side => {{
+            const track = spline.contactFeet?.[side];
+            if (!track?.sideAxes) return null;
+            const axis = new THREE.Vector3(...rigHermite(
+              track.sideAxes, track.sideAxisTangents, first, last, alpha, false));
+            let yawFirst = first + track.yawOffset, yawLast = last + track.yawOffset;
+            if (spline.wrap && last <= first) yawLast += track.yawTrack.length / 3;
+            const yaw = rigHermite(track.yawTrack, track.yawTangents, yawFirst, yawLast, alpha, false)[0];
+            const pitch = rigHermite(track.pitchTrack, track.pitchTangents, first, last, alpha, false)[0];
+            const direction = new THREE.Vector3(
+              Math.cos(pitch) * Math.sin(yaw), Math.sin(pitch), Math.cos(pitch) * Math.cos(yaw));
+            axis.addScaledVector(direction, -axis.dot(direction));
+            if (!Number.isFinite(axis.length()) || axis.length() <= 1e-9) {{
+              throw new Error(`${{side}} sampled contact side axis is undefined`);
+            }}
+            return axis.normalize();
+          }};
           const driver = parts.map(part => new THREE.Vector3(...joints[`${{activeSide}}_${{part}}`]));
           const opposite = parts.map(part => new THREE.Vector3(...joints[`${{oppositeSide}}_${{part}}`]));
           const originalOpposite = parts.map(part => new THREE.Vector3(...originalJoints[`${{oppositeSide}}_${{part}}`]));
@@ -11534,9 +11618,12 @@ def _build_html(
             opposite[index].copy(opposite[index - 1]).add(original);
             joints[`${{oppositeSide}}_${{parts[index]}}`] = opposite[index].toArray();
           }}
-          const axisValues = contactSideAxes[`${{activeSide}}_ankle->${{activeSide}}_foot`]
-            ?? driverTrack.sideAxes[first];
-          const inferred = reflect(new THREE.Vector3(...axisValues)).negate();
+          const driverKey = `${{activeSide}}_ankle->${{activeSide}}_foot`;
+          const driverAxis = contactSideAxes[driverKey]
+            ? new THREE.Vector3(...contactSideAxes[driverKey])
+            : sampledTrackAxis(activeSide);
+          if (!driverAxis) throw new Error(`${{activeSide}} contact side axis is unavailable`);
+          const inferred = reflect(driverAxis).negate();
           const forward = opposite[3].clone().sub(opposite[2]);
           if (forward.length() <= 1e-9) throw new Error('mirrored native contact sampling produced a zero-length foot bone');
           forward.normalize();
@@ -11544,10 +11631,10 @@ def _build_html(
           if (inferred.length() <= 1e-9) throw new Error('mirrored native contact side axis became collinear');
           inferred.normalize();
           const oppositeKey = `${{oppositeSide}}_ankle->${{oppositeSide}}_foot`;
-          const fallbackAxis = spline.contactFeet[oppositeSide]?.sideAxes[first];
-          const originalAxis = originalMaterialSide(oppositeSide, fallbackAxis
-            ? new THREE.Vector3(...fallbackAxis)
-            : reflect(new THREE.Vector3(...driverTrack.sideAxes[first])).negate());
+          const fallbackAxis = spline.contactFeet[oppositeSide]?.sideAxes
+            ? sampledTrackAxis(oppositeSide)
+            : reflect(sampledTrackAxis(activeSide).clone()).negate();
+          const originalAxis = originalMaterialSide(oppositeSide, fallbackAxis);
           const originalForward = originalOpposite[3].clone().sub(originalOpposite[2]).normalize();
           originalAxis.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(originalForward, forward));
           originalAxis.addScaledVector(forward, -originalAxis.dot(forward)).normalize();

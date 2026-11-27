@@ -314,8 +314,9 @@ def _transport_hinge_bend(bend, source_parent, proposed_parent):
     return bend
 
 
-def _local_hinge_bend(frame, parent, hinge, child):
-    body = _body_local_frame(frame)
+def _local_hinge_bend(frame, parent, hinge, child, *, body=None):
+    """Body-local hinge parent/bend; ``body`` shares one torso frame across poses."""
+    body = _body_local_frame(frame) if body is None else body
     if body is None or any(name not in frame.joints for name in (parent, hinge, child)):
         return None
     parent_axis = _normalize(_subtract(frame.joints[parent], frame.joints[hinge]))
@@ -396,8 +397,16 @@ def constrain_to_source_articulation_envelope(
             ):
                 continue
             source_body_frame = _body_local_frame(source_frame)
-            proposed_body_frame = _body_local_frame(frame)
-            if source_body_frame is not None and proposed_body_frame is not None:
+            # One shared torso basis for both poses. Projecting the source and
+            # proposed bend into their own torso frames (and then transporting
+            # only by the minimal parent rotation) leaks the rotation between
+            # the two torso bases into the branch sign: a baseline that differs
+            # from its source by a torso-basis rotation while the limb geometry
+            # is unchanged could read as a spurious IK branch flip. A single
+            # common basis is exactly equivalent to transporting in world space
+            # (conjugating the minimal parent rotation preserves its minimality)
+            # while keeping the comparison torso-relative.
+            if source_body_frame is not None:
                 source_parent = _normalize(
                     _subtract(source_frame.joints[parent], source_frame.joints[hinge])
                 )
@@ -445,16 +454,16 @@ def constrain_to_source_articulation_envelope(
                             _dot(source_bend, source_body_frame.forward),
                         )
                         proposed_local_bend = (
-                            _dot(proposed_bend, proposed_body_frame.right),
-                            _dot(proposed_bend, proposed_body_frame.up),
-                            _dot(proposed_bend, proposed_body_frame.forward),
+                            _dot(proposed_bend, source_body_frame.right),
+                            _dot(proposed_bend, source_body_frame.up),
+                            _dot(proposed_bend, source_body_frame.forward),
                         )
                         source_local_bend = _transport_hinge_bend(
                             source_local_bend,
                             tuple(_dot(source_parent, axis) for axis in
                                   (source_body_frame.right, source_body_frame.up, source_body_frame.forward)),
                             tuple(_dot(proposed_parent, axis) for axis in
-                                  (proposed_body_frame.right, proposed_body_frame.up, proposed_body_frame.forward)),
+                                  (source_body_frame.right, source_body_frame.up, source_body_frame.forward)),
                         )
                         # Crossing the opposite hemisphere is a discrete IK
                         # branch change, not ordinary articulation. Preserve
@@ -465,10 +474,10 @@ def constrain_to_source_articulation_envelope(
                             reference_bend = _normalize(
                                 _add(
                                     _add(
-                                        _scale(proposed_body_frame.right, source_local_bend[0]),
-                                        _scale(proposed_body_frame.up, source_local_bend[1]),
+                                        _scale(source_body_frame.right, source_local_bend[0]),
+                                        _scale(source_body_frame.up, source_local_bend[1]),
                                     ),
-                                    _scale(proposed_body_frame.forward, source_local_bend[2]),
+                                    _scale(source_body_frame.forward, source_local_bend[2]),
                                 )
                             )
                             # Restore the hinge branch about the CURRENT

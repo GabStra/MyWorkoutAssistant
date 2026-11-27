@@ -14,6 +14,7 @@ from exercise_motion_pkg.contact_interpolation import (
     native_material_contact_tracks,
     native_material_playback_residuals,
     reconcile_cyclic_seam_material_targets,
+    reconcile_fragment_material_targets,
     _native_pose_material_point,
 )
 
@@ -191,3 +192,91 @@ def test_reconciliation_requires_identical_material_offset_and_reference_length(
         ('forefoot-anchor', start['targetWorld']),
         ('forefoot-anchor', reference_end['targetWorld']),
     ]
+
+
+def test_builder_shares_short_contiguous_fragment_with_contact_neighbour():
+    """A one-frame binding leftover must inherit the target of the longer run."""
+    material = np.asarray([0.2, 0.0, 0.0])
+    long_run = _episode(0, 6, 'forefoot-anchor', material)
+    fragment = _episode(7, 7, 'native-material:left:2:7:7',
+                        material + np.asarray([0.011, 0., 0.]))
+    tail = _episode(8, 9, 'forefoot-anchor', material)
+    count = 10
+    anchors = ['forefoot-anchor'] * 7 + ['native-material:left:2:7:7'] + ['forefoot-anchor'] * 2
+    anchor_ids = np.empty((count, 2), dtype=object)
+    anchor_ids[:] = None
+    anchor_ids[:, 1] = anchors
+
+    tracks = native_material_contact_tracks(
+        {'jointNames': NAMES}, _constant_points(count),
+        np.tile(np.asarray([[False, True]]), (count, 1)),
+        {'left': np.tile(np.asarray([SIDE_AXIS]), (count, 1))},
+        {'left': [tail, long_run, fragment]}, anchor_ids=anchor_ids, cyclic=False)
+
+    by_anchor = {episode['anchorId']: episode for episode in tracks['left']['episodes']}
+    for anchor in ('forefoot-anchor', 'native-material:left:2:7:7'):
+        assert np.allclose(by_anchor[anchor]['targetWorld'], material, atol=1e-12)
+
+
+def test_fragment_reconciliation_preserves_release_geometry_and_comparable_spans():
+    material = np.asarray([0.2, 0.0, 0.0])
+    anchors = ['forefoot-anchor'] * 10
+
+    # A genuine release separates the two runs; a frame gap means no leftover.
+    released = reconcile_fragment_material_targets(_track([
+        _episode(0, 2, 'forefoot-anchor', material),
+        _episode(4, 6, 'forefoot-anchor', material + np.asarray([0.02, 0., 0.])),
+    ], 10, anchors))
+    released_targets = [e['targetWorld'] for e in released['left']['episodes']]
+    assert np.allclose(released_targets[0], material, atol=1e-12)
+    assert np.allclose(released_targets[1], material + np.asarray([0.02, 0., 0.]), atol=1e-12)
+
+    # A different material point is a repositioned contact, not a leftover.
+    repositioned = reconcile_fragment_material_targets(_track([
+        _episode(0, 6, 'forefoot-anchor', material),
+        _episode(7, 7, 'other-anchor', material + np.asarray([0.02, 0., 0.]), triangle=9),
+    ], 10, ['forefoot-anchor'] * 7 + ['other-anchor'] * 3))
+    assert np.allclose(repositioned['left']['episodes'][1]['targetWorld'],
+                       material + np.asarray([0.02, 0., 0.]), atol=1e-12)
+
+    # Comparable spans are two real contacts; neither takes the other's target.
+    comparable = reconcile_fragment_material_targets(_track([
+        _episode(0, 4, 'forefoot-anchor', material),
+        _episode(5, 9, 'forefoot-anchor', material + np.asarray([0.02, 0., 0.])),
+    ], 10, anchors))
+    comparable_targets = [e['targetWorld'] for e in comparable['left']['episodes']]
+    assert np.allclose(comparable_targets[0], material, atol=1e-12)
+    assert np.allclose(comparable_targets[1], material + np.asarray([0.02, 0., 0.]), atol=1e-12)
+
+
+def test_fragment_reconciliation_does_not_undo_cyclic_seam_target():
+    """A seam fragment is normalised first, then the loop seam must win."""
+    material = np.asarray([0.2, 0.0, 0.0])
+    seam_fragment = _episode(0, 0, 'forefoot-anchor',
+                             material + np.asarray([0.005, 0., 0.]))
+    middle = _episode(1, 2, 'other-anchor', material + np.asarray([0.02, 0., 0.]))
+    seam_end = _episode(3, 4, 'forefoot-anchor',
+                        material - np.asarray([0.005, 0., 0.]))
+    middle_target = np.asarray(middle['targetWorld'], dtype=float)
+    end_target = np.asarray(seam_end['targetWorld'], dtype=float)
+    count = 5
+    anchors = ['forefoot-anchor', 'other-anchor', 'other-anchor',
+               'forefoot-anchor', 'forefoot-anchor']
+    anchor_ids = np.empty((count, 2), dtype=object)
+    anchor_ids[:] = None
+    anchor_ids[:, 1] = anchors
+
+    tracks = native_material_contact_tracks(
+        {'jointNames': NAMES}, _constant_points(count),
+        np.tile(np.asarray([[False, True]]), (count, 1)),
+        {'left': np.tile(np.asarray([SIDE_AXIS]), (count, 1))},
+        {'left': [seam_fragment, middle, seam_end]},
+        anchor_ids=anchor_ids, cyclic=True)
+
+    episodes = tracks['left']['episodes']
+    seam_target = 0.5 * (middle_target + end_target)
+    for episode in episodes:
+        if episode['anchorId'] == 'forefoot-anchor':
+            assert np.allclose(episode['targetWorld'], seam_target, atol=1e-12)
+    other = next(e for e in episodes if e['anchorId'] == 'other-anchor')
+    assert np.allclose(other['targetWorld'], middle_target, atol=1e-12)

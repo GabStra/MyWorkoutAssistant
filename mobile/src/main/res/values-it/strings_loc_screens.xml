@@ -73,6 +73,8 @@
     <string name="loc_scr_sync_transferring">Trasferimento dati</string>
     <string name="loc_scr_sync_processing">Elaborazione dati</string>
     <string name="loc_scr_sync_complete">Sincronizzazione completata</string>
+    <string name="loc_scr_sync_movement_error">Sincronizzazione interrotta: un file di movimento manca o non è valido. Ripristina i dati del movimento e sincronizza di nuovo.</string>
+    <string name="loc_scr_sync_phase_with_profile">%1$s · %2$s</string>
     <string name="loc_scr_select_workout_plan">Seleziona piano di allenamento</string>
     <string name="loc_scr_workout_plan_label">Piano di allenamento:</string>
     <string name="loc_scr_workout_plan">Piano di allenamento</string>

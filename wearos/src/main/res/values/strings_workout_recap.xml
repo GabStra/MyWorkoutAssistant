@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wear_recap_time">TIME</string>
+    <string name="wear_recap_calories">CALORIES</string>
+    <string name="wear_recap_active_calories">ACTIVE CALORIES</string>
+    <string name="wear_recap_calories_value">≈ %1$d kcal</string>
+    <string name="wear_recap_distance">DISTANCE</string>
+    <string name="wear_recap_average_heart_rate">AVG HR</string>
+    <string name="wear_recap_total_calories">TOTAL CALORIES</string>
+    <string name="wear_session_calories_short">%1$d kcal</string>
+    <string name="wear_completion_saving">Saving…</string>
+    <string name="wear_completion_save_pending">Not saved yet</string>
+    <string name="wear_completion_retry_save">Retry save</string>
+</resources>

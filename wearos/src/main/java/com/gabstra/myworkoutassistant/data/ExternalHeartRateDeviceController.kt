@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -98,6 +99,11 @@ interface ExternalHeartRateDeviceController {
     fun retryConnection()
     fun skipConnectionForSession()
     fun disconnectFromDevice()
+    /**
+     * Releases the device and the controller's own scope when it is owned outside a
+     * ViewModelStore, such as by the freeform recording service.
+     */
+    fun close() = disconnectFromDevice()
     fun foregroundEntered() = Unit
 }
 
@@ -259,6 +265,14 @@ abstract class BaseExternalHeartRateViewModel(
         } else {
             ExternalHeartRateConnectionState.Idle
         }
+    }
+
+    final override fun close() {
+        connectionAttemptId++
+        releaseDeviceConnection()
+        applicationContext = null
+        currentConfig = null
+        viewModelScope.cancel()
     }
 
     protected fun publishRrIntervals(ms: List<Int>) {

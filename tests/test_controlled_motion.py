@@ -1876,6 +1876,999 @@ def test_contact_owned_range_preserves_release_and_free_chain_motion(joint, cont
     assert not contact_owned_joint_range_preserved(target, result, names, pinned, 1., {})
 
 
+def test_root_leg_extension_projection_pins_feet_and_follows_source_distance():
+    from exercise_motion_pkg.controlled_motion import project_root_leg_extension
+    names, points = stance(5)
+    rig = FixedRig(points, names)
+    coordinates = rig.initial.copy()
+    decoded = rig.decode(coordinates)
+    index = {name: i for i, name in enumerate(names)}
+    pinned = np.zeros((len(decoded), len(names)), dtype=bool)
+    for side in ('left', 'right'):
+        pinned[:, index[f'{side}_ankle']] = True
+        pinned[:, index[f'{side}_foot']] = True
+    current = np.linalg.norm(
+        decoded[:, index['right_ankle']] - decoded[:, index['right_hip']], axis=1)
+    source = current - np.linspace(0., .002, 5)
+    projected = project_root_leg_extension(coordinates, rig, pinned, source)
+    out = rig.decode(projected)
+    for side in ('left', 'right'):
+        for part in ('ankle', 'foot'):
+            np.testing.assert_allclose(
+                out[:, index[f'{side}_{part}']],
+                decoded[:, index[f'{side}_{part}']], atol=1e-9)
+        for bone in (('hip', 'knee'), ('knee', 'ankle')):
+            before = np.linalg.norm(
+                decoded[:, index[f'{side}_{bone[1]}']]
+                - decoded[:, index[f'{side}_{bone[0]}']], axis=1)
+            after = np.linalg.norm(
+                out[:, index[f'{side}_{bone[1]}']]
+                - out[:, index[f'{side}_{bone[0]}']], axis=1)
+            np.testing.assert_allclose(after, before, atol=1e-9)
+        achieved = np.linalg.norm(
+            out[:, index[f'{side}_ankle']] - out[:, index[f'{side}_hip']], axis=1)
+        np.testing.assert_allclose(achieved, source, atol=1e-9)
+    non_leg = np.ones(len(names), dtype=bool)
+    for side in ('left', 'right'):
+        for part in ('hip', 'knee', 'ankle', 'foot'):
+            non_leg[index[f'{side}_{part}']] = False
+    shift = projected[:, :3] - coordinates[:, :3]
+    np.testing.assert_allclose(
+        out[:, non_leg] - decoded[:, non_leg],
+        np.broadcast_to(shift[:, None, :], out[:, non_leg].shape), atol=1e-9)
+
+
+def test_root_leg_extension_preserves_each_bilateral_source_distance():
+    from exercise_motion_pkg.controlled_motion import (
+        project_root_leg_extension, root_leg_extension_source_distances,
+    )
+
+    names, points = stance(5)
+    index = {name: i for i, name in enumerate(names)}
+    rig = FixedRig(points, names)
+    decoded = rig.decode(rig.initial)
+    # Bend the left shin about the knee (~25 degrees) so the left hip-ankle
+    # extension is legitimately shorter than the right one by a few cm.
+    knee = decoded[0, index['left_knee']]
+    rotation = Rotation.from_rotvec(np.array([1., 0., 0.]) * np.deg2rad(25.))
+    matrix = rotation.as_matrix()
+    asymmetric = decoded.copy()
+    for part in ('left_ankle', 'left_foot'):
+        joint = index[part]
+        asymmetric[:, joint] = knee + (decoded[:, joint] - knee) @ matrix.T
+    rig = FixedRig(asymmetric, names)
+    coordinates = rig.initial.copy()
+    posed = rig.decode(coordinates)
+    sources = root_leg_extension_source_distances(posed, names)
+    assert sources.shape == (len(posed), 2)
+    left_before = np.linalg.norm(
+        posed[:, index['left_ankle']] - posed[:, index['left_hip']], axis=1)
+    right_before = np.linalg.norm(
+        posed[:, index['right_ankle']] - posed[:, index['right_hip']], axis=1)
+    np.testing.assert_allclose(sources[:, 0], left_before, atol=1e-9)
+    np.testing.assert_allclose(sources[:, 1], right_before, atol=1e-9)
+    assert np.max(np.abs(sources[:, 0] - sources[:, 1])) > 0.01
+
+    pinned = np.zeros((len(posed), len(names)), dtype=bool)
+    for side in ('left', 'right'):
+        pinned[:, index[f'{side}_ankle']] = True
+        pinned[:, index[f'{side}_foot']] = True
+    out = rig.decode(
+        project_root_leg_extension(coordinates, rig, pinned, sources))
+    achieved = {
+        side: np.linalg.norm(
+            out[:, index[f'{side}_ankle']] - out[:, index[f'{side}_hip']], axis=1)
+        for side in ('left', 'right')
+    }
+    np.testing.assert_allclose(achieved['left'], sources[:, 0], atol=1e-6)
+    np.testing.assert_allclose(achieved['right'], sources[:, 1], atol=1e-6)
+    # The projection must not collapse the asymmetric stance onto a mean.
+    assert np.max(np.abs(achieved['left'] - achieved['right'])) > 0.01
+
+
+def _root_leg_projection_report(*, failed=('jointShake', 'relativeJointShake'),
+                                contact=0., jerk_after=0.004, range_preserved=True):
+    checks = {name: True for name in (
+        'anatomy', 'contacts', 'jointRange', 'playback', 'jerk')}
+    checks.update({name: False for name in failed})
+    return {
+        'checks': checks,
+        'maximumContactErrorMeters': contact,
+        'jerkAfter': jerk_after,
+        'rangePreserved': range_preserved,
+    }
+
+
+def test_root_leg_extension_trial_runs_before_restoration_and_retains_progress():
+    from exercise_motion_pkg.controlled_motion import (
+        attempt_root_leg_extension_projection,
+        root_leg_extension_projection_applicable,
+    )
+
+    names, points = stance(5)
+    rig = FixedRig(points, names)
+    coordinates = rig.initial.copy()
+    pinned = np.zeros((len(points), len(names)), dtype=bool)
+    for side in ('left', 'right'):
+        pinned[:, names.index(f'{side}_ankle')] = True
+        pinned[:, names.index(f'{side}_foot')] = True
+    previous = _root_leg_projection_report()
+    assert root_leg_extension_projection_applicable(previous, pinned, names) == (
+        True, None)
+    calls = []
+
+    def validate(projected):
+        calls.append(projected.copy())
+        rig.initial[:] = projected
+        return {'fixedRig': {'coordinates': projected.tolist()}}, (
+            _root_leg_projection_report(failed=()))
+
+    trial, block = attempt_root_leg_extension_projection(
+        coordinates, rig, pinned, points, names, previous, validate,
+        stage='candidate_repair')
+
+    assert len(calls) == 1
+    assert trial is not None
+    assert block['retained'] is True
+    assert block['failedChecksBefore'] == ['jointShake', 'relativeJointShake']
+    assert block['failedChecksAfter'] == []
+    np.testing.assert_array_equal(rig.initial, calls[0])
+
+
+def test_root_leg_extension_trial_rolls_back_contact_and_range_regressions():
+    from exercise_motion_pkg.controlled_motion import (
+        attempt_root_leg_extension_projection,
+    )
+
+    names, points = stance(5)
+    rig = FixedRig(points, names)
+    coordinates = rig.initial.copy()
+    pinned = np.zeros((len(points), len(names)), dtype=bool)
+    pinned[:, names.index('left_ankle')] = True
+    pinned[:, names.index('right_ankle')] = True
+    previous_initial = rig.initial.copy()
+    previous_offsets = rig.offsets.copy()
+    previous = _root_leg_projection_report()
+
+    def validate(projected):
+        rig.initial[:] = projected
+        rig.offsets[:] = rig.offsets + .01
+        return {'fixedRig': {'coordinates': projected.tolist()}}, (
+            _root_leg_projection_report(
+                contact=.001, range_preserved=False))
+
+    trial, block = attempt_root_leg_extension_projection(
+        coordinates, rig, pinned, points, names, previous, validate,
+        stage='candidate_repair')
+
+    assert trial is None
+    assert block['retained'] is False
+    assert 'contact_error_worsened' in block['rejectionReasons']
+    assert 'joint_range_not_preserved' in block['rejectionReasons']
+    np.testing.assert_array_equal(rig.initial, previous_initial)
+    np.testing.assert_array_equal(rig.offsets, previous_offsets)
+
+
+def test_root_leg_extension_retention_ignores_shared_report_mutation():
+    from exercise_motion_pkg.controlled_motion import (
+        attempt_root_leg_extension_projection,
+    )
+
+    names, points = stance(5)
+    rig = FixedRig(points, names)
+    coordinates = rig.initial.copy()
+    pinned = np.zeros((len(points), len(names)), dtype=bool)
+    for side in ('left', 'right'):
+        pinned[:, names.index(f'{side}_ankle')] = True
+        pinned[:, names.index(f'{side}_foot')] = True
+    previous = _root_leg_projection_report()
+
+    def validate(projected):
+        # The production validator's legacy refinement path writes into the
+        # shared report object. A retention comparison must not alias it.
+        previous['checks'] = {name: True for name in previous['checks']}
+        rig.initial[:] = projected
+        return {'fixedRig': {'coordinates': projected.tolist()}}, (
+            _root_leg_projection_report(failed=()))
+
+    trial, block = attempt_root_leg_extension_projection(
+        coordinates, rig, pinned, points, names, previous, validate,
+        stage='fit_polish')
+
+    assert trial is not None
+    assert block['retained'] is True
+    assert block['failedChecksBefore'] == ['jointShake', 'relativeJointShake']
+
+
+def _source_contact_projection_report(*, extra_failed=()):
+    checks = {name: True for name in
+              ('anatomy', 'contacts', 'jointRange', 'playback', 'jerk')}
+    checks['sourceFootContactArticulation'] = False
+    checks.update({name: False for name in extra_failed})
+    return {
+        'checks': checks,
+        'maximumContactErrorMeters': 0.,
+        'jerkAfter': 0.004,
+        'rangePreserved': True,
+    }
+
+
+def _source_contact_episode(side, end_frame, *, mode='stationary'):
+    episode = {
+        'startFrame': 0, 'endFrame': end_frame, 'anchorId': f'{side}-anchor',
+        'regionRole': 'forefoot', 'mode': mode,
+        'primitiveId': f'wearShoe:{side}_ankle->{side}_foot',
+        'triangleIndex': 0, 'barycentric': [1., 0., 0.],
+        'materialOffsetLocalMeters': [0., 0., 0.],
+        'referenceLengthMeters': .134302,
+        'surfaceNormal': [0., 1., 0.], 'planeOffsetMeters': 0.,
+    }
+    if mode == 'stationary':
+        episode['targetWorld'] = [0., 0., 0.]
+    return episode
+
+
+def _source_contact_projection_tracks(frame_count=5, *, episodes=True,
+                                      active_frames=None, side='right',
+                                      mode='stationary'):
+    if active_frames is None:
+        active_frames = frame_count
+    side_track = {
+        'active': [True] * active_frames + [False] * (frame_count - active_frames),
+        'directions': [[1., 0., 0.]] * frame_count,
+        'sideAxes': [[0., 0., 1.]] * frame_count,
+        'anchorIds': [f'{side}-anchor'] * frame_count,
+        'episodes': ([_source_contact_episode(side, active_frames - 1, mode=mode)]
+                     if episodes and active_frames > 0 else []),
+    }
+    return {'version': 2, side: side_track}
+
+
+def test_source_contact_projection_requires_planted_pins_or_authorized_track():
+    from exercise_motion_pkg.controlled_motion import (
+        source_contact_leg_projection_applicable,
+    )
+
+    names, points = stance(5)
+    payload = {'nativeFootGeometry': {'sides': {'left': {'toe': [0., 0., 0.]},
+                                                'right': {'toe': [0., 0., 0.]}}}}
+    report = _source_contact_projection_report()
+    empty_pinned = np.zeros((len(points), len(names)), dtype=bool)
+
+    # A fully valid, episodic native track of the exact frame count is the same
+    # authority project_source_contact_articulation consumes downstream.
+    assert source_contact_leg_projection_applicable(
+        report, empty_pinned, names, _source_contact_projection_tracks(),
+        payload) == (True, None)
+    # A valid track with no active material is not anchored material.
+    assert source_contact_leg_projection_applicable(
+        report, empty_pinned, names,
+        _source_contact_projection_tracks(episodes=False, active_frames=0),
+        payload) == (
+        False, 'no_planted_contacts')
+    # An active mask that is not the exact union of episode spans cannot be
+    # reconstructed by production playback and must be rejected, not trusted.
+    malformed = _source_contact_projection_tracks(active_frames=2)
+    malformed['right']['active'] = [True] * len(points)
+    assert source_contact_leg_projection_applicable(
+        report, empty_pinned, names, malformed, payload) == (
+        False, 'native_material_tracks_malformed')
+    # Malformed side data is a typed inapplicability, never AttributeError.
+    broken = _source_contact_projection_tracks()
+    broken['right'] = ['not-a-track']
+    assert source_contact_leg_projection_applicable(
+        report, empty_pinned, names, broken, payload) == (
+        False, 'native_material_tracks_malformed')
+    # Height-only material has no world tangent anchor for this projection.
+    assert source_contact_leg_projection_applicable(
+        report, empty_pinned, names,
+        _source_contact_projection_tracks(mode='verticalOnly'), payload) == (
+        False, 'vertical_only_native_contact')
+    # No track authority and no pins keeps the original rejection.
+    assert source_contact_leg_projection_applicable(
+        report, empty_pinned, names, None, payload) == (
+        False, 'no_planted_contacts')
+
+    # Planted-pin behaviour is preserved unchanged, including later rejections.
+    pinned = empty_pinned.copy()
+    pinned[:, names.index('right_foot')] = True
+    assert source_contact_leg_projection_applicable(
+        report, pinned, names, _source_contact_projection_tracks(),
+        payload) == (True, None)
+    assert source_contact_leg_projection_applicable(
+        report, pinned, names, None, payload) == (
+        False, 'native_material_tracks_unavailable')
+    assert source_contact_leg_projection_applicable(
+        report, pinned, names,
+        _source_contact_projection_tracks(episodes=False, active_frames=0),
+        payload) == (False, 'no_native_material_episode')
+    # A pre-existing contact failure is coupled-eligible only together with the
+    # articulation failure the same anchored leg move repairs.
+    assert source_contact_leg_projection_applicable(
+        _source_contact_projection_report(extra_failed=('contacts',)),
+        empty_pinned, names, _source_contact_projection_tracks(),
+        payload) == (True, None)
+
+
+def test_source_contact_projection_repairs_coupled_contact_and_articulation():
+    from exercise_motion_pkg.controlled_motion import (
+        source_contact_leg_projection_applicable,
+        source_contact_leg_projection_retained,
+    )
+
+    names, points = stance(5)
+    payload = {'nativeFootGeometry': {'sides': {
+        'left': {'toe': [0., 0., 0.]}, 'right': {'toe': [0., 0., 0.]}}}}
+    tracks = _source_contact_projection_tracks()
+    empty_pinned = np.zeros((len(points), len(names)), dtype=bool)
+    coupled = _source_contact_projection_report(extra_failed=('contacts',))
+    coupled['maximumContactErrorMeters'] = 6.12e-4
+
+    # The coupled owner is admitted despite the pre-existing contact residual.
+    assert source_contact_leg_projection_applicable(
+        coupled, empty_pinned, names, tracks, payload) == (True, None)
+    # Eligibility does not widen to contact-only or unrelated Stage-A failures.
+    articulation_ok = _source_contact_projection_report(
+        extra_failed=('contacts',))
+    articulation_ok['checks']['sourceFootContactArticulation'] = True
+    assert source_contact_leg_projection_applicable(
+        articulation_ok, empty_pinned, names, tracks, payload) == (
+        False, 'no_source_foot_articulation_failure')
+    assert source_contact_leg_projection_applicable(
+        _source_contact_projection_report(
+            extra_failed=('contacts', 'equipment')),
+        empty_pinned, names, tracks, payload) == (
+        False, 'non_articulation_failures')
+
+    # Retention is a strict complete-vector rule: the coupled correction is kept
+    # only when both gates clear, and any proposal that leaves contact failing
+    # (or reopens another gate) is rejected.
+    def retention_report(failed=(), contact=0.):
+        checks = {name: True for name in (
+            'anatomy', 'contacts', 'jointRange', 'playback', 'jerk',
+            'sourceFootContactArticulation')}
+        checks.update({name: False for name in failed})
+        return {'checks': checks, 'maximumContactErrorMeters': contact,
+                'jerkAfter': 0.004, 'rangePreserved': True}
+
+    corrected = retention_report(contact=1.354e-10)
+    assert source_contact_leg_projection_retained(coupled, corrected) == (
+        True, [])
+    contact_violating = retention_report(
+        failed=('contacts',), contact=6.0e-4)
+    kept, reasons = source_contact_leg_projection_retained(
+        coupled, contact_violating)
+    assert kept is False
+    assert 'contact_failure_not_resolved' in reasons
+    regression = retention_report(failed=('jerk',), contact=1e-10)
+    kept, reasons = source_contact_leg_projection_retained(coupled, regression)
+    assert kept is False
+    assert 'failed_checks_not_strictly_reduced' in reasons
+
+
+def test_source_contact_projection_pins_recover_suppressed_native_feet():
+    from exercise_motion_pkg.controlled_motion import (
+        project_root_leg_extension, source_contact_projection_pins,
+    )
+
+    names, points = stance(5)
+    tracks = _source_contact_projection_tracks(side='right')
+    suppressed = np.zeros((len(points), len(names)), dtype=bool)
+    pins = source_contact_projection_pins(suppressed, tracks, names, len(points))
+
+    assert np.all(pins[:, names.index('right_foot')])
+    assert not np.any(pins[:, names.index('left_foot')])
+    with pytest.raises(ValueError):
+        source_contact_projection_pins(suppressed, tracks, names, len(points) - 1)
+    broken = _source_contact_projection_tracks()
+    broken['right'] = ['not-a-track']
+    with pytest.raises(ValueError):
+        source_contact_projection_pins(suppressed, broken, names, len(points))
+
+    # The exact regression: with every fit pin suppressed the distance
+    # projection silently no-ops, leaving the over-extended articulation pose.
+    rig = FixedRig(points, names)
+    coordinates = rig.initial.copy()
+    decoded = rig.decode(coordinates)
+    current = np.linalg.norm(
+        decoded[:, names.index('right_ankle')]
+        - decoded[:, names.index('right_hip')], axis=1)
+    source = current - np.linspace(0., .002, len(points))
+    np.testing.assert_array_equal(
+        project_root_leg_extension(coordinates, rig, suppressed, source),
+        coordinates)
+    projected = project_root_leg_extension(coordinates, rig, pins, source)
+    assert np.max(np.abs(projected - coordinates)) > 1e-6
+
+
+def test_validation_native_binding_prefers_the_proposal_tracks():
+    from exercise_motion_pkg.controlled_motion import (
+        validated_native_material_binding,
+    )
+
+    proposal = _source_contact_projection_tracks()
+    stale = _source_contact_projection_tracks()
+    stale['right']['directions'] = [[0., 1., 0.]] * 5
+    assert validated_native_material_binding(
+        proposal, {'_nativeFootMaterialTracks': stale}) is proposal
+    assert validated_native_material_binding(
+        None, {'_nativeFootMaterialTracks': stale}) is stale
+    assert validated_native_material_binding(None, None) is None
+
+    # A proposal that drops or invents native episode authority cannot bypass
+    # the evidence-owned binding.
+    dropped = _source_contact_projection_tracks(episodes=False, active_frames=0)
+    assert validated_native_material_binding(
+        dropped, {'_nativeFootMaterialTracks': stale}) is stale
+    invented = _source_contact_projection_tracks()
+    evidence = _source_contact_projection_tracks(episodes=False, active_frames=0)
+    assert validated_native_material_binding(
+        invented, {'_nativeFootMaterialTracks': evidence}) is invented
+    malformed = _source_contact_projection_tracks()
+    malformed['right'] = ['not-a-track']
+    assert validated_native_material_binding(
+        malformed, {'_nativeFootMaterialTracks': stale}) is stale
+    with pytest.raises(ValueError):
+        validated_native_material_binding(malformed, None)
+
+
+def test_retained_projection_rebinds_shared_native_contact_evidence():
+    from exercise_motion_pkg.controlled_motion import (
+        bind_native_foot_material_tracks, validated_native_material_binding,
+    )
+
+    stale = _source_contact_projection_tracks()
+    stale['right']['sideAxes'] = [[0., 1., 0.]] * 5
+    refreshed = _source_contact_projection_tracks()
+    refreshed['right']['sideAxes'] = [[0., 0., 1.]] * 5
+    fit_evidence = {'_nativeFootMaterialTracks': stale}
+    body_support = {'_nativeFootMaterialTracks': stale}
+    local_geometry = {**body_support}
+
+    resolved = bind_native_foot_material_tracks(
+        refreshed, fit_evidence, body_support, local_geometry, None)
+
+    assert resolved is refreshed
+    for evidence in (fit_evidence, body_support, local_geometry):
+        assert evidence['_nativeFootMaterialTracks'] is refreshed
+    # A restoration trial that validates without a per-call track argument
+    # reads the shared evidence; it must now measure the refreshed binding
+    # instead of the pre-projection one.
+    assert validated_native_material_binding(
+        None, local_geometry) is refreshed
+    with pytest.raises(ValueError):
+        bind_native_foot_material_tracks({'version': 1}, fit_evidence)
+    with pytest.raises(ValueError):
+        bind_native_foot_material_tracks(refreshed, None, 'not-evidence')
+
+
+def test_source_contact_asymmetry_requires_an_authoritative_mirror_source():
+    from exercise_motion_pkg.controlled_motion import (
+        source_contact_asymmetry_supported,
+    )
+
+    assert source_contact_asymmetry_supported([], None)
+    assert source_contact_asymmetry_supported(['left', 'right'], None)
+    assert source_contact_asymmetry_supported(['right'], 'right')
+    # A single anchored leg with no mirror source would translate the body
+    # against stale free-leg world targets.
+    assert not source_contact_asymmetry_supported(['right'], None)
+    # An anchored non-source leg or a bilateral pair with a mirror source
+    # would be overwritten by the mirror, so neither is supported.
+    assert not source_contact_asymmetry_supported(['right'], 'left')
+    assert not source_contact_asymmetry_supported(['left', 'right'], 'right')
+
+
+def test_vertical_playback_samples_the_refreshed_native_binding():
+    import ast
+    import inspect
+    import textwrap
+
+    import exercise_motion_pkg.controlled_motion as motion
+
+    tree = ast.parse(textwrap.dedent(inspect.getsource(motion._fit_controlled_motion_impl)))
+    calls = [
+        node for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id == '_playback_vertical_contact_sample_error'
+    ]
+    calls = [
+        call for call in calls
+        if any(keyword.arg == 'contact_foot_tracks' for keyword in call.keywords)
+    ]
+    assert len(calls) == 1
+    binding = next(
+        keyword.value for keyword in calls[0].keywords
+        if keyword.arg == 'contact_foot_tracks')
+    # Height-only playback must reconstruct the refreshed binding, not the
+    # pre-proposal fit-input tracks that can carry stale ankle targets.
+    assert isinstance(binding, ast.Name)
+    assert binding.id == 'playback_native_material_tracks'
+
+
+def test_root_leg_extension_runs_before_temporal_restoration_in_production_fit_loop():
+    import ast
+    import inspect
+    import textwrap
+
+    import exercise_motion_pkg.controlled_motion as motion
+
+    tree = ast.parse(textwrap.dedent(inspect.getsource(motion._fit_controlled_motion_impl)))
+    polish_loop = next(
+        node for node in ast.walk(tree)
+        if isinstance(node, ast.While)
+        and any(
+            isinstance(call, ast.Call)
+            and isinstance(call.func, ast.Name)
+            and call.func.id == 'polish_stage_for_failures'
+            for call in ast.walk(node)
+        )
+    )
+
+    def call_order(name):
+        return [
+            (call.lineno, call.col_offset)
+            for call in ast.walk(polish_loop)
+            if isinstance(call, ast.Call)
+            and isinstance(call.func, ast.Name)
+            and call.func.id == name
+        ]
+
+    projection_calls = call_order('attempt_root_leg_extension_projection')
+    restoration_calls = call_order('restore_temporal_gates_in_key_pin_tangent_space')
+    assert len(projection_calls) == 1
+    # One restoration owner after the projections and one guard immediately
+    # before the soft-LS block; both must follow the retained projection.
+    assert len(restoration_calls) == 2
+    assert projection_calls[0] < restoration_calls[0]
+    assert projection_calls[0] < restoration_calls[1]
+
+
+def test_temporal_restoration_fallback_owns_terminal_soft_ls_near_miss():
+    """The shared terminal attempt must guard every rejection publish path.
+
+    The original fallback sat after the ``EVIDENCE_TERMINATIONS`` early
+    return, so a ``polish_stalled`` 24/25 jerk-only near-miss (measured: the
+    v869 production artifact) was published without the owner that could
+    still run inside its open fence ever being attempted, and the AST-only
+    ordering regression passed anyway. Both terminal publish paths must now
+    route through the shared ``evaluate_temporal_restoration_fallback``
+    closure, including inside the evidence-termination branch.
+    """
+    import ast
+    import inspect
+    import textwrap
+
+    import exercise_motion_pkg.controlled_motion as motion
+
+    tree = ast.parse(textwrap.dedent(inspect.getsource(
+        motion._fit_controlled_motion_impl)))
+
+    def fallback_calls(node):
+        return [
+            call for call in ast.walk(node)
+            if isinstance(call, ast.Call)
+            and isinstance(call.func, ast.Name)
+            and call.func.id == 'evaluate_temporal_restoration_fallback'
+        ]
+
+    termination_branches = [
+        node for node in ast.walk(tree)
+        if isinstance(node, ast.If)
+        and 'EVIDENCE_TERMINATIONS' in ast.unparse(node.test)
+    ]
+    assert termination_branches
+    assert any(fallback_calls(branch) for branch in termination_branches), (
+        'the evidence-termination early return must give the temporal owner '
+        'its final attempt before publishing fit_validation_failed')
+    # The early-return owner is only owed by the measured polish-stalled state;
+    # every other evidence termination already made its measured attempt.
+    assert any(
+        isinstance(node, ast.If) and 'polish_stalled' in ast.unparse(node.test)
+        and fallback_calls(node)
+        for branch in termination_branches for node in ast.walk(branch)), (
+            'evidence-termination fallback must be constrained to polish_stalled')
+    # The post-loop terminal site still runs the shared attempt as well.
+    impl_body_calls = [
+        statement for statement in tree.body[0].body
+        if isinstance(statement, ast.Expr) and fallback_calls(statement.value)
+    ]
+    assert len(impl_body_calls) == 1
+
+
+def test_temporal_restoration_fallback_gate_uses_owner_fence():
+    """Terminal entry matches the owner's validation fence, never the raw timeout.
+
+    With the measured v869 window (timeout 360 s, validation reserve 11.4 s)
+    a near-miss at 340.6 s elapsed is inside the owner fence and must be
+    attempted; at 350 s the old ``timeout - 1`` gate admitted setup that could
+    complete no solver step. A closed fence is recorded as truthful evidence
+    instead of a misleading attempted block.
+    """
+    from exercise_motion_pkg.controlled_motion import (
+        temporal_restoration_fallback_gate,
+    )
+
+    report = {
+        'checks': {'contacts': True, 'jerk': False, 'playback': True},
+        'playback': {'passed': True},
+        'relativeMotionQuality': {'introducedSpikes': {'severe': False}},
+        'sourceFootContactArticulation': {
+            'passed': True,
+            'nativeHeelPhase': {'passed': True},
+            'sourceFootDirection': {'passed': True},
+            'materialHeelTrajectory': {'passed': True},
+        },
+    }
+    window = dict(started=0., timeout_seconds=360., validation_reserve=11.4)
+    assert temporal_restoration_fallback_gate(
+        report, now=340.6, **window) == (True, None)
+    run, evidence = temporal_restoration_fallback_gate(report, now=350., **window)
+    assert run is False
+    assert evidence == {'attempted': False, 'reason': 'restoration_window_closed'}
+    # An applied continuation restoration satisfies the terminal obligation.
+    report['evaluationContinuation'] = {
+        'temporalRestoration': {'applied': True, 'retainedStepCount': 1}}
+    assert temporal_restoration_fallback_gate(
+        report, now=340.6, **window) == (False, None)
+    # A non-near-miss report never enters the fence decision at all.
+    report.pop('evaluationContinuation')
+    report['checks']['contacts'] = False
+    assert temporal_restoration_fallback_gate(
+        report, now=340.6, **window) == (False, None)
+
+
+def test_temporal_restoration_fallback_predicate_tracks_owner_eligibility():
+    from exercise_motion_pkg.controlled_motion import (
+        temporal_restoration_fallback_required,
+    )
+
+    report = {
+        'checks': {'contacts': True, 'jerk': False, 'playback': True},
+        'playback': {'passed': True},
+        'relativeMotionQuality': {'introducedSpikes': {'severe': False}},
+        'sourceFootContactArticulation': {
+            'passed': True,
+            'nativeHeelPhase': {'passed': True},
+            'sourceFootDirection': {'passed': True},
+            'materialHeelTrajectory': {'passed': True},
+        },
+    }
+    assert temporal_restoration_fallback_required(report)
+    # A completed restoration is authoritative; a failed/absent one is not.
+    report['boundedRefinement'] = {
+        'contactTangentTemporalRestoration': {'applied': True, 'steps': [{}]}}
+    assert not temporal_restoration_fallback_required(report)
+    # The evaluation continuation stores its evidence outside boundedRefinement;
+    # an applied continuation attempt must satisfy the terminal obligation too.
+    report['boundedRefinement'].pop('contactTangentTemporalRestoration')
+    report['evaluationContinuation'] = {
+        'temporalRestoration': {'applied': True, 'retainedStepCount': 1}}
+    assert not temporal_restoration_fallback_required(report)
+    report['evaluationContinuation']['temporalRestoration'] = {
+        'attempted': True, 'applied': False, 'retainedStepCount': 0}
+    # A measured failed attempt already owes no further identical retry.
+    assert not temporal_restoration_fallback_required(report)
+    report.pop('evaluationContinuation')
+    report['boundedRefinement']['contactTangentTemporalRestoration'] = {
+        'attempted': True, 'applied': False, 'retainedStepCount': 0,
+        'steps': [{'accepted': False}]}
+    assert not temporal_restoration_fallback_required(report)
+    report['boundedRefinement'].pop('contactTangentTemporalRestoration')
+    # Contacts or playback regressions belong to their own owners, not the
+    # temporal restoration.
+    report['checks']['contacts'] = False
+    assert not temporal_restoration_fallback_required(report)
+    report['checks']['contacts'] = True
+    report['playback']['passed'] = False
+    assert not temporal_restoration_fallback_required(report)
+    report['playback']['passed'] = True
+    report['checks']['anatomy'] = False
+    assert not temporal_restoration_fallback_required(report)
+    assert not temporal_restoration_fallback_required(None)
+
+
+def test_temporal_restoration_failed_attempt_is_one_shot():
+    """A failed measured attempt closes the terminal obligation for that fit."""
+    from exercise_motion_pkg.controlled_motion import (
+        temporal_restoration_fallback_gate,
+    )
+
+    report = {
+        'checks': {'contacts': True, 'jerk': False, 'playback': True},
+        'playback': {'passed': True},
+        'relativeMotionQuality': {'introducedSpikes': {'severe': False}},
+        'sourceFootContactArticulation': {
+            'passed': True,
+            'nativeHeelPhase': {'passed': True},
+            'sourceFootDirection': {'passed': True},
+            'materialHeelTrajectory': {'passed': True},
+        },
+    }
+    window = dict(started=0., timeout_seconds=360., validation_reserve=11.4)
+    owner_calls = 0
+
+    def owner():
+        nonlocal owner_calls
+        owner_calls += 1
+        report.setdefault('boundedRefinement', {})[
+            'contactTangentTemporalRestoration'] = {
+                'attempted': True, 'applied': False, 'retainedStepCount': 0,
+                'steps': [{'accepted': False}]}
+
+    for _ in range(2):
+        run, evidence = temporal_restoration_fallback_gate(
+            report, now=340.6, **window)
+        if run:
+            owner()
+
+    assert owner_calls == 1
+    # The second decision is not blocked by the fence; it is blocked because
+    # the first measured attempt already discharged the obligation.
+    assert temporal_restoration_fallback_gate(
+        report, now=340.6, **window) == (False, None)
+    # Closed window records truthful evidence and never sets up the owner.
+    report.pop('boundedRefinement')
+    run, evidence = temporal_restoration_fallback_gate(report, now=350., **window)
+    assert run is False
+    assert evidence == {'attempted': False, 'reason': 'restoration_window_closed'}
+
+
+def test_validation_root_travel_authority_never_uses_candidate_span():
+    """Validation carries fit-time authority or fails closed, never self-compares."""
+    import numpy as np
+
+    from exercise_motion_pkg.controlled_motion import (
+        _authentic_root_travel_target_meters,
+        _root_travel_target_meters_for_route,
+    )
+
+    target = np.zeros((2, 1, 3))
+    target[:, 0, 0] = [0., .08993524005028719]
+
+    moving, authority = _authentic_root_travel_target_meters(.10260174418868191)
+    assert moving == .10260174418868191
+    # A bare scalar carries no producer lineage: record that truthfully instead
+    # of labelling it as a fit-report target.
+    assert authority['authority'] == 'explicit_caller'
+    assert authority['source'] == 'explicit_caller_scalar'
+    assert authority['provenanceVerified'] is False
+    assert authority['candidateDerivedFallback'] is False
+
+    # With no explicit fit-time context the gate is unavailable. The candidate
+    # is not consulted at all, so its own persisted block cannot fill the gap.
+    missing, missing_authority = _authentic_root_travel_target_meters()
+    assert missing is None
+    assert missing_authority['authority'] == 'unavailable'
+    assert missing_authority['candidateDerivedFallback'] is False
+    assert missing_authority['reason'] == 'root_travel_authority_unavailable'
+
+    # Malformed explicit authority is terminal: it must not silently fall back
+    # to candidate-derived data.
+    malformed, malformed_authority = _authentic_root_travel_target_meters(
+        'not-a-number')
+    assert malformed is None
+    assert malformed_authority['authority'] == 'unavailable'
+    assert malformed_authority['source'] == 'explicit_malformed'
+    assert malformed_authority['reason'] == 'explicit_root_travel_target_malformed'
+
+    # A zero target is legitimate only with an authoritative stationary proof
+    # and producer provenance.
+    zero_explicit, zero_authority = _authentic_root_travel_target_meters(0.)
+    assert zero_explicit is None
+    assert zero_authority['source'] == 'explicit_zero_unauthenticated'
+    stationary_authority = {
+        'targetRangeMeters': 0.,
+        'source': 'fit_report',
+        'provenance': {'solverInputPayloadDigest': 'b' * 64},
+        'stationarySourceReference': True,
+    }
+    zero, zero_authority = _authentic_root_travel_target_meters(
+        None, stationary_authority)
+    assert zero == 0.
+    assert zero_authority['authority'] == 'explicit_caller'
+    assert zero_authority['stationarySourceReference'] is True
+    unproven_zero = dict(stationary_authority, stationarySourceReference=False)
+    assert _authentic_root_travel_target_meters(
+        None, unproven_zero)[1]['source'] == (
+            'explicit_zero_unauthenticated')
+
+    # A malformed explicit mapping also fails closed.
+    malformed_mapping = _authentic_root_travel_target_meters(
+        None, {'targetRangeMeters': 'broken',
+               'provenance': {'solverInputPayloadDigest': 'c' * 64}})
+    assert malformed_mapping[0] is None
+    assert malformed_mapping[1]['source'] == 'explicit_malformed'
+
+    travel, available = _root_travel_target_meters_for_route(
+        target, 0, {'fixedRig': {}}, None)
+    assert travel == 0.
+    assert available is False
+    travel, available = _root_travel_target_meters_for_route(
+        target, 0, {'fixedRig': {}}, .10260174418868191)
+    assert travel == .10260174418868191
+    assert available is True
+    travel, available = _root_travel_target_meters_for_route(target, 0, None, None)
+    assert travel == .08993524005028719
+    assert available is True
+
+
+def _canonical_payload_digest(payload):
+    """Recompute the producer's payload digest exactly as ``bake_and_rank`` does."""
+    import hashlib
+
+    return hashlib.sha256(
+        json.dumps(payload, sort_keys=True, separators=(',', ':')).encode('utf-8')
+    ).hexdigest()
+
+
+def test_matching_candidate_digest_cannot_authenticate_manipulated_target():
+    """A candidate cannot prove a target by hashing the payload beside it.
+
+    The report is candidate-owned. Even when its ``solverInputPayloadDigest``
+    exactly matches the payload under validation, the target is an unsigned
+    sibling field, so accepting it would let the candidate choose its own
+    reference. The fit-time authority must stay unavailable.
+    """
+    from exercise_motion_pkg.controlled_motion import _fit_controlled_motion_impl
+
+    payload = {'frames': [], 'jointNames': []}
+    matching_digest = _canonical_payload_digest(payload)
+    candidate = {
+        'controlledMotionFit': {
+            'solverInputPayloadDigest': matching_digest,
+            'rootTravelEvidence': {
+                'targetRangeMeters': .08993524005028722,  # manipulated
+                'targetAuthority': 'fit_target',
+                'targetAuthorityAvailable': True,
+            },
+        },
+    }
+    _, report = _fit_controlled_motion_impl(
+        payload, validation_candidate=candidate, max_evaluations=0,
+        timeout_seconds=10.)
+    authority = report['rootTravelTargetAuthority']
+    assert authority['authority'] == 'unavailable'
+    assert authority['source'] == 'fit_time_authority_unavailable'
+    assert authority['targetRangeMeters'] is None
+    assert authority['candidateDerivedFallback'] is False
+    assert authority['reason'] == 'root_travel_authority_unavailable'
+
+    # An explicit caller mapping is the only accepted source. We do not claim
+    # independent verification of its provenance handle.
+    _, report = _fit_controlled_motion_impl(
+        payload, validation_candidate=candidate, max_evaluations=0,
+        timeout_seconds=10.,
+        root_travel_target_authority={
+            'targetRangeMeters': .10260174418868191,
+            'source': 'fit_target',
+            'provenance': {'solverInputPayloadDigest': 'f' * 64},
+        })
+    authority = report['rootTravelTargetAuthority']
+    assert authority['authority'] == 'explicit_caller'
+    assert authority['targetRangeMeters'] == .10260174418868191
+    assert authority['provenanceVerified'] is False
+    assert authority['candidateDerivedFallback'] is False
+
+
+def test_validation_geometry_transformation_cannot_promote_candidate_report(
+        monkeypatch):
+    """The real validation path rewrites geometry; its output is not authority.
+
+    The candidate supplies the material geometry and a digest computed over the
+    payload *after* that transformation, so the digest matches the solver input
+    exactly. Root-travel authority must still remain unavailable because the
+    target is candidate-owned.
+    """
+    from exercise_motion_pkg import controlled_motion as motion
+    from exercise_motion_pkg.native_foot_geometry import (
+        native_foot_geometry_identity)
+
+    fixture = json.loads((Path(__file__).parent / 'fixtures' /
+                          'sequence_stabilization_stance.json').read_text())
+    names = list(fixture['joints'])
+    points = np.tile(np.array([fixture['joints'][name] for name in names]),
+                     (6, 1, 1))
+    payload = {
+        'fps': 30., 'jointNames': names,
+        'frames': [{'timeSec': index / 30.,
+                    'joints': dict(zip(names, point.tolist()))}
+                   for index, point in enumerate(points)],
+    }
+    native = json.loads((Path(__file__).parent / 'fixtures' /
+                         'native_foot_geometry_v1.json').read_text())['reference']
+    transformed = {**payload, 'nativeFootGeometry': native}
+    candidate = {
+        'nativeFootGeometry': native,
+        'controlledMotionFit': {
+            'solverInputPayloadDigest': _canonical_payload_digest(transformed),
+            'rootTravelEvidence': {
+                'targetRangeMeters': .10260174418868191,
+                'targetAuthority': 'fit_target',
+                'targetAuthorityAvailable': True,
+            },
+        },
+    }
+
+    observed = {}
+    original = motion._fit_controlled_motion
+
+    def record_transformed_payload(fit_payload, **kwargs):
+        observed['geometry'] = native_foot_geometry_identity(fit_payload)
+        return original(fit_payload, **kwargs)
+
+    monkeypatch.setattr(motion, '_fit_controlled_motion', record_transformed_payload)
+    _, report = motion.validate_controlled_motion_candidate(
+        payload, candidate, timeout_seconds=10.)
+
+    # The validation path really did inject the candidate's geometry into the
+    # payload handed to the fit.
+    assert observed['geometry'] == native_foot_geometry_identity(transformed)
+    authority = report['rootTravelTargetAuthority']
+    assert authority['authority'] == 'unavailable'
+    assert authority['targetRangeMeters'] is None
+    assert authority['provenanceVerified'] is False
+    assert authority['candidateDerivedFallback'] is False
+
+
+def test_generation_fit_report_authority_is_explicit_and_source_bound():
+    """Only an out-of-band source-generation report can name the fit target."""
+    from exercise_motion_pkg.controlled_motion import (
+        _authentic_root_travel_target_meters,
+        root_travel_authority_from_generation_fit_report,
+    )
+
+    digest = 'a' * 64
+    report = {
+        'solverInputPayloadDigest': digest,
+        'rootTravelEvidence': {
+            'targetRangeMeters': .10260174418868191,
+            'targetAuthority': 'fit_target',
+            'targetAuthorityAvailable': True,
+            'stationarySourceReference': False,
+        },
+    }
+    authority = root_travel_authority_from_generation_fit_report(
+        report, source_payload_digest=digest)
+    assert authority is not None
+    target, resolved = _authentic_root_travel_target_meters(None, authority)
+    assert target == .10260174418868191
+    assert resolved['authority'] == 'fit_time'
+    assert resolved['source'] == 'source_generation_fit_report'
+    # The caller vouches for the report boundary, not for its cryptographic
+    # origin, so this must not claim independent verification.
+    assert resolved['provenanceVerified'] is False
+    assert resolved['provenance']['solverInputPayloadDigest'] == digest
+
+    for rejection in (
+            {'validationOnly': True},
+            {'reused': True},
+            {'candidateRepair': {'rootTravelTargetAuthority': {
+                'targetRangeMeters': .2, 'authority': 'fit_time'}}},
+            {'rootTravelEvidence': {
+                **report['rootTravelEvidence'], 'targetAuthority': 'candidate'}},
+            {'rootTravelEvidence': {
+                **report['rootTravelEvidence'],
+                'targetAuthorityAvailable': False}},
+            {'solverInputPayloadDigest': 'b' * 64},
+    ):
+        assert root_travel_authority_from_generation_fit_report(
+            {**report, **rejection}, source_payload_digest=digest) is None
+    assert root_travel_authority_from_generation_fit_report(
+        report, source_payload_digest='not-a-digest') is None
+    # A real generation report may carry a repair block; the block never
+    # supplies the target, so the source-conditioned target stays eligible.
+    repaired_report = {
+        **report,
+        'candidateRepair': {
+            'rootTravelTargetAuthority': {'targetRangeMeters': .10260174418868191},
+        },
+    }
+    authority = root_travel_authority_from_generation_fit_report(
+        repaired_report, source_payload_digest=digest)
+    assert authority is not None
+    assert authority['targetRangeMeters'] == .10260174418868191
 
 
 @pytest.mark.parametrize('group,chain', [
@@ -3978,7 +4971,12 @@ def test_hybrid_jacobian_stops_probes_at_solve_deadline(monkeypatch):
     monkeypatch.setattr(motion, 'solve_trajectory', expire_during_probe)
     with pytest.raises(DeadlineObserved):
         motion._fit_controlled_motion(current, timeout_seconds=60., max_evaluations=1)
-    assert observed_timeout and observed_timeout[0] >= 45.
+    # Reservation semantics: the fence refuses the next probe unit one measured
+    # (clamped) unit before the deadline so the in-flight unit can never overrun
+    # it and starve the validation/finalization reservations. The stop must stay
+    # fence-driven: it happens only after the clock reaches the fence region,
+    # never before the 44.8 s expiry and strictly before the 45 s fence.
+    assert observed_timeout and 44.8 <= observed_timeout[0] < 45.
 
 
 def test_hybrid_jacobian_evaluates_subframe_floor_with_candidate_keyframe_axes(monkeypatch):
@@ -8091,6 +9089,72 @@ def test_verified_heel_calibration_context_does_not_expand_render_interval(monke
     assert not pins.any()
 
 
+def test_relative_stance_toe_contact_calibrates_heel_trajectory_without_full_sole_rows(monkeypatch):
+    from exercise_motion_pkg import controlled_motion as motion, contact_constraints
+
+    current, names, points = _artifact_state_source_fit_payload('cycleSelection')
+    origin = current['sourcePoseCameraReference']['sourcePose']['sourceTimeOriginSec']
+    source_times = [frame['sourceTimeSec'] - origin for frame in current['frames']]
+    monkeypatch.setattr(
+        contact_constraints, '_foot_patch_times_in_parent_clock',
+        lambda evidence, mapping, times: np.asarray(times) + origin)
+    # The retained calf source has no full-sole rows at all: the heel is only
+    # observable while the toe stays anchored. Its first samples are the
+    # stance baseline and the rest of the clip lifts the heel off that stance.
+    heel_lift = [0., 0., 0., .001, .004, .008, .012, .015, .012, .008, .004, .001]
+    states = ['toe_only'] * len(source_times)
+
+    def foot_patch(state):
+        return {
+            'rayObservations': [{
+                'sourceTimeSec': time, 'ankleToToeImageRay': [1., 0.],
+                'toeImagePoint': [.5, .5], 'confidence': .95, 'state': state,
+                'stationaryAnchorGroupId': 'right:toe:4',
+            } for time in source_times],
+            'heelImageObservations': [{
+                'sourceTimeSec': time, 'heelImagePoint': [.4, .5 + lift],
+                'toeImagePoint': [.5, .5], 'heelConfidence': .95,
+                'toeConfidence': .95, 'state': state,
+                'stationaryAnchorGroupId': 'right:toe:4',
+            } for time, lift in zip(source_times, heel_lift)],
+        }
+
+    current['sourceFootSupportEvidence'] = {'footPatchEvidence': {'feet': {
+        'right': {**foot_patch('toe_only'),
+                  'pitchReferenceSource': 'relative_stance'},
+    }}}
+    pins = np.zeros(points.shape[:2], dtype=bool)
+    result = motion._prepare_source_projection_fit_constraints(
+        current, current['frames'], names, points, pins, motion.body_scale(points, names))
+
+    assert result['available'], result
+    calibration = result['sourceFootHeelTrajectoryCalibrationBySide']['right']
+    assert calibration['calibrationBasis'] == 'per_anchor_relative_stance_toe_contact'
+    assert calibration['groupBaselineCount'] == 1
+    assert result['sourceFootHeelCalibrationObservations']
+    assert result['sourceFootHeelImageObservations']
+    assert result['sourceFootHeelTrajectoryObservations']
+    # Relative-stance calibration must never invent full-sole contact.
+    assert all(row['state'] == 'toe_only'
+               for row in result['sourceFootHeelCalibrationObservations'])
+    assert all(row['state'] == 'toe_only'
+               for row in result['sourceFootHeelImageObservations'])
+    assert result['sourceFootHeelUnresolvedToeOnlyObservationCount'] == 0
+    assert 'right' in result['sourceFootHeelRelativeStanceRestPitchByMotionSide']
+    assert 'right' in result['footGeometryPayload']['footRestPitchRadians']
+
+    # A full-sole source still takes the original calibration path unchanged.
+    current['sourceFootSupportEvidence'] = {'footPatchEvidence': {'feet': {
+        'right': {**foot_patch('full_sole'),
+                  'pitchReferenceSource': 'full_sole'},
+    }}}
+    full_sole = motion._prepare_source_projection_fit_constraints(
+        current, current['frames'], names, points, pins, motion.body_scale(points, names))
+    full_sole_calibration = full_sole['sourceFootHeelTrajectoryCalibrationBySide']['right']
+    assert full_sole_calibration['calibrationBasis'] == 'full_sole_stance'
+    assert full_sole['sourceFootHeelRelativeStanceRestPitchByMotionSide'] == {}
+
+
 def test_source_foot_projection_maps_independently_ordered_side_tracks(monkeypatch):
     from exercise_motion_pkg import controlled_motion as motion, contact_constraints
 
@@ -8307,6 +9371,27 @@ def test_heel_unobserved_reference_mirrors_only_nonowned_uncertain_foot_vectors(
     assert no_report is None
     np.testing.assert_allclose(unchanged, reference)
 
+    # `unknown` pitch authority is the same unobservable source state as
+    # `heel_unobserved`; both are modelled from the calibrated observed side.
+    unknown_evidence = {
+        'footPatchEvidence': {'available': True, 'feet': {
+            'left': {'states': states, 'pitchReferenceSource': 'unknown'},
+            'right': evidence['footPatchEvidence']['feet']['right']}},
+        '_fitFrameFootPatchStatesBySide':
+            evidence['_fitFrameFootPatchStatesBySide'],
+    }
+    unknown_constraint = {
+        **constraint,
+        'sourceFootPitchReferenceSourceBySide': {
+            'left': 'unknown', 'right': 'relative_stance'},
+    }
+    conditioned_unknown, report_unknown = (
+        motion.canonicalize_heel_unobserved_articulation_reference(
+            reference, owned, names, unknown_evidence, unknown_constraint,
+            {'legs': 'mirrored'}))
+    np.testing.assert_allclose(conditioned_unknown, conditioned)
+    assert report_unknown['targetPitchReferenceSource'] == 'unknown'
+
 
 def test_native_marker_vector_rows_observe_foot_slot_roll_without_joint_motion():
     from exercise_motion_pkg import controlled_motion as motion
@@ -8412,3 +9497,282 @@ def test_native_marker_initializer_uses_resolved_gauge_for_missing_bone_side_sam
         rig.decode(rig.initial), constraint, side_axes)
     assert rows.shape == (2,)
     assert np.isfinite(rows).all()
+
+
+def _source_confirmed_pivoting_cycle_payload():
+    """A retained interval confirmed as one complete source cycle with no planted support."""
+    fps = 30.
+    frames = [{'sourceFrameIndex': index, 'sourceTimeSec': index / fps}
+              for index in range(61)]
+    interval = {'startFrame': 0, 'endFrame': 60, 'startTimeSec': 0., 'endTimeSec': 2.}
+    cycle = {'selectionId': 'woodchopper-cycle', 'interval': dict(interval)}
+    return {
+        'fps': fps,
+        'frames': frames,
+        'loop': {
+            'enabled': True,
+            'sourceStartFrame': 0,
+            'sourceEndFrame': 60,
+            'sourceStartTimeSec': 0.,
+            'sourceEndTimeSec': 2.,
+        },
+        'artifactState': {'selectionEvidence': {'cycleSelection': cycle}},
+        'selectedIntervalSourcePhasePreflight': {
+            'selection': {
+                'source': 'artifactState.selectionEvidence.cycleSelection',
+                'selection': cycle,
+            },
+            'required': True,
+            'passed': True,
+            'sourcePhase': {
+                'required': True,
+                'passed': True,
+                'hasSingleMajorCycle': True,
+            },
+        },
+    }
+
+
+def _stored_support_wrap_boundary(reasons=('source_support_wrap_unrepairable',)):
+    return {
+        'passed': False,
+        'failureOwner': 'source',
+        'rejectionReasons': list(reasons),
+        'sourceSupportWrapOverLimitRatio': 9.0138,
+    }
+
+
+def test_source_confirmed_pivoting_cycle_defers_stored_support_wrap_to_fit(monkeypatch):
+    from exercise_motion_pkg import controlled_motion as motion
+    import exercise_motion_pkg.loop_cycles as cycles
+
+    payload = _source_confirmed_pivoting_cycle_payload()
+    assert motion._source_phase_confirms_interval(payload)
+    assert not motion._verified_support_wrap_deferral(payload)
+    boundary = _stored_support_wrap_boundary()
+    monkeypatch.setattr(cycles, 'cycle_boundary_motion_metrics',
+                        lambda *_args, **_kwargs: dict(boundary))
+    monkeypatch.setattr(
+        motion, '_fit_first_verified_source_orientation_cycle',
+        lambda *_args, **_kwargs: pytest.fail(
+            'a deferred stored-proxy wrap must not re-select a source cycle'))
+    calls = []
+
+    def fit(value, **_kwargs):
+        calls.append(len(value['frames']))
+        return value, {'applied': False, 'reason': 'stub_fit_ran'}
+
+    monkeypatch.setattr(motion, '_fit_controlled_motion', fit)
+
+    _, report = motion._fit_observed_cycles(payload, timeout_seconds=10.)
+
+    assert calls == [61]
+    assert report['reason'] == 'stub_fit_ran'
+
+
+@pytest.mark.parametrize('reasons', [
+    ('source_support_wrap_unrepairable', 'source_boundary_tangents_incompatible'),
+    ('source_boundary_tangents_incompatible',),
+])
+def test_tangent_incompatible_confirmed_cycle_still_rejects_before_fitting(
+        monkeypatch, reasons):
+    from exercise_motion_pkg import controlled_motion as motion
+    import exercise_motion_pkg.loop_cycles as cycles
+
+    payload = _source_confirmed_pivoting_cycle_payload()
+    monkeypatch.setattr(cycles, 'cycle_boundary_motion_metrics',
+                        lambda *_args, **_kwargs: _stored_support_wrap_boundary(reasons))
+    monkeypatch.setattr(
+        motion, '_fit_controlled_motion',
+        lambda *_args, **_kwargs: pytest.fail('incompatible tangents must not fit'))
+    monkeypatch.setattr(
+        motion, '_fit_first_verified_source_orientation_cycle',
+        lambda *_args, **_kwargs: (None, {'reason': 'no_alternative_source_cycle'}))
+
+    result, report = motion._fit_observed_cycles(payload, timeout_seconds=10.)
+
+    assert result is payload
+    assert report['reason'] == 'source_cycle_preflight_rejected'
+    assert report['boundaryMotion']['passed'] is False
+
+
+def test_unconfirmed_stored_support_wrap_still_rejects_before_fitting(monkeypatch):
+    from exercise_motion_pkg import controlled_motion as motion
+    import exercise_motion_pkg.loop_cycles as cycles
+
+    payload = _source_confirmed_pivoting_cycle_payload()
+    payload.pop('selectedIntervalSourcePhasePreflight')
+    monkeypatch.setattr(cycles, 'cycle_boundary_motion_metrics',
+                        lambda *_args, **_kwargs: _stored_support_wrap_boundary())
+    monkeypatch.setattr(
+        motion, '_fit_controlled_motion',
+        lambda *_args, **_kwargs: pytest.fail('unconfirmed source cycles must not fit'))
+    monkeypatch.setattr(
+        motion, '_fit_first_verified_source_orientation_cycle',
+        lambda *_args, **_kwargs: (None, {'reason': 'no_alternative_source_cycle'}))
+
+    result, report = motion._fit_observed_cycles(payload, timeout_seconds=10.)
+
+    assert result is payload
+    assert report['reason'] == 'source_cycle_preflight_rejected'
+
+
+def test_initialized_cycle_wrap_defers_stored_support_wrap_only_for_confirmed_cycle():
+    from exercise_motion_pkg import controlled_motion as motion
+
+    payload = _source_confirmed_pivoting_cycle_payload()
+    support_wrap = _stored_support_wrap_boundary()
+
+    assert motion._initialized_cycle_wrap_deferrable(payload, support_wrap)
+    assert not motion._initialized_cycle_wrap_deferrable(
+        payload,
+        _stored_support_wrap_boundary(
+            ('source_support_wrap_unrepairable', 'source_boundary_tangents_incompatible')))
+    payload.pop('selectedIntervalSourcePhasePreflight')
+    assert not motion._initialized_cycle_wrap_deferrable(payload, support_wrap)
+
+
+def test_solve_fence_blocks_only_a_unit_that_would_cross_the_deadline():
+    from exercise_motion_pkg import controlled_motion as motion
+
+    # A unit that finishes before the fence may run.
+    assert not motion.solve_fence_blocks_next_unit(
+        now=0., deadline=10., last_unit_seconds=6.)
+    # A unit that would end past the fence is refused before it starts.
+    assert motion.solve_fence_blocks_next_unit(
+        now=5., deadline=10., last_unit_seconds=6.)
+    # A transient cost spike is clamped so it cannot freeze the whole solve.
+    assert not motion.solve_fence_blocks_next_unit(
+        now=0., deadline=10., last_unit_seconds=600.)
+    assert motion.solve_fence_blocks_next_unit(
+        now=2.5, deadline=10., last_unit_seconds=600.)
+    # Without an estimate the fence keeps its original boundary semantics.
+    assert motion.solve_fence_blocks_next_unit(
+        now=0., deadline=0., last_unit_seconds=0.)
+    assert not motion.solve_fence_blocks_next_unit(
+        now=-1., deadline=0., last_unit_seconds=0.)
+
+
+def test_validation_repair_schedule_keeps_split_and_reclaims_only_on_inversion():
+    from exercise_motion_pkg import controlled_motion as motion
+
+    normal, normal_reclaimed = motion.fit_validation_repair_schedule(
+        started=0., timeout_seconds=100., validation_started=10.,
+        validation_reserve_seconds=12., post_validation_polish_reserve_seconds=25.)
+    assert normal == 22.
+    assert normal_reclaimed is False
+
+    # The solve cutoff overran into the polish window (scheduled deadline is
+    # already past): the real leftover is reclaimed instead of starving every
+    # deadline-guarded finalization owner with a zero-second window.
+    overrun, overrun_reclaimed = motion.fit_validation_repair_schedule(
+        started=0., timeout_seconds=100., validation_started=80.,
+        validation_reserve_seconds=12., post_validation_polish_reserve_seconds=25.)
+    assert overrun_reclaimed is True
+    outer_remaining = 20.
+    terminal_floor = max(4., .25 * outer_remaining)
+    assert overrun == 100. - terminal_floor
+    assert overrun - 80. > 0.  # finalization owners receive real time
+    assert 100. - overrun >= 4.  # terminal owners keep a floor
+
+    # Nothing left at all: the reclaimed window stays honestly empty.
+    spent, spent_reclaimed = motion.fit_validation_repair_schedule(
+        started=0., timeout_seconds=100., validation_started=101.,
+        validation_reserve_seconds=12., post_validation_polish_reserve_seconds=25.)
+    assert spent_reclaimed is True
+    assert spent == 101.
+
+
+def test_starved_finalization_cutoff_is_not_a_decisive_rejection():
+    from exercise_motion_pkg import controlled_motion as motion
+
+    starved = {
+        'applied': False,
+        'reason': 'fit_validation_failed',
+        'optimizerTermination': 'time_budget',
+        'initialValidationRepairBudgetSeconds': 0.0,
+        'checks': {'anatomy': False, 'heightOnlyContacts': False, 'contacts': True},
+    }
+    # The ev60 lineage: checks measured a pose whose finalization owners never
+    # ran because the cutoff consumed their window. That is processing
+    # evidence missing, not a decisive geometry rejection.
+    assert motion.controlled_fit_processing_incomplete(starved)
+    # The same vector with a healthy finalization window stays decisive.
+    assert not motion.controlled_fit_processing_incomplete(
+        dict(starved, initialValidationRepairBudgetSeconds=12.2))
+    # Only budget terminations can be starved; converged rejects stay decisive.
+    assert not motion.controlled_fit_processing_incomplete(
+        dict(starved, optimizerTermination='converged'))
+    # Reports without the observable keep their existing semantics exactly.
+    legacy = {key: value for key, value in starved.items()
+              if key != 'initialValidationRepairBudgetSeconds'}
+    assert not motion.controlled_fit_processing_incomplete(legacy)
+    assert motion.fit_finalization_window_starved(
+        {'initialValidationRepairBudgetSeconds': 0.4})
+    assert not motion.fit_finalization_window_starved(
+        {'initialValidationRepairBudgetSeconds': 0.5})
+    assert not motion.fit_finalization_window_starved(
+        {'initialValidationRepairBudgetSeconds': True})
+    assert not motion.fit_finalization_window_starved({})
+
+
+def _run_fit_with_pace_solver(monkeypatch, unit_seconds, fence_clamp_seconds):
+    """Drive one real impl fit whose soft-LS units each take a fixed wall time."""
+    from types import SimpleNamespace
+    from exercise_motion_pkg import controlled_motion as motion
+
+    fake_time = [0.]
+    executed = []
+    monkeypatch.setattr(motion, 'monotonic', lambda: fake_time[0])
+    monkeypatch.setattr(motion, 'MAX_SOFT_SOLVE_FENCE_UNIT_SECONDS',
+                        fence_clamp_seconds)
+
+    def slow_solver(residual, initial, pattern, max_evaluations, **_kwargs):
+        for _ in range(max(1, int(max_evaluations))):
+            residual(initial)  # fence check runs on entry; raising here models it
+            executed.append(fake_time[0])
+            fake_time[0] += unit_seconds  # the unit's work advances the wall clock
+        return SimpleNamespace(x=np.asarray(initial, dtype=float),
+                               nfev=int(max_evaluations), status=0)
+
+    monkeypatch.setattr(motion, 'solve_trajectory', slow_solver)
+    names, points = stance(12)
+    _, report = motion._fit_controlled_motion_impl(
+        payload(names, points), timeout_seconds=30., max_evaluations=60)
+    return report, executed, fake_time
+
+
+def test_latency_aware_fence_keeps_the_repair_window(monkeypatch):
+    """One 12 s unit must no longer consume the reserved finalization windows."""
+    from exercise_motion_pkg import controlled_motion as motion
+
+    report, executed, fake_time = _run_fit_with_pace_solver(
+        monkeypatch, unit_seconds=12., fence_clamp_seconds=8.)
+    assert report['softSolveStatus'] == 'started'
+    # The last accepted unit began before the fence and its successor was
+    # refused at entry: the cutoff never crossed into the reserved windows.
+    assert executed == [0.]
+    assert fake_time[0] == 12.
+    # A fence-respecting cutoff is a solve-phase stop with outer budget still
+    # intact — not the outer exhaustion label that disables downstream owners.
+    assert report['optimizerTermination'] == 'solve_phase_budget'
+    assert not report.get('initialValidationRepairWindowReclaimed')
+    assert report['initialValidationRepairBudgetSeconds'] >= \
+        motion.FINALIZATION_WINDOW_MIN_REPAIR_BUDGET_SECONDS
+    assert report['initialValidationRepairBudgetSeconds'] == \
+        pytest.approx(2.4)
+
+
+def test_inverted_cutoff_reclaims_window_for_finalization_owners(monkeypatch):
+    """When the fence cannot protect the schedule, the leftover is reclaimed."""
+    report, executed, fake_time = _run_fit_with_pace_solver(
+        monkeypatch, unit_seconds=12., fence_clamp_seconds=0.01)
+    # With a near-zero early-stop margin the cutoff overruns the scheduled
+    # repair deadline (24 s > 18 s); the window must be reclaimed from real
+    # remaining wall-clock instead of silently skipping every finalization owner.
+    assert executed == [0., 12.]
+    assert fake_time[0] == 24.
+    assert report['optimizerTermination'] == 'time_budget'
+    assert report['initialValidationRepairWindowReclaimed'] is True
+    assert 0.5 < report['initialValidationRepairBudgetSeconds'] <= 6.0
+    assert report['initialValidationRepairDeadlineSeconds'] <= 30.0

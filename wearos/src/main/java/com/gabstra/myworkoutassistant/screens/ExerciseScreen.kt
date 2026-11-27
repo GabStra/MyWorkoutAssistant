@@ -25,17 +25,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import com.gabstra.myworkoutassistant.preview.WearPreviewDevices
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import androidx.wear.compose.foundation.pager.rememberPagerState
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
-import androidx.wear.tooling.preview.devices.WearDevices
 import com.gabstra.myworkoutassistant.composables.CustomDialogYesOnLongPress
 import com.gabstra.myworkoutassistant.composables.CustomHorizontalPager
 import com.gabstra.myworkoutassistant.composables.workout.pages.ExerciseAnimationPage
@@ -60,6 +61,7 @@ import com.gabstra.myworkoutassistant.composables.WorkoutPagerLayoutTokens
 import com.gabstra.myworkoutassistant.composables.WorkoutPagerPageSafeAreaPadding
 import com.gabstra.myworkoutassistant.composables.rememberTopOverlayController
 import com.gabstra.myworkoutassistant.composables.rememberWearCoroutineScope
+import com.gabstra.myworkoutassistant.composables.PagerPrimaryPageBackHandler
 import com.gabstra.myworkoutassistant.R
 import com.gabstra.myworkoutassistant.data.AppViewModel
 import com.gabstra.myworkoutassistant.data.HapticsHelper
@@ -86,6 +88,7 @@ import com.gabstra.myworkoutassistant.shared.sets.BodyWeightSet
 import com.gabstra.myworkoutassistant.shared.sets.EnduranceSet
 import com.gabstra.myworkoutassistant.shared.sets.TimedDurationSet
 import com.gabstra.myworkoutassistant.shared.sets.WeightSet
+import com.gabstra.myworkoutassistant.shared.utils.PlateCalculator
 import com.gabstra.myworkoutassistant.shared.utils.PlateauReason
 import com.gabstra.myworkoutassistant.shared.utils.PlateauReasonFormatter
 import com.gabstra.myworkoutassistant.shared.utils.PlateauSessionReason
@@ -94,6 +97,7 @@ import com.gabstra.myworkoutassistant.shared.workout.display.SetDisplayCounterKi
 import com.gabstra.myworkoutassistant.shared.workout.display.buildUnilateralSideLabel
 import com.gabstra.myworkoutassistant.shared.workout.display.displayCounterKindForSetState
 import com.gabstra.myworkoutassistant.shared.workout.state.ProgressionState
+import com.gabstra.myworkoutassistant.shared.workout.timer.WorkoutTimerService
 import com.gabstra.myworkoutassistant.shared.workout.state.WorkoutState
 import com.gabstra.myworkoutassistant.preview.createPreviewWorkoutStateMachine
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Exercise
@@ -109,7 +113,7 @@ import java.util.UUID
 private val MovementPagerGestureGutter = 40.dp
 private val MovementViewportBottomSpacing = 12.5.dp
 
-private enum class ExerciseHorizontalPage {
+internal enum class ExerciseHorizontalPage {
     BUTTONS,
     PLATES,
     EXERCISE_DETAIL,
@@ -121,6 +125,14 @@ private enum class ExerciseHorizontalPage {
     NOTES,
     EXERCISES
 }
+
+/**
+ * Only the detail page draws the heart-rate chart and exercise indicator as pager overlays.
+ * The circular page mask exists to keep page content from painting over that ring, so it must
+ * follow the same ownership instead of being applied to every pager page.
+ */
+internal fun ExerciseHorizontalPage.hostsWorkoutIndicators(): Boolean =
+    this == ExerciseHorizontalPage.EXERCISE_DETAIL
 
 private val PREVIEW_FIXED_NOW: LocalDateTime = LocalDateTime.of(2026, 1, 1, 12, 0)
 
@@ -198,7 +210,6 @@ fun ExerciseScreen(
     val showPlatesPage = remember(exercise, equipment) {
         equipment != null &&
             equipment.type == EquipmentType.BARBELL &&
-            equipment.name.contains("barbell", ignoreCase = true) &&
             (exercise.exerciseType == ExerciseType.WEIGHT || exercise.exerciseType == ExerciseType.BODY_WEIGHT)
     }
     val showNotesPage = remember(exercise) { exercise.notes.isNotEmpty() }
@@ -365,9 +376,9 @@ fun ExerciseScreen(
                 text = exercise.name,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 50.dp),
+                    .padding(horizontal = if (LocalConfiguration.current.screenWidthDp <= 200) 45.dp else 50.dp),
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
-                textAlign = TextAlign.Center
+                textAlign = TextAlign.Center,
             )
         }
         val exerciseTitleComposable: @Composable () -> Unit = {
@@ -402,7 +413,7 @@ fun ExerciseScreen(
                 beyondViewportPageCount = if (isPreviewInspection && initialPageOverride != null) 0 else 1,
                 movingPlaceholder = null,
                 pageOverlay = { pageIndex ->
-                    if (pageTypes[pageIndex] == ExerciseHorizontalPage.EXERCISE_DETAIL) {
+                    if (pageTypes[pageIndex].hostsWorkoutIndicators()) {
                         val overlayModifier = Modifier
                             .fillMaxSize()
                             .clipToBounds()
@@ -415,14 +426,21 @@ fun ExerciseScreen(
                     }
                 }
             ) { pageIndex ->
-                val pageModifier = Modifier
+                val basePageModifier = Modifier
                     .fillMaxSize()
                     .padding(WorkoutPagerPageSafeAreaPadding)
+                // The circular mask belongs only to the page that hosts the indicator ring.
+                // Other pages keep a plain rectangular clip so their content does not fade or
+                // round at the screen edge.
+                val pageModifier = if (pageTypes[pageIndex].hostsWorkoutIndicators()) {
                     // Circular clip keeps content from rendering over the indicator ring:
                     // arcs occupy ~10-14dp inset, mask leaves a 2dp gap inside them.
                     // Edge fades land on the node boundary = the scroll clip line; the bottom
-                    // band is wider so dark blocks (route map) visibly dissolve instead of cutting.
-                    .circleMask(radiusOffset = 16.dp, fadeWidth = 5.dp)
+                    // band is wider so dark blocks visibly dissolve instead of cutting.
+                    basePageModifier.circleMask(radiusOffset = 16.dp, fadeWidth = 5.dp)
+                } else {
+                    basePageModifier.clipToBounds()
+                }
                 when (pageTypes[pageIndex]) {
                     ExerciseHorizontalPage.BUTTONS -> {
                         ControlsPage(
@@ -588,6 +606,11 @@ fun ExerciseScreen(
                 }
             }
 
+            PagerPrimaryPageBackHandler(
+                pagerState = horizontalPagerState,
+                primaryPageIndex = exerciseDetailPageIndex,
+            )
+
             ExerciseEquipmentPickerOverlay(
                 show = showEquipmentPicker,
                 exerciseName = exercise.name,
@@ -667,11 +690,19 @@ fun ExerciseScreen(
                     }
                     else -> {
                         val isDone = viewModel.isNextStateCompleted()
-                        viewModel.pushAndStoreWorkoutData(isDone, context) {
+                        if (isDone) {
+                            // Advance to the completion screen immediately; its exit stays
+                            // gated on the single session-keyed completion push settling.
+                            viewModel.pushAndStoreWorkoutData(isDone = true, context = context)
                             viewModel.goToNextState()
                             viewModel.lightScreenUp()
+                        } else {
+                            viewModel.pushAndStoreWorkoutData(isDone = false, context = context) {
+                                viewModel.goToNextState()
+                                viewModel.lightScreenUp()
+                            }
                         }
-                    }
+                }
                 }
 
                 viewModel.closeCustomDialog()
@@ -746,7 +777,13 @@ internal data class ExercisePreviewScenario(
     val previewSetCount: Int = 1,
     val openPage: ExercisePreviewPage? = null,
     val openPageIndex: Int? = null,
-    val timedIsRunning: Boolean = false,
+    /**
+     * Preview-only snapshot of a registered countdown timer: elapsed millis inside the
+     * configured 60s timed set. Null means the set has not started. Keeping this in millis
+     * (instead of a boolean) lets previews and E2E render several distinct, deterministic
+     * progress fractions that the production timer service would produce.
+     */
+    val timedElapsedMillis: Int? = null,
     val enduranceOverLimit: Boolean = false,
     /** Preview-only route; stands in for the live tracker so the map page can be inspected. */
     val previewRunRoute: List<RunningRoutePoint>? = null,
@@ -784,13 +821,39 @@ private fun ExercisePreviewScenario.resolveOpenPageIndex(): Int? {
         ?: pages.indexOf(ExercisePreviewPage.DETAIL).takeIf { it >= 0 }
 }
 
+/**
+ * Preview-only [AppViewModel] that keeps the custom dialog open from the first composition.
+ *
+ * ExerciseScreen resets the dialog on its set-keyed [LaunchedEffect]; production opens dialogs in
+ * response to a user action after that reset, but a static preview fixture must already be open
+ * when the first frame is captured. Overriding only the exposed flow keeps the production
+ * composable and its real [WorkoutState.Set] flags intact without fabricating dialog content.
+ */
+private class ExercisePreviewAppViewModel(
+    initialCustomDialogOpen: Boolean,
+) : AppViewModel() {
+    private val previewCustomDialogOpen = MutableStateFlow(initialCustomDialogOpen)
+    override val isCustomDialogOpen = previewCustomDialogOpen
+}
+
 internal fun buildExercisePreviewFixture(scenario: ExercisePreviewScenario): ExercisePreviewFixture {
-    val viewModel = AppViewModel()
+    val viewModel = if (scenario.showConfirmationDialog) {
+        ExercisePreviewAppViewModel(initialCustomDialogOpen = true)
+    } else {
+        AppViewModel()
+    }
     val now = PREVIEW_FIXED_NOW
     val mainExerciseId = UUID.fromString("10000000-0000-0000-0000-000000000001")
     val altExerciseId = UUID.fromString("10000000-0000-0000-0000-000000000002")
     val barbellId = UUID.fromString("10000000-0000-0000-0000-000000000101")
     val accessoryId = UUID.fromString("10000000-0000-0000-0000-000000000201")
+    val previewBarbell = Barbell(
+        id = barbellId,
+        name = "Olympic Barbell",
+        availablePlates = listOf(Plate(20.0, 40.0), Plate(10.0, 30.0), Plate(5.0, 20.0), Plate(2.5, 15.0)),
+        sleeveLength = 200,
+        barWeight = 20.0
+    )
 
     val mainSet = when (scenario.setType) {
         ExercisePreviewSetType.WEIGHT -> WeightSet(
@@ -863,6 +926,19 @@ internal fun buildExercisePreviewFixture(scenario: ExercisePreviewScenario): Exe
                 }
             )
         }
+    }
+
+    // Preview-only: build the real production plate plan for the weight fixtures so the
+    // in-context Plates page renders instead of its null-result "not available" fallback.
+    // The plan starts from an empty sleeve, so the guide shows the actual 80 kg stack
+    // (20 kg bar + 20 kg + 10 kg per side) derived from the same equipment inventory.
+    val previewPlateChangeResult = if (scenario.setType == ExercisePreviewSetType.WEIGHT) {
+        buildPreviewPlateChangeResult(
+            barbell = previewBarbell,
+            targetWeight = (mainSet as WeightSet).weight,
+        )
+    } else {
+        null
     }
 
     val mainExercise = Exercise(
@@ -964,14 +1040,15 @@ internal fun buildExercisePreviewFixture(scenario: ExercisePreviewScenario): Exe
                     subCategory = if (scenario.isWarmupSet) SetSubCategory.WarmupSet else SetSubCategory.WorkSet
                 )
                 ExercisePreviewSetType.TIMED_DURATION -> {
-                    if (scenario.timedIsRunning) {
-                        TimedDurationSetData(60_000, 25_000, autoStart = false, autoStop = true)
-                    } else {
-                        TimedDurationSetData(60_000, 60_000, autoStart = false, autoStop = true)
-                    }
+                    val remaining = scenario.timedElapsedMillis
+                        ?.let { (60_000 - it).coerceIn(0, 60_000) }
+                        ?: 60_000
+                    TimedDurationSetData(60_000, remaining, autoStart = false, autoStop = true)
                 }
                 ExercisePreviewSetType.ENDURANCE -> {
                     if (scenario.enduranceOverLimit) {
+                        // Count-up timer has reached its 45s target with autoStop off: over limit
+                        // but still accruing elapsed time.
                         EnduranceSetData(45_000, 45_000, autoStart = false, autoStop = false)
                     } else {
                         EnduranceSetData(45_000, 12_000, autoStart = false, autoStop = true)
@@ -989,8 +1066,9 @@ internal fun buildExercisePreviewFixture(scenario: ExercisePreviewScenario): Exe
         },
         hasNoHistory = false,
         startTime = when {
-            scenario.timedIsRunning -> now.minusSeconds(20)
-            scenario.enduranceOverLimit -> now.minusSeconds(55)
+            scenario.timedElapsedMillis != null ->
+                now.minusNanos(scenario.timedElapsedMillis.toLong() * 1_000_000L)
+            scenario.enduranceOverLimit -> now.minusSeconds(45)
             else -> null
         },
         skipped = false,
@@ -1003,7 +1081,8 @@ internal fun buildExercisePreviewFixture(scenario: ExercisePreviewScenario): Exe
         intraSetTotal = if (scenario.isUnilateral) 2u else null,
         intraSetCounter = if (scenario.isUnilateral) scenario.intraSetCounter else 0u,
         isCalibrationSet = scenario.isCalibrationSet,
-        isAutoRegulationWorkSet = scenario.isAutoRegulationWorkSet
+        isAutoRegulationWorkSet = scenario.isAutoRegulationWorkSet,
+        plateChangeResult = previewPlateChangeResult
     )
     val altState = WorkoutState.Set(
         exerciseId = altExerciseId,
@@ -1071,13 +1150,7 @@ internal fun buildExercisePreviewFixture(scenario: ExercisePreviewScenario): Exe
 
     val equipments = mutableListOf<com.gabstra.myworkoutassistant.shared.equipments.WeightLoadedEquipment>()
     if (mainExercise.equipmentId == barbellId) {
-        equipments += Barbell(
-            id = barbellId,
-            name = "Olympic Barbell",
-            availablePlates = listOf(Plate(20.0, 40.0), Plate(10.0, 30.0), Plate(5.0, 20.0), Plate(2.5, 15.0)),
-            sleeveLength = 200,
-            barWeight = 20.0
-        )
+        equipments += previewBarbell
     }
 
     viewModel.workoutStore = viewModel.workoutStore.copy(
@@ -1101,11 +1174,77 @@ internal fun buildExercisePreviewFixture(scenario: ExercisePreviewScenario): Exe
         viewModel.pauseWorkout()
     }
 
-    if (scenario.showConfirmationDialog) {
-        viewModel.openCustomDialog()
-    }
+    // A live set always reaches the screens through a registered timer, so seed the same
+    // production TimerUiState snapshot instead of relying on screen-local fallback values.
+    // This is injected into the preview-only view model; the workout stays paused, so the
+    // snapshot is frozen at the requested elapsed fraction and captures stay deterministic.
+    installPreviewTimerUiState(viewModel, state, scenario)
 
     return ExercisePreviewFixture(viewModel = viewModel, state = state)
+}
+
+/**
+ * Builds the same production [PlateCalculator] result a live weight set would carry. Returns null
+ * only when the inventory cannot represent the target, which keeps the preview honest instead of
+ * fabricating a plate stack the app could not actually load.
+ */
+private fun buildPreviewPlateChangeResult(
+    barbell: Barbell,
+    targetWeight: Double,
+): PlateCalculator.Companion.PlateChangeResult? = runCatching {
+    PlateCalculator.calculatePlateChanges(
+        availablePlates = barbell.availablePlates.map { it.weight },
+        sets = listOf(targetWeight),
+        barWeight = barbell.barWeight,
+    ).single()
+}.getOrNull()
+
+/**
+ * Seeds the preview-only [AppViewModel]'s timer service with the [WorkoutTimerService.TimerUiState]
+ * a live set would publish at the requested elapsed fraction. The workout remains paused, so the
+ * snapshot never advances and no production timer lifecycle is started by the fixture.
+ */
+private fun installPreviewTimerUiState(
+    viewModel: AppViewModel,
+    state: WorkoutState.Set,
+    scenario: ExercisePreviewScenario,
+) {
+    val uiState = when (val setData = state.currentSetData) {
+        is TimedDurationSetData -> scenario.timedElapsedMillis?.let {
+            WorkoutTimerService.TimerUiState(
+                setId = state.set.id,
+                timerType = WorkoutTimerService.TimerType.TIMED_DURATION_SET,
+                displaySeconds = setData.endTimer / 1000,
+                displayMillis = setData.endTimer,
+                startValue = setData.startTimer,
+                isRunning = true,
+            )
+        }
+        is EnduranceSetData -> if (scenario.enduranceOverLimit) {
+            WorkoutTimerService.TimerUiState(
+                setId = state.set.id,
+                timerType = WorkoutTimerService.TimerType.ENDURANCE_SET,
+                displaySeconds = setData.endTimer / 1000,
+                displayMillis = setData.endTimer,
+                startValue = setData.startTimer,
+                isRunning = true,
+            )
+        } else {
+            null
+        }
+        else -> null
+    } ?: return
+
+    val field = findFieldRecursively(
+        viewModel.workoutTimerService::class.java,
+        "_timerUiStates",
+    ) ?: return
+    field.isAccessible = true
+    @Suppress("UNCHECKED_CAST")
+    val timerUiStates = field.get(viewModel.workoutTimerService)
+        as? MutableStateFlow<Map<UUID, WorkoutTimerService.TimerUiState>>
+        ?: return
+    timerUiStates.value = timerUiStates.value + (uiState.setId to uiState)
 }
 
 internal fun setCurrentWorkoutState(viewModel: AppViewModel, state: WorkoutState) {
@@ -1192,10 +1331,16 @@ private fun ExerciseScreenPreviewScenarioContent(
 }
 
 @Preview(
-    name = "Weight Work Set Inline Delta",
+    name = "Weight Work Set Inline Delta [Watch4 40mm]",
     group = "ExerciseScreen/Deltas",
-    device = WearDevices.LARGE_ROUND,
-    showBackground = true
+    device = WearPreviewDevices.GALAXY_WATCH4_40MM,
+    showBackground = true,
+)
+@Preview(
+    name = "Weight Work Set Inline Delta [Watch7 44mm]",
+    group = "ExerciseScreen/Deltas",
+    device = WearPreviewDevices.GALAXY_WATCH7_44MM,
+    showBackground = true,
 )
 @Composable
 private fun ExerciseScreenPreviewWeightInlineDelta() {
@@ -1208,10 +1353,16 @@ private fun ExerciseScreenPreviewWeightInlineDelta() {
 }
 
 @Preview(
-    name = "Weight Work Set",
+    name = "Weight Work Set [Watch4 40mm]",
     group = "ExerciseScreen/States",
-    device = WearDevices.LARGE_ROUND,
-    showBackground = true
+    device = WearPreviewDevices.GALAXY_WATCH4_40MM,
+    showBackground = true,
+)
+@Preview(
+    name = "Weight Work Set [Watch7 44mm]",
+    group = "ExerciseScreen/States",
+    device = WearPreviewDevices.GALAXY_WATCH7_44MM,
+    showBackground = true,
 )
 @Composable
 private fun ExerciseScreenPreviewWeightWorkSet() {
@@ -1224,10 +1375,16 @@ private fun ExerciseScreenPreviewWeightWorkSet() {
 }
 
 @Preview(
-    name = "Running Set",
+    name = "Running Set [Watch4 40mm]",
     group = "ExerciseScreen/States",
-    device = WearDevices.LARGE_ROUND,
-    showBackground = true
+    device = WearPreviewDevices.GALAXY_WATCH4_40MM,
+    showBackground = true,
+)
+@Preview(
+    name = "Running Set [Watch7 44mm]",
+    group = "ExerciseScreen/States",
+    device = WearPreviewDevices.GALAXY_WATCH7_44MM,
+    showBackground = true,
 )
 @Composable
 private fun ExerciseScreenPreviewRunningSet() {
@@ -1241,10 +1398,16 @@ private fun ExerciseScreenPreviewRunningSet() {
 }
 
 @Preview(
-    name = "Running Set Map Page",
+    name = "Running Set Map Page [Watch4 40mm]",
     group = "ExerciseScreen/States",
-    device = WearDevices.LARGE_ROUND,
-    showBackground = true
+    device = WearPreviewDevices.GALAXY_WATCH4_40MM,
+    showBackground = true,
+)
+@Preview(
+    name = "Running Set Map Page [Watch7 44mm]",
+    group = "ExerciseScreen/States",
+    device = WearPreviewDevices.GALAXY_WATCH7_44MM,
+    showBackground = true,
 )
 @Composable
 private fun ExerciseScreenPreviewRunningMap() {
@@ -1259,10 +1422,16 @@ private fun ExerciseScreenPreviewRunningMap() {
 }
 
 @Preview(
-    name = "Weight Warm-up Set",
+    name = "Weight Warm-up Set [Watch4 40mm]",
     group = "ExerciseScreen/States",
-    device = WearDevices.LARGE_ROUND,
-    showBackground = true
+    device = WearPreviewDevices.GALAXY_WATCH4_40MM,
+    showBackground = true,
+)
+@Preview(
+    name = "Weight Warm-up Set [Watch7 44mm]",
+    group = "ExerciseScreen/States",
+    device = WearPreviewDevices.GALAXY_WATCH7_44MM,
+    showBackground = true,
 )
 @Composable
 private fun ExerciseScreenPreviewWeightWarmup() {
@@ -1276,10 +1445,16 @@ private fun ExerciseScreenPreviewWeightWarmup() {
 }
 
 @Preview(
-    name = "Weight Retry Set",
+    name = "Weight Retry Set [Watch4 40mm]",
     group = "ExerciseScreen/States",
-    device = WearDevices.LARGE_ROUND,
-    showBackground = true
+    device = WearPreviewDevices.GALAXY_WATCH4_40MM,
+    showBackground = true,
+)
+@Preview(
+    name = "Weight Retry Set [Watch7 44mm]",
+    group = "ExerciseScreen/States",
+    device = WearPreviewDevices.GALAXY_WATCH7_44MM,
+    showBackground = true,
 )
 @Composable
 private fun ExerciseScreenPreviewWeightRetry() {
@@ -1293,10 +1468,16 @@ private fun ExerciseScreenPreviewWeightRetry() {
 }
 
 @Preview(
-    name = "Weight Deload Set",
+    name = "Weight Deload Set [Watch4 40mm]",
     group = "ExerciseScreen/States",
-    device = WearDevices.LARGE_ROUND,
-    showBackground = true
+    device = WearPreviewDevices.GALAXY_WATCH4_40MM,
+    showBackground = true,
+)
+@Preview(
+    name = "Weight Deload Set [Watch7 44mm]",
+    group = "ExerciseScreen/States",
+    device = WearPreviewDevices.GALAXY_WATCH7_44MM,
+    showBackground = true,
 )
 @Composable
 private fun ExerciseScreenPreviewWeightDeload() {
@@ -1310,10 +1491,16 @@ private fun ExerciseScreenPreviewWeightDeload() {
 }
 
 @Preview(
-    name = "Calibration Confirmation Dialog",
+    name = "Calibration Confirmation Dialog [Watch4 40mm]",
     group = "ExerciseScreen/Dialog",
-    device = WearDevices.LARGE_ROUND,
-    showBackground = true
+    device = WearPreviewDevices.GALAXY_WATCH4_40MM,
+    showBackground = true,
+)
+@Preview(
+    name = "Calibration Confirmation Dialog [Watch7 44mm]",
+    group = "ExerciseScreen/Dialog",
+    device = WearPreviewDevices.GALAXY_WATCH7_44MM,
+    showBackground = true,
 )
 @Composable
 private fun ExerciseScreenPreviewCalibrationDialog() {
@@ -1328,10 +1515,16 @@ private fun ExerciseScreenPreviewCalibrationDialog() {
 }
 
 @Preview(
-    name = "Auto-Regulation Confirmation Dialog",
+    name = "Auto-Regulation Confirmation Dialog [Watch4 40mm]",
     group = "ExerciseScreen/Dialog",
-    device = WearDevices.LARGE_ROUND,
-    showBackground = true
+    device = WearPreviewDevices.GALAXY_WATCH4_40MM,
+    showBackground = true,
+)
+@Preview(
+    name = "Auto-Regulation Confirmation Dialog [Watch7 44mm]",
+    group = "ExerciseScreen/Dialog",
+    device = WearPreviewDevices.GALAXY_WATCH7_44MM,
+    showBackground = true,
 )
 @Composable
 private fun ExerciseScreenPreviewAutoRegulationDialog() {
@@ -1346,10 +1539,16 @@ private fun ExerciseScreenPreviewAutoRegulationDialog() {
 }
 
 @Preview(
-    name = "Unilateral Switch Side Dialog",
+    name = "Unilateral Switch Side Dialog [Watch4 40mm]",
     group = "ExerciseScreen/Dialog",
-    device = WearDevices.LARGE_ROUND,
-    showBackground = true
+    device = WearPreviewDevices.GALAXY_WATCH4_40MM,
+    showBackground = true,
+)
+@Preview(
+    name = "Unilateral Switch Side Dialog [Watch7 44mm]",
+    group = "ExerciseScreen/Dialog",
+    device = WearPreviewDevices.GALAXY_WATCH7_44MM,
+    showBackground = true,
 )
 @Composable
 private fun ExerciseScreenPreviewUnilateralDialog() {
@@ -1365,10 +1564,16 @@ private fun ExerciseScreenPreviewUnilateralDialog() {
 }
 
 @Preview(
-    name = "Body Weight Work Set Inline Delta",
+    name = "Body Weight Work Set Inline Delta [Watch4 40mm]",
     group = "ExerciseScreen/Deltas",
-    device = WearDevices.LARGE_ROUND,
-    showBackground = true
+    device = WearPreviewDevices.GALAXY_WATCH4_40MM,
+    showBackground = true,
+)
+@Preview(
+    name = "Body Weight Work Set Inline Delta [Watch7 44mm]",
+    group = "ExerciseScreen/Deltas",
+    device = WearPreviewDevices.GALAXY_WATCH7_44MM,
+    showBackground = true,
 )
 @Composable
 private fun ExerciseScreenPreviewBodyWeightInlineDelta() {
@@ -1381,10 +1586,16 @@ private fun ExerciseScreenPreviewBodyWeightInlineDelta() {
 }
 
 @Preview(
-    name = "Timed Set Not Started",
+    name = "Timed Set Not Started [Watch4 40mm]",
     group = "ExerciseScreen/Timers",
-    device = WearDevices.LARGE_ROUND,
-    showBackground = true
+    device = WearPreviewDevices.GALAXY_WATCH4_40MM,
+    showBackground = true,
+)
+@Preview(
+    name = "Timed Set Not Started [Watch7 44mm]",
+    group = "ExerciseScreen/Timers",
+    device = WearPreviewDevices.GALAXY_WATCH7_44MM,
+    showBackground = true,
 )
 @Composable
 private fun ExerciseScreenPreviewTimedNotStarted() {
@@ -1397,10 +1608,16 @@ private fun ExerciseScreenPreviewTimedNotStarted() {
 }
 
 @Preview(
-    name = "Timed Set Running",
+    name = "Timed Set Running [Watch4 40mm]",
     group = "ExerciseScreen/Timers",
-    device = WearDevices.LARGE_ROUND,
-    showBackground = true
+    device = WearPreviewDevices.GALAXY_WATCH4_40MM,
+    showBackground = true,
+)
+@Preview(
+    name = "Timed Set Running [Watch7 44mm]",
+    group = "ExerciseScreen/Timers",
+    device = WearPreviewDevices.GALAXY_WATCH7_44MM,
+    showBackground = true,
 )
 @Composable
 private fun ExerciseScreenPreviewTimedRunning() {
@@ -1408,16 +1625,22 @@ private fun ExerciseScreenPreviewTimedRunning() {
         ExercisePreviewScenario(
             name = "timed_running",
             setType = ExercisePreviewSetType.TIMED_DURATION,
-            timedIsRunning = true
+            timedElapsedMillis = 35_000
         )
     )
 }
 
 @Preview(
-    name = "Endurance Set Over Limit",
+    name = "Endurance Set Over Limit [Watch4 40mm]",
     group = "ExerciseScreen/Timers",
-    device = WearDevices.LARGE_ROUND,
-    showBackground = true
+    device = WearPreviewDevices.GALAXY_WATCH4_40MM,
+    showBackground = true,
+)
+@Preview(
+    name = "Endurance Set Over Limit [Watch7 44mm]",
+    group = "ExerciseScreen/Timers",
+    device = WearPreviewDevices.GALAXY_WATCH7_44MM,
+    showBackground = true,
 )
 @Composable
 private fun ExerciseScreenPreviewEnduranceOverLimit() {
@@ -1431,10 +1654,16 @@ private fun ExerciseScreenPreviewEnduranceOverLimit() {
 }
 
 @Preview(
-    name = "Buttons Page",
+    name = "Buttons Page [Watch4 40mm]",
     group = "ExerciseScreen/Pages",
-    device = WearDevices.SMALL_ROUND,
-    showBackground = true
+    device = WearPreviewDevices.GALAXY_WATCH4_40MM,
+    showBackground = true,
+)
+@Preview(
+    name = "Buttons Page [Watch7 44mm]",
+    group = "ExerciseScreen/Pages",
+    device = WearPreviewDevices.GALAXY_WATCH7_44MM,
+    showBackground = true,
 )
 @Composable
 private fun ExerciseScreenPreviewButtonsPage() {
@@ -1448,10 +1677,16 @@ private fun ExerciseScreenPreviewButtonsPage() {
 }
 
 @Preview(
-    name = "Plates Page",
+    name = "Plates Page [Watch4 40mm]",
     group = "ExerciseScreen/Pages",
-    device = WearDevices.SMALL_ROUND,
-    showBackground = true
+    device = WearPreviewDevices.GALAXY_WATCH4_40MM,
+    showBackground = true,
+)
+@Preview(
+    name = "Plates Page [Watch7 44mm]",
+    group = "ExerciseScreen/Pages",
+    device = WearPreviewDevices.GALAXY_WATCH7_44MM,
+    showBackground = true,
 )
 @Composable
 private fun ExerciseScreenPreviewPlatesPage() {
@@ -1466,10 +1701,16 @@ private fun ExerciseScreenPreviewPlatesPage() {
 }
 
 @Preview(
-    name = "Titled Lines Page",
+    name = "Titled Lines Page [Watch4 40mm]",
     group = "ExerciseScreen/Pages",
-    device = WearDevices.SMALL_ROUND,
-    showBackground = true
+    device = WearPreviewDevices.GALAXY_WATCH4_40MM,
+    showBackground = true,
+)
+@Preview(
+    name = "Titled Lines Page [Watch7 44mm]",
+    group = "ExerciseScreen/Pages",
+    device = WearPreviewDevices.GALAXY_WATCH7_44MM,
+    showBackground = true,
 )
 @Composable
 private fun ExerciseScreenPreviewTitledLinesPage() {
@@ -1485,10 +1726,16 @@ private fun ExerciseScreenPreviewTitledLinesPage() {
 }
 
 @Preview(
-    name = "Animation Page",
+    name = "Animation Page [Watch4 40mm]",
     group = "ExerciseScreen/Pages",
-    device = WearDevices.SMALL_ROUND,
-    showBackground = true
+    device = WearPreviewDevices.GALAXY_WATCH4_40MM,
+    showBackground = true,
+)
+@Preview(
+    name = "Animation Page [Watch7 44mm]",
+    group = "ExerciseScreen/Pages",
+    device = WearPreviewDevices.GALAXY_WATCH7_44MM,
+    showBackground = true,
 )
 @Composable
 private fun ExerciseScreenPreviewAnimationPage() {

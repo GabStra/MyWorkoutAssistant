@@ -750,6 +750,7 @@ def _write_hardening_export_bundle(
 
 
 _CHUNK_HEADER = "sensorType,epochTimeMs,elapsedRealtimeNanos,accuracy,x,y,z,w\n"
+_CHUNK_HEADER_SOURCE = "sensorType,epochTimeMs,elapsedRealtimeNanos,accuracy,sampleSource,x,y,z,w\n"
 # events.csv before the actualReps watch change (13 columns)...
 _EVENT_HEADER_OLD = (
     "eventType,epochTimeMs,elapsedRealtimeNanos,stateName,exerciseId,exerciseName,"
@@ -803,11 +804,17 @@ def _segment(
     }
 
 
-def _write_rest_recovery_bundle(tmp_path: Path, include_hr: bool) -> Path:
+def _write_rest_recovery_bundle(
+    tmp_path: Path,
+    include_hr: bool,
+    hr_sources: tuple[str, ...] | None = None,
+) -> Path:
     """Bundle with one skipped short set, a 77 s rest, and a monotonically recovering HR.
 
     bpm(t) holds 150 for the first 10 s then decays 0.5 bpm/s, so the onset window
     medians exactly 150 and the +30/+60 s deltas are analytically known.
+    Passing `hr_sources` writes the v1 optional sampleSource column and produces
+    one distinguishable recovery curve per source.
     """
     session_id = "rest-recovery-1"
     export_dir = tmp_path / session_id
@@ -883,20 +890,37 @@ def _write_rest_recovery_bundle(tmp_path: Path, include_hr: bool) -> Path:
     (export_dir / "metadata.json").write_text(json.dumps(metadata, indent=2), encoding="utf-8")
     (export_dir / "events.csv").write_text(_EVENT_HEADER_NEW, encoding="utf-8")
     rows: list[str] = []
+    source_column = hr_sources is not None
+    chunk_header = _CHUNK_HEADER_SOURCE if source_column else _CHUNK_HEADER
     # Static motion rows across the FULL 80 s span so the shared resampling grid
     # covers the rest segment (the grid is built from the most frequent type).
     for index in range(80 * SAMPLE_RATE_HZ):
         stamp = f"{_BASE_EPOCH_MS + index * 20},{_elapsed(index)}"
-        rows.append(f"ACCELEROMETER,{stamp},3,0.0,0.0,9.81,\n")
-        rows.append(f"GYROSCOPE,{stamp},3,0.0,0.0,0.0,\n")
-        rows.append(f"ROTATION_VECTOR,{stamp},3,0.0,0.0,0.0,1.0\n")
+        if source_column:
+            rows.append(f"ACCELEROMETER,{stamp},3,UNSPECIFIED,0.0,0.0,9.81,\n")
+            rows.append(f"GYROSCOPE,{stamp},3,UNSPECIFIED,0.0,0.0,0.0,\n")
+            rows.append(f"ROTATION_VECTOR,{stamp},3,UNSPECIFIED,0.0,0.0,0.0,1.0\n")
+        else:
+            rows.append(f"ACCELEROMETER,{stamp},3,0.0,0.0,9.81,\n")
+            rows.append(f"GYROSCOPE,{stamp},3,0.0,0.0,0.0,\n")
+            rows.append(f"ROTATION_VECTOR,{stamp},3,0.0,0.0,0.0,1.0\n")
     if include_hr:
-        # 1 Hz bpm series: 150 flat for 10 s, then -0.5 bpm/s for 70 s.
-        for second in range(0, 80):
-            bpm = 150.0 if second <= 10 else 150.0 - 0.5 * (second - 10)
-            stamp = f"{_BASE_EPOCH_MS + second * 1000},{_BASE_NANOS + second * 1_000_000_000}"
-            rows.append(f"HEART_RATE,{stamp},3,{bpm:.1f},,,\n")
-    (export_dir / "chunk_00001.csv").write_text(_CHUNK_HEADER + "".join(rows), encoding="utf-8")
+        # 1 Hz bpm series: flat for 10 s, then a source-specific linear decay.
+        for source_index, source in enumerate(hr_sources or ("UNSPECIFIED",)):
+            base_bpm = 150.0 - 50.0 * source_index
+            decay_bpm_per_s = 0.5 + 0.5 * source_index
+            for second in range(0, 80):
+                bpm = (
+                    base_bpm
+                    if second <= 10
+                    else base_bpm - decay_bpm_per_s * (second - 10)
+                )
+                stamp = f"{_BASE_EPOCH_MS + second * 1000},{_BASE_NANOS + second * 1_000_000_000}"
+                if source_column:
+                    rows.append(f"HEART_RATE,{stamp},3,{source},{bpm:.1f},,,\n")
+                else:
+                    rows.append(f"HEART_RATE,{stamp},3,{bpm:.1f},,,\n")
+    (export_dir / "chunk_00001.csv").write_text(chunk_header + "".join(rows), encoding="utf-8")
     return export_dir
 
 
@@ -908,6 +932,7 @@ def test_rest_recovery_reports_hr_drop_at_30_and_60_seconds(tmp_path: Path) -> N
     recovery = metrics["rest_recovery"]
     assert len(recovery) == 1, "only the 77 s rest qualifies; the 20 s rest is below the minimum"
     entry = recovery[0]
+    assert entry["heart_rate_source"] == "UNSPECIFIED"
     assert entry["heart_rate_available"] is True
     assert entry["onset_bpm"] == pytest.approx(150.0, abs=1.0)
     # Rest starts at t=2 s, so rel 30 s / 60 s sample the decay at t=32 / 62:
@@ -923,3 +948,28 @@ def test_rest_recovery_is_empty_when_session_has_no_heart_rate(tmp_path: Path) -
     metrics = json.loads((analysis_dir / METRICS_FILE_NAME).read_text(encoding="utf-8"))
 
     assert metrics["rest_recovery"] == []
+
+
+def test_rest_recovery_reports_each_hr_source_separately(tmp_path: Path) -> None:
+    export_dir = _write_rest_recovery_bundle(
+        tmp_path,
+        include_hr=True,
+        hr_sources=("WATCH_SENSOR", "POLAR_BLE"),
+    )
+    analysis_dir = analyze_session(_copy_into_workspace(export_dir, tmp_path / "ws"))
+    metrics = json.loads((analysis_dir / METRICS_FILE_NAME).read_text(encoding="utf-8"))
+
+    recovery = metrics["rest_recovery"]
+    assert len(recovery) == 2, "one recovery report per source, not one mixed series"
+    by_source = {entry["heart_rate_source"]: entry for entry in recovery}
+    assert set(by_source) == {"WATCH_SENSOR", "POLAR_BLE"}
+
+    watch = by_source["WATCH_SENSOR"]
+    assert watch["onset_bpm"] == pytest.approx(150.0, abs=1.0)
+    assert watch["delta_bpm_30s"] == pytest.approx(-11.0, abs=2.0)
+    assert watch["delta_bpm_60s"] == pytest.approx(-26.0, abs=2.0)
+
+    polar = by_source["POLAR_BLE"]
+    assert polar["onset_bpm"] == pytest.approx(100.0, abs=1.0)
+    assert polar["delta_bpm_30s"] == pytest.approx(-22.0, abs=2.0)
+    assert polar["delta_bpm_60s"] == pytest.approx(-52.0, abs=2.0)

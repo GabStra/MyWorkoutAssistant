@@ -39,12 +39,12 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import com.gabstra.myworkoutassistant.preview.WearPreviewDevices
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import androidx.wear.compose.foundation.pager.rememberPagerState
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
-import androidx.wear.tooling.preview.devices.WearDevices
 import com.gabstra.myworkoutassistant.R
 import com.gabstra.myworkoutassistant.composables.ControlButtonsVertical
 import com.gabstra.myworkoutassistant.composables.WEAR_CONTROL_EDIT_INACTIVITY_TIMEOUT_MILLIS
@@ -58,6 +58,7 @@ import com.gabstra.myworkoutassistant.composables.workout.pages.ExercisesPage
 import com.gabstra.myworkoutassistant.composables.workout.pages.NotesPage
 import com.gabstra.myworkoutassistant.composables.workout.pages.PlatesPage
 import com.gabstra.myworkoutassistant.composables.workout.pages.ProgressionComparisonPage
+import com.gabstra.myworkoutassistant.composables.PagerPrimaryPageBackHandler
 import com.gabstra.myworkoutassistant.composables.SetTableRow
 import com.gabstra.myworkoutassistant.composables.SetValueSection
 import com.gabstra.myworkoutassistant.composables.TimeViewer
@@ -111,6 +112,7 @@ private fun RestTimerBlock(
     restartTimerAction: androidx.compose.runtime.MutableState<(() -> Unit)?>,
     isEditModeState: androidx.compose.runtime.MutableState<Boolean>,
     nextExercise: Exercise,
+    initialEditMode: Boolean = false,
     nextSetState: WorkoutState.Set?,
 ) {
     fun clampRestData(data: RestSetData): RestSetData {
@@ -127,7 +129,7 @@ private fun RestTimerBlock(
     var currentSeconds by remember(set.id) { mutableIntStateOf(currentSetData.endTimer) }
     var amountToWait by remember(set.id) { mutableIntStateOf(currentSetData.startTimer) }
     val timerUiState by viewModel.workoutTimerService.timerUiState(set.id).collectAsState(initial = null)
-    var isTimerInEditMode by remember { mutableStateOf(false) }
+    var isTimerInEditMode by remember { mutableStateOf(initialEditMode) }
     var wasTimerRunningBeforeEditMode by remember(set.id) { mutableStateOf(false) }
     var editInitialSeconds by remember(set.id) { mutableIntStateOf(currentSeconds) }
     var editInitialAmountToWait by remember(set.id) { mutableIntStateOf(amountToWait) }
@@ -444,6 +446,7 @@ fun RestScreen(
     onBeforeGoHome: (() -> Unit)? = null,
     onTimerEnd: () -> Unit,
     navController: NavController,
+    initialRestTimerEditMode: Boolean = false,
 ) {
     val set = state.set as RestSet
     val showSkipDialog by viewModel.isCustomDialogOpen.collectAsState()
@@ -479,7 +482,6 @@ fun RestScreen(
     val showPlatesPage = remember(exerciseForPages, equipment) {
         equipment != null &&
             equipment.type == EquipmentType.BARBELL &&
-            equipment.name.contains("barbell", ignoreCase = true) &&
             (exerciseForPages.exerciseType == ExerciseType.WEIGHT || exerciseForPages.exerciseType == ExerciseType.BODY_WEIGHT)
     }
     val showProgressionComparisonPage = remember(exerciseForPages) {
@@ -593,7 +595,19 @@ fun RestScreen(
 
                 RestHorizontalPage.PLATES -> {
                     if (setStateForPages != null && equipment != null) {
-                        Box(modifier = pageModifier) {
+                        // The plates page has no heart-rate overlay or bottom indicator ring,
+                        // so reserving HorizontalPagerBottomContentPadding (40dp) here only
+                        // shrinks the barbell guide. Mirror the exercise host, which keeps the
+                        // top safe area but leaves just the indicator spacing at the bottom.
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(
+                                    top = WorkoutPagerPageSafeAreaPadding.calculateTopPadding(),
+                                    bottom = WorkoutPagerLayoutTokens.BottomIndicatorSpacing,
+                                )
+                                .clipToBounds()
+                        ) {
                             PlatesPage(setStateForPages, equipment, hapticsViewModel, viewModel)
                         }
                     }
@@ -617,6 +631,7 @@ fun RestScreen(
                                 isEditModeState = isEditModeState,
                                 nextExercise = nextExercise,
                                 nextSetState = setStateForPages,
+                                initialEditMode = initialRestTimerEditMode,
                             )
                         }
                     }
@@ -661,6 +676,11 @@ fun RestScreen(
                 }
             }
         }
+
+        PagerPrimaryPageBackHandler(
+            pagerState = horizontalPagerState,
+            primaryPageIndex = restTimerPageIndex,
+        )
     }
 
     CustomDialogYesOnLongPress(
@@ -786,13 +806,24 @@ private fun buildRestPreviewFixture(): RestPreviewFixture {
 }
 
 @Preview(
-    name = "Rest Timer",
+    name = "Rest Timer Paused [Watch4 40mm]",
     group = "RestScreen",
-    device = WearDevices.LARGE_ROUND,
-    showBackground = true
+    device = WearPreviewDevices.GALAXY_WATCH4_40MM,
+    showBackground = true,
+)
+@Preview(
+    name = "Rest Timer Paused [Watch7 44mm]",
+    group = "RestScreen",
+    device = WearPreviewDevices.GALAXY_WATCH7_44MM,
+    showBackground = true,
 )
 @Composable
 private fun RestScreenPreview() {
+    RestScreenPreviewContent(initialRestTimerEditMode = false)
+}
+
+@Composable
+private fun RestScreenPreviewContent(initialRestTimerEditMode: Boolean) {
     val fixture = remember { buildRestPreviewFixture() }
     val context = LocalContext.current
     val navController = remember(context) { NavController(context) }
@@ -825,7 +856,25 @@ private fun RestScreenPreview() {
                 )
             },
             onTimerEnd = {},
-            navController = navController
+            navController = navController,
+            initialRestTimerEditMode = initialRestTimerEditMode,
         )
     }
+}
+
+@Preview(
+    name = "Rest Timer Edit [Watch4 40mm]",
+    group = "RestScreen",
+    device = WearPreviewDevices.GALAXY_WATCH4_40MM,
+    showBackground = true,
+)
+@Preview(
+    name = "Rest Timer Edit [Watch7 44mm]",
+    group = "RestScreen",
+    device = WearPreviewDevices.GALAXY_WATCH7_44MM,
+    showBackground = true,
+)
+@Composable
+private fun RestScreenEditPreview() {
+    RestScreenPreviewContent(initialRestTimerEditMode = true)
 }

@@ -93,17 +93,18 @@ def _rest_recovery_reports(
     segments: list[dict[str, Any]],
     frames: SensorFrames,
 ) -> list[dict[str, Any]]:
-    """Per-rest HR recovery: how far bpm fell from the rest onset to +30 s and +60 s.
+    """Per-rest, per-source HR recovery: bpm drop from rest onset to +30 s and +60 s.
 
     Heart rate is the fatigue/readiness signal that works for every exercise class,
     including the machine and static-wrist movements the IMU cannot count. All bpm
     values are None when the session carries no HEART_RATE rows (sensor absent or
     permission denied), so consumers can distinguish "no recovery" from "no data".
+    Distinct HR sources are reported separately with their provenance; samples are
+    never merged or medianed across sources.
     """
-    heart = frames.frame("HEART_RATE")
-    if heart is None or frames.timestamps_nanos.size == 0:
+    heart_frames = frames.heart_rate_frames()
+    if not heart_frames or frames.timestamps_nanos.size == 0:
         return []
-    bpm = np.asarray(heart["x"], dtype=np.float64)
     heart_nanos = np.asarray(frames.timestamps_nanos, dtype=np.int64)
 
     reports: list[dict[str, Any]] = []
@@ -117,21 +118,24 @@ def _rest_recovery_reports(
         if duration_s < _MIN_REST_RECOVERY_SECONDS:
             continue
         rel_times = (heart_nanos - start_nanos) / _NANOS_PER_SECOND
-        onset = _median_bpm_in_window(rel_times, bpm, *_REST_ONSET_WINDOW_S)
-        if onset is None:
-            report_bpm: dict[str, Any] = {"heart_rate_available": False}
-        else:
-            report_bpm = {"heart_rate_available": True, "onset_bpm": round(onset, 1)}
-            for name, (lo_s, hi_s) in _REST_RECOVERY_WINDOWS_S.items():
-                window_bpm = _median_bpm_in_window(rel_times, bpm, lo_s, hi_s)
-                report_bpm[name] = round(window_bpm - onset, 1) if window_bpm is not None else None
-        reports.append(
-            {
-                "segment_id": str(segment["id"]),
-                "duration_s": round(duration_s, 1),
-                **report_bpm,
-            }
-        )
+        for source, heart in heart_frames.items():
+            bpm = np.asarray(heart["x"], dtype=np.float64)
+            onset = _median_bpm_in_window(rel_times, bpm, *_REST_ONSET_WINDOW_S)
+            if onset is None:
+                report_bpm: dict[str, Any] = {"heart_rate_available": False}
+            else:
+                report_bpm = {"heart_rate_available": True, "onset_bpm": round(onset, 1)}
+                for name, (lo_s, hi_s) in _REST_RECOVERY_WINDOWS_S.items():
+                    window_bpm = _median_bpm_in_window(rel_times, bpm, lo_s, hi_s)
+                    report_bpm[name] = round(window_bpm - onset, 1) if window_bpm is not None else None
+            reports.append(
+                {
+                    "segment_id": str(segment["id"]),
+                    "duration_s": round(duration_s, 1),
+                    "heart_rate_source": source,
+                    **report_bpm,
+                }
+            )
     return reports
 
 

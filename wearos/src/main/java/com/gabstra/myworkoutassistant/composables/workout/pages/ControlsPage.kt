@@ -1,6 +1,8 @@
 package com.gabstra.myworkoutassistant.composables.workout.pages
 
 import android.content.Intent
+import android.util.Log
+import android.widget.Toast
 import com.gabstra.myworkoutassistant.composables.*
 import com.gabstra.myworkoutassistant.presentation.theme.tertiaryContent
 
@@ -24,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.gabstra.myworkoutassistant.samsung.rememberSamsungHeartRateAvailable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalLocale
@@ -62,8 +65,8 @@ import com.gabstra.myworkoutassistant.shared.sets.BodyWeightSet
 import com.gabstra.myworkoutassistant.shared.sets.TimedDurationSet
 import com.gabstra.myworkoutassistant.shared.sets.WeightSet
 import com.gabstra.myworkoutassistant.shared.sets.WeightedEffortSet
-import com.gabstra.myworkoutassistant.shared.workout.model.WATCH_SESSION_STATE_RETURNED_HOME
 import com.gabstra.myworkoutassistant.shared.workout.state.WorkoutState
+import com.gabstra.myworkoutassistant.shared.workout.model.WATCH_SESSION_STATE_RETURNED_HOME
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Superset
 import kotlinx.coroutines.launch
 
@@ -85,6 +88,7 @@ fun ControlsPage(
     val currentWorkoutState = screenState.workoutState
 
     val context = LocalContext.current
+    val samsungHeartRateAvailable = rememberSamsungHeartRateAvailable()
     val scope = rememberWearCoroutineScope()
 
     val controlsPageDescription = stringResource(R.string.page_controls_cd)
@@ -99,8 +103,13 @@ fun ControlsPage(
     // building the full member order.
     var orderBuilder by remember { mutableStateOf<List<Int>?>(null) }
     var showFinishEarlyDialog by remember { mutableStateOf(false) }
+    var showDiscardWorkoutDialog by remember { mutableStateOf(false) }
+    var showLeaveWorkoutDialog by remember { mutableStateOf(false) }
+    var isLeavingWorkout by remember { mutableStateOf(false) }
+    var isDiscardingWorkout by remember { mutableStateOf(false) }
     var shouldResumeTimerAfterSkipDialog by remember { mutableStateOf(false) }
     var shouldResumeTimerAfterFinishEarlyDialog by remember { mutableStateOf(false) }
+    var shouldResumeTimerAfterDiscardWorkoutDialog by remember { mutableStateOf(false) }
 
     val exercise = viewModel.exercisesById[updatedState.exerciseId]!!
     val exerciseSets = exercise.sets
@@ -126,7 +135,9 @@ fun ControlsPage(
     val memberCount = cadenceSuperset?.exercises?.size ?: 0
     val canChooseStartMember = cadenceSuperset != null && viewModel.canChooseSupersetStartMember()
     val scrollState = rememberScrollState()
-    val showNavigationSection = !isHistoryEmpty || isActiveSetPage
+    // The navigation header only owns the Back action. When there is no history there is
+    // nothing to go back to, so rendering the section produced an empty "NAVIGATION" label.
+    val showNavigationSection = !isHistoryEmpty
     val showExerciseSection =
         (isMovementSet &&
             (exercise.exerciseType == ExerciseType.WEIGHT ||
@@ -141,8 +152,11 @@ fun ControlsPage(
         showStartWithDialog = false
         orderBuilder = null
         showFinishEarlyDialog = false
+        showDiscardWorkoutDialog = false
+        showLeaveWorkoutDialog = false
         shouldResumeTimerAfterSkipDialog = false
         shouldResumeTimerAfterFinishEarlyDialog = false
+        shouldResumeTimerAfterDiscardWorkoutDialog = false
         scrollState.scrollTo(0)
     }
 
@@ -560,7 +574,7 @@ fun ControlsPage(
                 }
             }
 
-            item {
+            if (samsungHeartRateAvailable) item {
                 val useSamsungHeartRate = viewModel.useSamsungHeartRate.value
                 val updateUseSamsungHeartRate: (Boolean) -> Unit = { enabled ->
                     viewModel.setUseSamsungHeartRate(enabled)
@@ -999,24 +1013,32 @@ fun ControlsPage(
                             )
                         ),
                     transformation = if (isInspectionMode) null else SurfaceTransformation(spec),
-                    text = stringResource(R.string.page_controls_go_home),
+                    text = stringResource(R.string.wear_discard_workout),
                     onClick = {
                         hapticsViewModel.doGentleVibration()
-                        onBeforeGoHome?.invoke()
-                        viewModel.stopWorkoutSessionHeartbeat()
-                        viewModel.upsertWorkoutRecord(
-                            updatedState.exerciseId,
-                            updatedState.setIndex,
-                            WATCH_SESSION_STATE_RETURNED_HOME
-                        )
-                        cancelWorkoutInProgressNotification(context)
-                        scope.launch {
-                            viewModel.flushWorkoutSync()
+                        showDiscardWorkoutDialog = true
+                    }
+                )
+            }
+            item {
+                ButtonWithText(
+                    modifier = Modifier
+                        .semantics {
+                            contentDescription =
+                                context.getString(R.string.page_controls_leave_workout_cd)
                         }
-
-                        navController.navigate(Screen.WorkoutSelection.route) {
-                            popUpTo(0) { inclusive = true }
-                        }
+                        .fillMaxWidth()
+                        .then(
+                            if (isInspectionMode) Modifier else Modifier.transformedHeight(
+                                this,
+                                spec
+                            )
+                        ),
+                    transformation = if (isInspectionMode) null else SurfaceTransformation(spec),
+                    text = stringResource(R.string.page_controls_leave_workout),
+                    onClick = {
+                        hapticsViewModel.doGentleVibration()
+                        showLeaveWorkoutDialog = true
                     }
                 )
             }
@@ -1164,7 +1186,135 @@ fun ControlsPage(
             }
         }
     )
+
+    CustomDialogYesOnLongPress(
+        show = showLeaveWorkoutDialog,
+        title = stringResource(R.string.page_controls_leave_workout),
+        message = stringResource(R.string.page_controls_leave_workout_message),
+        handleYesClick = {
+            hapticsViewModel.doGentleVibration()
+            isLeavingWorkout = true
+            scope.launch {
+                try {
+                    viewModel.workoutTimerService.pauseForBackground()
+                    viewModel.flushTimerState()
+                    if (!viewModel.persistRecoverySnapshotNow(synchronous = true)) {
+                        throw IllegalStateException("Recovery checkpoint was not durably saved")
+                    }
+                    viewModel.workoutTimerService.unregisterAll()
+                    viewModel.persistWorkoutRecordNow(
+                        updatedState.exerciseId,
+                        updatedState.setIndex,
+                        WATCH_SESSION_STATE_RETURNED_HOME
+                    )
+                    viewModel.stopWorkoutSessionHeartbeat()
+                    viewModel.flushWorkoutSync()
+                    viewModel.setWorkoutNotificationSuppressed(true)
+                    onBeforeGoHome?.invoke()
+                    cancelWorkoutInProgressNotification(context)
+                    shouldResumeTimerAfterDiscardWorkoutDialog = false
+                    isLeavingWorkout = false
+                    showLeaveWorkoutDialog = false
+                    navController.navigate(Screen.WorkoutSelection.route) {
+                        popUpTo(0) { inclusive = true }
+                    }
+                } catch (exception: Exception) {
+                    Log.e(TAG, "Failed to save workout before leaving", exception)
+                    viewModel.reEvaluateDimmingForCurrentState()
+                    viewModel.setWorkoutNotificationSuppressed(false)
+                    isLeavingWorkout = false
+                    showLeaveWorkoutDialog = false
+                    Toast.makeText(
+                        context,
+                        context.getString(R.string.page_controls_leave_workout_save_failed),
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
+        },
+        handleNoClick = {
+            if (!isLeavingWorkout) {
+                showLeaveWorkoutDialog = false
+                hapticsViewModel.doGentleVibration()
+            }
+        },
+        closeTimerInMillis = 0,
+        handleOnAutomaticClose = {
+            if (!isLeavingWorkout) showLeaveWorkoutDialog = false
+        },
+        onVisibilityChange = { isVisible ->
+            if (isVisible) {
+                shouldResumeTimerAfterDiscardWorkoutDialog = shouldPauseCurrentTimerForDialog()
+                pauseCurrentTimerForDialog()
+                viewModel.setDimming(false)
+            } else {
+                resumeCurrentTimerAfterDialog(shouldResumeTimerAfterDiscardWorkoutDialog)
+                shouldResumeTimerAfterDiscardWorkoutDialog = false
+                viewModel.reEvaluateDimmingForCurrentState()
+            }
+        }
+    )
+
+    CustomDialogYesOnLongPress(
+        show = showDiscardWorkoutDialog,
+        title = stringResource(R.string.wear_discard_workout),
+        message = stringResource(R.string.wear_discard_workout_message),
+        handleYesClick = {
+            hapticsViewModel.doGentleVibration()
+            isDiscardingWorkout = true
+            scope.launch {
+                val discardJob = viewModel.discardCurrentIncompleteWorkout()
+                val discardSucceeded = discardJob?.let {
+                    runCatching { it.join() }.isSuccess && it.isCompleted && !it.isCancelled
+                } ?: false
+                if (!discardSucceeded) {
+                    Log.e(
+                        TAG,
+                        "Discard workout did not complete; staying on the workout screen"
+                    )
+                    hapticsViewModel.doHardVibrationTwice()
+                    viewModel.lightScreenUp()
+                    isDiscardingWorkout = false
+                    showDiscardWorkoutDialog = false
+                    return@launch
+                }
+
+                shouldResumeTimerAfterDiscardWorkoutDialog = false
+                viewModel.setWorkoutNotificationSuppressed(true)
+                onBeforeGoHome?.invoke()
+                cancelWorkoutInProgressNotification(context)
+                isDiscardingWorkout = false
+                showDiscardWorkoutDialog = false
+                navController.navigate(Screen.WorkoutSelection.route) {
+                    popUpTo(0) { inclusive = true }
+                }
+            }
+        },
+        handleNoClick = {
+            if (!isDiscardingWorkout) {
+                showDiscardWorkoutDialog = false
+                hapticsViewModel.doGentleVibration()
+            }
+        },
+        closeTimerInMillis = 0,
+        handleOnAutomaticClose = {
+            if (!isDiscardingWorkout) showDiscardWorkoutDialog = false
+        },
+        onVisibilityChange = { isVisible ->
+            if (isVisible) {
+                shouldResumeTimerAfterDiscardWorkoutDialog = shouldPauseCurrentTimerForDialog()
+                pauseCurrentTimerForDialog()
+                viewModel.setDimming(false)
+            } else {
+                resumeCurrentTimerAfterDialog(shouldResumeTimerAfterDiscardWorkoutDialog)
+                shouldResumeTimerAfterDiscardWorkoutDialog = false
+                viewModel.reEvaluateDimmingForCurrentState()
+            }
+        }
+    )
 }
+
+private const val TAG = "ControlsPage"
 
 @Composable
 private fun ControlsPageSectionHeader(

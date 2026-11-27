@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -33,6 +34,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -40,10 +43,13 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import com.gabstra.myworkoutassistant.shared.sets.coerceActualSetReps
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
@@ -222,7 +228,7 @@ fun BodyWeightSetScreen(
         else -> false
     }
     val canIncrease = when {
-        isRepsInEditMode -> true
+        isRepsInEditMode -> canIncreaseActualReps(currentSetData.actualReps)
         isWeightInEditMode -> selectedWeightIndex?.let { it < availableWeights.size - 1 } == true
         else -> false
     }
@@ -266,7 +272,7 @@ fun BodyWeightSetScreen(
         if (shouldLockCalibrationEdits) return
         updateInteractionTime()
         if (isRepsInEditMode) {
-            val newRep = (currentSetData.actualReps + delta).coerceAtLeast(1)
+            val newRep = actualRepsAfterDelta(currentSetData.actualReps, delta)
             if (newRep != currentSetData.actualReps) {
                 val newSetData = currentSetData.copy(actualReps = newRep)
                 currentSetData = currentSetData.copy(
@@ -302,8 +308,8 @@ fun BodyWeightSetScreen(
     val coarseStep = if (isWeightInEditMode) 4 else 5
 
     @Composable
-    fun RepsRow(modifier: Modifier = Modifier, style: TextStyle) {
-        val repsText = "${currentSetData.actualReps}"
+    fun RepsRow(modifier: Modifier = Modifier, style: TextStyle, text: String? = null) {
+        val repsText = text ?: "${currentSetData.actualReps}"
         val repsDeltaText = historicalSetDifference.repsText
         val repsValueDescription = stringResource(R.string.components_semantics_reps_value)
         val focusRepsLabel = stringResource(R.string.set_action_focus_reps)
@@ -331,7 +337,7 @@ fun BodyWeightSetScreen(
                         if (shouldLockCalibrationEdits) return@combinedClickable
                         if (isRepsInEditMode) {
                             val newSetData = currentSetData.copy(
-                                actualReps = previousSetData.actualReps,
+                                actualReps = coerceActualSetReps(previousSetData.actualReps),
                             )
 
                             currentSetData = currentSetData.copy(
@@ -366,20 +372,21 @@ fun BodyWeightSetScreen(
                 },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            FadingText(
+            // Match WeightRow's text component so both values share the same line metrics and
+            // sit on the same baseline under their headers.
+            ScalableFadingText(
                 modifier = Modifier,
                 text = repsText,
                 style = style,
                 color = MaterialTheme.colorScheme.onBackground,
-                textAlign = TextAlign.Center,
             )
         }
     }
 
     @Composable
-    fun WeightRow(modifier: Modifier = Modifier, style: TextStyle) {
+    fun WeightRow(modifier: Modifier = Modifier, style: TextStyle, text: String? = null) {
         val weightValueDescription = stringResource(R.string.components_semantics_weight_value)
-        val weightText = if (currentSetData.additionalWeight != 0.0) {
+        val weightText = text ?: if (currentSetData.additionalWeight != 0.0) {
             equipment!!.formatWeight(currentSetData.additionalWeight)
         } else {
             stringResource(R.string.set_body_weight_abbrev)
@@ -445,12 +452,11 @@ fun BodyWeightSetScreen(
                 },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            FadingText(
+            ScalableFadingText(
                 modifier = Modifier,
                 text = weightText,
                 style = style,
                 color = MaterialTheme.colorScheme.onBackground,
-                textAlign = TextAlign.Center,
             )
         }
     }
@@ -458,29 +464,84 @@ fun BodyWeightSetScreen(
     @SuppressLint("DefaultLocale")
     @Composable
     fun SetScreen(customModifier: Modifier) {
+        val compactScreen = LocalConfiguration.current.screenWidthDp <= 200
         val shouldShowWeights = currentSetData.additionalWeight == 0.0 || availableWeights.isNotEmpty()
+        val weightHeader = stringResource(R.string.set_label_weight_kg)
+        val repsHeader = stringResource(R.string.set_label_reps)
+        val bodyWeightAbbrev = stringResource(R.string.set_body_weight_abbrev)
+        val weightText = if (shouldShowWeights && currentSetData.additionalWeight != 0.0) {
+            equipment!!.formatWeight(currentSetData.additionalWeight)
+        } else {
+            bodyWeightAbbrev
+        }
+        val repsText = "${currentSetData.actualReps}"
+        val columnSpacing = if (compactScreen) 10.dp else 15.dp
 
         Column (
             modifier = customModifier,
             verticalArrangement = Arrangement.Top
         ){
-            Box(
+            // Size both values together so a longer formatted weight cannot shrink independently.
+            BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 14.dp),
+                    .padding(horizontal = if (compactScreen) 8.dp else 14.dp),
                 contentAlignment = Alignment.Center
             ) {
+                val measurer = rememberTextMeasurer()
+                val density = LocalDensity.current
+                val headerTexts = remember(shouldShowWeights, weightHeader, repsHeader) {
+                    if (shouldShowWeights) listOf(weightHeader, repsHeader) else listOf(repsHeader)
+                }
+                val valueTexts = remember(shouldShowWeights, weightText, repsText) {
+                    if (shouldShowWeights) listOf(weightText, repsText) else listOf(repsText)
+                }
+                val rowWidthPx = with(density) { maxWidth.toPx() }
+                val spacingPx = with(density) { columnSpacing.toPx() }
+                val sharedLayout = remember(
+                    headerTexts,
+                    valueTexts,
+                    rowWidthPx,
+                    spacingPx,
+                    itemStyle,
+                    headerStyle,
+                    density,
+                ) {
+                    measureSharedValueTextLayout(
+                        measurer = measurer,
+                        texts = valueTexts,
+                        minimumColumnWidthsPx = headerTexts.map { header ->
+                            measurer.measure(
+                                text = header,
+                                style = headerStyle,
+                                maxLines = 1,
+                                softWrap = false,
+                            ).size.width.toFloat()
+                        },
+                        maxWidthPx = rowWidthPx,
+                        spacingPx = spacingPx,
+                        baseStyle = itemStyle,
+                        minTextSize = 12.sp,
+                        density = density,
+                    )
+                }
+                val sharedValueStyle = remember(itemStyle, sharedLayout.fontSize) {
+                    itemStyle.copy(fontSize = sharedLayout.fontSize)
+                }
+                val weightColumnWeight = sharedLayout.columnWidths[0].value.coerceAtLeast(1f)
+                val repsColumnWeight = sharedLayout.columnWidths[sharedLayout.columnWidths.lastIndex]
+                    .value.coerceAtLeast(1f)
                 Row(
                     verticalAlignment = Alignment.Top,
-                    horizontalArrangement = Arrangement.spacedBy(15.dp,Alignment.CenterHorizontally)
+                    horizontalArrangement = Arrangement.spacedBy(columnSpacing, Alignment.CenterHorizontally)
                 ) {
                     if(shouldShowWeights) {
-                        SetValueSection(label = stringResource(R.string.set_label_weight_kg), headerStyle = headerStyle, modifier = Modifier.weight(1f, fill = false)) {
-                            WeightRow(style = itemStyle)
+                        SetValueSection(label = weightHeader, headerStyle = headerStyle, modifier = Modifier.weight(weightColumnWeight, fill = false)) {
+                            WeightRow(style = sharedValueStyle, text = weightText)
                         }
                     }
-                    SetValueSection(label = stringResource(R.string.set_label_reps), headerStyle = headerStyle, modifier = Modifier.weight(1f, fill = false)) {
-                        RepsRow(style = itemStyle)
+                    SetValueSection(label = repsHeader, headerStyle = headerStyle, modifier = Modifier.weight(repsColumnWeight, fill = false)) {
+                        RepsRow(style = sharedValueStyle, text = repsText)
                     }
                 }
             }

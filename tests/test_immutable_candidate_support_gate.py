@@ -106,6 +106,7 @@ def _fixture():
         coordinates[:, 0] += root_x_profile
         points = candidate_rig.decode(coordinates)
         for frame, point in zip(result['frames'], points):
+            frame['controlledArticulationReferenceJoints'] = copy.deepcopy(frame['joints'])
             frame['joints'] = dict(zip(names, point.tolist()))
         result['fixedRig']['coordinates'] = coordinates.tolist()
         return result

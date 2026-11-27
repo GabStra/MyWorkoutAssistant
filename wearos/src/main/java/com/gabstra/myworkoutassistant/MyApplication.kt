@@ -9,6 +9,7 @@ import com.gabstra.myworkoutassistant.data.WearLocalDateAdapter
 import com.gabstra.myworkoutassistant.data.WearLocalDateTimeAdapter
 import com.gabstra.myworkoutassistant.data.WearLocalTimeAdapter
 import com.gabstra.myworkoutassistant.shared.ErrorLog
+import com.gabstra.myworkoutassistant.shared.datalayer.SyncUiGateRuntime
 import com.google.gson.GsonBuilder
 import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.CoroutineScope
@@ -48,6 +49,7 @@ class MyApplication : Application() {
     
     override fun onCreate() {
         super.onCreate()
+        SyncUiGateRuntime.install(this)
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             override fun onActivityResumed(activity: Activity) {
                 resumedActivities.incrementAndGet()

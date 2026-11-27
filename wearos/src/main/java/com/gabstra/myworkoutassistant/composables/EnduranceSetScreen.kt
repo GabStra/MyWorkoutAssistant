@@ -312,7 +312,7 @@ fun EnduranceSetScreen (
     }
 
     fun changeTimerBy(deltaMillis: Int) {
-        val newTimerValue = (currentSet.startTimer + deltaMillis).coerceAtLeast(5000)
+        val newTimerValue = timedDurationMillisAfterDelta(currentSet.startTimer, deltaMillis)
         if (newTimerValue == currentSet.startTimer) {
             updateInteractionTime()
             return
@@ -348,7 +348,7 @@ fun EnduranceSetScreen (
         // Feed the per-set calorie integral on every clock tick and HR update;
         // the accumulator charges each interval at the previous sample's rate.
         LaunchedEffect(displayMillis, latestHeartRate) {
-            if (showCalories && latestHeartRate > 0) {
+            if (showCalories) {
                 viewModel.feedLiveCalorieSample(latestHeartRate, displayMillis.toLong())
             }
         }

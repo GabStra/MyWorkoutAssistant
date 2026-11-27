@@ -41,7 +41,9 @@ import com.gabstra.myworkoutassistant.R
 import com.gabstra.myworkoutassistant.HapticsViewModel
 import com.gabstra.myworkoutassistant.composables.TimedSetExecutionLoadLabel
 import com.gabstra.myworkoutassistant.shared.setdata.TimedDurationSetData
+import com.gabstra.myworkoutassistant.shared.sets.MIN_TIMED_DURATION_MILLIS
 import com.gabstra.myworkoutassistant.shared.sets.TimedDurationSet
+import com.gabstra.myworkoutassistant.shared.sets.timedDurationMillisAfterDelta
 import com.gabstra.myworkoutassistant.shared.workout.state.WorkoutState
 import com.gabstra.myworkoutassistant.shared.viewmodels.WorkoutViewModel
 import com.gabstra.myworkoutassistant.shared.workout.timer.WorkoutTimerService
@@ -170,8 +172,8 @@ fun TimedDurationSetScreen(
     }
 
     fun onMinusClick(){
-        if (currentSet.startTimer > 5_000){
-            val newTimerValue = currentSet.startTimer - TIMER_EDIT_INCREMENT_MILLIS
+        if (currentSet.startTimer > MIN_TIMED_DURATION_MILLIS){
+            val newTimerValue = timedDurationMillisAfterDelta(currentSet.startTimer, -TIMER_EDIT_INCREMENT_MILLIS)
             currentSet = currentSet.copy(startTimer = newTimerValue)
             currentMillis = newTimerValue
             hapticsViewModel.doGentleVibration()
@@ -180,7 +182,7 @@ fun TimedDurationSetScreen(
     }
 
     fun onPlusClick(){
-        val newTimerValue = currentSet.startTimer + TIMER_EDIT_INCREMENT_MILLIS
+        val newTimerValue = timedDurationMillisAfterDelta(currentSet.startTimer, TIMER_EDIT_INCREMENT_MILLIS)
         currentSet = currentSet.copy(startTimer = newTimerValue)
         currentMillis = newTimerValue
         hapticsViewModel.doGentleVibration()

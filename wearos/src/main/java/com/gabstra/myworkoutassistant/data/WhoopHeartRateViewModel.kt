@@ -33,12 +33,14 @@ import io.reactivex.rxjava3.core.BackpressureStrategy
 import io.reactivex.rxjava3.core.Flowable
 import io.reactivex.rxjava3.core.FlowableEmitter
 import io.reactivex.rxjava3.disposables.Disposable
-import io.reactivex.rxjava3.schedulers.Schedulers
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicLong
 
 class WhoopHeartRateViewModel : BaseExternalHeartRateViewModel(HeartRateSource.WHOOP_BLE) {
     private var whoopStreamDisposable: Disposable? = null
     private var whoopClient: WhoopBleClient? = null
+    // Invalidates callbacks and emissions from clients released by a newer attempt.
+    private val whoopAttemptId = AtomicLong(0L)
 
     override fun hasUsableConfig(config: ExternalHeartRateConfig?): Boolean =
         config is WhoopHeartRateConfig &&
@@ -60,6 +62,7 @@ class WhoopHeartRateViewModel : BaseExternalHeartRateViewModel(HeartRateSource.W
 
         val context = applicationContext ?: return
         stopWhoopStreaming()
+        val attemptId = whoopAttemptId.incrementAndGet()
         publishConnectionState(
             ExternalHeartRateConnectionState.Connecting(
                 source = source,
@@ -71,7 +74,7 @@ class WhoopHeartRateViewModel : BaseExternalHeartRateViewModel(HeartRateSource.W
             context = context,
             config = whoopConfig,
             onStateChange = { state ->
-                if (!isSessionSkipped) {
+                if (shouldPublishWhoopState(attemptId, whoopAttemptId.get(), isSessionSkipped)) {
                     publishConnectionState(state)
                     if (state is ExternalHeartRateConnectionState.Connected ||
                         state is ExternalHeartRateConnectionState.Streaming
@@ -80,14 +83,23 @@ class WhoopHeartRateViewModel : BaseExternalHeartRateViewModel(HeartRateSource.W
                     }
                 }
             },
-            onRrIntervals = { rr -> if (!isSessionSkipped) publishRrIntervals(rr) },
+            onRrIntervals = { rr ->
+                if (shouldPublishWhoopState(attemptId, whoopAttemptId.get(), isSessionSkipped)) {
+                    publishRrIntervals(rr)
+                }
+            },
         )
         whoopClient = client
         whoopStreamDisposable = client.bpmStream(whoopConfig.deviceId.orEmpty())
-            .subscribeOn(Schedulers.io())
+            // BLE callbacks are delivered on the main looper; keep setup and teardown on the
+            // same thread so callback identity checks cannot race a pending assignment.
+            .subscribeOn(io.reactivex.rxjava3.android.schedulers.AndroidSchedulers.mainThread())
             .observeOn(io.reactivex.rxjava3.android.schedulers.AndroidSchedulers.mainThread())
             .subscribe(
                 { bpm ->
+                    if (attemptId != whoopAttemptId.get()) {
+                        return@subscribe
+                    }
                     publishHeartRate(bpm)
                     publishConnectionState(
                         ExternalHeartRateConnectionState.Streaming(
@@ -99,6 +111,9 @@ class WhoopHeartRateViewModel : BaseExternalHeartRateViewModel(HeartRateSource.W
                     markConnectedThisSession()
                 },
                 { error ->
+                    if (attemptId != whoopAttemptId.get()) {
+                        return@subscribe
+                    }
                     Log.e("WhoopHeartRateViewModel", "WHOOP streaming error", error)
                     publishHeartRate(null)
                     if (!isSessionSkipped) {
@@ -121,6 +136,7 @@ class WhoopHeartRateViewModel : BaseExternalHeartRateViewModel(HeartRateSource.W
     }
 
     private fun stopWhoopStreaming() {
+        whoopAttemptId.incrementAndGet()
         whoopStreamDisposable?.dispose()
         whoopStreamDisposable = null
         whoopClient?.cleanup()
@@ -128,8 +144,77 @@ class WhoopHeartRateViewModel : BaseExternalHeartRateViewModel(HeartRateSource.W
     }
 }
 
+/** Keeps state from a released client out of a newer connection attempt. */
+internal fun shouldPublishWhoopState(
+    attemptId: Long,
+    currentAttemptId: Long,
+    isSessionSkipped: Boolean,
+): Boolean = attemptId == currentAttemptId && !isSessionSkipped
+
+/** An intentional release must never surface a disconnect as a user-visible error. */
+internal fun shouldReportWhoopDisconnectError(manualDisconnect: Boolean): Boolean = !manualDisconnect
+
 interface HrBpmSource {
     fun bpmStream(deviceId: String): Flowable<Int>
+}
+
+/**
+ * Owns the identity of the GATT connection and scan callback that may still affect a WHOOP
+ * client. Closing the lifecycle is permanent, so callbacks queued after an intentional release
+ * cannot disconnect, reconnect or clean up a newer connection owned by the same client.
+ */
+internal class WhoopBleLifecycle {
+    @Volatile
+    private var closed = false
+    @Volatile
+    private var gattToken: Any? = null
+    @Volatile
+    private var scanToken: Any? = null
+
+    val isClosed: Boolean
+        get() = closed
+
+    @Synchronized
+    fun attachGatt(token: Any): Boolean {
+        if (closed) return false
+        gattToken = token
+        return true
+    }
+
+    fun isGattCurrent(token: Any): Boolean = !closed && gattToken === token
+
+    @Synchronized
+    fun detachGatt(token: Any): Boolean {
+        if (gattToken !== token) return false
+        gattToken = null
+        return true
+    }
+
+    @Synchronized
+    fun attachScan(token: Any): Boolean {
+        if (closed) return false
+        scanToken = token
+        return true
+    }
+
+    fun isScanCurrent(token: Any): Boolean = !closed && scanToken === token
+
+    @Synchronized
+    fun detachScan(token: Any): Boolean {
+        if (scanToken !== token) return false
+        scanToken = null
+        return true
+    }
+
+    /** Returns true only for the first close, so cleanup remains idempotent. */
+    @Synchronized
+    fun close(): Boolean {
+        if (closed) return false
+        closed = true
+        gattToken = null
+        scanToken = null
+        return true
+    }
 }
 
 private class WhoopBleClient(
@@ -157,9 +242,16 @@ private class WhoopBleClient(
 
     private val handler = Handler(Looper.getMainLooper())
     private val prefs = context.getSharedPreferences("whoop_ble", Context.MODE_PRIVATE)
+    private val lifecycle = WhoopBleLifecycle()
+    @Volatile
     private var scanCallback: ScanCallback? = null
+    @Volatile
+    private var scanTimeout: Runnable? = null
+    @Volatile
     private var bluetoothGatt: BluetoothGatt? = null
+    @Volatile
     private var flowEmitter: FlowableEmitter<Int>? = null
+    @Volatile
     private var manualDisconnect = false
     private var linkEstablished = false
     private var usingCachedAddress = false
@@ -334,6 +426,10 @@ private class WhoopBleClient(
 
     override fun bpmStream(deviceId: String): Flowable<Int> {
         return Flowable.create({ emitter ->
+            if (lifecycle.isClosed) {
+                emitter.tryOnError(IllegalStateException("WHOOP client is closed"))
+                return@create
+            }
             flowEmitter = emitter
             manualDisconnect = false
             emitter.setCancellable { cleanup() }
@@ -342,18 +438,36 @@ private class WhoopBleClient(
     }
 
     fun cleanup() {
+        // Mark the disconnect intentional before touching GATT: any callback already queued by
+        // the BLE stack must not be reported as a user-visible connection error.
+        manualDisconnect = true
+        if (!lifecycle.close()) return
         stopScan()
+        scanTimeout?.let { handler.removeCallbacks(it) }
+        scanTimeout = null
         handler.removeCallbacksAndMessages(null)
         cachedAddressFallback = null
         linkEstablished = false
         usingCachedAddress = false
-        bluetoothGatt?.let { gatt ->
+        val gatt = bluetoothGatt
+        bluetoothGatt = null
+        gatt?.let {
             if (hasBluetoothConnectPermission()) {
-                disconnectGattQuietly(gatt)
+                disconnectGattQuietly(it)
             }
         }
-        bluetoothGatt = null
         flowEmitter = null
+    }
+
+    /** True only while [gatt] is the connection this client is still allowed to mutate. */
+    private fun isCurrentGatt(gatt: BluetoothGatt): Boolean =
+        bluetoothGatt === gatt && lifecycle.isGattCurrent(gatt)
+
+    private fun clearActiveGatt(gatt: BluetoothGatt) {
+        if (bluetoothGatt === gatt) {
+            bluetoothGatt = null
+        }
+        lifecycle.detachGatt(gatt)
     }
 
     private fun connectOrScan() {
@@ -398,21 +512,25 @@ private class WhoopBleClient(
             if (device != null) {
                 Log.d(TAG, "Trying remembered WHOOP address $cachedAddress before scanning")
                 usingCachedAddress = true
-                connectToGatt(device)
+                val gatt = connectToGatt(device) ?: return
                 val fallback = Runnable {
-                    if (!linkEstablished) {
-                        Log.d(TAG, "Remembered WHOOP address did not answer; clearing it and scanning")
-                        prefs.edit().remove(PREF_LAST_ADDRESS).apply()
-                        usingCachedAddress = false
-                        bluetoothGatt?.let { gatt ->
-                            if (hasBluetoothConnectPermission()) disconnectGattQuietly(gatt)
-                        }
-                        bluetoothGatt = null
-                        scanForWhoop(adapter, scanner)
+                    cachedAddressFallback = null
+                    if (lifecycle.isClosed || linkEstablished || !isCurrentGatt(gatt)) {
+                        return@Runnable
                     }
+                    Log.d(TAG, "Remembered WHOOP address did not answer; clearing it and scanning")
+                    prefs.edit().remove(PREF_LAST_ADDRESS).apply()
+                    usingCachedAddress = false
+                    clearActiveGatt(gatt)
+                    if (hasBluetoothConnectPermission()) disconnectGattQuietly(gatt)
+                    scanForWhoop(adapter, scanner)
                 }
                 cachedAddressFallback = fallback
                 handler.postDelayed(fallback, CACHED_ADDRESS_TIMEOUT_MS)
+                if (linkEstablished || lifecycle.isClosed) {
+                    handler.removeCallbacks(fallback)
+                    cachedAddressFallback = null
+                }
                 return
             }
         }
@@ -421,6 +539,7 @@ private class WhoopBleClient(
     }
 
     private fun scanForWhoop(adapter: BluetoothAdapter, scanner: BluetoothLeScanner) {
+        if (lifecycle.isClosed) return
         usingCachedAddress = false
         loggedScanDeviceAddresses.clear()
         Log.d(
@@ -439,6 +558,7 @@ private class WhoopBleClient(
 
         val callback = object : ScanCallback() {
             override fun onScanResult(callbackType: Int, result: ScanResult) {
+                if (!lifecycle.isScanCurrent(this)) return
                 if (!ensureBluetoothScanPermission() || !ensureBluetoothConnectPermission()) {
                     return
                 }
@@ -458,6 +578,7 @@ private class WhoopBleClient(
             }
 
             override fun onScanFailed(errorCode: Int) {
+                if (!lifecycle.isScanCurrent(this)) return
                 Log.e(TAG, "WHOOP scan failed with errorCode=$errorCode")
                 failTerminal(
                     context.getString(R.string.wear_hr_whoop_scan_failed, errorCode)
@@ -465,19 +586,26 @@ private class WhoopBleClient(
             }
         }
         scanCallback = callback
+        if (!lifecycle.attachScan(callback)) {
+            scanCallback = null
+            return
+        }
 
         val settings = ScanSettings.Builder()
             .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY)
             .build()
 
         startScan(scanner, settings, callback)
-        handler.postDelayed({
-            if (scanCallback === callback) {
+        val timeout = Runnable {
+            scanTimeout = null
+            if (lifecycle.isScanCurrent(callback)) {
                 Log.d(TAG, "WHOOP scan timed out after ${SCAN_TIMEOUT_MS}ms without a match")
                 stopScan()
                 failTerminal(context.getString(R.string.wear_hr_couldnt_find_whoop))
             }
-        }, SCAN_TIMEOUT_MS)
+        }
+        scanTimeout = timeout
+        handler.postDelayed(timeout, SCAN_TIMEOUT_MS)
     }
 
     private fun matchesDevice(result: ScanResult): Boolean {
@@ -540,9 +668,10 @@ private class WhoopBleClient(
         )
     }
 
-    private fun connectToGatt(device: BluetoothDevice) {
+    private fun connectToGatt(device: BluetoothDevice): BluetoothGatt? {
+        if (lifecycle.isClosed) return null
         if (!ensureBluetoothConnectPermission()) {
-            return
+            return null
         }
 
         val address = deviceAddressOrUnknown(device)
@@ -558,10 +687,23 @@ private class WhoopBleClient(
                 message = context.getString(R.string.wear_hr_connecting_label, label)
             )
         )
-        bluetoothGatt = connectGatt(device)
-        if (bluetoothGatt == null) {
-            failTerminal(context.getString(R.string.wear_hr_couldnt_connect_label, label))
+        bluetoothGatt?.let { existing ->
+            Log.w(TAG, "Replacing an existing GATT connection before reconnecting")
+            clearActiveGatt(existing)
+            if (hasBluetoothConnectPermission()) disconnectGattQuietly(existing)
         }
+        val gatt = connectGatt(device)
+        if (gatt == null) {
+            failTerminal(context.getString(R.string.wear_hr_couldnt_connect_label, label))
+            return null
+        }
+        bluetoothGatt = gatt
+        if (!lifecycle.attachGatt(gatt)) {
+            bluetoothGatt = null
+            disconnectGattQuietly(gatt)
+            return null
+        }
+        return gatt
     }
 
     private fun stopScan() {
@@ -570,14 +712,19 @@ private class WhoopBleClient(
         val scanner: BluetoothLeScanner? = adapter?.bluetoothLeScanner
         scanCallback?.let { callback ->
             Log.d(TAG, "Stopping WHOOP BLE scan")
+            // Clear identity before the platform call so a re-entrant scan result is ignored.
+            scanCallback = null
+            lifecycle.detachScan(callback)
             if (hasBluetoothScanPermission()) {
                 runCatching { stopScan(scanner, callback) }
             }
         }
-        scanCallback = null
+        scanTimeout?.let { handler.removeCallbacks(it) }
+        scanTimeout = null
     }
 
     private fun failTerminal(message: String) {
+        if (lifecycle.isClosed) return
         Log.e(TAG, "WHOOP terminal failure: $message")
         onStateChange(
             ExternalHeartRateConnectionState.Error(
@@ -648,6 +795,10 @@ private class WhoopBleClient(
 
     private val gattCallback = object : BluetoothGattCallback() {
         override fun onConnectionStateChange(gatt: BluetoothGatt, status: Int, newState: Int) {
+            if (!isCurrentGatt(gatt)) {
+                Log.d(TAG, "Ignoring stale GATT connection callback: status=$status, newState=$newState")
+                return
+            }
             if (!hasBluetoothConnectPermission()) {
                 failTerminal(
                     context.getString(R.string.wear_hr_bluetooth_connect_permission_removed)
@@ -665,7 +816,7 @@ private class WhoopBleClient(
                 if (usingCachedAddress && !linkEstablished) {
                     prefs.edit().remove(PREF_LAST_ADDRESS).apply()
                 }
-                if (!manualDisconnect) {
+                if (shouldReportWhoopDisconnectError(manualDisconnect)) {
                     failTerminal(
                         context.getString(R.string.wear_hr_whoop_connection_failed, status)
                     )
@@ -697,9 +848,9 @@ private class WhoopBleClient(
                 }
 
                 BluetoothGatt.STATE_DISCONNECTED -> {
-                    bluetoothGatt = null
+                    clearActiveGatt(gatt)
                     disconnectGattQuietly(gatt)
-                    if (!manualDisconnect) {
+                    if (shouldReportWhoopDisconnectError(manualDisconnect)) {
                         onStateChange(
                             ExternalHeartRateConnectionState.Error(
                                 source = HeartRateSource.WHOOP_BLE,
@@ -715,6 +866,10 @@ private class WhoopBleClient(
         }
 
         override fun onServicesDiscovered(gatt: BluetoothGatt, status: Int) {
+            if (!isCurrentGatt(gatt)) {
+                Log.d(TAG, "Ignoring stale GATT services callback: status=$status")
+                return
+            }
             if (!hasBluetoothConnectPermission()) {
                 failTerminal(
                     context.getString(R.string.wear_hr_bluetooth_connect_permission_removed)
@@ -748,6 +903,10 @@ private class WhoopBleClient(
             descriptor: BluetoothGattDescriptor,
             status: Int,
         ) {
+            if (!isCurrentGatt(gatt)) {
+                Log.d(TAG, "Ignoring stale GATT descriptor callback: status=$status")
+                return
+            }
             if (!hasBluetoothConnectPermission()) {
                 failTerminal(
                     context.getString(R.string.wear_hr_bluetooth_connect_permission_removed)
@@ -779,6 +938,7 @@ private class WhoopBleClient(
             gatt: BluetoothGatt,
             characteristic: BluetoothGattCharacteristic,
         ) {
+            if (!isCurrentGatt(gatt)) return
             if (!hasBluetoothConnectPermission()) {
                 failTerminal(
                     context.getString(R.string.wear_hr_bluetooth_connect_permission_removed)

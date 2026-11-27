@@ -13,6 +13,27 @@ const val WORKOUT_DEFINITION_EDIT_KEY = "workoutDefinitionEditJson"
 const val PROFILE_INDEX_JSON_KEY = "profileIndexJson"
 
 /**
+ * Stable identity of the exact profile payload the phone is transmitting. The watch echoes this
+ * value back only after it has applied the payload, which lets the phone bind a confirmation to
+ * one immutable payload instead of to a phone-side store hash.
+ */
+const val PAYLOAD_DIGEST_KEY = "payloadDigest"
+
+/**
+ * Wear -> phone: the watch's persisted per-install identity. It changes only when the watch app is
+ * reinstalled or its data is reset, so a confirmation recorded for an old install can never be
+ * trusted for a new one.
+ */
+const val WATCH_INSTALL_ID_KEY = "watchInstallId"
+
+/** Sender/generation fence values echoed with a watch completion so the phone can key a receipt. */
+const val SYNC_SENDER_ID_KEY = "syncSenderId"
+const val SYNC_GENERATION_KEY = "syncGeneration"
+/** Watch -> phone: outcome of applying a payload. */
+const val SYNC_OUTCOME_KEY = "outcome"
+const val SYNC_OUTCOME_APPLIED = "APPLIED"
+
+/**
  * Shared utilities for building and parsing DataLayer paths.
  * All paths are transaction-scoped to enable concurrent transfers.
  */
@@ -27,6 +48,9 @@ object DataLayerPaths {
     const val SYNC_ERROR_PREFIX = "/sync/error"
     const val SYNC_CANCEL_PREFIX = "/sync/cancel"
     const val SYNC_PROGRESS_PREFIX = "/sync/progress"
+    /** Phone -> Wear: progress actually accepted/displayed by the phone for this transaction. */
+    const val SYNC_PROGRESS_ACK_PREFIX = "/sync/progressAck"
+    const val SYNC_PROGRESS_CAPABILITY_KEY = "acknowledgedProgressSupported"
     const val SYNC_PHASE_PREFIX = "/sync/phase"
     const val SYNC_PHASE_ACK_PREFIX = "/sync/phaseAck"
     const val WORKOUT_HISTORY_START_PREFIX = "/workoutHistory/start"
@@ -44,6 +68,9 @@ object DataLayerPaths {
     const val WORKOUT_STORE_PREFIX = "/workoutStore"
     /** Small idempotent payload carrying the phone's profile list and its active profile. */
     const val PROFILE_INDEX_PATH = "/profiles/index"
+
+    /** Wear -> phone: the watch's persisted install identity, republished on every service start. */
+    const val WATCH_IDENTITY_PATH = "/watch/identity"
 
     /** Watch -> phone: "this watch is using profile X". */
     const val PROFILE_BIND_PREFIX = "/profiles/bind"

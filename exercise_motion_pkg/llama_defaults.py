@@ -20,6 +20,7 @@ DEFAULT_LLAMA_CPP_SPEC_TYPE = os.environ.get("EXERCISE_MOTION_LLAMA_CPP_SPEC_TYP
 # Send the vision encoder to the second GPU so encoding overlaps decode. Needs both GPUs
 # visible: the exclusive GPU lane pins llama to GPU 0, which disables this.
 DEFAULT_LLAMA_CPP_MMPROJ_DEVICE = os.environ.get("EXERCISE_MOTION_LLAMA_CPP_MMPROJ_DEVICE", "CUDA1")
+MMPROJ_DEVICE_ENV_VAR = "EXERCISE_MOTION_LLAMA_CPP_MMPROJ_DEVICE"
 DEFAULT_TEXT_LLAMA_CPP_MODEL = DEFAULT_LLAMA_CPP_MODEL
 DEFAULT_TEXT_LLAMA_CPP_MMPROJ = None
 DEFAULT_EXERCISE_CONTRACT_LLAMA_CPP_MODEL = DEFAULT_LLAMA_CPP_MODEL
@@ -53,3 +54,24 @@ DEFAULT_LLAMA_CPP_IMAGE_MAX_TOKENS = 2048
 # Must be >= IMAGE_MIN_TOKENS or each image is split across extra encoder passes;
 # llama.cpp b12380 defaults this to 1024.
 DEFAULT_LLAMA_CPP_MTMD_BATCH_MAX_TOKENS = 1024
+
+
+def resolve_llama_cpp_mmproj_device() -> str | None:
+    """Vision-encoder device for llama-server, or None to omit the flag.
+
+    An explicit ``EXERCISE_MOTION_LLAMA_CPP_MMPROJ_DEVICE`` override is always
+    honored (empty value disables the split). When unset, the "CUDA1" default
+    only applies if a second GPU actually exists: on single-GPU machines
+    passing ``--mmproj-device CUDA1`` makes llama-server exit at startup with
+    "invalid device", so the safe default must be hardware-aware. An unknown
+    GPU count is treated as single-GPU (degraded overlap beats a crash loop).
+    """
+    explicit = os.environ.get(MMPROJ_DEVICE_ENV_VAR)
+    if explicit is not None:
+        return explicit.strip() or None
+    from exercise_motion_pkg.gpu_lock import visible_gpu_count
+
+    count = visible_gpu_count()
+    if count is None or count < 2:
+        return None
+    return DEFAULT_LLAMA_CPP_MMPROJ_DEVICE

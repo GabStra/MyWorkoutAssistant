@@ -96,6 +96,18 @@ def test_verifies_generic_region_samples_without_promoting_sparse_points(tmp_pat
     assert result["sourceApproval"] is False
 
 
+def test_generic_region_review_accepts_wrapped_canonical_pose(tmp_path):
+    video, pose, record = _case(tmp_path)
+    wrapped = {"sourceVideoSha256": pose["sourceVideoSha256"], "pose": pose}
+    reviewed = _run_review(tmp_path, video, wrapped, record)
+    result = verify_body_surface_contact_evidence(
+        reviewed["record"], video, wrapped,
+        review_receipt_path=reviewed["receiptPath"],
+        review_receipt_sha256=reviewed["receiptSha256"])
+    assert result["status"] == "verified_samples"
+    assert result["coverage"]["xyzPinsCreated"] is False
+
+
 def test_nested_materialized_video_uses_explicit_pose_receipt_and_rejects_wrong_sha(tmp_path):
     video, pose, record = _case(tmp_path, name="upper_back", side="center")
     workspace = video.parent.parent

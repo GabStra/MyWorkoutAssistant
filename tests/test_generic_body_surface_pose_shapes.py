@@ -29,6 +29,7 @@ def test_generic_body_review_accepts_verified_direct_and_nested_pose_shapes(tmp_
     ]
     requirements = {"required": [{"region": "chest", "side": "center"}]}
 
+    pose_hashes = []
     for reference in references:
         rows = source_support_stage._generic_body_surface_review_records(
             requirements, video, reference,
@@ -37,6 +38,9 @@ def test_generic_body_review_accepts_verified_direct_and_nested_pose_shapes(tmp_
         observations = rows[0]["record"]["sourceEvidence"]["observations"]
         assert [item["sourceFrameIndex"] for item in observations] == [0, 1]
         assert rows[0]["record"]["sourceEvidence"]["sourceVideoSha256"] == digest
+        pose_hashes.append(rows[0]["record"]["sourceEvidence"]["sourcePosePayloadSha256"])
+
+    assert pose_hashes[0] == pose_hashes[1]
 
     wrong_video = {"sourceVideoSha256": "0" * 64, "pose": payload}
     with pytest.raises(ValueError, match="different source video"):

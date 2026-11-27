@@ -294,3 +294,102 @@ def test_late_capture_uses_validator_contact_limit_and_hard_mask():
         "fit_contact_pinned"
     ].tolist()
     assert fit_context.validate_fit_context(candidate, context)["passed"]
+
+def test_height_contract_semantics_are_versioned_and_relative_arrays_validated():
+    candidate = _candidate()
+    count, joints = len(candidate["frames"]), len(JOINT_NAMES)
+    absolute = np.zeros((count, joints), dtype=bool)
+    relative = np.zeros((count, joints), dtype=bool)
+    relative[:, 1] = True
+    episode_ids = np.full((count, joints), -1, dtype=int)
+    episode_ids[:, 1] = 0
+    reference = np.full((count, joints), -1, dtype=int)
+    reference[:, 1] = 0
+    episodes = [{
+        "episodeIndex": 0, "side": "left", "emittedJoint": "left_foot",
+        "observedJoint": "left_ankle", "startFrame": 0, "endFrame": count - 1,
+        "measurable": True,
+    }]
+    context = _build(
+        candidate,
+        height_contact_pinned=absolute,
+        height_contact_targets=np.zeros((count, joints), dtype=float),
+        height_contact_limit=0.002,
+        height_contract_version=2,
+        height_relative_pinned=relative,
+        height_relative_episode_ids=episode_ids,
+        height_relative_reference_frames=reference,
+        height_relative_episodes=episodes,
+    )
+
+    validation = fit_context.validate_fit_context(candidate, context)
+    assert validation["passed"], validation
+    assert validation["heightContractSemantics"] == "ankle_episode_relative_v2"
+    assert context["heightContractSemanticsVersion"] == 2
+    assert context["heightRelativePinned"] == relative.tolist()
+
+    legacy = _build(candidate)
+    legacy_validation = fit_context.validate_fit_context(candidate, legacy)
+    assert legacy_validation["passed"], legacy_validation
+    assert legacy_validation["heightContractSemantics"] == "legacy_absolute"
+
+
+def test_final_pose_contract_rule_is_versioned_not_reinterpreted():
+    candidate = _candidate()
+    count, joints = len(candidate["frames"]), len(JOINT_NAMES)
+    absolute = np.zeros((count, joints), dtype=bool)
+    relative = np.zeros((count, joints), dtype=bool)
+    relative[:, 1] = True
+    episode_ids = np.full((count, joints), -1, dtype=int)
+    episode_ids[:, 1] = 0
+    reference = np.full((count, joints), -1, dtype=int)
+    reference[:, 1] = 0
+    episodes = [{
+        "episodeIndex": 0, "side": "left", "emittedJoint": "left_foot",
+        "observedJoint": "left_foot", "startFrame": 0, "endFrame": count - 1,
+        "measurable": True,
+    }]
+    evaluation = {
+        "sampling": "production_sample_rig",
+        "keyframeScalar": "episode_mean_of_final_pose_keys",
+        "qualifiedSamples": "quarter_frame_shared_episode_scalar",
+        "projection": "free_common_episode_offset",
+        "episodeDependency": "dense_episode_translation_outside_frame_local_fk",
+    }
+    context = _build(
+        candidate,
+        height_contact_pinned=absolute,
+        height_contact_targets=np.zeros((count, joints), dtype=float),
+        height_contact_limit=0.002,
+        height_contract_version=3,
+        height_relative_pinned=relative,
+        height_relative_episode_ids=episode_ids,
+        height_relative_reference_frames=reference,
+        height_relative_episodes=episodes,
+        height_contract_evaluation=evaluation,
+    )
+
+    validation = fit_context.validate_fit_context(candidate, context)
+    assert validation["passed"], validation
+    assert validation["heightContractSemantics"] == "ankle_episode_relative_final_pose_v3"
+    assert context["heightContractEvaluation"] == evaluation
+
+    # A v3 capture without the baseline/sampling rule is not silently
+    # reinterpreted as the final-pose contract.
+    missing = deepcopy(context)
+    missing.pop("heightContractEvaluation")
+    missing_validation = fit_context.validate_fit_context(candidate, missing)
+    assert not missing_validation["passed"]
+    assert "height_contract_evaluation_unavailable" in missing_validation["reasons"]
+
+    # A legacy v2 capture keeps its old semantics label.
+    legacy = _build(
+        candidate,
+        height_contract_version=2,
+        height_relative_pinned=relative,
+        height_relative_episode_ids=episode_ids,
+        height_relative_reference_frames=reference,
+        height_relative_episodes=episodes,
+    )
+    legacy_validation = fit_context.validate_fit_context(candidate, legacy)
+    assert legacy_validation["heightContractSemantics"] == "ankle_episode_relative_v2"

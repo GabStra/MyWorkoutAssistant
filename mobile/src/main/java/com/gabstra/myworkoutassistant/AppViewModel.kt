@@ -99,7 +99,10 @@ sealed class ScreenData() {
         val externalSessionId: String,
     ) : ScreenData()
     class SensorSessions() : ScreenData()
-    class SensorSessionDetail(val sessionId: UUID) : ScreenData()
+    class SensorSessionDetail(
+        val sessionId: UUID,
+        val profileId: String? = null,
+    ) : ScreenData()
     class ExerciseDetail(
         val workoutId: UUID,
         val selectedExerciseId: UUID,
@@ -165,7 +168,7 @@ sealed class ScreenData() {
             is WorkoutHistory -> "WorkoutHistory_${workoutId}_${workoutHistoryId?.toString() ?: "null"}_${selectedTabIndex}"
             is ExternalWorkoutSession -> "ExternalWorkoutSession_${externalSessionId}"
             is SensorSessions -> "SensorSessions"
-            is SensorSessionDetail -> "SensorSessionDetail_${sessionId}"
+            is SensorSessionDetail -> "SensorSessionDetail_${profileId ?: "active"}_${sessionId}"
             is ExerciseDetail -> "ExerciseDetail_${workoutId}_${selectedExerciseId}_${selectedTabIndex}_${workoutHistoryId?.toString() ?: "null"}"
             is ExerciseHistory -> "ExerciseHistory_${workoutId}_${selectedExerciseId}_${selectedTabIndex}_${workoutHistoryId?.toString() ?: "null"}"
             is HistoryChatExercise -> "HistoryChatExercise_${workoutId}_${exerciseId}"
@@ -207,7 +210,7 @@ sealed class ScreenData() {
             is WorkoutHistory -> "WorkoutDetail_${workoutId}"
             is ExternalWorkoutSession -> "ExternalWorkoutSession_${externalSessionId}"
             is SensorSessions -> "SensorSessions"
-            is SensorSessionDetail -> "SensorSessionDetail_${sessionId}"
+            is SensorSessionDetail -> "SensorSessionDetail_${profileId ?: "active"}_${sessionId}"
             is ExerciseDetail -> "ExerciseDetail_${workoutId}_${selectedExerciseId}"
             is ExerciseHistory -> "ExerciseDetail_${workoutId}_${selectedExerciseId}"
             is HistoryChatExercise -> "HistoryChatExercise_${workoutId}_${exerciseId}"
@@ -379,6 +382,9 @@ class AppViewModel(
     private val _state = MutableStateFlow(AppState())
     private val _isInitialDataLoaded = MutableStateFlow(false)
     private val _workoutStoreValidationError = MutableStateFlow<WorkoutStoreValidationException?>(null)
+    private val _completionRecoveryPending = MutableStateFlow<List<UUID>>(emptyList())
+    val completionRecoveryPending = _completionRecoveryPending.asStateFlow()
+    private var completionRecoveryProfile: String? = null
     private var _userAge = mutableIntStateOf(0)
     private var pendingExternalPage: String? = null
 
@@ -390,8 +396,18 @@ class AppViewModel(
         viewModelScope.launch {
             try {
                 val app = getApplication<Application>()
-                val repo = WorkoutStoreRepository.forActiveProfile(app)
-                val store = withContext(Dispatchers.IO) { repo.getWorkoutStore() }
+                val recoveryProfileId = com.gabstra.myworkoutassistant.shared.profile.Profiles.activeProfileId(app)
+                val repo = WorkoutStoreRepository(
+                    com.gabstra.myworkoutassistant.shared.profile.Profiles.directory(app, recoveryProfileId).apply { mkdirs() }, app.filesDir
+                )
+                val (store, pending) = withContext(Dispatchers.IO) {
+                    val unresolved = com.gabstra.myworkoutassistant.shared.workout.persistence.CompletionRecoveryService(
+                        AppDatabase.getDatabase(app, recoveryProfileId).workoutHistoryDao(), repo
+                    ).recoverPending()
+                    repo.getWorkoutStore() to unresolved
+                }
+                completionRecoveryProfile = recoveryProfileId
+                _completionRecoveryPending.value = pending
                 validateWorkoutStoreForRuntimeUse(store)
                 _workoutStoreValidationError.value = null
                 setWorkoutStoreState(
@@ -410,6 +426,26 @@ class AppViewModel(
             } catch (e: Exception) {
                 _isInitialDataLoaded.value = true
                 openPendingExternalPage()
+            }
+        }
+    }
+
+    fun resolveCompletionRecovery(keepCurrent: Boolean) {
+        val profile = completionRecoveryProfile ?: return
+        val ids = _completionRecoveryPending.value
+        viewModelScope.launch {
+            val app = getApplication<Application>()
+            val (remaining, store) = withContext(Dispatchers.IO) {
+                val repository = WorkoutStoreRepository(Profiles.directory(app, profile).apply { mkdirs() }, app.filesDir)
+                val service = com.gabstra.myworkoutassistant.shared.workout.persistence.CompletionRecoveryService(
+                    AppDatabase.getDatabase(app, profile).workoutHistoryDao(), repository
+                )
+                if (keepCurrent) service.keepCurrentWorkout(ids)
+                service.recoverPending() to repository.getWorkoutStore()
+            }
+            if (Profiles.activeProfileId(app) == profile) {
+                _completionRecoveryPending.value = remaining
+                setWorkoutStoreState(store, triggerSend = false, repairPlanOnlyMembership = true)
             }
         }
     }
@@ -1771,6 +1807,9 @@ class AppViewModel(
     ) {
         // Only flush if there's a pending save - flush() is a no-op if no save is scheduled
         saveDebouncer.flush()
+        // Persisting and syncing must move together: a settings save otherwise waits for the
+        // coordinator's long debounce and can be lost if the process goes away first.
+        PhoneToWatchSyncCoordinator.flushDebouncedSyncToWatch(context)
     }
 
     /**
@@ -1783,5 +1822,6 @@ class AppViewModel(
     suspend fun flushWorkoutSave(context: Context) {
         // Only flush if there's a pending save - flush() is a no-op if no save is scheduled
         saveDebouncer.flush()
+        PhoneToWatchSyncCoordinator.flushDebouncedSyncToWatch(context)
     }
 }

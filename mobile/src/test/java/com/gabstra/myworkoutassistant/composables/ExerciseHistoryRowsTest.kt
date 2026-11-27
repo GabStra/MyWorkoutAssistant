@@ -5,6 +5,7 @@ import com.gabstra.myworkoutassistant.shared.RestHistory
 import com.gabstra.myworkoutassistant.shared.RestHistoryScope
 import com.gabstra.myworkoutassistant.shared.SetHistory
 import com.gabstra.myworkoutassistant.shared.setdata.RestSetData
+import com.gabstra.myworkoutassistant.shared.setdata.BodyWeightSetData
 import com.gabstra.myworkoutassistant.shared.setdata.SetSubCategory
 import com.gabstra.myworkoutassistant.shared.setdata.WeightSetData
 import com.gabstra.myworkoutassistant.shared.sets.BodyWeightSet
@@ -17,6 +18,17 @@ import java.time.LocalDateTime
 import java.util.UUID
 
 class ExerciseHistoryRowsTest {
+    @Test
+    fun `bodyweight history displays only additional load`() {
+        fun display(load: Double) = formatHistoricalBodyWeightSetValue(
+            BodyWeightSetData(actualReps = 10, additionalWeight = load, relativeBodyWeightInKg = 70.0, volume = 0.0),
+            equipment = null,
+        )
+        assertEquals("—", display(0.0))
+        assertEquals("5.00", display(5.0))
+        assertEquals("-5.00", display(-5.0))
+    }
+
     @Test
     fun `buildExerciseHistoryRows excludes skipped sets`() {
         val exerciseId = UUID.randomUUID()

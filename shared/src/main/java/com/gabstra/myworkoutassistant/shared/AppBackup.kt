@@ -39,7 +39,28 @@ data class AppBackup(
      * the same store; receivers must keep their current store. Null means "include it" (legacy).
      */
     val IncludeWorkoutStore: Boolean? = null,
+    /** Completed history rows omit raw heart-rate samples; receivers must preserve local samples. */
+    val OmitCompletedHeartRateSamples: Boolean? = null,
+    /** Identity and monotonic generation assigned before the phone captures this snapshot. */
+    val SyncSenderId: String? = null,
+    val SyncGeneration: Long? = null,
 )
+
+fun AppBackup.withoutCompletedHeartRateSamples(): AppBackup {
+    val activeHistoryIds = WorkoutRecords.mapTo(mutableSetOf()) { it.workoutHistoryId }
+    return copy(
+        WorkoutHistories = WorkoutHistories.map { history ->
+            if (!history.isDone || history.id in activeHistoryIds) history else history.copy(
+                heartBeatRecords = emptyList(),
+                ibiRecords = emptyList(),
+                heartRateStreams = emptyMap(),
+                heartRateStreamTimes = emptyMap(),
+                heartRateStreamsStartEpochMs = null,
+            )
+        },
+        OmitCompletedHeartRateSamples = true,
+    )
+}
 
 data class ExerciseMovementBackup(
     val movementRef: ExerciseMovementRef,

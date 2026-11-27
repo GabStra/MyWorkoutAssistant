@@ -4,9 +4,11 @@ import com.gabstra.myworkoutassistant.shared.ExerciseType
 import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureExerciseCandidate
 import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureLabel
 import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureLabelKind
+import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureMovementSource
 import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureReviewStatus
 import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureSegmentRecord
 import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureSensorConfig
+import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureRunSummary
 import com.gabstra.myworkoutassistant.shared.motion.MotionSensorType
 import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureSessionRecord
 import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureSessionStatus
@@ -18,6 +20,26 @@ import java.util.UUID
 class MotionCaptureSyncMappingsTest {
 
     private val sessionId = UUID.randomUUID()
+
+    @Test
+    fun `freeform run and calorie summaries survive session mapping`() {
+        val base = buildSessionRecord()
+        val config = base.sensorConfig.copy(
+            freeform = true,
+            runSummary = MotionCaptureRunSummary(
+                totalDistanceMeters = 1234.0,
+                durationMillis = 600_000L,
+                movingDurationMillis = 500_000L,
+                movementSource = MotionCaptureMovementSource.STEP_DETECTOR,
+            ),
+            freeformCaloriesKcal = 85,
+        )
+        val record = base.copy(sensorConfig = config)
+        val restored = MotionCaptureSyncMappings.sessionEntityToRecord(
+            MotionCaptureSyncMappings.sessionRecordToEntity(record),
+        )
+        assertEquals(config, restored.sensorConfig)
+    }
 
     private fun buildSessionRecord() = MotionCaptureSessionRecord(
         id = sessionId,

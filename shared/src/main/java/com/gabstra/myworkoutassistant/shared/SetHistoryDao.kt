@@ -7,6 +7,13 @@ import androidx.room.Query
 import androidx.room.Transaction
 import java.util.UUID
 
+data class SetHistoryIndexEntry(
+    val id: UUID,
+    val workoutHistoryId: UUID?,
+    val exerciseId: UUID?,
+    val version: UInt,
+)
+
 @Dao
 interface SetHistoryDao {
     @Query("SELECT * FROM set_history WHERE id = :id")
@@ -14,6 +21,9 @@ interface SetHistoryDao {
 
     @Query("SELECT * FROM set_history")
     suspend fun getAllSetHistories(): List<SetHistory>
+
+    @Query("SELECT id, workoutHistoryId, exerciseId, version FROM set_history")
+    suspend fun getSetHistoryIndex(): List<SetHistoryIndexEntry>
 
     @Query("SELECT * FROM set_history WHERE workoutHistoryId = :workoutHistoryId")
     suspend fun getSetHistoriesByWorkoutHistoryId(workoutHistoryId: UUID): List<SetHistory>
@@ -105,7 +115,7 @@ interface SetHistoryDao {
         if (setHistories.isEmpty()) return
         // One read + one bulk write: the per-row SELECT/INSERT loop cost ~24ms per row on Wear,
         // i.e. a minute for a full-device history.
-        val existingById = getAllSetHistories().associateBy { it.id }
+        val existingById = getSetHistoryIndex().associateBy { it.id }
         val toWrite = setHistories.filter { setHistory ->
             val existingSetHistory = existingById[setHistory.id]
             existingSetHistory == null || setHistory.version >= existingSetHistory.version

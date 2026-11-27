@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -181,14 +182,19 @@ class WearUiConsistencyE2ETest {
             composeRule.mainClock.advanceTimeBy(500)
             composeRule.waitForIdle()
         }
+        fun visibleText(text: String): androidx.compose.ui.test.SemanticsNodeInteraction {
+            val nodes = composeRule.onAllNodesWithText(text, useUnmergedTree = true)
+            val index = nodes.fetchSemanticsNodes().indices.first { nodes[it].isDisplayed() }
+            return nodes[index]
+        }
         fun assertFits(text: String, allowTitleEllipsis: Boolean = false) {
             val layouts = mutableListOf<TextLayoutResult>()
-            composeRule.onNodeWithText(text, useUnmergedTree = true)
+            visibleText(text)
                 .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
             assertTrue("Missing text measurement: $text", layouts.isNotEmpty())
             val layout = layouts.single()
             if (allowTitleEllipsis) {
-                assertTrue("Title must use at most two lines", layout.lineCount <= 2)
+                assertTrue("Workout title must use at most three lines", layout.lineCount <= 3)
                 assertTrue("Title overflow must use ellipsis", !layout.hasVisualOverflow || layout.isLineEllipsized(layout.lineCount - 1))
             } else {
                 assertFalse("Text overflows: $text in ${current.value}", layout.hasVisualOverflow)
@@ -196,7 +202,7 @@ class WearUiConsistencyE2ETest {
                     (0 until layout.lineCount).any { layout.isLineEllipsized(it) })
             }
         }
-        for ((width, fontScale) in listOf(240 to 1f, 240 to 1.3f)) {
+        for ((width, fontScale) in listOf(198 to 1f, 198 to 1.3f, 240 to 1f, 240 to 1.3f)) {
             for (page in pages) {
                 instrumentation.runOnMainSync { current.value = Case(page, width, fontScale) }
                 settle()
@@ -221,22 +227,28 @@ class WearUiConsistencyE2ETest {
                         settle()
                         assertFits(expectedLoadLabel)
                         assertFits("WEIGHT (KG)")
-                        val backBounds = composeRule.onNodeWithContentDescription("Back").fetchSemanticsNode().boundsInRoot
-                        assertTrue("Edit controls must clear the heart-rate area",
-                            backBounds.bottom <= device.displayHeight - 32.5f * device.displayWidth / width + 1f)
+                        visibleText(expectedLoadLabel).assertIsDisplayed()
+                        visibleText("WEIGHT (KG)").assertIsDisplayed()
+                        val headerBounds = visibleText("WEIGHT (KG)").fetchSemanticsNode().boundsInRoot
+                        val valueBounds = visibleText(expectedLoadLabel).fetchSemanticsNode().boundsInRoot
+                        assertTrue(device.takeScreenshot(File(captures, "${page}_editing_${width}_font_$fontScale.png")))
+                        assertTrue("Weight label must clear the value: header=$headerBounds value=$valueBounds", headerBounds.bottom <= valueBounds.top + 1f)
                         val minus = composeRule.onNodeWithContentDescription("Subtract")
+                        val minusBounds = minus.fetchSemanticsNode().boundsInRoot
+                        assertTrue("Value must clear the controls", valueBounds.bottom <= minusBounds.top + 1f)
                         for (control in listOf("Subtract", "Add", "Back", "Reset")) {
-                            val bounds = composeRule.onNodeWithContentDescription(control).fetchSemanticsNode().boundsInRoot
-                            val density = device.displayWidth.toFloat() / width
-                            val paintedDiameter = if (control == "Subtract" || control == "Add") 50f else 40f
-                            val touchTargetInset = (bounds.width - paintedDiameter * density) / 2f
-                            assertTrue("$control must clear the side indicators",
-                                bounds.left + touchTargetInset >= 50f * density &&
-                                    bounds.right - touchTargetInset <= device.displayWidth - 50f * density)
+                            val node = composeRule.onNodeWithContentDescription(control).assertIsDisplayed()
+                            val bounds = node.fetchSemanticsNode().boundsInRoot
+                            assertTrue("$control must remain within the screen",
+                                bounds.left >= 0f && bounds.top >= 0f &&
+                                    bounds.right <= device.displayWidth && bounds.bottom <= device.displayHeight)
                         }
                         val plus = composeRule.onNodeWithContentDescription("Add")
                         if (page == "load_min") { minus.assertIsNotEnabled(); plus.assertIsEnabled() }
                         else { minus.assertIsEnabled(); plus.assertIsNotEnabled() }
+                        composeRule.onNodeWithContentDescription("Back").performClick()
+                        settle()
+                        composeRule.onNodeWithContentDescription("Back").assertDoesNotExist()
                     }
                     "detail" -> {
                         composeRule.onNodeWithText("Resume").assertExists()

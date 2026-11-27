@@ -160,6 +160,9 @@ abstract class WearBaseE2ETest {
             context = context,
             debounceMs = E2ETestTimings.WORKOUT_HISTORY_SYNC_DEBOUNCE_MS
         )
+        // E2E devices have no WRITE_SETTINGS appop; keep the first-start grant prompt
+        // from overlaying every flow.
+        E2eRuntimePreferences.setStartupGrantPromptDisabled(context, disabled = true)
     }
 
     /**

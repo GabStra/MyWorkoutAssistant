@@ -68,10 +68,14 @@ def _reopen_source_identity(
     if not isinstance(verified_pose, dict) or verified_pose.get("sourceVideoSha256") != video_sha:
         raise ValueError("canonical source pose receipt is missing or does not match video")
     pose_sha = _canonical_source_pose_sha256(verified_pose)
+    supplied_pose = (source_pose_reference.get("pose")
+                     if isinstance(source_pose_reference, dict)
+                     and isinstance(source_pose_reference.get("pose"), dict)
+                     else source_pose_reference)
     if (source["sourcePosePayloadSha256"] != pose_sha
             or not isinstance(source_pose_reference, dict)
             or source_pose_reference.get("sourceVideoSha256") != video_sha
-            or _canonical_source_pose_sha256(source_pose_reference) != pose_sha):
+            or _canonical_source_pose_sha256(supplied_pose) != pose_sha):
         raise ValueError("contact record or supplied pose differs from canonical source pose")
     clock_path = source_frame_clock_path_for_video(video)
     clock_sha = _sha256(clock_path)

@@ -1,15 +1,19 @@
 package com.gabstra.myworkoutassistant.e2e
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.test.platform.app.InstrumentationRegistry
@@ -76,7 +80,7 @@ class WearTypographyE2ETest {
             val titleLayout = mutableListOf<TextLayoutResult>()
             composeRule.onNodeWithText(title, useUnmergedTree = true)
                 .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(titleLayout) }
-            assertTrue("Workout title should fit within two lines at scale $scale", titleLayout.single().lineCount <= 2)
+            assertTrue("Workout title should fit within three lines at scale $scale", titleLayout.single().lineCount <= 3)
             assertTrue("Workout title should not clip without ellipsis at scale $scale",
                 !titleLayout.single().hasVisualOverflow || titleLayout.single().isLineEllipsized(titleLayout.single().lineCount - 1))
             assertEquals("Workout title should retain its title typography role", expectedTitleSize,
@@ -125,4 +129,5 @@ class WearTypographyE2ETest {
             }
         }
     }
+
 }

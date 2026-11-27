@@ -9,8 +9,9 @@ from .sequence_stabilization import contact_mask
 from .contact_constraints import (stationary_target_track, stationary_contact_anchor_ids, interpolated_contact_mask,
                                    observed_ground_contact_mask, calibrate_shared_contact_pair,
                                    InfeasibleContactCorrection,
-                                   vertical_only_contact_mask,
-                                   vertical_only_contact_targets)
+                                   height_only_contact_contract,
+                                   height_only_contract_heights,
+                                   height_only_contract_sample_residuals)
 
 # Mid-sample contact tolerance for hermite-interpolated samples. The fit's
 # keyframe anchor standard stays at 0.5mm (a solver-precision demand the
@@ -60,10 +61,13 @@ def rig_contact_targets(points, names, pinned, offsets, *, stationary_positions=
     from .contact_constraints import fit_frame_full_sole_masks
     full_sole_state = fit_frame_full_sole_masks(evidence, None, len(points))
     maximum_calibration = 0.
-    vertical_mask, vertical_targets = vertical_only_contact_targets(
-        reference, evidence, names, floor=floor,
-    )
-    vertical_mask &= ~pinned
+    # Only resolved/observed height rows own an absolute anchor here.  An
+    # unresolved ankle-height-only row is a relative ankle contract and must
+    # not be centered on its nominal foot joint.
+    height_contract = height_only_contact_contract(
+        reference, evidence, names, floor=floor)
+    vertical_mask = height_contract['absoluteMask'] & ~pinned
+    vertical_targets = height_contract['targets']
     anchors[:, :, 1][vertical_mask] = vertical_targets[:, :, 1][vertical_mask]
     ground = observed_ground_contact_mask(evidence, names, len(points)) & pinned
     if floor is not None:
@@ -328,6 +332,75 @@ def sample_rig(rig, cursors, *, wrap=False, native_foot_geometry=None, foot_scal
         rig, cursors, points, wrap=wrap,
         native_foot_geometry=native_foot_geometry, foot_scale=foot_scale,
         return_side_axes=return_side_axes)
+
+
+def final_pose_contract_state(rig, coordinates, contract, *, cyclic=False,
+                              contact_foot_tracks=None,
+                              subframe_cursors=None,
+                              keyframe_points=None,
+                              keyframe_side_axes=None,
+                              subframe_points=None,
+                              subframe_side_axes=None):
+    """One production final-pose evaluation state for a height contract.
+
+    Keys and qualified quarter subframes are sampled through ``sample_rig``
+    (socket projection plus contact-foot IK) and one keyframe-derived scalar
+    per episode is measured on the final keyframes.  Objective, playback
+    helper, capture roundtrip and the focused agreement regression must all
+    consume this function so no consumer silently re-centers a sample subset.
+    """
+    coords = np.asarray(coordinates, dtype=float)
+    count = len(coords)
+    if count < 1:
+        raise ValueError('final pose contract state requires at least one frame')
+    sampling = {**rig, 'coordinates': coords}
+    if contact_foot_tracks is not None:
+        sampling['contactFootTracks'] = contact_foot_tracks
+    elif sampling.get('contactFootTracks') is None:
+        sampling.pop('contactFootTracks', None)
+    if keyframe_points is None or keyframe_side_axes is None:
+        key_points, sampled_key_axes = sample_rig(
+            sampling, np.arange(count, dtype=float), wrap=cyclic,
+            return_side_axes=True)
+        if keyframe_points is None:
+            keyframe_points = key_points
+        if keyframe_side_axes is None:
+            keyframe_side_axes = sampled_key_axes
+    if subframe_cursors is None:
+        interval_count = count if cyclic else count - 1
+        subframe_cursors = (np.arange(interval_count)[:, None]
+                            + np.array([.25, .5, .75])).ravel()
+    subframe_cursors = np.asarray(subframe_cursors, dtype=float).reshape(-1)
+    if subframe_points is None or subframe_side_axes is None:
+        sampled_sub_points, sampled_sub_axes = sample_rig(
+            sampling, subframe_cursors, wrap=cyclic, return_side_axes=True)
+        if subframe_points is None:
+            subframe_points = sampled_sub_points
+        if subframe_side_axes is None:
+            subframe_side_axes = sampled_sub_axes
+    heights = height_only_contract_heights(keyframe_points, contract)
+    relative = np.asarray(contract.get('relativeMask'), dtype=bool)
+    episode_index = np.asarray(contract.get('episodeIndex'), dtype=int)
+    first = np.floor(subframe_cursors).astype(int)
+    last = ((first + 1) % count if cyclic
+            else np.minimum(first + 1, count - 1))
+    return {
+        'keyframePoints': np.asarray(keyframe_points, dtype=float),
+        'keyframeSideAxes': keyframe_side_axes,
+        'subframePoints': np.asarray(subframe_points, dtype=float),
+        'subframeSideAxes': subframe_side_axes,
+        'subframeCursors': subframe_cursors,
+        'heights': heights,
+        'firstFrames': first,
+        'lastFrames': last,
+        'subframeEpisodeIds': episode_index[first],
+        'subframeRelativeActive': (
+            relative[first] & relative[last]
+            & (episode_index[first] == episode_index[last])
+            & (episode_index[first] >= 0)),
+        'sampling': 'production_sample_rig',
+        'keyframeScalar': 'episode_mean_of_final_pose_keys',
+    }
 
 
 def native_material_sampling_payload(rig):
@@ -893,6 +966,36 @@ def canonical_execution_policy_evidence(payload, points=None, *,
     }
 
 
+def _playback_loop_reference_tracks(payload, names):
+    """Source/articulation reference tracks for the cyclic intra-clip gate.
+
+    Playback evaluates two consecutive copies of the cycle, so the reference
+    is repeated too and closed with the wrap sample (the cyclic value at
+    ``2N/fps`` is the first exported frame again). The closing sample keeps
+    the reference covering the whole evaluated span at every clip rate;
+    without it, the coverage guard silently disabled source-relative
+    classification at 24/25/45/50 fps and reintroduced the absolute-only
+    false positives. Returns ``None`` when no distinct reference is available,
+    which the gate then reports explicitly via ``referenceStatus``.
+    """
+    frames = payload.get('frames') or []
+    if not frames or not names:
+        return None
+    from .physical_validation import source_articulation_reference_field
+    field = source_articulation_reference_field(frames)
+    if field == 'joints':
+        return None
+    if not all(all(name in (frame.get(field) or {}) for name in names)
+               for frame in frames):
+        return None
+    reference = np.asarray([[frame[field][name] for name in names]
+                            for frame in frames], dtype=float)
+    if not np.isfinite(reference).all():
+        return None
+    doubled = np.concatenate((reference, reference, reference[:1]), axis=0)
+    return {name: doubled[:, index].tolist() for index, name in enumerate(names)}
+
+
 def validate_rig_playback(payload, *, subdivisions=4):
     rig=_native_sampling_rig(payload);names=rig['jointNames'];count=len(rig['coordinates']);fps=float(payload['fps'])
     from .body_support_observation import materialize_stationary_sole_support
@@ -976,17 +1079,48 @@ def validate_rig_playback(payload, *, subdivisions=4):
     active = interpolated_contact_mask(pinned, first, last, anchor_ids)
     contact_error=float(np.max(np.linalg.norm((points-anchors[first])[active],axis=-1),initial=0.))
     frame_contact_error=float(np.max(np.linalg.norm((originals-anchors)[pinned],axis=-1),initial=0.))
-    vertical_mask = vertical_only_contact_mask(materialized_support, names, count) & ~pinned
-    if isinstance(contact_tracks, dict) and contact_tracks.get('version') == 2:
-        vertical_mask = suppress_native_foot_pins(
-            vertical_mask, names, contact_tracks, support_evidence=materialized_support)
-    vertical_active = vertical_mask[first] & vertical_mask[last]
-    vertical_error = float(np.max(np.abs(
-        points[:, :, 1][vertical_active] - anchors[first, :, 1][vertical_active]
+    height_contract = height_only_contact_contract(
+        unplaced, materialized_support, names, floor=fitting_floor,
+        native_tracks=contact_tracks)
+    vertical_mask = height_contract['absoluteMask'] | height_contract['relativeMask']
+    absolute_mask = height_contract['absoluteMask']
+    absolute_active = absolute_mask[first] & absolute_mask[last]
+    vertical_error_absolute = float(np.max(np.abs(
+        points[:, :, 1][absolute_active] - anchors[first, :, 1][absolute_active]
     ), initial=0.))
-    frame_vertical_error = float(np.max(np.abs(
-        originals[:, :, 1][vertical_mask] - anchors[:, :, 1][vertical_mask]
+    frame_vertical_error_absolute = float(np.max(np.abs(
+        originals[:, :, 1][absolute_mask] - anchors[:, :, 1][absolute_mask]
     ), initial=0.))
+    # One shared nuisance height per proven ankle episode.  The scalar is
+    # measured on the emitted keyframes and reused unchanged for every
+    # qualified subframe, so common placement cancels and per-sample
+    # re-centering cannot hide bobbing.
+    relative_mask = height_contract['relativeMask']
+    episode_index = np.asarray(height_contract['episodeIndex'], dtype=int)
+    episode_heights = height_only_contract_heights(originals, height_contract)
+    relative_active = ((relative_mask[first] & relative_mask[last])
+                       & (episode_index[first] == episode_index[last])
+                       & (episode_index[first] >= 0))
+    vertical_error_relative = 0.
+    if np.any(relative_active):
+        episode_at_sample = episode_index[first]
+        baseline = np.empty_like(points[:, :, 1])
+        for episode_id, height in episode_heights.items():
+            baseline[episode_at_sample == episode_id] = height
+        vertical_error_relative = float(np.max(np.abs(
+            points[:, :, 1][relative_active] - baseline[relative_active]),
+            initial=0.))
+    frame_vertical_error_relative = 0.
+    if np.any(relative_mask):
+        baseline = np.empty_like(originals[:, :, 1])
+        for episode_id, height in episode_heights.items():
+            baseline[episode_index == episode_id] = height
+        frame_vertical_error_relative = float(np.max(np.abs(
+            originals[:, :, 1][relative_mask] - baseline[relative_mask]),
+            initial=0.))
+    vertical_error = max(vertical_error_absolute, vertical_error_relative)
+    frame_vertical_error = max(
+        frame_vertical_error_absolute, frame_vertical_error_relative)
     from .heel_contacts import heel_contact_tracks
     from .heel_contacts import resolved_foot_side_axes
     heel_side_axes = resolved_foot_side_axes(unplaced, names)
@@ -1105,20 +1239,71 @@ def validate_rig_playback(payload, *, subdivisions=4):
             velocity_jump = frame_boundary_velocity_jump(
                 lambda query: sample_rig(rig, query, wrap=False), knots, fps)
         velocity_continuous = velocity_jump is None or velocity_jump < .001 * scale
-    from .loop_seam import seam_quality_metrics
+    from .loop_seam import seam_closure_acceptance_score, seam_quality_metrics
     seam_metrics = seam_quality_metrics(
         originals, fps=fps, scale=scale, rendered_velocity_jump=seam_velocity_jump,
         rendered_velocity_limit=seam_velocity_limit)
+    if cyclic:
+        # Gate-aligned closure authority (distal root-relative wrap step +
+        # junction curvature) so seam repair owners measure the same quantity
+        # the seam-event verdict below will judge.
+        seam_metrics['seamClosureScore'] = seam_closure_acceptance_score(
+            originals, names, scale=scale)
     from .temporal_quality import track_discontinuity_metrics
     loop_motion = {'available': False, 'severe': False, 'events': []}
     if cyclic:
         repeated = np.concatenate((points, points), axis=0)
+        # Keep the leg-length reference used by the stored seam proxy and root
+        # continuity. The joined-limb body extent used by the non-cyclic
+        # motionDiscontinuity gate is ~2.1x larger here; applying it to this
+        # gate would halve dense intra-clip and distal seam sensitivity. The
+        # smooth-vs-jump discrimination is owned by track_discontinuity_metrics.
+        # Evaluate on the exported knot clock: the reference carries source
+        # authority exactly there, so every one-frame knot defect at any clip
+        # rate is sampled directly (quantising denser playback to 30 Hz used
+        # to alias away odd-frame defects at 45/60/120 fps and inter-model
+        # rig-vs-reference interpolation noise). Dense points are not
+        # automatically smoother than the source: the fit can retain a fast
+        # source arc that the absolute floor reads as a residual spike, so
+        # classify every candidate against the source/articulation reference
+        # vector on the same grid; only residuals the output *adds* - in
+        # magnitude or direction - are intra-clip defects. The seam remains
+        # judged absolutely below.
+        knot_copies = np.concatenate((originals, originals), axis=0)
+        tracks = {name: knot_copies[:, index].tolist()
+                  for index, name in enumerate(names)}
+        loop_reference = _playback_loop_reference_tracks(payload, names)
+        reference_kwargs = ({'reference_tracks': loop_reference, 'reference_fps': fps}
+                            if loop_reference is not None else {})
         loop_motion = track_discontinuity_metrics(
-            {name: repeated[:, index].tolist() for index, name in enumerate(names)},
-            root_joint='pelvis', fps=fps * subdivisions, body_height=scale)
+            tracks, root_joint='pelvis', fps=fps, body_height=scale,
+            **reference_kwargs)
         from .motion_placement import root_motion_quality
         loop_motion['rootContinuity'] = root_motion_quality(
             repeated[:, names.index('pelvis')], fps * subdivisions, scale)
+        # The metric evaluates on its own grid (never coarser than 30 Hz), so
+        # the payload-rate window must not shrink below 1.5 metric samples.
+        # Seam owns only the wrap; the first copy is the unique intra-clip set.
+        # The split is shared with the reduced-feasibility admission so both
+        # owners judge exactly the same events.
+        from .temporal_quality import split_loop_motion_events
+        seam_events, intra_clip_events, source_explained_events = (
+            split_loop_motion_events(
+                loop_motion, knot_count=len(originals), fps=fps))
+        loop_motion['seamEvents'] = seam_events
+        loop_motion['seamEventCount'] = len(seam_events)
+        loop_motion['intraClipEvents'] = intra_clip_events
+        loop_motion['intraClipEventCount'] = len(intra_clip_events)
+        loop_motion['sourceExplainedIntraClipEvents'] = source_explained_events
+        loop_motion['sourceExplainedIntraClipEventCount'] = len(source_explained_events)
+        loop_motion['seamSevere'] = bool(seam_events)
+        loop_motion['intraClipSevere'] = bool(intra_clip_events)
+        # Seam evidence owns only the wrap. Keep its report self-consistent:
+        # severe/events are the seam verdict, while dense intra-clip events are
+        # reported separately and reject playback below instead of being
+        # misattributed to the loop transition.
+        loop_motion['events'] = seam_events
+        loop_motion['severe'] = bool(seam_events)
         seam_metrics['seamContinuous'] &= (
             loop_motion.get('available') is True and not loop_motion.get('severe')
             and loop_motion['rootContinuity'].get('passed') is True)
@@ -1184,7 +1369,7 @@ def validate_rig_playback(payload, *, subdivisions=4):
             side_axes={side: values['lateral']
                        for side, values in dense_geometry.items()},
             native_geometry=payload.get('nativeFootGeometry'),
-            foot_scale=material_scale, return_metrics=True)
+            foot_scale=material_scale, wrap=cyclic, return_metrics=True)
         stored_error = float(stored_metrics.get('maximumErrorMeters') or 0.)
         dense_error = float(dense_metrics.get('maximumErrorMeters') or 0.)
         native_height_material.update({
@@ -1223,10 +1408,24 @@ def validate_rig_playback(payload, *, subdivisions=4):
             and canonical_material_shoes['passed']
             and native_height_material['passed']
             and alignment['passed'] and mirrored_arms['passed']
-            and canonical_execution['passed'] and velocity_continuous)
+            and canonical_execution['passed'] and velocity_continuous
+            and loop_motion.get('intraClipSevere') is not True)
     return {'passed':bool(passed),'sampleCount':len(points),'subdivisions':subdivisions,
             'maximumSamplePoseMismatchMeters':sample_error,'maximumContactErrorMeters':contact_error,
             'maximumHeightOnlyContactErrorMeters':vertical_error,
+            'maximumAbsoluteHeightOnlyContactErrorMeters':vertical_error_absolute,
+            'maximumRelativeHeightOnlyContactErrorMeters':vertical_error_relative,
+            'heightOnlyContactContract':{
+                **height_contract['coverage'],
+                'episodes':[{
+                    key: episode.get(key) for key in (
+                        'side','emittedJoint','observedJoint','startFrame','endFrame',
+                        'referenceFrame','measurable','fixedHeightMeters',
+                        'ankleIntervalIndex','ankleStartFrame','ankleEndFrame',
+                        'ankleSourceStartTimeSec','ankleSourceEndTimeSec',
+                        'ankleSourceTimeBasis','matchedBy')
+                } for episode in height_contract['episodes']],
+            },
             'maximumStoredFrameHeightOnlyContactErrorMeters':frame_vertical_error,
             'nativeHeightOnlyMaterialShoes': native_height_material,
             'maximumHeelContactErrorMeters':heel_error,

@@ -316,6 +316,32 @@ def test_free_foot_floor_translation_clears_material_shoe_without_changing_foot_
                                   toe - ankle)
 
 
+def test_free_foot_floor_translation_uses_the_calibrated_native_mesh_the_gate_samples():
+    ankle, toe, side = np.array([-.12, -.01, 0.]), np.array([0., -.04, 0.]), np.array([0., 0., 1.])
+    floor, pitch, scale = 0., -.2, .2
+    geometry = {
+        'ankleToFootJointLengthMeters': .13456,
+        'heelFromAnkleLocalMeters': [-.037, -.021, -.057],
+        'toeFromAnkleLocalMeters': [.181, .010, .013],
+    }
+    generic = free_foot_floor_translation(
+        ankle, toe, floor_y=floor, rest_pitch_radians=pitch,
+        foot_scale=scale, side_axis=side)
+    native = free_foot_floor_translation(
+        ankle, toe, floor_y=floor, rest_pitch_radians=pitch,
+        foot_scale=scale, side_axis=side, native_geometry=geometry)
+    surfaced = shoe_vertices(
+        ankle + [0., native, 0.], toe + [0., native, 0.], side, pitch, scale,
+        native_geometry=geometry)
+    # The producer must lift by exactly the native gate's sole minimum, not the
+    # generic shoe that sits higher and would leave the rendered sole below floor.
+    assert native == pytest.approx(
+        floor - shoe_vertices(ankle, toe, side, pitch, scale,
+                              native_geometry=geometry)[:, 1].min(), abs=1e-12)
+    assert surfaced[:, 1].min() == pytest.approx(floor, abs=1e-12)
+    assert native > generic
+
+
 def test_free_foot_floor_translation_preserves_clearance_and_rejects_invalid_geometry():
     ankle, toe, side = np.array([-.12, .2, 0.]), np.array([0., .15, 0.]), np.array([0., 0., 1.])
     assert free_foot_floor_translation(
@@ -637,3 +663,4 @@ def test_heel_unobserved_shoe_orientation_mirrors_only_uncertain_nonowned_rows()
     evidence['footPatchEvidence']['feet']['left']['pitchReferenceSource'] = 'relative_stance'
     measured_tracks = shoe_orientation_tracks(payload, points)
     assert 'modelMirroredFrom' not in measured_tracks['left']
+

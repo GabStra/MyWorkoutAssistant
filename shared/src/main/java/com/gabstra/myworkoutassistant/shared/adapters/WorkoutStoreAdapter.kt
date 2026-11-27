@@ -46,6 +46,7 @@ class WorkoutStoreAdapter : JsonDeserializer<WorkoutStore> {
         val weeklyProgressOverridesType = object : TypeToken<List<WeeklyProgressOverride>>() {}.type
         val externalHeartRateConfigsType = object : TypeToken<List<ExternalHeartRateConfig>>() {}.type
         val visibleWorkoutPlanIdsType = object : TypeToken<List<java.util.UUID>>() {}.type
+        val visibleWorkoutIdsType = object : TypeToken<List<java.util.UUID>>() {}.type
         val exerciseDefinitionsType = object : TypeToken<List<ExerciseDefinition>>() {}.type
         
         // Safely get list fields, defaulting to empty lists if null or missing
@@ -136,6 +137,11 @@ class WorkoutStoreAdapter : JsonDeserializer<WorkoutStore> {
         val visibleWorkoutPlanIds: List<java.util.UUID>? = jsonObject.get("visibleWorkoutPlanIds")?.let {
             if (it.isJsonNull) null else context.deserialize(it, visibleWorkoutPlanIdsType)
         }
+        // Null means every workout (legacy default); an explicit empty array means none, so the
+        // two cases must not collapse into the same value.
+        val visibleWorkoutIds: List<java.util.UUID>? = jsonObject.get("visibleWorkoutIds")?.let {
+            if (it.isJsonNull) null else context.deserialize(it, visibleWorkoutIdsType)
+        }
 
         return WorkoutStore(
             schemaVersion = schemaVersion,
@@ -159,6 +165,11 @@ class WorkoutStoreAdapter : JsonDeserializer<WorkoutStore> {
             vo2MaxSource = vo2MaxSource,
             vo2MaxEstimatedAtEpochDay = vo2MaxEstimatedAtEpochDay,
             visibleWorkoutPlanIds = visibleWorkoutPlanIds,
+            visibleWorkoutIds = visibleWorkoutIds,
+            motionCaptureSampleRate = jsonObject.get("motionCaptureSampleRate")
+                ?.takeUnless { it.isJsonNull }?.asString
+                ?.let { runCatching { com.gabstra.myworkoutassistant.shared.motion.MotionCaptureSampleRate.valueOf(it) }.getOrNull() }
+                ?: com.gabstra.myworkoutassistant.shared.motion.MotionCaptureSampleRate.HZ_50,
             distanceUnit = jsonObject.get("distanceUnit")?.takeUnless { it.isJsonNull }?.asString
                 ?.let { runCatching { DistanceUnit.valueOf(it) }.getOrNull() }
                 ?: defaultDistanceUnit()

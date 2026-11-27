@@ -48,6 +48,29 @@ class ContactFootIKUnreachable(ValueError):
         }
 
 
+def mirrored_leg_pairs_in_phase(points, names, tolerance=0.0005):
+    """Whether a clip is already an in-phase mirrored leg pair.
+
+    A canonical zero-phase mirror is a fixed point of such a pair. A residual
+    above the pose-policy tolerance therefore identifies static asymmetry or
+    anti-phase (alternating) motion, which must keep its independent
+    articulation. This is the sample-time half of the shared
+    ``mirrored_leg_coupling_authority`` semantics.
+    """
+    from .controlled_motion import canonical_bilateral_reference
+
+    points = np.asarray(points, dtype=float)
+    leg_joints = [names.index(f'{side}_{part}')
+                  for side in ('left', 'right')
+                  for part in ('hip', 'knee', 'ankle', 'foot')
+                  if f'{side}_{part}' in names]
+    if len(leg_joints) != 8:
+        raise ValueError('mirrored leg coupling requires complete bilateral leg chains')
+    reference = canonical_bilateral_reference(points, names, {'legs': 'mirrored'})
+    residual = np.linalg.norm(points[:, leg_joints] - reference[:, leg_joints], axis=-1)
+    return float(np.max(residual)) <= float(tolerance)
+
+
 def build_contact_foot_tracks(rig, keypoints, pinned_mask, *, anchor_ids=None):
     """Build immutable world-space toe and direction tracks for pinned feet."""
     names = list(rig.names if hasattr(rig, 'names') else rig['jointNames'])
@@ -112,7 +135,8 @@ def native_material_contact_tracks(rig, keypoints, pinned_mask, side_axes, episo
         if np.any(lengths <= 1e-9):
             raise ValueError(f'{side} native contact track has a zero-length foot bone')
         active = pinned[:, foot_i]
-        side_episodes = list((episodes or {}).get(side, []))
+        side_episodes = _ordered_native_episodes(
+            list((episodes or {}).get(side, [])), side)
         result[side] = {
             'active': active.tolist(),
             'directions': (direction / lengths[:, None]).tolist(),
@@ -122,17 +146,54 @@ def native_material_contact_tracks(rig, keypoints, pinned_mask, side_axes, episo
             'episodes': side_episodes,
         }
         _validated_native_side_track(result[side], count, side)
+    # Normalise contiguous leftover fragments first: a fragment can sit at the
+    # loop seam, and the seam reconciliation below must win over its neighbour.
+    reconcile_fragment_material_targets(result)
     if cyclic:
         reconcile_cyclic_seam_material_targets(result)
     return result
 
 
+def _ordered_native_episodes(episodes, side):
+    """Return episodes in the ascending frame order every playback path requires.
+
+    Production binding groups and prioritises contacts by anchor ownership, so
+    its emission order is not necessarily the frame order (a nested exact
+    episode can be bound before the umbrella run that starts earlier). The
+    serialized playback contract validates episodes as a strictly ascending,
+    non-overlapping sequence; sort the producer output instead of relying on
+    consumers to tolerate an arbitrary order.
+    """
+    def frame_bounds(episode):
+        if not isinstance(episode, dict):
+            raise ValueError(f'{side} native contact episode is malformed')
+        start, end = episode.get('startFrame'), episode.get('endFrame')
+        if (isinstance(start, bool) or not isinstance(start, int)
+                or isinstance(end, bool) or not isinstance(end, int)):
+            raise ValueError(f'{side} native contact episode frame bounds are malformed')
+        return start, end
+
+    return sorted(episodes, key=frame_bounds)
+
+
 def _same_native_material_identity(first, second, tolerance=1e-6):
     """True only when two episodes describe the same stationary shoe material point."""
-    if str(first.get('mode')) != 'stationary' or str(second.get('mode')) != 'stationary':
-        return False
     anchor = first.get('anchorId')
     if anchor is None or anchor != second.get('anchorId'):
+        return False
+    return _same_native_material_geometry(first, second, tolerance)
+
+
+def _same_native_material_geometry(first, second, tolerance=1e-6):
+    """True when two episodes bind the same material point on the same shoe plane.
+
+    Contact identity (the anchor id) is intentionally excluded: overlapping
+    reviewed contacts can leave an anonymous one-frame fragment that binds the
+    same triangle, barycentric point, local material offset and support plane as
+    its neighbour. Such a fragment is a bookkeeping leftover, not a repositioned
+    contact.
+    """
+    if str(first.get('mode')) != 'stationary' or str(second.get('mode')) != 'stationary':
         return False
     if (first.get('primitiveId') != second.get('primitiveId')
             or first.get('regionRole') != second.get('regionRole')):
@@ -213,6 +274,85 @@ def reconcile_cyclic_seam_material_targets(tracks):
                 first['targetWorld'] = shared.tolist()
                 last['targetWorld'] = shared.tolist()
     return tracks
+
+
+def reconcile_fragment_material_targets(tracks):
+    """Give a short contiguous fragment the target of its stationary neighbour.
+
+    Overlapping reviewed contacts can split one stationary material point into
+    adjacent runs where a later contact owns only the leftover frames. The
+    fragment is bound independently, so it can publish a target metres-away from
+    the neighbour that covers the rest of the contact. A per-frame consumer that
+    pins each run's own target then jumps the whole body for one frame. Merging
+    only same-material contiguous fragments (shorter than half of its neighbour)
+    keeps every genuine relocation and release untouched.
+
+    A fragment is a bookkeeping leftover only when all of the following hold:
+    the runs are frame-contiguous (no observed release), both bind the exact same
+    triangle, barycentric point, local material offset, reference length, support
+    normal and plane offset, and the fragment is at most half as long as the run
+    that owns the rest of the contact. Two comparable spans are treated as
+    distinct contacts, and any repositioned material point or plane keeps its own
+    target. Call this before :func:`reconcile_cyclic_seam_material_targets`; a
+    seam half can itself be a fragment, and the seam target must be applied last.
+    """
+    if not isinstance(tracks, dict) or tracks.get('version') != 2:
+        return tracks
+    for side in ('left', 'right'):
+        track = tracks.get(side)
+        if not isinstance(track, dict):
+            continue
+        episodes = track.get('episodes')
+        if not isinstance(episodes, list) or len(episodes) < 2:
+            continue
+        ordered = sorted(episodes, key=lambda episode: (
+            int(episode.get('startFrame', 0)), int(episode.get('endFrame', 0))))
+        group = [ordered[0]]
+        for episode in ordered[1:]:
+            previous = group[-1]
+            contiguous = (int(episode.get('startFrame', -1))
+                          == int(previous.get('endFrame', -2)) + 1)
+            if contiguous and _same_native_material_geometry(episode, previous):
+                group.append(episode)
+                continue
+            _share_fragment_material_target(group)
+            group = [episode]
+        _share_fragment_material_target(group)
+    return tracks
+
+
+def _share_fragment_material_target(group):
+    """Unify a contiguous same-material run on the target of its longest episode.
+
+    The longest run owns the rest of the contact and therefore its target is the
+    minimal, stable authority; fragments are only rewritten when they are at most
+    half its span and bind identical material geometry.
+    """
+    if len(group) < 2:
+        return
+    spans = {
+        id(episode): int(episode.get('endFrame', 0)) - int(episode.get('startFrame', 0)) + 1
+        for episode in group
+    }
+    longest = max(group, key=lambda episode: (
+        spans[id(episode)], -int(episode.get('startFrame', 0))))
+    longest_span = spans[id(longest)]
+    target = longest.get('targetWorld')
+    if target is None:
+        return
+    target = np.asarray(target, dtype=float)
+    if target.shape != (3,) or not np.isfinite(target).all():
+        return
+    for episode in group:
+        if episode is longest:
+            continue
+        fragment_span = spans[id(episode)]
+        if fragment_span * 2 > longest_span:
+            # Comparable spans are two real contacts, not a leftover fragment.
+            continue
+        if not _same_native_material_geometry(episode, longest):
+            continue
+        episode['targetWorld'] = target.tolist()
 
 
 def _priority_ordered_native_contacts(contacts, foot_name, count):
@@ -340,6 +480,89 @@ def _native_sole_normal_local(vertices, frames, points, ankle_i, foot_i,
     return body / length
 
 
+def _inferred_mesh_sole_ground_eligible(evidence, side, foot_name):
+    """Whether a validated visual review supports mesh-derived sole grounding.
+
+    The source-pose ankle interval proves presence and stationarity at a
+    reconstructed position; the calibrated shoe mesh supplies the only physical
+    sole geometry. Grounding still needs the independent visual review to report
+    the same foot as a stationary full sole on the ground with continuous
+    contact, and it must never override an elevated support surface. This never
+    manufactures an observed patch or an observed world point: the resulting
+    episode has an ``inferred-mesh-sole`` identity and the full-sole solver
+    postchecks its plane, anchor and stationarity like any native episode.
+    """
+    if (evidence or {}).get('elevatedSupportSurfaces'):
+        return False
+    if not isinstance(foot_name, str) or not foot_name.endswith('_foot'):
+        return False
+    from .source_observability import source_foot_endpoint_readiness
+    if not source_foot_endpoint_readiness(evidence)['passed']:
+        return False
+    from .body_support_observation import (
+        validated_body_support_answer, validated_body_support_contact_timeline)
+    observed = validated_body_support_answer((evidence or {}).get('bodySupportObservation'))
+    if observed is None:
+        return False
+    timeline = validated_body_support_contact_timeline(
+        (evidence or {}).get('bodySupportObservation'),
+        expected_video_sha256=(evidence or {}).get('sourceVideoSha256'))
+    # A coarse whole-clip assertion cannot overrule a finer visible contact
+    # face. reviewOnly means "not a stationary pin", not "not visual evidence".
+    # Refuting this global permission leaves exact observed episodes intact.
+    source_side = ('right' if side == 'left' else 'left') if (
+        (evidence.get('motionSpaceMapping') or {}).get('bilateralAssignment') == 'swapped'
+    ) else side
+    if any(row.get('side') == source_side and row.get('visible') is True
+           and row.get('contactState') in {'forefoot', 'heel_only', 'airborne'}
+           for row in timeline or []):
+        return False
+    return bool(
+        observed.get(f'{side}Foot') == 'stationary_full_sole'
+        and observed.get(f'{side}FootSurface') == 'ground'
+        and observed.get(f'{side}FootContactContinuity') == 'continuous'
+        and observed.get(f'{side}FootSurfaceMotion') == 'stationary'
+    )
+
+
+def _cyclic_inferred_sole_episode_pair(episodes, count):
+    """Return the two inferred runs joined by the cycle seam, never observations."""
+    first = [ep for ep in episodes if ep.get('startFrame') == 0]
+    last = [ep for ep in episodes if ep.get('endFrame') == count - 1]
+    if len(first) != 1 or len(last) != 1 or first[0] is last[0]:
+        return None
+    pair = first[0], last[0]
+    if not all(ep.get('mode') == 'stationary'
+               and ep.get('regionRole') == 'full_sole' for ep in pair):
+        return None
+    if (pair[0].get('primitiveId') != pair[1].get('primitiveId')
+            or not np.allclose(pair[0]['surfaceNormal'], pair[1]['surfaceNormal'],
+                               atol=1e-10, rtol=0.)
+            or abs(pair[0]['planeOffsetMeters'] - pair[1]['planeOffsetMeters']) > 1e-10):
+        return None
+    return pair
+
+
+def stationary_material_reference_frames(track, episode, count):
+    """Reference rows for one rigid episode, including its shared seam half."""
+    episodes = [episode]
+    if episode.get('startFrame') == 0 or episode.get('endFrame') == count - 1:
+        for other in track.get('episodes', []):
+            if other is episode or not _same_native_material_identity(episode, other):
+                continue
+            if ((episode.get('startFrame') == 0 and other.get('endFrame') == count - 1)
+                    or (other.get('startFrame') == 0
+                        and episode.get('endFrame') == count - 1)):
+                episodes.append(other)
+    mask = np.zeros(count, dtype=bool)
+    for entry in episodes:
+        mask[entry['startFrame']:entry['endFrame'] + 1] = True
+    mask &= np.asarray(track['active'], dtype=bool)
+    if episode.get('anchorId') is not None:
+        mask &= np.asarray(track['anchorIds'], dtype=object) == episode['anchorId']
+    return np.flatnonzero(mask)
+
+
 def build_native_foot_contact_tracks(rig, keypoints, pinned_mask, side_axes, evidence,
                                      native_geometry, *, floor=None, rest_pitches=None,
                                      cyclic=False):
@@ -348,7 +571,9 @@ def build_native_foot_contact_tracks(rig, keypoints, pinned_mask, side_axes, evi
                                         select_native_shoe_material_point)
     from .contact_constraints import (contact_frame_bounds, is_observed_ground_contact,
                                       is_observed_support_contact, is_stationary_contact,
-                                      motion_support_contacts)
+                                      motion_support_contacts,
+                                      contact_is_inferred_source_pose_anchor,
+                                      source_contact_is_ankle_height_only)
     from .foot_geometry import foot_scale_from_pose, shoe_vertices
     from .material_region_support import shoe_triangles
     from .native_foot_geometry import validated_native_foot_geometry, native_foot_bone_frame
@@ -397,17 +622,92 @@ def build_native_foot_contact_tracks(rig, keypoints, pinned_mask, side_axes, evi
         ], dtype=float)
         triangles = shoe_triangles()
         side_episodes, identities = [], [None] * count
+        inferred_episodes = []
         owner_anchor = np.full(count, None, dtype=object)
         owner_contact = np.full(count, -1, dtype=int)
         owner_role = np.full(count, None, dtype=object)
         contact_spans = {}
-        for contact_index, contact, start, end in _priority_ordered_native_contacts(
-                contacts, foot_name, count):
+        ordered_contacts = _priority_ordered_native_contacts(contacts, foot_name, count)
+        # Unknown frames inside an independently verified stationary ankle
+        # interval are not proof that contact ceased. When observed ground
+        # full-sole rows sit inside such an interval, bind one continuous
+        # episode across it instead of emitting isolated single-frame pins that
+        # force the solved foot to jump whenever the patch state is unknown.
+        # Elevated support and observed airborne frames always block the merge.
+        merge_override, merge_skip = {}, set()
+        if not (evidence.get('elevatedSupportSurfaces') or []):
+            patch_states = (((evidence.get('footPatchEvidence') or {}).get('feet') or {})
+                            .get(side) or {}).get('states')
+            stationary_intervals = []
+            for candidate in contacts:
+                if (not isinstance(candidate, dict)
+                        or str(candidate.get('jointName') or '') != ankle_name
+                        or not is_stationary_contact(candidate)
+                        or not contact_is_inferred_source_pose_anchor(candidate)):
+                    continue
+                bounds = contact_frame_bounds(candidate, count)
+                if bounds[1] - bounds[0] + 1 >= 3:
+                    stationary_intervals.append(bounds)
+            for interval_start, interval_end in stationary_intervals:
+                inside = [item for item in ordered_contacts
+                          if item[1].get('contactState') == 'full_sole'
+                          and interval_start <= item[2] and item[3] <= interval_end]
+                if (isinstance(patch_states, list) and len(patch_states) == count
+                        and any(str(patch_states[frame]).casefold() == 'airborne'
+                                for frame in range(interval_start, interval_end + 1))):
+                    continue
+                if inside and _inferred_mesh_sole_ground_eligible(evidence, side, foot_name):
+                    merge_override[inside[0][0]] = (interval_start, interval_end)
+                    merge_skip.update(item[0] for item in inside[1:])
+                elif _inferred_mesh_sole_ground_eligible(evidence, side, foot_name):
+                    # No observed full-sole row exists on this side; the only
+                    # world-height authority is the calibrated shoe sole itself.
+                    # Bind one labelled inferred flat-sole episode to the shared
+                    # ground plane across the independently verified stationary
+                    # interval. This creates no observed patch identity and no
+                    # observed world pin; it is evaluated by the same full-sole
+                    # solver/plane/stationarity postchecks as native evidence.
+                    try:
+                        binding = _bind_native_material_episode(
+                            vertices, triangles, points, current_side_axes,
+                            np.arange(interval_start, interval_end + 1, dtype=int),
+                            ankle_i, foot_i, 'full_sole', np.array([0., 1., 0.]),
+                            float(floor), side_geometry, side)
+                    except (KeyError, TypeError, ValueError):
+                        binding = None
+                    if binding is not None:
+                        binding.update({
+                            'startFrame': int(interval_start),
+                            'endFrame': int(interval_end),
+                            'anchorId': (f'inferred-mesh-sole:{side}:'
+                                         f'{interval_start}:{interval_end}'),
+                            'regionRole': 'full_sole', 'mode': 'stationary',
+                            'primitiveId': f'wearShoe:{ankle_name}->{foot_name}',
+                        })
+                        side_episodes.append(binding)
+                        inferred_episodes.append(binding)
+                        owned[interval_start:interval_end + 1, foot_i] = True
+                        identities[interval_start:interval_end + 1] = [
+                            binding['anchorId']] * (interval_end - interval_start + 1)
+        for contact_index, contact, start, end in ordered_contacts:
+            if contact_index in merge_skip:
+                continue
+            if contact_index in merge_override:
+                start, end = merge_override[contact_index]
             contact_spans[contact_index] = (start, end)
             ground_contact = is_observed_ground_contact(contact, evidence)
             if not ground_contact and foot_name not in planes:
                 if is_observed_support_contact(contact, evidence):
                     raise ValueError(f'{side} observed native contact has no qualified support plane')
+                continue
+            if source_contact_is_ankle_height_only(contact):
+                # An ankle-height-only fallback proves contact presence and
+                # stationarity; its producer explicitly refused to resolve a
+                # world height. Binding it below would hand the native material
+                # episode the scene support plane anyway, letting the coordinate
+                # projector drive exactly the vertical shift that the shared
+                # contact rule forbids and kicking the planted-side ankle/foot
+                # wherever the source pose carries the shoe above that plane.
                 continue
             role = ('heel' if contact.get('contactState') == 'heel_only' else
                     'full_sole' if contact.get('contactState') == 'full_sole' else 'forefoot')
@@ -469,6 +769,26 @@ def build_native_foot_contact_tracks(rig, keypoints, pinned_mask, side_axes, evi
                 owner_contact[run_start:run_end + 1] = contact_index
                 owner_role[run_start:run_end + 1] = role
                 identities[run_start:run_end + 1] = [anchor_id] * (run_end - run_start + 1)
+        seam_pair = (_cyclic_inferred_sole_episode_pair(inferred_episodes, count)
+                     if cyclic else None)
+        if seam_pair is not None:
+            # The source review qualifies continuous stationary ground support.
+            # The cut splits one episode, not its world position or material
+            # identity. Infer a single binding from both runs before publishing;
+            # never retarget an observed anchor or a fitted candidate.
+            seam_frames = np.concatenate([
+                np.arange(ep['startFrame'], ep['endFrame'] + 1, dtype=int)
+                for ep in seam_pair])
+            binding = _bind_native_material_episode(
+                vertices, triangles, points, current_side_axes, seam_frames,
+                ankle_i, foot_i, 'full_sole',
+                np.asarray(seam_pair[0]['surfaceNormal'], dtype=float),
+                float(seam_pair[0]['planeOffsetMeters']), side_geometry, side)
+            anchor_id = f'inferred-mesh-sole:{side}:cyclic-seam'
+            for episode in seam_pair:
+                episode.update(binding, anchorId=anchor_id)
+                begin, end = episode['startFrame'], episode['endFrame'] + 1
+                identities[begin:end] = [anchor_id] * (end - begin)
         episodes_by_side[side] = side_episodes
         ids_by_side[side] = identities
     if not np.any(owned):
@@ -491,11 +811,15 @@ def build_native_foot_contact_tracks(rig, keypoints, pinned_mask, side_axes, evi
 
 def reselect_native_material_episode_at_pose(tracks, side, names, pose, side_axis,
                                              native_geometry, foot_scale, frame_index):
-    """Rebind one inferred contact point when calibration changes shoe orientation.
+    """Re-express one inferred contact point when calibration changes shoe orientation.
 
     Contact identity, plane, region, episode bounds, and stationary target remain
     owned by the existing episode. Only the inferred triangle/barycentric cache
-    is selected again against the corrected pose.
+    is selected again against the corrected pose, and only when the reselected
+    point coincides with the episode's existing material point (the same physical
+    shoe point expressed on the corrected mesh). A reselection that lands on a
+    different patch is refused so the immutable ``targetWorld`` keeps owning the
+    one point it was bound to.
     """
     from .body_surface_geometry import (native_shoe_region_candidates,
                                         select_native_shoe_material_point)
@@ -548,6 +872,15 @@ def reselect_native_material_episode_at_pose(tracks, side, names, pose, side_axi
         triangles[binding['triangleIndex']]]
     old_point = np.asarray(episode['barycentric'], dtype=float) @ mesh[
         triangles[old_identity[0]]]
+    # A new triangle/barycentric may only replace the cache when it still denotes
+    # the *same* physical shoe point at this pose. The episode's ``targetWorld``
+    # is the immutable world location of that point, so binding a point metres
+    # away while keeping the old target would pin a different material patch to
+    # the old point's world position (the unauthorised reselection). Refuse it and
+    # leave the episode identity and target untouched; a genuine penetration is
+    # reported/refined downstream, never repaired by swapping the material point.
+    if float(np.linalg.norm(point - old_point)) > _NATIVE_MATERIAL_PATCH_TOLERANCE_METERS:
+        return tracks, False
     normal = np.asarray(episode['surfaceNormal'], dtype=float)
     plane = float(episode['planeOffsetMeters'])
     if episode.get('mode') == 'verticalOnly':
@@ -631,6 +964,77 @@ def refresh_contact_foot_tracks(rig, keypoints, tracks, *, side_axes=None):
     return refreshed
 
 
+#: Maximum world displacement between two material identities that may still be
+#: treated as the same physical shoe point. A different triangle/barycentric that
+#: lands further away describes a *different* material point, not a transported
+#: representation of the existing one.
+_NATIVE_MATERIAL_PATCH_TOLERANCE_METERS = 1e-3
+
+
+def transport_native_material_world_fields(tracks, frame_translation):
+    """Ride stored world material targets on a measured rigid pose translation.
+
+    A native material episode owns an immutable physical shoe point: its
+    ``triangleIndex``/``barycentric`` identity, its body-frame
+    ``materialOffsetLocalMeters`` and its observed support plane never change
+    here. Only ``targetWorld`` is expressed in the fitting gauge. When contact
+    placement rigidly translates the pose (stance registration and the floor
+    height gauge), that same material point moves with it, so the target takes
+    the translation component tangential to its own support plane. The normal
+    coordinate stays on the observed plane, so a real floor penetration is
+    preserved rather than silently zeroed.
+
+    ``frame_translation`` is one ``(frames, 3)`` world translation per track
+    frame. Episodes without a ``targetWorld`` (height-only contacts) are left
+    untouched.
+    """
+    if not isinstance(tracks, dict) or tracks.get('version') != 2:
+        return tracks
+    translation = np.asarray(frame_translation, dtype=float)
+    for side in ('left', 'right'):
+        track = tracks.get(side)
+        if not isinstance(track, dict):
+            continue
+        count = len(track.get('active') or ())
+        if translation.shape != (count, 3) or not np.isfinite(translation).all():
+            raise ValueError('native material transport needs one finite '
+                             'translation per track frame')
+        episodes = track.get('episodes')
+        if not isinstance(episodes, (list, tuple)):
+            raise ValueError(f'{side} native material episodes are malformed')
+        for episode in episodes:
+            if not isinstance(episode, dict) or 'targetWorld' not in episode:
+                continue
+            target = np.asarray(episode['targetWorld'], dtype=float)
+            normal = np.asarray(episode.get('surfaceNormal'), dtype=float)
+            try:
+                plane = float(episode.get('planeOffsetMeters'))
+            except (TypeError, ValueError, OverflowError):
+                raise ValueError(f'{side} native material plane offset is malformed')
+            if (target.shape != (3,) or normal.shape != (3,)
+                    or not np.isfinite(target).all() or not np.isfinite(normal).all()
+                    or not np.isfinite(plane)):
+                raise ValueError(f'{side} native material target is malformed')
+            length = float(np.linalg.norm(normal))
+            if length <= 1e-9:
+                raise ValueError(f'{side} native material plane normal is degenerate')
+            normal = normal / length
+            start = episode.get('startFrame')
+            if isinstance(start, bool) or not isinstance(start, int) or not 0 <= start < count:
+                raise ValueError(f'{side} native material episode frame is out of range')
+            reference_frames = stationary_material_reference_frames(track, episode, count)
+            split_episode = len(reference_frames) > (
+                int(episode['endFrame']) - int(episode['startFrame']) + 1)
+            # A time-varying placement correction must not split a single
+            # stationary seam anchor into two targets. Both halves share one
+            # tangential gauge estimated over their combined support samples.
+            delta = (np.mean(translation[reference_frames], axis=0)
+                     if split_episode else translation[start])
+            tangential = delta - float(np.dot(delta, normal)) * normal
+            episode['targetWorld'] = (target + tangential).tolist()
+    return tracks
+
+
 def _validated_side_track(track, count, side):
     if not isinstance(track, dict) or not {'active', 'toes', 'directions'} <= track.keys():
         raise ValueError(f'{side} contact foot track is malformed')
@@ -677,6 +1081,7 @@ def _validated_native_side_track(track, count, side):
     if np.any(norms <= 1e-9) or not np.allclose(norms, 1., atol=1e-4, rtol=1e-4):
         raise ValueError(f'{side} native contact side axes must be normalized')
     episodes = np.zeros(count, dtype=np.int8)
+    previous_end = -1
     for episode in track['episodes']:
         if not isinstance(episode, dict):
             raise ValueError(f'{side} native contact episode is malformed')
@@ -710,6 +1115,14 @@ def _validated_native_side_track(track, count, side):
                 or offset.shape != (3,) or not np.isfinite(offset).all()
                 or not np.isfinite(ref_length) or ref_length <= 0.):
             raise ValueError(f'{side} native contact episode values are invalid')
+        # The serialized playback contract walks episodes in array order and
+        # rejects any episode that starts at or before its predecessor's end.
+        # Enforce that exact ordering here so an artifact cannot pass Python
+        # validation and then fail in the production renderer.
+        if start <= previous_end:
+            raise ValueError(
+                f'{side} native contact episodes are not in ascending frame order')
+        previous_end = end
         sole_normal = episode.get('soleNormalLocalMeters')
         if sole_normal is not None:
             sole_normal = np.asarray(sole_normal, dtype=float)
@@ -978,13 +1391,19 @@ def suppress_native_foot_pins(pinned, names, tracks, *, support_evidence=None):
             ankle_name = f'{side}_ankle'
             if ankle_name not in names or support_evidence is None:
                 continue
-            from .contact_constraints import (contact_frame_bounds,
+            from .contact_constraints import (ankle_contact_owns_observed_world_anchor,
+                                              contact_frame_bounds,
                                               is_stationary_contact,
                                               motion_support_contacts)
             explicit = np.zeros(len(result), dtype=bool)
             implicit = np.zeros(len(result), dtype=bool)
             evidence = support_evidence if isinstance(support_evidence, dict) else {}
-            if ankle_name in (evidence.get('stationaryJoints') or []):
+            support = evidence.get('bodySupport') or {}
+            confirmed_support = (
+                isinstance(support, dict)
+                and support.get('required') is True
+                and support.get('status') == 'confirmed')
+            if confirmed_support and ankle_name in (support.get('stationaryJoints') or []):
                 explicit[:] = True
             for contact in motion_support_contacts(evidence):
                 joint = str(contact.get('jointName') or '')
@@ -1000,11 +1419,16 @@ def suppress_native_foot_pins(pinned, names, tracks, *, support_evidence=None):
                     continue
                 if end < start:
                     continue
-                target = explicit if joint == ankle_name else implicit
                 if joint == name and contact.get('contactState') == 'full_sole':
-                    target[start:end + 1] = True
+                    implicit[start:end + 1] = True
                 elif joint == ankle_name:
-                    target[start:end + 1] = True
+                    # A reconstructed source-pose ankle position is a prior, not
+                    # an observed world pin: it must not suppress the verified
+                    # native full-sole material rows that own the same frames.
+                    if ankle_contact_owns_observed_world_anchor(contact, evidence):
+                        explicit[start:end + 1] = True
+                    else:
+                        implicit[start:end + 1] = True
             result[:, names.index(ankle_name)] &= ~(active & implicit & ~explicit)
     return result
 
@@ -1500,6 +1924,53 @@ def sample_contact_foot_tracks(rig, cursors, points, *, wrap=False, preserve_key
     return (sampled, {}) if return_side_axes else sampled
 
 
+def _native_mirrored_leg_sampling_authority(rig, tracks):
+    """Observed leg that may drive a mirrored sample-time pair, or ``None``.
+
+    This mirrors ``mirrored_leg_coupling_authority`` at the sample clock. The
+    native track already carries source ownership, so exactly one active side
+    with no contralateral active frame or episode identifies the observed
+    chain. Legitimate asymmetric exercises remain independent by not declaring
+    the mirrored leg policy.
+    """
+    execution = rig.get('_canonicalExecutionForSampling') or {}
+    if execution.get('legs') != 'mirrored' or not isinstance(tracks, dict):
+        return None
+    coordinates = np.asarray(rig.get('coordinates', ()), dtype=float)
+    if coordinates.ndim != 2 or len(coordinates) == 0:
+        return None
+    count = len(coordinates)
+    active_by_side = {}
+    for side in ('left', 'right'):
+        track = tracks.get(side)
+        if track is None:
+            active_by_side[side] = np.zeros(count, dtype=bool)
+            continue
+        active = np.asarray(track.get('active', ()), dtype=bool)
+        if active.shape != (count,):
+            return None
+        active_by_side[side] = active
+    left_any = bool(np.any(active_by_side['left']))
+    right_any = bool(np.any(active_by_side['right']))
+    if left_any == right_any:
+        return None
+    driver = 'left' if left_any else 'right'
+    opposite = 'right' if driver == 'left' else 'left'
+    opposite_track = tracks.get(opposite)
+    if isinstance(opposite_track, dict) and opposite_track.get('episodes'):
+        return None
+    try:
+        from .rig_playback import decode_rig
+        exact_mirror = mirrored_leg_pairs_in_phase(
+            decode_rig(rig, coordinates), list(rig['jointNames']))
+    except (KeyError, TypeError, ValueError, IndexError):
+        # The in-phase verdict is the authorization for coupling a stored
+        # mirror pair. An undecodable or incomplete clip is unverified, so it
+        # must fail closed instead of falling back to per-query contact weight.
+        return None
+    return driver, exact_mirror
+
+
 def _sample_native_material_contact_tracks(rig, cursors, points, *, wrap, preserve_keys,
                                            native_foot_geometry=None, foot_scale=None,
                                            return_side_axes=False, measure_unprotected_reach=False):
@@ -1598,8 +2069,8 @@ def _sample_native_material_contact_tracks(rig, cursors, points, *, wrap, preser
             # Exact keys keep their stored pose. Fade only the between-key
             # contact projection to zero at both endpoints so the sampled path
             # meets those keys continuously (with zero correction slope).
-            envelope = 16. * alpha**2 * (1. - alpha)**2
-            weight = np.where(exact_key, weight, weight * envelope)
+            bump = 16. * alpha**2 * (1. - alpha)**2
+            weight = np.where(exact_key, weight, weight * bump)
         protected_knee = protected_joint_masks.get(
             f'{side}_knee', np.zeros(len(cursors), dtype=bool))
         supported_active_queries = (weight > 0.) & protected_knee
@@ -1830,10 +2301,28 @@ def _sample_native_material_contact_tracks(rig, cursors, points, *, wrap, preser
         return reach_rows, reach_active
 
     execution = rig.get('_canonicalExecutionForSampling') or {}
-    if execution.get('legs') == 'mirrored' and sampled_side_axes:
+    authority = (None if execution.get('legs') != 'mirrored' else
+                 _native_mirrored_leg_sampling_authority(rig, tracks))
+    if authority is not None and sampled_side_axes:
+        driver_side, exact_mirror_pair = authority
         left_active = active_queries_by_side.get('left', np.zeros(len(cursors), dtype=bool))
         right_active = active_queries_by_side.get('right', np.zeros(len(cursors), dtype=bool))
-        unilateral = left_active ^ right_active
+        if exact_mirror_pair:
+            # A mirror pair is a symmetry constraint, not a per-episode contact
+            # correction. The driver's own contact weight drops to zero between
+            # two keys that belong to different contacts, but the stored keys
+            # are still exact mirrors. Leaving the opposite side uncoupled for
+            # that interval snaps it back to its independent path and shows up
+            # as a frame-boundary velocity discontinuity. Couple whenever a
+            # contact correction is present on either enclosing key instead.
+            driver_track = tracks.get(driver_side)
+            driver_active = (np.asarray(driver_track.get('active'), dtype=bool)
+                             if isinstance(driver_track, dict) else None)
+            if driver_active is None or driver_active.shape != (count,):
+                raise ValueError('mirrored native contact driver track is unavailable')
+            unilateral = driver_active[first] | driver_active[last]
+        else:
+            unilateral = left_active ^ right_active
         if preserve_keys:
             unilateral &= ~exact_key
         if np.any(unilateral):
@@ -1859,9 +2348,17 @@ def _sample_native_material_contact_tracks(rig, cursors, points, *, wrap, preser
                 def reflect(vector):
                     return vector - 2.0 * float(np.dot(vector, normal)) * normal
 
-                driver_is_left = bool(left_active[query])
+                driver_is_left = (driver_side == 'left' if exact_mirror_pair
+                                  else bool(left_active[query]))
                 driver_side = 'left' if driver_is_left else 'right'
-                mirror_weight = float(contact_weights_by_side[driver_side][query])
+                # Coupling is not a contact correction. For an in-phase mirrored
+                # stored pair, any interpolation taper applied to only one side
+                # manufactures asymmetry; mirror at full weight, which also
+                # meets the stored keys continuously as contact fades out.
+                # Only a pair outside the mirror-pair tolerance keeps the
+                # per-query contact fade.
+                mirror_weight = (1. if exact_mirror_pair else
+                                 float(contact_weights_by_side[driver_side][query]))
                 driver_indices = left_indices if driver_is_left else right_indices
                 opposite_indices = right_indices if driver_is_left else left_indices
                 opposite_side = 'right' if driver_is_left else 'left'
@@ -1920,8 +2417,25 @@ def _sample_native_material_contact_tracks(rig, cursors, points, *, wrap, preser
                     blended_axis = (original_axis * np.cos(twist)
                                     + np.cross(forward, original_axis) * np.sin(twist))
                     if opposite_side not in sampled_side_axes:
-                        sampled_side_axes[opposite_side] = np.full(
-                            (len(cursors), 3), np.nan, dtype=float)
+                        # The authority permits an absent opposite track. Its
+                        # side-axis array must still cover every query with
+                        # finite values for return_side_axes callers; mirrored
+                        # rows are overwritten below. Prefer the sampled
+                        # original axis and otherwise the reflected driver
+                        # original, matching this block's own fallback.
+                        original_opposite = original_side_axes.get(opposite_side)
+                        if original_opposite is not None:
+                            sampled_side_axes[opposite_side] = np.asarray(
+                                original_opposite, dtype=float).copy()
+                        else:
+                            original_driver = np.asarray(
+                                original_side_axes[driver_side], dtype=float)
+                            reflected_original = original_driver.copy()
+                            valid_hip = hip_length > 1e-9
+                            reflected_original[valid_hip] -= 2. * np.sum(
+                                original_driver[valid_hip] * hip_axis[valid_hip],
+                                axis=1, keepdims=True) * hip_axis[valid_hip]
+                            sampled_side_axes[opposite_side] = -reflected_original
                     sampled_side_axes[opposite_side][query] = blended_axis
 
     return (sampled, sampled_side_axes) if return_side_axes else sampled

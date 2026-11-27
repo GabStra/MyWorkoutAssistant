@@ -538,6 +538,15 @@ data class WorkoutStateMachine(
     }
 
     /**
+     * Number of rotation slots (work sets) in a MEMBER-cadence superset, or 0 when
+     * the container has no executable work. Slot `n` exists only while
+     * `n < supersetSlotCount`, independently of which flat index the permutation
+     * maps it to.
+     */
+    fun supersetSlotCount(supersetId: UUID): Int =
+        supersetRotationLayout(supersetId)?.first?.size ?: 0
+
+    /**
      * Flattened index of the set occupying [slot] in a rotating cadence (MEMBER
      * mode). [rotationOrder] maps the position inside one cycle to the member
      * index (a permutation of 0 until member count); empty means stored order.
@@ -588,7 +597,9 @@ data class WorkoutStateMachine(
     ): Int? {
         if (remainingSlotMs <= 1000) return null
         val slot = findSupersetSlotOfIndex(supersetId, index, rotationOrder) ?: return null
-        if (findSupersetSetIndexForSlot(supersetId, slot + 1, rotationOrder) == null) return null
+        // Test slot existence, not the mapped flat index: a permutation can map the next
+        // slot to a lower flat index that still exists, which is a real member to visit.
+        if (slot + 1 >= supersetSlotCount(supersetId)) return null
         return ((remainingSlotMs + 999) / 1000).toInt()
     }
 

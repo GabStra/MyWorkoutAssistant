@@ -9,6 +9,7 @@ import com.gabstra.myworkoutassistant.shared.setdata.TimedDurationSetData
 import com.gabstra.myworkoutassistant.shared.setdata.WeightSetData
 import com.gabstra.myworkoutassistant.shared.sets.WeightSet
 import com.gabstra.myworkoutassistant.shared.workout.state.WorkoutState
+import com.gabstra.myworkoutassistant.shared.workoutcomponents.LoadHistoryPolicy
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -18,6 +19,16 @@ import java.time.LocalDateTime
 import java.util.UUID
 
 class ProgressionComparisonPageLogicTest {
+    @Test
+    fun `prescribed target can be compared before completing the set`() {
+        val previous = WeightSetData(actualReps = 8, actualWeight = 80.0, volume = 640.0)
+        val target = WeightSetData(actualReps = 10, actualWeight = 82.5, volume = 825.0)
+        assertTrue(canShowProgressionComparison(previous, target, false, LoadHistoryPolicy.PRESCRIBED_WEIGHT))
+        assertFalse(canShowProgressionComparison(previous, target, false, LoadHistoryPolicy.NONE))
+        assertTrue(canShowProgressionComparison(previous, target, true, LoadHistoryPolicy.NONE))
+        assertFalse(canShowProgressionComparison(null, target, false, LoadHistoryPolicy.PRESCRIBED_WEIGHT))
+    }
+
     @Test
     fun `matching supported set data can be compared`() {
         assertTrue(

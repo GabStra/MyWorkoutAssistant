@@ -53,7 +53,9 @@ data class WorkoutHistory(
     /** False when the source only identifies the calendar date, not a session start time. */
     val startTimeKnown: Boolean = true,
     /** False when session duration was not measured or reported. */
-    val durationKnown: Boolean = true
+    val durationKnown: Boolean = true,
+    /** Full-precision local session start, used to identify completion retries. */
+    val completionSessionStart: String? = null
 )
 
 enum class WorkoutHistoryOrigin { RECORDED, USER_IMPORTED }

@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.lifecycleScope
 import com.gabstra.myworkoutassistant.composables.CustomDialogYesOnLongPress
+import com.gabstra.myworkoutassistant.services.DisplayRotationSuppression
 import com.gabstra.myworkoutassistant.presentation.theme.MyWorkoutAssistantTheme
 import com.gabstra.myworkoutassistant.shared.WorkoutStoreRepository
 import kotlinx.coroutines.Job
@@ -188,6 +189,18 @@ class WorkoutAlarmActivity : ComponentActivity() {
         }.getOrNull() ?: getString(R.string.app_name)
         val label = intent.getStringExtra("LABEL")
         return name to label
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // Hold the app-wide rotation suppression while the alarm screen covers the app
+        // (refcounted with MainActivity, so neither transition drops it early).
+        DisplayRotationSuppression.acquire(this)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        DisplayRotationSuppression.release(this)
     }
 
     override fun onDestroy() {

@@ -3,6 +3,7 @@ package com.gabstra.myworkoutassistant.sync
 import android.content.Context
 import android.util.Log
 import androidx.core.content.edit
+import androidx.room.withTransaction
 import com.gabstra.myworkoutassistant.shared.AppDatabase
 import com.gabstra.myworkoutassistant.shared.datalayer.DataLayerPaths
 import com.gabstra.myworkoutassistant.shared.datalayer.PROFILE_ID_KEY
@@ -10,6 +11,7 @@ import com.gabstra.myworkoutassistant.shared.profile.Profiles
 import com.gabstra.myworkoutassistant.shared.datalayer.MotionCaptureSyncMappings
 import com.gabstra.myworkoutassistant.shared.datalayer.SensorSessionPayloadCodec
 import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureExportMetadata
+import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureSessionFiles
 import com.google.android.gms.tasks.Tasks
 import com.google.android.gms.wearable.DataClient
 import com.google.android.gms.wearable.DataMap
@@ -18,11 +20,14 @@ import com.google.android.gms.wearable.Wearable
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
@@ -44,47 +49,8 @@ class SensorSessionInboundReceiver(
 ) {
     private val gson = Gson()
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-
-    private var currentState: SensorSessionInboundState
-        get() {
-            val stored = prefs.getString(STATE_KEY, null)
-            return runCatching {
-                if (stored.isNullOrBlank()) {
-                    SensorSessionInboundState.Idle
-                } else {
-                    enumValueOf<SensorSessionInboundState>(stored)
-                }
-            }.getOrElse {
-                SensorSessionInboundState.Idle
-            }
-        }
-        set(value) {
-            prefs.edit { putString(STATE_KEY, value.name) }
-        }
-
-    private var currentTransactionId: String?
-        get() = prefs.getString(CURRENT_TX_KEY, null)
-        set(value) {
-            prefs.edit {
-                if (value == null) {
-                    remove(CURRENT_TX_KEY)
-                } else {
-                    putString(CURRENT_TX_KEY, value)
-                }
-            }
-        }
-
-    private var expectedChunks: Int
-        get() = prefs.getInt(EXPECTED_CHUNKS_KEY, 0)
-        set(value) {
-            prefs.edit { putInt(EXPECTED_CHUNKS_KEY, value) }
-        }
-
-    private var latestRequestedRetryGeneration: Int
-        get() = prefs.getInt(LATEST_RETRY_GENERATION_KEY, 0)
-        set(value) {
-            prefs.edit { putInt(LATEST_RETRY_GENERATION_KEY, value) }
-        }
+    private val transactionRegistry =
+        SensorSessionTransactionRegistry(loadPersistedTransactions())
 
     private var lastActivityAt: Long
         get() = prefs.getLong(LAST_ACTIVITY_KEY, 0L)
@@ -114,14 +80,16 @@ class SensorSessionInboundReceiver(
             }
         }
 
-    private var settleWindowJob: Job? = null
-    private var processingJob: Job? = null
-
-    /** Profile the active sensor-session transaction belongs to; null means the active one. */
-    private var pendingSensorSessionProfileId: String? = null
-
-    private fun targetProfileId(): String? =
-        Profiles.resolvePayloadProfile(context, pendingSensorSessionProfileId)
+    private val processingMutex = Mutex()
+    private val stateLock = Any()
+    /**
+     * Serializes transaction removal/staging-directory deletion with chunk writes. The registry's
+     * own lock keeps processing claims and stale pruning atomic; this lock extends that guarantee
+     * to the filesystem so a chunk can never recreate a directory a concurrent completion deleted.
+     */
+    private val transactionIoLock = Any()
+    private val settleWindowJobs = mutableMapOf<String, Job>()
+    private val processingJobs = mutableMapOf<String, Job>()
 
     // region Event entry points
 
@@ -138,32 +106,33 @@ class SensorSessionInboundReceiver(
             Log.d(TAG, "Ignoring replayed sensor session start for terminal transaction: $transactionId")
             return
         }
+        val now = System.currentTimeMillis()
         touchActivity()
-        if (isStale()) {
-            resetActiveTransactionState()
-        }
-
+        pruneStaleTransactions(now, keepTransactionId = transactionId)
         val expected = dataMap.getInt("chunksCount", 0)
-        if (currentTransactionId != null && currentTransactionId != transactionId) {
-            Log.w(
-                TAG,
-                "Resetting active sensor session transaction $currentTransactionId for new transaction: $transactionId"
-            )
-            resetActiveTransactionState()
+        val payloadProfileId = dataMap.getString(PROFILE_ID_KEY)
+        // Resolve the destination once, at start time. A deleted profile and a profile switch
+        // during processing must not redirect this transaction to whatever is active later.
+        val targetProfileId = Profiles.resolvePayloadProfile(context, payloadProfileId)
+        val state = synchronized(transactionIoLock) {
+            // A completion may have marked this transaction terminal between the check above and
+            // this point; re-check under the same lock so a replayed start cannot resurrect it.
+            if (isTerminalTransaction(transactionId)) {
+                Log.d(TAG, "Ignoring replayed sensor session start for terminal transaction: $transactionId")
+                return
+            }
+            transactionRegistry.recordStart(
+                transactionId = transactionId,
+                expectedChunks = expected,
+                payloadProfileId = payloadProfileId,
+                targetProfileId = targetProfileId,
+                now = now,
+            ).also { persistTransactions() }
         }
-
-        // A late start item after some chunks: keep the already-received chunks and record the
-        // expected count so missing-chunk validation works either way.
-        expectedChunks = expected
-        currentTransactionId = transactionId
-        latestRequestedRetryGeneration = 0
-        currentState = SensorSessionInboundState.Receiving
-        // Sessions are filed under the profile the watch was training on. Kept raw here so an
-        // id for a profile deleted on this phone is dropped rather than misfiled.
-        pendingSensorSessionProfileId = dataMap.getString(PROFILE_ID_KEY)
         Log.d(
             TAG,
-            "SYNC_TRACE event=start side=mobile direction=recv channel=sensorSession tx=$transactionId expectedChunks=$expected"
+            "SYNC_TRACE event=start side=mobile direction=recv channel=sensorSession tx=$transactionId " +
+                "expectedChunks=${state.expectedChunks} activeTransactions=${transactionRegistry.snapshot().size}"
         )
 
         maybeLaunchProcessing(transactionId, sawTerminalChunk = false)
@@ -187,45 +156,45 @@ class SensorSessionInboundReceiver(
             Log.d(TAG, "Ignoring replayed sensor session chunk for terminal transaction: $transactionId")
             return
         }
+        val now = System.currentTimeMillis()
         touchActivity()
-        if (isStale()) {
-            resetActiveTransactionState()
-        }
-
+        pruneStaleTransactions(now, keepTransactionId = transactionId)
         val isRetry = dataMap.getBoolean("isRetry", false)
         val retryGeneration = if (isRetry) dataMap.getInt("retryGeneration", 1).coerceAtLeast(1) else 0
-        if (isRetry && latestRequestedRetryGeneration > 0 && retryGeneration < latestRequestedRetryGeneration) {
-            Log.d(
-                TAG,
-                "Ignoring stale retry chunk tx=$transactionId index=$chunkIndex " +
-                    "retryGeneration=$retryGeneration latestRequested=$latestRequestedRetryGeneration"
-            )
-            return
-        }
-
-        if (currentTransactionId == null) {
-            // Start item has not arrived yet; adopt the transaction so chunks are not dropped.
-            currentTransactionId = transactionId
-            currentState = SensorSessionInboundState.Receiving
-        } else if (currentTransactionId != transactionId) {
-            Log.w(
-                TAG,
-                "Ignoring sensor session chunk for mismatched transaction: $transactionId (active: $currentTransactionId)"
-            )
-            return
-        }
-
         val isLastChunk = dataMap.getBoolean("isLastChunk", false)
         val isLastRetryChunk = dataMap.getBoolean("isLastRetryChunk", false)
-
-        chunkFile(transactionId, chunkIndex).let { target ->
-            target.parentFile?.mkdirs()
-            target.writeBytes(chunk)
+        val expectedChunks = synchronized(transactionIoLock) {
+            // Completion deletes the transaction state and staging directory under this lock.
+            // Re-checking here keeps a late chunk from writing into a directory that no registry
+            // entry owns any more.
+            if (isTerminalTransaction(transactionId)) {
+                Log.d(TAG, "Ignoring replayed sensor session chunk for terminal transaction: $transactionId")
+                return
+            }
+            val transaction = transactionRegistry.adoptChunk(transactionId, now)
+            persistTransactions()
+            if (isRetry &&
+                transaction.retryGeneration > 0 &&
+                retryGeneration < transaction.retryGeneration
+            ) {
+                Log.d(
+                    TAG,
+                    "Ignoring stale retry chunk tx=$transactionId index=$chunkIndex " +
+                        "retryGeneration=$retryGeneration latestRequested=${transaction.retryGeneration}"
+                )
+                return
+            }
+            chunkFile(transactionId, chunkIndex).let { target ->
+                target.parentFile?.mkdirs()
+                target.writeBytes(chunk)
+            }
+            transaction.expectedChunks
         }
         Log.d(
             TAG,
             "SYNC_TRACE event=chunk side=mobile direction=recv channel=sensorSession tx=$transactionId " +
-                "index=$chunkIndex isRetry=$isRetry received=${receivedChunkIndices(transactionId).size} expected=$expectedChunks"
+                "index=$chunkIndex isRetry=$isRetry received=${receivedChunkIndices(transactionId).size} " +
+                "expected=$expectedChunks"
         )
 
         maybeLaunchProcessing(
@@ -270,8 +239,12 @@ class SensorSessionInboundReceiver(
     }
 
     fun shutdown() {
-        settleWindowJob?.cancel()
-        processingJob?.cancel()
+        synchronized(stateLock) {
+            settleWindowJobs.values.forEach { it.cancel() }
+            settleWindowJobs.clear()
+            processingJobs.values.forEach { it.cancel() }
+            processingJobs.clear()
+        }
     }
 
     // endregion
@@ -279,16 +252,19 @@ class SensorSessionInboundReceiver(
     // region Processing
 
     private fun maybeLaunchProcessing(transactionId: String, sawTerminalChunk: Boolean) {
+        val state = transactionRegistry.get(transactionId) ?: return
         val receivedCount = receivedChunkIndices(transactionId).size
-        if (processingJob?.isActive == true) {
-            return
-        }
-        if (expectedChunks > 0 && receivedCount >= expectedChunks) {
+        if (state.expectedChunks > 0 && receivedCount >= state.expectedChunks) {
             launchProcessing(transactionId)
-        } else if (sawTerminalChunk && settleWindowJob?.isActive != true) {
-            settleWindowJob = scope.launch(Dispatchers.IO) {
-                delay(CHUNK_SETTLE_MS)
-                if (processingJob?.isActive != true) {
+        } else if (sawTerminalChunk) {
+            synchronized(stateLock) {
+                if (transactionRegistry.isProcessing(transactionId) ||
+                    settleWindowJobs[transactionId]?.isActive == true
+                ) {
+                    return
+                }
+                settleWindowJobs[transactionId] = scope.launch(Dispatchers.IO) {
+                    delay(CHUNK_SETTLE_MS)
                     launchProcessing(transactionId)
                 }
             }
@@ -296,62 +272,130 @@ class SensorSessionInboundReceiver(
     }
 
     private fun launchProcessing(transactionId: String) {
-        settleWindowJob?.cancel()
-        settleWindowJob = null
-        currentState = SensorSessionInboundState.Processing
-        processingJob = scope.launch(Dispatchers.IO) {
-            processReceivedPayload(transactionId)
+        synchronized(stateLock) {
+            settleWindowJobs.remove(transactionId)?.cancel()
         }
+        // Claiming and stale pruning share the registry lock, so a transaction that was pruned
+        // (or already claimed) is never processed from a deleted staging directory.
+        transactionRegistry.tryBeginProcessing(transactionId) ?: return
+        val job = scope.launch(Dispatchers.IO, start = CoroutineStart.LAZY) {
+            try {
+                // Transfer processing is serialized, but transactions are independent: a busy
+                // queue defers another start instead of overwriting or deleting its files.
+                processingMutex.withLock {
+                    processReceivedPayload(transactionId)
+                }
+            } finally {
+                transactionRegistry.endProcessing(transactionId)
+                synchronized(stateLock) {
+                    processingJobs.remove(transactionId)
+                }
+                // A chunk that arrived while the error was being sent may now complete the set.
+                maybeLaunchProcessing(transactionId, sawTerminalChunk = false)
+            }
+        }
+        synchronized(stateLock) {
+            processingJobs[transactionId] = job
+        }
+        job.start()
     }
 
     private suspend fun processReceivedPayload(transactionId: String) {
         try {
+            val state = transactionRegistry.get(transactionId) ?: return
             val received = receivedChunkIndices(transactionId)
-            val missing = (0 until expectedChunks).filterNot { it in received }
-            if (expectedChunks <= 0) {
-                sendSyncError(transactionId, "MISSING_START: expected chunk count is unknown")
-                resetActiveTransactionState()
-                return
-            }
-            if (missing.isNotEmpty()) {
-                val retryGeneration = latestRequestedRetryGeneration + 1
-                latestRequestedRetryGeneration = retryGeneration
-                currentState = SensorSessionInboundState.Receiving
-                val errorMessage = SensorSessionPayloadCodec.buildMissingChunksErrorMessage(
-                    expectedChunks = expectedChunks,
-                    receivedChunks = received.size,
-                    missingIndices = missing,
-                    retryGeneration = retryGeneration
-                )
-                Log.e(
-                    TAG,
-                    "Missing sensor session chunks tx=$transactionId missing=$missing retryGeneration=$retryGeneration"
-                )
-                sendSyncError(transactionId, errorMessage)
-                return
+            val missing = SensorSessionTransferPolicy.missingIndices(state, received)
+            when (SensorSessionTransferPolicy.classify(state, received)) {
+                SensorSessionValidation.MISSING_START -> {
+                    // The start item can arrive on a separate Data Layer path. Keep the staged
+                    // chunks so a late start can still complete this transfer.
+                    Log.w(
+                        TAG,
+                        "Sensor session start missing for tx=$transactionId; retaining " +
+                            "${received.size} staged chunk(s)"
+                    )
+                    runCatching {
+                        sendSyncError(
+                            transactionId,
+                            "MISSING_START: start item not received; ${received.size} chunk(s) retained",
+                            retryGeneration = state.retryGeneration,
+                        )
+                    }.onFailure { exception ->
+                        Log.w(TAG, "Could not report missing start for tx=$transactionId", exception)
+                    }
+                    return
+                }
+
+                SensorSessionValidation.MISSING_CHUNKS -> {
+                    val retryGeneration = state.retryGeneration + 1
+                    val updated = transactionRegistry.updateRetryGeneration(
+                        transactionId,
+                        retryGeneration,
+                        System.currentTimeMillis(),
+                    )
+                    persistTransactions()
+                    val expectedChunks = updated?.expectedChunks ?: state.expectedChunks
+                    val errorMessage = SensorSessionPayloadCodec.buildMissingChunksErrorMessage(
+                        expectedChunks = expectedChunks,
+                        receivedChunks = expectedChunks - missing.size,
+                        missingIndices = missing,
+                        retryGeneration = retryGeneration
+                    )
+                    Log.e(
+                        TAG,
+                        "Missing sensor session chunks tx=$transactionId missing=$missing " +
+                            "retryGeneration=$retryGeneration"
+                    )
+                    runCatching {
+                        sendSyncError(transactionId, errorMessage, retryGeneration)
+                    }.onFailure { exception ->
+                        Log.w(TAG, "Could not request missing chunks for tx=$transactionId", exception)
+                    }
+                    return
+                }
+
+                SensorSessionValidation.READY -> Unit
             }
 
             val payloadBytes = withContext(NonCancellable + Dispatchers.IO) {
-                val chunks = (0 until expectedChunks).map { index ->
-                    chunkFile(transactionId, index).readBytes()
+                // Read under the staging lock so a duplicate chunk that arrives while this
+                // transaction is processing cannot truncate a file mid-read.
+                val chunks = synchronized(transactionIoLock) {
+                    (0 until state.expectedChunks).map { index ->
+                        chunkFile(transactionId, index).readBytes()
+                    }
                 }
                 SensorSessionPayloadCodec.gunzip(SensorSessionPayloadCodec.combineChunks(chunks))
             }
-            applyPayload(transactionId, payloadBytes)
+            applyPayload(transactionId, payloadBytes, state)
 
-            markTerminalTransaction(transactionId)
-            resetActiveTransactionState()
+            completeTransaction(transactionId)
             sendSyncComplete(transactionId, "sensor session")
             Log.d(TAG, "SYNC_TRACE event=complete side=mobile direction=recv channel=sensorSession tx=$transactionId")
         } catch (exception: Exception) {
             Log.e(TAG, "Failed to process sensor session payload tx=$transactionId", exception)
-            runCatching { sendSyncError(transactionId, exception.message ?: "Unknown sensor session error") }
-            resetActiveTransactionState()
+            val retryGeneration = transactionRegistry.get(transactionId)?.retryGeneration ?: 0
+            runCatching {
+                sendSyncError(
+                    transactionId,
+                    exception.message ?: "Unknown sensor session error",
+                    retryGeneration,
+                )
+            }
+            completeTransaction(transactionId)
         }
     }
 
-    /** Parses `metadata.json`, upserts the Room rows and materializes the session directory. */
-    private suspend fun applyPayload(transactionId: String, payloadBytes: ByteArray) {
+    /**
+     * Parses `metadata.json`, verifies the complete payload and materializes the session
+     * directory before touching Room. Referenced files are replaced atomically one by one, so a
+     * duplicate or interrupted transfer cannot truncate an existing recording.
+     */
+    private suspend fun applyPayload(
+        transactionId: String,
+        payloadBytes: ByteArray,
+        state: SensorSessionTransactionState,
+    ) {
         val payloadDirectory = payloadDirectory(transactionId)
         withContext(NonCancellable + Dispatchers.IO) {
             payloadDirectory.deleteRecursively()
@@ -361,26 +405,43 @@ class SensorSessionInboundReceiver(
         val metadataFile = File(payloadDirectory, SensorSessionPayloadCodec.METADATA_FILE_NAME)
         val metadata = gson.fromJson(metadataFile.readText(), MotionCaptureExportMetadata::class.java)
             ?: throw IllegalStateException("Sensor session metadata.json was empty (tx=$transactionId)")
+        require(metadata.coarseReviewedSegments.all { it.sessionId == metadata.session.id }) {
+            "Sensor session metadata contains segments from another session (tx=$transactionId)"
+        }
         val sessionDirectory = resolveSessionDirectory(metadata.session.sessionDirectoryName)
 
-        val sessionProfileId = targetProfileId()
+        val capturedProfileId = state.targetProfileId
             ?: throw IllegalStateException(
                 "Sensor session names a profile deleted on this phone (tx=$transactionId)"
             )
+        // The id was captured at start time; re-check only existence so a profile deleted while
+        // the transfer was processing is dropped instead of recreated.
+        val sessionProfileId = capturedProfileId.takeIf { profileId ->
+            Profiles.profiles(context).any { it.id == profileId }
+        } ?: throw IllegalStateException(
+            "Sensor session profile was deleted while processing (tx=$transactionId)"
+        )
 
         withContext(NonCancellable + Dispatchers.IO) {
+            val referencedFiles = (
+                metadata.exportedChunkFiles +
+                    metadata.coarseReviewedSegments.flatMap { it.chunkFileNames } +
+                    listOf(metadata.eventsFile)
+                ).distinct()
+            MotionCaptureSessionFiles.materialize(
+                payloadDirectory = payloadDirectory,
+                sessionDirectory = sessionDirectory,
+                relativeFileNames = referencedFiles
+            )
+
             val db = AppDatabase.getDatabase(context, sessionProfileId)
-            db.motionCaptureSessionDao().insert(MotionCaptureSyncMappings.sessionRecordToEntity(metadata.session))
-            metadata.coarseReviewedSegments.forEach { segment ->
-                db.motionCaptureSegmentDao().insert(MotionCaptureSyncMappings.segmentRecordToEntity(segment))
-            }
-            sessionDirectory.mkdirs()
-            val referencedFiles = metadata.exportedChunkFiles + listOf(metadata.eventsFile)
-            referencedFiles.forEach { fileName ->
-                File(payloadDirectory, fileName).takeIf { it.isFile }?.copyTo(
-                    target = File(sessionDirectory, fileName),
-                    overwrite = true
-                ) ?: throw IllegalStateException("Referenced file missing from payload: $fileName")
+            db.withTransaction {
+                db.motionCaptureSessionDao()
+                    .insert(MotionCaptureSyncMappings.sessionRecordToEntity(metadata.session))
+                metadata.coarseReviewedSegments.forEach { segment ->
+                    db.motionCaptureSegmentDao()
+                        .insert(MotionCaptureSyncMappings.segmentRecordToEntity(segment))
+                }
             }
         }
         payloadDirectory.deleteRecursively()
@@ -427,26 +488,109 @@ class SensorSessionInboundReceiver(
         }
     }
 
-    private fun resetActiveTransactionState(clearTerminalCandidate: Boolean = true) {
-        val transactionId = currentTransactionId
-        if (transactionId != null && clearTerminalCandidate) {
+    /**
+     * Marks [transactionId] terminal and removes only its state and staging directory; other
+     * transfers are left untouched. The terminal marker is written under [transactionIoLock] so a
+     * late start or chunk either lands before completion (and is deleted with it) or observes the
+     * marker and is ignored, instead of recreating an untracked staging directory.
+     */
+    private fun completeTransaction(transactionId: String) {
+        synchronized(transactionIoLock) {
+            markTerminalTransaction(transactionId)
+            transactionRegistry.remove(transactionId)
             transferDirectory(transactionId).deleteRecursively()
+            synchronized(stateLock) {
+                settleWindowJobs.remove(transactionId)?.cancel()
+            }
+            persistTransactions()
         }
-        currentTransactionId = null
-        expectedChunks = 0
-        latestRequestedRetryGeneration = 0
-        currentState = SensorSessionInboundState.Idle
+    }
+
+    /**
+     * Drops transactions that stopped making progress while another transfer is starting.
+     * Transactions currently processing are never pruned, and the registry removes them under the
+     * same lock that grants processing claims.
+     */
+    private fun pruneStaleTransactions(now: Long, keepTransactionId: String) {
+        synchronized(transactionIoLock) {
+            val stale = transactionRegistry.pruneStale(
+                now = now,
+                keepTransactionId = keepTransactionId,
+                staleAfterMs = STALE_TRANSACTION_TTL_MS,
+            )
+            if (stale.isEmpty()) return
+            stale.forEach { state ->
+                transferDirectory(state.transactionId).deleteRecursively()
+            }
+            persistTransactions()
+        }
+    }
+
+    private fun loadPersistedTransactions(): Collection<SensorSessionTransactionState> {
+        val legacyTransactionId = prefs.getString(LEGACY_CURRENT_TX_KEY, null)
+        val legacyPayloadProfileId = prefs.getString(LEGACY_PENDING_PROFILE_KEY, null)
+        val legacyTransaction = legacyTransactionId?.let { transactionId ->
+            SensorSessionTransactionState(
+                transactionId = legacyTransactionId,
+                expectedChunks = prefs.getInt(LEGACY_EXPECTED_CHUNKS_KEY, 0),
+                payloadProfileId = legacyPayloadProfileId,
+                targetProfileId = Profiles.resolvePayloadProfile(context, legacyPayloadProfileId),
+                profileResolved = true,
+                retryGeneration = prefs.getInt(LEGACY_LATEST_RETRY_GENERATION_KEY, 0),
+                updatedAtEpochMs = lastActivityAt,
+            )
+        }
+        val resolved = SensorSessionTransactionPersistence.resolve(
+            activeTransactionsJson = prefs.getString(ACTIVE_TRANSACTIONS_KEY, null),
+            parseActive = { stored ->
+                runCatching {
+                    val typeToken =
+                        object : TypeToken<Map<String, SensorSessionTransactionState>>() {}.type
+                    gson.fromJson<Map<String, SensorSessionTransactionState>>(stored, typeToken)
+                }.getOrNull()
+            },
+            legacyTransaction = legacyTransaction,
+        )
+        if (resolved.clearLegacyKeys) {
+            clearLegacyTransactionKeys()
+        }
+        if (resolved.clearActiveTable) {
+            Log.w(TAG, "Discarding unreadable persisted sensor session transactions")
+            prefs.edit { remove(ACTIVE_TRANSACTIONS_KEY) }
+        }
+        return resolved.transactions
+    }
+
+    @Synchronized
+    private fun persistTransactions() {
+        val snapshot = transactionRegistry.snapshot()
+        prefs.edit {
+            // The active table is authoritative from the moment its first snapshot is written.
+            // Dropping the legacy keys here (even for an empty snapshot) is what prevents a
+            // completed pre-migration transfer from being re-adopted on a later receiver start.
+            remove(LEGACY_CURRENT_TX_KEY)
+            remove(LEGACY_EXPECTED_CHUNKS_KEY)
+            remove(LEGACY_PENDING_PROFILE_KEY)
+            remove(LEGACY_LATEST_RETRY_GENERATION_KEY)
+            if (snapshot.isEmpty()) {
+                remove(ACTIVE_TRANSACTIONS_KEY)
+            } else {
+                putString(ACTIVE_TRANSACTIONS_KEY, gson.toJson(snapshot))
+            }
+        }
+    }
+
+    private fun clearLegacyTransactionKeys() {
+        prefs.edit {
+            remove(LEGACY_CURRENT_TX_KEY)
+            remove(LEGACY_EXPECTED_CHUNKS_KEY)
+            remove(LEGACY_PENDING_PROFILE_KEY)
+            remove(LEGACY_LATEST_RETRY_GENERATION_KEY)
+        }
     }
 
     private fun touchActivity() {
         lastActivityAt = System.currentTimeMillis()
-    }
-
-    private fun isStale(): Boolean {
-        val lastActivity = lastActivityAt
-        return currentState != SensorSessionInboundState.Idle &&
-            lastActivity > 0L &&
-            System.currentTimeMillis() - lastActivity > STALE_TRANSACTION_TTL_MS
     }
 
     private fun pruneTerminalTransactions(now: Long = System.currentTimeMillis()) {
@@ -490,7 +634,11 @@ class SensorSessionInboundReceiver(
         Log.d(TAG, "Sent SYNC_COMPLETE for sensor session transaction: $transactionId ($reason)")
     }
 
-    private suspend fun sendSyncError(transactionId: String, errorMessage: String) {
+    private suspend fun sendSyncError(
+        transactionId: String,
+        errorMessage: String,
+        retryGeneration: Int,
+    ) {
         val errorPath = DataLayerPaths.buildPath(
             DataLayerPaths.SYNC_ERROR_PREFIX,
             transactionId
@@ -498,7 +646,7 @@ class SensorSessionInboundReceiver(
         val request = PutDataMapRequest.create(errorPath).apply {
             dataMap.putString("transactionId", transactionId)
             dataMap.putString("errorMessage", errorMessage)
-            dataMap.putInt("retryGeneration", latestRequestedRetryGeneration)
+            dataMap.putInt("retryGeneration", retryGeneration)
             dataMap.putString("timestamp", System.currentTimeMillis().toString())
         }.asPutDataRequest().setUrgent()
         Tasks.await(dataClient.putDataItem(request))
@@ -507,19 +655,15 @@ class SensorSessionInboundReceiver(
 
     // endregion
 
-    private enum class SensorSessionInboundState {
-        Idle,
-        Receiving,
-        Processing
-    }
-
     companion object {
         private const val TAG = "SensorSessionSync"
         private const val PREFS_NAME = "sensor_session_sync_state"
-        private const val STATE_KEY = "state"
-        private const val CURRENT_TX_KEY = "current_transaction_id"
-        private const val EXPECTED_CHUNKS_KEY = "expected_chunks"
-        private const val LATEST_RETRY_GENERATION_KEY = "latest_requested_retry_generation"
+        private const val ACTIVE_TRANSACTIONS_KEY = "active_transactions"
+        private const val LEGACY_CURRENT_TX_KEY = "current_transaction_id"
+        private const val LEGACY_EXPECTED_CHUNKS_KEY = "expected_chunks"
+        private const val LEGACY_PENDING_PROFILE_KEY = "pending_profile_id"
+        private const val LEGACY_LATEST_RETRY_GENERATION_KEY =
+            "latest_requested_retry_generation"
         private const val LAST_ACTIVITY_KEY = "last_activity_at"
         private const val TERMINAL_TRANSACTIONS_KEY = "terminal_transactions"
         private const val TRANSFER_ROOT = "sensor_session_sync"

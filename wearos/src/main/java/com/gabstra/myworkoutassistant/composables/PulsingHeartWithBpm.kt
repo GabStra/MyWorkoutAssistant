@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -23,7 +24,7 @@ fun PulsingHeartWithBpm(
     tint: Color,
     size: Dp = 15.dp //12.5.dp
 ) {
-    val shouldPulse = bpm > 0
+    val shouldPulse = bpm > 0 && !LocalInspectionMode.current
 
     val scale = if (shouldPulse) {
         val beatDuration = 60000 / bpm

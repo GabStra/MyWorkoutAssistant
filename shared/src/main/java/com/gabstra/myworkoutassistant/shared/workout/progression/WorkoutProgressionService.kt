@@ -32,6 +32,7 @@ import com.gabstra.myworkoutassistant.shared.workoutcomponents.Exercise
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.LoadHistoryPolicy
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Superset
 import com.gabstra.myworkoutassistant.shared.workout.model.isNormallyCompleted
+import com.gabstra.myworkoutassistant.shared.workout.session.WorkoutExecutableSets
 import java.util.UUID
 
 data class SessionDecision(
@@ -77,7 +78,10 @@ class WorkoutProgressionService(
         val progressions = mutableMapOf<UUID, Pair<DoubleProgressionHelper.Plan, ProgressionState>>()
         val plateauReasons = mutableMapOf<UUID, PlateauReason?>()
         val exercises = selectedWorkout.workoutComponents.filterIsInstance<Exercise>() +
-            selectedWorkout.workoutComponents.filterIsInstance<Superset>().flatMap { it.exercises }
+            selectedWorkout.workoutComponents
+                .filterIsInstance<Superset>()
+                .filter { it.enabled }
+                .flatMap { it.exercises }
 
         exercises.filter { it.enabled && it.equipmentId != null }.forEach { exercise ->
             val equipment = exercise.equipmentId?.let(getEquipmentById)
@@ -94,6 +98,10 @@ class WorkoutProgressionService(
                     it.loadHistoryPolicy != LoadHistoryPolicy.PRESCRIBED_WEIGHT
             }
             .filter { it.exerciseType == ExerciseType.WEIGHT || it.exerciseType == ExerciseType.BODY_WEIGHT }
+            // A set-less or rest-only exercise is a valid draft, but it has no progression
+            // target yet. Without this filter an empty previousSets list would crash the
+            // double-progression planner during session hydration.
+            .filter { WorkoutExecutableSets.hasExecutableWorkSet(it) }
 
         validExercises.forEach { exercise ->
             val progression = processExercise(
@@ -103,7 +111,7 @@ class WorkoutProgressionService(
                 getWeightByEquipment = getWeightByEquipment,
                 weightsByEquipment = weightsByEquipment,
                 plateauReasonByExerciseId = plateauReasons
-            )
+            ) ?: return@forEach
             progressions[exercise.id] = progression
         }
 
@@ -132,7 +140,7 @@ class WorkoutProgressionService(
         )
         val distributedSets = plan.sets
         val newSets = mutableListOf<WorkoutSet>()
-        val exerciseSets = validSets.filter { it !is RestSet }
+        val exerciseSets = validSets.filter(WorkoutExecutableSets::isExecutableWorkSet)
         val restSets = validSets.filterIsInstance<RestSet>()
 
         for ((index, setInfo) in distributedSets.withIndex()) {
@@ -224,7 +232,27 @@ class WorkoutProgressionService(
         getWeightByEquipment: (WeightLoadedEquipment?) -> kotlin.collections.Set<Double>,
         weightsByEquipment: MutableMap<UUID, kotlin.collections.Set<Double>>,
         plateauReasonByExerciseId: MutableMap<UUID, PlateauReason?>
-    ): Pair<DoubleProgressionHelper.Plan, ProgressionState> {
+    ): Pair<DoubleProgressionHelper.Plan, ProgressionState>? {
+        // Only genuine work sets are progression inputs. Rest, warm-up, calibration and
+        // rest-pause sets must not shape the next target, and an exercise without any of them
+        // has nothing to progress from (double-progression would throw on an empty list).
+        val previousSets = exercise.sets
+            .filter(WorkoutExecutableSets::isExecutableWorkSet)
+            .map { set ->
+                when (set) {
+                    is BodyWeightSet -> {
+                        val relativeBodyWeight = bodyWeightKg * (exercise.bodyWeightPercentage!! / 100)
+                        SimpleSet(set.getWeight(relativeBodyWeight), set.reps)
+                    }
+
+                    is WeightSet -> SimpleSet(set.weight, set.reps)
+                    else -> throw IllegalStateException("Unknown set type encountered after filtering.")
+                }
+            }
+        if (previousSets.isEmpty()) {
+            return null
+        }
+
         val repsRange = IntRange(exercise.minReps, exercise.maxReps)
         val baseAvailableWeights = when (exercise.exerciseType) {
             ExerciseType.WEIGHT -> {
@@ -265,28 +293,6 @@ class WorkoutProgressionService(
             equipment = equipment
         )
         plateauReasonByExerciseId[exercise.id] = if (isPlateau) reason else null
-
-        val previousSets = removeRestAndRestPause(
-            sets = exercise.sets,
-            isRestPause = {
-                when (it) {
-                    is BodyWeightSet -> it.subCategory == SetSubCategory.RestPauseSet
-                    is WeightSet -> it.subCategory == SetSubCategory.RestPauseSet
-                    else -> false
-                }
-            },
-            isRestSet = { it is RestSet }
-        ).filter { it !is RestSet }.map { set ->
-            when (set) {
-                is BodyWeightSet -> {
-                    val relativeBodyWeight = bodyWeightKg * (exercise.bodyWeightPercentage!! / 100)
-                    SimpleSet(set.getWeight(relativeBodyWeight), set.reps)
-                }
-
-                is WeightSet -> SimpleSet(set.weight, set.reps)
-                else -> throw IllegalStateException("Unknown set type encountered after filtering.")
-            }
-        }
 
         val previousVolume = previousSets.sumOf { it.weight * it.reps }
         val availableWeights = baseAvailableWeights.toSet()

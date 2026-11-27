@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -31,7 +30,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -63,9 +61,28 @@ import com.gabstra.myworkoutassistant.shared.utils.SimpleSet
 import com.gabstra.myworkoutassistant.shared.viewmodels.ProgressionState
 import com.gabstra.myworkoutassistant.shared.workout.state.WorkoutState
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Exercise
+import com.gabstra.myworkoutassistant.shared.workoutcomponents.LoadHistoryPolicy
+import android.content.Context
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.tooling.preview.Preview
+import com.gabstra.myworkoutassistant.data.HapticsHelper
+import com.gabstra.myworkoutassistant.presentation.theme.MyWorkoutAssistantTheme
+import com.gabstra.myworkoutassistant.preview.WearPreviewDevices
+import com.gabstra.myworkoutassistant.preview.createPreviewWorkoutStateMachine
+import com.gabstra.myworkoutassistant.screens.setCurrentWorkoutState
+import com.gabstra.myworkoutassistant.screens.setFieldValue
+import com.gabstra.myworkoutassistant.shared.ProgressionMode
+import com.gabstra.myworkoutassistant.shared.Workout
+import com.gabstra.myworkoutassistant.shared.WorkoutStore
+import com.gabstra.myworkoutassistant.shared.equipments.Barbell
+import com.gabstra.myworkoutassistant.shared.equipments.Plate
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.util.UUID
 
 private fun isWorkSet(set: com.gabstra.myworkoutassistant.shared.sets.Set): Boolean = when (set) {
     is RestSet -> false
@@ -82,6 +99,14 @@ internal fun canCompareProgressionSetData(before: SetData?, after: SetData?): Bo
     before is TimedDurationSetData && after is TimedDurationSetData -> true
     else -> false
 }
+
+internal fun canShowProgressionComparison(
+    before: SetData?,
+    after: SetData?,
+    hasCompletedCurrentSet: Boolean,
+    loadHistoryPolicy: LoadHistoryPolicy,
+): Boolean = canCompareProgressionSetData(before, after) &&
+    (hasCompletedCurrentSet || loadHistoryPolicy == LoadHistoryPolicy.PRESCRIBED_WEIGHT)
 
 internal fun buildHistoricalComparisonStates(
     templateStates: List<WorkoutState.Set>,
@@ -114,30 +139,30 @@ fun PlaceholderSetRow(
     rowLabel: String,
     textColor: Color = MaterialTheme.colorScheme.onBackground
 ) {
-    val itemStyle = MaterialTheme.typography.labelLarge
+    val itemStyle = MaterialTheme.typography.numeralSmall
 
     Box(modifier = modifier) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 5.dp, vertical = 2.dp),
+                .padding(horizontal = 5.dp, vertical = 2.5.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
+            ScalableFadingText(
                 modifier = Modifier.weight(1f),
                 text = rowLabel,
-                style = MaterialTheme.typography.bodySmall,
+                style = itemStyle,
                 color = textColor
             )
             when (exercise.exerciseType) {
                 ExerciseType.WEIGHT, ExerciseType.BODY_WEIGHT -> {
-                    Text(
+                    ScalableFadingText(
                         modifier = Modifier.weight(2f),
                         text = "-",
                         style = itemStyle,
                         color = textColor
                     )
-                    Text(
+                    ScalableFadingText(
                         modifier = Modifier.weight(1f),
                         text = "-",
                         style = itemStyle,
@@ -146,7 +171,7 @@ fun PlaceholderSetRow(
                 }
 
                 ExerciseType.COUNTUP, ExerciseType.COUNTDOWN, ExerciseType.RUNNING -> {
-                    Text(
+                    ScalableFadingText(
                         modifier = Modifier.weight(3f),
                         text = "-",
                         style = itemStyle,
@@ -174,7 +199,7 @@ fun ProgressionComparisonPage(
     val progressionState = progressionData?.second
     val noChangeText = stringResource(R.string.components_no_change)
     val progressionContextLabel = when (progressionState) {
-        ProgressionState.PROGRESS -> stringResource(R.string.components_progression_progress)
+        ProgressionState.PROGRESS -> null
         ProgressionState.RETRY -> stringResource(R.string.components_progression_repeat)
         ProgressionState.DELOAD -> stringResource(R.string.components_progression_deload)
         ProgressionState.FAILED -> stringResource(R.string.components_progression_failed)
@@ -185,29 +210,24 @@ fun ProgressionComparisonPage(
     val previousSetStates = remember(exercise.id) {
         mutableStateOf<List<WorkoutState.Set>>(emptyList())
     }
-    val scope = rememberWearCoroutineScope()
     
-    // Track loading state - initialize to true when page becomes visible
-    // Will be set to false immediately if data already exists
-    var isLoading by remember(exercise.id, isPageVisible) {
-        mutableStateOf(isPageVisible)
-    }
+    // Loading is per exercise, never keyed on visibility: the pager keeps neighbouring pages
+    // composed, so re-arming the loader on every visibility change made the comparison content
+    // disappear into a spinner while the page was still sliding out (false content flash).
+    var isLoading by remember(exercise.id) { mutableStateOf(true) }
+    var hasLoaded by remember(exercise.id) { mutableStateOf(false) }
 
-    // Get previous sets from lastSessionWorkout - only when page is visible and data is not already loaded
+    // Load previous sets once per exercise, only while the page is visible so off-screen pages do
+    // no history work. A completed attempt (even when there is no history) is cached; a cancelled
+    // attempt (page scrolled away mid-load) is retried on the next visibility.
     LaunchedEffect(exercise.id, isPageVisible) {
-        if (!isPageVisible) {
+        if (!isPageVisible) return@LaunchedEffect
+        if (hasLoaded) {
             isLoading = false
             return@LaunchedEffect
         }
-        
-        // If data is already loaded for this exercise, no need to reload
-        if (previousSetStates.value.isNotEmpty()) {
-            isLoading = false
-            return@LaunchedEffect
-        }
-        
         isLoading = true
-        scope.launch {
+        try {
             withContext(Dispatchers.IO) {
                 val lastSessionWorkout = viewModel.lastSessionWorkout
                 if (lastSessionWorkout != null) {
@@ -229,6 +249,8 @@ fun ProgressionComparisonPage(
                     }
                 }
             }
+            hasLoaded = true
+        } finally {
             isLoading = false
         }
     }
@@ -260,8 +282,9 @@ fun ProgressionComparisonPage(
 
     val colorScheme = MaterialTheme.colorScheme
 
-    // Show loading screen until data is ready or when page is not visible
-    if (isLoading || !isPageVisible) {
+    // Only a visible, still-loading page shows the loader. An off-screen page keeps rendering
+    // its last content so it cannot turn into a spinner mid-swipe.
+    if (isPageVisible && isLoading) {
         Column(
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.Center,
@@ -283,14 +306,13 @@ fun ProgressionComparisonPage(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp)
-                .padding(bottom = 5.dp),
+                .padding(bottom = 3.dp),
             text = stringResource(R.string.components_session_comparison),
-            style = workoutPagerTitleTextStyle(),
+            style = MaterialTheme.typography.titleMedium,
             textAlign = TextAlign.Center
         )
 
-        // Set number indicator (combined with Repeat and Plateau Detected if applicable)
-        if (maxSets > 0) {
+        if (progressionContextLabel != null) {
             val baseStyle = MaterialTheme.typography.bodySmall
             val secondaryTextColor = MaterialTheme.colorScheme.onSurfaceVariant
             Row(
@@ -300,19 +322,10 @@ fun ProgressionComparisonPage(
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                if (progressionContextLabel != null) {
-                    Text(
-                        text = progressionContextLabel,
-                        style = baseStyle,
-                        color = secondaryTextColor
-                    )
-                    Spacer(modifier = Modifier.width(5.dp))
-                }
-                LabeledNumericValue(
-                    label = "${stringResource(R.string.components_label_set)}:",
-                    value = "${currentSetIndex + 1}/$maxSets",
+                Text(
+                    text = progressionContextLabel,
                     style = baseStyle,
-                    color = secondaryTextColor,
+                    color = secondaryTextColor
                 )
             }
         }
@@ -390,9 +403,12 @@ fun ProgressionComparisonPage(
         val comparison = setDifference.comparison
         val hasCompletedCurrentSessionSet =
             currentSetIndex < setIndex || afterSetState?.hasBeenExecuted == true
-        val hasValidComparison =
-            hasCompletedCurrentSessionSet &&
-                canCompareProgressionSetData(beforeSetData, afterSetData)
+        val hasValidComparison = canShowProgressionComparison(
+            before = beforeSetData,
+            after = afterSetData,
+            hasCompletedCurrentSet = hasCompletedCurrentSessionSet,
+            loadHistoryPolicy = exercise.loadHistoryPolicy,
+        )
 
         val rowAccentColor = progressRowAccentColor(
             progressState = ProgressState.CURRENT,
@@ -402,8 +418,18 @@ fun ProgressionComparisonPage(
         val previousRowAccentColor = colorScheme.onBackground
         val shape = remember { RoundedCornerShape(25) }
 
-        val comparisonValueStyle = MaterialTheme.typography.labelLarge
-        val comparisonRowHeight = with(LocalDensity.current) { comparisonValueStyle.lineHeight.toDp() } + 8.dp
+        val comparisonValueStyle = MaterialTheme.typography.numeralSmall
+        val comparisonRowHeight = 25.dp
+        val setLabel = progressionSetStates.getOrNull(currentSetIndex)?.let {
+            buildSetIdentifier(viewModel, it.exerciseId, it)
+        } ?: "${currentSetIndex + 1}"
+
+        Text(
+            modifier = Modifier.padding(bottom = 3.dp),
+            text = stringResource(R.string.components_comparison_previous),
+            style = MaterialTheme.typography.bodyExtraSmall,
+            color = colorScheme.onSurfaceVariant,
+        )
 
         // Previous set row or placeholder
         Row(
@@ -425,7 +451,7 @@ fun ProgressionComparisonPage(
                     hapticsViewModel = hapticsViewModel,
                     viewModel = viewModel,
                     setState = previousSetStates.value[currentSetIndex],
-                    setIdentifier = stringResource(R.string.page_progression_last),
+                    setIdentifier = setLabel,
                     index = currentSetIndex,
                     isCurrentSet = false,
                     itemStyle = comparisonValueStyle,
@@ -434,9 +460,9 @@ fun ProgressionComparisonPage(
             } else {
                 Box(modifier = previousRowModifier) {
                     PlaceholderSetRow(
-                        modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 30.dp).padding(2.dp),
+                        modifier = Modifier.fillMaxSize(),
                         exercise = exercise,
-                        rowLabel = stringResource(R.string.page_progression_last),
+                        rowLabel = setLabel,
                         textColor = previousRowAccentColor
                     )
                 }
@@ -447,7 +473,7 @@ fun ProgressionComparisonPage(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(30.dp)
+                .height(24.dp)
                 .padding(horizontal = 20.dp),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
@@ -470,6 +496,13 @@ fun ProgressionComparisonPage(
             )
         }
 
+        Text(
+            modifier = Modifier.padding(bottom = 3.dp),
+            text = stringResource(R.string.components_comparison_current),
+            style = MaterialTheme.typography.bodyExtraSmall,
+            color = colorScheme.onSurfaceVariant,
+        )
+
         // Current set row or placeholder
         Row(
             modifier = Modifier
@@ -490,7 +523,7 @@ fun ProgressionComparisonPage(
                     hapticsViewModel = hapticsViewModel,
                     viewModel = viewModel,
                     setState = progressionSetStates[currentSetIndex],
-                    setIdentifier = stringResource(R.string.run_now_label),
+                    setIdentifier = setLabel,
                     index = currentSetIndex,
                     isCurrentSet = false,
                     itemStyle = comparisonValueStyle,
@@ -499,9 +532,9 @@ fun ProgressionComparisonPage(
             } else {
                 Box(modifier = currentRowModifier) {
                     PlaceholderSetRow(
-                        modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 30.dp).padding(2.dp),
+                        modifier = Modifier.fillMaxSize(),
                         exercise = exercise,
-                        rowLabel = stringResource(R.string.run_now_label),
+                        rowLabel = setLabel,
                         textColor = rowAccentColor
                     )
                 }
@@ -553,4 +586,206 @@ fun ProgressionComparisonPage(
         }
     }
 
+}
+
+private data class ProgressionComparisonPreviewFixture(
+    val viewModel: AppViewModel,
+    val exercise: Exercise,
+    val state: WorkoutState.Set,
+)
+
+private fun buildProgressionComparisonPreviewFixture(
+    context: Context,
+): ProgressionComparisonPreviewFixture {
+    val equipmentId = UUID.fromString("30000000-0000-0000-0000-000000000001")
+    val exerciseId = UUID.fromString("30000000-0000-0000-0000-000000000002")
+    val workoutId = UUID.fromString("30000000-0000-0000-0000-000000000003")
+    val workoutGlobalId = UUID.fromString("30000000-0000-0000-0000-000000000004")
+    val setId = UUID.fromString("30000000-0000-0000-0000-000000000005")
+    val historyId = UUID.fromString("30000000-0000-0000-0000-000000000006")
+    val workoutHistoryId = UUID.fromString("30000000-0000-0000-0000-000000000007")
+    val previewTime = LocalDateTime.of(2026, 3, 10, 18, 0)
+
+    val equipment = Barbell(
+        id = equipmentId,
+        name = "Olympic Barbell",
+        availablePlates = listOf(
+            Plate(20.0, 40.0),
+            Plate(10.0, 30.0),
+            Plate(5.0, 20.0),
+            Plate(2.5, 15.0),
+        ),
+        sleeveLength = 200,
+        barWeight = 20.0,
+    )
+    val exercise = Exercise(
+        id = exerciseId,
+        enabled = true,
+        name = "Bench Press Comparison",
+        notes = "",
+        sets = listOf(
+            WeightSet(
+                id = setId,
+                reps = 9,
+                weight = 85.0,
+                subCategory = SetSubCategory.WorkSet,
+            )
+        ),
+        exerciseType = ExerciseType.WEIGHT,
+        minReps = 6,
+        maxReps = 12,
+        lowerBoundMaxHRPercent = null,
+        upperBoundMaxHRPercent = null,
+        equipmentId = equipmentId,
+        bodyWeightPercentage = null,
+        generateWarmUpSets = false,
+        progressionMode = ProgressionMode.DOUBLE_PROGRESSION,
+    )
+    val previousWorkout = Workout(
+        id = workoutId,
+        name = "Previous Bench Session",
+        description = "",
+        workoutComponents = listOf(
+            exercise.copy(
+                sets = listOf(
+                    WeightSet(
+                        id = setId,
+                        reps = 8,
+                        weight = 82.5,
+                        subCategory = SetSubCategory.WorkSet,
+                    )
+                )
+            )
+        ),
+        order = 0,
+        creationDate = LocalDate.of(2026, 3, 10),
+        globalId = workoutGlobalId,
+        type = 0,
+    )
+    val currentState = WorkoutState.Set(
+        exerciseId = exerciseId,
+        set = exercise.sets.first(),
+        setIndex = 0u,
+        previousSetData = null,
+        currentSetDataState = mutableStateOf(
+            WeightSetData(
+                actualReps = 9,
+                actualWeight = 85.0,
+                volume = 85.0 * 9,
+                subCategory = SetSubCategory.WorkSet,
+            )
+        ),
+        hasNoHistory = false,
+        skipped = false,
+        currentBodyWeight = 75.0,
+        streak = 0,
+        progressionState = null,
+        isWarmupSet = false,
+        equipmentId = equipmentId,
+        hasBeenExecuted = true,
+    )
+    val previousHistory = SetHistory(
+        id = historyId,
+        workoutHistoryId = workoutHistoryId,
+        exerciseId = exerciseId,
+        equipmentIdSnapshot = equipmentId,
+        setId = setId,
+        order = 1u,
+        startTime = previewTime,
+        endTime = previewTime.plusMinutes(1),
+        setData = WeightSetData(
+            actualReps = 8,
+            actualWeight = 82.5,
+            volume = 82.5 * 8,
+            subCategory = SetSubCategory.WorkSet,
+        ),
+        skipped = false,
+        executionSequence = 0u,
+    )
+
+    val viewModel = AppViewModel()
+    // createStatesFromExercise (invoked by the real page) reads the production exercise-info
+    // DAO, so seed only that dependency from the preview context. No history/network lookup is
+    // performed for the previous set: it is supplied directly below.
+    viewModel.initExerciseInfoDao(context.applicationContext)
+    viewModel.exercisesById = mapOf(exerciseId to exercise)
+    viewModel.workoutStore = WorkoutStore(
+        workouts = listOf(previousWorkout),
+        equipments = listOf(equipment),
+        birthDateYear = 1990,
+        weightKg = 75.0,
+        progressionPercentageAmount = 0.0,
+    )
+    viewModel.lastSessionWorkout = previousWorkout
+    viewModel.latestSetHistoriesByExerciseId[exerciseId] = listOf(previousHistory)
+    setFieldValue(
+        viewModel,
+        "stateMachine",
+        createPreviewWorkoutStateMachine(
+            states = listOf(currentState),
+            timeProvider = { previewTime },
+            startIndex = 0,
+        ),
+    )
+    setCurrentWorkoutState(viewModel, currentState)
+
+    return ProgressionComparisonPreviewFixture(
+        viewModel = viewModel,
+        exercise = exercise,
+        state = currentState,
+    )
+}
+
+/**
+ * Deterministic Wear preview of the real [ProgressionComparisonPage].
+ *
+ * The page still performs its own production history/comparison work through the real
+ * [AppViewModel]; the fixture only supplies fixed previous-session inputs and a fixed clock.
+ * The surrounding safe-area box mirrors the production pager bounds used by ExerciseScreen and
+ * RestScreen rather than redrawing any page content.
+ */
+@Preview(
+    name = "Progression comparison [Watch4 40mm]",
+    device = WearPreviewDevices.GALAXY_WATCH4_40MM,
+    showBackground = true,
+    backgroundColor = 0xFF000000,
+)
+@Preview(
+    name = "Progression comparison [Watch7 44mm]",
+    device = WearPreviewDevices.GALAXY_WATCH7_44MM,
+    showBackground = true,
+    backgroundColor = 0xFF000000,
+)
+@Composable
+private fun ProgressionComparisonPagePreview() {
+    val context = LocalContext.current
+    val fixture = remember(context) { buildProgressionComparisonPreviewFixture(context) }
+    MyWorkoutAssistantTheme {
+        val hapticsViewModel = remember(context) {
+            HapticsViewModel(context.applicationContext, HapticsHelper(context.applicationContext))
+        }
+        DisposableEffect(fixture.viewModel) {
+            onDispose { fixture.viewModel.workoutTimerService.unregisterAll() }
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(WorkoutPagerPageSafeAreaPadding)
+                    .clipToBounds()
+            ) {
+                ProgressionComparisonPage(
+                    viewModel = fixture.viewModel,
+                    hapticsViewModel = hapticsViewModel,
+                    exercise = fixture.exercise,
+                    state = fixture.state,
+                    isPageVisible = true,
+                )
+            }
+        }
+    }
 }

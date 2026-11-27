@@ -49,6 +49,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -76,24 +77,110 @@ import com.gabstra.myworkoutassistant.insights.RemoteOpenAiConfig
 import com.gabstra.myworkoutassistant.insights.RemoteModelCatalog
 import com.gabstra.myworkoutassistant.insights.WorkoutInsightsMode
 import com.gabstra.myworkoutassistant.shared.DeloadConfig
-import com.gabstra.myworkoutassistant.shared.UNASSIGNED_PLAN_NAME
 import com.gabstra.myworkoutassistant.shared.PolarHeartRateConfig
 import com.gabstra.myworkoutassistant.shared.WhoopHeartRateConfig
+import com.gabstra.myworkoutassistant.shared.Workout
+import com.gabstra.myworkoutassistant.shared.WorkoutPlan
 import com.gabstra.myworkoutassistant.shared.WorkoutStore
 import com.gabstra.myworkoutassistant.shared.profile.Profiles
+import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureSampleRate
 import com.gabstra.myworkoutassistant.shared.running.DistanceUnit
 import com.gabstra.myworkoutassistant.shared.findPolarHeartRateConfig
 import com.gabstra.myworkoutassistant.shared.findWhoopHeartRateConfig
 import com.gabstra.myworkoutassistant.shared.getEffectiveRestingHeartRate
 import com.gabstra.myworkoutassistant.shared.getMaxHeartRate
+import com.gabstra.myworkoutassistant.shared.isReservedWorkoutPlanName
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.util.Calendar
+import java.util.UUID
 
 private fun WorkoutInsightsMode.settingsLabelResId(): Int = when (this) {
     WorkoutInsightsMode.LOCAL -> R.string.settings_insights_mode_local_label
     WorkoutInsightsMode.REMOTE -> R.string.settings_insights_mode_remote_label
+}
+
+internal data class WatchSessionGroup(
+    val plan: WorkoutPlan?,
+    val workouts: List<Workout>,
+)
+
+/**
+ * Groups the watch's selectable sessions under the plans that own them.
+ *
+ * Plans and workouts are both optional: an empty plan is still shown so it can be toggled, and
+ * workouts whose plan is missing, reserved or unknown form one trailing ungrouped section.
+ * Workout order is preserved inside each group, and user-authored names are never rewritten.
+ */
+internal fun buildWatchSessionGroups(
+    workouts: List<Workout>,
+    plans: List<WorkoutPlan>,
+): List<WatchSessionGroup> {
+    val selectablePlans = plans
+        .filterNot { isReservedWorkoutPlanName(it.name) }
+        .sortedWith(compareBy({ it.order }, { it.name }))
+    val selectablePlanIds = selectablePlans.mapTo(linkedSetOf()) { it.id }
+    val activeWorkouts = workouts
+        .filter { it.isActive }
+        .sortedWith(compareBy({ it.order }, { it.name }))
+    val workoutsByPlanId = activeWorkouts
+        .filter { workout -> workout.workoutPlanId?.let { it in selectablePlanIds } == true }
+        .groupBy { workout -> requireNotNull(workout.workoutPlanId) }
+    val planGroups = selectablePlans.map { plan ->
+        WatchSessionGroup(plan = plan, workouts = workoutsByPlanId[plan.id].orEmpty())
+    }
+    val ungroupedWorkouts = activeWorkouts.filter { workout ->
+        val planId = workout.workoutPlanId
+        planId == null || planId !in selectablePlanIds
+    }
+    return if (ungroupedWorkouts.isEmpty()) {
+        planGroups
+    } else {
+        planGroups + WatchSessionGroup(plan = null, workouts = ungroupedWorkouts)
+    }
+}
+
+/**
+ * Applies one visibility toggle without collapsing the two meaningful defaults: null selects
+ * everything (including entries added later), while an explicit empty set selects nothing.
+ */
+internal fun toggleVisibleId(
+    selectedIds: Set<UUID>?,
+    allIds: Set<UUID>,
+    id: UUID,
+): Set<UUID> = (selectedIds ?: allIds).let { current ->
+    if (id in current) current - id else current + id
+}
+
+@Composable
+private fun WatchVisibilityRow(
+    label: String,
+    checked: Boolean,
+    onToggle: () -> Unit,
+    indent: androidx.compose.ui.unit.Dp = 0.dp,
+    emphasized: Boolean = false,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = indent)
+            .clickable(onClick = onToggle)
+            .padding(vertical = Spacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+    ) {
+        Checkbox(
+            checked = checked,
+            onCheckedChange = null
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = if (emphasized) FontWeight.SemiBold else null,
+            modifier = Modifier.weight(1f)
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -141,10 +228,14 @@ fun SettingsScreen(
     val visiblePlanIdsState = remember {
         mutableStateOf(workoutStore.visibleWorkoutPlanIds?.toSet())
     }
+    val visibleWorkoutIdsState = remember {
+        mutableStateOf(workoutStore.visibleWorkoutIds?.toSet())
+    }
     val birthDateYearState = remember { mutableStateOf(workoutStore.birthDateYear.toString()) }
     val weightState = remember { mutableStateOf(workoutStore.weightKg.toString()) }
     val heightState = remember { mutableStateOf(workoutStore.heightCm?.toString() ?: "") }
     val distanceUnitState = remember { mutableStateOf(workoutStore.distanceUnit) }
+    val motionCaptureSampleRateState = remember { mutableStateOf(workoutStore.motionCaptureSampleRate) }
     val measuredMaxHeartRateState = remember { mutableStateOf(workoutStore.measuredMaxHeartRate?.toString() ?: "") }
     val restingHeartRateState = remember {
         mutableStateOf(getEffectiveRestingHeartRate(workoutStore.restingHeartRate).toString())
@@ -549,7 +640,42 @@ fun SettingsScreen(
                 }
             }
             Spacer(modifier = Modifier.height(Spacing.sm))
+            FormSectionTitle(stringResource(R.string.settings_motion_rate_title), modifier = Modifier.padding(top = Spacing.lg))
+            StyledCard(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(Spacing.md)) {
+                    ContentSubtitle(text = stringResource(R.string.settings_motion_rate_hint))
+                    MotionCaptureSampleRate.entries.forEach { rate ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().selectable(
+                                selected = motionCaptureSampleRateState.value == rate,
+                                onClick = { motionCaptureSampleRateState.value = rate }
+                            ),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(
+                                selected = motionCaptureSampleRateState.value == rate,
+                                onClick = { motionCaptureSampleRateState.value = rate }
+                            )
+                            Text(stringResource(R.string.settings_motion_rate_hz, rate.hz))
+                        }
+                    }
+                }
+            }
             FormSectionTitle(stringResource(R.string.settings_plans_on_watch), modifier = Modifier.padding(top = Spacing.lg))
+            val watchSessionGroups = remember(workoutStore.workouts, workoutStore.workoutPlans) {
+                buildWatchSessionGroups(
+                    workouts = workoutStore.workouts,
+                    plans = workoutStore.workoutPlans,
+                )
+            }
+            val allPlanIds = remember(workoutStore.workoutPlans) {
+                workoutStore.workoutPlans
+                    .filterNot { isReservedWorkoutPlanName(it.name) }
+                    .mapTo(linkedSetOf()) { it.id }
+            }
+            val allWorkoutIds = remember(workoutStore.workouts) {
+                workoutStore.workouts.filter { it.isActive }.mapTo(linkedSetOf()) { it.id }
+            }
             StyledCard(
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -558,35 +684,58 @@ fun SettingsScreen(
                         text = stringResource(R.string.settings_plans_hint),
                         modifier = Modifier.padding(bottom = Spacing.xs)
                     )
-                    workoutStore.workoutPlans
-                        .sortedWith(compareBy({ it.name == UNASSIGNED_PLAN_NAME }, { it.order }, { it.name }))
-                        .forEach { plan ->
+                    Text(
+                        text = stringResource(R.string.settings_workouts_on_watch),
+                        style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier.padding(top = Spacing.sm)
+                    )
+                    ContentSubtitle(
+                        text = stringResource(R.string.settings_workouts_hint),
+                        modifier = Modifier.padding(bottom = Spacing.xs)
+                    )
+                    val ungroupedLabel = stringResource(R.string.settings_workouts_without_plan)
+                    watchSessionGroups.forEach { group ->
+                        val plan = group.plan
+                        if (plan != null) {
                             val selectedIds = visiblePlanIdsState.value
                             val checked = selectedIds == null || plan.id in selectedIds
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        val current = visiblePlanIdsState.value ?: workoutStore.workoutPlans.map { it.id }.toSet()
-                                        val next = if (plan.id in current) current - plan.id else current + plan.id
-                                        // An empty selection would leave the watch with nothing to do.
-                                        visiblePlanIdsState.value = next.ifEmpty { null }
-                                    }
-                                    .padding(vertical = Spacing.xs),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
-                            ) {
-                                Checkbox(
-                                    checked = checked,
-                                    onCheckedChange = null
-                                )
-                                Text(
-                                    text = plan.name,
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
+                            WatchVisibilityRow(
+                                label = plan.name,
+                                checked = checked,
+                                emphasized = true,
+                                onToggle = {
+                                    visiblePlanIdsState.value = toggleVisibleId(
+                                        selectedIds = visiblePlanIdsState.value,
+                                        allIds = allPlanIds,
+                                        id = plan.id,
+                                    )
+                                },
+                            )
+                        } else {
+                            Text(
+                                // Plan names and workout names are user-authored; never translate.
+                                text = ungroupedLabel,
+                                style = MaterialTheme.typography.titleSmall,
+                                modifier = Modifier.padding(top = Spacing.sm)
+                            )
                         }
+                        group.workouts.forEach { workout ->
+                            val selectedIds = visibleWorkoutIdsState.value
+                            val checked = selectedIds == null || workout.id in selectedIds
+                            WatchVisibilityRow(
+                                label = workout.name,
+                                checked = checked,
+                                indent = Spacing.md,
+                                onToggle = {
+                                    visibleWorkoutIdsState.value = toggleVisibleId(
+                                        selectedIds = visibleWorkoutIdsState.value,
+                                        allIds = allWorkoutIds,
+                                        id = workout.id,
+                                    )
+                                },
+                            )
+                        }
+                    }
                 }
             }
 
@@ -1290,7 +1439,9 @@ fun SettingsScreen(
                             vo2MaxSource = newVo2MaxSource,
                             vo2MaxEstimatedAtEpochDay = newVo2MaxEstimatedAtEpochDay,
                             distanceUnit = distanceUnitState.value,
-                            visibleWorkoutPlanIds = visiblePlanIdsState.value?.toList()
+                            motionCaptureSampleRate = motionCaptureSampleRateState.value,
+                            visibleWorkoutPlanIds = visiblePlanIdsState.value?.toList(),
+                            visibleWorkoutIds = visibleWorkoutIdsState.value?.toList()
                         )
                         onSaveInsightsSettings(
                             mobileLlmEnabledState.value,

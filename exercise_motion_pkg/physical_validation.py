@@ -436,15 +436,23 @@ def hinge_direction_events(points, names, reference, *, fps=30., direction_autho
     events = []
     from .models import MotionFrame
     from .structural_refinement import (
-        _local_hinge_bend, _source_branch_is_temporally_supported, _transport_hinge_bend,
+        _body_local_frame, _local_hinge_bend, _source_branch_is_temporally_supported,
+        _transport_hinge_bend,
     )
     source_frames=[MotionFrame(i/fps,dict(zip(names,map(tuple,f)))) for i,f in enumerate(reference)]
     target_frames=[MotionFrame(i/fps,dict(zip(names,map(tuple,f)))) for i,f in enumerate(points)]
+    # One shared torso frame per row: the candidate may legitimately differ in
+    # torso/arm placement from the source (e.g. an initializer baseline), which
+    # must not be reported as a knee-plane change. Limb directions still come
+    # from each pose, so genuine torso-relative bend motion remains detectable.
+    source_body = [_body_local_frame(frame) for frame in source_frames]
     for label,a,h,b,tolerance in ARTICULATIONS:
         if not label.endswith(('_knee','_elbow')) or not all(n in index for n in (a,h,b)):
             continue
-        source_track=[_local_hinge_bend(f,a,h,b) for f in source_frames]
-        proposed_track=[_local_hinge_bend(f,a,h,b) for f in target_frames]
+        source_track=[_local_hinge_bend(f,a,h,b,body=source_body[i])
+                      for i,f in enumerate(source_frames)]
+        proposed_track=[_local_hinge_bend(f,a,h,b,body=source_body[i])
+                        for i,f in enumerate(target_frames)]
         reliable=(np.sin(angles(*(reference[:,index[n]] for n in (a,h,b))))>np.sin(np.deg2rad(15.))) & (
             np.sin(angles(*(points[:,index[n]] for n in (a,h,b))))>np.sin(np.deg2rad(15.)))
         if direction_authority is not None:

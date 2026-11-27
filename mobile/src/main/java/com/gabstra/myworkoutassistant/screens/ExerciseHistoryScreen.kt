@@ -71,7 +71,6 @@ import com.gabstra.myworkoutassistant.composables.SetHistoriesRenderer
 import com.gabstra.myworkoutassistant.composables.TargetHrProgressSection
 import com.gabstra.myworkoutassistant.composables.StandardChart
 import com.gabstra.myworkoutassistant.composables.SupersetSetHistoriesRenderer
-import com.gabstra.myworkoutassistant.composables.buildSupersetDisplayTitle
 import com.gabstra.myworkoutassistant.shared.FilterRange
 import com.gabstra.myworkoutassistant.shared.filterBy
 import com.gabstra.myworkoutassistant.formatTime
@@ -706,13 +705,7 @@ fun ExerciseHistoryScreen(
                                         ) {
                                             Text(
                                                 text = if (setHistories.isSupersetSession) {
-                                                    val superset = workout.workoutComponents
-                                                        .filterIsInstance<Superset>()
-                                                        .firstOrNull { candidate ->
-                                                            candidate.exercises.any { it.id == exercise.id }
-                                                        }
-                                                    superset?.let { buildSupersetDisplayTitle(it.exercises) }
-                                                        ?: exercise.name
+                                                    stringResource(R.string.loc_superset)
                                                 } else {
                                                     stringResource(R.string.loc_ex_session_performance)
                                                 },

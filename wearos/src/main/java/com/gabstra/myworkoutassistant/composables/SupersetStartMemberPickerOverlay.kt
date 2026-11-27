@@ -1,6 +1,7 @@
 package com.gabstra.myworkoutassistant.composables
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -18,7 +19,12 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.ScrollIndicator
 import androidx.wear.compose.material3.ScrollIndicatorDefaults
+import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.Text
+import androidx.wear.compose.material3.lazy.transformedHeight
+import com.gabstra.myworkoutassistant.presentation.theme.baseline
+import com.gabstra.myworkoutassistant.presentation.theme.darkScheme
+import com.gabstra.myworkoutassistant.preview.WearDevicePreviews
 import com.gabstra.myworkoutassistant.R
 import com.gabstra.myworkoutassistant.shared.MediumDarkGray
 
@@ -43,10 +49,15 @@ fun SupersetStartMemberPickerOverlay(
     if (!show) return
 
     val scrollState = rememberTransformingLazyColumnState()
+    val spec = rememberWearListTransformationSpec()
 
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(dismissOnBackPress = true, dismissOnClickOutside = false)
+        properties = DialogProperties(
+            dismissOnBackPress = true,
+            dismissOnClickOutside = false,
+            usePlatformDefaultWidth = false,
+        ),
     ) {
         ScreenScaffold(
             modifier = Modifier
@@ -66,8 +77,11 @@ fun SupersetStartMemberPickerOverlay(
             TransformingLazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(top = contentPadding.calculateTopPadding())
-                    .padding(horizontal = 10.dp),
+                    .padding(horizontal = WearPickerOverlayLayout.HorizontalPadding),
+                contentPadding = PaddingValues(
+                    top = contentPadding.calculateTopPadding() + WearPickerOverlayLayout.TopContentInset,
+                    bottom = contentPadding.calculateBottomPadding(),
+                ),
                 state = scrollState
             ) {
                 item {
@@ -78,6 +92,7 @@ fun SupersetStartMemberPickerOverlay(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 6.dp, bottom = 4.dp)
+                            .transformedListItem(this, spec)
                     )
                 }
                 item {
@@ -89,33 +104,75 @@ fun SupersetStartMemberPickerOverlay(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(bottom = 10.dp)
+                            .transformedListItem(this, spec)
                     )
                 }
                 items(options.size) { index ->
                     val option = options[index]
-                    ButtonWithText(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 56.dp),
-                        text = if (option.isCurrent) {
-                            stringResource(R.string.components_current_suffix, option.name)
-                        } else {
-                            option.name
-                        },
-                        enabled = !option.isCurrent,
-                        onClick = { onSelect(option.memberIndex) }
-                    )
+                    val itemModifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 56.dp)
+                        .transformedHeight(this, spec)
+                    if (option.isCurrent) {
+                        CurrentPickerOptionButton(
+                            modifier = itemModifier,
+                            transformation = SurfaceTransformation(spec),
+                            text = stringResource(R.string.components_current_suffix, option.name),
+                        )
+                    } else {
+                        ButtonWithText(
+                            modifier = itemModifier,
+                            transformation = SurfaceTransformation(spec),
+                            text = option.name,
+                            onClick = { onSelect(option.memberIndex) }
+                        )
+                    }
                 }
                 item {
                     CancelButtonWithText(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 56.dp),
+                            .heightIn(min = 56.dp)
+                            .transformedHeight(this, spec),
+                        transformation = SurfaceTransformation(spec),
                         text = stringResource(R.string.components_action_cancel),
                         onClick = onDismiss
                     )
                 }
             }
         }
+    }
+}
+
+@WearDevicePreviews
+@Composable
+private fun SupersetStartMemberPickerOverlayPreview() {
+    MaterialTheme(
+        colorScheme = darkScheme,
+        typography = baseline,
+    ) {
+        SupersetStartMemberPickerOverlay(
+            show = true,
+            title = "Choose the starting movement for the rotating superset",
+            options = listOf(
+                SupersetStartMemberOption(
+                    memberIndex = 0,
+                    name = "Dumbbell Bench Press",
+                    isCurrent = false,
+                ),
+                SupersetStartMemberOption(
+                    memberIndex = 1,
+                    name = "Single-Arm Cable Lateral Raise",
+                    isCurrent = false,
+                ),
+                SupersetStartMemberOption(
+                    memberIndex = 2,
+                    name = "Incline Dumbbell Press (Neutral Grip)",
+                    isCurrent = true,
+                ),
+            ),
+            onSelect = {},
+            onDismiss = {},
+        )
     }
 }

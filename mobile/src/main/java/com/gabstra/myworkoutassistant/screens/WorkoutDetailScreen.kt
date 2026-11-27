@@ -94,6 +94,7 @@ import com.gabstra.myworkoutassistant.composables.LoadingOverlay
 import com.gabstra.myworkoutassistant.composables.MoveExercisesToWorkoutDialog
 import com.gabstra.myworkoutassistant.composables.SetRestRowCard
 import com.gabstra.myworkoutassistant.composables.StableHeaderIconButton
+import com.gabstra.myworkoutassistant.composables.StandardDialog
 import com.gabstra.myworkoutassistant.composables.StyledCard
 import com.gabstra.myworkoutassistant.composables.SupersetRenderer
 import com.gabstra.myworkoutassistant.composables.SwipeableTabs
@@ -129,6 +130,9 @@ import com.gabstra.myworkoutassistant.shared.WorkoutHistoryDao
 import com.gabstra.myworkoutassistant.shared.WorkoutManager.Companion.cloneWorkoutComponent
 import com.gabstra.myworkoutassistant.shared.WorkoutRecordDao
 import com.gabstra.myworkoutassistant.shared.viewmodels.WorkoutViewModel
+import com.gabstra.myworkoutassistant.shared.workout.session.WorkoutStartBlocker
+import com.gabstra.myworkoutassistant.shared.workout.session.WorkoutStartReadiness
+import com.gabstra.myworkoutassistant.shared.workout.session.WorkoutStartReadinessEvaluator
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Exercise
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Rest
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Superset
@@ -232,6 +236,24 @@ fun Menu(
                 }
             )
         }
+    }
+}
+
+@Composable
+private fun workoutStartBlockedMessage(readiness: WorkoutStartReadiness): String {
+    return when (readiness.blocker) {
+        is WorkoutStartBlocker.ExercisesWithoutSets -> {
+            val names = readiness.blockedExercises
+                .map { it.exerciseName }
+                .distinct()
+                .joinToString(", ")
+            stringResource(SharedR.string.workout_start_blocked_empty_sets, names)
+        }
+        WorkoutStartBlocker.NoExecutableExercises ->
+            stringResource(SharedR.string.workout_start_blocked_no_exercises)
+        WorkoutStartBlocker.WorkoutUnavailable ->
+            stringResource(SharedR.string.workout_start_blocked_unavailable)
+        null -> stringResource(SharedR.string.workout_start_blocked_no_exercises)
     }
 }
 
@@ -339,11 +361,15 @@ fun WorkoutDetailScreen(
 
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showStartConfirmationDialog by remember { mutableStateOf(false) }
+    var showStartBlockedDialog by remember { mutableStateOf(false) }
     var showClearAllIncompleteSessionsDialog by remember { mutableStateOf(false) }
     var showClearAllHistoriesDialog by remember { mutableStateOf(false) }
     var showDeleteSelectedIntervalDialog by remember { mutableStateOf(false) }
     var showDeleteSelectedSessionDialog by remember { mutableStateOf(false) }
     var showInsightsDialog by remember { mutableStateOf(false) }
+    val startReadiness = remember(workout) {
+        WorkoutStartReadinessEvaluator.evaluate(workout)
+    }
     var insightsState by remember { mutableStateOf<WorkoutInsightsUiState>(WorkoutInsightsUiState.Idle) }
     var insightsConfigurationVersion by remember { mutableIntStateOf(0) }
     val insightsConfigurationState = remember(showInsightsDialog, insightsState, insightsConfigurationVersion) {
@@ -367,19 +393,37 @@ fun WorkoutDetailScreen(
 
     // Helper function to start workout directly (bypasses permission launcher when permissions disabled)
     val startWorkoutDirectly = {
-        if (hasWorkoutRecord) workoutViewModel.deleteWorkoutRecord()
-        workoutViewModel.startWorkout()
-        val prefs = context.getSharedPreferences("workout_state", Context.MODE_PRIVATE)
-        prefs.edit { putBoolean("isWorkoutInProgress", true) }
-        appViewModel.updateScreenData(ScreenData.Workout(workout.id))
+        if (!startReadiness.isReady) {
+            showStartBlockedDialog = true
+        } else {
+            if (hasWorkoutRecord) workoutViewModel.deleteWorkoutRecord()
+            val started = workoutViewModel.startWorkout()
+            if (!started) {
+                showStartBlockedDialog = true
+            } else {
+                val prefs = context.getSharedPreferences("workout_state", Context.MODE_PRIVATE)
+                prefs.edit { putBoolean("isWorkoutInProgress", true) }
+                appViewModel.updateScreenData(ScreenData.Workout(workout.id))
+            }
+        }
     }
 
     // Helper function to resume workout directly
     val resumeWorkoutDirectly = {
-        workoutViewModel.resumeWorkoutFromRecord()
-        val prefs = context.getSharedPreferences("workout_state", Context.MODE_PRIVATE)
-        prefs.edit { putBoolean("isWorkoutInProgress", true) }
-        appViewModel.updateScreenData(ScreenData.Workout(workout.id))
+        if (!startReadiness.isReady) {
+            showStartBlockedDialog = true
+        } else {
+            workoutViewModel.resumeWorkoutFromRecord(
+                onRejected = {
+                    val prefs = context.getSharedPreferences("workout_state", Context.MODE_PRIVATE)
+                    prefs.edit { putBoolean("isWorkoutInProgress", false) }
+                    appViewModel.updateScreenData(ScreenData.WorkoutDetail(workout.id))
+                }
+            )
+            val prefs = context.getSharedPreferences("workout_state", Context.MODE_PRIVATE)
+            prefs.edit { putBoolean("isWorkoutInProgress", true) }
+            appViewModel.updateScreenData(ScreenData.Workout(workout.id))
+        }
     }
 
     LaunchedEffect(workout.id) {
@@ -1501,6 +1545,20 @@ fun WorkoutDetailScreen(
                 onDismiss = {
                     showStartConfirmationDialog = false
                 }
+            )
+            StandardDialog(
+                onDismissRequest = { showStartBlockedDialog = false },
+                title = stringResource(SharedR.string.workout_start_blocked_title),
+                body = {
+                    Text(
+                        text = workoutStartBlockedMessage(startReadiness),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                },
+                confirmText = stringResource(SharedR.string.workout_start_blocked_ok),
+                onConfirm = { showStartBlockedDialog = false },
+                showDismiss = false,
             )
             ConfirmationDialog(
                 show = showClearAllIncompleteSessionsDialog,

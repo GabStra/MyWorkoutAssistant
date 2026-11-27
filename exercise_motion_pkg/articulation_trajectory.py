@@ -144,7 +144,17 @@ def fit_pose_and_temporal_trajectories(
         ).reshape(bones.shape)
         points = original.copy()
         if fit_root_translation:
-            points[:, root] += parameters[:, bone_width:]
+            root_translation = parameters[:, bone_width:]
+            if projected_observations:
+                # A projected observation constrains the camera X/Y plane only;
+                # the optical axis is unobservable. Letting the root translate
+                # along that axis would substitute a fabricated global depth
+                # trajectory for the reconstruction prior, and it can inject a
+                # large seam velocity in any world axis the camera mixes depth
+                # into. Keep the prior exactly on the unobserved axis.
+                root_translation = root_translation.copy()
+                root_translation[:, 2] = 0.
+            points[:, root] += root_translation
         for edge_index, (parent, child) in enumerate(edges):
             points[:, indices[child]] = points[:, indices[parent]] + rotated[:, edge_index]
         return points

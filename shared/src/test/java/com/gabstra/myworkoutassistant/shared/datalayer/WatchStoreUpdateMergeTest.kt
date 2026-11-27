@@ -1141,6 +1141,24 @@ class WatchStoreUpdateMergeTest {
         assertEquals(phoneWorkout, merged.workout(phoneWorkout.id))
     }
 
+    @Test
+    fun legacyWatchSnapshotDoesNotReplacePhoneWorkoutVisibilitySelection() {
+        val visibleWorkout = workout(name = "Visible")
+        val hiddenWorkout = workout(name = "Hidden")
+        val phoneStore = store(
+            workouts = listOf(visibleWorkout, hiddenWorkout),
+            plans = emptyList(),
+        ).copy(visibleWorkoutIds = listOf(visibleWorkout.id))
+        val watchSnapshot = store(
+            workouts = listOf(visibleWorkout, hiddenWorkout),
+            plans = emptyList(),
+        )
+
+        val merged = phoneStore.mergeWatchWorkoutDefinitionUpdate(watchSnapshot)
+
+        assertEquals(listOf(visibleWorkout.id), merged.visibleWorkoutIds)
+    }
+
     private fun WorkoutStore.workout(id: UUID): Workout = workouts.single { it.id == id }
 
     private fun WorkoutStore.plan(id: UUID): WorkoutPlan = workoutPlans.single { it.id == id }

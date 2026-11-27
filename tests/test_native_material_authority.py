@@ -14,6 +14,7 @@ from exercise_motion_pkg.contact_interpolation import (
 )
 from exercise_motion_pkg.controlled_motion import (
     FixedRig,
+    merge_native_material_clock_metrics,
     native_material_contact_verdict,
     support_foot_direction_changes,
 )
@@ -24,6 +25,28 @@ from exercise_motion_pkg.joint_plant_initialization import (
 from exercise_motion_pkg.material_region_support import shoe_triangles
 from exercise_motion_pkg.native_foot_geometry import validated_native_foot_geometry
 from exercise_motion_pkg.support_geometry import _support_foot_p95_rows
+
+
+def test_native_material_verdict_reads_per_side_proof_from_each_clock():
+    key = {'available': True, 'sampleCount': 2, 'maximumErrorMeters': .0001,
+           'keyframeStationarySampleCount': 2,
+           'keyframeStationaryMaximumErrorMeters': .0001,
+           'bySide': {'right': {'keyframeStationarySampleCount': 2,
+                                'keyframeStationaryMaximumErrorMeters': .0001}}}
+    dense = {'available': True, 'sampleCount': 3, 'maximumErrorMeters': .001,
+             'playbackStationarySampleCount': 3,
+             'playbackStationaryMaximumErrorMeters': .001,
+             'bySide': {'right': {'playbackStationarySampleCount': 3,
+                                  'playbackStationaryMaximumErrorMeters': .001}}}
+    expected = {'right': {'keyframeStationarySampleCount': 2,
+                          'playbackStationarySampleCount': 3}}
+    merged = merge_native_material_clock_metrics(dense, key)
+    assert native_material_contact_verdict(merged, required_by_side=expected)['passed']
+    merged['keyframeBySide']['right']['keyframeStationaryMaximumErrorMeters'] = .0006
+    assert not native_material_contact_verdict(merged, required_by_side=expected)['passed']
+    merged['keyframeBySide']['right']['keyframeStationarySampleCount'] = 0
+    assert (native_material_contact_verdict(merged, required_by_side=expected)['reason']
+            == 'native_material_required_proof_missing')
 
 
 def _geometry():
@@ -243,8 +266,9 @@ def test_native_material_point_constraints_seed_without_fit_authority():
     targets = decoded.copy()
     result = _native_material_point_solver_constraints(
         rig, decoded, coordinates, pinned, targets, native_foot_tracks=tracks)
-    # The initializer may derive a stored-direction seed for the closed chain...
-    assert result['pins'][:, ankle_i].all()
+    # A forefoot episode owns the toe contact only. The ankle is not observed
+    # support and must stay free for the measured heel pitch.
+    assert not result['pins'][:, ankle_i].any()
     assert result['pins'][:, toe_i].all()
     ankle_target = result['targets'][:, ankle_i]
     # ...reconstructing playback's stored-direction material point on target.
@@ -264,8 +288,18 @@ def test_native_material_point_constraints_seed_without_fit_authority():
     # ...but the report declares residual ownership for the main fit.
     assert result['report']['seedOnly'] is True
     assert result['report']['fitAuthority'] == 'calibrated_material_point_residual'
-    assert result['report']['pinsDerived'] == int(np.count_nonzero(result['pins']))
+    assert result['report']['pinsDerived'] == int(
+        np.count_nonzero(result['pins'][:, toe_i]))
     assert 'left' in result['coverage']
+
+    # An independent observed ankle support stays pinned; releasing the
+    # material-derived sibling must not erase real support evidence.
+    independent = pinned.copy()
+    independent[:, ankle_i] = True
+    supported = _native_material_point_solver_constraints(
+        rig, decoded, coordinates, independent, targets,
+        native_foot_tracks=tracks)
+    assert supported['pins'][:, ankle_i].all()
 
 
 def test_camera_ray_heading_authority_replaces_only_the_3d_heading_row():

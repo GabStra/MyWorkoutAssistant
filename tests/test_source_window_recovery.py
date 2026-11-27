@@ -109,7 +109,11 @@ def test_pose_fallback_keeps_sibling_when_reviewed_window_exists(monkeypatch) ->
     request = bake_and_rank.BakeAndRankRequest(
         candidates_json=Path("candidates.json"), workspace=Path("workspace"), body_model_root=None
     )
-    monkeypatch.setattr(bake_and_rank, "observed_complete_source_window_variants", lambda _candidate: [])
+    monkeypatch.setattr(
+        bake_and_rank,
+        "observed_complete_source_window_variants",
+        lambda _candidate, **_kwargs: [],
+    )
     monkeypatch.setattr(
         bake_and_rank,
         "active_travel_locomotion_metrics_from_source_pose_payload",

@@ -81,7 +81,8 @@ android {
             }
         }
         getByName("debug") {
-            applicationIdSuffix = ".debug"
+            // Explicit opt-in keeps cross-device fixture data separate from the user's app.
+            applicationIdSuffix = if (providers.gradleProperty("isolatedSyncE2e").orNull == "true") ".syncsafe" else ".debug"
             versionNameSuffix = "-debug"
         }
     }
@@ -98,6 +99,34 @@ android {
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
+        }
+    }
+
+    testOptions {
+        unitTests {
+            // Robolectric renders the real Compose previews from the `main` source set,
+            // so android resources and the merged manifest must be on the unit-test classpath.
+            isIncludeAndroidResources = true
+            all {
+                it.maxHeapSize = "4096m"
+                // Optional preview-id substring filter used by scripts/render_wear_previews.ps1
+                // to run the smallest representative render first.
+                it.systemProperty(
+                    "wearPreviewFilter",
+                    providers.gradleProperty("wearPreviewFilter").orElse("").get()
+                )
+                // Robolectric resolves its android-all jar through ~/.m2 by default. In a
+                // restricted sandbox that directory is not writable, so use an explicit
+                // offline dependency directory when one is configured/provided.
+                val robolectricDependencyDir = providers.gradleProperty("robolectricDependencyDir").orNull
+                    ?: rootProject.file(".sandbox-gradle-home/robolectric-deps")
+                        .takeIf { it.isDirectory }
+                        ?.absolutePath
+                if (robolectricDependencyDir != null) {
+                    it.systemProperty("robolectric.offline", "true")
+                    it.systemProperty("robolectric.dependency.dir", robolectricDependencyDir)
+                }
+            }
         }
     }
 
@@ -123,6 +152,7 @@ android {
 }
 
 dependencies {
+    implementation("androidx.fragment:fragment:1.5.4")
     implementation(project(":shared"))
     implementation(project(":motion-renderer"))
     implementation("androidx.wear.compose:compose-material-core:1.7.1")
@@ -198,6 +228,15 @@ dependencies {
     testImplementation("androidx.arch.core:core-testing:2.2.0")
     testImplementation("org.robolectric:robolectric:4.18")
     testImplementation("com.google.truth:truth:1.4.5")
+    // Batch rendering of the real @Preview annotations (test-only; no production dependency):
+    // ComposablePreviewScanner discovers previews in `main`, Roborazzi renders them with
+    // Robolectric native graphics and writes one PNG per preview/device variant.
+    testImplementation("io.github.takahirom.roborazzi:roborazzi:1.79.0")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.79.0")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi-compose-preview-scanner-support:1.79.0")
+    testImplementation("io.github.sergio-sastre.ComposablePreviewScanner:android:0.9.1")
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    testImplementation("androidx.compose.ui:ui-tooling")
     // Instrumented / E2E Android tests
     androidTestImplementation("androidx.test:runner:1.7.0")
     androidTestImplementation("androidx.test:rules:1.7.0")

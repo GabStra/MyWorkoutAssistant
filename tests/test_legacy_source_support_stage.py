@@ -332,3 +332,78 @@ def test_unresolved_continuous_ground_rejects_before_generate(
     assert result["sourceSupportContractEvidence"]["failures"] == [
         "stationary_contact_evidence_unavailable"
     ]
+
+
+def test_legacy_gate_materializes_exact_cut_before_terminal_source_video_unavailable(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A fresh legacy workspace must not die on a missing cut the producer owns."""
+    candidate = bake.RankedCandidate(
+        exercise_index=0,
+        candidate_rank=0,
+        exercise_id="wood",
+        exercise_name="Dumbbell Woodchopper",
+        exercise_slug="wood",
+        candidate={"videoId": "wood-source", "url": "https://example.invalid/wood"},
+    )
+    contract = _continuous_ground_contract()
+    events: list[str] = []
+    preflight_source_paths: list[Path | None] = []
+    materialized = tmp_path / "build" / candidate.workspace_slug / "input" / "selected_segment.mp4"
+
+    monkeypatch.setattr(
+        bake, "evaluate_source_candidate_gate",
+        lambda *_args, **_kwargs: {"passed": True, "reasons": []},
+    )
+
+    def fake_prepare(_ranked: object, **_kwargs: object) -> Path:
+        events.append("prepare")
+        materialized.parent.mkdir(parents=True, exist_ok=True)
+        materialized.write_bytes(b"exact selected source cut")
+        return materialized
+
+    def recording_preflight(*_args: object, **kwargs: object) -> tuple[dict, dict]:
+        events.append("preflight")
+        path = kwargs.get("selected_source_video_path")
+        preflight_source_paths.append(None if path is None else Path(path))
+        if path is None:
+            # Mirrors the shipped producer gap: no cut exists yet on a fresh
+            # legacy workspace, so the shared gate reports the file missing.
+            return None, {
+                "status": "insufficient_evidence",
+                "failures": ["source_video_unavailable"],
+            }
+        return {"sourceVideoSha256": "digest", "contacts": []}, {
+            "status": "passed", "failures": [],
+        }
+
+    def sentinel_generate(*_args: object, **_kwargs: object) -> SimpleNamespace:
+        events.append("generate")
+        raise bake.SourceCandidateRejected(
+            "sentinel: reconstruction boundary reached",
+            reason_tags=["sentinel_reconstruction_boundary"],
+        )
+
+    monkeypatch.setattr(bake, "prepare_candidate_input_video", fake_prepare)
+    monkeypatch.setattr(bake, "preflight_candidate_body_support", recording_preflight)
+    monkeypatch.setattr(bake, "generate_candidate_motion", sentinel_generate)
+
+    result = bake.process_ranked_candidate(
+        candidate,
+        request=bake.BakeAndRankRequest(
+            candidates_json=tmp_path / "candidates.json",
+            workspace=tmp_path / "build",
+            body_model_root=None,
+            classify_support_dominance=False,
+        ),
+        preview_baker=lambda *_args, **_kwargs: [],
+        review_items=[],
+        review_item_entries=[],
+        support_dominance_classifier=None,
+        exercise_motion_contract_resolver=lambda _candidate: contract,
+    )
+
+    assert events == ["preflight", "prepare", "preflight", "generate"]
+    assert preflight_source_paths == [None, materialized]
+    assert result["status"] != "rejected_source_support_contract"
+    assert result["sourceSupportContractEvidence"]["status"] == "passed"

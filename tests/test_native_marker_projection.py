@@ -4,10 +4,51 @@ from pathlib import Path
 import numpy as np
 
 from exercise_motion_pkg.native_marker_projection import (
+    estimate_observed_foot_span_scale,
     native_heel_toe_image_residual,
+    source_foot_span_estimate,
 )
 
 FIXTURE = Path(__file__).parent / "fixtures" / "native_foot_geometry_v1.json"
+
+
+def test_span_estimate_rejects_end_on_and_inconsistent_observations():
+    predicted = np.tile([1., 0.], (12, 1))
+    observed = np.tile([.9, 0.], (12, 1))
+    visible = np.full(12, .8)
+    confidence = np.ones(12)
+    assert estimate_observed_foot_span_scale(predicted, observed, visible, confidence) == .9
+    assert estimate_observed_foot_span_scale(predicted, observed, visible * .2, confidence) is None
+    assert estimate_observed_foot_span_scale(predicted, -observed, visible, confidence) is None
+
+
+def test_source_span_estimate_does_not_count_one_exposure_many_times(monkeypatch):
+    from exercise_motion_pkg import contact_constraints, heel_contacts, pose_fidelity
+
+    mapping = {"selectedSegmentSha256": "s", "parentSourceSha256": "p",
+               "parentClockOutputSha256": "s"}
+    monkeypatch.setattr(contact_constraints, "_source_timeline_mapping_for_payload", lambda _: mapping)
+    monkeypatch.setattr(contact_constraints, "_foot_patch_times_in_parent_clock", lambda *args: np.array([0.]))
+    monkeypatch.setattr(heel_contacts, "resolved_foot_side_axes",
+                        lambda points, names, frames: {side: np.tile([0., 0., 1.], (len(frames), 1))
+                                                       for side in ("left", "right")})
+    monkeypatch.setattr(pose_fidelity, "materialized_camera_placement_transform",
+                        lambda *args: {"available": True, "orientation": np.eye(3), "scale": 1.})
+    joints = {"right_ankle": [0., 0., 0.], "right_foot": [.1, 0., 0.]}
+    row = {"sourceTimeSec": 0., "heelImagePoint": [0., 0.], "toeImagePoint": [.2, 0.],
+           "heelConfidence": 1., "toeConfidence": 1.}
+    payload = {"canonicalExecution": {"legs": "mirrored"},
+               "sourcePoseCameraReference": {"camera": {"bilateralAssignment": "identity",
+                    "cameraRotation": np.eye(3).tolist(), "cameraImageTransform": [1., 0., 0., 0., 0., 0.]},
+                    "sourcePose": {"sourceVideoSha256": "s"}},
+               "sourceFootMarkerPrior": {"sourceVideoSha256": "p", "modelInputVideoSha256": "s"},
+               "sourceFootSupportEvidence": {"sourceVideoSha256": "s", "footPatchEvidence": {
+                    "available": True, "sourceVideoSha256": "s", "feet": {
+                        "right": {"heelImageObservations": [row]}}}},
+               "jointNames": list(joints), "frames": [{"sourceTimeSec": 0., "joints": joints} for _ in range(8)]}
+    geometry = {"sides": {"right": {"ankleToFootJointLengthMeters": .1,
+                "heelFromAnkleLocalMeters": [-.05, 0., 0.], "toeFromAnkleLocalMeters": [.2, 0., 0.]}}}
+    assert source_foot_span_estimate(payload, geometry) is None
 
 
 def _fixture():

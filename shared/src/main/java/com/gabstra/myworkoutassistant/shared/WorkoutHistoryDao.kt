@@ -11,11 +11,86 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.util.UUID
 
+data class WorkoutHistoryIndexEntry(
+    val id: UUID,
+    val startTime: java.time.LocalDateTime,
+    val isDone: Boolean,
+    val version: UInt,
+)
+
+data class WorkoutHistoryWithoutSamples(
+    val id: UUID,
+    val workoutId: UUID,
+    val date: LocalDate,
+    val time: LocalTime,
+    val startTime: java.time.LocalDateTime,
+    val duration: Int,
+    val restRmssdMs: Double?,
+    val restSdnnMs: Double?,
+    val sweatLossMl: Int?,
+    val skinTempStartC: Float?,
+    val skinTempMaxC: Float?,
+    val heartRateSource: String?,
+    val isDone: Boolean,
+    val hasBeenSentToHealth: Boolean,
+    val globalId: UUID,
+    val version: UInt,
+    val endReason: com.gabstra.myworkoutassistant.shared.workout.model.WorkoutSessionEndReason,
+    val runningResults: List<com.gabstra.myworkoutassistant.shared.running.RunningResult>,
+    val recurringSessionId: UUID?,
+    val origin: WorkoutHistoryOrigin,
+    val startTimeKnown: Boolean,
+    val durationKnown: Boolean,
+)
+
+private fun WorkoutHistory.withoutSamplesForUpdate() = WorkoutHistoryWithoutSamples(
+    id, workoutId, date, time, startTime, duration, restRmssdMs, restSdnnMs,
+    sweatLossMl, skinTempStartC, skinTempMaxC, heartRateSource, isDone,
+    hasBeenSentToHealth, globalId, version, endReason, runningResults,
+    recurringSessionId, origin, startTimeKnown, durationKnown,
+)
+
 @Dao
 interface WorkoutHistoryDao {
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun saveCompletionSyncJournal(entry: CompletionSyncJournal)
+
+    @Query("SELECT * FROM completion_sync_journal ORDER BY rowid")
+    suspend fun getCompletionSyncJournal(): List<CompletionSyncJournal>
+
+    @Query("DELETE FROM completion_sync_journal WHERE historyId IN (:ids)")
+    suspend fun deleteCompletionSyncJournal(ids: List<UUID>)
+
+    @Query("SELECT EXISTS(SELECT 1 FROM retired_sync_sender WHERE sender = :sender)")
+    suspend fun isRetiredSyncSender(sender: String): Boolean
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun retireSyncSender(sender: RetiredSyncSender)
+
+    @Query("SELECT * FROM incoming_sync_fence WHERE id = 1")
+    suspend fun getIncomingSyncFence(): IncomingSyncFence?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun saveIncomingSyncFence(fence: IncomingSyncFence)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun saveCompletionRecovery(intent: CompletionRecovery)
+
+    @Query("SELECT * FROM completion_recovery ORDER BY rowid")
+    suspend fun getPendingCompletionRecoveries(): List<CompletionRecovery>
+
+    @Query("SELECT * FROM completion_recovery WHERE historyId = :id")
+    suspend fun getCompletionRecovery(id: UUID): CompletionRecovery?
+
+    @Query("DELETE FROM completion_recovery WHERE historyId = :id")
+    suspend fun deleteCompletionRecovery(id: UUID)
+
     @Query("SELECT * FROM workout_history WHERE id = :id")
     suspend fun getWorkoutHistoryById(id: UUID): WorkoutHistory?
+
+    @Query("SELECT * FROM workout_history WHERE id IN (:ids)")
+    suspend fun getWorkoutHistoriesByIds(ids: List<UUID>): List<WorkoutHistory>
 
     //create a query to check if a workout history exists for a specific workout that returns a bool
     @Query("SELECT EXISTS(SELECT * FROM workout_history WHERE workoutId = :workoutId)")
@@ -51,6 +126,9 @@ interface WorkoutHistoryDao {
     @Query("SELECT * FROM workout_history")
     suspend fun getAllWorkoutHistories(): List<WorkoutHistory>
 
+    @Query("SELECT id, startTime, isDone, version FROM workout_history")
+    suspend fun getWorkoutHistoryIndex(): List<WorkoutHistoryIndexEntry>
+
     //get all workoutHistories with isDone = true
     @Query("SELECT * FROM workout_history WHERE isDone = :isDone")
     suspend fun getAllWorkoutHistoriesByIsDone(isDone: Boolean = true): List<WorkoutHistory>
@@ -83,6 +161,9 @@ interface WorkoutHistoryDao {
 
     @Update
     suspend fun update(workoutHistory: WorkoutHistory)
+
+    @Update(entity = WorkoutHistory::class)
+    suspend fun updateWithoutSamples(vararg histories: WorkoutHistoryWithoutSamples)
 
     @Query("SELECT * FROM workout_history WHERE workoutId = :workoutId")
     suspend fun getWorkoutsByWorkoutId(workoutId: UUID): List<WorkoutHistory>
@@ -122,21 +203,31 @@ interface WorkoutHistoryDao {
     suspend fun updateWorkoutHistory(id: UUID, workoutId: UUID, date: LocalDate, time: LocalTime, duration: Int, heartBeatRecords: List<Int>, isDone: Boolean)
 
     @Transaction
-    suspend fun insertWithVersionCheck(workoutHistory: WorkoutHistory) {
+    suspend fun insertWithVersionCheck(workoutHistory: WorkoutHistory, preserveMissingSamples: Boolean = false) {
         val existingWorkoutHistory = getWorkoutHistoryById(workoutHistory.id)
         if (existingWorkoutHistory == null) {
             insert(workoutHistory)
         } else {
+            val samplesOmitted = workoutHistory.heartBeatRecords.isEmpty() &&
+                workoutHistory.ibiRecords.isEmpty() && workoutHistory.heartRateStreams.isEmpty() &&
+                workoutHistory.heartRateStreamTimes.isEmpty()
+            val merged = if (preserveMissingSamples && samplesOmitted) workoutHistory.copy(
+                heartBeatRecords = existingWorkoutHistory.heartBeatRecords,
+                ibiRecords = existingWorkoutHistory.ibiRecords,
+                heartRateStreams = existingWorkoutHistory.heartRateStreams,
+                heartRateStreamTimes = existingWorkoutHistory.heartRateStreamTimes,
+                heartRateStreamsStartEpochMs = existingWorkoutHistory.heartRateStreamsStartEpochMs,
+            ) else workoutHistory
             // If incoming is complete and existing is incomplete, always update
             if (!existingWorkoutHistory.isDone && workoutHistory.isDone) {
-                update(workoutHistory)
+                update(merged)
                 return
             }
             // Otherwise, use version check regardless of completion status.
             // This allows newer incoming phone state (including reopen/resume)
             // to replace stale completed snapshots on peers.
             if (workoutHistory.version >= existingWorkoutHistory.version) {
-                update(workoutHistory)
+                update(merged)
             }
         }
     }
@@ -145,7 +236,7 @@ interface WorkoutHistoryDao {
     suspend fun insertAllWithVersionCheck(vararg workoutHistories: WorkoutHistory) {
         if (workoutHistories.isEmpty()) return
         // One read + one bulk write; the per-row lookup cost ~230ms per row on Wear.
-        val existingById = getAllWorkoutHistories().associateBy { it.id }
+        val existingById = getWorkoutHistoryIndex().associateBy { it.id }
         val toWrite = workoutHistories.filter { workoutHistory ->
             val existingWorkoutHistory = existingById[workoutHistory.id]
             existingWorkoutHistory == null ||
@@ -156,5 +247,20 @@ interface WorkoutHistoryDao {
                 workoutHistory.version >= existingWorkoutHistory.version
         }
         if (toWrite.isNotEmpty()) insertAll(*toWrite.toTypedArray())
+    }
+
+    @Transaction
+    suspend fun insertCompactCompletedWithVersionCheck(vararg workoutHistories: WorkoutHistory) {
+        if (workoutHistories.isEmpty()) return
+        val existingById = getWorkoutHistoryIndex().associateBy { it.id }
+        val toWrite = workoutHistories.filter { incoming ->
+            val existing = existingById[incoming.id]
+            existing == null || (!existing.isDone && incoming.isDone) || incoming.version >= existing.version
+        }
+        val partial = toWrite.filter { it.isDone && it.id in existingById }
+        val partialIds = partial.mapTo(mutableSetOf()) { it.id }
+        val full = toWrite.filterNot { it.id in partialIds }
+        if (full.isNotEmpty()) insertAll(*full.toTypedArray())
+        if (partial.isNotEmpty()) updateWithoutSamples(*partial.map { it.withoutSamplesForUpdate() }.toTypedArray())
     }
 }

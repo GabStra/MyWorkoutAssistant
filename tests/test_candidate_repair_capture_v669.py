@@ -5,6 +5,7 @@ from exercise_motion_pkg.controlled_motion import (
     REPAIR_REJECTED_PROPOSAL_CAPTURE_LIMIT,
     capture_rejected_fit_candidate,
     retain_bounded_rejected_fit_candidate,
+    retain_rejected_fit_candidate,
 )
 from exercise_motion_pkg.fit_context import build_fit_context, validate_fit_context
 
@@ -108,3 +109,19 @@ def test_capture_is_dormant_without_callback_and_skips_applied_reports():
             candidate, {'applied': True}, candidate, captured_count=0, limit=2)
     assert (count, captured) == (0, False)
     assert calls == []
+
+
+def test_capture_callback_failure_is_flagged_in_the_report():
+    candidate = _candidate()
+    report = {'applied': False, 'reason': 'synthetic_rejection'}
+
+    def failing_callback(*_args):
+        raise OSError('synthetic callback disk failure')
+
+    with capture_rejected_fit_candidate(failing_callback):
+        captured = retain_rejected_fit_candidate(candidate, report, candidate)
+
+    assert captured is False
+    assert report['rejectedFitDiagnosticCaptureFailed'] is True
+    assert report['rejectedFitDiagnosticCaptureError'].startswith(
+        'OSError: synthetic callback disk failure')

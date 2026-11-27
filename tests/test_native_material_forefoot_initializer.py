@@ -172,6 +172,12 @@ def test_native_forefoot_seed_preserves_pitch_and_leaves_height_only_free(
     assert captured, report.get("nativeFullsole")
     assert captured["materialSeedPinnedFrameCount"] > 0
     assert not captured["pinned"].any()
+    # The strict keyframe-stationary acceptance authority is the same source
+    # anchor, so the exact seed rows are carried through the handoff for the
+    # final emitted-placement projection without becoming endpoint pins.
+    assert np.count_nonzero(
+        np.asarray(captured["materialSeedPins"], dtype=bool)) == (
+        captured["materialSeedPinnedFrameCount"]) > 0
     assert "right" in (material.get("sides") or {})
     if left_owned:
         assert "left" in (material.get("sides") or {})
@@ -217,7 +223,6 @@ def test_native_forefoot_seed_preserves_pitch_and_leaves_height_only_free(
         alignment = np.degrees(np.arccos(np.clip(
             np.sum(actual_direction * source_direction, axis=1), -1., 1.)))
         assert np.max(alignment) <= .1, (side, np.max(alignment))
-
     if not left_owned:
         # A vertical-only row is not a fully anchored material point: playback's
         # reconstructed target is deliberately not locked, so the unowned side
@@ -225,3 +230,48 @@ def test_native_forefoot_seed_preserves_pitch_and_leaves_height_only_free(
         assert _material_target_error("left", left) > 1e-4
         _, _, spread = _pitch_spread("left", left)
         assert spread > 2., spread
+
+
+def test_seed_pin_normalizer_keeps_absent_empty_and_malformed_distinct():
+    from exercise_motion_pkg.controlled_motion import native_fullsole_seed_pin_rows
+
+    shape = (5, 3)
+    assert native_fullsole_seed_pin_rows({}, shape) == (None, "absent")
+    assert native_fullsole_seed_pin_rows(None, shape) == (None, "absent")
+    empty_mask, empty_status = native_fullsole_seed_pin_rows(
+        {"materialSeedPins": np.zeros(shape, dtype=bool)}, shape)
+    assert empty_status == "empty" and empty_mask is not None and not empty_mask.any()
+    real = np.zeros(shape, dtype=bool)
+    real[2, 1] = True
+    present_mask, present_status = native_fullsole_seed_pin_rows(
+        {"materialSeedPins": real}, shape)
+    assert present_status == "present" and present_mask is not None and present_mask.any()
+    # A producer drift in shape is a loud contract status, never a broadcast
+    # or an ambiguous array truth test inside the validation branch.
+    assert native_fullsole_seed_pin_rows(
+        {"materialSeedPins": np.ones((4, 3), dtype=bool)}, shape) == (None, "malformed")
+    assert native_fullsole_seed_pin_rows(
+        {"materialSeedPins": np.ones(3, dtype=bool)}, shape) == (None, "malformed")
+
+
+def test_forefoot_handoff_seed_mask_passes_consumer_normalizer():
+    (names, rig, coordinates, points, targets, pinned, tracks, native, scale,
+     left, right) = _case("stationary")
+    captured = {}
+    initialized, report = initialize_joint_plant_coordinates(
+        rig, coordinates, pinned, targets, articulation_reference=points,
+        fps=30., cyclic=False, deadline=monotonic() + 20.,
+        native_foot_geometry=native, native_foot_tracks=tracks,
+        native_fullsole_constraint_capture=lambda constraints: captured.update(
+            constraints))
+    assert initialized is not None, report
+    assert captured, report.get("nativeFullsole")
+    # The real captured ndarray is consumed through the single normalizer the
+    # validation branch uses: present mask, exact shape, no ambiguous truth.
+    from exercise_motion_pkg.controlled_motion import native_fullsole_seed_pin_rows
+    mask, status = native_fullsole_seed_pin_rows(
+        captured, np.asarray(captured["pinned"], dtype=bool).shape)
+    assert status == "present"
+    assert mask is not None and mask.any()
+    assert np.count_nonzero(mask) == captured["materialSeedPinnedFrameCount"] > 0
+    assert not np.asarray(captured["pinned"], dtype=bool).any()

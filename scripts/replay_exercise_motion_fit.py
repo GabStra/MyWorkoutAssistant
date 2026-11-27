@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import copy
+import enum
 import hashlib
 import importlib.util
 import inspect
@@ -83,6 +84,7 @@ DEFAULT_CODE_MODULES = (
     "exercise_motion_pkg/shoe_floor.py",
     "exercise_motion_pkg/smpl_joint_names.py",
     "exercise_motion_pkg/source_evidence.py",
+    "exercise_motion_pkg/source_observability.py",
     "exercise_motion_pkg/structural_refinement.py",
     "exercise_motion_pkg/support_alignment.py",
     "exercise_motion_pkg/support_joint_tracks.py",
@@ -128,13 +130,169 @@ def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+_JSON_PLACEHOLDER_KEY = "__unserializablePythonValue__"
+_MISSING_NUMPY = object()
+_numpy_module: Any = _MISSING_NUMPY
+
+
+def _optional_numpy() -> Any:
+    """Import numpy lazily so seal/preflight stay usable if it is absent."""
+    global _numpy_module
+    if _numpy_module is _MISSING_NUMPY:
+        try:
+            import numpy
+        except Exception:  # pragma: no cover - numpy is a package dependency
+            _numpy_module = None
+        else:
+            _numpy_module = numpy
+    return _numpy_module
+
+
+def _json_unsupported(
+    value: Any,
+    path: str,
+    unsupported: list[dict[str, Any]] | None,
+) -> Any:
+    """Record an unsupported value explicitly, never stringify it silently."""
+    if unsupported is not None:
+        entry = {
+            "path": path,
+            "pythonType": f"{type(value).__module__}.{type(value).__qualname__}",
+            "repr": repr(value)[:2000],
+        }
+        unsupported.append(entry)
+        return {_JSON_PLACEHOLDER_KEY: entry}
+    raise ReplayError(
+        f"cannot serialize {type(value).__module__}.{type(value).__qualname__} "
+        f"as JSON at {path}"
+    )
+
+
+def _json_key(
+    key: Any,
+    path: str,
+    unsupported: list[dict[str, Any]] | None,
+) -> str:
+    if isinstance(key, str):
+        return key
+    numpy = _optional_numpy()
+    if numpy is not None and isinstance(key, numpy.generic):
+        key = key.item()
+    if isinstance(key, bool):
+        return "true" if key else "false"
+    if key is None:
+        return "null"
+    if isinstance(key, (int, float)):
+        return str(key)
+    _json_unsupported(key, f"{path} (object key)", unsupported)
+    return f"{_JSON_PLACEHOLDER_KEY}-key-{path}"
+
+
+def _to_json_value(
+    value: Any,
+    path: str,
+    unsupported: list[dict[str, Any]] | None,
+) -> Any:
+    """Convert one value losslessly at the JSON boundary.
+
+    Numpy arrays/scalars, tuples, sets, paths, datetimes and enums keep their
+    evidence instead of being stringified.  With an ``unsupported`` list the
+    converter records explicit placeholders; without one it raises ReplayError
+    so an unsupported value can never be dropped silently.
+    """
+    if value is None:
+        return value
+    if isinstance(value, enum.Enum):
+        return _to_json_value(value.value, path, unsupported)
+    if isinstance(value, (bool, str, int)):
+        return value
+    numpy = _optional_numpy()
+    if numpy is not None:
+        if isinstance(value, numpy.generic):
+            return _to_json_value(value.item(), path, unsupported)
+        if isinstance(value, numpy.ndarray):
+            if value.dtype.kind == "O":
+                return [
+                    _to_json_value(item, f"{path}[{index}]", unsupported)
+                    for index, item in enumerate(value.tolist())
+                ]
+            return _to_json_value(value.tolist(), path, unsupported)
+    if isinstance(value, float):
+        # allow_nan preserves NaN/Infinity exactly for the Python JSON reader.
+        return value
+    if isinstance(value, Path):
+        return str(value)
+    value_module = type(value).__module__
+    value_name = type(value).__name__
+    if value_module == "datetime" and value_name in ("datetime", "date", "time"):
+        return value.isoformat()
+    if value_module == "decimal" and value_name == "Decimal":
+        return str(value)
+    if isinstance(value, dict):
+        result: dict[str, Any] = {}
+        for key, item in value.items():
+            normalized_key = _json_key(key, path, unsupported)
+            if normalized_key in result:
+                _json_unsupported(
+                    key, f"{path} (duplicate key {normalized_key})", unsupported)
+                normalized_key = f"{normalized_key}#{len(result)}"
+            result[normalized_key] = _to_json_value(
+                item, f"{path}.{normalized_key}", unsupported)
+        return result
+    if isinstance(value, (list, tuple)):
+        return [
+            _to_json_value(item, f"{path}[{index}]", unsupported)
+            for index, item in enumerate(value)
+        ]
+    if isinstance(value, (set, frozenset)):
+        normalized_items = [
+            _to_json_value(item, f"{path}[{index}]", unsupported)
+            for index, item in enumerate(value)
+        ]
+        return sorted(
+            normalized_items,
+            key=lambda item: json.dumps(
+                item, sort_keys=True, separators=(",", ":"), ensure_ascii=True),
+        )
+    return _json_unsupported(value, path, unsupported)
+
+
+def json_compatible(value: Any) -> Any:
+    """Return a lossless JSON-compatible copy; raise on unsupported values."""
+    return _to_json_value(value, "$", None)
+
+
+def json_compatible_with_placeholders(
+    value: Any,
+) -> tuple[Any, list[dict[str, Any]]]:
+    """Return a JSON copy plus explicit placeholders for unsupported values."""
+    unsupported: list[dict[str, Any]] = []
+    return _to_json_value(value, "$", unsupported), unsupported
+
+
+def _serialization_evidence(
+    label: str,
+    unsupported: list[dict[str, Any]],
+) -> dict[str, Any]:
+    return {
+        "status": "partial",
+        "label": label,
+        "unsupportedValueCount": len(unsupported),
+        "unsupportedValues": unsupported,
+        "note": (
+            "Some evidence values could not be encoded as JSON and are kept "
+            "only as explicit placeholders; this artifact is not a complete "
+            "capture."
+        ),
+    }
+
+
 def canonical_json_text(value: Any) -> str:
     return json.dumps(
-        value,
+        json_compatible(value),
         sort_keys=True,
         separators=(",", ":"),
         ensure_ascii=True,
-        default=str,
     )
 
 
@@ -163,13 +321,67 @@ def _read_json(path: Path) -> Any:
 
 
 def _write_new_json(path: Path, value: Any) -> None:
+    """Atomically write new evidence as normalized, sorted JSON."""
+    normalized = json_compatible(value)
     path.parent.mkdir(parents=True, exist_ok=True)
     if path.exists():
         raise ReplayError(f"refusing to overwrite existing evidence file: {path}")
     tmp = path.with_name(f".{path.name}.tmp-{os.getpid()}")
     try:
         with tmp.open("w", encoding="utf-8", newline="\n") as handle:
-            json.dump(value, handle, indent=2, sort_keys=True)
+            json.dump(normalized, handle, indent=2, sort_keys=True, allow_nan=True)
+            handle.write("\n")
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(tmp, path)
+    finally:
+        if tmp.exists():
+            tmp.unlink(missing_ok=True)
+
+
+def _write_evidence_json(
+    path: Path,
+    value: Any,
+    *,
+    label: str,
+) -> list[dict[str, Any]]:
+    """Write evidence even when a leaf cannot be encoded as exact JSON.
+
+    Unsupported leaves become explicit placeholders and the artifact carries a
+    loud ``serializationEvidence`` block.  The return value lists those leaves
+    so the caller can mark the capture incomplete instead of claiming success.
+    """
+    normalized, unsupported = json_compatible_with_placeholders(value)
+    if unsupported:
+        if not isinstance(normalized, dict):
+            raise ReplayError(
+                f"{label} evidence root must be an object to carry serialization status")
+        existing = normalized.get("serializationEvidence")
+        existing = dict(existing) if isinstance(existing, dict) else {}
+        existing.update(_serialization_evidence(label, unsupported))
+        normalized["serializationEvidence"] = existing
+    _write_new_json(path, normalized)
+    return unsupported
+
+
+def _write_json_journal(path: Path, value: Any) -> None:
+    """Durably write a capture-failure journal independent of _write_new_json.
+
+    The replay tests (and real partial writer failures) must still leave a
+    record when the ordinary evidence writer itself fails, so this helper owns
+    its own atomic write and never delegates to ``_write_new_json``.
+    """
+    normalized, unsupported = json_compatible_with_placeholders(value)
+    if unsupported and isinstance(normalized, dict):
+        normalized["serializationEvidence"] = _serialization_evidence(
+            "capture-failure-journal", unsupported)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.exists():
+        raise ReplayError(f"refusing to overwrite existing evidence file: {path}")
+    tmp = path.with_name(f".{path.name}.tmp-{os.getpid()}")
+    try:
+        with tmp.open("w", encoding="utf-8", newline="\n") as handle:
+            json.dump(normalized, handle, indent=2, sort_keys=True, allow_nan=True)
             handle.write("\n")
             handle.flush()
             os.fsync(handle.fileno())
@@ -1054,9 +1266,17 @@ def _candidate_record(
         "capturedAtUtc": utc_now(),
         "candidatePayload": candidate,
         "report": report,
-        "inputPayloadDigest": canonical_digest(input_payload),
-        "candidatePayloadDigest": canonical_digest(candidate),
+        "inputPayloadDigest": None,
+        "candidatePayloadDigest": None,
     }
+    try:
+        record["inputPayloadDigest"] = canonical_digest(input_payload)
+    except Exception as exc:  # unsupported leaves are reported downstream
+        record["inputPayloadDigestError"] = f"{type(exc).__name__}: {exc}"
+    try:
+        record["candidatePayloadDigest"] = canonical_digest(candidate)
+    except Exception as exc:
+        record["candidatePayloadDigestError"] = f"{type(exc).__name__}: {exc}"
     try:
         record["candidatePoseDigest"] = current_pose_digest(candidate)
     except Exception as exc:  # pragma: no cover - diagnostic only
@@ -1125,28 +1345,102 @@ def run_bundle(
     _write_new_json(output_path / "run-manifest.json", manifest)
 
     rejected_records: list[dict[str, Any]] = []
+    capture_failures: list[dict[str, Any]] = []
+    capture_journal_paths: list[str] = []
     rejected_dir = output_path / "rejected-candidates"
+
+    def _record_capture_failure(
+        failure: dict[str, Any],
+        candidate_path: Path | None,
+    ) -> None:
+        capture_failures.append(failure)
+        if candidate_path is None:
+            journal_path = rejected_dir / (
+                f"rejected-capture-failure-{len(capture_failures):03d}.json")
+        else:
+            journal_path = candidate_path.with_name(
+                f"capture-failure-{candidate_path.stem}.json")
+        try:
+            _write_json_journal(journal_path, failure)
+        except Exception as journal_error:  # pragma: no cover - real disk failure
+            failure["journalWriteError"] = (
+                f"{type(journal_error).__name__}: {journal_error}")
+        else:
+            capture_journal_paths.append(str(journal_path))
 
     def persist_rejected(
         candidate: dict[str, Any],
         report: dict[str, Any],
         input_payload: dict[str, Any],
     ) -> dict[str, Any]:
-        record = _candidate_record(candidate, report, input_payload)
-        rejected_dir.mkdir(parents=True, exist_ok=True)
-        index = len(rejected_records) + 1
-        digest_prefix = record["candidatePayloadDigest"][:16]
-        candidate_path = rejected_dir / f"rejected-{index:03d}-{digest_prefix}.json"
-        _write_new_json(candidate_path, record)
-        reference = {
-            "path": str(candidate_path),
-            "sha256": file_sha256(candidate_path),
-            "candidatePayloadDigest": record["candidatePayloadDigest"],
-        }
-        if "candidatePoseDigest" in record:
-            reference["candidatePoseDigest"] = record["candidatePoseDigest"]
-        rejected_records.append(reference)
-        return reference
+        record: dict[str, Any] | None = None
+        candidate_path: Path | None = None
+        try:
+            record = _candidate_record(candidate, report, input_payload)
+            # Normalize first: ndarrays/scalars are lossless. Only genuinely
+            # unsupported leaves become explicit placeholders and are reported.
+            normalized_record, unsupported = (
+                json_compatible_with_placeholders(record))
+            digest = record.get("candidatePayloadDigest")
+            if not isinstance(digest, str):
+                # Digest the exact normalized payload we are about to persist.
+                digest = canonical_digest(normalized_record.get("candidatePayload"))
+                normalized_record["candidatePayloadDigest"] = digest
+                record["candidatePayloadDigest"] = digest
+            rejected_dir.mkdir(parents=True, exist_ok=True)
+            index = len(rejected_records) + 1
+            candidate_path = rejected_dir / (
+                f"rejected-{index:03d}-{digest[:16]}.json")
+            reference = {
+                "path": str(candidate_path),
+                "candidatePayloadDigest": digest,
+                "serializationStatus": "complete",
+            }
+            digest_errors = [
+                key for key in (
+                    "candidatePayloadDigestError", "inputPayloadDigestError")
+                if key in record
+            ]
+            if unsupported or digest_errors:
+                reference["serializationStatus"] = "partial"
+            if unsupported:
+                normalized_record["serializationEvidence"] = (
+                    _serialization_evidence("rejected-candidate", unsupported))
+                reference["unsupportedValueCount"] = len(unsupported)
+                reference["unsupportedValues"] = unsupported
+            if digest_errors:
+                reference["digestErrors"] = {
+                    key: record[key] for key in digest_errors}
+            _write_new_json(candidate_path, normalized_record)
+            reference["sha256"] = file_sha256(candidate_path)
+            if "candidatePoseDigest" in record:
+                reference["candidatePoseDigest"] = record["candidatePoseDigest"]
+            rejected_records.append(reference)
+            return reference
+        except Exception as exc:
+            failure = {
+                "capturedAtUtc": utc_now(),
+                "stage": "rejected_candidate_persist",
+                "errorType": type(exc).__name__,
+                "error": str(exc),
+                "candidatePayloadDigest": (
+                    record.get("candidatePayloadDigest")
+                    if isinstance(record, dict) else None),
+                "inputPayloadDigest": (
+                    record.get("inputPayloadDigest")
+                    if isinstance(record, dict) else None),
+                "candidatePath": (
+                    str(candidate_path) if candidate_path is not None else None),
+                "candidatePayloadAvailable": isinstance(candidate, dict),
+                "reportAvailable": isinstance(report, dict),
+                "note": (
+                    "The rejected candidate was NOT fully persisted. This "
+                    "failure is recorded durably and the run is reported as "
+                    "incomplete; rejectedCandidates must not be read as an "
+                    "empty capture."),
+            }
+            _record_capture_failure(failure, candidate_path)
+            raise
 
     started = time.monotonic()
     returned_result: dict[str, Any] | None = None
@@ -1173,10 +1467,24 @@ def run_bundle(
     )
     returned_payload_same_as_input = returned_payload_digest == validated["payloadDigest"]
     if isinstance(returned_result, dict) and not returned_payload_same_as_input:
-        _write_new_json(output_path / "fit-returned-payload.json", returned_result)
+        _write_evidence_json(
+            output_path / "fit-returned-payload.json",
+            returned_result,
+            label="fit-returned-payload",
+        )
 
     report = _require_dict(fit_report, "fit report") if isinstance(fit_report, dict) else {}
     gate_vector = report.get("checks") if isinstance(report.get("checks"), dict) else None
+    partial_records = [
+        entry for entry in rejected_records
+        if entry.get("serializationStatus") == "partial"
+    ]
+    if capture_failures:
+        capture_status = "failed"
+    elif partial_records:
+        capture_status = "partial"
+    else:
+        capture_status = "complete"
     result = {
         "schemaVersion": SCHEMA_VERSION,
         "kind": RESULT_KIND,
@@ -1204,6 +1512,16 @@ def run_bundle(
         "returnedPayloadDigest": returned_payload_digest,
         "returnedPayloadSameAsInput": returned_payload_same_as_input,
         "rejectedCandidates": rejected_records,
+        "rejectedCapture": {
+            "status": capture_status,
+            "complete": capture_status == "complete",
+            "retainedCandidateCount": len(rejected_records),
+            "partialCandidateCount": len(partial_records),
+            "failureCount": len(capture_failures),
+            "failures": capture_failures,
+            "failureJournalPaths": capture_journal_paths,
+        },
+        "evidenceComplete": capture_status == "complete",
         "codeIdentity": {
             "baseline": content["code"].get("baselineModules"),
             "baselineFingerprint": content["code"].get("baselineFingerprint"),
@@ -1225,15 +1543,28 @@ def run_bundle(
         },
     }
     result_path = output_path / "run-result.json"
-    _write_new_json(result_path, result)
+    normalized_result, result_unsupported = json_compatible_with_placeholders(result)
+    if result_unsupported:
+        if capture_status == "complete":
+            capture_status = "partial"
+        normalized_result["serializationEvidence"] = _serialization_evidence(
+            "run-result", result_unsupported)
+        normalized_result["rejectedCapture"]["status"] = capture_status
+        normalized_result["rejectedCapture"]["complete"] = (
+            capture_status == "complete")
+        normalized_result["evidenceComplete"] = False
+    _write_new_json(result_path, normalized_result)
     summary = {
         "mode": "run",
-        "status": result["status"],
-        "bundlePath": result["bundlePath"],
-        "bundleSha256": result["bundleSha256"],
+        "status": normalized_result["status"],
+        "bundlePath": normalized_result["bundlePath"],
+        "bundleSha256": normalized_result["bundleSha256"],
         "outputDir": str(output_path),
         "resultPath": str(result_path),
         "rejectedCandidatePaths": [entry["path"] for entry in rejected_records],
+        "rejectedCaptureStatus": capture_status,
+        "rejectedCaptureFailureCount": len(capture_failures),
+        "rejectedCaptureFailureJournals": capture_journal_paths,
         "fitAppliedAsReturned": report.get("applied"),
         "acceptanceStatus": "not_evaluated_by_wrapper",
         "movementAccepted": False,
@@ -1244,7 +1575,14 @@ def run_bundle(
         raise ReplayError(
             f"fit raised {exception_info['type']}: {exception_info['message']}"
         )
-    return result
+    if capture_status != "complete":
+        raise ReplayError(
+            "rejected-candidate evidence is incomplete "
+            f"(status={capture_status}, failures={len(capture_failures)}, "
+            f"partialCandidates={len(partial_records)}); preserved evidence "
+            f"is under {output_path}"
+        )
+    return normalized_result
 
 
 def _numpy() -> Any:

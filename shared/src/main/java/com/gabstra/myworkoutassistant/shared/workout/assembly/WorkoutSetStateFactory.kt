@@ -33,6 +33,12 @@ class WorkoutSetStateFactory {
         else -> false
     }
 
+    /**
+     * Cardio/countdown exercises can still carry a legacy or imported
+     * `intraSetRestInSeconds = 0`; treating that stale value as paired-side execution would
+     * split a single timed set into left/right states and show a bogus side label.
+     * [Exercise.hasPairedSideExecution] restricts the intent to strength exercise types.
+     */
     fun isUnilateralExercise(exercise: Exercise): Boolean {
         return exercise.hasPairedSideExecution
     }
@@ -115,7 +121,7 @@ class WorkoutSetStateFactory {
         setState: WorkoutState.Set,
         setIndex: Int
     ): ExerciseChildItem.UnilateralSetBlock? {
-        if (!exercise.hasPairedSideExecution) return null
+        if (!isUnilateralExercise(exercise)) return null
         val restDuration = exercise.intraSetRestInSeconds ?: return null
         val firstSideSetState = setState.copy(
             isUnilateral = true,

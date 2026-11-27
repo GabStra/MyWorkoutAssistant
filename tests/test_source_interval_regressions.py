@@ -127,6 +127,9 @@ def test_exact_source_phase_rejects_multiple_people_before_pose_extraction(
     pose_payload = {
         "blockingIssues": ["multiple_people"],
         "maxSignificantPersonCount": 2,
+        "sampledFrameCount": 8,
+        "singlePersonRatio": 0.5,
+        "multiPersonRatio": 0.5,
     }
     monkeypatch.setattr(bake, "read_basic_video_metadata", lambda _: SimpleNamespace(duration_seconds=4.))
     monkeypatch.setattr(bake, "target_motion_contract_from_ranking_payload", lambda _: {
@@ -150,7 +153,13 @@ def test_exact_source_phase_rejects_multiple_people_before_pose_extraction(
 
 
 def test_exact_source_phase_keeps_single_person_phase_path(tmp_path, monkeypatch):
-    pose_payload = {"blockingIssues": ["weak_body_joint_motion"], "maxSignificantPersonCount": 1}
+    pose_payload = {
+        "blockingIssues": ["weak_body_joint_motion"],
+        "maxSignificantPersonCount": 1,
+        "sampledFrameCount": 8,
+        "singlePersonRatio": 1.0,
+        "multiPersonRatio": 0.0,
+    }
     source_pose = {"frames": []}
     expected = {"passed": True, "reason": "single_person_phase_checked"}
     monkeypatch.setattr(bake, "read_basic_video_metadata", lambda _: SimpleNamespace(duration_seconds=4.))

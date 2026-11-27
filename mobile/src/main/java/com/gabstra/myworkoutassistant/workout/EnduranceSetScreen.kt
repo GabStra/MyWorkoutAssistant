@@ -40,7 +40,9 @@ import com.gabstra.myworkoutassistant.R
 import com.gabstra.myworkoutassistant.HapticsViewModel
 import com.gabstra.myworkoutassistant.composables.TimedSetExecutionLoadLabel
 import com.gabstra.myworkoutassistant.shared.setdata.EnduranceSetData
+import com.gabstra.myworkoutassistant.shared.sets.MIN_TIMED_DURATION_MILLIS
 import com.gabstra.myworkoutassistant.shared.sets.EnduranceSet
+import com.gabstra.myworkoutassistant.shared.sets.timedDurationMillisAfterDelta
 import com.gabstra.myworkoutassistant.shared.workout.state.WorkoutState
 import com.gabstra.myworkoutassistant.shared.viewmodels.WorkoutViewModel
 import com.gabstra.myworkoutassistant.shared.workout.timer.WorkoutTimerService
@@ -170,15 +172,15 @@ fun EnduranceSetScreen (
     }
 
     fun onMinusClick(){
-        if (currentSet.startTimer > 5_000){
-            currentSet = currentSet.copy(startTimer = currentSet.startTimer - TIMER_EDIT_INCREMENT_MILLIS)
+        if (currentSet.startTimer > MIN_TIMED_DURATION_MILLIS){
+            currentSet = currentSet.copy(startTimer = timedDurationMillisAfterDelta(currentSet.startTimer, -TIMER_EDIT_INCREMENT_MILLIS))
             hapticsViewModel.doGentleVibration()
         }
         updateInteractionTime()
     }
 
     fun onPlusClick(){
-        currentSet = currentSet.copy(startTimer = currentSet.startTimer + TIMER_EDIT_INCREMENT_MILLIS)
+        currentSet = currentSet.copy(startTimer = timedDurationMillisAfterDelta(currentSet.startTimer, TIMER_EDIT_INCREMENT_MILLIS))
         hapticsViewModel.doGentleVibration()
         updateInteractionTime()
     }

@@ -106,6 +106,12 @@ def build_fit_context(
     height_contact_pinned=None,
     height_contact_targets=None,
     height_contact_limit=None,
+    height_contract_version=None,
+    height_relative_pinned=None,
+    height_relative_episode_ids=None,
+    height_relative_reference_frames=None,
+    height_relative_episodes=None,
+    height_contract_evaluation=None,
     origin="actual_fit",
     stage="candidate_validation",
 ):
@@ -221,6 +227,49 @@ def build_fit_context(
     if height_contact_pinned is not None and height_limit_value is None:
         reasons.append("heightContactLimitMeters_unavailable")
 
+    height_contract_version_value = None
+    if height_contract_version is not None:
+        height_contract_version_value = _finite_value(height_contract_version)
+        if height_contract_version_value is None or height_contract_version_value < 1:
+            reasons.append("heightContractSemanticsVersion_invalid")
+        elif int(height_contract_version_value) >= 2:
+            if height_relative_pinned is None:
+                reasons.append("heightRelativePinned_unavailable")
+            else:
+                relative_pinned_array = np.asarray(height_relative_pinned)
+                if relative_pinned_array.shape != shape2:
+                    reasons.append("heightRelativePinned_shape_mismatch")
+                elif relative_pinned_array.dtype.kind != "b":
+                    reasons.append("heightRelativePinned_not_boolean")
+            if height_relative_episode_ids is None:
+                reasons.append("heightRelativeEpisodeIds_unavailable")
+            else:
+                episode_ids_array = np.asarray(height_relative_episode_ids)
+                if not _integer_valued_shape(height_relative_episode_ids, shape2):
+                    reasons.append("heightRelativeEpisodeIds_not_integer")
+            if height_relative_reference_frames is None:
+                reasons.append("heightRelativeReferenceFrames_unavailable")
+            else:
+                reference_array = np.asarray(height_relative_reference_frames)
+                if not _integer_valued_shape(height_relative_reference_frames, shape2):
+                    reasons.append("heightRelativeReferenceFrames_not_integer")
+            if not isinstance(height_relative_episodes, (list, tuple)):
+                reasons.append("heightRelativeEpisodes_unavailable")
+            if int(height_contract_version_value) >= 3:
+                evaluation = height_contract_evaluation
+                if not isinstance(evaluation, dict):
+                    reasons.append("heightContractEvaluation_unavailable")
+                else:
+                    required_rule = {
+                        "sampling": "production_sample_rig",
+                        "keyframeScalar": "episode_mean_of_final_pose_keys",
+                        "qualifiedSamples": "quarter_frame_shared_episode_scalar",
+                        "projection": "free_common_episode_offset",
+                    }
+                    for key, expected in required_rule.items():
+                        if str(evaluation.get(key)) != expected:
+                            reasons.append(f"heightContractEvaluation_{key}_mismatch")
+
     model_mask_values = _jsonable(model_intent_contact_mask)
     if model_intent_contact_mask is not None:
         mask_array = np.asarray(model_intent_contact_mask)
@@ -277,6 +326,22 @@ def build_fit_context(
         "heightContactPinned": height_pinned_values,
         "heightContactTargets": height_targets_values,
         "heightContactLimitMeters": height_limit_value,
+        "heightContractSemanticsVersion": (
+            None if height_contract_version_value is None
+            else int(height_contract_version_value)),
+        "heightRelativePinned": (
+            None if height_contract_version_value is None
+            else _jsonable(height_relative_pinned)),
+        "heightRelativeEpisodeIds": (
+            None if height_contract_version_value is None
+            else _jsonable(height_relative_episode_ids)),
+        "heightRelativeReferenceFrames": (
+            None if height_contract_version_value is None
+            else _jsonable(height_relative_reference_frames)),
+        "heightRelativeEpisodes": (
+            None if height_contract_version_value is None
+            else _jsonable(height_relative_episodes)),
+        "heightContractEvaluation": _jsonable(height_contract_evaluation),
         "temporalReferenceJoints": temporal_values,
         "jerkLimit": jerk_value,
         "contactLimitMeters": contact_value,
@@ -367,6 +432,16 @@ def _finite_shape(value, shape):
         return bool(np.isfinite(np.asarray(value, dtype=float)).all())
     except (TypeError, ValueError):
         return False
+
+
+def _integer_valued_shape(value, shape):
+    if not _shape_matches(value, shape):
+        return False
+    try:
+        array = np.asarray(value, dtype=float)
+    except (TypeError, ValueError):
+        return False
+    return bool(np.isfinite(array).all() and np.all(array == np.floor(array)))
 
 
 def validate_fit_context(candidate, context):
@@ -470,6 +545,33 @@ def validate_fit_context(candidate, context):
         if limit is None or limit <= 0.0:
             reasons.append("height_contact_limit_invalid")
 
+    height_version = _finite_value(context.get("heightContractSemanticsVersion"))
+    if height_version is not None and int(height_version) >= 2:
+        relative_pinned = context.get("heightRelativePinned")
+        if not _shape_matches(relative_pinned, shape2):
+            reasons.append("height_relative_pinned_shape_mismatch")
+        elif np.asarray(relative_pinned).dtype.kind != "b":
+            reasons.append("height_relative_pinned_not_boolean")
+        for key in ("heightRelativeEpisodeIds", "heightRelativeReferenceFrames"):
+            if not _integer_valued_shape(context.get(key), shape2):
+                reasons.append(f"{key}_not_integer")
+        if not isinstance(context.get("heightRelativeEpisodes"), (list, tuple)):
+            reasons.append("height_relative_episodes_unavailable")
+        if int(height_version) >= 3:
+            evaluation = context.get("heightContractEvaluation")
+            if not isinstance(evaluation, dict):
+                reasons.append("height_contract_evaluation_unavailable")
+            else:
+                required_rule = {
+                    "sampling": "production_sample_rig",
+                    "keyframeScalar": "episode_mean_of_final_pose_keys",
+                    "qualifiedSamples": "quarter_frame_shared_episode_scalar",
+                    "projection": "free_common_episode_offset",
+                }
+                for key, expected in required_rule.items():
+                    if str(evaluation.get(key)) != expected:
+                        reasons.append(f"height_contract_evaluation_{key}_mismatch")
+
     if not _finite_shape(context.get("temporalReferenceJoints"), shape3):
         reasons.append("temporal_reference_invalid")
 
@@ -495,4 +597,13 @@ def validate_fit_context(candidate, context):
             reasons.append("model_intent_contact_mask_not_boolean")
 
     unique = sorted(set(reasons))
-    return {"passed": not unique, "reasons": unique}
+    return {
+        "passed": not unique,
+        "reasons": unique,
+        "heightContractSemantics": (
+            "ankle_episode_relative_final_pose_v3"
+            if height_version is not None and int(height_version) >= 3
+            else ("ankle_episode_relative_v2"
+                  if height_version is not None and int(height_version) >= 2
+                  else "legacy_absolute")),
+    }

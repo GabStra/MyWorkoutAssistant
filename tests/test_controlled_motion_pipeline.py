@@ -32,11 +32,148 @@ def accepted_payload():
                        for i,p in enumerate(rig.decode(rig.initial))]}
     payload['controlledMotionFit']={'applied':True,'strategy':CONTROLLED_MOTION_STRATEGY,
                                     'checks':dict.fromkeys(REQUIRED_FIT_CHECKS,True),
-                                    'outputPoseDigest':pose_digest(payload)}
+                                    'outputPoseDigest':pose_digest(payload),
+                                    'trajectoryFitTarget':points.tolist(),
+                                    'trajectoryFitTargetInputDigest':'a' * 64}
     payload['controlledMotionFit']['fitSourceEvidenceDigest'] = (
         controlled_motion_fit_source_evidence_digest(payload)
     )
     return payload
+
+
+def test_legacy_fit_without_trajectory_target_cannot_be_reused():
+    candidate = accepted_payload()
+    assert can_reuse_controlled_motion(candidate)
+    del candidate['controlledMotionFit']['trajectoryFitTarget']
+    assert not can_reuse_controlled_motion(candidate)
+
+
+def test_toe_only_without_scene_registered_material_proof_keeps_height_not_xyz_pin():
+    from exercise_motion_pkg.contact_constraints import vertical_only_contact_mask
+    from exercise_motion_pkg.sequence_stabilization import contact_mask
+
+    contact = {
+        'jointName': 'left_foot',
+        'supportKind': 'observed_foot_patch',
+        'contactState': 'toe_only',
+        'contactMotion': 'stationary',
+        'verticalOnly': False,
+        'surfaceKind': 'ground',
+        'anchorGroupId': 'left:toe:1',
+        '_fitFrameBounds': [2, 5],
+    }
+    evidence = {'contacts': [contact]}
+
+    qualified = controlled_motion._qualify_toe_only_fit_anchors(evidence)
+    names = ['left_foot']
+    assert contact['verticalOnly'] is False
+    assert qualified['contacts'][0]['verticalOnly'] is True
+    assert qualified['contacts'][0]['contactMotion'] == 'stationary'
+    assert qualified['contacts'][0]['anchorGroupId'] == 'left:toe:1'
+    assert qualified['contacts'][0]['_fitStationarityAuthority'] == (
+        'toe_only_height_without_scene_registered_material_anchor')
+    assert not contact_mask(
+        {'jointNames': names}, names, 7, support_evidence=qualified).any()
+    np.testing.assert_array_equal(
+        vertical_only_contact_mask(qualified, names, 7)[:, 0],
+        [False, False, True, True, True, True, False],
+    )
+
+    evidenced = {
+        **contact,
+        'materialStationarityEvidence': {
+            'passed': True,
+            'heel': {'reference': 'registered_scene'},
+            'toe': {'reference': 'registered_scene'},
+        },
+    }
+    assert controlled_motion._qualify_toe_only_fit_anchors(
+        {'contacts': [evidenced]})['contacts'][0]['verticalOnly'] is False
+
+
+@pytest.mark.parametrize('native_geometry', [False, True])
+def test_bake_preserves_generation_trajectory_authority(monkeypatch, native_geometry):
+    candidate = accepted_payload()
+    candidate.pop('controlledMotionFit')
+    candidate.pop('fixedRig')
+    if native_geometry:
+        geometry = Path(__file__).parent / 'fixtures/native_foot_geometry_v1.json'
+        candidate['nativeFootGeometry'] = json.loads(geometry.read_text())['reference']
+    real_fit = controlled_motion.fit_controlled_motion
+    monkeypatch.setattr(
+        bake_and_rank, 'constrain_to_source_articulation_envelope',
+        lambda source, proposed, **kwargs: (proposed, {'applied': False}))
+    monkeypatch.setattr(
+        controlled_motion, 'fit_controlled_motion',
+        lambda source, **kwargs: real_fit(source, max_evaluations=0, timeout_seconds=20.))
+    result, _ = bake_and_rank.constrain_baked_payload_to_source_articulation(
+        candidate, timeout_seconds=20.)
+    report = result['controlledMotionFit']
+    assert report['applied'] is True
+    assert report['trajectoryFitTargetOuterSourceDigest'] == report['solverInputPayloadDigest']
+    assert controlled_motion.trajectory_fit_reuse_proof(report, result)
+
+
+def test_bake_does_not_bind_target_from_an_unrelated_fit_input(monkeypatch):
+    candidate = accepted_payload()
+    candidate.pop('controlledMotionFit')
+    candidate.pop('fixedRig')
+    geometry = Path(__file__).parent / 'fixtures/native_foot_geometry_v1.json'
+    candidate['nativeFootGeometry'] = json.loads(geometry.read_text())['reference']
+    real_fit = controlled_motion.fit_controlled_motion
+    monkeypatch.setattr(
+        bake_and_rank, 'constrain_to_source_articulation_envelope',
+        lambda source, proposed, **kwargs: (proposed, {'applied': False}))
+
+    def unrelated_fit(source, **kwargs):
+        result, report = real_fit(source, max_evaluations=0, timeout_seconds=20.)
+        report['trajectoryFitTargetSourceDigest'] = '0' * 64
+        report.pop('trajectoryFitTargetOuterSourceDigest', None)
+        return result, report
+
+    monkeypatch.setattr(controlled_motion, 'fit_controlled_motion', unrelated_fit)
+    result, _ = bake_and_rank.constrain_baked_payload_to_source_articulation(
+        candidate, timeout_seconds=20.)
+    assert not controlled_motion.trajectory_fit_reuse_proof(result['controlledMotionFit'], result)
+
+
+def test_native_bake_target_survives_immutable_validation(monkeypatch):
+    candidate = accepted_payload()
+    candidate.pop('controlledMotionFit')
+    candidate.pop('fixedRig')
+    geometry = Path(__file__).parent / 'fixtures/native_foot_geometry_v1.json'
+    candidate['nativeFootGeometry'] = json.loads(geometry.read_text())['reference']
+    candidate['sourcePoseCameraReference'] = {
+        'sourceTimelineMapping': {'selectedSegmentSha256': 'a' * 64, 'parentSourceSha256': 'b' * 64},
+        'sourcePose': {'frames': [{'sourceTimeSec': 0., 'joints': {'nose': [0., 0.]}}]},
+        'coordinateReference': {'frames': [{'joints': {'pelvis': [0., 1., 0.]}}]},
+        'camera': {'cameraRotation': np.eye(3).tolist()},
+    }
+    for index, frame in enumerate(candidate['frames']):
+        frame.update(sourceTimeSec=index / 30., sourceFrameIndex=index, inferenceFrameIndex=index)
+    real_fit = controlled_motion.fit_controlled_motion
+    captured = {}
+
+    def short_fit(source, **kwargs):
+        captured['source'] = copy.deepcopy(source)
+        return real_fit(source, max_evaluations=0, timeout_seconds=20.)
+
+    with monkeypatch.context() as scoped:
+        scoped.setattr(bake_and_rank, 'constrain_to_source_articulation_envelope',
+                       lambda source, proposed, **kwargs: (proposed, {'applied': False}))
+        scoped.setattr(controlled_motion, 'fit_controlled_motion', short_fit)
+        result, _ = bake_and_rank.constrain_baked_payload_to_source_articulation(
+            candidate, timeout_seconds=20.)
+    report = result['controlledMotionFit']
+    authority = controlled_motion.root_travel_authority_from_generation_fit_report(
+        report, solver_input_payload=captured['source'])
+    assert authority is not None and authority.get('trajectoryFitTarget')
+    calibrated = copy.deepcopy(captured['source'])
+    calibrated['nativeFootGeometry'] = result['nativeFootGeometry']
+    _, validation = controlled_motion.validate_controlled_motion_candidate(
+        calibrated, result, timeout_seconds=20., root_travel_target_authority=authority)
+    assert validation['checks']['trajectoryFit'] is True
+    assert validation['immutableCandidatePreservation']['passed'] is True
 
 
 def _native_height_track(frame_count, mode='verticalOnly'):

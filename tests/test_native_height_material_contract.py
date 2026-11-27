@@ -216,3 +216,576 @@ def test_opposite_plane_normals_require_opposite_offsets():
     downward_other_plane = {'surfaceNormal': [0., -1., 0.], 'planeOffsetMeters': 2.}
     assert _native_vertical_planes_match(upward, downward_same_plane)
     assert not _native_vertical_planes_match(upward, downward_other_plane)
+
+
+def _cyclic_tail_tracks(*, frame_zero_active, same_anchor=True):
+    track = {
+        'version': 2,
+        'left': {
+            'active': [frame_zero_active, True, True],
+            'directions': [[0., 0., 1.]] * 3,
+            'sideAxes': [[1., 0., 0.]] * 3,
+            'anchorIds': (['native-material:left:t'] * 3 if same_anchor
+                          else ['native-material:left:t0',
+                                'native-material:left:t1',
+                                'native-material:left:t1']),
+            'episodes': [{
+                'startFrame': 0 if same_anchor else 1,
+                'endFrame': 2,
+                'anchorId': ('native-material:left:t' if same_anchor
+                             else 'native-material:left:t1'),
+                'regionRole': 'forefoot',
+                'mode': 'verticalOnly',
+                'primitiveId': 'wearShoe:left_ankle->left_foot',
+                'triangleIndex': 11,
+                'barycentric': [.2, .3, .5],
+                'materialOffsetLocalMeters': [0., 0., 0.],
+                'referenceLengthMeters': .1,
+                'surfaceNormal': [0., 1., 0.],
+                'planeOffsetMeters': 0.,
+            }],
+        },
+    }
+    return track
+
+
+def test_cyclic_playback_tail_keeps_wrapped_interval_identity():
+    """Quarter frames past the final key belong to the wrap interval.
+
+    A cyclic dense clock samples the seam continuation after the last
+    keyframe. Clamping those cursors into the last frame attributes a released
+    foot to the previous episode's plane and fabricates a height-only error
+    the renderer never produces; continuous seam contact must stay owned.
+    """
+    fixture = json.loads((Path(__file__).parent / 'fixtures'
+                          / 'native_foot_geometry_v1.json').read_text())
+    geometry = fixture['reference']
+    names = ['left_ankle', 'left_foot']
+    # One sampled row for the tail cursor 2.25 with the sole lifted off plane.
+    points = np.asarray([[[0., .05, 0.], [.134302, .05, 0.]]])
+    side_axes = {'left': np.asarray([[0., 0., 1.]])}
+
+    released = _cyclic_tail_tracks(frame_zero_active=False, same_anchor=False)
+    _, wrapped = native_height_material_plane_residuals(
+        points, names, released, [2.25], side_axes=side_axes,
+        native_geometry=geometry, foot_scale=1., wrap=True, return_metrics=True)
+    assert wrapped['sampleCount'] == 0
+
+    # The pre-fix clamp measured the seam continuation against the released
+    # episode's plane instead of failing to belong to it.
+    _, clamped = native_height_material_plane_residuals(
+        points, names, released, [2.25], side_axes=side_axes,
+        native_geometry=geometry, foot_scale=1., return_metrics=True)
+    assert clamped['sampleCount'] == 1
+
+    continuous = _cyclic_tail_tracks(frame_zero_active=True)
+    seam_residual, seam_contact = native_height_material_plane_residuals(
+        points, names, continuous, [2.25], side_axes=side_axes,
+        native_geometry=geometry, foot_scale=1., wrap=True, return_metrics=True)
+    assert seam_contact['sampleCount'] == 1
+    assert float(np.max(np.abs(seam_residual[0, :3]))) >= .04
+
+def _provenance_contact(joint, *, source, **overrides):
+    contact = {
+        'jointName': joint, 'supportKind': 'foot', 'contactMotion': 'stationary',
+        'startFrame': 0, 'endFrame': 1, 'startRatio': 0., 'endRatio': 1.,
+        'source': source,
+    }
+    contact.update(overrides)
+    return contact
+
+
+def test_inferred_source_pose_ankle_does_not_suppress_native_fullsole_rows():
+    names = ['left_ankle', 'left_foot']
+    tracks = _height_track(anchor_ids=(None, None), starts=(0,), ends=(1,))
+    pinned = np.ones((2, len(names)), dtype=bool)
+
+    inferred = _provenance_contact(
+        'left_ankle',
+        source='source_pose_stationary_ankle_excluding_observed_airborne')
+    suppressed = suppress_native_foot_pins(
+        pinned, names, tracks,
+        support_evidence={'contacts': [inferred]})
+    # The native episode owns the foot and the reconstructed ankle position is
+    # only a prior, so neither endpoint remains an observed world pin.
+    assert not suppressed.any()
+
+    genuine = _provenance_contact(
+        'left_ankle', source='observed_foot_ground_anchor',
+        supportKind='observed_foot_patch', surfaceKind='ground')
+    retained = suppress_native_foot_pins(
+        pinned, names, tracks,
+        support_evidence={'contacts': [genuine]})
+    # A verified observed world ankle anchor is not native-owned and stays.
+    assert retained[:, names.index('left_ankle')].all()
+    assert not retained[:, names.index('left_foot')].any()
+
+
+def test_fit_contact_mask_demotes_inferred_ankle_but_keeps_observed_contact():
+    from exercise_motion_pkg.sequence_stabilization import (
+        contact_mask, fit_contact_mask,
+    )
+
+    names = ['left_ankle', 'left_foot']
+    payload = {'groundContactMode': 'continuous', 'jointNames': names,
+               'frames': [{'joints': {}}, {'joints': {}}]}
+
+    inferred_support = {
+        'contacts': [_provenance_contact(
+            'left_ankle',
+            source='source_pose_stationary_ankle_excluding_observed_airborne')],
+    }
+    source_mask = contact_mask(payload, names, 2, support_evidence=inferred_support)
+    assert source_mask[:, names.index('left_ankle')].all()
+    # Source coverage keeps the inferred row; the fit pin mask does not.
+    assert not fit_contact_mask(
+        payload, names, 2, support_evidence=inferred_support).any()
+
+    observed_support = {
+        'contacts': [{
+            'jointName': 'left_foot', 'supportKind': 'exact_timed_visual_contact',
+            'contactState': 'full_sole', 'contactMotion': 'stationary',
+            'surfaceKind': 'ground', '_fitFrameBounds': [0, 1],
+            '_fitFrameCount': 2,
+        }],
+    }
+    observed_mask = fit_contact_mask(
+        payload, names, 2, support_evidence=observed_support)
+    assert observed_mask[:, names.index('left_foot')].all()
+
+
+def test_inferred_mesh_sole_ground_requires_validated_ground_review(monkeypatch):
+    """Inferred mesh grounding needs a validated stationary ground full sole."""
+    from exercise_motion_pkg import body_support_observation
+    from exercise_motion_pkg.contact_interpolation import (
+        _inferred_mesh_sole_ground_eligible,
+    )
+
+    answer = {
+        'leftFoot': 'stationary_full_sole',
+        'leftFootSurface': 'ground',
+        'leftFootContactContinuity': 'continuous',
+        'leftFootSurfaceMotion': 'stationary',
+    }
+    monkeypatch.setattr(
+        body_support_observation, 'validated_body_support_answer',
+        lambda observation: dict(answer))
+
+    evidence = {'bodySupportObservation': {'status': 'observed'}}
+    assert _inferred_mesh_sole_ground_eligible(evidence, 'left', 'left_foot') is True
+
+    elevated = dict(evidence, elevatedSupportSurfaces=[{'surface': 'box'}])
+    assert _inferred_mesh_sole_ground_eligible(elevated, 'left', 'left_foot') is False
+
+    for field, value in (
+            ('leftFoot', 'moving'),
+            ('leftFootSurface', 'raised_surface'),
+            ('leftFootContactContinuity', 'intermittent'),
+            ('leftFootSurfaceMotion', 'sliding')):
+        altered = dict(answer)
+        altered[field] = value
+        monkeypatch.setattr(
+            body_support_observation, 'validated_body_support_answer',
+            lambda observation, altered=altered: dict(altered))
+        assert _inferred_mesh_sole_ground_eligible(
+            evidence, 'left', 'left_foot') is False
+
+    monkeypatch.setattr(
+        body_support_observation, 'validated_body_support_answer',
+        lambda observation: None)
+    assert _inferred_mesh_sole_ground_eligible(evidence, 'left', 'left_foot') is False
+
+def test_split_stationary_material_uses_one_reference_and_transport_gauge():
+    from exercise_motion_pkg.contact_interpolation import (
+        stationary_material_reference_frames, transport_native_material_world_fields,
+    )
+    tracks = _cyclic_tail_tracks(frame_zero_active=True)
+    track = tracks['left']
+    base = dict(track['episodes'][0], mode='stationary', regionRole='full_sole',
+                targetWorld=[0., 0., 0.])
+    first = dict(base, startFrame=0, endFrame=0)
+    last = dict(base, startFrame=2, endFrame=2)
+    track['episodes'] = [first, last]
+    track['active'][1] = False
+    track['anchorIds'][1] = None
+    rows = stationary_material_reference_frames(track, first, 3)
+    np.testing.assert_array_equal(rows, [0, 2])
+    np.testing.assert_array_equal(rows, stationary_material_reference_frames(track, last, 3))
+    translation = np.array([[0., 0., 0.], [.1, 0., 0.], [.04, 0., 0.]])
+    transport_native_material_world_fields(tracks, translation)
+    np.testing.assert_allclose(first['targetWorld'], [.02, 0., 0.], atol=1e-12)
+    np.testing.assert_allclose(first['targetWorld'], last['targetWorld'], atol=1e-12)
+    last['anchorId'] = 'other'
+    np.testing.assert_array_equal(
+        stationary_material_reference_frames(track, first, 3), [0])
+
+
+def test_free_foot_clearance_never_lifts_contact_or_seam_frames(monkeypatch):
+    from exercise_motion_pkg import joint_plant_initialization as jp
+
+    count = 6
+    encoded = np.zeros((count, 3), dtype=float)
+    tracks = {
+        'version': 2,
+        'left': {
+            'active': [True, True, False, False, False, False],
+            'directions': [[0., 0., 1.]] * count,
+            'sideAxes': [[1., 0., 0.]] * count,
+            'anchorIds': [None] * count,
+            'episodes': [],
+        },
+    }
+    cursors = np.asarray([0.5, 2.5, 4.5])
+    clearance = {'left': np.asarray([-0.005, -0.005, -0.005])}
+    monkeypatch.setattr(
+        jp, '_native_playback_sole_clearance',
+        lambda *args, **kwargs: (cursors, clearance))
+    lifted = {}
+
+    def fake_lift(rig, coordinates, side, lifts):
+        lifted[side] = sorted(np.flatnonzero(np.asarray(lifts) > 0).tolist())
+        return np.asarray(coordinates, dtype=float).copy()
+
+    monkeypatch.setattr(jp, '_lift_free_foot_frames', fake_lift)
+    corrected, report = jp._free_foot_playback_clearance(
+        None, encoded, tracks, {}, 1.0, 0.0, {}, False,
+        limit=0.002, iterations=1)
+
+    # Frames 0/1 are contact-owned; 5 is the loop endpoint. Only interior free
+    # frames incident to a penetrated free interval may be lifted.
+    assert lifted['left'] == [2, 3, 4]
+    assert report['liftedFrameCountBySide'] == {'left': 3, 'right': 0}
+    np.testing.assert_array_equal(corrected, encoded)
+
+def test_fullsole_endpoint_projection_gets_its_own_bounded_window():
+    """The owning projection must not inherit an exhausted optimizer clock."""
+    from exercise_motion_pkg.controlled_motion import (
+        FULLSOLE_ENDPOINT_PROJECTION_SECONDS,
+        fullsole_endpoint_projection_schedule,
+    )
+
+    now = 1000.0
+    deadline, reclaimed = fullsole_endpoint_projection_schedule(
+        repair_deadline=now + 12.0, now=now)
+    assert reclaimed is False
+    assert deadline == now + 12.0
+
+    # The 6.2459 mm failure ran with a 0 s repair window: the TRF silently
+    # returned the unprojected iterate. The owner still gets a bounded slice.
+    for exhausted in (now, now - 40.0, None):
+        deadline, reclaimed = fullsole_endpoint_projection_schedule(
+            repair_deadline=exhausted, now=now)
+        assert reclaimed is True
+        assert deadline == now + FULLSOLE_ENDPOINT_PROJECTION_SECONDS
+
+def test_root_shift_probe_omits_full_material_clock_for_two_frame_slice(monkeypatch):
+    """A 2-frame root-shift probe cannot carry the full material-frame clock."""
+    import types
+    from exercise_motion_pkg import controlled_motion as cm
+    from exercise_motion_pkg import rig_playback
+
+    names = [f'j{i}' for i in range(4)]
+    rig = types.SimpleNamespace(
+        names=names, parents=[-1, 0, 1, 2], order=[0, 1, 2, 3],
+        offsets=np.zeros((4, 3)), active=[0, 1, 2, 3],
+        material_frames={'referenceCoordinates': np.zeros((9, 3))})
+    coords = np.zeros((5, 3 + 3 * len(names)))
+    pinned = np.zeros((5, len(names)), dtype=bool)
+    pinned[:, 0] = True
+    targets = np.zeros((5, len(names), 3))
+    seen = {}
+
+    def fake_sample_rig(payload, cursors, *, wrap=False, **kwargs):
+        seen['payload'] = payload
+        return np.zeros((len(cursors), len(names), 3))
+
+    monkeypatch.setattr(rig_playback, 'sample_rig', fake_sample_rig)
+    out = cm._root_shift_failing_playback_intervals(
+        coords, rig, pinned, targets, cyclic=False, failing=[0], passes=1)
+    assert 'materialFrames' not in seen['payload']
+    assert out.shape == coords.shape
+    # A full-clock sample still carries the material binding unchanged.
+    full = cm._sampling_payload(rig, np.zeros((9, coords.shape[1])))
+    assert full['materialFrames'] is rig.material_frames
+
+# --- Unresolved ankle-height relative contract (v1552) -----------------
+
+from exercise_motion_pkg.contact_constraints import (  # noqa: E402
+    HEIGHT_CONTRACT_KIND,
+    height_only_contact_contract,
+    height_only_contract_heights,
+    height_only_contract_residuals,
+)
+
+
+def _ankle_relative_evidence(start, end, *, side='left', source=(
+        'exact_visual_contact_and_independent_stationary_ankle_height_only'),
+        ankle_bounds=None, ankle_motion='stationary'):
+    contact = {
+        'jointName': f'{side}_foot',
+        'supportKind': 'observed_foot_patch',
+        'surfaceKind': 'ground',
+        'contactState': 'toe_only',
+        'contactMotion': 'stationary',
+        'verticalOnly': True,
+        'worldHeightResolved': False,
+        'startFrame': int(start),
+        'endFrame': int(end),
+    }
+    if source is not None:
+        contact['source'] = source
+    first, last = ankle_bounds if ankle_bounds is not None else (start, end)
+    return {
+        'contacts': [contact],
+        'feet': {side: {
+            'jointName': f'{side}_ankle',
+            'continuousSupport': False,
+            'contactIntervals': [{
+                'jointName': f'{side}_ankle',
+                'contactMotion': ankle_motion,
+                'supportKind': 'foot',
+                'startFrame': int(first),
+                'endFrame': int(last),
+                'sourceStartTimeSec': first / 30.,
+                'sourceEndTimeSec': last / 30.,
+                'sourceTimeBasis': 'absolute_source_video',
+            }],
+        }},
+    }
+
+
+def _ankle_points(count=7, *, ankle_y=.1):
+    names = ['left_ankle', 'left_foot']
+    points = np.zeros((count, len(names), 3), dtype=float)
+    points[:, 0, 1] = ankle_y
+    points[:, 1, 1] = ankle_y - .12
+    points[:, 1, 2] = np.linspace(0., .12, count)
+    return names, points
+
+
+def test_unresolved_height_contract_uses_the_observed_ankle_not_the_foot():
+    names, points = _ankle_points()
+    evidence = _ankle_relative_evidence(1, 5)
+
+    contract = height_only_contact_contract(points, evidence, names, floor=-.5)
+
+    assert contract['kind'] == HEIGHT_CONTRACT_KIND
+    assert contract['coverage']['absoluteFrameJointCount'] == 0
+    ankle = names.index('left_ankle')
+    foot = names.index('left_foot')
+    assert contract['relativeMask'][1:6, ankle].all()
+    assert not contract['relativeMask'][:, foot].any()
+    episode = contract['episodes'][0]
+    assert episode['observedJoint'] == 'left_ankle'
+    assert episode['emittedJoint'] == 'left_foot'
+    assert (episode['startFrame'], episode['endFrame']) == (1, 5)
+    # The nominal foot joint is never centered independently.
+    np.testing.assert_allclose(
+        contract['targets'][1:6, foot, 1],
+        points[1:6, foot, 1],
+    )
+
+
+def test_unresolved_ankle_stationarity_survives_common_placement_and_toe_pitch():
+    names, points = _ankle_points()
+    evidence = _ankle_relative_evidence(1, 5)
+    contract = height_only_contact_contract(points, evidence, names, floor=-.5)
+    baseline = height_only_contract_residuals(points, contract)
+    assert np.abs(baseline).max() == 0.
+
+    # A legitimate common translation must cancel out of the relative gate.
+    translated = points.copy()
+    translated[:, :, 1] += .035
+    np.testing.assert_allclose(
+        height_only_contract_residuals(translated, contract), baseline, atol=1e-12)
+
+    # Rotating/pitching the foot changes toe height without disturbing the
+    # independently observed ankle stationarity.
+    pitched = points.copy()
+    pitched[1:6, names.index('left_foot'), 1] += np.linspace(-.02, .02, 5)
+    np.testing.assert_allclose(
+        height_only_contract_residuals(pitched, contract), baseline, atol=1e-12)
+
+
+def test_unresolved_ankle_bobbing_is_rejected_while_pairwise_range_is_allowed():
+    names, points = _ankle_points()
+    evidence = _ankle_relative_evidence(1, 5)
+    contract = height_only_contact_contract(points, evidence, names, floor=-.5)
+    ankle = names.index('left_ankle')
+
+    # 2 mm deviation from the one shared episode height is the unchanged bound;
+    # the resulting pairwise range may legitimately reach 4 mm.
+    allowed = points.copy()
+    allowed[1:6, ankle, 1] += np.array([-.002, .002, 0., 0., 0.])
+    assert np.abs(height_only_contract_residuals(allowed, contract)).max() <= .002 + 1e-12
+
+    bobbing = points.copy()
+    bobbing[1:6, ankle, 1] += np.array([-.006, 0., .006, 0., 0.])
+    assert np.abs(height_only_contract_residuals(bobbing, contract)).max() > .002
+
+
+def test_unresolved_ankle_episode_is_not_split_by_native_foot_ownership(monkeypatch):
+    from exercise_motion_pkg import contact_interpolation
+
+    names, points = _ankle_points()
+    evidence = _ankle_relative_evidence(1, 5)
+
+    def fake_suppress(mask, _names, _tracks, **_kwargs):
+        result = np.asarray(mask, dtype=bool).copy()
+        result[3, _names.index('left_foot')] = False
+        return result
+
+    monkeypatch.setattr(contact_interpolation, 'suppress_native_foot_pins', fake_suppress)
+    contract = height_only_contact_contract(
+        points, evidence, names, native_tracks={'version': 2})
+
+    ankle = names.index('left_ankle')
+    # Identity precedes suppression: the whole 1..5 ankle episode remains one
+    # contract even where native material owns the nominal foot row.
+    assert contract['relativeMask'][1:6, ankle].all()
+    assert contract['coverage']['measuredEpisodeCount'] == 1
+
+
+def test_resolved_world_height_anchor_still_rejects_a_common_shift():
+    names = ['left_ankle', 'left_foot']
+    points = np.zeros((7, len(names), 3), dtype=float)
+    points[:, 0, 1] = .1
+    points[:, 1, 1] = 0.
+    evidence = {'contacts': [{
+        'jointName': 'left_foot',
+        'supportKind': 'observed_foot_patch',
+        'surfaceKind': 'ground',
+        'contactState': 'toe_only',
+        'contactMotion': 'stationary',
+        'verticalOnly': True,
+        'startFrame': 1,
+        'endFrame': 5,
+    }]}
+    contract = height_only_contact_contract(points, evidence, names, floor=0.)
+
+    assert contract['absoluteMask'][1:6, names.index('left_foot')].all()
+    assert not contract['relativeMask'].any()
+    assert np.abs(height_only_contract_residuals(points, contract)).max() == 0.
+    shifted = points.copy()
+    shifted[:, :, 1] += .005
+    assert np.abs(height_only_contract_residuals(shifted, contract)).max() > .002
+
+
+def test_singleton_or_generic_false_height_rows_do_not_pass_vacuously():
+    names, points = _ankle_points()
+    singleton = _ankle_relative_evidence(3, 3)
+    contract = height_only_contact_contract(points, singleton, names, floor=-.5)
+    assert contract['available'] is False
+    assert contract['coverage']['singletonEpisodeCount'] == 1
+    assert not contract['relativeMask'].any()
+
+    generic = _ankle_relative_evidence(1, 5, source=None)
+    generic_contract = height_only_contact_contract(points, generic, names, floor=-.5)
+    assert generic_contract['available'] is False
+    assert generic_contract['coverage']['unmatchedContactCount'] == 1
+    assert 'no_explicit_stationary_ankle_source' in (
+        generic_contract['coverage']['unmatchedReasons'])
+    assert not generic_contract['relativeMask'].any()
+
+def test_projection_uses_one_shared_ankle_height_and_leaves_the_toe_free():
+    from exercise_motion_pkg.contact_constraints import (
+        height_only_contract_projection_targets,
+    )
+
+    names, points = _ankle_points()
+    evidence = _ankle_relative_evidence(1, 5)
+    ankle = names.index('left_ankle')
+    foot = names.index('left_foot')
+    points[1:6, ankle, 1] += np.array([-.004, -.002, 0., .002, .004])
+    contract = height_only_contact_contract(points, evidence, names, floor=-.5)
+
+    targets = height_only_contract_projection_targets(points, contract)
+    shared = targets[1:6, ankle, 1]
+    np.testing.assert_allclose(shared, shared[0], atol=1e-12)
+    assert abs(shared[0] - points[1:6, ankle, 1].mean()) < 1e-12
+    # The nominal foot/toe target is untouched, so pivot pitch stays free.
+    np.testing.assert_allclose(targets[1:6, foot, 1], points[1:6, foot, 1])
+
+def test_relative_ankle_contract_does_not_clear_the_independent_shoe_gate():
+    from exercise_motion_pkg.foot_geometry import validate_material_shoes
+
+    fixture = json.loads((Path(__file__).parent / 'fixtures'
+                          / 'sequence_stabilization_stance.json').read_text())
+    names = list(fixture['joints'])
+    pose = np.asarray([fixture['joints'][name] for name in names], dtype=float)
+    pose[:, 1] += 1.2
+    ankle = names.index('left_ankle')
+    toe = names.index('left_foot')
+    pose[ankle] = [pose[ankle, 0], .12, pose[ankle, 2]]
+    pose[toe] = [pose[ankle, 0] + .021, .001, pose[ankle, 2]]
+    points = np.tile(pose, (2, 1, 1))
+    joints = dict(zip(names, pose.tolist()))
+    evidence = _ankle_relative_evidence(0, 1)
+    payload = {
+        'frames': [{'timeSec': i / 30., 'joints': joints} for i in range(2)],
+        'jointNames': names,
+        'renderFloorY': 0.,
+        'footRestPitchRadians': {},
+        'loop': {'enabled': False},
+        'sourceFootSupportEvidence': evidence,
+    }
+
+    contract = height_only_contact_contract(points, evidence, names, floor=0.)
+    assert contract['relativeMask'][0:2, ankle].any()
+
+    # The relative ankle contract is a height nuisance only.  The actual
+    # oriented shoe still penetrates the floor and must keep failing.
+    shoes = validate_material_shoes(
+        payload, points, np.array([0., 1.]), floor_limit=.002, contact_limit=.002)
+    assert shoes['passed'] is False
+    assert shoes['maximumSurfacePenetrationMeters'] > .002
+
+
+def test_final_pose_contract_exposes_one_shared_episode_scalar():
+    from exercise_motion_pkg.contact_constraints import (
+        HEIGHT_CONTRACT_EVALUATION,
+        HEIGHT_CONTRACT_VERSION_FINAL_POSE_EPISODE,
+        height_only_contract_sample_residuals,
+    )
+
+    names, points = _ankle_points()
+    evidence = _ankle_relative_evidence(1, 5)
+    contract = height_only_contact_contract(points, evidence, names, floor=-.5)
+    assert contract['version'] == HEIGHT_CONTRACT_VERSION_FINAL_POSE_EPISODE
+    assert contract['evaluation'] == HEIGHT_CONTRACT_EVALUATION
+
+    # A non-key sample array must reuse the keyframe scalar instead of
+    # re-centering its own subset.
+    heights = height_only_contract_heights(points, contract)
+    samples = points[1:6].copy()
+    episode_ids = np.full(samples.shape[:2], -1, dtype=int)
+    episode_ids[:, names.index('left_ankle')] = 0
+    active = np.zeros(samples.shape[:2], dtype=bool)
+    active[:, names.index('left_ankle')] = True
+    baseline = height_only_contract_sample_residuals(
+        samples, contract, heights, episode_ids=episode_ids, active=active)
+    assert np.abs(baseline).max() == 0.
+
+    translated = samples.copy()
+    translated[:, names.index('left_ankle'), 1] += .02
+    shifted_heights = {key: value + .02 for key, value in heights.items()}
+    np.testing.assert_allclose(
+        height_only_contract_sample_residuals(
+            translated, contract, shifted_heights,
+            episode_ids=episode_ids, active=active),
+        baseline, atol=1e-12)
+
+    bobbing = samples.copy()
+    bobbing[:, names.index('left_ankle'), 1] += np.array([-.006, 0., .006, 0., 0.])
+    assert np.abs(height_only_contract_sample_residuals(
+        bobbing, contract, heights,
+        episode_ids=episode_ids, active=active)).max() > .002
+
+    # Toe articulation is independent of ankle stationarity.
+    pitched = samples.copy()
+    pitched[:, names.index('left_foot'), 1] += np.linspace(-.01, .01, len(samples))
+    np.testing.assert_allclose(
+        height_only_contract_sample_residuals(
+            pitched, contract, heights,
+            episode_ids=episode_ids, active=active),
+        baseline, atol=1e-12)

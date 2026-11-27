@@ -2,6 +2,7 @@ package com.gabstra.myworkoutassistant.composables
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.MaterialTheme
@@ -20,6 +21,21 @@ fun WearSkeletonMotionPreview(
     dragRotationHorizontalInset: Dp = 0.dp,
     isRenderingActive: Boolean = true,
 ) {
+    if (LocalInspectionMode.current) {
+        // Filament needs the Android JNI library and a GL surface, neither of which exists in
+        // Studio preview or Robolectric. Render a static projection of the same skeleton input
+        // in inspection mode so previews stay representative without changing runtime rendering.
+        StaticSkeletonPreview(
+            skeletonJson = skeletonJson,
+            modifier = modifier,
+            backgroundColor = MaterialTheme.colorScheme.background,
+            primaryFill = MaterialTheme.colorScheme.primary,
+            viewYawDegrees = viewYawDegrees,
+            viewPitchDegrees = viewPitchDegrees,
+        )
+        return
+    }
+
     SkeletonMotionPreview(
         skeletonJson = skeletonJson,
         modifier = modifier,

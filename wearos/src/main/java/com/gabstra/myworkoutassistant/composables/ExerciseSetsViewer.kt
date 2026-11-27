@@ -23,6 +23,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -52,6 +53,7 @@ import com.gabstra.myworkoutassistant.data.HapticsViewModel
 import com.gabstra.myworkoutassistant.shared.Green
 import com.gabstra.myworkoutassistant.shared.Red
 import com.gabstra.myworkoutassistant.shared.Yellow
+import com.gabstra.myworkoutassistant.shared.formatWeight
 import com.gabstra.myworkoutassistant.shared.setdata.BodyWeightSetData
 import com.gabstra.myworkoutassistant.shared.setdata.EnduranceSetData
 import com.gabstra.myworkoutassistant.shared.setdata.SetSubCategory
@@ -274,63 +276,68 @@ internal fun trendForTime(setState: WorkoutState.Set): SetTrendIndicator? {
     }
 }
 
+internal enum class ExerciseSetsHeaderType { WEIGHT, TIME, MIXED }
+
 @Composable
 internal fun ExerciseSetsTableHeader(
     modifier: Modifier = Modifier,
-    useWeightHeader: Boolean,
+    headerType: ExerciseSetsHeaderType,
 ) {
     val headerStyle = MaterialTheme.typography.bodyExtraSmall
     val setHeader = stringResource(R.string.components_table_set)
     val weightHeader = stringResource(R.string.set_label_weight_kg)
     val repsHeader = stringResource(R.string.set_label_reps)
     val timeHeader = stringResource(R.string.components_table_time)
+    val resultHeader = stringResource(R.string.components_table_result)
+    val detailHeader = stringResource(R.string.components_table_detail)
 
-    if (useWeightHeader) {
-        Row(
-            modifier = modifier
-                .fillMaxWidth()
-                .padding(horizontal = 2.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                modifier = Modifier.weight(1f),
-                text = setHeader,
-                style = headerStyle,
-                textAlign = TextAlign.Center
+    Row(
+        modifier = modifier.fillMaxWidth().padding(horizontal = ExercisesPageSetRowHorizontalPadding),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ScalableFadingText(
+            text = setHeader, modifier = Modifier.weight(1f).height(16.dp),
+            style = headerStyle, minTextSize = 8.sp,
+        )
+        if (headerType != ExerciseSetsHeaderType.TIME) {
+            ScalableFadingText(
+                text = if (headerType == ExerciseSetsHeaderType.MIXED) resultHeader else weightHeader,
+                modifier = Modifier.weight(2f).height(16.dp),
+                style = headerStyle, minTextSize = 8.sp,
             )
-            Text(
-                modifier = Modifier.weight(2f),
-                text = weightHeader,
-                style = headerStyle,
-                textAlign = TextAlign.Center
+            ScalableFadingText(
+                text = if (headerType == ExerciseSetsHeaderType.MIXED) detailHeader else repsHeader,
+                modifier = Modifier.weight(1f).height(16.dp),
+                style = headerStyle, minTextSize = 8.sp,
             )
-            Text(
-                modifier = Modifier.weight(1f),
-                text = repsHeader,
-                style = headerStyle,
-                textAlign = TextAlign.Center
-            )
-        }
-    } else {
-        Row(
-            modifier = modifier
-                .fillMaxWidth()
-                .padding(horizontal = 2.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                modifier = Modifier.weight(1f),
-                text = setHeader,
-                style = headerStyle,
-                textAlign = TextAlign.Center
-            )
-            Text(
-                modifier = Modifier.weight(3f),
-                text = timeHeader,
-                style = headerStyle,
-                textAlign = TextAlign.Center
+        } else {
+            ScalableFadingText(
+                text = timeHeader, modifier = Modifier.weight(3f).height(16.dp),
+                style = headerStyle, minTextSize = 8.sp,
             )
         }
+    }
+}
+
+@Composable
+internal fun RestSetsTableHeader(
+    modifier: Modifier = Modifier,
+) {
+    val headerStyle = MaterialTheme.typography.bodyExtraSmall
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = ExercisesPageSetRowHorizontalPadding),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ScalableFadingText(
+            text = stringResource(R.string.components_table_time_only),
+            modifier = Modifier
+                .weight(1f)
+                .height(16.dp),
+            style = headerStyle,
+            minTextSize = 8.sp,
+        )
     }
 }
 
@@ -409,7 +416,8 @@ fun SetTableRow(
                 is WeightSetData -> {
                     val weightSetData = (setState.currentSetData as WeightSetData)
 
-                    val weightText = equipment?.formatWeight(weightSetData.actualWeight) ?: "-"
+                    val weightText = equipment?.formatWeight(weightSetData.actualWeight)
+                        ?: formatWeight(weightSetData.actualWeight)
                     val displayWeightText = when {
                         shouldHideCalibrationExecutionWeight -> tbdText
                         isCalibrationSet && setState.isCalibrationSet -> weightText
@@ -632,8 +640,7 @@ private fun FastExercisesPageCellText(
 }
 
 @Composable
-private fun CenteredLabelRow(
-    modifier: Modifier,
+private fun CenteredLabelContent(
     text: String,
     fittedText: ExercisesPageFittedTextCell?,
     textColor: Color,
@@ -641,7 +648,7 @@ private fun CenteredLabelRow(
 ) {
     val itemStyle = MaterialTheme.typography.numeralSmall
     Box(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 2.5.dp, horizontal = 5.dp),
         contentAlignment = Alignment.Center
@@ -659,6 +666,62 @@ private fun CenteredLabelRow(
                 style = itemStyle,
             )
         }
+    }
+}
+
+@Composable
+private fun CenteredLabelRow(
+    modifier: Modifier,
+    text: String,
+    fittedText: ExercisesPageFittedTextCell?,
+    textColor: Color,
+    hideSetListRowText: Boolean,
+) {
+    Box(
+        modifier = modifier.fillMaxWidth(),
+        contentAlignment = Alignment.Center
+    ) {
+        CenteredLabelContent(
+            text = text,
+            fittedText = fittedText,
+            textColor = textColor,
+            hideSetListRowText = hideSetListRowText,
+        )
+    }
+}
+
+/**
+ * The rest row exactly as the sets viewer renders it (25dp pill, progress accent, fitted
+ * numeral text) so a standalone rest page item and an in-list rest row are identical.
+ */
+@Composable
+internal fun ExercisesRestRow(
+    text: String,
+    fittedText: ExercisesPageFittedTextCell?,
+    progressState: ProgressState,
+    rowIndex: Int,
+    currentRowIndex: Int,
+    modifier: Modifier = Modifier,
+    hideSetListRowText: Boolean = false,
+) {
+    val accent = progressRowAccentColor(
+        progressState = progressState,
+        rowIndex = rowIndex,
+        currentRowIndex = currentRowIndex,
+    )
+    Box(
+        modifier = modifier
+            .height(ExercisesPageSetRowHeight)
+            .background(MaterialTheme.colorScheme.background, RoundedCornerShape(25))
+            .border(BorderStroke(1.dp, accent), RoundedCornerShape(25)),
+        contentAlignment = Alignment.Center
+    ) {
+        CenteredLabelContent(
+            text = text,
+            fittedText = fittedText,
+            textColor = accent,
+            hideSetListRowText = hideSetListRowText,
+        )
     }
 }
 
@@ -960,6 +1023,7 @@ private fun MarqueeFittedTextCell(
     val baseStyle = remember(style) { pageExercisesBaseTextStyle(style) }
     val marqueeState = rememberTrackableMarqueeState()
     val fadeColor = MaterialTheme.colorScheme.background
+    val isInspectionMode = LocalInspectionMode.current
 
     Box(
         modifier = modifier
@@ -981,8 +1045,9 @@ private fun MarqueeFittedTextCell(
                 .trackableMarquee(
                     state = marqueeState,
                     iterations = Int.MAX_VALUE,
-                    edgeFadeWidth = 12.dp,
+                    edgeFadeWidth = DefaultMarqueeFadeWidth,
                     edgeFadeColor = fadeColor,
+                    animationsEnabled = !isInspectionMode,
                 )
                 .width(fittedText.inkWidth),
         )
@@ -1318,7 +1383,8 @@ private fun buildExercisesPageSetRowTexts(
 
     return when (val currentSetData = setState.currentSetData) {
         is WeightSetData -> {
-            val weightText = equipment?.formatWeight(currentSetData.actualWeight) ?: "-"
+            val weightText = equipment?.formatWeight(currentSetData.actualWeight)
+                ?: formatWeight(currentSetData.actualWeight)
             val displayWeightText = when {
                 shouldHideCalibrationExecutionWeight -> labels.tbd
                 isCalibrationSet && setState.isCalibrationSet -> weightText

@@ -10,7 +10,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
@@ -55,6 +56,8 @@ import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import com.gabstra.myworkoutassistant.preview.WearPreviewDevices
+import com.gabstra.myworkoutassistant.preview.WearDevicePreviews
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.CircularProgressIndicator
@@ -62,10 +65,10 @@ import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ProgressIndicatorDefaults
 import androidx.wear.compose.material3.Text
-import androidx.wear.tooling.preview.devices.WearDevices
 import com.gabstra.myworkoutassistant.presentation.theme.numeralMicro
 import com.gabstra.myworkoutassistant.R
 import com.gabstra.myworkoutassistant.data.AppViewModel
+import com.gabstra.myworkoutassistant.data.ExternalHeartRateConnectionState
 import com.gabstra.myworkoutassistant.data.ExternalHeartRateDeviceController
 import com.gabstra.myworkoutassistant.data.isReady
 import com.gabstra.myworkoutassistant.data.HapticsHelper
@@ -191,6 +194,10 @@ fun HeartRateCircularChart(
     lowerBoundMaxHRPercent: Float?,
     upperBoundMaxHRPercent: Float?,
     onHrStatusChange: ((HeartRateStatus?) -> Unit)? = null,
+    bottomPositioned: Boolean = false,
+    sourceOverride: HeartRateSource? = null,
+    sourceLabelOverride: String? = null,
+    onCycleSource: (() -> Unit)? = null,
 ) {
     val mhrPercentage = remember(hr, age, measuredMaxHeartRate, restingHeartRate) {
         getMaxHearthRatePercentage(hr, age, measuredMaxHeartRate, restingHeartRate)
@@ -295,96 +302,197 @@ fun HeartRateCircularChart(
         lowerBoundMaxHRPercent,
         upperBoundMaxHRPercent,
         zoneSegmentsModifier,
-        heartRateDisplayModifier
+        heartRateDisplayModifier,
+        bottomPositioned,
+        sourceOverride,
+        sourceLabelOverride,
+        onCycleSource
     )
 }
 
+/** Space kept between the indicator's outer edge and the round screen's chord. */
+private val HeartRateIndicatorEdgeInset = 6.dp
+
+/** Gap between the heart glyph and the value/source slot. */
+private val HeartRateIndicatorItemGap = 2.5.dp
+
+/**
+ * Width available to a provider label beside the heart glyph. The label is the only variable
+ * part of the source readout, so the horizontal inset is reserved here instead of letting a long
+ * localized name or device name run under the round screen's circular clip.
+ */
+internal fun heartRateSourceLabelWidth(
+    containerWidth: Dp,
+    heartSize: Dp,
+    edgeInset: Dp = HeartRateIndicatorEdgeInset,
+    itemGap: Dp = HeartRateIndicatorItemGap,
+): Dp = (containerWidth - edgeInset * 2f - heartSize - itemGap).coerceAtLeast(1.dp)
+
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun HeartRateDisplay(
     modifier: Modifier = Modifier,
     bpm: Int,
     textToDisplay: String,
     currentZone: Int,
-    colorsByZone: Array<Color>
+    colorsByZone: Array<Color>,
+    contentWidth: Dp,
+    larger: Boolean = false,
+    isSource: Boolean = false,
 ) {
     // Zone chip with black background, colored border, and colored text
     val chipBorderColor = colorsByZone[currentZone]
 
     val zoneText = "Z$currentZone"
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(percent = 50)
 
     val heartColor = if (bpm == 0)
         MediumDarkGray
     else
         colorsByZone[currentZone]
 
-    val labelStyle = MaterialTheme.typography.labelMedium
+    val valueStyle = when {
+        isSource -> MaterialTheme.typography.bodyMedium
+        larger -> MaterialTheme.typography.numeralExtraSmall
+        else -> MaterialTheme.typography.numeralMicro
+    }
 
-    val heartSize = 15.dp
+    val heartSize = if (larger) 20.dp else 15.dp
     val density = LocalDensity.current
     val textMeasurer = rememberTextMeasurer()
-    val zoneStyle = MaterialTheme.typography.bodySmall
+    val zoneStyle = if (larger && !isSource) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodySmall
     val valueWidth = with(density) {
         maxOf(
-            textMeasurer.measure("100%", labelStyle).size.width,
-            textMeasurer.measure("999", labelStyle).size.width,
-            textMeasurer.measure(textToDisplay, labelStyle).size.width,
+            textMeasurer.measure("100%", valueStyle).size.width,
+            textMeasurer.measure("999", valueStyle).size.width,
+            textMeasurer.measure(textToDisplay, valueStyle).size.width,
         ).toDp().coerceAtLeast(45.dp)
     }
-    val chipWidth = with(density) {
-        textMeasurer.measure("Z5", zoneStyle).size.width.toDp() + 5.dp
-    }.coerceAtLeast(27.5.dp)
+    val (chipWidth, extraChipWidth) = with(density) {
+        val zoneSize = textMeasurer.measure(
+            "Z5",
+            zoneStyle.copy(platformStyle = PlatformTextStyle(includeFontPadding = false)),
+        ).size
+        val chipHeight = zoneSize.height.toDp() + 5.dp
+        val baseWidth = (zoneSize.width.toDp() + 5.dp)
+            .coerceAtLeast(27.5.dp)
+        val width = maxOf(baseWidth, chipHeight * 1.25f)
+        width to (width - baseWidth)
+    }
 
-    // Keep the value centered while allowing the slots to grow with the system font size.
-    val centerlineOffset = (chipWidth - heartSize) / 2
+    val sourceLabelWidth = heartRateSourceLabelWidth(contentWidth, 0.dp, itemGap = 0.dp)
+    val sourceMinStyle = MaterialTheme.typography.bodySmall
+    // Keep provider names readable: short names fit on one line; longer names wrap.
+    val sourceNeedsWrap = isSource && remember(
+        textToDisplay,
+        sourceLabelWidth,
+        density,
+        sourceMinStyle,
+    ) {
+        with(density) {
+            textMeasurer.measure(
+                text = textToDisplay,
+                style = sourceMinStyle,
+                maxLines = 1,
+                softWrap = false,
+            ).size.width.toDp() > sourceLabelWidth
+        }
+    }
+
+    // The source readout drops the zone chip so the provider name gets the whole centered row.
+    // Numeric modes keep the chip and the compensating offset that centers the value itself.
+    val centerlineOffset = if (isSource) 0.dp else (chipWidth - heartSize) / 2
 
     Row(
         modifier = modifier.offset(x = centerlineOffset),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(2.5.dp, Alignment.CenterHorizontally)
+        horizontalArrangement = Arrangement.spacedBy(HeartRateIndicatorItemGap, Alignment.CenterHorizontally)
     ) {
-        PulsingHeartWithBpm(
-            bpm = bpm,
-            tint = heartColor,
-            size = heartSize
-        )
+        if (!isSource) {
+            PulsingHeartWithBpm(
+                modifier = if (larger) Modifier.offset(x = 8.dp) else Modifier,
+                bpm = bpm,
+                tint = heartColor,
+                size = heartSize
+            )
+        }
 
-        TightNumericText(
-            text = textToDisplay,
-            modifier = Modifier.width(valueWidth),
-            style = MaterialTheme.typography.numeralMicro,
-            color = if (bpm == 0) MediumDarkGray else MaterialTheme.colorScheme.onBackground,
-            textAlign = TextAlign.Center,
-        )
-
-        Box(
-            modifier = Modifier.width(chipWidth),
-            contentAlignment = Alignment.Center
-        ) {
+        if (isSource) {
             Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(BorderStroke(1.dp, chipBorderColor), shape)
-                    .background(
-                        color = MaterialTheme.colorScheme.background,
-                        shape = shape
-                    ),
-                contentAlignment = Alignment.Center
+                modifier = Modifier.width(sourceLabelWidth),
+                contentAlignment = Alignment.Center,
             ) {
-                BasicText(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(2.5.dp),
-                    text = zoneText,
-                    style = MaterialTheme.typography.bodySmall
-                        .copy(
+                if (sourceNeedsWrap) {
+                    BasicText(
+                        modifier = Modifier.fillMaxWidth(),
+                        text = textToDisplay,
+                        style = sourceMinStyle.copy(
+                            color = MaterialTheme.colorScheme.onBackground,
                             textAlign = TextAlign.Center,
-                            color = chipBorderColor,
                             platformStyle = PlatformTextStyle(includeFontPadding = false),
                         ),
-                    maxLines = 1,
-                    softWrap = false,
-                )
+                        maxLines = 2,
+                        softWrap = true,
+                    )
+                } else {
+                    BasicText(
+                        modifier = Modifier.fillMaxWidth(),
+                        text = textToDisplay,
+                        style = valueStyle.copy(
+                            color = MaterialTheme.colorScheme.onBackground,
+                            textAlign = TextAlign.Center,
+                            platformStyle = PlatformTextStyle(includeFontPadding = false),
+                        ),
+                        maxLines = 1,
+                        softWrap = false,
+                        autoSize = TextAutoSize.StepBased(
+                            minFontSize = sourceMinStyle.fontSize,
+                            maxFontSize = valueStyle.fontSize,
+                        ),
+                    )
+                }
+            }
+        } else {
+            TightNumericText(
+                text = textToDisplay,
+                modifier = Modifier.width(valueWidth),
+                style = valueStyle,
+                color = if (bpm == 0) MediumDarkGray else MaterialTheme.colorScheme.onBackground,
+                textAlign = TextAlign.Center,
+            )
+        }
+
+        if (!isSource) {
+            Box(
+                modifier = Modifier.width(chipWidth)
+                    .then(if (larger) Modifier.offset(x = (-8).dp - extraChipWidth / 2) else Modifier),
+                contentAlignment = Alignment.Center
+            ) {
+                if (currentZone > 0) Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(BorderStroke(1.dp, chipBorderColor), shape)
+                        .background(
+                            color = MaterialTheme.colorScheme.background,
+                            shape = shape
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    BasicText(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(2.5.dp),
+                        text = zoneText,
+                        style = zoneStyle
+                            .copy(
+                                textAlign = TextAlign.Center,
+                                color = chipBorderColor,
+                                platformStyle = PlatformTextStyle(includeFontPadding = false),
+                            ),
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
             }
         }
     }
@@ -671,24 +779,41 @@ private fun HeartRateView(
     lowerBoundMaxHRPercent: Float?,
     upperBoundMaxHRPercent: Float?,
     zoneSegmentsModifier: Modifier,
-    heartRateDisplayModifier: Modifier
+    heartRateDisplayModifier: Modifier,
+    bottomPositioned: Boolean,
+    sourceOverride: HeartRateSource?,
+    sourceLabelOverride: String?,
+    onCycleSource: (() -> Unit)?
 ) {
     val screenState by appViewModel.screenState.collectAsState()
     val displayMode = screenState.hrDisplayMode
+    val workoutSource by appViewModel.activeHeartRateSource.collectAsState()
+    val workoutSources by appViewModel.availableHeartRateSources.collectAsState()
+    val activeSource = if (onCycleSource != null) sourceOverride else workoutSource
+    // The consumer may know the concrete provider (for example Samsung Health versus the
+    // generic watch sensor); fall back to the shared source enum labels when it does not.
+    val sourceLabel = sourceLabelOverride?.takeIf { it.isNotBlank() } ?: when (activeSource) {
+        HeartRateSource.WATCH_SENSOR -> stringResource(R.string.chart_hr_source_sensor)
+        HeartRateSource.POLAR_BLE -> stringResource(R.string.wear_freeform_heart_rate_source_polar)
+        HeartRateSource.WHOOP_BLE -> stringResource(R.string.wear_freeform_heart_rate_source_whoop)
+        null -> stringResource(R.string.chart_hr_source_unknown)
+    }
 
-    val textToDisplay by remember(hr, mhrPercentage, displayMode) {
+    val textToDisplay by remember(hr, mhrPercentage, displayMode, sourceLabel) {
         derivedStateOf {
             when (displayMode) {
                 0 -> hr.toString()
                 1 -> "${mhrPercentage.roundToInt()}%"
-                else -> throw IllegalArgumentException("Invalid display mode: $displayMode")
+                else -> sourceLabel
             }
         }
     }
 
     val zoneCount = colorsByZone.size - 1
-    val totalStartAngle = 130f
-    val totalEndAngle = 230f
+    val totalStartAngle = if (bottomPositioned) 40f else 130f
+    val totalEndAngle = if (bottomPositioned) 140f else 230f
+    val bottomReadoutOffset = 37.dp +
+        10.dp * (LocalDensity.current.fontScale - 1f).coerceAtLeast(0f)
     val paddingAngle = 1f
 
     val totalArcAngle by remember { derivedStateOf { totalEndAngle - totalStartAngle } }
@@ -710,6 +835,20 @@ private fun HeartRateView(
             hapticsViewModel.doGentleVibration()
         }
     }
+    val onChangeSource = {
+        if (onCycleSource != null) {
+            onCycleSource()
+        } else if (workoutSources.size > 1) {
+            val next = (workoutSources.indexOf(workoutSource) + 1) % workoutSources.size
+            appViewModel.setActiveHrSource(workoutSources[next])
+            hapticsViewModel.doGentleVibration()
+        }
+    }
+    val indicatorInteraction = Modifier.combinedClickable(
+        onClick = onSwitchClick,
+        onLongClick = onChangeSource,
+        onLongClickLabel = stringResource(R.string.chart_cd_change_hr_source),
+    )
 
     Box(modifier = modifier) {
         Box(
@@ -717,28 +856,37 @@ private fun HeartRateView(
             contentAlignment = Alignment.BottomCenter
         ) {
 
-            if (hr == 0) {
-                Icon(
-                    imageVector = Icons.Filled.SensorsOff,
-                    contentDescription = stringResource(R.string.chart_cd_disconnected),
+            if (hr == 0 && displayMode != 2) {
+                Box(
                     modifier = Modifier
-                        .size(15.dp)
-                        .offset(y = -WorkoutPagerLayoutTokens.BottomIndicatorSpacing)
+                        .size(48.dp)
+                        .offset(y = -(if (bottomPositioned) bottomReadoutOffset - 8.dp else 0.dp))
+                        .then(indicatorInteraction)
                         .then(heartRateDisplayModifier),
-                    tint = MediumDarkGray
-                )
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.SensorsOff,
+                        contentDescription = stringResource(R.string.chart_cd_disconnected),
+                        modifier = Modifier.size(if (bottomPositioned) 20.dp else 15.dp),
+                        tint = MediumDarkGray,
+                    )
+                }
             } else {
                 HeartRateDisplay(
                     modifier = Modifier
-                        .width(120.dp)
-                        .height(25.dp)
-                        .offset(y = -WorkoutPagerLayoutTokens.BottomIndicatorSpacing)
-                        .clickable(onClick = onSwitchClick)
+                        .width(if (displayMode == 2) 160.dp else if (bottomPositioned) 150.dp else 120.dp)
+                        .height(if (displayMode == 2) 42.dp else if (bottomPositioned) 32.dp else 25.dp)
+                        .offset(y = -(if (bottomPositioned) bottomReadoutOffset else WorkoutPagerLayoutTokens.BottomIndicatorSpacing + if (displayMode == 2) 18.dp else 0.dp))
+                        .then(indicatorInteraction)
                         .then(heartRateDisplayModifier),
                     bpm = hr,
                     textToDisplay = textToDisplay,
                     currentZone = currentZone,
-                    colorsByZone = colorsByZone
+                    colorsByZone = colorsByZone,
+                    contentWidth = if (displayMode == 2) 160.dp else if (bottomPositioned) 150.dp else 120.dp,
+                    larger = bottomPositioned,
+                    isSource = displayMode == 2
                 )
             }
 
@@ -826,20 +974,6 @@ fun HeartRateLive(
     upperBoundMaxHRPercent: Float?,
     onHrStatusChange: ((HeartRateStatus?) -> Unit)? = null,
 ) {
-    // Every enabled source feeds its own recorded stream; only the active one drives the display.
-    LaunchedEffect(includeWatchSensor) {
-        if (!includeWatchSensor) return@LaunchedEffect
-        hrViewModel.heartRateSamples.collect { sample ->
-            appViewModel.registerHeartBeat(
-                heartBeat = sample.bpm,
-                ibiList = sample.ibiList,
-                ibiStatusList = sample.ibiStatusList,
-                heartRateStatus = sample.heartRateStatus,
-                source = HeartRateSource.WATCH_SENSOR,
-            )
-        }
-    }
-
     // Sweat loss and skin temperature exist only on the Samsung tracker path. Collect them only
     // while those trackers are actually running, so the stock sensor path records nothing.
     val auxSensorsAvailable by hrViewModel.auxSensorsAvailable.collectAsState()
@@ -857,26 +991,8 @@ fun HeartRateLive(
         }
     }
 
-    LaunchedEffect(externalHeartRateControllers) {
-        externalHeartRateControllers.forEach { controller ->
-            launch {
-                controller.connectionState.collect { state ->
-                    appViewModel.setHrSourceAvailable(controller.source, state.isReady)
-                }
-            }
-            launch {
-                controller.samples.collect { sample ->
-                    appViewModel.registerHeartBeat(
-                        heartBeat = sample.bpm,
-                        ibiList = sample.rrMs,
-                        source = controller.source,
-                    )
-                }
-            }
-        }
-    }
-
     val activeSource by appViewModel.activeHeartRateSource.collectAsState()
+    val availableSources by appViewModel.availableHeartRateSources.collectAsState()
     val watchHeartRate by hrViewModel.heartRateBpm.collectAsState()
     val activeExternalController = externalHeartRateControllers.firstOrNull {
         it.source == activeSource
@@ -884,6 +1000,15 @@ fun HeartRateLive(
     val externalHeartRate by (
         activeExternalController?.hrBpm?.collectAsState() ?: remember { mutableStateOf(null) }
         )
+    val activeConnectionState by (
+        activeExternalController?.connectionState?.collectAsState()
+            ?: remember { mutableStateOf<ExternalHeartRateConnectionState?>(null) }
+        )
+    val activeDeviceLabel = when (val state = activeConnectionState) {
+        is ExternalHeartRateConnectionState.Connected -> state.deviceLabel
+        is ExternalHeartRateConnectionState.Streaming -> state.deviceLabel
+        else -> null
+    }?.takeIf { it.isNotBlank() }
     val hr = when {
         activeExternalController != null -> externalHeartRate
         includeWatchSensor -> watchHeartRate
@@ -911,7 +1036,22 @@ fun HeartRateLive(
         restingHeartRate = restingHeartRate,
         lowerBoundMaxHRPercent = lowerBoundMaxHRPercent,
         upperBoundMaxHRPercent = upperBoundMaxHRPercent,
-        onHrStatusChange = onHrStatusChange
+        onHrStatusChange = onHrStatusChange,
+        sourceOverride = activeSource,
+        sourceLabelOverride = activeDeviceLabel,
+        onCycleSource = {
+            val connected = availableSources.filter { source ->
+                source != HeartRateSource.WATCH_SENSOR ||
+                    (includeWatchSensor && (watchHeartRate ?: 0) > 0)
+            }
+            if (connected.isNotEmpty()) {
+                val next = connected[(connected.indexOf(activeSource) + 1) % connected.size]
+                if (next != activeSource) {
+                    appViewModel.setActiveHrSource(next)
+                    hapticsViewModel.doGentleVibration()
+                }
+            }
+        }
     )
 }
 
@@ -924,10 +1064,10 @@ private fun createPreviewHapticsViewModel(context: Context): HapticsViewModel {
     return HapticsViewModel(context, HapticsHelper(context))
 }
 
-@Preview(device = WearDevices.LARGE_ROUND, showBackground = true)
+@WearDevicePreviews
 @Composable
 private fun HeartRateCircularChartPreview() {
-    previewAppViewModel.switchHrDisplayMode()
+    LaunchedEffect(Unit) { previewAppViewModel.switchHrDisplayMode() }
     val context = LocalContext.current
     val hapticsViewModel = remember(context) { createPreviewHapticsViewModel(context) }
     MaterialTheme(
@@ -948,9 +1088,14 @@ private fun HeartRateCircularChartPreview() {
 }
 
 @Preview(
-    name = "HR Above Target Badge",
-    device = WearDevices.LARGE_ROUND,
-    showBackground = true
+    name = "HR Above Target Badge [Watch4 40mm]",
+    device = WearPreviewDevices.GALAXY_WATCH4_40MM,
+    showBackground = true,
+)
+@Preview(
+    name = "HR Above Target Badge [Watch7 44mm]",
+    device = WearPreviewDevices.GALAXY_WATCH7_44MM,
+    showBackground = true,
 )
 @Composable
 private fun HrStatusBadgePreview() {

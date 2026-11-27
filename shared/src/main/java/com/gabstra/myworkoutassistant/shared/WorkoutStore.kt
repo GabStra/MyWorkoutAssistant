@@ -5,6 +5,7 @@ import com.gabstra.myworkoutassistant.shared.equipments.WeightLoadedEquipment
 import java.util.UUID
 import com.gabstra.myworkoutassistant.shared.running.DistanceUnit
 import com.gabstra.myworkoutassistant.shared.running.defaultDistanceUnit
+import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureSampleRate
 
 data class WorkoutStore(
     val schemaVersion: Int = CURRENT_SCHEMA_VERSION,
@@ -34,6 +35,14 @@ data class WorkoutStore(
      * as "workouts to do". Personal, so each profile controls its own watch.
      */
     val visibleWorkoutPlanIds: List<UUID>? = null,
+    /**
+     * Individual workouts this profile offers on its paired watch. Null means every workout
+     * (the legacy default); an empty list means none. This is combined with
+     * [visibleWorkoutPlanIds], so a workout must be selected itself and belong to a visible plan
+     * (or be ungrouped) to be shown. Personal, so each profile controls its own watch.
+     */
+    val visibleWorkoutIds: List<UUID>? = null,
+    val motionCaptureSampleRate: MotionCaptureSampleRate = MotionCaptureSampleRate.HZ_50,
 ) {
     companion object {
         const val CURRENT_SCHEMA_VERSION = 4

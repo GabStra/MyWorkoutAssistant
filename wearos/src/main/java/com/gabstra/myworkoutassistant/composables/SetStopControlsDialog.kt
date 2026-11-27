@@ -55,14 +55,10 @@ internal fun SetStopControlsDialog(onStop: () -> Unit, onDismiss: () -> Unit) {
     val latestOnStop by rememberUpdatedState(onStop)
     val holdProgress = remember { Animatable(0f) }
     var isStopPressed by remember { mutableStateOf(false) }
+    val heldContainerColor = remember { heldConfirmationContainerColor(Red) }
     val stopButtonColor by animateColorAsState(
-        targetValue = if (isStopPressed) darkenButtonColor(Red) else Red,
+        targetValue = if (isStopPressed) heldContainerColor else Red,
         label = "stop button press",
-    )
-    val stopIconColor by animateColorAsState(
-        targetValue = if (isStopPressed) darkenButtonColor(Color.White)
-        else Color.White,
-        label = "stop icon press",
     )
     val titleText = stringResource(R.string.set_controls_title)
     val holdToStopDescription = stringResource(R.string.set_controls_cd_hold_to_stop)
@@ -142,7 +138,7 @@ internal fun SetStopControlsDialog(onStop: () -> Unit, onDismiss: () -> Unit) {
                         modifier = Modifier.size(wearIconSizeForButton(HoldToStopButtonSize)),
                         imageVector = Icons.Default.Stop,
                         contentDescription = null,
-                        tint = stopIconColor,
+                        tint = Color.White,
                     )
                 }
             }

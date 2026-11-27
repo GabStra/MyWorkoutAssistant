@@ -31,8 +31,11 @@
 
     <!-- Set table -->
     <string name="components_table_set">SERIE</string>
+    <string name="components_table_result">RISULTATO</string>
+    <string name="components_table_detail">DETTAGLIO</string>
     <string name="components_table_time">TEMPO (HH:MM:SS)</string>
-    <string name="components_value_tbd">DA DEFINIRE</string>
+    <string name="components_table_time_only">TEMPO</string>
+    <string name="components_value_tbd">D.D.</string>
     <string name="components_calibration_warmup_label">R?</string>
     <string name="components_calibration_pending_load">carico calibrazione in attesa</string>
     <string name="components_row_select_load">SELEZIONA CARICO</string>
@@ -57,7 +60,9 @@
     <string name="components_progression_repeat">Ripeti</string>
     <string name="components_progression_deload">Scarico</string>
     <string name="components_progression_failed">Fallito</string>
-    <string name="components_session_comparison">Confronto sessioni</string>
+    <string name="components_session_comparison">Confronto</string>
+    <string name="components_comparison_previous">Precedente</string>
+    <string name="components_comparison_current">Attuale</string>
     <string name="components_no_change">Nessuna variazione</string>
     <string name="components_weight_kg">%1$s kg</string>
 
@@ -76,6 +81,7 @@
     <string name="components_permission_bluetooth">L\'accesso Bluetooth consente all\'allenamento di collegarsi al dispositivo per la frequenza cardiaca esterno.</string>
     <string name="components_permission_location">L\'accesso alla posizione consente all\'allenamento di registrare il percorso.</string>
     <string name="components_permission_notifications">L\'accesso alle notifiche consente all\'allenamento di mostrare lo stato in corso.</string>
+    <string name="components_permission_movement">L\'accesso al riconoscimento dell\'attività consente all\'orologio di confermare camminata o corsa per il ritmo in movimento.</string>
     <string name="components_permission_optional_footer">Puoi continuare senza i permessi facoltativi; la funzione correlata potrebbe non essere disponibile.</string>
 
     <!-- Accessibility descriptions used by the set screens -->

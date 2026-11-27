@@ -331,11 +331,31 @@ def plain_text_contract_requires_return(contract: dict[str, Any] | None) -> bool
     )
 
 
+def contract_explicit_completion_mode(contract: dict[str, Any] | None) -> str:
+    """Read only an explicitly written structured completion mode.
+
+    ``movementType``-derived modes are intentionally not resolved here so the
+    existing movement-type precedence inside
+    :func:`observable_motion_spec_requires_return` stays unchanged.
+    """
+    if not isinstance(contract, dict):
+        return ""
+    for source in (contract, contract.get("movementTopology")):
+        if not isinstance(source, dict):
+            continue
+        raw_mode = source.get("completionMode")
+        if isinstance(raw_mode, str) and raw_mode.strip():
+            return re.sub(r"[^a-z0-9]+", "_", raw_mode.strip().casefold()).strip("_")
+    return ""
+
+
 def observable_motion_spec_requires_return(contract: dict[str, Any] | None) -> bool:
     if isinstance(contract, dict):
         explicit_requires_return = parse_contract_bool(contract.get("requiresReturnToStart"))
         if explicit_requires_return is not None:
             return explicit_requires_return
+        if contract_explicit_completion_mode(contract) == "return_to_start":
+            return True
         movement_type = re.sub(
             r"[^a-z0-9]+",
             "_",

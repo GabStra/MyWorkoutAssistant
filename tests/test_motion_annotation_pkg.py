@@ -1,13 +1,20 @@
 from __future__ import annotations
 
 import json
+import struct
 from pathlib import Path
 from uuid import uuid4
 
 import numpy as np
 import pytest
 
-from motion_annotation_pkg.loader import _decode_binary_chunk, copy_export_into_workspace, load_export_bundle
+from motion_annotation_pkg.frames import build_sensor_frames
+from motion_annotation_pkg.loader import (
+    _decode_binary_chunk,
+    _load_chunk,
+    copy_export_into_workspace,
+    load_export_bundle,
+)
 from motion_annotation_pkg.pipeline import (
     build_dataset_index,
     finalize_review_session,
@@ -36,41 +43,14 @@ def test_loader_parses_export_bundle(tmp_path: Path) -> None:
 
 
 def test_binary_chunk_decoder_matches_kotlin_encoder_layout(tmp_path: Path) -> None:
-    import struct
-
     samples = [
-        (0, 1_731_846_000_000, 452_811_234_567_890, 3, 0.1234567, -9.8765432, 3.5, None),
-        (1, 1_731_846_000_020, 452_811_254_567_890, 3, 0.01, -0.02, 0.03, None),
-        (2, 1_731_846_000_015, 452_811_274_567_890, 3, 0.5, 0.6, 0.7, 0.9),
-        (3, 1_731_846_000_030, 452_811_294_567_890, 3, 72.0, np.nan, np.nan, None),
+        (0, 1_731_846_000_000, 452_811_234_567_890, 3, 0, 0.1234567, -9.8765432, 3.5, None),
+        (1, 1_731_846_000_020, 452_811_254_567_890, 3, 0, 0.01, -0.02, 0.03, None),
+        (2, 1_731_846_000_015, 452_811_274_567_890, 3, 0, 0.5, 0.6, 0.7, 0.9),
+        (3, 1_731_846_000_030, 452_811_294_567_890, 3, 0, 72.0, np.nan, np.nan, None),
     ]
 
-    def zigzag_varint(value: int) -> bytes:
-        v = ((value << 1) ^ (value >> 63)) & 0xFFFFFFFFFFFFFFFF
-        out = bytearray()
-        while True:
-            byte = v & 0x7F
-            v >>= 7
-            out.append(byte | (0x80 if v else 0))
-            if not v:
-                return bytes(out)
-
-    payload = bytearray(b"MCF2" + bytes([2]) + struct.pack("<Hqq", len(samples), samples[0][1], samples[0][2]))
-    payload += bytes(sample[0] for sample in samples)
-    payload += bytes(sample[3] for sample in samples)
-    for column in (1, 2):
-        previous = samples[0][column]
-        for sample in samples:
-            payload += zigzag_varint(sample[column] - previous)
-            previous = sample[column]
-    for axis in range(4):
-        for byte_index in range(4):
-            for sample in samples:
-                value = float("nan") if sample[4 + axis] is None else sample[4 + axis]
-                bits = struct.unpack("<I", struct.pack("<f", value))[0]
-                payload.append((bits >> (byte_index * 8)) & 0xFF)
-
-    decoded = _decode_binary_chunk(bytes(payload))
+    decoded = _decode_binary_chunk(_encode_binary_chunk(samples, version=2))
 
     assert [str(name) for name in decoded["sensorType"]] == [
         "ACCELEROMETER", "GYROSCOPE", "ROTATION_VECTOR", "HEART_RATE"
@@ -78,15 +58,72 @@ def test_binary_chunk_decoder_matches_kotlin_encoder_layout(tmp_path: Path) -> N
     assert list(decoded["epochTimeMs"]) == [sample[1] for sample in samples]
     assert list(decoded["elapsedRealtimeNanos"]) == [sample[2] for sample in samples]
     assert list(decoded["accuracy"]) == [3, 3, 3, 3]
+    assert list(decoded["sampleSource"]) == ["UNSPECIFIED"] * len(samples)
     for axis_index, axis in enumerate(("x", "y", "z")):
         assert np.array_equal(
             decoded[axis].view(np.uint8),
-            np.array([np.float32(sample[4 + axis_index]) for sample in samples]).view(np.uint8),
+            np.array([np.float32(sample[5 + axis_index]) for sample in samples]).view(np.uint8),
         )
     assert np.array_equal(
         decoded["w"].view(np.uint8),
         np.array([np.nan, np.nan, np.float32(0.9), np.nan], dtype=np.float32).view(np.uint8),
     )
+
+
+def test_v3_chunk_source_column_and_multi_source_frames_never_conflate(tmp_path: Path) -> None:
+    samples = [
+        (0, 1_000, 1_000_000_000, 3, 0, 0.0, 0.0, 9.81, None),
+        (0, 1_001, 2_000_000_000, 3, 0, 0.0, 0.0, 9.82, None),
+        (0, 1_002, 3_000_000_000, 3, 0, 0.0, 0.0, 9.83, None),
+        (3, 1_000, 1_000_000_000, 3, 1, 150.0, np.nan, np.nan, None),
+        (3, 1_002, 3_000_000_000, 3, 1, 140.0, np.nan, np.nan, None),
+        (3, 1_000, 1_000_000_000, 3, 2, 100.0, np.nan, np.nan, None),
+        (3, 1_002, 3_000_000_000, 3, 2, 90.0, np.nan, np.nan, None),
+        (3, 1_001, 2_000_000_000, 3, 3, 80.0, np.nan, np.nan, None),
+        (3, 1_001, 2_000_000_000, 3, 4, 70.0, np.nan, np.nan, None),
+    ]
+
+    decoded = _decode_binary_chunk(_encode_binary_chunk(samples, version=3))
+
+    assert list(decoded["sampleSource"]) == [
+        "UNSPECIFIED", "UNSPECIFIED", "UNSPECIFIED",
+        "WATCH_SENSOR", "WATCH_SENSOR", "SAMSUNG_HEALTH", "SAMSUNG_HEALTH",
+        "POLAR_BLE", "WHOOP_BLE",
+    ]
+    frames = build_sensor_frames(
+        {
+            "metadata": {"sensorConfig": {"sampleRateHz": 1}},
+            "sensor_chunks": {"chunk.bin": decoded},
+        }
+    )
+
+    assert "ACCELEROMETER" in frames.frames
+    assert "HEART_RATE" not in frames.frames
+    assert set(frames.heart_rate_frames()) == {
+        "WATCH_SENSOR", "SAMSUNG_HEALTH", "POLAR_BLE", "WHOOP_BLE"
+    }
+    watch = frames.frame("HEART_RATE", source="WATCH_SENSOR")
+    samsung = frames.frame("HEART_RATE", source="SAMSUNG_HEALTH")
+    assert watch is not None and samsung is not None
+    # Each frame interpolates only its own source (no cross-source median).
+    assert watch["x"][0] == pytest.approx(150.0)
+    assert samsung["x"][0] == pytest.approx(100.0)
+    with pytest.raises(ValueError, match="multiple sources"):
+        frames.frame("HEART_RATE")
+
+
+def test_csv_chunk_reads_optional_sample_source_and_defaults_unspecified(tmp_path: Path) -> None:
+    path = tmp_path / "chunk.csv"
+    path.write_text(
+        "sensorType,epochTimeMs,elapsedRealtimeNanos,accuracy,sampleSource,x,y,z,w\n"
+        "HEART_RATE,1000,1000000000,3,WATCH_SENSOR,150.0,,,\n"
+        "HEART_RATE,2000,2000000000,3,,140.0,,,\n",
+        encoding="utf-8",
+    )
+
+    decoded = _load_chunk(path)
+
+    assert list(decoded["sampleSource"]) == ["WATCH_SENSOR", "UNSPECIFIED"]
 
 
 def test_prepare_review_session_writes_review_json_and_signals(tmp_path: Path) -> None:
@@ -248,6 +285,44 @@ def _write_export_bundle(tmp_path: Path) -> Path:
         encoding="utf-8",
     )
     return export_dir
+
+
+def _encode_binary_chunk(
+    samples: list[tuple[int, int, int, int, int, float, float, float, float | None]],
+    *,
+    version: int,
+) -> bytes:
+    """Build the Kotlin v2/v3 columnar layout used by MotionCaptureChunkFormat."""
+    assert version in (2, 3)
+    magic = b"MCF2" if version == 2 else b"MCF3"
+    payload = bytearray(magic + bytes([version]) + struct.pack("<Hqq", len(samples), samples[0][1], samples[0][2]))
+    payload += bytes(sample[0] for sample in samples)
+    payload += bytes(sample[3] for sample in samples)
+    if version == 3:
+        payload += bytes(sample[4] for sample in samples)
+    for column in (1, 2):
+        previous = samples[0][column]
+        for sample in samples:
+            payload += _zigzag_varint(sample[column] - previous)
+            previous = sample[column]
+    for axis in range(4):
+        for byte_index in range(4):
+            for sample in samples:
+                value = float("nan") if sample[5 + axis] is None else sample[5 + axis]
+                bits = struct.unpack("<I", struct.pack("<f", value))[0]
+                payload.append((bits >> (byte_index * 8)) & 0xFF)
+    return bytes(payload)
+
+
+def _zigzag_varint(value: int) -> bytes:
+    remaining = ((value << 1) ^ (value >> 63)) & 0xFFFFFFFFFFFFFFFF
+    out = bytearray()
+    while True:
+        byte = remaining & 0x7F
+        remaining >>= 7
+        out.append(byte | (0x80 if remaining else 0))
+        if not remaining:
+            return bytes(out)
 
 
 def _segment(

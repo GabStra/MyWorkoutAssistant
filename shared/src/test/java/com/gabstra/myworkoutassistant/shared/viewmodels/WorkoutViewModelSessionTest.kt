@@ -32,6 +32,7 @@ import com.gabstra.myworkoutassistant.shared.utils.SimpleSet
 import com.gabstra.myworkoutassistant.shared.utils.Ternary
 import com.gabstra.myworkoutassistant.shared.utils.compareSetListsUnordered
 import com.gabstra.myworkoutassistant.shared.workout.state.ProgressionState
+import com.gabstra.myworkoutassistant.shared.workout.session.WorkoutStartBlocker
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Exercise
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Rest
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.WorkoutComponent
@@ -187,6 +188,211 @@ class WorkoutViewModelSessionTest {
         assertEquals(1, cache.size)
         assertTrue(cache.containsKey(testEquipmentId))
     }
+
+    @Test
+    fun startWorkout_allExercisesWithoutSets_doesNotCrash() = runTest(testDispatcher) {
+        val emptyExercise = createTestExercise(emptyList(), name = "Empty Exercise")
+        val workout = createTestWorkout(emptyExercise)
+        val workoutStore = createTestWorkoutStore(workout)
+
+        mockWorkoutStoreRepository.saveWorkoutStore(workoutStore)
+        viewModel.updateWorkoutStore(workoutStore)
+        viewModel.setSelectedWorkoutId(testWorkoutId)
+        advanceUntilIdle()
+
+        val started = viewModel.startWorkout()
+        advanceUntilIdle()
+        joinViewModelJobs()
+
+        assertFalse("Starting an all-empty workout must be rejected", started)
+        val blocker = viewModel.workoutStartBlocker.value as? WorkoutStartBlocker.ExercisesWithoutSets
+        assertEquals(
+            listOf("Empty Exercise"),
+            blocker?.exercises?.map { it.exerciseName }
+        )
+        assertNull("No session should be created for a workout with no executable sets", stateMachineField.get(viewModel))
+    }
+
+    @Test
+    fun startWorkout_withOneEmptyExercise_isRejectedInsteadOfOmittingIt() = runTest(testDispatcher) {
+        val executableExercise = createTestExercise(
+            sets = listOf(createWeightSetWithValidatedWeight(UUID.randomUUID(), 8, 80.0)),
+            name = "Bench Press"
+        )
+        val draftExercise = createTestExercise(emptyList(), name = "Draft Exercise")
+            .copy(id = UUID.randomUUID())
+        val workout = createTestWorkout(listOf(executableExercise, draftExercise))
+        val workoutStore = createTestWorkoutStore(workout)
+
+        mockWorkoutStoreRepository.saveWorkoutStore(workoutStore)
+        viewModel.updateWorkoutStore(workoutStore)
+        viewModel.setSelectedWorkoutId(testWorkoutId)
+        advanceUntilIdle()
+
+        val started = viewModel.startWorkout()
+        advanceUntilIdle()
+        joinViewModelJobs()
+
+        assertFalse("A workout containing an empty draft exercise must not start", started)
+        val blocker = viewModel.workoutStartBlocker.value as? WorkoutStartBlocker.ExercisesWithoutSets
+        assertEquals(
+            listOf("Draft Exercise"),
+            blocker?.exercises?.map { it.exerciseName }
+        )
+        assertNull("No phantom session should be created", stateMachineField.get(viewModel))
+    }
+
+    @Test
+    fun resumeWorkoutFromRecord_invalidWorkout_invokesRejectionAndClearsStaleMachine() =
+        runTest(testDispatcher) {
+            val executableExercise = createTestExercise(
+                sets = listOf(createWeightSetWithValidatedWeight(UUID.randomUUID(), 8, 80.0)),
+                name = "Executable"
+            )
+            val executableWorkout = createTestWorkout(executableExercise)
+            val draftExercise = createTestExercise(emptyList(), name = "Draft Exercise")
+                .copy(id = UUID.randomUUID())
+            val draftWorkout = createTestWorkout(draftExercise).copy(
+                id = UUID.randomUUID(),
+                globalId = UUID.randomUUID(),
+                name = "Draft Workout"
+            )
+            val workoutStore = createTestWorkoutStore(executableWorkout).copy(
+                workouts = listOf(executableWorkout, draftWorkout)
+            )
+
+            mockWorkoutStoreRepository.saveWorkoutStore(workoutStore)
+            viewModel.updateWorkoutStore(workoutStore)
+            viewModel.setSelectedWorkoutId(executableWorkout.id)
+            advanceUntilIdle()
+
+            viewModel.startWorkout()
+            advanceUntilIdle()
+            joinViewModelJobs()
+            assertNotNull("A valid workout must create a state machine", stateMachineField.get(viewModel))
+
+            val draftHistoryId = UUID.randomUUID()
+            database.workoutHistoryDao().insert(
+                WorkoutHistory(
+                    id = draftHistoryId,
+                    workoutId = draftWorkout.id,
+                    date = LocalDate.now().minusDays(1),
+                    time = LocalTime.NOON,
+                    startTime = LocalDateTime.now().minusDays(1),
+                    duration = 120,
+                    heartBeatRecords = emptyList(),
+                    isDone = false,
+                    hasBeenSentToHealth = false,
+                    globalId = draftWorkout.globalId,
+                    version = 1u
+                )
+            )
+            database.workoutRecordDao().insert(
+                WorkoutRecord(
+                    id = UUID.randomUUID(),
+                    workoutId = draftWorkout.id,
+                    workoutHistoryId = draftHistoryId,
+                    setIndex = 0u,
+                    exerciseId = draftExercise.id
+                )
+            )
+
+            viewModel.prepareResumeWorkout(draftWorkout.id, draftHistoryId)
+            advanceUntilIdle()
+
+            var successContinuations = 0
+            var rejectionContinuations = 0
+            var rejectionBlocker: WorkoutStartBlocker? = null
+            viewModel.resumeWorkoutFromRecord(
+                onEnd = { successContinuations++ },
+                onRejected = {
+                    rejectionContinuations++
+                    rejectionBlocker = it
+                }
+            )
+            advanceUntilIdle()
+            joinViewModelJobs()
+
+            assertEquals("A rejected resume must not run the success continuation", 0, successContinuations)
+            assertEquals(1, rejectionContinuations)
+            val blocker = rejectionBlocker as? WorkoutStartBlocker.ExercisesWithoutSets
+            assertEquals(
+                listOf("Draft Exercise"),
+                blocker?.exercises?.map { it.exerciseName }
+            )
+            assertNull(
+                "The previous session machine must not survive a rejected resume",
+                stateMachineField.get(viewModel)
+            )
+            assertEquals(
+                "A rejected resume must reset the execution lifecycle to READY before the rebuild",
+                WorkoutSessionPhase.READY,
+                viewModel.screenState.value.sessionPhase
+            )
+            assertTrue(
+                "The persisted workout record must stay visible after a rejected resume",
+                viewModel.hasWorkoutRecord.value
+            )
+            val persistedRecord = database.workoutRecordDao()
+                .getWorkoutRecordsByWorkoutId(draftWorkout.id)
+                .single()
+            assertEquals(
+                "The persisted record must keep pointing at its incomplete history",
+                draftHistoryId,
+                persistedRecord.workoutHistoryId
+            )
+        }
+
+    @Test
+    fun resumeWorkoutFromRecord_validWorkout_stillInvokesSuccessContinuation() =
+        runTest(testDispatcher) {
+            val exercise = createTestExercise(
+                sets = listOf(createWeightSetWithValidatedWeight(UUID.randomUUID(), 8, 80.0)),
+                name = "Executable"
+            )
+            val workout = createTestWorkout(exercise)
+            val workoutStore = createTestWorkoutStore(workout)
+            val historyId = UUID.randomUUID()
+            val startTime = LocalDateTime.now().minusMinutes(5)
+
+            mockWorkoutStoreRepository.saveWorkoutStore(workoutStore)
+            viewModel.updateWorkoutStore(workoutStore)
+            viewModel.setSelectedWorkoutId(workout.id)
+            advanceUntilIdle()
+            database.workoutHistoryDao().insert(
+                WorkoutHistory(
+                    id = historyId,
+                    workoutId = workout.id,
+                    date = startTime.toLocalDate(),
+                    time = startTime.toLocalTime(),
+                    startTime = startTime,
+                    duration = 120,
+                    heartBeatRecords = emptyList(),
+                    isDone = false,
+                    hasBeenSentToHealth = false,
+                    globalId = workout.globalId,
+                    version = 1u
+                )
+            )
+            viewModel.prepareResumeWorkout(workout.id, historyId)
+            advanceUntilIdle()
+
+            var successContinuations = 0
+            var rejectionContinuations = 0
+            viewModel.resumeWorkoutFromRecord(
+                onEnd = { successContinuations++ },
+                onRejected = { rejectionContinuations++ }
+            )
+            advanceUntilIdle()
+            joinViewModelJobs()
+
+            assertEquals(1, successContinuations)
+            assertEquals(0, rejectionContinuations)
+            assertNotNull(
+                "A valid resume must build its state machine",
+                stateMachineField.get(viewModel)
+            )
+        }
 
     @After
     fun tearDown() {

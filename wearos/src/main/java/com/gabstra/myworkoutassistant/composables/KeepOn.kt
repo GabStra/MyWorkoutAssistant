@@ -44,6 +44,12 @@ private fun readSystemBrightnessAsWindowOverride(context: Context): Float {
     }
 }
 
+private val ManagedWindowFlags =
+    WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON or
+        WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON or
+        WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
+        WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD
+
 @Composable
 fun KeepOn(
     appViewModel: AppViewModel,
@@ -65,6 +71,12 @@ fun KeepOn(
     val updatedDimDelay by rememberUpdatedState(dimDelay)
     val updatedKeepInteractive by rememberUpdatedState(keepInteractive)
 
+    // MainActivity owns show-when-locked/turn-screen-on for the whole activity. KeepOn must
+    // restore whatever it found instead of forcing those flags off when the screen is disposed.
+    var previousWindowFlags by remember { mutableStateOf<Int?>(null) }
+    var previousShowWhenLocked by remember { mutableStateOf<Boolean?>(null) }
+    var previousTurnScreenOn by remember { mutableStateOf<Boolean?>(null) }
+
     fun setScreenBrightness(brightness: Float) {
         window?.let { currentWindow ->
             currentWindow.attributes = currentWindow.attributes.apply {
@@ -79,25 +91,46 @@ fun KeepOn(
     }
 
     fun applyWindowFlags() {
+        if (previousWindowFlags == null) {
+            previousWindowFlags = window?.attributes?.flags ?: 0
+        }
+        if (previousShowWhenLocked == null) {
+            previousShowWhenLocked =
+                (previousWindowFlags ?: 0) and WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED != 0
+        }
+        if (previousTurnScreenOn == null) {
+            previousTurnScreenOn =
+                (previousWindowFlags ?: 0) and WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON != 0
+        }
         window?.addFlags(
-            WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON or
-                    WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON or
-                    WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
-                    WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD
+            ManagedWindowFlags
         )
         activity?.setShowWhenLocked(true)
         activity?.setTurnScreenOn(true)
     }
 
     fun clearWindowFlags() {
+        if (previousWindowFlags == null &&
+            previousShowWhenLocked == null &&
+            previousTurnScreenOn == null
+        ) {
+            return
+        }
         window?.clearFlags(
-            WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON or
-                    WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON or
-                    WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
-                    WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD
+            ManagedWindowFlags
         )
-        activity?.setShowWhenLocked(false)
-        activity?.setTurnScreenOn(false)
+        val windowFlagsToRestore = previousWindowFlags ?: 0
+        if (windowFlagsToRestore and WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON != 0) {
+            window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+        if (windowFlagsToRestore and WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD != 0) {
+            window?.addFlags(WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD)
+        }
+        activity?.setShowWhenLocked(previousShowWhenLocked ?: false)
+        activity?.setTurnScreenOn(previousTurnScreenOn ?: false)
+        previousWindowFlags = null
+        previousShowWhenLocked = null
+        previousTurnScreenOn = null
     }
 
     var isCoolingDown by remember { mutableStateOf(false) }

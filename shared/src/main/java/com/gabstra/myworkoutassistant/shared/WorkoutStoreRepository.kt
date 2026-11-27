@@ -188,6 +188,7 @@ class WorkoutStoreRepository(
 ) : IWorkoutStoreRepository {
 
     companion object {
+        private val storeLock = Any()
         private const val FILENAME = "workout_store.json"
 
         fun forActiveProfile(context: Context): WorkoutStoreRepository {
@@ -199,7 +200,7 @@ class WorkoutStoreRepository(
     private val isSplit: Boolean
         get() = filesDir.absolutePath != sharedFilesDir.absolutePath
 
-    override fun getWorkoutStore(): WorkoutStore {
+    override fun getWorkoutStore(): WorkoutStore = synchronized(storeLock) {
         if (!isSplit) {
             return migrateWorkoutStore(readStore(File(filesDir, FILENAME)) ?: emptyWorkoutStore())
         }
@@ -220,14 +221,18 @@ class WorkoutStoreRepository(
         )
     }
 
-    override fun saveWorkoutStore(workoutStore: WorkoutStore) {
+    override fun saveWorkoutStore(workoutStore: WorkoutStore) = synchronized(storeLock) {
         // Dissolve legacy "Unassigned" plans and normalize derived membership before saving;
         // null and unknown plan IDs are valid.
         persist(migrateWorkoutStore(workoutStore))
     }
 
-    override fun saveWorkoutStoreFromJson(workoutStoreJson: String) {
+    override fun saveWorkoutStoreFromJson(workoutStoreJson: String) = synchronized(storeLock) {
         persist(migrateWorkoutStore(fromJSONToWorkoutStore(workoutStoreJson)))
+    }
+
+    override fun updateWorkoutStoreAtomically(transform: (WorkoutStore) -> WorkoutStore?): WorkoutStore? = synchronized(storeLock) {
+        transform(getWorkoutStore())?.also { saveWorkoutStore(it) }
     }
 
     /**

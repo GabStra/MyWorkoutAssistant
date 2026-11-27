@@ -61,9 +61,15 @@ import com.gabstra.myworkoutassistant.shared.datalayer.SensorSessionPayloadCodec
 import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureSessionDao
 import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureSessionEntity
 import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureSegmentEntity
+import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureJson
+import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureSensorConfig
+import com.gabstra.myworkoutassistant.shared.motion.isFreeformSession
+import com.gabstra.myworkoutassistant.sync.SensorSessionCatalog
+import com.gabstra.myworkoutassistant.sync.SensorSessionCatalogItem
 import com.gabstra.myworkoutassistant.ui.theme.MyWorkoutAssistantTheme
 import com.gabstra.myworkoutassistant.ui.theme.tertiaryContent
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -72,7 +78,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.UUID
 
-private val SessionTimestampFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
+private val SessionTimestampFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
 
 private fun formatEpochMs(epochMs: Long): String =
     SessionTimestampFormatter.format(Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault()))
@@ -117,19 +123,14 @@ internal suspend fun zipSessionDirectoryForExport(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SensorSessionsScreen(
-    syncDao: MotionCaptureSyncDao,
+    sessionsFlow: Flow<List<SensorSessionCatalogItem>>,
     onBack: () -> Unit,
-    onOpenSession: (UUID) -> Unit
+    onOpenSession: (UUID, String) -> Unit
 ) {
-    val sessions by syncDao.observeAllSessions().collectAsState(initial = emptyList())
-    val segmentCounts by syncDao.observeSegmentCounts().collectAsState(initial = emptyList())
-    val segmentCountBySession = remember(segmentCounts) {
-        segmentCounts.associate { it.sessionId to it.segmentCount }
-    }
+    val sessions by sessionsFlow.collectAsState(initial = emptyList())
 
     SensorSessionsScreenContent(
         sessions = sessions,
-        segmentCountBySession = segmentCountBySession,
         onBack = onBack,
         onOpenSession = onOpenSession
     )
@@ -138,10 +139,9 @@ fun SensorSessionsScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SensorSessionsScreenContent(
-    sessions: List<MotionCaptureSessionEntity>,
-    segmentCountBySession: Map<UUID, Int>,
+    sessions: List<SensorSessionCatalogItem>,
     onBack: () -> Unit,
-    onOpenSession: (UUID) -> Unit
+    onOpenSession: (UUID, String) -> Unit
 ) {
     BreadcrumbScaffold(
         topBar = {
@@ -194,11 +194,10 @@ private fun SensorSessionsScreenContent(
                     .padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(sessions, key = { it.id }) { session ->
+                items(sessions, key = { "${it.profileId}:${it.session.id}" }) { item ->
                     SensorSessionCard(
-                        session = session,
-                        segmentCount = segmentCountBySession[session.id] ?: 0,
-                        onClick = { onOpenSession(session.id) }
+                        item = item,
+                        onClick = { onOpenSession(item.session.id, item.profileId) }
                     )
                 }
             }
@@ -209,11 +208,11 @@ private fun SensorSessionsScreenContent(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SensorSessionCard(
-    session: MotionCaptureSessionEntity,
-    segmentCount: Int,
+    item: SensorSessionCatalogItem,
     onClick: () -> Unit
 ) {
     val context = LocalContext.current
+    val session = item.session
     Card(
         modifier = Modifier.fillMaxWidth(),
         onClick = onClick,
@@ -229,7 +228,29 @@ private fun SensorSessionCard(
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
+                text = stringResource(
+                    if (item.isFreeform) {
+                        R.string.sensor_freeform_type
+                    } else {
+                        R.string.sensor_workout_type
+                    }
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = if (item.isFreeform) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                }
+            )
+            Text(
                 text = "${session.deviceManufacturer} ${session.deviceModel}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.tertiaryContent
+            )
+            // Always label the owning profile: a list may contain another profile's recordings
+            // even when only one profile currently has sessions.
+            Text(
+                text = stringResource(R.string.sensor_profile_line, item.profileName),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.tertiaryContent
             )
@@ -244,7 +265,7 @@ private fun SensorSessionCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    text = stringResource(R.string.sensor_segments_count, segmentCount),
+                    text = stringResource(R.string.sensor_segments_count, item.segmentCount),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -264,6 +285,7 @@ fun SensorSessionDetailScreen(
     sessionId: UUID,
     sessionDao: MotionCaptureSessionDao,
     syncDao: MotionCaptureSyncDao,
+    profileName: String? = null,
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
@@ -281,6 +303,7 @@ fun SensorSessionDetailScreen(
     SensorSessionDetailScreenContent(
         session = session,
         segments = segments,
+        profileName = profileName,
         isExporting = isExporting,
         exportedZipPath = exportedZipPath,
         onBack = onBack,
@@ -338,6 +361,7 @@ fun SensorSessionDetailScreen(
 private fun SensorSessionDetailScreenContent(
     session: MotionCaptureSessionEntity?,
     segments: List<MotionCaptureSegmentEntity>,
+    profileName: String?,
     isExporting: Boolean,
     exportedZipPath: String?,
     onBack: () -> Unit,
@@ -412,12 +436,47 @@ private fun SensorSessionDetailScreenContent(
                         )
                     ) {
                         Column(modifier = Modifier.padding(12.dp)) {
+                            val isFreeform = currentSession.isFreeformSession()
+                            val endedAtText = currentSession.endedAtEpochMs
+                                ?.let(::formatEpochMs)
+                                ?: stringResource(R.string.sensor_unfinished)
                             Text(
                                 text = formatEpochMs(currentSession.startedAtEpochMs),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = stringResource(
+                                    if (isFreeform) {
+                                        R.string.sensor_freeform_type
+                                    } else {
+                                        R.string.sensor_workout_type
+                                    }
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (isFreeform) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                }
+                            )
+                            Text(
+                                text = stringResource(
+                                    R.string.sensor_started_at,
+                                    formatEpochMs(currentSession.startedAtEpochMs)
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = stringResource(
+                                    R.string.sensor_ended_at,
+                                    endedAtText
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                             Text(
                                 text = stringResource(
                                     R.string.sensor_device_line,
@@ -455,6 +514,15 @@ private fun SensorSessionDetailScreenContent(
                             )
                             Text(
                                 text = stringResource(R.string.sensor_session_dir_line, currentSession.sessionDirectoryName),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.tertiaryContent
+                            )
+                            Text(
+                                text = stringResource(
+                                    R.string.sensor_profile_line,
+                                    profileName
+                                        ?: stringResource(R.string.sensor_profile_unknown)
+                                ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.tertiaryContent
                             )
@@ -563,7 +631,8 @@ private fun previewSession(
     id: UUID,
     startedAtEpochMs: Long,
     status: String,
-    durationMs: Long
+    durationMs: Long,
+    freeform: Boolean = false,
 ) = MotionCaptureSessionEntity(
     id = id,
     workoutId = UUID.fromString("11111111-1111-1111-1111-111111111111"),
@@ -576,8 +645,24 @@ private fun previewSession(
     deviceName = "pixel_watch3",
     appVersion = "1.0",
     sessionDirectoryName = id.toString(),
-    sensorConfigJson = "{}",
+    sensorConfigJson = MotionCaptureJson.sensorConfigToJson(
+        MotionCaptureSensorConfig(freeform = freeform)
+    ),
     exerciseCandidatesJson = "[]"
+)
+
+private fun previewItem(
+    session: MotionCaptureSessionEntity,
+    segmentCount: Int,
+    profileId: String = "default",
+    profileName: String = "Profile 1",
+    isActiveProfile: Boolean = profileId == "default",
+) = SensorSessionCatalogItem(
+    profileId = profileId,
+    profileName = profileName,
+    isActiveProfile = isActiveProfile,
+    session = session,
+    segmentCount = segmentCount,
 )
 
 private fun previewSegment(
@@ -616,14 +701,32 @@ private fun SensorSessionsScreenPopulatedPreview() {
         val firstId = UUID.fromString("55555555-5555-5555-5555-555555555555")
         val secondId = UUID.fromString("66666666-6666-6666-6666-666666666666")
         val sessions = listOf(
-            previewSession(firstId, startedAtEpochMs = 1_760_000_000_000, status = "COMPLETED", durationMs = 3_725_000),
-            previewSession(secondId, startedAtEpochMs = 1_759_900_000_000, status = "COMPLETED", durationMs = 2_115_000)
+            previewItem(
+                previewSession(
+                    firstId,
+                    startedAtEpochMs = 1_760_000_000_000,
+                    status = "COMPLETED",
+                    durationMs = 3_725_000,
+                    freeform = true
+                ),
+                segmentCount = 9
+            ),
+            previewItem(
+                previewSession(
+                    secondId,
+                    startedAtEpochMs = 1_759_900_000_000,
+                    status = "COMPLETED",
+                    durationMs = 2_115_000
+                ),
+                segmentCount = 5,
+                profileId = "second-profile",
+                profileName = "Profile 2"
+            )
         )
         SensorSessionsScreenContent(
             sessions = sessions,
-            segmentCountBySession = mapOf(firstId to 9, secondId to 5),
             onBack = {},
-            onOpenSession = {}
+            onOpenSession = { _, _ -> }
         )
     }
 }
@@ -634,9 +737,8 @@ private fun SensorSessionsScreenEmptyPreview() {
     MyWorkoutAssistantTheme {
         SensorSessionsScreenContent(
             sessions = emptyList(),
-            segmentCountBySession = emptyMap(),
             onBack = {},
-            onOpenSession = {}
+            onOpenSession = { _, _ -> }
         )
     }
 }
@@ -651,7 +753,8 @@ private fun SensorSessionDetailScreenPreview() {
                 id = sessionId,
                 startedAtEpochMs = 1_760_000_000_000,
                 status = "COMPLETED",
-                durationMs = 3_725_000
+                durationMs = 3_725_000,
+                freeform = true
             ),
             segments = listOf(
                 previewSegment(
@@ -677,6 +780,7 @@ private fun SensorSessionDetailScreenPreview() {
                     reviewStatus = "PENDING"
                 )
             ),
+            profileName = "Profile 1",
             isExporting = false,
             exportedZipPath = null,
             onBack = {},

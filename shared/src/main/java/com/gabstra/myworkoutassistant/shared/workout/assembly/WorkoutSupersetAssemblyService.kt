@@ -10,6 +10,7 @@ import com.gabstra.myworkoutassistant.shared.sets.WeightSet
 import com.gabstra.myworkoutassistant.shared.workout.state.WorkoutState
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Exercise
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Superset
+import com.gabstra.myworkoutassistant.shared.workout.session.WorkoutExecutableSets
 import java.util.UUID
 
 class WorkoutSupersetAssemblyService {
@@ -44,7 +45,9 @@ class WorkoutSupersetAssemblyService {
      */
     fun assemblePreviewChildStates(superset: Superset): List<WorkoutState> {
         val setStateFactory = WorkoutSetStateFactory()
-        val queues = superset.exercises.map { exercise ->
+        val queues = superset.exercises
+            .filter(WorkoutExecutableSets::hasExecutableWorkSet)
+            .map { exercise ->
             exercise.sets
                 .filterNot { it is RestSet }
                 .flatMapIndexed { setIndex, set ->
@@ -82,11 +85,14 @@ class WorkoutSupersetAssemblyService {
         queues: List<MutableList<WorkoutState>>
     ): MutableList<WorkoutState> {
         val out = mutableListOf<WorkoutState>()
+        // A queue with no executable work cannot participate in a round. Leaving it in the
+        // round calculation makes rounds = 0 and silently discards every partner's sets.
+        val activeQueues = queues.filter { workCount(it) > 0 }
 
         // Calibration load selection is a required pre-workout step. Keep one selection per
         // superset member ahead of warm-ups and work rounds so the normal confirmation flow can
         // insert that exercise's warm-ups and calibration execution states into this container.
-        for (queue in queues) {
+        for (queue in activeQueues) {
             while (queue.firstOrNull() is WorkoutState.CalibrationLoadSelection) {
                 out.add(queue.removeAt(0))
             }
@@ -95,7 +101,7 @@ class WorkoutSupersetAssemblyService {
         var anyWarmups = true
         while (anyWarmups) {
             anyWarmups = false
-            for (q in queues) {
+            for (q in activeQueues) {
                 if (q.isEmpty() || q.first() !is WorkoutState.Set) continue
                 val s = q.first() as WorkoutState.Set
                 if (!isWarmupSet(s)) continue
@@ -109,7 +115,7 @@ class WorkoutSupersetAssemblyService {
         var anyCalibrationSets = true
         while (anyCalibrationSets) {
             anyCalibrationSets = false
-            for (queue in queues) {
+            for (queue in activeQueues) {
                 if (queue.isEmpty() || queue.first() !is WorkoutState.Set) continue
                 val setState = queue.first() as WorkoutState.Set
                 if (!setState.isCalibrationSet) continue
@@ -120,14 +126,14 @@ class WorkoutSupersetAssemblyService {
             }
         }
 
-        for (q in queues) {
+        for (q in activeQueues) {
             while (q.isNotEmpty() && q.first() is WorkoutState.Rest) q.removeAt(0)
         }
 
-        val rounds = queues.minOfOrNull { workCount(it) } ?: 0
+        val rounds = activeQueues.minOfOrNull { workCount(it) } ?: 0
 
         for (round in 0 until rounds) {
-            for (q in queues) {
+            for (q in activeQueues) {
                 while (q.isNotEmpty() && q.first() !is WorkoutState.Set) q.removeAt(0)
                 if (q.isEmpty()) continue
 

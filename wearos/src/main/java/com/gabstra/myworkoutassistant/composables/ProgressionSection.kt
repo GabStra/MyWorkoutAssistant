@@ -30,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -209,6 +210,10 @@ private fun ProgressionRow(
     info: ProgressionInfo
 ) {
     val shape = RoundedCornerShape(25)
+    // An infinite marquee animation keeps Robolectric's main looper busy forever, so a
+    // screenshot capture never becomes idle. Previews render the static head instead.
+    val marqueeModifier =
+        if (LocalInspectionMode.current) Modifier else Modifier.basicMarquee(iterations = Int.MAX_VALUE)
 
     Row(
         modifier = Modifier
@@ -230,7 +235,7 @@ private fun ProgressionRow(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 ScalableText(
-                    modifier = Modifier.weight(2f).basicMarquee(iterations = Int.MAX_VALUE),
+                    modifier = Modifier.weight(2f).then(marqueeModifier),
                     text = info.exerciseName,
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
                 )
@@ -320,13 +325,6 @@ internal fun ProgressionSectionContent(
 
     val scrollState = rememberScrollState()
 
-    // A sample item for DynamicHeightColumn to measure.
-    val prototypeItem = @Composable {
-        ProgressionRow(
-            info = ProgressionInfo("Sample Exercise", null)
-        )
-    }
-
     if (showLoading) {
         Box(
             modifier = modifier.fillMaxSize(),
@@ -356,17 +354,25 @@ internal fun ProgressionSectionContent(
 
             }
 
-            DynamicHeightColumn(
+            // Use the full remaining viewport for the scrollable rows instead of rounding
+            // the height down to a multiple of one row (DynamicHeightColumn). On a 198dp
+            // round screen that rounding left ~29dp of unreachable blank space below a
+            // single 30dp row; filling the viewport lets the next row peek in, which both
+            // uses the space and signals that the list scrolls.
+            Box(
                 modifier = Modifier
                     .weight(1f) // Fills remaining vertical space
-                    .fillMaxWidth(), // Still need to fill width
-                prototypeItem = { prototypeItem() }
+                    .fillMaxWidth()
+                    .padding(bottom = 4.dp),
             ) {
                 Column(
                     modifier = Modifier
-                        .fillMaxWidth()
+                        .fillMaxSize()
                         .verticalColumnScrollbar(scrollState = scrollState)
-                        .verticalScroll(scrollState),
+                        .verticalScroll(scrollState)
+                        // Keep the last row clear of the pinned primary action when fully
+                        // scrolled instead of letting the border touch the button edge.
+                        .padding(bottom = 4.dp),
                 ) {
                     progressionData.forEach { info ->
                         ProgressionRow(info = info)

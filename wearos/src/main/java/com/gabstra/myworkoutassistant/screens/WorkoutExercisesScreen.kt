@@ -1,5 +1,6 @@
 package com.gabstra.myworkoutassistant.screens
 
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -29,7 +30,9 @@ import com.gabstra.myworkoutassistant.composables.workout.pages.buildExercisesPa
 import com.gabstra.myworkoutassistant.data.AppViewModel
 import com.gabstra.myworkoutassistant.data.HapticsViewModel
 import com.gabstra.myworkoutassistant.shared.workout.state.WorkoutState
+import com.gabstra.myworkoutassistant.shared.workout.session.WorkoutStartBlocker
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Exercise
+import com.gabstra.myworkoutassistant.shared.R as SharedR
 
 @Composable
 fun WorkoutExercisesScreen(
@@ -62,6 +65,24 @@ fun WorkoutExercisesScreen(
         previewViewModel.initExerciseSessionProgressionDao(context)
         previewViewModel.updateWorkoutStore(sourceViewModel.workoutStore)
         previewViewModel.setSelectedWorkoutId(workoutId)
+        val readiness = previewViewModel.workoutStartReadiness()
+        if (!readiness.isReady) {
+            val blocker = readiness.blocker
+            val message = when (blocker) {
+                is WorkoutStartBlocker.ExercisesWithoutSets -> context.getString(
+                    SharedR.string.workout_start_blocked_empty_sets,
+                    blocker.exercises.joinToString(", ") { it.exerciseName }
+                )
+                WorkoutStartBlocker.NoExecutableExercises ->
+                    context.getString(SharedR.string.workout_start_blocked_no_exercises)
+                WorkoutStartBlocker.WorkoutUnavailable ->
+                    context.getString(SharedR.string.workout_start_blocked_unavailable)
+                null -> context.getString(SharedR.string.workout_start_blocked_no_exercises)
+            }
+            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+            navController.popBackStack()
+            return@LaunchedEffect
+        }
         previewViewModel.startWorkout()
     }
 

@@ -13,10 +13,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import com.gabstra.myworkoutassistant.preview.WearDevicePreviews
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
-import androidx.wear.tooling.preview.devices.WearDevices
 import com.gabstra.myworkoutassistant.R
 import com.gabstra.myworkoutassistant.presentation.theme.baseline
 import com.gabstra.myworkoutassistant.presentation.theme.darkScheme
@@ -86,7 +86,7 @@ fun MusclesPage(
     }
 }
 
-@Preview(device = WearDevices.LARGE_ROUND, showBackground = true)
+@WearDevicePreviews
 @Composable
 private fun MusclesPagePreview() {
     MaterialTheme(

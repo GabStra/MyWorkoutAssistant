@@ -4,7 +4,9 @@ import pytest
 from exercise_motion_pkg.contact_interpolation import (
     ContactFootIKUnreachable,
     build_contact_foot_tracks,
+    native_material_contact_tracks,
     sample_contact_foot_tracks,
+    _validated_native_side_track,
 )
 
 
@@ -56,6 +58,52 @@ def test_nested_same_anchor_stance_episodes_resolve_to_exact_ownership():
         build_native_foot_contact_tracks(
             {'jointNames': names}, points, pinned, side_axes, conflicting,
             fixture['nativeFootGeometry'], floor=0.)
+
+
+def _native_episode(start, end, anchor):
+    return {
+        'startFrame': start, 'endFrame': end, 'anchorId': anchor,
+        'regionRole': 'forefoot', 'mode': 'stationary',
+        'primitiveId': 'wearShoe:left_ankle->left_foot',
+        'triangleIndex': 0, 'barycentric': [1., 0., 0.],
+        'materialOffsetLocalMeters': [0., 0., 0.],
+        'referenceLengthMeters': 1.,
+        'targetWorld': [0., 0., 0.],
+        'surfaceNormal': [0., 1., 0.], 'planeOffsetMeters': 0.,
+    }
+
+
+def test_native_episode_validation_rejects_unsorted_producer_order():
+    """An artifact that passes Python validation must satisfy playback order."""
+    episodes = [_native_episode(3, 4, 'later'), _native_episode(0, 2, 'early'),
+                _native_episode(5, 5, 'last')]
+    track = {
+        'active': [True] * 6,
+        'directions': [[0., 0., 1.]] * 6,
+        'sideAxes': [[1., 0., 0.]] * 6,
+        'anchorIds': ['early', 'early', 'early', 'later', 'later', 'last'],
+        'episodes': episodes,
+    }
+    with pytest.raises(ValueError, match='ascending frame order'):
+        _validated_native_side_track(track, 6, 'left')
+
+
+def test_native_material_contact_tracks_sorts_producer_episode_order():
+    """Binding priority order is normalised to the playback frame order."""
+    episodes = [_native_episode(3, 4, 'later'), _native_episode(0, 2, 'early'),
+                _native_episode(5, 5, 'last')]
+    anchor_ids = np.empty((6, 2), dtype=object)
+    anchor_ids[:] = None
+    anchor_ids[:, 1] = ['early', 'early', 'early', 'later', 'later', 'last']
+    tracks = native_material_contact_tracks(
+        {'jointNames': ['left_ankle', 'left_foot']},
+        np.tile([[0., 0., 0.], [0., 0., 1.]], (6, 1, 1)),
+        np.tile([[False, True]], (6, 1)),
+        {'left': np.tile([[1., 0., 0.]], (6, 1))},
+        {'left': [dict(episode) for episode in episodes]},
+        anchor_ids=anchor_ids, cyclic=False)
+    assert [(episode['startFrame'], episode['endFrame'])
+            for episode in tracks['left']['episodes']] == [(0, 2), (3, 4), (5, 5)]
 
 
 def test_native_knee_ik_stays_continuous_through_near_zero_target_change():
@@ -506,9 +554,10 @@ def test_native_material_track_preserves_pose_basis_and_constraints(mode, role):
            'interpolation': 'limited_quaternion_hermite_v1',
            'contactFootTracks': tracks}
     cursor = 1.5
-    sampled = sample_contact_foot_tracks(
+    sampled_points, sampled_axes = sample_contact_foot_tracks(
         rig, [cursor], points[1:2], native_foot_geometry=native_geometry,
-        foot_scale=foot_scale)[0]
+        foot_scale=foot_scale, return_side_axes=True)
+    sampled = sampled_points[0]
     expected_direction = _sample_track_directions(
         directions, np.asarray([1]), np.asarray([2]), np.asarray([.5]),
         wrap=False, smooth_limiter=False)[0]
@@ -700,6 +749,8 @@ def test_unilateral_native_contact_retraction_mirrors_chain_and_shoe_axis(tmp_pa
         sampled[:, ankle_i], sampled[:, left_i], shoe['sideAxis'],
         native_geometry['sides']['left'])
     np.testing.assert_allclose(shoe['heel'], left_marker[0], atol=1e-9)
+
+
     np.testing.assert_allclose(shoe['toe'], left_marker[1], atol=1e-9)
 
     # A preserved key can differ slightly from perfect bilateral reflection.
@@ -843,8 +894,13 @@ def test_native_material_owner_suppresses_only_implicit_full_sole_ankle_pin(expl
                     '_fitFrameBounds': [1, 3], '_fitFrameCount': 5}
     contacts = [foot_contact]
     if explicit_ankle:
+        # A genuinely observed world ankle anchor: reviewed foot-patch support
+        # on the ground plane, not a reconstructed source-pose position.
         contacts.append({'jointName': 'left_ankle', 'contactState': 'full_sole',
                          'contactMotion': 'stationary', 'verticalOnly': False,
+                         'supportKind': 'observed_foot_patch',
+                         'surfaceKind': 'ground',
+                         'source': 'observed_foot_ground_anchor',
                          '_fitFrameBounds': [1, 3], '_fitFrameCount': 5})
     evidence = {'contacts': contacts}
     pinned = contact_mask({}, names, 5, support_evidence=evidence)
@@ -871,6 +927,43 @@ def test_native_material_owner_suppresses_only_implicit_full_sole_ankle_pin(expl
         result[:, names.index('left_ankle')],
         [False, explicit_ankle, explicit_ankle, explicit_ankle, False])
 
+
+def test_bare_untyped_full_sole_ankle_pin_is_not_an_observed_world_anchor():
+    """An untagged ankle row is presence/stationarity only, never a world pin."""
+    from exercise_motion_pkg.contact_interpolation import suppress_native_foot_pins
+    from exercise_motion_pkg.sequence_stabilization import contact_mask
+
+    names = ['left_ankle', 'left_foot']
+    evidence = {'contacts': [
+        {'jointName': 'left_foot', 'contactState': 'full_sole',
+         'contactMotion': 'stationary', 'verticalOnly': False,
+         '_fitFrameBounds': [1, 3], '_fitFrameCount': 5},
+        # No supportKind/surfaceKind/source: the producer did not resolve this
+        # ankle to a validated observed support anchor.
+        {'jointName': 'left_ankle', 'contactState': 'full_sole',
+         'contactMotion': 'stationary', 'verticalOnly': False,
+         '_fitFrameBounds': [1, 3], '_fitFrameCount': 5},
+    ]}
+    pinned = contact_mask({}, names, 5, support_evidence=evidence)
+    assert pinned[1:4, names.index('left_ankle')].all()
+    track = {'version': 2, 'left': {
+        'active': [False, True, True, True, False],
+        'directions': [[0., 0., 1.]] * 5,
+        'sideAxes': [[-1., 0., 0.]] * 5,
+        'anchorIds': [None, 'left:sole:0', 'left:sole:0', 'left:sole:0', None],
+        'episodes': [{
+            'startFrame': 1, 'endFrame': 3, 'anchorId': 'left:sole:0',
+            'regionRole': 'full_sole', 'mode': 'stationary',
+            'primitiveId': 'wearShoe:left_ankle->left_foot',
+            'triangleIndex': 12, 'barycentric': [.25, .5, .25],
+            'materialOffsetLocalMeters': [.1, .01, 0.],
+            'referenceLengthMeters': .2, 'targetWorld': [0., 0., 0.],
+            'surfaceNormal': [0., 1., 0.], 'planeOffsetMeters': 0.,
+        }],
+    }}
+    result = suppress_native_foot_pins(pinned, names, track, support_evidence=evidence)
+    np.testing.assert_array_equal(result[:, names.index('left_foot')], np.zeros(5, dtype=bool))
+    np.testing.assert_array_equal(result[:, names.index('left_ankle')], np.zeros(5, dtype=bool))
 
 def test_native_contact_binding_pre_rig_uses_joint_name_context():
     import json
@@ -900,10 +993,20 @@ def test_native_contact_binding_pre_rig_uses_joint_name_context():
     np.testing.assert_array_equal(owned[:, names.index('left_foot')], [True, True])
 
 
-def test_native_contact_reselects_forefoot_point_after_corrected_orientation():
-    import copy
+def test_native_contact_reselection_refuses_a_different_material_patch():
+    """Reselection may only re-express the *same* physical shoe point.
+
+    The corrected orientation in this fixture makes a neighbouring triangle the
+    best support-facing candidate, but its point is centimetres from the
+    episode's bound material point. Adopting it while keeping the immutable
+    ``targetWorld`` would pin a different patch to the old world location, so the
+    rebind must be refused and the episode identity/target left untouched.
+    """
     import json
     from pathlib import Path
+    from exercise_motion_pkg.body_surface_geometry import (
+        native_shoe_region_candidates, select_native_shoe_material_point,
+    )
     from exercise_motion_pkg.contact_interpolation import (
         reselect_native_material_episode_at_pose,
     )
@@ -921,6 +1024,7 @@ def test_native_contact_reselects_forefoot_point_after_corrected_orientation():
     ])
     side_axis = np.asarray([-0.6116300263779256, 0.7872881914925897,
                             -0.0780129115548511])
+    foot_scale = .17835098143407824
     frame = 67
     active = [True] * (frame + 1)
     direction = pose[1] - pose[0]
@@ -943,34 +1047,477 @@ def test_native_contact_reselects_forefoot_point_after_corrected_orientation():
         'anchorIds': ['right-foot-stationary-0'] * len(active),
         'episodes': [episode],
     }}
-    observed_contact = {
-        'jointName': 'right_foot', 'contactState': 'toe_only',
-        'contactMotion': 'stationary', 'surfaceKind': 'ground',
-    }
-    original_contact = copy.deepcopy(observed_contact)
-    original_barycentric = list(episode['barycentric'])
-    rebound, changed = reselect_native_material_episode_at_pose(
-        tracks, 'right', names, pose, side_axis, geometry, .17835098143407824, frame)
-    assert changed is True
-    updated = rebound['right']['episodes'][0]
-    assert updated['triangleIndex'] == 22
-    assert updated['barycentric'] == [0., 0., 1.]
-    assert updated['regionRole'] == 'forefoot'
-    assert updated['mode'] == 'stationary'
-    assert updated['anchorId'] == episode['anchorId']
-    assert updated['startFrame'] == episode['startFrame']
-    assert updated['endFrame'] == episode['endFrame']
-    assert updated['targetWorld'] == episode['targetWorld']
-    assert observed_contact == original_contact
-    assert rebound is tracks
-    mesh = shoe_vertices(pose[0], pose[1], side_axis, None,
-                         .17835098143407824,
+    original_episode = {key: (list(value) if isinstance(value, list) else value)
+                        for key, value in episode.items()}
+
+    # The corrected pose would select a different triangle whose point is a
+    # genuinely different patch, not a transported form of the bound point.
+    mesh = shoe_vertices(pose[0], pose[1], side_axis, None, foot_scale,
                          native_geometry=geometry['sides']['right'])
     triangles = shoe_triangles()
-    point = np.asarray(updated['barycentric']) @ mesh[triangles[updated['triangleIndex']]]
-    target = np.asarray(updated['targetWorld'])
-    translated_mesh = mesh + (target - point)
-    assert np.min(translated_mesh[:, 1]) >= updated['planeOffsetMeters'] - 1e-8
-    old_point = np.asarray(original_barycentric) @ mesh[triangles[26]]
-    old_mesh_at_target = mesh + (target - old_point)
-    assert np.min(old_mesh_at_target[:, 1]) < updated['planeOffsetMeters'] - .02
+    eligible = native_shoe_region_candidates(
+        mesh[None], triangles, pose[0][None], pose[1][None], side_axis[None],
+        [0], 'forefoot')
+    candidate = select_native_shoe_material_point(
+        mesh[None], triangles, eligible, [0], np.array([0., 1., 0.]),
+        -0.49793051381351106)
+    candidate_point = (np.asarray(candidate['barycentric'])
+                       @ mesh[triangles[candidate['triangleIndex']]])
+    bound_point = np.asarray([0., 0., 1.]) @ mesh[triangles[26]]
+    assert np.linalg.norm(candidate_point - bound_point) > 1e-3
+
+    rebound, changed = reselect_native_material_episode_at_pose(
+        tracks, 'right', names, pose, side_axis, geometry, foot_scale, frame)
+    assert changed is False
+    assert rebound is tracks
+    updated = rebound['right']['episodes'][0]
+    assert updated == original_episode
+
+
+def test_native_material_target_transport_preserves_identity_and_plane():
+    """A rigid pose translation moves the target tangentially, not its plane."""
+    from exercise_motion_pkg.contact_interpolation import (
+        transport_native_material_world_fields,
+    )
+
+    normal = np.array([0., 1., 0.])
+    plane = -0.5
+    episode = {
+        'startFrame': 1, 'endFrame': 1, 'anchorId': 'left-foot-stationary-1',
+        'regionRole': 'full_sole', 'mode': 'stationary',
+        'primitiveId': 'wearShoe:left_ankle->left_foot',
+        'triangleIndex': 24, 'barycentric': [0., 0., 1.],
+        'materialOffsetLocalMeters': [.18, -.001, .009],
+        'referenceLengthMeters': .13,
+        'surfaceNormal': normal.tolist(), 'planeOffsetMeters': plane,
+        'targetWorld': [.1, plane, .2],
+    }
+    height_only = {
+        'startFrame': 2, 'endFrame': 2, 'anchorId': 'left-foot-height-2',
+        'regionRole': 'forefoot', 'mode': 'verticalOnly',
+        'primitiveId': 'wearShoe:left_ankle->left_foot',
+        'triangleIndex': 11, 'barycentric': [.2, .3, .5],
+        'materialOffsetLocalMeters': [.05, .02, -.01],
+        'referenceLengthMeters': .13,
+        'surfaceNormal': normal.tolist(), 'planeOffsetMeters': plane,
+    }
+    tracks = {'version': 2, 'left': {
+        'active': [True, True, True],
+        'directions': [[0., 0., 1.]] * 3,
+        'sideAxes': [[1., 0., 0.]] * 3,
+        'anchorIds': ['left-foot-stationary-1', 'left-foot-stationary-1',
+                      'left-foot-height-2'],
+        'episodes': [episode, height_only],
+    }}
+    translation = np.asarray([[9., 9., 9.], [.02, .004, -.2], [9., 9., 9.]])
+
+    transported = transport_native_material_world_fields(tracks, translation)
+
+    assert transported is tracks
+    moved = transported['left']['episodes'][0]
+    # Tangential component applied, normal coordinate left on the observed plane.
+    np.testing.assert_allclose(moved['targetWorld'], [.12, plane, 0.], atol=1e-12)
+    assert abs(float(np.asarray(moved['targetWorld']) @ normal) - plane) < 1e-12
+    assert moved['triangleIndex'] == episode['triangleIndex']
+    assert moved['barycentric'] == episode['barycentric']
+    assert moved['materialOffsetLocalMeters'] == episode['materialOffsetLocalMeters']
+    assert moved['referenceLengthMeters'] == episode['referenceLengthMeters']
+    assert transported['left']['episodes'][1] == height_only
+
+
+def test_fractional_unilateral_contact_uses_full_coupling_only_when_authorized():
+    import json
+    from pathlib import Path
+
+    from exercise_motion_pkg.foot_geometry import foot_scale_from_pose, shoe_vertices
+    from exercise_motion_pkg.material_region_support import shoe_triangles
+    from exercise_motion_pkg.native_foot_geometry import native_foot_bone_frame
+    from exercise_motion_pkg.rig_playback import (
+        _native_sampling_rig, decode_rig, sample_rig, sample_rig_coordinates,
+    )
+
+    fixture = json.loads((Path(__file__).parent / 'fixtures'
+                          / 'native_foot_geometry_v1.json').read_text())
+    native_geometry = fixture['reference']
+    names = ['pelvis', 'left_hip', 'right_hip', 'left_knee', 'right_knee',
+             'left_ankle', 'right_ankle', 'left_foot', 'right_foot']
+    parent_names = [None, 'pelvis', 'pelvis', 'left_hip', 'right_hip',
+                    'left_knee', 'right_knee', 'left_ankle', 'right_ankle']
+    parents = [-1] + [names.index(parent) for parent in parent_names[1:]]
+    offsets = np.asarray([
+        [0., 0., 0.], [-.12, 1., 0.], [.12, 1., 0.],
+        [-.1, -.408656, 0.], [.1, -.408656, 0.],
+        [.1, -.4, 0.], [-.1, -.4, 0.], [0., 0., .2], [0., 0., .2],
+    ])
+    triangles, triangle_index, bary = shoe_triangles(), 11, np.asarray([.2, .3, .5])
+
+    def make_payload(legs='mirrored'):
+        rig = {
+            'jointNames': names, 'parents': parents,
+            'order': list(range(len(names))), 'rotationJointNames': [],
+            'coordinates': np.zeros((3, 3)).tolist(), 'offsets': offsets.tolist(),
+            'interpolation': 'limited_quaternion_hermite_v1',
+        }
+        points = decode_rig(rig, rig['coordinates'])
+        scale = foot_scale_from_pose(points[0], names)
+
+        def side_track(side, active):
+            ankle, foot = names.index(f'{side}_ankle'), names.index(f'{side}_foot')
+            axis = np.asarray([1., 0., 0.])
+            mesh = shoe_vertices(points[0, ankle], points[0, foot], axis, None,
+                                 scale, native_geometry=native_geometry['sides'][side])
+            target = bary @ mesh[triangles[triangle_index]]
+            forward, lateral, up, length = native_foot_bone_frame(
+                points[0, ankle], points[0, foot], axis)
+            reference = native_geometry['sides'][side]['ankleToFootJointLengthMeters']
+            delta = target - points[0, ankle]
+            local = np.asarray([delta @ forward, delta @ lateral, delta @ up])
+            local *= reference / float(length[0])
+            episode = {
+                'startFrame': 0, 'endFrame': 0, 'anchorId': f'{side}:anchor',
+                'regionRole': 'forefoot', 'mode': 'verticalOnly',
+                'primitiveId': f'wearShoe:{side}_ankle->{side}_foot',
+                'triangleIndex': triangle_index, 'barycentric': bary.tolist(),
+                'materialOffsetLocalMeters': local.tolist(),
+                'referenceLengthMeters': reference,
+                'surfaceNormal': [0., 1., 0.],
+                'planeOffsetMeters': float(target[1] + .01),
+            }
+            return {
+                'active': [active, False, False],
+                'directions': [[0., 0., 1.]] * 3,
+                'sideAxes': [axis.tolist()] * 3,
+                'anchorIds': [f'{side}:anchor' if active else None] * 3,
+                'episodes': [episode] if active else [],
+            }
+
+        rig['contactFootTracks'] = {
+            'version': 2, 'left': side_track('left', False),
+            'right': side_track('right', True)}
+        frames = [{'joints': dict(zip(names, points[index].tolist()))}
+                  for index in range(3)]
+        return {
+            'jointNames': names, 'frames': frames, 'fixedRig': rig,
+            'nativeFootGeometry': native_geometry,
+            'canonicalExecution': {'legs': legs}, 'fps': 30.,
+        }
+
+    def raw_points(data, cursor):
+        rig = dict(data['fixedRig'])
+        rig.pop('contactFootTracks')
+        return decode_rig(rig, sample_rig_coordinates(rig, [cursor]))
+
+    cursor = .5
+    mirrored = make_payload()
+    raw = raw_points(mirrored, cursor)
+    sampled = sample_rig(_native_sampling_rig(mirrored), [cursor])
+    normal = sampled[0, names.index('right_hip')] - sampled[0, names.index('left_hip')]
+    normal /= np.linalg.norm(normal)
+    for part, parent in (('knee', 'hip'), ('ankle', 'knee'), ('foot', 'ankle')):
+        left = sampled[0, names.index(f'left_{part}')] - sampled[0, names.index(f'left_{parent}')]
+        right = sampled[0, names.index(f'right_{part}')] - sampled[0, names.index(f'right_{parent}')]
+        np.testing.assert_allclose(left, right - 2. * np.dot(right, normal) * normal, atol=1e-9)
+    assert np.linalg.norm(sampled[0, names.index('right_ankle')]
+                          - raw[0, names.index('right_ankle')]) > 1e-6
+
+    left_chain = [names.index(f'left_{part}') for part in ('knee', 'ankle', 'foot')]
+    unconstrained = make_payload(legs='unconstrained')
+    uncoupled = sample_rig(_native_sampling_rig(unconstrained), [cursor])
+    np.testing.assert_array_equal(uncoupled[0, left_chain], raw[0, left_chain])
+
+
+def test_mirrored_coupling_spans_contact_episode_transition_intervals():
+    """A symmetry pair stays coupled between keys owned by different contacts.
+
+    The driver's contact projection fades to zero across a transition interval,
+    but the stored keys are still an (approximately) exact mirror. Skipping the
+    coupling there leaves the opposite side on its own asymmetric path for one
+    interval, which is a frame-boundary velocity discontinuity.
+    """
+    import json
+    from pathlib import Path
+
+    from exercise_motion_pkg.foot_geometry import foot_scale_from_pose, shoe_vertices
+    from exercise_motion_pkg.material_region_support import shoe_triangles
+    from exercise_motion_pkg.native_foot_geometry import native_foot_bone_frame
+    from exercise_motion_pkg.rig_playback import (
+        _native_sampling_rig, decode_rig, sample_rig, sample_rig_coordinates,
+    )
+
+    fixture = json.loads((Path(__file__).parent / 'fixtures'
+                          / 'native_foot_geometry_v1.json').read_text())
+    native_geometry = fixture['reference']
+    names = ['pelvis', 'left_hip', 'right_hip', 'left_knee', 'right_knee',
+             'left_ankle', 'right_ankle', 'left_foot', 'right_foot']
+    parents = [-1] + [names.index(parent) for parent in (
+        'pelvis', 'pelvis', 'left_hip', 'right_hip',
+        'left_knee', 'right_knee', 'left_ankle', 'right_ankle')]
+    offsets = np.asarray([
+        [0., 0., 0.], [-.12, 1., 0.], [.12, 1., 0.],
+        [-.1, -.408656, 0.], [.1, -.408656, 0.],
+        [.1, -.4, 0.], [-.1, -.4, 0.], [0., 0., .2], [0., 0., .2],
+    ])
+    triangles, triangle_index, bary = shoe_triangles(), 11, np.asarray([.2, .3, .5])
+    count = 3
+    # A small constant left-hip roll keeps the source pair inside the mirror
+    # tolerance while giving the raw bilateral legs a measurable asymmetry.
+    left_hip_roll = np.array([4e-4, 0., 0.])
+    coordinates = np.zeros((count, 6))
+    coordinates[:, 3:] = left_hip_roll
+    rig = {
+        'jointNames': names, 'parents': parents,
+        'order': list(range(len(names))), 'rotationJointNames': ['left_hip'],
+        'coordinates': coordinates.tolist(), 'offsets': offsets.tolist(),
+        'interpolation': 'limited_quaternion_hermite_v1',
+    }
+    points = decode_rig(rig, rig['coordinates'])
+    scale = foot_scale_from_pose(points[0], names)
+
+    def episode(start, end, anchor):
+        ankle, foot = names.index('right_ankle'), names.index('right_foot')
+        axis = np.asarray([1., 0., 0.])
+        mesh = shoe_vertices(points[0, ankle], points[0, foot], axis, None,
+                             scale, native_geometry=native_geometry['sides']['right'])
+        target = bary @ mesh[triangles[triangle_index]]
+        forward, lateral, up, length = native_foot_bone_frame(
+            points[0, ankle], points[0, foot], axis)
+        reference = native_geometry['sides']['right']['ankleToFootJointLengthMeters']
+        delta = target - points[0, ankle]
+        local = np.asarray([delta @ forward, delta @ lateral, delta @ up])
+        local *= reference / float(length[0])
+        return {
+            'startFrame': start, 'endFrame': end, 'anchorId': anchor,
+            'regionRole': 'forefoot', 'mode': 'stationary',
+            'primitiveId': 'wearShoe:right_ankle->right_foot',
+            'triangleIndex': triangle_index, 'barycentric': bary.tolist(),
+            'materialOffsetLocalMeters': local.tolist(),
+            'referenceLengthMeters': reference,
+            'targetWorld': target.tolist(),
+            'surfaceNormal': [0., 1., 0.], 'planeOffsetMeters': float(target[1]),
+        }
+
+    anchors = ['first', 'first', 'second']
+    inactive = {
+        'active': [False] * count, 'directions': [[0., 0., 1.]] * count,
+        'sideAxes': [[1., 0., 0.]] * count, 'anchorIds': [None] * count,
+        'episodes': [],
+    }
+    rig['contactFootTracks'] = {
+        'version': 2, 'left': inactive,
+        'right': {
+            'active': [True] * count, 'directions': [[0., 0., 1.]] * count,
+            'sideAxes': [[1., 0., 0.]] * count, 'anchorIds': anchors,
+            'episodes': [episode(0, 1, 'first'), episode(2, 2, 'second')],
+        },
+    }
+    payload = {
+        'jointNames': names,
+        'frames': [{'joints': dict(zip(names, points[index].tolist()))}
+                   for index in range(count)],
+        'fixedRig': rig, 'nativeFootGeometry': native_geometry,
+        'canonicalExecution': {'legs': 'mirrored'}, 'fps': 30.,
+    }
+    cursor = 1.5
+    raw = decode_rig(rig, sample_rig_coordinates(rig, [cursor]))
+    sampled = sample_rig(_native_sampling_rig(payload), [cursor])
+    # The transition interval carries no contact projection on the driver, so
+    # its position is still the raw interpolated pose.
+    np.testing.assert_allclose(
+        sampled[0, names.index('right_ankle')],
+        raw[0, names.index('right_ankle')], atol=1e-9)
+    normal = (sampled[0, names.index('right_hip')]
+              - sampled[0, names.index('left_hip')])
+    normal /= np.linalg.norm(normal)
+    for part, parent in (('knee', 'hip'), ('ankle', 'knee'), ('foot', 'ankle')):
+        left = (sampled[0, names.index(f'left_{part}')]
+                - sampled[0, names.index(f'left_{parent}')])
+        right = (sampled[0, names.index(f'right_{part}')]
+                 - sampled[0, names.index(f'right_{parent}')])
+        np.testing.assert_allclose(
+            left, right - 2. * np.dot(right, normal) * normal, atol=1e-9)
+    raw_left = (raw[0, names.index('left_foot')]
+                - raw[0, names.index('left_ankle')])
+    raw_right = (raw[0, names.index('right_foot')]
+                 - raw[0, names.index('right_ankle')])
+    assert np.linalg.norm(
+        raw_left - (raw_right - 2. * np.dot(raw_right, normal) * normal)) > 1e-5
+
+
+def _mirrored_transition_payload(*, varying_side_axes, left_hip_roll=4e-4):
+    """Two-contact right-driver clip with an inactive left track and no materialFrames."""
+    import json
+    from pathlib import Path
+
+    from exercise_motion_pkg.foot_geometry import foot_scale_from_pose, shoe_vertices
+    from exercise_motion_pkg.material_region_support import shoe_triangles
+    from exercise_motion_pkg.native_foot_geometry import native_foot_bone_frame
+    from exercise_motion_pkg.rig_playback import decode_rig
+
+    fixture = json.loads((Path(__file__).parent / 'fixtures'
+                          / 'native_foot_geometry_v1.json').read_text())
+    native_geometry = fixture['reference']
+    names = ['pelvis', 'left_hip', 'right_hip', 'left_knee', 'right_knee',
+             'left_ankle', 'right_ankle', 'left_foot', 'right_foot']
+    parents = [-1] + [names.index(parent) for parent in (
+        'pelvis', 'pelvis', 'left_hip', 'right_hip',
+        'left_knee', 'right_knee', 'left_ankle', 'right_ankle')]
+    offsets = np.asarray([
+        [0., 0., 0.], [-.12, 1., 0.], [.12, 1., 0.],
+        [-.1, -.408656, 0.], [.1, -.408656, 0.],
+        [.1, -.4, 0.], [-.1, -.4, 0.], [0., 0., .2], [0., 0., .2],
+    ])
+    triangles, triangle_index, bary = shoe_triangles(), 11, np.asarray([.2, .3, .5])
+    count = 3
+    coordinates = np.zeros((count, 6))
+    coordinates[:, 3:] = np.array([left_hip_roll, 0., 0.])
+    rig = {
+        'jointNames': names, 'parents': parents,
+        'order': list(range(len(names))), 'rotationJointNames': ['left_hip'],
+        'coordinates': coordinates.tolist(), 'offsets': offsets.tolist(),
+        'interpolation': 'limited_quaternion_hermite_v1',
+    }
+    points = decode_rig(rig, rig['coordinates'])
+    scale = foot_scale_from_pose(points[0], names)
+
+    def episode(start, end, anchor):
+        ankle, foot = names.index('right_ankle'), names.index('right_foot')
+        axis = np.asarray([1., 0., 0.])
+        mesh = shoe_vertices(points[0, ankle], points[0, foot], axis, None,
+                             scale, native_geometry=native_geometry['sides']['right'])
+        target = bary @ mesh[triangles[triangle_index]]
+        forward, lateral, up, length = native_foot_bone_frame(
+            points[0, ankle], points[0, foot], axis)
+        reference = native_geometry['sides']['right']['ankleToFootJointLengthMeters']
+        delta = target - points[0, ankle]
+        local = np.asarray([delta @ forward, delta @ lateral, delta @ up])
+        local *= reference / float(length[0])
+        return {
+            'startFrame': start, 'endFrame': end, 'anchorId': anchor,
+            'regionRole': 'forefoot', 'mode': 'stationary',
+            'primitiveId': 'wearShoe:right_ankle->right_foot',
+            'triangleIndex': triangle_index, 'barycentric': bary.tolist(),
+            'materialOffsetLocalMeters': local.tolist(),
+            'referenceLengthMeters': reference,
+            'targetWorld': target.tolist(),
+            'surfaceNormal': [0., 1., 0.], 'planeOffsetMeters': float(target[1]),
+        }
+
+    side_axes = ([[1., 0., 0.], [np.cos(.4), np.sin(.4), 0.],
+                  [np.cos(.8), np.sin(.8), 0.]] if varying_side_axes
+                 else [[1., 0., 0.]] * count)
+    rig['contactFootTracks'] = {
+        'version': 2,
+        'left': {
+            'active': [False] * count, 'directions': [[0., 0., 1.]] * count,
+            'sideAxes': [[1., 0., 0.]] * count, 'anchorIds': [None] * count,
+            'episodes': [],
+        },
+        'right': {
+            'active': [True] * count, 'directions': [[0., 0., 1.]] * count,
+            'sideAxes': side_axes,
+            'anchorIds': ['first', 'first', 'second'],
+            'episodes': [episode(0, 1, 'first'), episode(2, 2, 'second')],
+        },
+    }
+    return {
+        'jointNames': names,
+        'frames': [{'joints': dict(zip(names, points[index].tolist()))}
+                   for index in range(count)],
+        'fixedRig': rig, 'nativeFootGeometry': native_geometry,
+        'canonicalExecution': {'legs': 'mirrored'}, 'fps': 30.,
+    }
+
+
+def test_browser_sampled_driver_axis_matches_python_across_contact_transition(tmp_path):
+    """Without materialFrames the browser must sample the driver side axis.
+
+    The transition interval carries zero contact projection, so neither side
+    has a ``contactSideAxes`` override from the contact pass. Falling back to
+    the raw first-key axis twists the opposite shoe differently than Python.
+    """
+    import json
+    import shutil
+    import subprocess
+    from pathlib import Path
+
+    from exercise_motion_pkg.preview import _build_html
+    from exercise_motion_pkg.rig_playback import _native_sampling_rig, sample_rig
+
+    node = shutil.which('node')
+    three = Path(__file__).resolve().parents[1] / 'build/exercise_motion/web-assets/three.module.0.169.0.js'
+    if not node or not three.is_file():
+        pytest.skip('browser kernel requires node and the bundled three.js')
+
+    payload = _mirrored_transition_payload(varying_side_axes=True, left_hip_roll=1e-4)
+    names = payload['jointNames']
+    queries = [.5, 1.5]
+    expected_points, expected_axes = sample_rig(
+        _native_sampling_rig(payload), queries, return_side_axes=True)
+
+    html = _build_html({'title': 'mirror parity', 'frames': [], 'jointNames': names})
+    kernel = (
+        html[html.index('    function wearValidateNativeFootGeometry('):html.index('    let activeNativeFootGeometry =')]
+        + 'let activeNativeFootGeometry = wearValidateNativeFootGeometry(input.nativeFootGeometry);\n'
+        + html[html.index('    let wearStableBodyProportions = null;'):html.index('    const perspectiveCamera = new THREE.PerspectiveCamera(')]
+        + html[html.index('    function limitedRigTangent('):html.index('    function getInterpolatedFrame()')]
+        + html[html.index('    function interpolateShoeOrientation('):html.index('    function interpolateFrameSourceMapping(')])
+    (tmp_path / 'kernel.js').write_text(kernel, encoding='utf-8')
+    browser_input = {**payload, 'queries': queries}
+    browser_input['fixedRig'] = {**payload['fixedRig'],
+                                '_canonicalExecutionForSampling': {'legs': 'mirrored'}}
+    (tmp_path / 'input.json').write_text(json.dumps(browser_input), encoding='utf-8')
+    (tmp_path / 'sample.mjs').write_text('''
+import fs from 'node:fs';
+const THREE = await import('data:text/javascript;base64,' + fs.readFileSync(process.argv[2]).toString('base64'));
+const input = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
+const playbackState = {loopable:false, frames:input.frames};
+const sample = new Function('THREE', 'playbackState', 'input', fs.readFileSync(process.argv[4], 'utf8')
+  + ';return interpolateFixedRig;')(THREE, playbackState, input);
+console.log(JSON.stringify(input.queries.map(q => {
+  const first = Math.floor(q), last = Math.min(first + 1, input.frames.length - 1);
+  const pose = sample(input.fixedRig, first, last, q - first);
+  return {joints:pose, axes:pose.contactSideAxes};
+})));
+''', encoding='utf-8')
+    browser = json.loads(subprocess.check_output(
+        [node, str(tmp_path / 'sample.mjs'), str(three), str(tmp_path / 'input.json'),
+         str(tmp_path / 'kernel.js')], text=True, timeout=30))
+    actual_points = np.asarray([[row['joints'][name] for name in names] for row in browser])
+    np.testing.assert_allclose(actual_points, expected_points, atol=1e-9)
+    for index in range(len(queries)):
+        np.testing.assert_allclose(
+            browser[index]['axes']['left_ankle->left_foot'],
+            expected_axes['left'][index], atol=1e-9)
+
+
+def test_unverified_mirrored_authority_fails_closed_but_measured_asymmetry_keeps_fade():
+    from exercise_motion_pkg.contact_interpolation import (
+        _native_mirrored_leg_sampling_authority,
+    )
+    from exercise_motion_pkg.rig_playback import _native_sampling_rig
+
+    tracks = {
+        'left': {'active': [False] * 3},
+        'right': {'active': [True] * 3},
+    }
+    unverified = {'coordinates': np.zeros((3, 6)).tolist(),
+                  '_canonicalExecutionForSampling': {'legs': 'mirrored'}}
+    assert _native_mirrored_leg_sampling_authority(unverified, tracks) is None
+
+    asymmetric = _native_sampling_rig(
+        _mirrored_transition_payload(varying_side_axes=False, left_hip_roll=.3))
+    assert _native_mirrored_leg_sampling_authority(
+        asymmetric, asymmetric['contactFootTracks']) == ('right', False)
+
+
+def test_absent_opposite_track_never_returns_nan_side_axes():
+    from exercise_motion_pkg.rig_playback import _native_sampling_rig, sample_rig
+
+    payload = _mirrored_transition_payload(varying_side_axes=True)
+    del payload['fixedRig']['contactFootTracks']['left']
+    _, axes = sample_rig(_native_sampling_rig(payload), [0., 1.5],
+                         return_side_axes=True)
+    for side in ('left', 'right'):
+        assert np.isfinite(axes[side]).all(), side
+        np.testing.assert_allclose(np.linalg.norm(axes[side], axis=1),
+                                   np.ones(len(axes[side])), atol=1e-6)

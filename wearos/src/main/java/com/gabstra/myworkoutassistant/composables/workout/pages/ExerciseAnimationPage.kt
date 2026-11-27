@@ -16,11 +16,11 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import com.gabstra.myworkoutassistant.preview.WearPreviewDevices
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
-import androidx.wear.tooling.preview.devices.WearDevices
 import com.gabstra.myworkoutassistant.R
 import com.gabstra.myworkoutassistant.presentation.theme.MyWorkoutAssistantTheme
 import com.gabstra.myworkoutassistant.shared.motion.ExerciseMovementStorage
@@ -210,9 +210,15 @@ private const val InspectionSkeletonJson = """
 """
 
 @Preview(
-    name = "Wear Movement Preview",
+    name = "Wear Movement Preview [Watch4 40mm]",
     group = "Exercise Animation",
-    device = WearDevices.SMALL_ROUND,
+    device = WearPreviewDevices.GALAXY_WATCH4_40MM,
+    showBackground = true,
+)
+@Preview(
+    name = "Wear Movement Preview [Watch7 44mm]",
+    group = "Exercise Animation",
+    device = WearPreviewDevices.GALAXY_WATCH7_44MM,
     showBackground = true,
 )
 @Composable

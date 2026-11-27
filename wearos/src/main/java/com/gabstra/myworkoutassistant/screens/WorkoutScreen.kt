@@ -5,6 +5,7 @@ import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -28,21 +29,32 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import com.gabstra.myworkoutassistant.preview.WearPreviewDevices
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.navigation.NavController
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
-import androidx.wear.tooling.preview.devices.WearDevices
 import com.gabstra.myworkoutassistant.presentation.theme.numeralMicro
 import com.gabstra.myworkoutassistant.MyApplication
 import com.gabstra.myworkoutassistant.composables.CustomBackHandler
@@ -62,6 +74,7 @@ import com.gabstra.myworkoutassistant.composables.rememberTopOverlayController
 import com.gabstra.myworkoutassistant.composables.rememberWearCoroutineScope
 import com.gabstra.myworkoutassistant.data.AppViewModel
 import com.gabstra.myworkoutassistant.complications.WorkoutComplication
+import com.gabstra.myworkoutassistant.data.isReady
 import com.gabstra.myworkoutassistant.data.ExternalHeartRateDeviceController
 import com.gabstra.myworkoutassistant.data.HapticsViewModel
 import com.gabstra.myworkoutassistant.data.PolarViewModel
@@ -99,6 +112,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.time.format.DateTimeFormatter
+import kotlin.math.sqrt
 
 internal data class WorkoutPhaseRenderModel(
     val loadingMessage: String? = null,
@@ -164,6 +178,7 @@ fun WorkoutScreen(
         onDispose { viewModel.setSupersetCueHook(null) }
     }
     val screenState by viewModel.screenState.collectAsState()
+    val suppressWorkoutNotification by viewModel.suppressWorkoutNotification.collectAsState()
     val workoutState = screenState.workoutState
     val activeTimerSetId = when (workoutState) {
         is WorkoutState.Rest -> workoutState.set.id
@@ -199,6 +214,24 @@ fun WorkoutScreen(
                 HeartRateSource.WATCH_SENSOR -> null
             }
         }
+    // Session-owned collectors stay active across set, rest and calibration screens.
+    LaunchedEffect(sessionPhase, selectedWorkout.enabledHeartRateSources) {
+        if (sessionPhase != WorkoutSessionPhase.ACTIVE) return@LaunchedEffect
+        if (HeartRateSource.WATCH_SENSOR in selectedWorkout.enabledHeartRateSources) {
+            launch {
+                hrViewModel.heartRateSamples.collect { sample ->
+                    viewModel.registerHeartBeat(sample.bpm, sample.ibiList, sample.ibiStatusList,
+                        sample.heartRateStatus, HeartRateSource.WATCH_SENSOR)
+                }
+            }
+        }
+        enabledExternalHeartRateControllers.forEach { controller ->
+            launch { controller.connectionState.collect { viewModel.setHrSourceAvailable(controller.source, it.isReady) } }
+            launch { controller.samples.collect { sample ->
+                viewModel.registerHeartBeat(sample.bpm, sample.rrMs, source = controller.source)
+            } }
+        }
+    }
     val externalInitializedFlags = enabledExternalHeartRateControllers.map {
         it.hasBeenInitialized.collectAsState()
     }
@@ -247,7 +280,7 @@ fun WorkoutScreen(
     val topOverlayController = rememberTopOverlayController()
 
     LaunchedEffect(triggerMobileNotification){
-        if(triggerMobileNotification==null) return@LaunchedEffect
+        if(triggerMobileNotification==null || suppressWorkoutNotification) return@LaunchedEffect
         try {
             val notificationHelper = WorkoutNotificationHelper(context)
             notificationHelper.clearChannelNotifications()
@@ -261,7 +294,8 @@ fun WorkoutScreen(
         }
     }
 
-    LaunchedEffect(selectedWorkout.globalId) {
+    LaunchedEffect(selectedWorkout.globalId, suppressWorkoutNotification) {
+        if (suppressWorkoutNotification) return@LaunchedEffect
         try {
             showWorkoutInProgressNotification(
                 context,
@@ -275,11 +309,13 @@ fun WorkoutScreen(
 
     LaunchedEffect(
         selectedWorkout.globalId,
+        suppressWorkoutNotification,
         notificationTimerUiState?.setId,
         notificationTimerUiState?.timerType,
         notificationTimerUiState?.isRunning,
         notificationTimerUiState?.startValue,
     ) {
+        if (suppressWorkoutNotification) return@LaunchedEffect
         try {
             showWorkoutInProgressNotification(
                 context = context,
@@ -292,7 +328,13 @@ fun WorkoutScreen(
     }
 
     // Mirror the timer into complication data so the watch face can show the countdown.
-    LaunchedEffect(notificationTimerUiState) {
+    LaunchedEffect(
+        notificationTimerUiState?.setId,
+        notificationTimerUiState?.timerType,
+        notificationTimerUiState?.isRunning,
+        notificationTimerUiState?.startValue,
+        notificationTimerUiState?.displaySeconds,
+    ) {
         try {
             WorkoutComplication.update(context, notificationTimerUiState)
         } catch (exception: Exception) {
@@ -794,12 +836,20 @@ fun WorkoutScreen(
                                             }
                                             viewModel.storeSetData()
                                             val isDone = viewModel.isNextStateCompleted()
-                                            viewModel.pushAndStoreWorkoutData(isDone, context){
-                                                try {
-                                                    viewModel.goToNextState()
-                                                    viewModel.lightScreenUp()
-                                                } catch (exception: Exception) {
-                                                    android.util.Log.e("WorkoutScreen", "Error in onTimerEnd callback", exception)
+                                            if (isDone) {
+                                                // Advance immediately; the completion screen
+                                                // gates its exit on the single shared push.
+                                                viewModel.pushAndStoreWorkoutData(isDone = true, context = context)
+                                                viewModel.goToNextState()
+                                                viewModel.lightScreenUp()
+                                            } else {
+                                                viewModel.pushAndStoreWorkoutData(isDone = false, context = context) {
+                                                    try {
+                                                        viewModel.goToNextState()
+                                                        viewModel.lightScreenUp()
+                                                    } catch (exception: Exception) {
+                                                        android.util.Log.e("WorkoutScreen", "Error in onTimerEnd callback", exception)
+                                                    }
                                                 }
                                             }
                                         } catch (exception: Exception) {
@@ -927,26 +977,21 @@ private fun AmbientWorkoutOverlayContent(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(28.dp)
+                    .height(AmbientTimeRowHeight)
                     .padding(horizontal = 24.dp),
                 contentAlignment = Alignment.Center
             ) {
                 timeContent()
             }
 
-            Text(
-                modifier = Modifier.semantics {
+            AmbientWorkoutExerciseName(
+                name = model.exerciseName.orEmpty(),
+                modifier = Modifier.semantics(mergeDescendants = true) {
                     contentDescription = context.getString(
                         R.string.wear_ambient_exercise_cd,
                         model.exerciseName.orEmpty(),
                     )
                 },
-                text = model.exerciseName.orEmpty(),
-                color = Color.White,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                maxLines = 1,
-                textAlign = TextAlign.Center,
-                overflow = TextOverflow.Ellipsis
             )
             Spacer(modifier = Modifier.height(2.5.dp))
             Row(
@@ -999,6 +1044,121 @@ private fun AmbientWorkoutOverlayContent(
             }
         }
     }
+}
+
+/**
+ * The exercise name is the widest line in the ambient overlay. On a round display the
+ * usable width at the name's vertical band is a chord of the viewport circle, not the
+ * full 396 px panel width, so centering an unbounded single line leaves ink outside the
+ * round boundary. Keep the name inside the chord and fade the clipped trailing edge.
+ *
+ * The band starts one dp below the [AmbientTimeRowHeight] time row because burn-in
+ * protection can shift the whole column up by 1 dp; the extra [AmbientRoundSafetyInset]
+ * absorbs that shift, rounding and glyph overhang. The layout is static: no marquee or
+ * animation, which keeps ambient mode battery-friendly.
+ */
+@Composable
+private fun AmbientWorkoutExerciseName(
+    name: String,
+    modifier: Modifier = Modifier,
+) {
+    val style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
+    val density = LocalDensity.current
+    val layoutDirection = LocalLayoutDirection.current
+    val textMeasurer = rememberTextMeasurer()
+
+    BoxWithConstraints(
+        modifier = modifier.fillMaxWidth(),
+        contentAlignment = Alignment.Center,
+    ) {
+        val safeWidth = ambientRoundSafeContentWidth(maxWidth)
+        val safeWidthPx = with(density) { safeWidth.toPx() }
+        val overflows = remember(name, style, safeWidthPx, density, layoutDirection) {
+            if (safeWidthPx <= 0f) {
+                false
+            } else {
+                textMeasurer.measure(
+                    text = AnnotatedString(name),
+                    style = style,
+                    overflow = TextOverflow.Clip,
+                    softWrap = false,
+                    maxLines = 1,
+                    layoutDirection = layoutDirection,
+                    density = density,
+                ).size.width > safeWidthPx
+            }
+        }
+
+        if (!overflows) {
+            Text(
+                text = name,
+                color = Color.White,
+                style = style,
+                maxLines = 1,
+                textAlign = TextAlign.Center,
+            )
+        } else {
+            Box(
+                modifier = Modifier
+                    .width(safeWidth)
+                    .clipToBounds()
+                    .drawWithContent {
+                        drawContent()
+                        val fadeWidthPx = AmbientNameEdgeFadeWidth.toPx().coerceAtMost(size.width / 2f)
+                        val fadeStart = if (layoutDirection == LayoutDirection.Rtl) 0f else size.width - fadeWidthPx
+                        val fadeBrush = if (layoutDirection == LayoutDirection.Rtl) {
+                            Brush.horizontalGradient(
+                                0f to Color.Black,
+                                1f to Color.Transparent,
+                                startX = fadeStart,
+                                endX = fadeStart + fadeWidthPx,
+                            )
+                        } else {
+                            Brush.horizontalGradient(
+                                0f to Color.Transparent,
+                                1f to Color.Black,
+                                startX = fadeStart,
+                                endX = fadeStart + fadeWidthPx,
+                            )
+                        }
+                        drawRect(
+                            brush = fadeBrush,
+                            topLeft = Offset(fadeStart, 0f),
+                            size = Size(fadeWidthPx, size.height),
+                        )
+                    },
+            ) {
+                Text(
+                    text = name,
+                    modifier = Modifier.fillMaxWidth(),
+                    color = Color.White,
+                    style = style,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Clip,
+                    textAlign = TextAlign.Start,
+                )
+            }
+        }
+    }
+}
+
+private val AmbientTimeRowHeight: Dp = 28.dp
+private val AmbientExerciseNameBandTop: Dp = AmbientTimeRowHeight + 1.dp
+private val AmbientRoundSafetyInset: Dp = 3.dp
+private val AmbientNameEdgeFadeWidth: Dp = 12.dp
+
+/**
+ * Width of the round display chord at [AmbientExerciseNameBandTop], minus a small margin so
+ * the glyphs, the 1 dp burn-in shift and rounding all stay inside the circle. Falls back to
+ * the viewport width when the viewport is too short for the band geometry.
+ */
+private fun ambientRoundSafeContentWidth(viewportWidth: Dp): Dp {
+    val bandTop = AmbientExerciseNameBandTop.value
+    val radius = viewportWidth.value / 2f
+    if (radius <= bandTop) return viewportWidth
+    val halfChord = sqrt((radius * radius - (radius - bandTop) * (radius - bandTop)).coerceAtLeast(0f))
+    return (halfChord * 2f).dp - AmbientRoundSafetyInset * 2f
 }
 
 @Composable
@@ -1219,10 +1379,16 @@ private fun ambientDetailText(context: Context, workoutState: WorkoutState): Str
     }
 
 @Preview(
-    name = "Ambient Workout Overlay",
+    name = "Ambient Workout Overlay [Watch4 40mm]",
     group = "WorkoutScreen/Ambient",
-    device = WearDevices.LARGE_ROUND,
-    showBackground = true
+    device = WearPreviewDevices.GALAXY_WATCH4_40MM,
+    showBackground = true,
+)
+@Preview(
+    name = "Ambient Workout Overlay [Watch7 44mm]",
+    group = "WorkoutScreen/Ambient",
+    device = WearPreviewDevices.GALAXY_WATCH7_44MM,
+    showBackground = true,
 )
 @Composable
 private fun AmbientWorkoutOverlayPreview() {

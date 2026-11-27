@@ -68,7 +68,6 @@ from exercise_motion_pkg.llama_defaults import (
     DEFAULT_LLAMA_CPP_MLOCK,
     DEFAULT_LLAMA_CPP_MMAP,
     DEFAULT_LLAMA_CPP_MMPROJ,
-    DEFAULT_LLAMA_CPP_MMPROJ_DEVICE,
     DEFAULT_LLAMA_CPP_MODEL,
     DEFAULT_LLAMA_CPP_MTP_MODEL,
     DEFAULT_LLAMA_CPP_MTMD_BATCH_MAX_TOKENS,
@@ -84,6 +83,7 @@ from exercise_motion_pkg.llama_defaults import (
     DEFAULT_LLAMA_CPP_UBATCH_SIZE,
     DEFAULT_TEXT_LLAMA_CPP_MMPROJ,
     DEFAULT_TEXT_LLAMA_CPP_MODEL,
+    resolve_llama_cpp_mmproj_device,
 )
 from exercise_motion_pkg.pose_prefilter import (
     POSE_PERSON_COUNT_POLICY_VERSION,
@@ -958,6 +958,9 @@ class YouTubeCandidate:
     status: str = "candidate"
     score_reasons: list[str] = field(default_factory=list)
     vision_payload: dict[str, Any] | None = None
+    source_window_hint: dict[str, Any] | None = None
+    source_video_path: str | None = None
+    source_window_attempt_index: int | None = None
 
     def key(self) -> str:
         if self.video_id:
@@ -982,6 +985,12 @@ class YouTubeCandidate:
         }
         if self.vision_payload is not None:
             payload["visionPayload"] = self.vision_payload
+        if self.source_window_hint is not None:
+            payload["sourceWindowHint"] = self.source_window_hint
+        if self.source_video_path is not None:
+            payload["videoPath"] = self.source_video_path
+        if self.source_window_attempt_index is not None:
+            payload["sourceWindowAttemptIndex"] = self.source_window_attempt_index
         return payload
 
 
@@ -3257,6 +3266,35 @@ def pose_prefilter_review_windows_for_candidate(
     return windows
 
 
+def explicit_source_review_window(
+    candidate: YouTubeCandidate,
+    *,
+    duration_seconds: float,
+) -> list[PreparedReviewWindow]:
+    """Prefer a retained, explicitly selected source interval without widening it."""
+    hint = candidate.source_window_hint
+    if not isinstance(hint, dict):
+        return []
+    start = coerce_float(hint.get("startSeconds"))
+    end = coerce_float(hint.get("endSeconds"))
+    if (
+        start is None
+        or end is None
+        or start < 0.0
+        or end <= start
+        or end > duration_seconds + 1e-3
+    ):
+        return []
+    return [
+        PreparedReviewWindow(
+            index=0,
+            start_seconds=start,
+            end_seconds=min(end, duration_seconds),
+            source="explicit_source_window",
+        )
+    ]
+
+
 def prepend_preferred_review_windows(
     preferred: list[PreparedReviewWindow],
     windows: list[PreparedReviewWindow],
@@ -3665,6 +3703,9 @@ def replace_candidate(candidate: YouTubeCandidate, **changes: Any) -> YouTubeCan
         "status": candidate.status,
         "score_reasons": list(candidate.score_reasons),
         "vision_payload": candidate.vision_payload,
+        "source_window_hint": candidate.source_window_hint,
+        "source_video_path": candidate.source_video_path,
+        "source_window_attempt_index": candidate.source_window_attempt_index,
     }
     payload.update(changes)
     return YouTubeCandidate(**payload)
@@ -8418,6 +8459,13 @@ def load_youtube_candidate_prefetch(
                     if isinstance(item.get("visionPayload"), dict)
                     else None
                 ),
+                source_window_hint=(
+                    dict(item["sourceWindowHint"])
+                    if isinstance(item.get("sourceWindowHint"), dict)
+                    else None
+                ),
+                source_video_path=as_optional_string(item.get("videoPath")),
+                source_window_attempt_index=as_optional_int(item.get("sourceWindowAttemptIndex")),
             )
             candidates[candidate.key()] = candidate
         result[exercise_id] = (
@@ -9217,6 +9265,43 @@ def discover_and_rank_youtube_candidates(
                 source_exercise.exercise_id,
                 ([], {}),
             )
+            # A checkpoint receipt belongs to a particular interval, even
+            # when its outer candidate identity is just the video ID.
+            for key, current in prefetched_candidates.items():
+                prior_payload = review_budget.reviewed.get(key)
+                if prior_payload is None:
+                    continue
+                if prior_payload.get("source_window_hint") != current.source_window_hint:
+                    review_budget.reviewed.pop(key, None)
+                    historical_payload = dict(current.vision_payload or {})
+                    prior_scope_reviews = list(historical_payload.get("priorScopeReviews") or [])
+                    prior_scope_reviews.append(
+                        {
+                            "sourceWindowHint": prior_payload.get("source_window_hint"),
+                            "visionScore": prior_payload.get("vision_score"),
+                            "status": prior_payload.get("status"),
+                            "scoreReasons": list(prior_payload.get("score_reasons") or []),
+                            "visionPayload": prior_payload.get("vision_payload"),
+                        }
+                    )
+                    historical_payload["priorScopeReviews"] = prior_scope_reviews
+                    prefetched_candidates[key] = replace_candidate(
+                        current,
+                        vision_payload=historical_payload,
+                    )
+                    continue
+                try:
+                    restored = YouTubeCandidate(**prior_payload)
+                except (TypeError, ValueError):
+                    continue
+                prefetched_candidates[key] = replace_candidate(
+                    current,
+                    vision_score=restored.vision_score,
+                    final_score=restored.final_score,
+                    status=restored.status,
+                    score_reasons=restored.score_reasons,
+                    vision_payload=restored.vision_payload,
+                )
             prefetched_query_keys = {query.casefold() for query in prefetched_queries}
             # Review existing candidates before adding more network searches.
             unreviewed_prefetch_available = any(
@@ -10370,14 +10455,17 @@ class LlamaCppVisionRanker:
             args.extend(["--load-mode", "mmap+mlock"])
         if mmproj_path is not None:
             args.append("--mmproj-offload" if self.settings.llama_cpp_mmproj_offload else "--no-mmproj-offload")
+            mmproj_device = resolve_llama_cpp_mmproj_device()
             if (
-                DEFAULT_LLAMA_CPP_MMPROJ_DEVICE
+                mmproj_device
                 and exclusive_gpu_device() is None
                 and not os.environ.get("CUDA_VISIBLE_DEVICES")
             ):
                 # Encode on the otherwise idle second card so vision encoding overlaps
-                # decode. Unusable when the exclusive lane pins the server to GPU 0.
-                args.extend(["--mmproj-device", DEFAULT_LLAMA_CPP_MMPROJ_DEVICE])
+                # decode. Unusable when the exclusive lane pins the server to GPU 0,
+                # and unsafe when no second GPU exists (llama-server exits at startup
+                # on --mmproj-device CUDA1). The resolver keeps that hardware check.
+                args.extend(["--mmproj-device", mmproj_device])
         args.append("--cont-batching" if self.settings.llama_cpp_cont_batching else "--no-cont-batching")
         if self.settings.llama_cpp_backend == "gpu":
             # The secondary GPU's PCIe transfers slowed the resident 9B model in host benchmarks.
@@ -11210,11 +11298,14 @@ def prepare_vision_review(
             for index, window in enumerate(windows)
         ]
         review_windows = prepend_preferred_review_windows(
-            pose_prefilter_review_windows_for_candidate(
-                candidate,
-                duration_seconds=duration,
-                min_window_seconds=chunk_estimate.rep_duration_max_sec,
-            ),
+            [
+                *explicit_source_review_window(candidate, duration_seconds=duration),
+                *pose_prefilter_review_windows_for_candidate(
+                    candidate,
+                    duration_seconds=duration,
+                    min_window_seconds=chunk_estimate.rep_duration_max_sec,
+                ),
+            ],
             review_windows,
         )
         if len(windows) == 1:

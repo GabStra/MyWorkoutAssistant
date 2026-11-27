@@ -6,6 +6,8 @@ import numpy as np
 import pytest
 
 from exercise_motion_pkg.native_foot_geometry import (
+    calibrate_avatar_foot_geometry,
+    calibrate_source_foot_span,
     is_qualified_named_foot_marker_prior,
     native_foot_geometry_from_prior,
     native_foot_geometry_identity,
@@ -19,6 +21,17 @@ FIXTURE = Path(__file__).parent / "fixtures" / "native_foot_geometry_v1.json"
 
 def _fixture():
     return json.loads(FIXTURE.read_text(encoding="utf-8"))
+
+
+def test_source_span_calibration_preserves_prior_and_rejects_tampering():
+    prior = calibrate_avatar_foot_geometry(_fixture()["reference"])
+    calibrated = calibrate_source_foot_span(prior, .9, "a" * 64)
+    assert calibrated is not None
+    assert calibrated["anatomyCalibration"]["sourceGeometry"] == prior["anatomyCalibration"]["sourceGeometry"]
+    assert validated_native_foot_geometry(calibrated) == calibrated
+    changed = copy.deepcopy(calibrated)
+    changed["sides"]["left"]["heelFromAnkleLocalMeters"][0] += .01
+    assert validated_native_foot_geometry(changed) is None
 
 
 def _assert_geometry_close(actual, expected, path="root"):
@@ -320,6 +333,7 @@ def test_immutable_validation_rejects_changed_native_geometry(monkeypatch):
         motion, "fit_controlled_motion",
         lambda *args, **kwargs: (payload, {"applied": True, "validationOnly": True}))
     result, report = motion.validate_controlled_motion_candidate(payload, candidate)
-    assert result is payload
+    assert result is not payload
+    assert result["nativeFootGeometry"] == candidate["nativeFootGeometry"]
     assert report["applied"] is False
     assert report["reason"] == "native_foot_geometry_changed"

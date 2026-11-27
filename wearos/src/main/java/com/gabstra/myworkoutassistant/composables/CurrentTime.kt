@@ -8,7 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.wear.compose.material3.MaterialTheme
@@ -44,16 +44,15 @@ fun CurrentTime() {
     val colonColor = if (showDots) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.surfaceContainerHigh
     val textColor = MaterialTheme.colorScheme.onBackground
 
-    val baseStyle = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium)
-    val annotatedText = remember(showDots, currentTime.hour, currentTime.minute, colonColor, textColor, baseStyle) {
+    val annotatedText = remember(currentTime.hour, currentTime.minute, colonColor, textColor) {
         buildAnnotatedString {
-            withStyle(baseStyle.toSpanStyle().copy(color = textColor)) {
+            withStyle(SpanStyle(color = textColor)) {
                 append(String.format("%02d", currentTime.hour))
             }
-            withStyle(baseStyle.toSpanStyle().copy(color = colonColor)) {
+            withStyle(SpanStyle(color = colonColor)) {
                 append(":")
             }
-            withStyle(baseStyle.toSpanStyle().copy(color = textColor)) {
+            withStyle(SpanStyle(color = textColor)) {
                 append(String.format("%02d", currentTime.minute))
             }
         }

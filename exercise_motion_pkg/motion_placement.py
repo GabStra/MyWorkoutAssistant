@@ -4,13 +4,16 @@ from __future__ import annotations
 import numpy as np
 
 
-def register_contact_placement(points, pinned, root_index, fps, root_reference, *, ground_contacts=None, floor=None):
+def register_contact_placement(points, pinned, root_index, fps, root_reference, *, ground_contacts=None, floor=None, cyclic=False):
     """Register stance anchors together, before freezing them for kinematic fit.
 
     Unknowns are one translation per frame and one point per observed stance.
     Source-relative limb positions are unchanged. Temporal terms follow the
     independent root reference, preserving flight rather than preferring rest.
-    No contact is added across gaps between observed episodes.
+    No contact is added across gaps between observed episodes. A cyclic
+    payload's stance that continues across the wrap is one physical contact:
+    its start and end episodes share a single anchor, while all other repeated
+    contacts stay independent.
     """
     from scipy.sparse import bmat, coo_matrix, eye
     from scipy.sparse.linalg import splu
@@ -23,9 +26,38 @@ def register_contact_placement(points, pinned, root_index, fps, root_reference, 
         episodes.extend((joint, int(start), int(stop)) for start, stop in zip(bounds[::2], bounds[1::2]))
     if not episodes:
         return points.copy(), {'applied': False, 'reason': 'no_stationary_contacts'}
-    ground_episodes = [index for index, (joint, start, stop) in enumerate(episodes)
-                       if floor is not None and ground_contacts is not None
-                       and np.any(ground_contacts[start:stop, joint])]
+    episode_grounded = [
+        bool(floor is not None and ground_contacts is not None
+             and np.any(ground_contacts[start:stop, joint]))
+        for joint, start, stop in episodes]
+    ground_episodes = [index for index, grounded in enumerate(episode_grounded) if grounded]
+    anchor_of_episode = list(range(len(episodes)))
+    shared_seam_episodes = []
+    if cyclic:
+        # The first and last samples are adjacent in a loop, so a joint pinned
+        # on both sides of the seam is one continuous stance, not two plants.
+        # Merge only that seam-contiguous pair and only when its ground state
+        # agrees; interior repetitions remain independent anchors.
+        for joint in sorted({episode[0] for episode in episodes}):
+            joints = [index for index, episode in enumerate(episodes) if episode[0] == joint]
+            starts = [index for index in joints if episodes[index][1] == 0]
+            stops = [index for index in joints if episodes[index][2] == count]
+            for start_index in starts:
+                for stop_index in stops:
+                    if (start_index != stop_index
+                            and episode_grounded[start_index] == episode_grounded[stop_index]):
+                        anchor_of_episode[stop_index] = anchor_of_episode[start_index]
+                        shared_seam_episodes.append({
+                            'jointIndex': int(joint),
+                            'episodeFrames': [
+                                [episodes[start_index][1], episodes[start_index][2]],
+                                [episodes[stop_index][1], episodes[stop_index][2]],
+                            ],
+                        })
+    anchor_slots = sorted(set(anchor_of_episode))
+    anchor_column = {slot: index for index, slot in enumerate(anchor_slots)}
+    episode_column = [anchor_column[slot] for slot in anchor_of_episode]
+    anchor_count = len(anchor_slots)
     if (np.max(abs(np.asarray(root_reference)-points[:, root_index])) < 1e-9
             and all(np.max(np.ptp(points[start:stop, joint], axis=0)) < 1e-9
                     for joint, start, stop in episodes)
@@ -49,14 +81,23 @@ def register_contact_placement(points, pinned, root_index, fps, root_reference, 
         append_row([frame], [.2], .2*reference_correction[frame])
     for episode, (joint, start, stop) in enumerate(episodes):
         for frame in range(start, stop):
-            append_row([frame, count+episode], [100., -100.], -100.*points[frame, joint])
+            append_row([frame, count+episode_column[episode]],
+                       [100., -100.], -100.*points[frame, joint])
     temporal_row_start = len(rhs)
+    if cyclic and count > 1:
+        # Adjacent samples bracket the wrap, so the correction itself must
+        # close with the reference's own seam increment. This removes an
+        # unpenalized linear translation ramp without flattening genuine root
+        # travel, because any reference endpoint step is retained.
+        weight = 20.*(fps/30.)
+        append_row([0, count-1], [weight, -weight],
+                   weight*(reference_correction[0]-reference_correction[-1]))
     for order, stencil in ((2, np.array([1., -2., 1.])), (3, np.array([-1., 3., -3., 1.]))):
         weight = 20.*(fps/30.)**order
         target = np.diff(reference_correction, n=order, axis=0)*weight
         for frame, value in enumerate(target):
             append_row(list(range(frame, frame+order+1)), (stencil*weight).tolist(), value)
-    matrix = coo_matrix((coefficients, (rows, columns)), shape=(len(rhs), count+len(episodes))).tocsr()
+    matrix = coo_matrix((coefficients, (rows, columns)), shape=(len(rhs), count+anchor_count)).tocsr()
     rhs = np.asarray(rhs)
     base_matrix, base_rhs = matrix, rhs
     source_jerk = (float(np.sqrt(np.mean(np.diff(root_reference, n=3, axis=0)**2)))
@@ -91,7 +132,7 @@ def register_contact_placement(points, pinned, root_index, fps, root_reference, 
             # Eliminate known anchor heights from the vertical solve. A stationary
             # point on an observed floor cannot acquire an arbitrary height after
             # each release. Horizontal anchors and free-flight frames remain free.
-            known = np.asarray([count+i for i in ground_episodes])
+            known = np.asarray(sorted({count+episode_column[i] for i in ground_episodes}), dtype=int)
             free = np.ones(matrix.shape[1], dtype=bool)
             free[known] = False
             reduced = matrix[:, free]
@@ -128,6 +169,8 @@ def register_contact_placement(points, pinned, root_index, fps, root_reference, 
         'rootJerkLimit': jerk_limit, 'rootTemporalPreserved': root_jerk <= jerk_limit,
         'observedGroundEpisodes': len(ground_episodes),
         'observedEpisodes': len(episodes), 'solver': 'sparse_augmented_lu',
+        'cyclic': bool(cyclic), 'sharedSeamAnchors': shared_seam_episodes,
+        'independentAnchorCount': anchor_count,
         'solverBackwardError': backward_error,
         'maximumTranslationCorrectionMeters': float(np.linalg.norm(translation, axis=-1).max()),
     }

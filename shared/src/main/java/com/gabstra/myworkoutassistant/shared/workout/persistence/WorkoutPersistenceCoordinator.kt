@@ -13,18 +13,21 @@ import com.gabstra.myworkoutassistant.shared.RestHistoryScope
 import com.gabstra.myworkoutassistant.shared.SetHistory
 import com.gabstra.myworkoutassistant.shared.SetHistoryDao
 import com.gabstra.myworkoutassistant.shared.Workout
+import com.gabstra.myworkoutassistant.shared.CompletionRecovery
+import com.gabstra.myworkoutassistant.shared.backupGson
 import com.gabstra.myworkoutassistant.shared.WorkoutHistory
 import com.gabstra.myworkoutassistant.shared.running.RunningResult
 import com.gabstra.myworkoutassistant.shared.WorkoutRecordDao
 import com.gabstra.myworkoutassistant.shared.WorkoutHistoryDao
 import com.gabstra.myworkoutassistant.shared.WorkoutManager.Companion.replaceSetsInExerciseRecursively
 import com.gabstra.myworkoutassistant.shared.WorkoutManager.Companion.updateWorkoutComponentsRecursively
+import com.gabstra.myworkoutassistant.shared.IWorkoutStoreRepository
 import com.gabstra.myworkoutassistant.shared.WorkoutStore
 import com.gabstra.myworkoutassistant.shared.resolveDeloadConfig
-import com.gabstra.myworkoutassistant.shared.WorkoutStoreRepository
 import com.gabstra.myworkoutassistant.shared.resolveProgressionDecision
 import com.gabstra.myworkoutassistant.shared.copySetData
 import com.gabstra.myworkoutassistant.shared.sortedLatestFirst
+import com.gabstra.myworkoutassistant.shared.workout.history.CompletedExerciseSessionMerge
 import com.gabstra.myworkoutassistant.shared.workout.history.ExerciseSessionReconstruction
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.LoadHistoryPolicy
 import com.gabstra.myworkoutassistant.shared.setdata.BodyWeightSetData
@@ -51,6 +54,9 @@ import com.gabstra.myworkoutassistant.shared.workout.state.WorkoutState
 import com.gabstra.myworkoutassistant.shared.workout.state.WorkoutStateQueries
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Exercise
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Superset
+import com.gabstra.myworkoutassistant.shared.CompletionSyncJournal
+import com.gabstra.myworkoutassistant.shared.CompletionSyncMutex
+import kotlinx.coroutines.sync.withLock
 import java.time.DayOfWeek
 import java.time.Duration
 import java.time.LocalDate
@@ -66,10 +72,28 @@ internal class WorkoutPersistenceCoordinator(
     private val restHistoryDao: () -> RestHistoryDao,
     private val exerciseInfoDao: () -> ExerciseInfoDao,
     private val exerciseSessionProgressionDao: () -> ExerciseSessionProgressionDao,
-    private val workoutStoreRepository: () -> WorkoutStoreRepository,
+    private val workoutStoreRepository: () -> IWorkoutStoreRepository,
     private val workoutRecordDao: () -> WorkoutRecordDao,
+    /** Runs the completion DB writes atomically; defaults to direct invocation for tests. */
+    private val runInTransaction: suspend (suspend () -> Unit) -> Unit = { block -> block() },
+    private val journalCompletionForSync: () -> Boolean = { false },
     private val tag: String = "WorkoutViewModel"
 ) {
+
+    /**
+     * In-process identity of a completion this coordinator already committed. A retry in the
+     * same process (for example after the store file write failed) must reuse that exact row.
+     * It is deliberately not derived from the stored start time: Room truncates that to whole
+     * seconds, so two sessions of one workout can share it.
+     */
+    private var committedCompletionIdentity: CommittedCompletionIdentity? = null
+
+    private data class CommittedCompletionIdentity(
+        val historyId: UUID,
+        val sessionStart: LocalDateTime,
+        val workoutGlobalId: UUID,
+    )
+
     data class SetHistorySnapshot(
         val setHistory: SetHistory,
         val setId: UUID,
@@ -108,6 +132,8 @@ internal class WorkoutPersistenceCoordinator(
         val executedRestHistories: List<RestHistory>,
         val progressionByExerciseId: Map<UUID, Pair<DoubleProgressionHelper.Plan, ProgressionState>>,
         val comparisonBaselineByExerciseId: Map<UUID, List<SimpleSet>>,
+        /** Stable id reused by completion retries so they upsert one session row. */
+        val preferredHistoryId: UUID? = null,
         val capturedAt: LocalDateTime
     )
 
@@ -295,6 +321,7 @@ internal class WorkoutPersistenceCoordinator(
         heartRateStreamTimes: Map<String, List<Long>> = emptyMap(),
         heartRateStreamsStartEpochMs: Long? = null,
         progressionByExerciseId: Map<UUID, Pair<DoubleProgressionHelper.Plan, ProgressionState>>,
+        preferredHistoryId: UUID? = null,
         comparisonBaselineByExerciseId: Map<UUID, List<SimpleSet>>
     ): PushWorkoutDataSnapshot? {
         val startTime = startWorkoutTime ?: return null
@@ -321,11 +348,20 @@ internal class WorkoutPersistenceCoordinator(
             executedRestHistories = executedRestSnapshot,
             progressionByExerciseId = progressionByExerciseId,
             comparisonBaselineByExerciseId = comparisonBaselineByExerciseId,
+            preferredHistoryId = preferredHistoryId,
             capturedAt = LocalDateTime.now()
         )
     }
 
     suspend fun pushWorkoutData(
+        snapshot: PushWorkoutDataSnapshot,
+        isDone: Boolean,
+        updateWorkoutStore: (WorkoutStore) -> Unit
+    ): WorkoutHistory = CompletionSyncMutex.mutex.withLock {
+        pushWorkoutDataLocked(snapshot, isDone, updateWorkoutStore)
+    }
+
+    private suspend fun pushWorkoutDataLocked(
         snapshot: PushWorkoutDataSnapshot,
         isDone: Boolean,
         updateWorkoutStore: (WorkoutStore) -> Unit
@@ -339,18 +375,37 @@ internal class WorkoutPersistenceCoordinator(
         val restHistoryDaoRef = restHistoryDao()
         val exerciseInfoDaoRef = exerciseInfoDao()
         val exerciseSessionProgressionDaoRef = exerciseSessionProgressionDao()
-        val workoutStoreRepositoryRef = workoutStoreRepository()
 
-        var currentWorkoutHistorySnapshot = snapshot.currentWorkoutHistory
+        // Only a history row that actually describes this workout session may be reused.
+        // A stale row from another session (including one left bound after a resume) must
+        // never become the base for this push, even if it was supplied as a preferred id.
+        val boundHistory = snapshot.currentWorkoutHistory?.takeIf { history ->
+            sameWorkoutSession(history, snapshot)
+        }
         val resolvedEndReason = when {
             !isDone -> WorkoutSessionEndReason.COMPLETED
-            currentWorkoutHistorySnapshot?.isDone == true -> currentWorkoutHistorySnapshot.endReason
+            boundHistory?.isDone == true -> boundHistory.endReason
             else -> snapshot.endReason
         }
 
-        if (currentWorkoutHistorySnapshot == null) {
-            currentWorkoutHistorySnapshot = WorkoutHistory(
-                id = UUID.randomUUID(),
+        val proposedHistoryId = boundHistory?.id
+            ?: snapshot.preferredHistoryId
+            ?: UUID.randomUUID()
+        val resolvedHistoryId = if (isDone) {
+            val existingForProposedId = workoutHistoryDaoRef.getWorkoutHistoryById(proposedHistoryId)
+            resolveCompletionHistoryId(
+                proposedHistoryId = proposedHistoryId,
+                existingRow = existingForProposedId,
+                snapshot = snapshot,
+                boundHistory = boundHistory,
+            )
+        } else {
+            proposedHistoryId
+        }
+
+        val workoutHistoryForThisPush = if (boundHistory == null) {
+            WorkoutHistory(
+                id = resolvedHistoryId,
                 workoutId = selectedWorkoutSnapshot.id,
                 date = snapshot.capturedAt.toLocalDate(),
                 duration = duration.seconds.toInt(),
@@ -371,11 +426,14 @@ internal class WorkoutPersistenceCoordinator(
                 hasBeenSentToHealth = false,
                 globalId = selectedWorkoutSnapshot.globalId,
                 recurringSessionId = selectedWorkoutSnapshot.recurringSessionId,
+                completionSessionStart = if (isDone) snapshot.startWorkoutTime.toString() else null,
                 endReason = resolvedEndReason,
                 runningResults = snapshot.runningResults
             )
         } else {
-            currentWorkoutHistorySnapshot = currentWorkoutHistorySnapshot.copy(
+            boundHistory.copy(
+                id = resolvedHistoryId,
+                completionSessionStart = if (isDone) snapshot.startWorkoutTime.toString() else boundHistory.completionSessionStart,
                 duration = duration.seconds.toInt(),
                 heartBeatRecords = snapshot.heartBeatRecords,
                 ibiRecords = snapshot.ibiRecords,
@@ -391,15 +449,21 @@ internal class WorkoutPersistenceCoordinator(
                 time = snapshot.capturedAt.toLocalTime(),
                 isDone = isDone,
                 hasBeenSentToHealth = false,
-                version = currentWorkoutHistorySnapshot.version.inc(),
+                version = boundHistory.version.inc(),
                 endReason = resolvedEndReason,
-                runningResults = (currentWorkoutHistorySnapshot.runningResults + snapshot.runningResults)
+                runningResults = (boundHistory.runningResults + snapshot.runningResults)
                     .associateBy { it.exerciseId }
                     .values
                     .toList()
             )
         }
-        val workoutHistoryForThisPush = currentWorkoutHistorySnapshot
+
+        if (!isDone) {
+            // A late non-final save must never demote an already completed session back to an
+            // in-progress row: that would orphan the done record and hide it from history.
+            val alreadyDone = workoutHistoryDaoRef.getWorkoutHistoryById(workoutHistoryForThisPush.id)
+            if (alreadyDone?.isDone == true) return alreadyDone
+        }
 
         val newExecutedSetsHistory = snapshot.executedSetsHistory
             .asSequence()
@@ -420,18 +484,47 @@ internal class WorkoutPersistenceCoordinator(
 
         executedSetStore.replaceAll(newExecutedSetsHistory)
         executedRestStore.replaceAll(newExecutedRestHistories)
-        workoutHistoryDaoRef.insertWithVersionCheck(workoutHistoryForThisPush)
-        setHistoryDaoRef.replaceAllForWorkoutHistory(
-            workoutHistoryForThisPush.id,
-            newExecutedSetsHistory
-        )
-        restHistoryDaoRef.replaceAllForWorkoutHistory(
-            workoutHistoryForThisPush.id,
-            newExecutedRestHistories
-        )
 
-        if (isDone) {
-            workoutRecordDao().deleteByWorkoutId(selectedWorkoutSnapshot.id)
+        // A retry only runs after a conclusively failed attempt. If a previous attempt had
+        // already committed this exact session and its set rows, do not run finalization
+        // again: exercise counters and progression rows must stay single.
+        val existingCompletionRow = if (isDone) {
+            workoutHistoryDaoRef.getWorkoutHistoryById(workoutHistoryForThisPush.id)
+        } else {
+            null
+        }
+        val existingCompletionBelongsToThisSession = existingCompletionRow != null &&
+            isAuthoritativeCompletionRow(
+                existingRow = existingCompletionRow,
+                snapshot = snapshot,
+                boundHistory = boundHistory,
+            )
+        val existingSetRows = if (isDone) {
+            setHistoryDaoRef.getSetHistoriesByWorkoutHistoryId(workoutHistoryForThisPush.id)
+        } else {
+            emptyList()
+        }
+        val completionCoreAlreadyCommitted = isDone &&
+            existingCompletionBelongsToThisSession &&
+            existingCompletionRow?.isDone == true &&
+            // A done row without its set rows is a legacy partial write: re-run.
+            (newExecutedSetsHistory.isEmpty() || existingSetRows.isNotEmpty())
+
+        val writeHistoryAndSets: suspend () -> Unit = {
+            workoutHistoryDaoRef.insertWithVersionCheck(workoutHistoryForThisPush)
+            setHistoryDaoRef.replaceAllForWorkoutHistory(
+                workoutHistoryForThisPush.id,
+                newExecutedSetsHistory
+            )
+            restHistoryDaoRef.replaceAllForWorkoutHistory(
+                workoutHistoryForThisPush.id,
+                newExecutedRestHistories
+            )
+        }
+
+        if (!isDone) {
+            writeHistoryAndSets()
+        } else {
             val setHistoriesByExerciseId = newExecutedSetsHistory
                 .filter { it.exerciseId != null }
                 .groupBy { it.exerciseId!! }
@@ -448,6 +541,29 @@ internal class WorkoutPersistenceCoordinator(
                         preservePrescription = ExerciseSessionReconstruction.shouldPreservePrescription(exercise),
                     )
                 }
+
+            // File-backed reads must happen outside the Room transaction: they cannot be
+            // rolled back with it. Capture the store once; nothing mutates it until commit.
+            val workoutStoreForComparison = workoutStoreRepository().getWorkoutStore()
+
+            if (completionCoreAlreadyCommitted) {
+                Log.d(
+                    tag,
+                    "Completion ${workoutHistoryForThisPush.id} already committed; skipping duplicate finalization"
+                )
+            } else {
+                // One DB-only transaction so a history row can never exist without its final
+                // set/rest rows, and so a retry never sees partially applied progression
+                // counters. No file or in-memory state is mutated inside this block.
+                runInTransaction {
+                    val recovery = createCompletionRecovery(workoutHistoryForThisPush.id, selectedWorkoutSnapshot, exercises, mergeByExerciseId)
+                    workoutHistoryDaoRef.saveCompletionRecovery(recovery)
+                    if (journalCompletionForSync()) {
+                        workoutHistoryDaoRef.saveCompletionSyncJournal(CompletionSyncJournal(recovery.historyId, recovery.desired))
+                    }
+                    exerciseSessionProgressionDaoRef.deleteByWorkoutHistoryId(workoutHistoryForThisPush.id)
+                    writeHistoryAndSets()
+                    workoutRecordDao().deleteByWorkoutId(selectedWorkoutSnapshot.id)
 
             setHistoriesByExerciseId.forEach { entry ->
                 val exercise = exercises.firstOrNull { item -> item.id == entry.key }
@@ -509,7 +625,7 @@ internal class WorkoutPersistenceCoordinator(
                         current = executedSets,
                         baseline = expectedSets,
                         exercise = exercise,
-                        workoutStore = workoutStoreRepositoryRef.getWorkoutStore(),
+                        workoutStore = workoutStoreForComparison,
                         progressionState = progressionState
                     )
                 } else {
@@ -524,7 +640,7 @@ internal class WorkoutPersistenceCoordinator(
                         current = executedSets,
                         baseline = previousSessionSets,
                         exercise = exercise,
-                        workoutStore = workoutStoreRepositoryRef.getWorkoutStore(),
+                        workoutStore = workoutStoreForComparison,
                         progressionState = progressionState
                     )
                 } else {
@@ -570,7 +686,7 @@ internal class WorkoutPersistenceCoordinator(
                                 current = executedSets,
                                 baseline = bestSessionSets,
                                 exercise = exercise,
-                                workoutStore = workoutStoreRepositoryRef.getWorkoutStore(),
+                                workoutStore = workoutStoreForComparison,
                                 progressionState = progressionState
                             ) == Ternary.ABOVE
                         ) {
@@ -643,7 +759,7 @@ internal class WorkoutPersistenceCoordinator(
                                     current = executedSets,
                                     baseline = lastSessionSets,
                                     exercise = exercise,
-                                    workoutStore = workoutStoreRepositoryRef.getWorkoutStore(),
+                                    workoutStore = workoutStoreForComparison,
                                     progressionState = progressionState
                                 )) {
                                     Ternary.ABOVE -> updatedInfo.copy(
@@ -689,46 +805,163 @@ internal class WorkoutPersistenceCoordinator(
                 }
             }
 
-            var workoutComponents = selectedWorkoutSnapshot.workoutComponents
-            for (exercise in exercises) {
-                val merge = mergeByExerciseId.getValue(exercise.id)
-                workoutComponents = replaceSetsInExerciseRecursively(
-                    workoutComponents,
-                    exercise,
-                    merge.mergedSets(),
+                } // end DB transaction
+
+                // Remember the exact row this session committed so an in-process retry (for
+                // example a failed store file write) can reuse it without trusting the
+                // whole-second stored start as session identity.
+                committedCompletionIdentity = CommittedCompletionIdentity(
+                    historyId = workoutHistoryForThisPush.id,
+                    sessionStart = snapshot.startWorkoutTime,
+                    workoutGlobalId = workoutHistoryForThisPush.globalId,
                 )
+
+                // The DB completion is now durable. Apply the template merge only afterwards
+                // and persist the store before publishing it in memory: a failed file write
+                // must not leave the in-memory workout advanced with no durable history.
             }
 
-            val currentWorkoutStore = workoutStoreRepositoryRef.getWorkoutStore()
-            val newWorkoutStore = currentWorkoutStore.copy(workouts = currentWorkoutStore.workouts.map {
-                if (it.id == selectedWorkoutSnapshot.id) it.copy(workoutComponents = workoutComponents) else it
-            })
-            updateWorkoutStore(newWorkoutStore)
-            workoutStoreRepositoryRef.saveWorkoutStore(newWorkoutStore)
-
-            var updatedWorkoutComponents = workoutComponents
-            for (exercise in exercises) {
-                if (!exercise.requiresLoadCalibration) continue
-                val updatedExercise = exercise.copy(requiresLoadCalibration = false)
-                updatedWorkoutComponents = updateWorkoutComponentsRecursively(
-                    updatedWorkoutComponents,
-                    exercise,
-                    updatedExercise
-                )
-                Log.d(tag, "Disabled calibration requirement for exercise: ${exercise.name}")
-            }
-
-            if (updatedWorkoutComponents != workoutComponents) {
-                val finalWorkoutStore = newWorkoutStore.copy(workouts = newWorkoutStore.workouts.map {
-                    if (it.id == selectedWorkoutSnapshot.id) it.copy(workoutComponents = updatedWorkoutComponents) else it
-                })
-                updateWorkoutStore(finalWorkoutStore)
-                workoutStoreRepositoryRef.saveWorkoutStore(finalWorkoutStore)
+            workoutHistoryDaoRef.getCompletionRecovery(workoutHistoryForThisPush.id)?.let {
+                CompletionRecoveryService(workoutHistoryDaoRef, workoutStoreRepository()).apply(it, updateWorkoutStore)
             }
         }
 
-        return workoutHistoryForThisPush
+        return if (completionCoreAlreadyCommitted && existingCompletionRow != null) {
+            existingCompletionRow
+        } else {
+            workoutHistoryForThisPush
+        }
     }
+
+    /**
+     * True when [history] is the row for the session being pushed.
+     *
+     * An in-progress row bound by the view model is authoritative for the active session.
+     * Its stored start may differ from the in-memory [PushWorkoutDataSnapshot.startWorkoutTime]
+     * because a resume derives the latter from completed set durations. A done row is only
+     * reused when it describes this workout at the same stored start.
+     */
+    private fun sameWorkoutSession(
+        history: WorkoutHistory,
+        snapshot: PushWorkoutDataSnapshot,
+    ): Boolean {
+        if (history.globalId != snapshot.selectedWorkout.globalId) return false
+        return !history.isDone || history.startTime == snapshot.startWorkoutTime
+    }
+
+    /**
+     * True only when [existingRow] provably belongs to the session in [snapshot].
+     *
+     * Identity must be authoritative: the row bound to the active session, the row supplied as
+     * the view model's current history, or a completion this coordinator itself committed for
+     * the exact same in-memory session start. A shared workout id plus the whole-second start
+     * Room stores is not identity: two sessions of the same workout can start within the same
+     * second and must never absorb each other's sets.
+     */
+    private fun isAuthoritativeCompletionRow(
+        existingRow: WorkoutHistory,
+        snapshot: PushWorkoutDataSnapshot,
+        boundHistory: WorkoutHistory?,
+    ): Boolean {
+        if (existingRow.globalId != snapshot.selectedWorkout.globalId) return false
+        if (existingRow.completionSessionStart == snapshot.startWorkoutTime.toString()) return true
+        if (boundHistory?.id == existingRow.id) return true
+        val suppliedHistory = snapshot.currentWorkoutHistory
+        if (suppliedHistory != null &&
+            suppliedHistory.id == existingRow.id &&
+            suppliedHistory.globalId == existingRow.globalId
+        ) {
+            return true
+        }
+        val committed = committedCompletionIdentity
+        if (committed != null &&
+            committed.historyId == existingRow.id &&
+            committed.workoutGlobalId == existingRow.globalId &&
+            committed.sessionStart == snapshot.startWorkoutTime
+        ) {
+            return true
+        }
+        // The deterministic fallback id is itself a per-session token: it encodes the exact
+        // in-memory start (not the truncated stored second) together with the workout and the
+        // proposed id. A done row stored under that derived id can only be this session's own
+        // earlier completion, so a retry after process death stays idempotent without ever
+        // adopting an unrelated row that merely shares the workout and stored second.
+        val preferredId = snapshot.preferredHistoryId
+        return boundHistory == null &&
+            preferredId != null &&
+            completionFallbackId(preferredId, snapshot) == existingRow.id
+    }
+
+    private fun completionFallbackId(
+        proposedHistoryId: UUID,
+        snapshot: PushWorkoutDataSnapshot,
+    ): UUID {
+        val sessionIdentity =
+            "completion-id-fallback:$proposedHistoryId:${snapshot.selectedWorkout.globalId}:${snapshot.startWorkoutTime}"
+        return UUID.nameUUIDFromBytes(sessionIdentity.toByteArray(Charsets.UTF_8))
+    }
+
+    /**
+     * Returns the id the completion must be written under.
+     *
+     * A preferred id is only trusted when [existingRow] is provably this session's row (see
+     * [isAuthoritativeCompletionRow]). Otherwise the id belongs to another session and reusing
+     * it would destroy that session's history. The fallback id is derived deterministically
+     * from the proposed id and session identity so every retry of this session targets the
+     * same new row.
+     */
+    private fun resolveCompletionHistoryId(
+        proposedHistoryId: UUID,
+        existingRow: WorkoutHistory?,
+        snapshot: PushWorkoutDataSnapshot,
+        boundHistory: WorkoutHistory?,
+    ): UUID {
+        if (existingRow == null) return proposedHistoryId
+        if (isAuthoritativeCompletionRow(existingRow, snapshot, boundHistory)) {
+            return proposedHistoryId
+        }
+        return completionFallbackId(proposedHistoryId, snapshot)
+    }
+
+    /**
+     * Applies the completed session to the workout template and persists it.
+     *
+     * Runs only after the DB completion transaction has committed, and writes the file
+     * before publishing the store in memory. A failure therefore leaves the previous store
+     * intact in memory; the committed history remains and the next retry re-applies the
+     * merge without re-running progression finalization.
+     */
+    private fun createCompletionRecovery(
+        historyId: UUID,
+        selectedWorkoutSnapshot: Workout,
+        exercises: List<Exercise>,
+        mergeByExerciseId: Map<UUID, CompletedExerciseSessionMerge>,
+    ): CompletionRecovery {
+        var mergedComponents = selectedWorkoutSnapshot.workoutComponents
+        for (exercise in exercises) {
+            val merge = mergeByExerciseId.getValue(exercise.id)
+            mergedComponents = replaceSetsInExerciseRecursively(
+                mergedComponents,
+                exercise,
+                merge.mergedSets(),
+            )
+        }
+
+        var finalizedComponents = mergedComponents
+        for (exercise in exercises) {
+            if (!exercise.requiresLoadCalibration) continue
+            finalizedComponents = updateWorkoutComponentsRecursively(
+                finalizedComponents,
+                exercise,
+                exercise.copy(requiresLoadCalibration = false),
+            )
+            Log.d(tag, "Disabled calibration requirement for exercise: ${exercise.name}")
+        }
+
+        val gson = backupGson()
+        return CompletionRecovery(historyId, gson.toJson(selectedWorkoutSnapshot), gson.toJson(selectedWorkoutSnapshot.copy(workoutComponents = finalizedComponents)))
+    }
+
 
     suspend fun getLastSessionFromHistory(
         exerciseId: UUID,

@@ -1,13 +1,15 @@
 package com.gabstra.myworkoutassistant.shared
 
 import com.gabstra.myworkoutassistant.shared.running.defaultDistanceUnit
+import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureSampleRate
 
 /**
  * Splits [WorkoutStore] into the part shared by every profile on this install and the part
  * that belongs to one person.
  *
  * Shared: exercise library, workouts, equipment, plans and weekly progress overrides.
- * Personal: body metrics, heart-rate values, progression, deload, distance unit, HR straps.
+ * Personal: body metrics, heart-rate values, progression, deload, distance unit, HR straps and
+ * the watch's plan/workout visibility selection.
  */
 
 fun WorkoutStore.sharedContentOnly(): WorkoutStore = copy(
@@ -26,6 +28,8 @@ fun WorkoutStore.sharedContentOnly(): WorkoutStore = copy(
     deloadConfig = DeloadConfig(),
     distanceUnit = defaultDistanceUnit(),
     visibleWorkoutPlanIds = null,
+    visibleWorkoutIds = null,
+    motionCaptureSampleRate = MotionCaptureSampleRate.HZ_50,
 )
 
 fun WorkoutStore.personalSettingsOnly(): WorkoutStore = copy(
@@ -53,4 +57,6 @@ fun WorkoutStore.mergedWithPersonalSettingsOf(personal: WorkoutStore): WorkoutSt
     deloadConfig = personal.deloadConfig,
     distanceUnit = personal.distanceUnit,
     visibleWorkoutPlanIds = personal.visibleWorkoutPlanIds,
+    visibleWorkoutIds = personal.visibleWorkoutIds,
+    motionCaptureSampleRate = personal.motionCaptureSampleRate,
 )

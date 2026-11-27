@@ -8,10 +8,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Error
 import androidx.compose.material3.Icon
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.CircularProgressIndicator
@@ -30,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import com.gabstra.myworkoutassistant.R
 import com.gabstra.myworkoutassistant.Spacing
 import com.gabstra.myworkoutassistant.shared.MediumDarkGray
@@ -92,7 +96,9 @@ fun LoadingOverlay(
     useOpaqueBackground: Boolean = false,
     progress: Float? = null,
     completed: Boolean = false,
+    error: Boolean = false,
     onCancel: (() -> Unit)? = null,
+    onErrorDismiss: (() -> Unit)? = null,
 ) {
     if (isVisible) {
         val interactionSource = remember { MutableInteractionSource() }
@@ -112,12 +118,24 @@ fun LoadingOverlay(
                 ),
             contentAlignment = Alignment.Center
         ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp, vertical = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
                 if (completed) {
                     Icon(
                         imageVector = Icons.Filled.Check,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(64.dp),
+                    )
+                } else if (error) {
+                    Icon(
+                        imageVector = Icons.Filled.Error,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.error,
                         modifier = Modifier.size(64.dp),
                     )
                 } else if (progress == null) {
@@ -133,11 +151,38 @@ fun LoadingOverlay(
                     )
                 }
                 Spacer(Modifier.height(Spacing.md))
-                LoadingText(
-                    baseText = text.trimEnd('.'),
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-                if (onCancel != null) {
+                if (completed || error) {
+                    // Terminal states are static: an endlessly animating ellipsis would keep the
+                    // accessibility tree from settling, so automation (and the gated visual
+                    // evidence) could never dump the real completion/error screen.
+                    Text(
+                        text = text.trimEnd('.'),
+                        style = MaterialTheme.typography.bodyLarge.copy(
+                            color = MaterialTheme.colorScheme.onBackground,
+                        ),
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                } else {
+                    LoadingText(
+                        baseText = text.trimEnd('.'),
+                        style = MaterialTheme.typography.bodyLarge.copy(
+                            color = MaterialTheme.colorScheme.onBackground,
+                        ),
+                    )
+                }
+                if (onErrorDismiss != null) {
+                    Spacer(Modifier.height(Spacing.sm))
+                    Button(
+                        onClick = onErrorDismiss,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = Color.Black,
+                        ),
+                    ) {
+                        Text(stringResource(R.string.common_close))
+                    }
+                } else if (onCancel != null) {
                     Spacer(Modifier.height(Spacing.sm))
                     Button(
                         onClick = onCancel,

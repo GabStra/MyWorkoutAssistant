@@ -323,6 +323,12 @@
 <string name="sensor_unfinished">Unfinished</string>
 <string name="sensor_duration_format">%1$d:%2$02d min</string>
 <string name="sensor_session_title">Sensor session</string>
+<string name="sensor_freeform_type">Freeform recording</string>
+<string name="sensor_workout_type">Workout recording</string>
+<string name="sensor_started_at">Started: %1$s</string>
+<string name="sensor_ended_at">Ended: %1$s</string>
+<string name="sensor_profile_line">Profile: %1$s</string>
+<string name="sensor_profile_unknown">Unknown profile (deleted)</string>
 <string name="sensor_export_cd">Export session as zip</string>
 <string name="sensor_not_on_phone">Sensor session files are not on this phone.</string>
 <string name="sensor_path_copied">Path copied.</string>
@@ -362,7 +368,13 @@
 <string name="settings_fill_from_hc">Fill from Health Connect</string>
 <string name="settings_fill_hc_hint">Fills height and weight from the latest Health Connect measurements. Press Save to keep them. Gender is not stored in Health Connect.</string>
 <string name="settings_plans_on_watch">Plans on the Watch</string>
-<string name="settings_plans_hint">Which plans this profile\'s watch offers as workouts to do. Leave all unchecked to show every plan.</string>
+<string name="settings_motion_rate_title">Watch motion capture</string>
+<string name="settings_motion_rate_hint">Default for this profile’s next workout. Lower frequency records less motion detail and may use less battery. You can change it on the watch during a workout.</string>
+<string name="settings_motion_rate_hz">%1$d Hz</string>
+<string name="settings_plans_hint">Choose which plans this profile\'s watch offers. Each plan lists its individual workouts below; unchecking a plan hides all of them.</string>
+<string name="settings_workouts_on_watch">Workouts on the Watch</string>
+<string name="settings_workouts_hint">Uncheck an individual workout to hide just that session. Uncheck every workout to show none; workouts in unchecked plans stay hidden.</string>
+<string name="settings_workouts_without_plan">No plan</string>
 <string name="settings_heart_rate">Heart Rate</string>
 <string name="settings_measured_hr_max">Measured HR Max (optional)</string>
 <string name="settings_hr_max_formula">If left blank, the app uses the default formula:\n211 - 0.64 × age. Enter a valid birth year to preview the fallback result.</string>
@@ -436,6 +448,10 @@
 <string name="common_ok">OK</string>
 <string name="main_health_connect_remove_unfinished_error">Couldn\'t remove unfinished workout history from Health Connect.</string>
 <string name="main_permissions_required_title">Permissions required</string>
+<string name="main_write_settings_title">Keep the screen steady</string>
+<string name="main_write_settings_body">Allow changing a system setting so the screen never rotates while the app is open? You can change this anytime in system settings.</string>
+<string name="main_write_settings_allow">Allow</string>
+<string name="main_write_settings_not_now">Not now</string>
 <string name="main_permissions_required_body">To use the app, grant the following permissions:</string>
 <string name="main_health_connect_permissions">Health Connect permissions</string>
 <string name="main_continue">Continue</string>
@@ -683,9 +699,9 @@
 <string name="notif_channel_active_workout">Active workout</string>
 <string name="notif_channel_active_workout_desc">Shows when a workout is in progress</string>
 <string name="notif_workout_in_progress">Workout in progress</string>
-<string name="notif_tap_to_return">Tap to return to your workout</string>
-<string name="notif_rest_timer">Rest timer</string>
-<string name="notif_set_timer">Set timer</string>
+<string name="notif_tap_to_return">Tap to open</string>
+<string name="notif_rest_timer">Rest</string>
+<string name="notif_set_timer">Set</string>
 <string name="notif_set_elapsed">Set elapsed</string>
 <string name="notif_time_left">Time left</string>
 <string name="notif_round">Round</string>
@@ -699,4 +715,10 @@
 <string name="workout_form_alarm_every_day">Every day</string>
 <string name="workout_form_alarm_weekdays">Weekdays</string>
 <string name="workout_form_alarm_weekends">Weekends</string>
+<string name="completion_recovery_title">Workout update needs attention</string>
+<string name="completion_recovery_message">Your completed workout is saved, but its exercise updates could not be applied. Try again or keep your current workout.</string>
+<string name="completion_recovery_retry">Try again</string>
+<string name="completion_recovery_keep">Keep current workout</string>
+<string name="completion_recovery_keep_title">Keep current workout?</string>
+<string name="completion_recovery_keep_message">The pending exercise updates will be discarded. Your completed workout history will remain saved.</string>
 </resources>

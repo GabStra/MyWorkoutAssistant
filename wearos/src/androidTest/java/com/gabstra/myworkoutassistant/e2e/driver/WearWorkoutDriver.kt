@@ -1,4 +1,4 @@
-package com.gabstra.myworkoutassistant.e2e.driver
+﻿package com.gabstra.myworkoutassistant.e2e.driver
 
 import android.content.Intent
 import android.os.SystemClock
@@ -27,6 +27,13 @@ class WearWorkoutDriver(
     private val device: UiDevice,
     private val longPressByDesc: (String, Long) -> Unit
 ) {
+    private companion object {
+        const val MaxScrollSteps = 12
+        const val SwipeSteps = 20
+        const val ScrollSwipeSteps = 60
+        const val PagerSwipeSteps = 120
+    }
+
     data class RecoveryResumeResult(
         val enteredWorkout: Boolean,
         val resumeActionAtMs: Long?,
@@ -45,6 +52,21 @@ class WearWorkoutDriver(
 
     fun clickObjectOrAncestor(obj: UiObject2) {
         clickObjectOrAncestorInternal(obj)
+    }
+
+    /**
+     * Taps the node's own current centre instead of walking to a clickable ancestor. Use for
+     * Compose list actions where the ancestor may be a scrolled container whose centre is a
+     * different control.
+     */
+    fun clickObjectCenter(obj: UiObject2): Boolean {
+        return try {
+            val bounds = obj.visibleBounds
+            if (bounds.width() <= 0 || bounds.height() <= 0) return false
+            device.click(bounds.centerX(), bounds.centerY())
+        } catch (_: StaleObjectException) {
+            false
+        }
     }
 
     fun waitForText(text: String, timeoutMs: Long): Boolean {
@@ -82,16 +104,74 @@ class WearWorkoutDriver(
         direction: Direction,
         initialWaitMs: Long = 1_000
     ): UiObject2? {
-        device.wait(Until.findObject(selector), initialWaitMs)?.let { return it }
+        findVisibleObject(selector, initialWaitMs)?.let { return it }
 
-        val scrollable = device.findObject(By.scrollable(true))
-        if (scrollable != null) {
-            return runCatching {
-                scrollable.scrollUntil(direction, Until.findObject(selector))
-            }.getOrNull()
+        // Use real gestures instead of UiObject2.scroll(): Compose list semantics can reject
+        // scroll() even though the same list scrolls normally with a fling/swipe. The pager
+        // also exposes itself as a scrollable ancestor, so driving raw gestures over the
+        // content area avoids picking the wrong container on nested pager/list screens.
+        val width = device.displayWidth
+        val height = device.displayHeight
+        val centerX = width / 2
+        repeat(MaxScrollSteps) {
+            findVisibleObject(selector, 0)?.let { return it }
+            when (direction) {
+                Direction.DOWN -> device.swipe(
+                    centerX, (height * 0.78f).toInt(), centerX, (height * 0.30f).toInt(), ScrollSwipeSteps
+                )
+                Direction.UP -> device.swipe(
+                    centerX, (height * 0.35f).toInt(), centerX, (height * 0.80f).toInt(), ScrollSwipeSteps
+                )
+                Direction.LEFT -> device.swipe(
+                    (width * 0.80f).toInt(), height / 2, (width * 0.20f).toInt(), height / 2, ScrollSwipeSteps
+                )
+                Direction.RIGHT -> device.swipe(
+                    (width * 0.20f).toInt(), height / 2, (width * 0.80f).toInt(), height / 2, ScrollSwipeSteps
+                )
+            }
+            // Wear's transforming list keeps animating after the touch ends; wait it out so
+            // callers do not tap coordinates captured mid-settle.
+            SystemClock.sleep(250)
+            device.waitForIdle(E2ETestTimings.MEDIUM_IDLE_MS)
         }
 
-        return null
+        SystemClock.sleep(250)
+        device.waitForIdle(E2ETestTimings.MEDIUM_IDLE_MS)
+        return findVisibleObject(selector, 0)
+    }
+
+    private fun findVisibleObject(selector: BySelector, timeoutMs: Long): UiObject2? {
+        if (timeoutMs > 0) {
+            device.wait(Until.findObject(selector), timeoutMs)
+        }
+        val obj = device.findObject(selector) ?: return null
+        val bounds = obj.visibleBounds
+        if (bounds.width() <= 0 || bounds.height() <= 0) {
+            return null
+        }
+        val centerX = bounds.centerX()
+        val centerY = bounds.centerY()
+        val displayWidth = device.displayWidth
+        val displayHeight = device.displayHeight
+        if (centerX < 0 || centerY < 0 || centerX >= displayWidth || centerY >= displayHeight) {
+            return null
+        }
+        // A partially visible item at the bottom edge is easy to miss while a list is still
+        // settling, so require the primary tap area to sit comfortably inside the viewport.
+        if (centerY < displayHeight * 0.12f || centerY > displayHeight * 0.86f ||
+            centerX < displayWidth * 0.12f || centerX > displayWidth * 0.88f
+        ) {
+            return null
+        }
+        // Reject centers that fall outside the round display's usable area.
+        val halfWidth = displayWidth / 2f
+        val halfHeight = displayHeight / 2f
+        val normalizedX = (centerX - halfWidth) / halfWidth
+        val normalizedY = (centerY - halfHeight) / halfHeight
+        if (normalizedX * normalizedX + normalizedY * normalizedY > 0.90f * 0.90f) {
+            return null
+        }
+        return obj
     }
 
     /**
@@ -107,7 +187,11 @@ class WearWorkoutDriver(
         device.wait(Until.findObject(selector), initialWaitMs)?.let { return it }
 
         val container = device.findObject(containerSelector) ?: return null
-        val scrollable = container.findObject(By.scrollable(true)) ?: return null
+        val scrollable = if (container.isScrollable) {
+            container
+        } else {
+            container.findObject(By.scrollable(true)) ?: return null
+        }
         return runCatching {
             scrollable.scrollUntil(direction, Until.findObject(selector))
         }.getOrNull()
@@ -122,17 +206,46 @@ class WearWorkoutDriver(
         val height = device.displayHeight
         val swipeY = (height * 0.50).toInt().coerceAtLeast(1)
 
+        // A 20 ms flick can exceed the snap pager's velocity threshold and skip a whole page,
+        // which made fixed-count traversals land on the wrong page. A deliberate drag keeps the
+        // released velocity inside one page and still settles on the nearest page.
         if (direction == Direction.LEFT) {
             val startX = (width * 0.8).toInt().coerceAtMost(width - 1)
             val endX = (width * 0.2).toInt().coerceAtLeast(0)
-            device.swipe(startX, swipeY, endX, swipeY, 20)
+            device.swipe(startX, swipeY, endX, swipeY, PagerSwipeSteps)
         } else {
             val startX = (width * 0.2).toInt().coerceAtLeast(0)
             val endX = (width * 0.8).toInt().coerceAtMost(width - 1)
-            device.swipe(startX, swipeY, endX, swipeY, 20)
+            device.swipe(startX, swipeY, endX, swipeY, PagerSwipeSteps)
         }
         SystemClock.sleep(750)
         device.waitForIdle(E2ETestTimings.MEDIUM_IDLE_MS)
+    }
+
+    /**
+     * Moves through the horizontal workout pager until [target] is present, checking after every
+     * single page so a skipped page is corrected instead of failing a fixed-count loop. Scans
+     * forward first, then backward twice as far to recover when the start page was already past
+     * the target.
+     */
+    fun navigateToPagerPageUntilVisible(
+        target: BySelector,
+        maxSwipesPerDirection: Int = 6,
+        perStepTimeoutMs: Long = 1_000,
+    ): Boolean {
+        if (device.wait(Until.hasObject(target), perStepTimeoutMs)) return true
+
+        repeat(maxSwipesPerDirection) {
+            navigateToPagerPage(Direction.RIGHT)
+            if (device.wait(Until.hasObject(target), perStepTimeoutMs)) return true
+        }
+
+        repeat(maxSwipesPerDirection * 2) {
+            navigateToPagerPage(Direction.LEFT)
+            if (device.wait(Until.hasObject(target), perStepTimeoutMs)) return true
+        }
+
+        return device.wait(Until.hasObject(target), perStepTimeoutMs)
     }
 
     /**
@@ -407,7 +520,7 @@ class WearWorkoutDriver(
                     timeoutMs = (deadline - System.currentTimeMillis()).coerceAtMost(2_000L)
                 )
                 if (action != null) {
-                    clickObjectOrAncestorInternal(action.second)
+                    clickDetailPrimaryAction(action)
                     return action.first
                 }
                 continue
@@ -433,7 +546,7 @@ class WearWorkoutDriver(
                 timeoutMs = (deadline - System.currentTimeMillis()).coerceAtMost(8_000L)
             )
             if (action != null) {
-                clickObjectOrAncestorInternal(action.second)
+                clickDetailPrimaryAction(action)
                 return action.first
             }
 
@@ -1495,15 +1608,17 @@ class WearWorkoutDriver(
 
     private fun findWorkoutDetailPrimaryAction(timeoutMs: Long = 3_000): Pair<String, UiObject2>? {
         fun findVisibleAction(): Pair<String, UiObject2>? {
-            val startButton = device.findObject(By.desc("Start workout"))
-                ?: device.findObject(By.text("Start"))
-                ?: device.findObject(By.desc("Start"))
-            if (startButton != null) return "start" to startButton
-
+            // Resume must win when both actions exist: Start new would discard the incomplete
+            // record the caller is trying to resume.
             val resumeButton = device.findObject(By.desc("Resume workout"))
                 ?: device.findObject(By.textContains("Resume"))
                 ?: device.findObject(By.descContains("Resume"))
             if (resumeButton != null) return "resume" to resumeButton
+
+            val startButton = device.findObject(By.desc("Start workout"))
+                ?: device.findObject(By.text("Start"))
+                ?: device.findObject(By.desc("Start"))
+            if (startButton != null) return "start" to startButton
 
             return null
         }
@@ -1536,6 +1651,23 @@ class WearWorkoutDriver(
         }
 
         return findVisibleAction()
+    }
+
+    private fun clickDetailPrimaryAction(action: Pair<String, UiObject2>) {
+        // The detail list animates in and its async record check may move the buttons; settle,
+        // re-find by label and tap the node's own centre instead of a stale clickable ancestor.
+        SystemClock.sleep(250)
+        device.waitForIdle(E2ETestTimings.SHORT_IDLE_MS)
+        val fresh = if (action.first == "resume") {
+            device.findObject(By.desc("Resume workout"))
+                ?: device.findObject(By.textContains("Resume"))
+                ?: device.findObject(By.descContains("Resume"))
+        } else {
+            device.findObject(By.desc("Start workout"))
+                ?: device.findObject(By.text("Start"))
+                ?: device.findObject(By.desc("Start"))
+        }
+        clickObjectCenter(fresh ?: action.second)
     }
 
     private fun verticalSwipe(direction: Direction) {

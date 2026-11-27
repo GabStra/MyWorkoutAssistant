@@ -14,6 +14,21 @@ enum class MotionSensorType {
     PRESSURE
 }
 
+/**
+ * Provenance of one captured sample. [UNSPECIFIED] is the legacy value: v2 chunks and every
+ * non-heart-rate sample carry no source identity. Heart-rate samples written by freeform capture
+ * set the exact collector that produced them so simultaneous sources are never conflated.
+ *
+ * The declaration order is the on-disk MCF3 source byte and must not be reordered.
+ */
+enum class MotionSampleSource {
+    UNSPECIFIED,
+    WATCH_SENSOR,
+    SAMSUNG_HEALTH,
+    POLAR_BLE,
+    WHOOP_BLE
+}
+
 fun ExerciseType.supportsRepAnnotations(): Boolean = when (this) {
     ExerciseType.WEIGHT, ExerciseType.BODY_WEIGHT -> true
     ExerciseType.COUNTUP, ExerciseType.COUNTDOWN, ExerciseType.RUNNING -> false
@@ -27,7 +42,9 @@ data class MotionSensorSample(
     val x: Float,
     val y: Float,
     val z: Float,
-    val w: Float? = null
+    val w: Float? = null,
+    /** Collector identity for heart-rate samples; legacy/unspecified otherwise. */
+    val source: MotionSampleSource = MotionSampleSource.UNSPECIFIED
 )
 
 data class MotionCaptureSensorConfig(
@@ -52,8 +69,80 @@ data class MotionCaptureSensorConfig(
     // review UI is offered after the workout.
     val userInitiated: Boolean? = null,
     // True when the session records a freeform (no workout) capture; null on legacy records.
-    val freeform: Boolean? = null
+    val freeform: Boolean? = null,
+    // Heart-rate sources that actually produced samples in this session, as enum names.
+    // Additive optional metadata: older readers ignore it and older records leave it null.
+    val heartRateSources: List<String>? = null,
+    /** Optional freeform running summary; absent for older sessions or without a location fix. */
+    val runSummary: MotionCaptureRunSummary? = null,
+    /** HR-based estimate for a freeform session, absent when no estimate was available. */
+    val freeformCaloriesKcal: Int? = null
 )
+
+data class MotionCaptureRunSummary(
+    val totalDistanceMeters: Double,
+    val durationMillis: Long,
+    /**
+     * Time spent in confirmed movement (walking or running), excluding waiting for a fix,
+     * stationary periods and rejected-GPS periods. Null means "not measured": either a legacy
+     * summary written before this field existed, or a recording without an available step
+     * source. Callers must not substitute [durationMillis] and call it moving pace.
+     */
+    val movingDurationMillis: Long? = null,
+    /**
+     * Which signal established movement, or [MotionCaptureMovementSource.UNAVAILABLE] when the
+     * recording could not measure it. Null on legacy summaries, where the pace fields retained
+     * their old total-duration meaning.
+     */
+    val movementSource: String? = null,
+    /**
+     * GPS distance covered inside the same confirmed movement intervals as
+     * [movingDurationMillis], i.e. the moving-pace numerator. Null on legacy summaries and when
+     * movement is not measured; callers then keep the historical [totalDistanceMeters] numerator.
+     * A measured zero (for example a fully stationary recording) makes the moving pace
+     * unavailable instead of dividing real movement time by drift distance.
+     */
+    val movingDistanceMeters: Double? = null,
+) {
+    fun averagePaceSecondsPerKilometer(): Double? =
+        if (totalDistanceMeters.isFinite() && totalDistanceMeters > 0.0 && durationMillis > 0) {
+            durationMillis.toDouble() / totalDistanceMeters
+        } else {
+            null
+        }
+
+    /**
+     * Moving pace in seconds per kilometre. Uses only counted movement time; unlike
+     * [averagePaceSecondsPerKilometer] it does not include stops, pre-fix waiting or GPS loss.
+     * Returns null for legacy/unknown movement evidence or an empty movement interval, so the UI
+     * can show an honest unavailable placeholder instead of an invented pace.
+     */
+    fun movingPaceSecondsPerKilometer(): Double? {
+        val movingMillis = movingDurationMillis ?: return null
+        // Prefer the distance sampled over the same step-supported intervals; legacy summaries
+        // (no movingDistanceMeters) keep their historical total-distance numerator.
+        val meters = movingDistanceMeters ?: totalDistanceMeters
+        return if (meters.isFinite() && meters > 0.0 && movingMillis > 0L) {
+            movingMillis.toDouble() / meters
+        } else {
+            null
+        }
+    }
+}
+
+/**
+ * Provenance values stored in [MotionCaptureRunSummary.movementSource].
+ *
+ * Only the hardware step signals are used to establish that the user was actually walking or
+ * running. GPS displacement alone is deliberately not recorded as a movement source: a GPS
+ * segment can be produced by receiver noise, and speed alone cannot prove running. This keeps
+ * persisted summaries honest across sync and backup.
+ */
+object MotionCaptureMovementSource {
+    const val STEP_DETECTOR = "STEP_DETECTOR"
+    const val STEP_COUNTER = "STEP_COUNTER"
+    const val UNAVAILABLE = "UNAVAILABLE"
+}
 
 /**
  * User-selectable richness of the captured stream. [CORE] drops the optional streams to save

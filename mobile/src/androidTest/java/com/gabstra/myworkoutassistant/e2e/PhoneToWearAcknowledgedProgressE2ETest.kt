@@ -113,6 +113,10 @@ class PhoneToWearAcknowledgedProgressE2ETest {
             "Acknowledged progress must stay within 0..1, observed=$observedProgress",
             observedProgress.all { it in 0f..1f }
         )
+        assertTrue(
+            "Sync progress must not reset between profiles, observed=$observedProgress",
+            observedProgress.zipWithNext().all { (previous, next) -> next >= previous }
+        )
         val firstConnecting = observedPhases.indexOf(SyncPhase.CONNECTING)
         val firstTransferring = observedPhases.indexOf(SyncPhase.TRANSFERRING)
         val firstProcessing = observedPhases.indexOf(SyncPhase.PROCESSING)

@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
@@ -28,6 +29,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import com.gabstra.myworkoutassistant.preview.WearDevicePreviews
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -44,7 +46,6 @@ import androidx.wear.compose.material3.lazy.ResponsiveTransformationSpec
 import androidx.wear.compose.material3.lazy.TransformationVariableSpec
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
-import androidx.wear.tooling.preview.devices.WearDevices
 import com.gabstra.myworkoutassistant.R
 import com.gabstra.myworkoutassistant.presentation.theme.baseline
 import com.gabstra.myworkoutassistant.presentation.theme.darkScheme
@@ -329,12 +330,21 @@ internal fun RecoveryDialog(
     }
 }
 
+// A round display only offers the chord of its circle at the info block's vertical band,
+// which is narrower than the full panel near the lower edge. Keep long values (exercise
+// names, timestamps) inside that chord so they wrap instead of running onto the bezel;
+// short values still render unchanged and centred.
+private const val RecoveryInfoValueWidthFraction = 0.8f
+
 @Composable
 private fun RecoveryInfoBlock(
     entries: List<Pair<String, String>>,
     modifier: Modifier = Modifier
 ) {
     val currentLocale = LocalLocale.current.platformLocale
+    // Only round displays need the chord cap; square displays keep the full value width.
+    val valueWidthFraction =
+        if (LocalConfiguration.current.isScreenRound) RecoveryInfoValueWidthFraction else 1f
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -358,7 +368,7 @@ private fun RecoveryInfoBlock(
                 )
                 Text(
                     text = value,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth(valueWidthFraction),
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.onBackground,
                     textAlign = TextAlign.Center
@@ -456,7 +466,7 @@ private fun formatElapsedDuration(seconds: Int, context: android.content.Context
     }
 }
 
-@Preview(device = WearDevices.LARGE_ROUND, showBackground = true)
+@WearDevicePreviews
 @Composable
 private fun RecoveryDialogPreview() {
     val previewStartedAt = LocalDateTime.of(2026, 4, 7, 18, 15)

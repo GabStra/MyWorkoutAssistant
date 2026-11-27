@@ -68,6 +68,7 @@ import com.gabstra.myworkoutassistant.shared.compressString
 import com.gabstra.myworkoutassistant.shared.datalayer.DataLayerPaths
 import com.gabstra.myworkoutassistant.shared.datalayer.PROFILE_ID_KEY
 import com.gabstra.myworkoutassistant.shared.datalayer.PROFILE_INDEX_JSON_KEY
+import com.gabstra.myworkoutassistant.shared.datalayer.PAYLOAD_DIGEST_KEY
 import com.gabstra.myworkoutassistant.shared.datalayer.PROFILE_NAME_KEY
 import com.gabstra.myworkoutassistant.shared.profile.Profiles
 import com.gabstra.myworkoutassistant.shared.datalayer.SyncPhase
@@ -78,7 +79,6 @@ import com.gabstra.myworkoutassistant.shared.export.extractEquipmentFromWorkoutP
 import com.gabstra.myworkoutassistant.shared.export.ExerciseHistoryMarkdownResult
 import com.gabstra.myworkoutassistant.shared.export.buildExerciseHistoryMarkdown
 import com.gabstra.myworkoutassistant.shared.export.buildWorkoutPlanMarkdown
-import com.gabstra.myworkoutassistant.shared.fromAppBackupToJSON
 import com.gabstra.myworkoutassistant.shared.fromAppBackupToJSONPrettyPrint
 import com.gabstra.myworkoutassistant.shared.fromJSONtoAppBackup
 import com.gabstra.myworkoutassistant.shared.fromWorkoutStoreToJSON
@@ -89,6 +89,8 @@ import com.gabstra.myworkoutassistant.shared.setdata.SetSubCategory
 import com.gabstra.myworkoutassistant.shared.setdata.WeightSetData
 import com.gabstra.myworkoutassistant.shared.sets.RestSet
 import com.gabstra.myworkoutassistant.shared.sets.Set
+import com.gabstra.myworkoutassistant.shared.sync.PhoneToWearContentDigest
+import com.gabstra.myworkoutassistant.shared.sync.resolvePhoneToWearSendSnapshot
 import com.gabstra.myworkoutassistant.shared.utils.DoubleProgressionHelper
 import com.gabstra.myworkoutassistant.shared.utils.SimpleSet
 import com.gabstra.myworkoutassistant.shared.utils.Ternary
@@ -302,6 +304,8 @@ suspend fun sendSyncRequest(
     transactionId: String,
     context: android.content.Context? = null,
     hasFollowUp: Boolean = false,
+    profileId: String? = null,
+    profileName: String? = null,
 ): Boolean {
     val maxRetries = 3
     var attempt = 0
@@ -336,6 +340,12 @@ suspend fun sendSyncRequest(
                 dataMap.putString("timestamp", System.currentTimeMillis().toString())
                 // The watch keeps its sync overlay up while more profile transactions follow.
                 dataMap.putBoolean("hasFollowUp", hasFollowUp)
+                dataMap.putBoolean(
+                    DataLayerPaths.SYNC_PROGRESS_CAPABILITY_KEY,
+                    true,
+                )
+                profileId?.let { dataMap.putString(PROFILE_ID_KEY, it) }
+                profileName?.let { dataMap.putString(PROFILE_NAME_KEY, it) }
             }.asPutDataRequest().setUrgent()
             
             Log.d("DataLayerSync", "Sending sync request for transaction: $transactionId")
@@ -681,14 +691,20 @@ suspend fun sendAppBackup(
     hasFollowUp: Boolean = false,
 ) {
     val transactionId = UUID.randomUUID().toString()
+    onTransactionStarted(transactionId)
     Log.d("DataLayerSync", "Starting app backup, transactionId=$transactionId")
     try {
-        val backupToSend = if (appBackup.ProfileId != null && context != null) {
-            val targetProfile = Profiles.profiles(context).firstOrNull { it.id == appBackup.ProfileId }
-                ?: error("Cannot send backup for deleted phone profile ${appBackup.ProfileId}")
-            appBackup.copy(ProfileName = targetProfile.name)
-        } else {
-            appBackup
+        // Resolve the destination profile and the published index from a single Profiles.index
+        // read, then serialize the payload once. The sync request, start item, chunks and optional
+        // payload identity all read from this one immutable snapshot, so a concurrent rename or
+        // index edit cannot make the metadata disagree with the transmitted bytes.
+        val indexSnapshot = context?.let { Profiles.index(it) }
+        val sendSnapshot = resolvePhoneToWearSendSnapshot(appBackup, indexSnapshot)
+        sendSnapshot.identity?.let { identity ->
+            Log.d(
+                "DataLayerSync",
+                "Frozen payload identity=$identity profileId=${sendSnapshot.profileId} transaction: $transactionId",
+            )
         }
 
         // Check if watch is connected before attempting sync
@@ -701,12 +717,14 @@ suspend fun sendAppBackup(
             }
         }
 
-        onTransactionStarted(transactionId)
         SyncHandshakeManager.registerProgressListener(transactionId, onProgress)
         cleanupAbandonedAppBackupPayloadDataItems(dataClient)
         
         // Send sync request and wait for acknowledgment
-        val handshakeSuccess = sendSyncRequest(dataClient, transactionId, context, hasFollowUp)
+        val handshakeSuccess = sendSyncRequest(
+            dataClient, transactionId, context, hasFollowUp,
+            sendSnapshot.profileId, sendSnapshot.profileName
+        )
         if (!handshakeSuccess) {
             Log.e("DataLayerSync", "Failed to establish connection for app backup sync (transaction: $transactionId)")
             throw SyncError.HandshakeError(transactionId, 0)
@@ -715,7 +733,7 @@ suspend fun sendAppBackup(
         val completionWaiter = SyncHandshakeManager.registerCompletionWaiter(transactionId)
         val errorWaiter = SyncHandshakeManager.registerErrorWaiter(transactionId)
 
-        val jsonString = fromAppBackupToJSON(backupToSend)
+        val jsonString = sendSnapshot.payloadJson
         val chunkSize = 90_000
         val compressedData = compressString(jsonString)
         val chunks = compressedData.asList().chunked(chunkSize).map { it.toByteArray() }
@@ -728,9 +746,17 @@ suspend fun sendAppBackup(
             dataMap.putString("transactionId", transactionId)
             // Pin the profile destination on the start item. Wear keeps the receiver's active
             // profile unchanged and applies the backup to this named profile's database/store.
-            backupToSend.ProfileId?.let { dataMap.putString(PROFILE_ID_KEY, it) }
-            backupToSend.ProfileName?.let { dataMap.putString(PROFILE_NAME_KEY, it) }
-            context?.let { dataMap.putString(PROFILE_INDEX_JSON_KEY, Profiles.exportIndexJson(it)) }
+            sendSnapshot.profileId?.let { dataMap.putString(PROFILE_ID_KEY, it) }
+            sendSnapshot.profileName?.let { dataMap.putString(PROFILE_NAME_KEY, it) }
+            sendSnapshot.profileIndexJson?.let { dataMap.putString(PROFILE_INDEX_JSON_KEY, it) }
+            // The watch echoes this only after applying the payload, so the phone can confirm
+            // delivery of this exact content rather than guessing from a store hash. A digest that
+            // cannot be formed is omitted (never guessed) so the profile is simply resent later.
+            runCatching {
+                if (sendSnapshot.identity == null) null else
+                    PhoneToWearContentDigest.of(com.gabstra.myworkoutassistant.shared.fromJSONtoAppBackup(sendSnapshot.payloadJson))
+            }.getOrNull()
+                ?.let { digest -> dataMap.putString(PAYLOAD_DIGEST_KEY, digest) }
         }.asPutDataRequest().setUrgent()
 
         Tasks.await(dataClient.putDataItem(startRequest))
@@ -749,8 +775,8 @@ suspend fun sendAppBackup(
                 }
                 dataMap.putString("timestamp", System.currentTimeMillis().toString())
                 dataMap.putString("transactionId", transactionId)
-                backupToSend.ProfileId?.let { dataMap.putString(PROFILE_ID_KEY, it) }
-                backupToSend.ProfileName?.let { dataMap.putString(PROFILE_NAME_KEY, it) }
+                sendSnapshot.profileId?.let { dataMap.putString(PROFILE_ID_KEY, it) }
+                sendSnapshot.profileName?.let { dataMap.putString(PROFILE_NAME_KEY, it) }
             }.asPutDataRequest().setUrgent()
 
             Tasks.await(dataClient.putDataItem(request))

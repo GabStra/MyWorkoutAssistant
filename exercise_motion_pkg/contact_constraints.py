@@ -1458,8 +1458,18 @@ def is_observed_ground_contact(contact, evidence):
             observed_surface = str(observed.get(f'{side}FootSurface') or '').strip().lower()
             if observed_surface:
                 return observed_surface == 'ground'
-    return (contact.get('supportKind') == 'observed_foot_patch'
-            and (evidence or {}).get('sharedSupportPlaneY') is not None)
+    if contact.get('supportKind') != 'observed_foot_patch':
+        return False
+    # Legacy inference from ``sharedSupportPlaneY`` is advisory only: an
+    # explicitly elevated/uncertain support must never be floored as ground.
+    if (evidence or {}).get('elevatedSupportSurfaces'):
+        return False
+    plane_evidence = (evidence or {}).get('supportPlaneEvidence') or {}
+    if isinstance(plane_evidence, dict):
+        plane_source = str(plane_evidence.get('source') or '').lower()
+        if plane_source and 'ground' not in plane_source and 'floor' not in plane_source:
+            return False
+    return (evidence or {}).get('sharedSupportPlaneY') is not None
 
 
 SUPPORT_SURFACE_KINDS = frozenset({
@@ -2060,8 +2070,72 @@ def verified_body_support_anchor_samples(evidence, names, frames, source_pose):
     return result
 
 
-def observed_ground_contact_mask(evidence, names, count):
-    """Only observed stationary toe/sole contacts own a floor-height anchor."""
+ANKLE_HEIGHT_SUPPORT_SOURCE = (
+    "exact_visual_contact_and_independent_stationary_ankle_height_only"
+)
+
+
+def source_contact_is_ankle_height_only(contact):
+    """Whether a contact proves ankle presence only, not a resolved world height.
+
+    ``foot_contact_observation`` emits this fallback when the dense forefoot
+    anchor is not stationary but an independently observed source-pose ankle
+    is. It sets ``verticalOnly`` without a resolved world height, so only
+    contact presence and the loose source articulation allowance are proven.
+    Intermediate producers may drop the textual ``source`` provenance, so an
+    explicit ``worldHeightResolved: False`` carries the same authority.
+    """
+    joint_name = str(contact.get('jointName') or '')
+    return bool(
+        contact.get('verticalOnly') is True
+        and joint_name.endswith(('_foot', '_ankle'))
+        and (
+            contact.get('worldHeightResolved') is False
+            or contact.get('source') == ANKLE_HEIGHT_SUPPORT_SOURCE
+        )
+    )
+
+
+INFERRED_SOURCE_POSE_ANKLE_SOURCES = frozenset({
+    # ``foot_contact_observation`` keeps independently measured source-pose
+    # ankle stationarity as an ankle-only positional row. Its world position is
+    # carried by the reconstructed source pose, not by a measured ground anchor.
+    "source_pose_stationary_ankle_excluding_observed_airborne",
+    "source_pose_continuous_support_excluding_observed_airborne",
+})
+
+
+def contact_is_inferred_source_pose_anchor(contact):
+    """Whether a contact's world position comes from reconstructed source pose."""
+    return str((contact or {}).get('source') or '') in INFERRED_SOURCE_POSE_ANKLE_SOURCES
+
+
+def ankle_contact_owns_observed_world_anchor(contact, evidence):
+    """Whether an ankle row supplies a genuine observed world position.
+
+    A source-pose stationary ankle row proves presence and stationarity at a
+    reconstructed position; it is a positional prior, not an observed world
+    height or ground anchor. Only a row that re-joins a verified observed
+    support anchor may own an explicit ankle world pin that suppresses native
+    full-sole material rows.
+    """
+    if not isinstance(contact, dict):
+        return False
+    if not str(contact.get('jointName') or '').endswith('_ankle'):
+        return False
+    if contact_is_inferred_source_pose_anchor(contact):
+        return False
+    return is_observed_support_contact(contact, evidence)
+
+
+def observed_ground_contact_mask(evidence, names, count, *, require_resolved=False):
+    """Only observed stationary toe/sole contacts own a floor-height anchor.
+
+    ``require_resolved`` excludes the ankle-height-only fallback, whose world
+    height the producer explicitly refused to resolve. That fallback may prove
+    presence and stationarity, but it must never own a scene floor height or
+    drive a whole-body vertical shift.
+    """
     result = np.zeros((count, len(names)), dtype=bool)
     support = (evidence or {}).get('bodySupport') or {}
     calibrated = set(support.get('stationaryJoints', [])) if (
@@ -2072,6 +2146,8 @@ def observed_ground_contact_mask(evidence, names, count):
                 or contact.get('contactState') == 'heel_only'
                 or not is_stationary_contact(contact)
                 or not is_observed_ground_contact(contact, evidence)):
+            continue
+        if require_resolved and source_contact_is_ankle_height_only(contact):
             continue
         start, end = contact_frame_bounds(contact, count)
         result[start:end+1, names.index(name)] = True
@@ -2150,7 +2226,17 @@ def interpolated_contact_mask(pinned, first, last, anchor_ids=None, *, model_pin
 
 
 def vertical_only_contact_targets(points, evidence, names, *, floor=None):
-    """Return height-only targets while leaving each contact's tangent free."""
+    """Return height-only targets while leaving each contact's tangent free.
+
+    The absolute floor-plane target applies only to contacts whose world
+    height the producer resolved. An ankle-height-only fallback proves contact
+    presence and stationarity but explicitly refused a world height, so it
+    keeps its observed stance median (the foot-local height/stationarity
+    authority). The evidence therefore still reaches the solver as a local
+    target, owns no support plane, and cannot drive a whole-body vertical
+    shift toward a fabricated placement. This mirrors the ``require_resolved``
+    authority scene grounding and the absolute-sole playback check already use.
+    """
     values = np.asarray(points, dtype=float)
     mask = vertical_only_contact_mask(evidence, names, len(values))
     targets = values.copy()
@@ -2162,7 +2248,8 @@ def vertical_only_contact_targets(points, evidence, names, *, floor=None):
             values[:, joint], mask[:, joint], anchor_ids=anchor_ids[:, joint],
         )
         targets[:, joint] = track
-    ground = observed_ground_contact_mask(evidence, names, len(values)) & mask
+    ground = observed_ground_contact_mask(
+        evidence, names, len(values), require_resolved=True) & mask
     ground_y = floor if floor is not None else (evidence or {}).get('sharedSupportPlaneY')
     try:
         ground_y = float(ground_y)
@@ -2171,6 +2258,376 @@ def vertical_only_contact_targets(points, evidence, names, *, floor=None):
     if ground_y is not None and np.isfinite(ground_y):
         targets[:, :, 1][ground] = ground_y
     return mask, targets
+
+
+HEIGHT_CONTRACT_VERSION_LEGACY_ABSOLUTE = 1
+HEIGHT_CONTRACT_VERSION_ANKLE_EPISODE_RELATIVE = 2
+HEIGHT_CONTRACT_VERSION_FINAL_POSE_EPISODE = 3
+HEIGHT_CONTRACT_KIND = "ankle_episode_relative_final_pose_plus_resolved_absolute"
+HEIGHT_CONTRACT_KIND_RELATIVE_ONLY = "ankle_episode_relative_plus_resolved_absolute"
+# The evaluation rule is part of the contract, not an implementation detail.
+# Every consumer (objective, playback helper, capture and validation) must
+# sample the same production final pose F at keys and qualified quarter
+# subframes, measure one keyframe-derived scalar per episode and share it
+# unchanged across all samples.  Projection keeps one free common episode
+# offset instead of fixing the incoming mean.
+HEIGHT_CONTRACT_EVALUATION = {
+    "sampling": "production_sample_rig",
+    "keyframeScalar": "episode_mean_of_final_pose_keys",
+    "qualifiedSamples": "quarter_frame_shared_episode_scalar",
+    "projection": "free_common_episode_offset",
+    "episodeDependency": "dense_episode_translation_outside_frame_local_fk",
+}
+
+
+def ankle_height_only_stationary_episodes(evidence, names, count):
+    """Return evidence-linked stationary *ankle* episodes for unresolved rows.
+
+    The ``worldHeightResolved: False`` fallback is emitted on the patch joint
+    (historically ``*_foot``) while the producer's actual stationarity proof is
+    the independently observed same-side ``*_ankle`` support run.  Presence of
+    ``worldHeightResolved: False`` alone is not stationarity evidence.  An
+    episode is admitted only when the explicit exact-fallback source string is
+    present *and* exactly one stationary ankle interval covers the emitted foot
+    interval.  The raw rows are never rewritten; the returned records preserve
+    both identities and their exact clocks.
+    """
+    evidence = evidence if isinstance(evidence, dict) else {}
+    names = list(names)
+    raw_contacts = list(evidence.get("contacts") or []) + list(
+        evidence.get("supportContacts") or [])
+    episodes = []
+    unmatched = []
+    for source_index, contact in enumerate(raw_contacts):
+        if not isinstance(contact, dict) or not source_contact_is_ankle_height_only(contact):
+            continue
+        foot_joint = str(contact.get("jointName") or "")
+        side, _, part = foot_joint.partition("_")
+        start, end = contact_frame_bounds(contact, count)
+        record = {
+            "sourceContactIndex": int(source_index),
+            "side": side,
+            "emittedJoint": foot_joint,
+            "source": contact.get("source"),
+            "worldHeightResolved": contact.get("worldHeightResolved"),
+            "anchorGroupId": contact.get("anchorGroupId"),
+            "ankleAnchorGroupId": contact.get("ankleAnchorGroupId"),
+            "startFrame": int(start),
+            "endFrame": int(end),
+        }
+        if contact.get("source") != ANKLE_HEIGHT_SUPPORT_SOURCE:
+            unmatched.append({**record, "reason": "no_explicit_stationary_ankle_source"})
+            continue
+        if not is_stationary_contact(contact) or contact.get("contactState") == "heel_only":
+            unmatched.append({**record, "reason": "contact_is_not_stationary"})
+            continue
+        if part not in ("foot", "ankle"):
+            unmatched.append({**record, "reason": "unresolved_row_is_not_a_foot_or_ankle"})
+            continue
+        if end < start:
+            unmatched.append({**record, "reason": "contact_interval_is_empty"})
+            continue
+        ankle_joint = f"{side}_ankle"
+        if ankle_joint not in names:
+            unmatched.append({**record, "reason": "observed_ankle_joint_absent"})
+            continue
+        intervals = ((evidence.get("feet") or {}).get(side) or {}).get(
+            "contactIntervals") or []
+        matches = []
+        for interval_index, interval in enumerate(intervals):
+            if not isinstance(interval, dict):
+                continue
+            if str(interval.get("jointName") or "") != ankle_joint:
+                continue
+            if not is_stationary_contact(interval):
+                continue
+            try:
+                first, last = contact_frame_bounds(interval, count)
+            except (TypeError, ValueError):
+                continue
+            if first <= start and end <= last:
+                matches.append((interval_index, first, last, interval))
+        if len(matches) != 1:
+            unmatched.append({
+                **record,
+                "reason": ("ambiguous_stationary_ankle_episode" if matches
+                           else "missing_stationary_ankle_episode"),
+                "matchingAnkleIntervalCount": len(matches),
+            })
+            continue
+        interval_index, first, last, interval = matches[0]
+        episodes.append({
+            **record,
+            "observedJoint": ankle_joint,
+            "ankleIntervalIndex": int(interval_index),
+            "ankleStartFrame": int(first),
+            "ankleEndFrame": int(last),
+            "ankleIntervalSource": interval.get("source"),
+            "ankleIntervalAnchorGroupId": interval.get("anchorGroupId"),
+            "ankleSourceStartTimeSec": interval.get("sourceStartTimeSec"),
+            "ankleSourceEndTimeSec": interval.get("sourceEndTimeSec"),
+            "ankleSourceTimeBasis": interval.get("sourceTimeBasis"),
+            "ankleContactMotion": interval.get("contactMotion"),
+            "ankleSupportKind": interval.get("supportKind"),
+            "matchedBy": "same_side_stationary_ankle_interval_covers_foot_run",
+        })
+    return episodes, unmatched
+
+
+def height_only_contact_contract(points, evidence, names, *, floor=None,
+                                 native_tracks=None):
+    """Classify height-only evidence into absolute and relative ankle contracts.
+
+    Resolved/observed targets keep the existing absolute floor or observed
+    stance median and the unchanged tolerance.  Unresolved ankle-height-only
+    rows own no world height: they are removed from the absolute mask and, when
+    a proven same-side stationary ankle episode exists, become one shared
+    per-episode height nuisance ``h_E`` measured on the emitted ankle.  Native
+    material ownership suppresses foot rows only; identity is derived from the
+    raw source rows first so native overlap never splits or discharges an ankle
+    episode.  Unproven unresolved rows retain presence/clearance but provide no
+    stationarity measurement and are reported explicitly.
+    """
+    values = np.asarray(points, dtype=float)
+    if values.ndim != 3:
+        raise ValueError("height contract points must be (frames, joints, xyz)")
+    count, joints = values.shape[:2]
+    names = list(names)
+    base_mask, targets = vertical_only_contact_targets(
+        values, evidence, names, floor=floor)
+
+    raw_contacts = list((evidence or {}).get("contacts") or []) + list(
+        (evidence or {}).get("supportContacts") or [])
+    unresolved_named = np.zeros((count, joints), dtype=bool)
+    unresolved_rows = []
+    for contact in raw_contacts:
+        if not isinstance(contact, dict) or not source_contact_is_ankle_height_only(contact):
+            continue
+        name = str(contact.get("jointName") or "")
+        if name not in names:
+            continue
+        start, end = contact_frame_bounds(contact, count)
+        if end >= start:
+            unresolved_named[start:end + 1, names.index(name)] = True
+            side = name.split("_", 1)[0]
+            for frame in range(start, end + 1):
+                unresolved_rows.append((frame, side))
+    absolute_mask = base_mask & ~unresolved_named
+    if isinstance(native_tracks, dict) and native_tracks.get("version") == 2:
+        from .contact_interpolation import suppress_native_foot_pins
+        absolute_mask = suppress_native_foot_pins(
+            absolute_mask, names, native_tracks, support_evidence=evidence)
+
+    episodes, unmatched = ankle_height_only_stationary_episodes(
+        evidence, names, count)
+    relative_mask = np.zeros((count, joints), dtype=bool)
+    episode_index = np.full((count, joints), -1, dtype=int)
+    reference_frame = np.full((count, joints), -1, dtype=int)
+    records = []
+    for episode_id, episode in enumerate(episodes):
+        joint_index = names.index(episode["observedJoint"])
+        start, end = episode["startFrame"], episode["endFrame"]
+        frames = np.arange(start, end + 1)
+        episode["episodeIndex"] = int(episode_id)
+        episode["jointIndex"] = int(joint_index)
+        if len(frames) < 2:
+            episode.update(
+                measurable=False,
+                reason="singleton_episode_has_no_stationarity_measurement")
+            records.append(episode)
+            continue
+        relative_mask[frames, joint_index] = True
+        episode_index[frames, joint_index] = episode_id
+        episode["measurable"] = True
+        episode["reason"] = None
+        heights = values[frames, joint_index, 1]
+        median_height = float(np.median(heights))
+        reference = int(frames[int(np.argmin(np.abs(heights - median_height)))])
+        episode["referenceFrame"] = reference
+        episode["sourceMedianHeightMeters"] = median_height
+        # A same-joint observed absolute anchor, when present, fixes the
+        # nuisance scalar instead of leaving it free.  A forefoot anchor alone
+        # does not fix ankle height without orientation, so only an ankle row
+        # that owns an observed world anchor qualifies.
+        fixed = None
+        for anchor in raw_contacts:
+            if not isinstance(anchor, dict):
+                continue
+            if str(anchor.get("jointName") or "") != episode["observedJoint"]:
+                continue
+            if not is_stationary_contact(anchor):
+                continue
+            if not ankle_contact_owns_observed_world_anchor(anchor, evidence):
+                continue
+            try:
+                first, last = contact_frame_bounds(anchor, count)
+            except (TypeError, ValueError):
+                continue
+            if first <= start and end <= last:
+                fixed = float(np.median(values[first:last + 1, joint_index, 1]))
+                break
+        episode["fixedHeightMeters"] = fixed
+        episode["fixedHeightSource"] = (
+            "observed_same_joint_anchor" if fixed is not None else None)
+        reference_frame[frames, joint_index] = reference
+        records.append(episode)
+
+    measurable_ids = [record["episodeIndex"] for record in records
+                      if record.get("measurable")]
+    covered_frames = {
+        side: np.zeros(count, dtype=bool)
+        for side in {record["side"] for record in records if record.get("measurable")}
+    }
+    native_overlap = 0
+    for record in records:
+        if not record.get("measurable"):
+            continue
+        start, end = record["startFrame"], record["endFrame"]
+        covered_frames[record["side"]][start:end + 1] = True
+        if isinstance(native_tracks, dict) and native_tracks.get("version") == 2:
+            track = native_tracks.get(record["side"])
+            active = (track or {}).get("active")
+            if isinstance(active, list) and len(active) == count:
+                native_overlap += int(np.count_nonzero(
+                    np.asarray(active, dtype=bool)[start:end + 1]))
+    unmeasured_rows = sum(
+        1 for frame, side in unresolved_rows
+        if side not in covered_frames or not covered_frames[side][frame])
+    coverage = {
+        "version": HEIGHT_CONTRACT_VERSION_FINAL_POSE_EPISODE,
+        "kind": HEIGHT_CONTRACT_KIND,
+        "evaluation": dict(HEIGHT_CONTRACT_EVALUATION),
+        "absoluteFrameJointCount": int(np.count_nonzero(absolute_mask)),
+        "relativeFrameJointCount": int(np.count_nonzero(relative_mask)),
+        "sourceContactCount": len(episodes) + len(unmatched),
+        "provenEpisodeCount": len(episodes),
+        "measuredEpisodeCount": len(measurable_ids),
+        "singletonEpisodeCount": sum(
+            1 for record in records if not record.get("measurable")),
+        "unmatchedContactCount": len(unmatched),
+        "unmatchedReasons": sorted({str(item.get("reason")) for item in unmatched}),
+        "observedJoints": sorted({record["observedJoint"] for record in records}),
+        "sides": sorted({record["side"] for record in records}),
+        "nativeOverlapDischargedFrames": 0,
+        "nativeOverlapWithinEpisodeFrameCount": native_overlap,
+        "unmeasuredUnresolvedFrameJointCount": int(unmeasured_rows),
+    }
+    return {
+        "version": HEIGHT_CONTRACT_VERSION_FINAL_POSE_EPISODE,
+        "kind": HEIGHT_CONTRACT_KIND,
+        "evaluation": dict(HEIGHT_CONTRACT_EVALUATION),
+        "absoluteMask": absolute_mask,
+        "relativeMask": relative_mask,
+        "episodeIndex": episode_index,
+        "referenceFrame": reference_frame,
+        "targets": targets,
+        "episodes": records,
+        "unmatched": unmatched,
+        "coverage": coverage,
+        "available": bool(np.any(absolute_mask) or measurable_ids),
+    }
+
+
+def height_only_contract_heights(points, contract):
+    """Measure one shared nuisance height per relative episode."""
+    values = np.asarray(points, dtype=float)
+    if values.ndim != 3:
+        raise ValueError("height contract points must be (frames, joints, xyz)")
+    heights = {}
+    for episode in contract.get("episodes") or []:
+        if not episode.get("measurable"):
+            continue
+        key = int(episode["episodeIndex"])
+        joint = int(episode["jointIndex"])
+        start, end = int(episode["startFrame"]), int(episode["endFrame"])
+        fixed = episode.get("fixedHeightMeters")
+        heights[key] = (float(fixed) if fixed is not None
+                        else float(np.mean(values[start:end + 1, joint, 1])))
+    return heights
+
+
+def height_only_contract_residuals(points, contract, heights=None):
+    """Absolute residual on resolved rows plus relative ankle residual.
+
+    ``heights`` lets a caller reuse the one keyframe-derived scalar instead of
+    re-centering a subset.  Passing it is mandatory whenever ``points`` is a
+    subframe or other qualified sample array.  When omitted the scalar is
+    measured on these keyframes, which is the production rule at integer keys.
+    """
+    values = np.asarray(points, dtype=float)
+    if values.ndim != 3:
+        raise ValueError("height contract points must be (frames, joints, xyz)")
+    y = values[:, :, 1]
+    residual = np.zeros(y.shape, dtype=float)
+    absolute = np.asarray(contract.get("absoluteMask", np.zeros(y.shape, dtype=bool)),
+                          dtype=bool)
+    targets = np.asarray(contract.get("targets"), dtype=float)
+    if targets.shape != values.shape:
+        raise ValueError("height contract targets shape mismatch")
+    if np.any(absolute):
+        residual[absolute] = y[absolute] - targets[:, :, 1][absolute]
+    if heights is None:
+        heights = height_only_contract_heights(values, contract)
+    for episode in contract.get("episodes") or []:
+        if not episode.get("measurable"):
+            continue
+        key = int(episode["episodeIndex"])
+        joint = int(episode["jointIndex"])
+        start, end = int(episode["startFrame"]), int(episode["endFrame"])
+        if heights.get(key) is None:
+            continue
+        residual[start:end + 1, joint] = y[start:end + 1, joint] - heights[key]
+    return residual
+
+
+def height_only_contract_sample_residuals(samples, contract, heights, *,
+                                          episode_ids, active):
+    """Residual for arbitrary production samples sharing one episode scalar.
+
+    ``episode_ids`` maps each sample to its contract episode (``-1`` when
+    none) and ``active`` selects samples qualified by the enclosing keyframe
+    interval.  The supplied ``heights`` must come from the final pose at the
+    integer keyframes; this function never re-centers a sample subset.
+    """
+    values = np.asarray(samples, dtype=float)
+    if values.ndim != 3:
+        raise ValueError("height contract samples must be (samples, joints, xyz)")
+    episode_ids = np.asarray(episode_ids, dtype=int)
+    active = np.asarray(active, dtype=bool)
+    if episode_ids.shape != values.shape[:2] or active.shape != values.shape[:2]:
+        raise ValueError("height contract sample qualification shape mismatch")
+    y = values[:, :, 1]
+    residual = np.zeros(y.shape, dtype=float)
+    baseline = np.zeros(y.shape, dtype=float)
+    for episode in contract.get("episodes") or []:
+        if not episode.get("measurable"):
+            continue
+        key = int(episode["episodeIndex"])
+        height = heights.get(key)
+        if height is None:
+            continue
+        baseline[episode_ids == key] = float(height)
+    selected = active & (episode_ids >= 0)
+    residual[selected] = y[selected] - baseline[selected]
+    return residual
+
+
+def height_only_contract_projection_targets(points, contract):
+    """Shared projection target: absolute rows keep targets, relative share h_E."""
+    values = np.asarray(points, dtype=float)
+    targets = np.asarray(contract.get("targets"), dtype=float).copy()
+    if targets.shape != values.shape:
+        raise ValueError("height contract targets shape mismatch")
+    heights = height_only_contract_heights(values, contract)
+    for episode in contract.get("episodes") or []:
+        if not episode.get("measurable"):
+            continue
+        key = int(episode["episodeIndex"])
+        joint = int(episode["jointIndex"])
+        start, end = int(episode["startFrame"]), int(episode["endFrame"])
+        if heights.get(key) is not None:
+            targets[start:end + 1, joint, 1] = heights[key]
+    return targets
 
 
 def stationary_target_track(

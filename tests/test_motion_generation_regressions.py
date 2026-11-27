@@ -50,6 +50,25 @@ def test_python_export_retains_explicit_floor_without_detected_contacts():
     assert exported['frames'][0]['joints']['left_foot'][1] - exported['renderFloorY'] == pytest.approx(0.6)
 
 
+def test_toe_contact_stationarity_uses_rendered_material_point(monkeypatch):
+    from exercise_motion_pkg import foot_geometry
+
+    frames = [{"joints": {"head": [0., 1.8, 0.], "pelvis": [0., 1., 0.],
+                          "left_foot": [0., 0.02 * np.sin(np.pi * i / 20), 0.]}}
+              for i in range(21)]
+    contact = {"jointName": "left_foot", "supportKind": "observed_foot_patch",
+               "contactMotion": "stationary", "contactState": "toe_only",
+               "startFrame": 0, "endFrame": 20}
+    monkeypatch.setattr(motion, "source_contact_intervals_from_evidence", lambda *a, **k: [contact])
+    toe = np.zeros((21, 3))
+    monkeypatch.setattr(foot_geometry, "sample_material_foot_points",
+                        lambda *_args, **_kwargs: {"left": {"toe": toe}})
+    assert motion.source_confirmed_support_stationarity_metrics({"frames": frames}, {})["passed"]
+    toe[:, 0] = np.linspace(0., 0.04, 21)
+    result = motion.source_confirmed_support_stationarity_metrics({"frames": frames}, {})
+    assert "left_source_confirmed_support_slides" in result["rejectionReasons"]
+
+
 def test_anchor_relocation_distinguishes_sliding_from_relocated_contact_episodes(monkeypatch):
     frames = [{"joints": {
         "head": [0., 1.8, 0.], "pelvis": [0., 1., 0.],

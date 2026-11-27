@@ -299,3 +299,40 @@ def copy_with_all_checks_passing(report):
     candidate['playback']['canonicalExecutionPolicy'][
         'stationaryBilateralStance']['passed'] = True
     return candidate
+
+def test_height_only_violation_metrics_report_true_meters_and_explicit_ratio():
+    """The Meters-named key must carry the real displacement, never the ratio.
+
+    ``PLAYBACK_FLOOR_LIMIT_METERS``=2 mm; a 13.43 mm residual is exactly the
+    ``5.7144`` over-limit ratio seen on the rejected v1547 candidate. The
+    report must expose the 13.43 mm metres value and keep the dimensionless
+    ratio under an explicit ``OverLimitRatio`` sibling so a normalized progress
+    number can never again be read as a 5.7 m displacement.
+    """
+    limit = PLAYBACK_FLOOR_LIMIT_METERS
+    meter_value = limit * 6.714399478124966
+    playback_value = limit * 5.385343853641201
+    report = {
+        'checks': {'heightOnlyContacts': False},
+        'maximumHeightOnlyContactErrorMeters': meter_value,
+        'maximumPlaybackHeightOnlyContactErrorMeters': playback_value,
+    }
+
+    metrics = motion.fit_report_check_violation_metrics(report)['heightOnlyContacts']
+
+    assert metrics['maximumHeightOnlyContactErrorMeters'] == pytest.approx(meter_value)
+    assert metrics['maximumPlaybackHeightOnlyContactErrorMeters'] == pytest.approx(
+        playback_value)
+    assert metrics['maximumHeightOnlyContactErrorOverLimitRatio'] == pytest.approx(
+        6.714399478124966 - 1.)
+    assert metrics['maximumPlaybackHeightOnlyContactErrorOverLimitRatio'] == pytest.approx(
+        5.385343853641201 - 1.)
+
+    # Progress still advances when the ratio decreases (monotonic in metres).
+    better = deepcopy(report)
+    better['maximumHeightOnlyContactErrorMeters'] = meter_value * .9
+    better['maximumPlaybackHeightOnlyContactErrorMeters'] = playback_value * .9
+    progress = motion.fit_report_acceptance_progress(report, better)
+    assert progress['improved'] is True
+    assert progress['reason'] == 'normalized_failed_gate_violation_reduced'
+    assert progress['improvedChecks'] == ['heightOnlyContacts']

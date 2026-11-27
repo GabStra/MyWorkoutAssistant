@@ -183,7 +183,8 @@ def test_output_phase_uses_physical_toe_and_preserves_legacy_joint_mode():
     assert old['right']['range']<1e-12
 
 
-def test_newmode_yaw_initializer_rotates_material_axis_with_derived_pose():
+@pytest.mark.parametrize("material_bias", [0., .4])
+def test_newmode_yaw_initializer_rotates_material_axis_with_derived_pose(material_bias):
     from exercise_motion_pkg import controlled_motion as cm
     _,geometry,_=fixture()
     names=['right_knee','right_ankle','right_foot']
@@ -194,7 +195,8 @@ def test_newmode_yaw_initializer_rotates_material_axis_with_derived_pose():
              targetWorld=anchor,surfaceNormal=normal)])}
     row=dict(sourceSide='right',motionSide='right',leftFrame=0,rightFrame=0,alpha=0.,
         ankleJointIndex=1,footJointIndex=2,sourceRay=np.array([1.,0.]),
-        targetRay=np.array([0.,1.]),headingOffsetRadians=np.pi/2)
+        targetRay=np.array([0.,1.]),headingOffsetRadians=np.pi/2,
+        materialGaugeBiasRadians=material_bias)
     constraint=dict(available=True,projection=np.array([[1.,0.,0.],[0.,0.,1.]]),
         sourceFootRaySideMapping={'right':'right'},sourceFootRayObservations=[row])
     yaw,report=cm._native_fullsole_camera_yaw_by_side(points,names,tracks,constraint,
@@ -203,6 +205,6 @@ def test_newmode_yaw_initializer_rotates_material_axis_with_derived_pose():
     moved=rotation.apply((points-anchor).reshape(-1,3)).reshape(points.shape)+anchor
     markers=foot_markers_from_pose(moved,names,{'right':rotation.apply(side)},[row],geometry)
     ray=projected_foot_vectors(markers,constraint['projection'])[0,0]
-    assert abs(np.arctan2(ray[1],ray[0]))<1e-7
+    assert abs(np.arctan2(ray[1],ray[0])-material_bias)<1e-7
     assert abs(yaw['right']-np.pi/2)>np.deg2rad(1.)
     assert report['bySide']['right']['endpointKind']=='native_material_toe'

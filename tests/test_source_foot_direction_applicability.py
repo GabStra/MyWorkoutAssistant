@@ -1,0 +1,180 @@
+"""Focused regressions for heel-direction applicability and source calibration.
+
+These tests protect the v1560 correction boundary: contact/height ownership is
+not a direction obligation, explicit obligations fail closed when authority is
+missing, unknown provenance stays unresolved, and the ray gauge is frozen from
+solver-input source data rather than a candidate pose.
+"""
+from __future__ import annotations
+
+import ast
+import inspect
+import textwrap
+
+import numpy as np
+import pytest
+
+from exercise_motion_pkg import controlled_motion as motion
+
+
+def _evidence():
+    return {
+        'available': False, 'passed': True,
+        'authoritySampleCount': 0,
+        'bySide': {
+            'left': {'observationCount': 0, 'passed': True},
+            'right': {'observationCount': 0, 'passed': True},
+        },
+    }
+
+
+def test_heel_unobserved_toe_support_is_not_a_measured_heel_pass():
+    constraint = {
+        'available': True,
+        'sourceFootPitchReferenceSourceByMotionSide': {
+            'left': 'heel_unobserved', 'right': 'heel_unobserved'},
+        'sourceFootHeelUnresolvedToeOnlyObservationCountByMotionSide': {
+            'left': 4, 'right': 9},
+        'sourceFootRayObservations': [
+            {'motionSide': 'left', 'sourceSide': 'left'},
+            {'motionSide': 'right', 'sourceSide': 'right'},
+        ],
+    }
+    applicability = motion._source_foot_direction_applicability(
+        constraint, direction_guard_required=False,
+        expected_authority_samples_by_side={'left': 0, 'right': 0})
+    assert applicability['status'] == 'not_applicable'
+    assert applicability['applicable'] is False
+    assert applicability['footContactOwnedIsNotAnObligation'] is True
+
+    gated = motion._apply_source_foot_direction_gate(
+        _evidence(), applicable=applicability)
+    assert gated['gateApplicable'] is False
+    assert gated['available'] is False
+    assert gated['passed'] is True
+    assert gated['measured'] is False
+    assert gated['reason'] == (
+        'heel_unobserved_toe_or_height_only_no_direction_obligation')
+
+
+def test_explicit_heel_observation_without_samples_fails_closed():
+    constraint = {
+        'available': True,
+        'sourceFootHeelImageObservations': [
+            {'motionSide': 'left'}, {'motionSide': 'right'}],
+    }
+    applicability = motion._source_foot_direction_applicability(
+        constraint, direction_guard_required=False,
+        expected_authority_samples_by_side={'left': 0, 'right': 0})
+    assert applicability['status'] == 'applicable'
+
+    gated = motion._apply_source_foot_direction_gate(
+        _evidence(), applicable=applicability)
+    assert gated['gateApplicable'] is True
+    assert gated['passed'] is False
+    assert gated['measured'] is False
+    assert gated['reason'] == 'source_foot_direction_authority_unavailable'
+    assert set(gated['missingSides']) == {'left', 'right'}
+
+
+def test_validated_support_orientation_guard_fails_closed():
+    applicability = motion._source_foot_direction_applicability(
+        {'available': True,
+         'sourceFootPitchReferenceSourceByMotionSide': {
+             'left': 'heel_unobserved', 'right': 'heel_unobserved'}},
+        direction_guard_required=True,
+        expected_authority_samples_by_side={'left': 0, 'right': 0})
+    assert applicability['status'] == 'applicable'
+    assert applicability['applicableSides'] == ['left', 'right']
+    gated = motion._apply_source_foot_direction_gate(
+        _evidence(), applicable=applicability)
+    assert gated['passed'] is False
+    assert gated['reason'] == 'source_foot_direction_authority_unavailable'
+
+
+def test_unknown_provenance_is_unresolved_not_exempted():
+    applicability = motion._source_foot_direction_applicability(
+        {'available': True,
+         'sourceFootRayObservations': [{'motionSide': 'left'}]},
+        direction_guard_required=False)
+    assert applicability['status'] == 'unresolved'
+    gated = motion._apply_source_foot_direction_gate(
+        _evidence(), applicable=applicability)
+    assert gated['gateApplicable'] is True
+    assert gated['passed'] is False
+    assert gated['reason'] == 'source_foot_direction_applicability_unresolved'
+
+
+def test_gauge_bias_is_a_constant_of_source_data_only():
+    names = ['pelvis', 'right_ankle', 'right_foot']
+    frames = [{
+        'sourceJoints': {'right_ankle': [0., 0., 0.],
+                         'right_foot': [0., 0., .1]},
+        'boneSides': {'right_ankle->right_foot': [1., 0., 0.]},
+    } for _ in range(4)]
+    projection = np.array([[0., 0., 1.], [0., 1., 0.]])
+    geometry = {'sides': {'right': {
+        'ankleToFootJointLengthMeters': .1,
+        'heelFromAnkleLocalMeters': [0., 0., 0.],
+        'toeFromAnkleLocalMeters': [.15, 0., 0.]}}}
+    ray = np.asarray([np.cos(np.deg2rad(-12.)), np.sin(np.deg2rad(-12.))])
+    rays = [{'leftFrame': i, 'rightFrame': i, 'alpha': 0.,
+             'targetRay': ray, 'sourceRay': ray} for i in range(4)]
+    first = motion._source_material_gauge_bias(
+        frames, names, rays, projection, geometry['sides'], 'right', 'right')
+    second = motion._source_material_gauge_bias(
+        frames, names, rays, projection, geometry['sides'], 'right', 'right')
+    assert first == second
+    assert first['biasDegrees'] == pytest.approx(12., abs=1e-9)
+    assert first['frameSource'] == (
+        'exact_solver_input_source_axes_and_source_pose_joints')
+    assert first['candidatePoseContributes'] is False
+
+
+def test_gauge_call_path_does_not_read_candidate_points():
+    source = textwrap.dedent(inspect.getsource(
+        motion._prepare_source_projection_fit_constraints))
+    tree = ast.parse(source)
+    calls = [node for node in ast.walk(tree)
+             if isinstance(node, ast.Call)
+             and isinstance(node.func, ast.Name)
+             and node.func.id == '_source_material_gauge_bias']
+    assert len(calls) == 1
+    argument_names = {arg.id for arg in calls[0].args if isinstance(arg, ast.Name)}
+    assert 'frames' in argument_names
+    assert 'points' not in argument_names
+    assert 'candidate' not in argument_names
+
+
+def test_source_calibration_provenance_binds_authority_without_candidate():
+    payload = {
+        'sourcePoseCameraReference': {
+            'sourcePose': {'frames': [{'sourceTimeSec': 0.}],
+                           'sourceVideoSha256': 'video'},
+            'camera': {'cameraRotation': [[1., 0., 0.], [0., 1., 0.],
+                                          [0., 0., 1.]],
+                       'cameraImageTransform': [1., 0., 0., 0., 1., 0.]},
+            'sourceTimelineMapping': {'selectedSegmentSha256': 'seg',
+                                      'parentSourceSha256': 'parent'},
+        },
+        'nativeFootGeometry': {'sides': {'left': {}, 'right': {}}},
+    }
+    frames = [{'boneSides': {'right_ankle->right_foot': [1., 0., 0.]}}]
+    provenance = motion._source_calibration_provenance(
+        payload, frames, np.eye(2), {'left': 'left', 'right': 'right'},
+        {'right': {'biasDegrees': -3., 'sampleCount': 4,
+                   'observationCount': 4, 'dispersionP95Degrees': 1.,
+                   'basis': 'source_material_toe_vs_camera_ray_circular_median'}},
+        np.asarray([0., .033]))
+    assert provenance['status'] == 'source_authority_resolved'
+    assert provenance['candidatePoseContributes'] is False
+    assert provenance['sourcePoseSha256']
+    assert provenance['sourceAxesSha256']
+    assert provenance['nativeFootGeometrySha256']
+    assert provenance['cameraRotationSha256']
+    assert provenance['sourceTimeSha256']
+    assert provenance['sideMapping'] == {'left': 'left', 'right': 'right'}
+    assert provenance['materialGaugeBySide']['right']['biasDegrees'] == -3.
+    serialized = repr(provenance)
+    assert 'candidate' not in serialized.lower().replace(
+        'candidateposecontributes', '')

@@ -32,6 +32,8 @@ import com.gabstra.myworkoutassistant.HapticsViewModel
 import com.gabstra.myworkoutassistant.ScreenData
 import com.gabstra.myworkoutassistant.composables.AppPrimaryButton
 import com.gabstra.myworkoutassistant.shared.workout.state.WorkoutState
+import com.gabstra.myworkoutassistant.shared.workout.completion.CompletionPushState
+import com.gabstra.myworkoutassistant.shared.workout.completion.matchesSession
 import com.gabstra.myworkoutassistant.shared.viewmodels.WorkoutViewModel
 import kotlinx.coroutines.delay
 
@@ -51,7 +53,18 @@ fun WorkoutCompleteScreen(
     val hasWorkoutRecord by viewModel.hasWorkoutRecord.collectAsState()
 
     val headerStyle = MaterialTheme.typography.titleMedium
-    var completionSaved by remember { mutableStateOf(false) }
+    val completionPushState by viewModel.completionPushState.collectAsState()
+    val completionStateForSession = completionPushState
+        .takeIf { it.matchesSession(state.startWorkoutTime) }
+    val completionSaved = completionStateForSession is CompletionPushState.Succeeded
+    var completionCleanupDone by remember { mutableStateOf(false) }
+
+    LaunchedEffect(completionSaved) {
+        if (completionSaved && !completionCleanupDone) {
+            completionCleanupDone = true
+            if (hasWorkoutRecord) viewModel.deleteWorkoutRecord()
+        }
+    }
 
     LaunchedEffect(Unit){
         delay(500)
@@ -62,14 +75,13 @@ fun WorkoutCompleteScreen(
         viewModel.setDimming(false)
         hapticsViewModel.doShortImpulseWithBeep()
 
+        // The final-set caller already started the single session-keyed completion push.
+        // This defensive request attaches to it instead of running a second finalization.
         viewModel.pushAndStoreWorkoutData(
             isDone = true,
             context = context,
             endReason = viewModel.resolveCompletionEndReasonForPersistence()
-        ) {
-            if(hasWorkoutRecord) viewModel.deleteWorkoutRecord()
-            completionSaved = true
-        }
+        )
     }
 
     Column(

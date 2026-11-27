@@ -2,9 +2,11 @@ package com.gabstra.myworkoutassistant.shared.workout.assembly
 
 import androidx.compose.runtime.mutableStateOf
 import com.gabstra.myworkoutassistant.shared.ExerciseType
+import com.gabstra.myworkoutassistant.shared.initializeSetData
 import com.gabstra.myworkoutassistant.shared.setdata.SetSubCategory
 import com.gabstra.myworkoutassistant.shared.setdata.WeightSetData
 import com.gabstra.myworkoutassistant.shared.sets.RestSet
+import com.gabstra.myworkoutassistant.shared.sets.TimedDurationSet
 import com.gabstra.myworkoutassistant.shared.sets.WeightSet
 import com.gabstra.myworkoutassistant.shared.workout.state.ExerciseChildItem
 import com.gabstra.myworkoutassistant.shared.workout.state.WorkoutState
@@ -255,8 +257,68 @@ class WorkoutSetStateFactoryTest {
         val factory = WorkoutSetStateFactory()
         val exercise = createExercise("Pallof press", intraSetRestInSeconds = -1)
 
+        assertFalse(exercise.hasPairedSideExecution)
         assertFalse(factory.isUnilateralExercise(exercise))
         assertNull(factory.buildUnilateralSetBlock(exercise, createSetState(exercise), 1))
+    }
+
+    @Test
+    fun `cardio warmup ignores legacy paired-side flag`() {
+        val factory = WorkoutSetStateFactory()
+        val timedSet = TimedDurationSet(
+            id = UUID.randomUUID(),
+            timeInMillis = 5 * 60 * 1000,
+            autoStart = true,
+            autoStop = true
+        )
+        val exercise = createExercise("Warm-Up", intraSetRestInSeconds = 0).copy(
+            exerciseType = ExerciseType.COUNTDOWN,
+            sets = listOf(timedSet)
+        )
+        val setState = WorkoutState.Set(
+            exerciseId = exercise.id,
+            set = timedSet,
+            setIndex = 0u,
+            previousSetData = null,
+            currentSetDataState = mutableStateOf(initializeSetData(timedSet)),
+            hasNoHistory = true,
+            skipped = false,
+            currentBodyWeight = 0.0,
+            streak = 0,
+            progressionState = null,
+            isWarmupSet = false,
+            equipmentId = null
+        )
+
+        assertFalse(exercise.hasPairedSideExecution)
+        assertFalse(factory.isUnilateralExercise(exercise))
+        assertNull(factory.buildUnilateralSetBlock(exercise, setState, 0))
+
+        val states = WorkoutSupersetAssemblyService().assemblePreviewChildStates(
+            Superset(
+                id = UUID.randomUUID(),
+                enabled = true,
+                exercises = listOf(exercise),
+                restSecondsByExercise = emptyMap()
+            )
+        )
+
+        val timedState = states.single() as WorkoutState.Set
+        // TimedDurationSet has no warm-up subtype and warm-up generation only produces
+        // WeightSet/BodyWeightSet instances. This case guards the paired-side behavior only.
+        assertFalse(timedState.isWarmupSet)
+        assertFalse(timedState.isUnilateral)
+        assertNull(timedState.intraSetTotal)
+    }
+
+    @Test
+    fun `weight exercise keeps intentional paired-side execution`() {
+        val factory = WorkoutSetStateFactory()
+        val exercise = createExercise("Dumbbell Curl", intraSetRestInSeconds = 0)
+        val setState = createSetState(exercise)
+
+        assertTrue(factory.isUnilateralExercise(exercise))
+        assertTrue(factory.buildUnilateralSetBlock(exercise, setState, 1) is ExerciseChildItem.UnilateralSetBlock)
     }
 
     private fun createExercise(name: String, intraSetRestInSeconds: Int?): Exercise = Exercise(

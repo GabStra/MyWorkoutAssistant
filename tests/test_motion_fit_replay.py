@@ -8,6 +8,8 @@ from pathlib import Path
 
 import pytest
 
+import numpy as np
+
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location(
@@ -450,3 +452,170 @@ def test_valid_roundtrip_without_heavy_fit(tmp_path, monkeypatch):
     assert preflight["status"] == "ok"
     assert preflight["fitterCalled"] is False
     assert (tmp_path / "preflight-result.json").exists()
+
+
+def _rejection_candidate(payload: dict) -> dict:
+    candidate = copy.deepcopy(payload)
+    candidate["frames"][0]["joints"]["pelvis"] = [0.5, 1.0, 0.0]
+    candidate["fixedRig"] = {
+        "version": 1,
+        "jointNames": ["pelvis"],
+        "offsets": [[0.0, 0.0, 0.0]],
+        "coordinates": np.asarray([[0.0] * 6]),
+    }
+    return candidate
+
+
+def test_run_result_and_rejected_candidate_persist_nested_numpy(tmp_path, monkeypatch):
+    fixture = _receipt_fixture(tmp_path)
+    sealed = _seal(fixture, tmp_path / "sealed-numpy")
+    from exercise_motion_pkg import controlled_motion as motion
+
+    def fake_fit(payload, **kwargs):
+        candidate = _rejection_candidate(payload)
+        report = {
+            "applied": False,
+            "reason": "synthetic_numpy_rejection",
+            "activeMask": np.asarray([True, False]),
+            "evaluationCount": np.int64(11),
+            "checks": {"contacts": False, "anatomy": np.bool_(True)},
+            "jointTargetRmsMeters": {"pelvis": np.float64(0.25)},
+            "temporalReference": np.asarray([[1.0, 2.0], [3.0, 4.0]]),
+            "evidence": {
+                "nativeMaterialPlayback": {
+                    "maximumErrorMeters": np.float64(0.001),
+                    "bySide": {"left": np.asarray([0.001, 0.002])},
+                }
+            },
+        }
+        motion.retain_rejected_fit_candidate(candidate, report, payload)
+        return payload, report
+
+    monkeypatch.setattr(motion, "fit_controlled_motion", fake_fit)
+    output_dir = tmp_path / "run-numpy"
+    result = replay.run_bundle(
+        bundle_path=sealed["bundlePath"],
+        bundle_sha256=sealed["bundleSha256"],
+        output_dir=output_dir,
+    )
+
+    assert result["status"] == "ok"
+    assert result["evidenceComplete"] is True
+    assert result["rejectedCapture"]["status"] == "complete"
+    assert len(result["rejectedCandidates"]) == 1
+    reference = result["rejectedCandidates"][0]
+    assert reference["serializationStatus"] == "complete"
+
+    candidate_doc = json.loads(Path(reference["path"]).read_text(encoding="utf-8"))
+    assert candidate_doc["kind"] == replay.CANDIDATE_KIND
+    assert candidate_doc["candidatePayload"]["fixedRig"]["coordinates"] == [
+        [0.0] * 6
+    ]
+    assert candidate_doc["report"]["activeMask"] == [True, False]
+    assert candidate_doc["report"]["temporalReference"] == [
+        [1.0, 2.0],
+        [3.0, 4.0],
+    ]
+    assert candidate_doc["report"]["jointTargetRmsMeters"]["pelvis"] == 0.25
+    assert candidate_doc["candidatePayloadDigest"] == replay.canonical_digest(
+        candidate_doc["candidatePayload"]
+    )
+    assert candidate_doc["inputPayloadDigest"] == result["inputIdentities"]["payloadDigest"]
+
+    run_result = json.loads((output_dir / "run-result.json").read_text(encoding="utf-8"))
+    assert run_result["availableSolverStats"]["activeMask"] == [True, False]
+    assert run_result["fitReport"]["evaluationCount"] == 11
+    assert run_result["fitReport"]["checks"] == {"contacts": False, "anatomy": True}
+
+
+def test_rejected_capture_writer_failure_cannot_be_an_empty_capture(tmp_path, monkeypatch):
+    fixture = _receipt_fixture(tmp_path)
+    sealed = _seal(fixture, tmp_path / "sealed-writer-failure")
+    from exercise_motion_pkg import controlled_motion as motion
+
+    original_writer = replay._write_new_json
+
+    def failing_writer(path, value):
+        if path.name.startswith("rejected-"):
+            raise OSError("synthetic evidence writer failure")
+        return original_writer(path, value)
+
+    def fake_fit(payload, **kwargs):
+        candidate = _rejection_candidate(payload)
+        report = {"applied": False, "reason": "synthetic_writer_failure"}
+        motion.retain_rejected_fit_candidate(candidate, report, payload)
+        return payload, report
+
+    monkeypatch.setattr(replay, "_write_new_json", failing_writer)
+    monkeypatch.setattr(motion, "fit_controlled_motion", fake_fit)
+    output_dir = tmp_path / "run-writer-failure"
+    with pytest.raises(replay.ReplayError, match="evidence is incomplete"):
+        replay.run_bundle(
+            bundle_path=sealed["bundlePath"],
+            bundle_sha256=sealed["bundleSha256"],
+            output_dir=output_dir,
+        )
+
+    run_result = json.loads((output_dir / "run-result.json").read_text(encoding="utf-8"))
+    capture = run_result["rejectedCapture"]
+    assert run_result["evidenceComplete"] is False
+    assert run_result["rejectedCandidates"] == []
+    assert capture["status"] == "failed"
+    assert capture["complete"] is False
+    assert capture["failureCount"] == 1
+    assert capture["failures"][0]["errorType"] == "OSError"
+    assert capture["failures"][0]["note"].startswith(
+        "The rejected candidate was NOT fully persisted")
+    assert run_result["fitReport"]["rejectedFitDiagnosticCaptureFailed"] is True
+
+    journal = Path(capture["failureJournalPaths"][0])
+    assert journal.exists()
+    journal_doc = json.loads(journal.read_text(encoding="utf-8"))
+    assert journal_doc["errorType"] == "OSError"
+    assert journal_doc["candidatePayloadDigest"] == replay.canonical_digest(
+        replay.json_compatible(_rejection_candidate(fixture["payload"]))
+    )
+
+
+def test_unsupported_evidence_value_uses_explicit_partial_fallback(
+        tmp_path, monkeypatch):
+    fixture = _receipt_fixture(tmp_path)
+    sealed = _seal(fixture, tmp_path / "sealed-partial")
+    from exercise_motion_pkg import controlled_motion as motion
+
+    def fake_fit(payload, **kwargs):
+        candidate = _rejection_candidate(payload)
+        report = {
+            "applied": False,
+            "reason": "synthetic_unsupported_value",
+            "opaqueObservation": object(),
+        }
+        motion.retain_rejected_fit_candidate(candidate, report, payload)
+        return payload, report
+
+    monkeypatch.setattr(motion, "fit_controlled_motion", fake_fit)
+    output_dir = tmp_path / "run-partial"
+    with pytest.raises(replay.ReplayError, match="evidence is incomplete"):
+        replay.run_bundle(
+            bundle_path=sealed["bundlePath"],
+            bundle_sha256=sealed["bundleSha256"],
+            output_dir=output_dir,
+        )
+
+    run_result = json.loads((output_dir / "run-result.json").read_text(encoding="utf-8"))
+    assert run_result["evidenceComplete"] is False
+    assert run_result["rejectedCapture"]["status"] == "partial"
+    assert run_result["serializationEvidence"]["status"] == "partial"
+
+    reference = run_result["rejectedCandidates"][0]
+    assert reference["serializationStatus"] == "partial"
+    candidate_doc = json.loads(Path(reference["path"]).read_text(encoding="utf-8"))
+    placeholder = candidate_doc["report"]["opaqueObservation"][
+        replay._JSON_PLACEHOLDER_KEY
+    ]
+    assert placeholder["pythonType"] == "builtins.object"
+    assert placeholder["path"] == "$.report.opaqueObservation"
+    assert candidate_doc["candidatePayload"]["frames"][0]["joints"]["pelvis"] == [
+        0.5, 1.0, 0.0]
+    assert candidate_doc["candidatePayloadDigest"] == replay.canonical_digest(
+        candidate_doc["candidatePayload"])

@@ -328,6 +328,12 @@
     <string name="sensor_unfinished">Non completata</string>
     <string name="sensor_duration_format">%1$d:%2$02d min</string>
     <string name="sensor_session_title">Sessione sensori</string>
+    <string name="sensor_freeform_type">Registrazione libera</string>
+    <string name="sensor_workout_type">Registrazione allenamento</string>
+    <string name="sensor_started_at">Inizio: %1$s</string>
+    <string name="sensor_ended_at">Fine: %1$s</string>
+    <string name="sensor_profile_line">Profilo: %1$s</string>
+    <string name="sensor_profile_unknown">Profilo sconosciuto (eliminato)</string>
     <string name="sensor_export_cd">Esporta sessione come zip</string>
     <string name="sensor_not_on_phone">I file della sessione sensori non sono su questo telefono.</string>
     <string name="sensor_path_copied">Percorso copiato.</string>
@@ -367,7 +373,13 @@
     <string name="settings_fill_from_hc">Compila da Health Connect</string>
     <string name="settings_fill_hc_hint">Compila altezza e peso con le ultime misurazioni di Health Connect. Premi Salva per conservarli. Il genere non è salvato in Health Connect.</string>
     <string name="settings_plans_on_watch">Piani sull\'orologio</string>
-    <string name="settings_plans_hint">Quali piani l\'orologio di questo profilo offre come allenamenti da fare. Lascia tutto deselezionato per mostrare tutti i piani.</string>
+    <string name="settings_motion_rate_title">Rilevamento movimento sull\'orologio</string>
+    <string name="settings_motion_rate_hint">Valore predefinito per il prossimo allenamento di questo profilo. Una frequenza più bassa registra meno dettagli e può ridurre il consumo della batteria. Puoi modificarla sull\'orologio durante l\'allenamento.</string>
+    <string name="settings_motion_rate_hz">%1$d Hz</string>
+    <string name="settings_plans_hint">Scegli quali piani l\'orologio di questo profilo offre. Ogni piano elenca sotto i suoi singoli allenamenti; deselezionare un piano li nasconde tutti.</string>
+    <string name="settings_workouts_on_watch">Allenamenti sull\'orologio</string>
+    <string name="settings_workouts_hint">Deseleziona un singolo allenamento per nascondere solo quella sessione. Deselezionali tutti per non mostrarne nessuno; gli allenamenti dei piani non selezionati restano nascosti.</string>
+    <string name="settings_workouts_without_plan">Nessun piano</string>
     <string name="settings_heart_rate">Frequenza cardiaca</string>
     <string name="settings_measured_hr_max">FC max misurata (opzionale)</string>
     <string name="settings_hr_max_formula">Se lasciato vuoto, l\'app usa la formula predefinita:\n211 - 0.64 × età. Inserisci un anno di nascita valido per vedere il risultato di riserva.</string>
@@ -441,6 +453,10 @@
     <string name="common_ok">OK</string>
     <string name="main_health_connect_remove_unfinished_error">Impossibile rimuovere da Health Connect la cronologia degli allenamenti non completati.</string>
     <string name="main_permissions_required_title">Autorizzazioni richieste</string>
+    <string name="main_write_settings_title">Schermo fermo</string>
+    <string name="main_write_settings_body">Consentire la modifica di un\'impostazione di sistema così lo schermo non ruota mai mentre l\'app è aperta? Puoi modificarla quando vuoi nelle impostazioni di sistema.</string>
+    <string name="main_write_settings_allow">Consenti</string>
+    <string name="main_write_settings_not_now">Non ora</string>
     <string name="main_permissions_required_body">Per usare l\'app, concedi le seguenti autorizzazioni:</string>
     <string name="main_health_connect_permissions">Autorizzazioni Health Connect</string>
     <string name="main_continue">Continua</string>
@@ -690,10 +706,10 @@
     <string name="notif_channel_active_workout">Allenamento attivo</string>
     <string name="notif_channel_active_workout_desc">Mostrata quando un allenamento è in corso</string>
     <string name="notif_workout_in_progress">Allenamento in corso</string>
-    <string name="notif_tap_to_return">Tocca per tornare al tuo allenamento</string>
-    <string name="notif_rest_timer">Timer recupero</string>
-    <string name="notif_set_timer">Timer serie</string>
-    <string name="notif_set_elapsed">Serie in corso</string>
+    <string name="notif_tap_to_return">Tocca per aprire</string>
+    <string name="notif_rest_timer">Recupero</string>
+    <string name="notif_set_timer">Serie</string>
+    <string name="notif_set_elapsed">Serie trascorsa</string>
     <string name="notif_time_left">Tempo rimanente</string>
     <string name="notif_round">Round</string>
     <string name="notif_channel_timer_completion">Completamento timer</string>
@@ -706,4 +722,10 @@
     <string name="workout_form_alarm_every_day">Ogni giorno</string>
     <string name="workout_form_alarm_weekdays">Giorni feriali</string>
     <string name="workout_form_alarm_weekends">Weekend</string>
+<string name="completion_recovery_title">Aggiornamento allenamento da verificare</string>
+<string name="completion_recovery_message">L’allenamento completato è salvato, ma gli aggiornamenti degli esercizi non sono stati applicati. Riprova o mantieni l’allenamento attuale.</string>
+<string name="completion_recovery_retry">Riprova</string>
+<string name="completion_recovery_keep">Mantieni allenamento attuale</string>
+<string name="completion_recovery_keep_title">Mantenere l’allenamento attuale?</string>
+<string name="completion_recovery_keep_message">Gli aggiornamenti degli esercizi in sospeso saranno eliminati. La cronologia dell’allenamento completato rimarrà salvata.</string>
 </resources>

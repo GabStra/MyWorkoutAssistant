@@ -691,6 +691,64 @@ def test_vertical_only_contact_targets_hold_height_and_leave_tangent_free():
     )
 
 
+def test_ankle_height_only_targets_keep_observed_height_not_the_floor():
+    """Unresolved ankle-height evidence owns no plane yet stays in the objective.
+
+    The shared ``vertical_only_contact_targets`` authority feeds the fit height
+    residual, the playback anchors, and sequence stabilization. A
+    ``worldHeightResolved: False`` fallback must keep its observed stance median
+    (foot-local height/stationarity) while a resolved ground contact must still
+    take the absolute floor-plane target.
+    """
+    from exercise_motion_pkg.contact_constraints import vertical_only_contact_targets
+
+    names = ['left_ankle', 'left_foot', 'right_ankle', 'right_foot']
+    points = np.zeros((8, len(names), 3), dtype=float)
+    points[:, names.index('left_foot'), 1] = .03
+    points[:, names.index('right_foot'), 1] = .09
+    evidence = {
+        'contacts': [
+            {
+                # Resolved world height (no refusal marker): the plane owns it.
+                'jointName': 'left_foot',
+                'supportKind': 'observed_foot_patch',
+                'surfaceKind': 'ground',
+                'contactState': 'toe_only',
+                'contactMotion': 'stationary',
+                'verticalOnly': True,
+                'startFrame': 2,
+                'endFrame': 5,
+            },
+            {
+                # Ankle-height-only fallback: presence and stationarity only.
+                'jointName': 'right_foot',
+                'supportKind': 'observed_foot_patch',
+                'surfaceKind': 'ground',
+                'contactState': 'toe_only',
+                'contactMotion': 'stationary',
+                'verticalOnly': True,
+                'worldHeightResolved': False,
+                'source': (
+                    'exact_visual_contact_and_independent_stationary_'
+                    'ankle_height_only'),
+                'startFrame': 2,
+                'endFrame': 5,
+            },
+        ],
+    }
+
+    mask, targets = vertical_only_contact_targets(
+        points, evidence, names, floor=-.5)
+
+    # Neither contact disappears from the height-only objective.
+    assert mask[2:6, names.index('left_foot')].all()
+    assert mask[2:6, names.index('right_foot')].all()
+    # The resolved contact keeps the absolute floor-plane target.
+    np.testing.assert_allclose(targets[2:6, names.index('left_foot'), 1], -.5)
+    # The unresolved fallback keeps its observed local height, never the floor.
+    np.testing.assert_allclose(targets[2:6, names.index('right_foot'), 1], .09)
+
+
 def test_reconstructed_support_cannot_calibrate_raised_heel_as_neutral_sole():
     from exercise_motion_pkg.foot_contact_observation import classify_foot_contacts
     from exercise_motion_pkg.body_support_observation import POLICY_VERSION

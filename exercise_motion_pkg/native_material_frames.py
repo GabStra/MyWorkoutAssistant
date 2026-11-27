@@ -146,7 +146,10 @@ def freeze_material_frames(rig, tracks, source_axes):
             if len(rows) < 2 or occupied.intersection(rows.tolist()):
                 continue
             foot = rig.names.index(f'{side}_foot')
-            local = rotations[foot][rows[0]].T @ calibrated[side][rows[0]]
+            from .contact_interpolation import stationary_material_reference_frames
+            reference_rows = stationary_material_reference_frames(track, episode, len(reference))
+            reference_frame = int(reference_rows[0])
+            local = rotations[foot][reference_frame].T @ calibrated[side][reference_frame]
             binding['stationaryLocalBindings'].setdefault(key, []).append({
                 'startFrame': start, 'endFrame': end, 'anchorId': anchor,
                 'activeFrames': rows.tolist(), 'localSideAxis': local.tolist()})
@@ -154,9 +157,143 @@ def freeze_material_frames(rig, tracks, source_axes):
     return binding
 
 
-def publish_material_frames(payload):
-    """Write the physical native frame without point-only orientation overrides."""
+def _mirrored_model_side(tracks):
+    """Return the model-only/observed side pair for a canonical mirror, or None.
+
+    Exactly one side must own native material contact authority. The other side
+    then has no source-measured basis of its own, which is the only case where
+    its material side axis may be derived from the observed side.
+    """
+    if not isinstance(tracks, dict) or tracks.get('version') != 2:
+        return None
+    owned = {}
+    for side in ('left', 'right'):
+        track = tracks.get(side)
+        if not isinstance(track, dict):
+            return None
+        active = np.asarray(track.get('active', ()), dtype=bool)
+        if active.ndim != 1:
+            return None
+        owned[side] = bool(active.any() or (track.get('episodes') or ()))
+    if owned['left'] == owned['right']:
+        return None
+    observed = 'left' if owned['left'] else 'right'
+    model = 'right' if observed == 'left' else 'left'
+    observed_track = tracks[observed]
+    observed_count = int(np.count_nonzero(
+        np.asarray(observed_track.get('active', ()), dtype=bool)))
+    if observed_count < 3 or not observed_track.get('episodes'):
+        return None
+    return model, observed
+
+
+def _reference_points(rig, coordinates):
+    rotations = world_rotations(rig, coordinates)
+    names = rig['jointNames']
+    offsets = np.asarray(rig['offsets'], dtype=float)
+    points = np.zeros((len(coordinates), len(names), 3))
+    for joint in rig['order']:
+        parent = rig['parents'][joint]
+        points[:, joint] = (np.asarray(coordinates)[:, :3] if parent < 0 else
+                            points[:, parent]
+                            + np.einsum('fij,j->fi', rotations[joint], offsets[joint]))
+    return points
+
+
+def _legs_are_exact_mirror(points, names, tolerance=5e-4):
+    required = [f'{side}_{part}' for side in ('left', 'right')
+                for part in ('hip', 'knee', 'ankle', 'foot')]
+    if any(name not in names for name in required):
+        return False
+    lateral = (points[:, names.index('right_hip')]
+               - points[:, names.index('left_hip')])
+    lengths = np.linalg.norm(lateral, axis=1, keepdims=True)
+    if not np.isfinite(lateral).all() or np.any(lengths <= 1e-9):
+        return False
+    lateral = lateral / lengths
+    midpoint = .5 * (points[:, names.index('left_hip')]
+                     + points[:, names.index('right_hip')])
+    for part in ('knee', 'ankle', 'foot'):
+        right = points[:, names.index(f'right_{part}')]
+        reflected = right - 2 * np.sum(
+            (right - midpoint) * lateral, axis=1, keepdims=True) * lateral
+        if np.max(np.linalg.norm(
+                points[:, names.index(f'left_{part}')] - reflected, axis=1)) > tolerance:
+            return False
+    return True
+
+
+def apply_canonical_material_reference_mirror(rig, tracks, canonical_execution):
+    """Derive the model-only foot side from the observed side's material axis.
+
+    Under the canonical mirrored-leg policy a pair with one source-observed
+    material basis has a single correct basis for the unobservable side: the
+    reflection of the observed side's current axis. The correction is written
+    through each foot's reference rotation, so the serialized reference and
+    every current sample agree. Observed rows, contact episodes, and any
+    genuinely asymmetric pair are left untouched. Returns ``True`` if the
+    binding changed.
+    """
+    if (canonical_execution or {}).get('legs') != 'mirrored':
+        return False
+    binding = rig.get('materialFrames')
+    if not isinstance(binding, dict):
+        return False
+    sides = _mirrored_model_side(tracks)
+    if sides is None:
+        return False
+    model, observed = sides
+    names = list(rig['jointNames'])
+    current = np.asarray(rig['coordinates'], dtype=float)
+    reference = np.asarray(binding['referenceCoordinates'], dtype=float)
+    if current.shape != reference.shape:
+        return False
+    current_points = _reference_points(rig, current)
+    if not _legs_are_exact_mirror(current_points, names):
+        return False
+    model_key = f'{model}_ankle->{model}_foot'
+    observed_key = f'{observed}_ankle->{observed}_foot'
+    if (model_key not in binding['referenceBoneSides']
+            or observed_key not in binding['referenceBoneSides']):
+        return False
+    axes = material_axes(rig, np.arange(len(current)))
+    observed_axis = axes.get(observed) if axes else None
+    if (observed_axis is None or observed_axis.shape != current.shape[:1] + (3,)
+            or not np.isfinite(observed_axis).all()):
+        return False
+    lateral = (current_points[:, names.index('right_hip')]
+               - current_points[:, names.index('left_hip')])
+    lateral = lateral / np.linalg.norm(lateral, axis=1, keepdims=True)
+    reflected = observed_axis - 2 * np.sum(
+        observed_axis * lateral, axis=1, keepdims=True) * lateral
+    # The material side is axial: negate the reflected vector so the
+    # right-handed sole frame survives the bilateral reflection.
+    target = -reflected
+    targets = (np.linalg.norm(target, axis=1, keepdims=True) > 1e-9)
+    if not np.all(targets):
+        raise ValueError('canonical material mirror produced a degenerate side axis')
+    target /= np.linalg.norm(target, axis=1, keepdims=True)
+    current_rotations = world_rotations(rig, current)
+    reference_rotations = world_rotations(rig, reference)
+    model_foot = names.index(f'{model}_foot')
+    local = np.einsum('fji,fj->fi', current_rotations[model_foot], target)
+    stored = np.einsum('fij,fj->fi', reference_rotations[model_foot], local)
+    binding['referenceBoneSides'][model_key] = stored.tolist()
+    return True
+
+
+def publish_material_frames(payload, *, canonicalize_reference=True):
+    """Write the physical native frame without point-only orientation overrides.
+
+    ``canonicalize_reference`` lets callers that only measure an immutable
+    artifact publish frame sides from the submitted binding without authoring a
+    new reference into its fixed rig. Generation and explicit repair retain the
+    canonical mirror.
+    """
     rig = payload['fixedRig']
+    if canonicalize_reference:
+        apply_canonical_material_reference_mirror(
+            rig, rig.get('contactFootTracks') or {}, payload.get('canonicalExecution'))
     axes = material_axes(rig, np.arange(len(rig['coordinates'])))
     if axes is None:
         return

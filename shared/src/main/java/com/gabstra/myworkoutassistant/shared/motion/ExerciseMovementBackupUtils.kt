@@ -8,24 +8,29 @@ import com.gabstra.myworkoutassistant.shared.workoutcomponents.Exercise
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Superset
 import java.util.Base64
 
+class InvalidExerciseMovementPayloadException(val movementIds: List<String>) :
+    IllegalStateException("Movement payloads are missing or invalid: ${movementIds.joinToString()}")
+
 fun collectExerciseMovementBackups(
     context: Context,
     workoutStore: WorkoutStore,
 ): List<ExerciseMovementBackup> {
-    return workoutStore.referencedMovementRefs()
-        .map { movementRef ->
-            val compressedJson = requireNotNull(
-                ExerciseMovementStorage.readCompressedMovementJsonBytes(context, movementRef)
-            ) {
-                "Cannot back up movement ${movementRef.movementId}: its payload is missing or invalid"
-            }
-            ExerciseMovementBackup(
-                movementRef = movementRef,
-                compressedJsonBase64 = Base64.getEncoder().encodeToString(compressedJson),
-                compression = ExerciseMovementBackup.COMPRESSION_GZIP_BASE64,
-            )
-        }
-        .toList()
+    val refs = workoutStore.referencedMovementRefs().toList()
+    val payloads = refs.map { movementRef ->
+        movementRef to ExerciseMovementStorage.readCompressedMovementJsonBytes(context, movementRef)
+    }
+    val invalidIds = payloads.filter { (_, compressed) -> compressed == null }
+        .map { (movementRef, _) -> movementRef.movementId }
+        .distinct()
+    if (invalidIds.isNotEmpty()) throw InvalidExerciseMovementPayloadException(invalidIds)
+    return payloads.map { (movementRef, compressed) ->
+        val compressedJson = checkNotNull(compressed)
+        ExerciseMovementBackup(
+            movementRef = movementRef,
+            compressedJsonBase64 = Base64.getEncoder().encodeToString(compressedJson),
+            compression = ExerciseMovementBackup.COMPRESSION_GZIP_BASE64,
+        )
+    }
 }
 
 fun requireExerciseMovementPayloads(

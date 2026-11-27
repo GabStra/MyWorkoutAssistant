@@ -1,4 +1,5 @@
 import json
+import copy
 from pathlib import Path
 import numpy as np
 import pytest
@@ -707,6 +708,55 @@ def test_empty_point_pins_still_respect_native_toe_contact_ownership():
     assert ownership_report['reason'] == 'nativeMaterialContactOwnsFloor'
     assert ownership_report['ownedSides'] == ['right']
 
+    # Height-only material constraints own the vertical floor relation even
+    # when no XYZ material track survives in the playback binding.
+    height_only_mask = np.zeros_like(pinned)
+    height_only_mask[:, names.index('left_foot')] = True
+    height_only_report = {}
+    height_only_corrected, height_only_lift = apply_supported_floor_clearance(
+        rig_frame.initial, rig_frame, pinned, points, floor, cyclic=False,
+        material_reference=reference, contact_foot_tracks=free_flight,
+        height_only_contact_mask=height_only_mask,
+        ownership_report=height_only_report)
+    assert height_only_lift == 0.0
+    np.testing.assert_array_equal(height_only_corrected, rig_frame.initial)
+    assert height_only_report['suppressed'] is True
+    assert height_only_report['reason'] == 'nativeHeightOnlyContactOwnsFloor'
+    assert height_only_report['heightOnlyContactSampleCount'] == count
+
+    # XYZ pins elsewhere do not release a native contact's floor ownership.
+    mixed_pins = pinned.copy()
+    mixed_pins[-1, names.index('left_foot')] = True
+    mixed_report = {}
+    mixed_corrected, mixed_lift = apply_supported_floor_clearance(
+        rig_frame.initial, rig_frame, mixed_pins, points, floor, cyclic=False,
+        material_reference=reference, contact_foot_tracks=stationary_toe,
+        ownership_report=mixed_report)
+    assert mixed_lift == 0.0
+    np.testing.assert_array_equal(mixed_corrected, rig_frame.initial)
+    assert mixed_report['reason'] == 'nativeMaterialContactOwnsFloor'
+
+    # A native material side and a disjoint height-only side can own the floor
+    # together. The report must name every owning side and the height-only
+    # trigger, otherwise it falsely implies whole-side native ownership (the
+    # v1549/v1550 investigation misattributed a 39-row, two-sided height-only
+    # condition to right native material alone).
+    combined_mask = np.zeros_like(pinned)
+    combined_mask[:, names.index('left_foot')] = True
+    combined_report = {}
+    combined_corrected, combined_lift = apply_supported_floor_clearance(
+        rig_frame.initial, rig_frame, pinned, points, floor, cyclic=False,
+        material_reference=reference, contact_foot_tracks=stationary_toe,
+        height_only_contact_mask=combined_mask, ownership_report=combined_report)
+    assert combined_lift == 0.0
+    np.testing.assert_array_equal(combined_corrected, rig_frame.initial)
+    assert combined_report['reason'] == 'nativeMaterialAndHeightOnlyContactOwnsFloor'
+    assert combined_report['ownedSides'] == ['left', 'right']
+    assert combined_report['nativeOwnedSides'] == ['right']
+    assert combined_report['heightOnlyOwnedSides'] == ['left']
+    assert combined_report['heightOnlyContactSampleCountBySide'] == {'left': count}
+    assert combined_report['heightOnlyContactSampleCount'] == count
+
     free_corrected, free_lift = apply_supported_floor_clearance(
         rig_frame.initial, rig_frame, pinned, points, floor, cyclic=False,
         material_reference=reference, contact_foot_tracks=free_flight,
@@ -1203,6 +1253,240 @@ def test_smooth_fast_cycle_is_not_rejected_for_normal_last_to_first_displacement
     assert report['seamPositionJumpMeters']>.04
     assert report['passed'] and report['seamContinuous'],report
     assert report['seamStepExcessMeters']<1e-10
+
+
+def _loop_discontinuity_event(joint, time_sec):
+    return {'joint': joint, 'timeSec': time_sec,
+            'stepBodyRatioAt30Hz': .2, 'velocityResidualBodyRatioAt30Hz': .1}
+
+
+def test_loop_metric_uses_the_leg_length_reference(monkeypatch):
+    from exercise_motion_pkg import temporal_quality
+
+    rig = rig_payload(30)
+    payload = export(rig)
+    seam_time = len(payload['frames']) / payload['fps']
+    references = []
+
+    def discontinuity(joint_tracks, *, root_joint, fps=30., body_height=None):
+        references.append(body_height)
+        events = [_loop_discontinuity_event('left_hand', .5 * seam_time)]
+        return {'available': True, 'severe': bool(events), 'events': events,
+                'policy': 'test', 'referenceFps': 30.}
+
+    monkeypatch.setattr(temporal_quality, 'track_discontinuity_metrics',
+                        discontinuity)
+    report = validate_rig_playback(payload)
+    # The cyclic gate must not swap in the ~2x larger joined-limb extent: that
+    # would halve dense intra-clip and distal seam sensitivity. The fixture's
+    # leg-length scale is well below one metre.
+    assert len(references) == 1
+    assert references[0] < 1.
+    motion = report['loopMotionDiscontinuity']
+    assert motion['seamEventCount'] == 0
+    assert motion['intraClipEventCount'] == 1
+    assert motion['intraClipSevere'] is True
+    assert motion['severe'] is False
+    assert motion['events'] == []
+    # The seam itself is continuous; the dense intra-clip jump rejects
+    # playback without being misattributed to the loop transition.
+    assert report['seamContinuous'] is True
+    assert report['passed'] is False
+
+
+def test_seam_event_is_attributed_to_the_wrap_not_to_the_intra_clip(monkeypatch):
+    from exercise_motion_pkg import temporal_quality
+
+    rig = rig_payload(30)
+    payload = export(rig)
+    seam_time = len(payload['frames']) / payload['fps']
+
+    def discontinuity(joint_tracks, *, root_joint, fps=30., body_height=None):
+        events = [_loop_discontinuity_event('left_hand', seam_time)]
+        return {'available': True, 'severe': bool(events), 'events': events,
+                'policy': 'test', 'referenceFps': 30.}
+
+    monkeypatch.setattr(temporal_quality, 'track_discontinuity_metrics',
+                        discontinuity)
+    report = validate_rig_playback(payload)
+    motion = report['loopMotionDiscontinuity']
+    assert motion['seamEventCount'] == 1
+    assert motion['intraClipEventCount'] == 0
+    assert motion['seamSevere'] is True
+    assert motion['severe'] is True
+    assert report['seamContinuous'] is False
+
+
+def test_non_root_seam_jump_is_attributed_to_the_wrap():
+    rig = rig_payload(30)
+    coordinates = np.asarray(rig['coordinates'])
+    slot = 3 + 3 * rig['rotationJointNames'].index('right_elbow')
+    coordinates[-1, slot + 2] += .1
+    rig['coordinates'] = coordinates.tolist()
+    report = validate_rig_playback(export(rig))
+    motion = report['loopMotionDiscontinuity']
+    assert motion['seamEventCount'] > 0
+    assert motion['intraClipEventCount'] == 0
+    assert motion['seamSevere'] is True
+    assert report['seamContinuous'] is False
+
+
+def test_dense_intra_clip_jump_still_rejects_playback():
+    rig = rig_payload(30)
+    coordinates = np.asarray(rig['coordinates'])
+    slot = 3 + 3 * rig['rotationJointNames'].index('right_elbow')
+    coordinates[15, slot + 2] += .35
+    rig['coordinates'] = coordinates.tolist()
+    report = validate_rig_playback(export(rig))
+    motion = report['loopMotionDiscontinuity']
+    assert motion['seamEventCount'] == 0
+    assert motion['intraClipEventCount'] > 0
+    assert motion['intraClipSevere'] is True
+    assert motion['severe'] is False
+    assert motion['events'] == []
+    assert report['seamContinuous'] is True
+    assert report['passed'] is False
+
+
+def test_playback_uses_source_reference_to_explain_intra_clip_candidates(monkeypatch):
+    from exercise_motion_pkg import temporal_quality
+
+    rig = rig_payload(30)
+    payload = export(rig)
+    for frame in payload['frames']:
+        frame['sourceJoints'] = {name: list(point)
+                                 for name, point in frame['joints'].items()}
+    seam_time = len(payload['frames']) / payload['fps']
+    seen = {}
+
+    def discontinuity(joint_tracks, *, root_joint, fps=30., body_height=None,
+                      reference_tracks=None, reference_fps=None):
+        seen['reference'] = reference_tracks
+        seen['referenceFps'] = reference_fps
+        events = [
+            {**_loop_discontinuity_event('left_hand', .5 * seam_time),
+             'introducedByProcessing': False},
+            {**_loop_discontinuity_event('right_hand', .6 * seam_time),
+             'introducedByProcessing': True},
+        ]
+        return {'available': True, 'severe': True, 'events': events,
+                'policy': 'test', 'referenceFps': 30.}
+
+    monkeypatch.setattr(temporal_quality, 'track_discontinuity_metrics',
+                        discontinuity)
+    report = validate_rig_playback(payload)
+    motion = report['loopMotionDiscontinuity']
+    # Two playback copies are evaluated, so the reference covers the same span;
+    # the cyclic reference is closed with the wrap sample so the evaluated
+    # grid end is always inside the reference domain at every clip rate.
+    assert seen['reference'] is not None
+    assert len(seen['reference']['pelvis']) == 2 * len(payload['frames']) + 1
+    assert seen['referenceFps'] == payload['fps']
+    assert motion['intraClipEventCount'] == 1
+    assert motion['sourceExplainedIntraClipEventCount'] == 1
+    assert motion['intraClipSevere'] is True
+    assert motion['seamEventCount'] == 0
+
+
+def test_source_explained_intra_clip_does_not_reject_but_raw_seam_still_does(monkeypatch):
+    from exercise_motion_pkg import temporal_quality
+
+    rig = rig_payload(30)
+    payload = export(rig)
+    for frame in payload['frames']:
+        frame['sourceJoints'] = {name: list(point)
+                                 for name, point in frame['joints'].items()}
+    seam_time = len(payload['frames']) / payload['fps']
+
+    def discontinuity(joint_tracks, *, root_joint, fps=30., body_height=None,
+                      reference_tracks=None, reference_fps=None):
+        events = [
+            {**_loop_discontinuity_event('left_hand', .5 * seam_time),
+             'introducedByProcessing': False},
+            {**_loop_discontinuity_event('right_hand', seam_time),
+             'introducedByProcessing': False},
+        ]
+        return {'available': True, 'severe': True, 'events': events,
+                'policy': 'test', 'referenceFps': 30.}
+
+    monkeypatch.setattr(temporal_quality, 'track_discontinuity_metrics',
+                        discontinuity)
+    report = validate_rig_playback(payload)
+    motion = report['loopMotionDiscontinuity']
+    assert motion['intraClipEventCount'] == 0
+    assert motion['intraClipSevere'] is False
+    # The wrap is judged on the raw candidate, independent of source fidelity.
+    assert motion['seamEventCount'] == 1
+    assert motion['seamSevere'] is True
+    assert motion['severe'] is True
+    assert report['seamContinuous'] is False
+
+
+@pytest.mark.parametrize('fps', [24., 25., 45., 50.])
+def test_loop_reference_stays_classified_at_every_clip_rate(fps):
+    # v1423 P1 end-to-end: relabelling the clock must never disable the
+    # source-relative classification. At 24/25/45/50 the old duration guard
+    # rejected the aligned reference and every fast arc became an "introduced"
+    # false positive; the closed knot-clock grid keeps it enabled.
+    rig = rig_payload(30)
+    payload = export(rig)
+    payload['fps'] = fps
+    for index, frame in enumerate(payload['frames']):
+        frame['timeSec'] = index / fps
+        frame['controlledSourceJoints'] = {name: list(point)
+                                          for name, point in frame['joints'].items()}
+    report = validate_rig_playback(payload)
+    motion = report['loopMotionDiscontinuity']
+    assert motion['referenceStatus'] == 'enabled', motion
+    assert motion['evaluationFps'] == max(30., fps)
+    assert motion['intraClipEventCount'] == 0, motion['intraClipEvents']
+    assert motion['seamEventCount'] == 0, motion['seamEvents']
+    assert report['seamContinuous'] is True
+
+
+def test_introduced_wrist_spike_rejects_playback_through_the_closed_grid():
+    # End-to-end negative control after the grid/reference rework: a genuine
+    # one-frame export spike inside the clip must still produce an introduced
+    # intra-clip event and reject playback while the seam stays continuous.
+    rig = rig_payload(30)
+    payload = export(rig)
+    for frame in payload['frames']:
+        frame['controlledSourceJoints'] = {name: list(point)
+                                          for name, point in frame['joints'].items()}
+    spiked = copy.deepcopy(payload)
+    spiked['frames'][15]['joints']['right_wrist'] = (
+        np.asarray(spiked['frames'][15]['joints']['right_wrist']) + [.012, .004, -.006]
+    ).tolist()
+    report = validate_rig_playback(spiked)
+    motion = report['loopMotionDiscontinuity']
+    assert motion['referenceStatus'] == 'enabled'
+    assert motion['intraClipEventCount'] > 0, motion['intraClipEvents']
+    assert all(event['introducedByProcessing'] is True
+               for event in motion['intraClipEvents'])
+
+
+def test_high_fps_wrap_event_on_the_metric_grid_is_not_dropped():
+    rig = rig_payload(30)
+    coordinates = np.asarray(rig['coordinates'])
+    slot = 3 + 3 * rig['rotationJointNames'].index('right_elbow')
+    phase = np.arange(len(coordinates)) * np.pi / (len(coordinates) - 1)
+    # Closed position at the endpoints, reversed velocity across the wrap.
+    coordinates[:, slot + 2] += .4 * np.sin(phase)
+    rig['coordinates'] = coordinates.tolist()
+    payload = export(rig)
+    payload['fps'] = 90.
+    report = validate_rig_playback(payload)
+    seam_time = len(payload['frames']) / payload['fps']
+    motion = report['loopMotionDiscontinuity']
+    assert motion['seamEventCount'] >= 1
+    for event in motion['seamEvents']:
+        # The metric evaluates the exported knots on their native 90 Hz clock,
+        # so the wrap event is reported on the payload grid instead of being
+        # quantised onto (and lost between) coarser 30 Hz samples.
+        assert abs(event['timeSec'] * payload['fps'] -
+                   round(event['timeSec'] * payload['fps'])) < 1e-6
+        assert abs(event['timeSec'] - seam_time) <= 2.5 / payload['fps']
+    assert motion['seamSevere'] is True
 
 
 def test_contact_validation_cannot_move_the_source_anchor_with_the_repaired_pose():

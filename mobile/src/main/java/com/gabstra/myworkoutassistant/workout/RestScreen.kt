@@ -371,7 +371,6 @@ fun RestScreen(
     val showPlatesPage = remember(exercise, equipment) {
         equipment != null
             && equipment.type == EquipmentType.BARBELL
-            && equipment.name.contains("barbell", ignoreCase = true)
             && (exercise.exerciseType == ExerciseType.WEIGHT || exercise.exerciseType == ExerciseType.BODY_WEIGHT)
     }
 

@@ -11,6 +11,7 @@ import com.gabstra.myworkoutassistant.shared.sets.WeightSet
 import com.gabstra.myworkoutassistant.shared.utils.WarmupPlanner
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Exercise
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.LoadHistoryPolicy
+import com.gabstra.myworkoutassistant.shared.workout.session.WorkoutExecutableSets
 import java.util.UUID
 
 class WorkoutSetPreparationService {
@@ -23,6 +24,7 @@ class WorkoutSetPreparationService {
     ): List<Set> {
         val exerciseAllSets = mutableListOf<Set>()
         val exerciseSets = exercise.sets
+        val firstWorkSet = exerciseSets.firstOrNull(WorkoutExecutableSets::isExecutableWorkSet)
         val shouldReapplyHistoryToWarmup = exerciseSets.firstOrNull { set ->
             when (set) {
                 is BodyWeightSet -> set.subCategory != SetSubCategory.WarmupSet &&
@@ -34,11 +36,12 @@ class WorkoutSetPreparationService {
         }?.shouldReapplyHistoryToSet ?: true
 
         if (exercise.generateWarmUpSets &&
+            firstWorkSet != null &&
             (!exercise.requiresLoadCalibration || exercise.loadHistoryPolicy == LoadHistoryPolicy.PRESCRIBED_WEIGHT) &&
             equipment != null &&
             (exercise.exerciseType == ExerciseType.BODY_WEIGHT || exercise.exerciseType == ExerciseType.WEIGHT)
         ) {
-            val (workWeightTotal, workReps) = exerciseSets.first().let {
+            val (workWeightTotal, workReps) = firstWorkSet.let {
                 when (it) {
                     is BodyWeightSet -> {
                         val relativeBodyWeight = bodyWeightKg * (exercise.bodyWeightPercentage!! / 100)

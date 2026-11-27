@@ -24,7 +24,12 @@ _NANOS_PER_SECOND = 1_000_000_000
 
 
 class SensorFrames:
-    """All sensor types resampled onto one uniform grid (elapsed-realtime nanos)."""
+    """All sensor types resampled onto one uniform grid (elapsed-realtime nanos).
+
+    A sensor type recorded from more than one sample source is split into one
+    frame per source, keyed as ``TYPE:SOURCE``. A single-source (or legacy
+    source-less) type keeps its plain ``TYPE`` key, preserving old callers.
+    """
 
     def __init__(
         self,
@@ -32,17 +37,59 @@ class SensorFrames:
         timestamps_epoch_ms: np.ndarray,
         sample_rate_hz: float,
         frames: dict[str, dict[str, np.ndarray]],
+        frame_sources: dict[str, str] | None = None,
     ) -> None:
         self.timestamps_nanos = timestamps_nanos
         self.timestamps_epoch_ms = timestamps_epoch_ms
         self.sample_rate_hz = sample_rate_hz
         self.frames = frames
+        # Frame key -> provenance label ("UNSPECIFIED" for source-less data).
+        self.frame_sources = frame_sources or {key: "UNSPECIFIED" for key in frames}
 
-    def frame(self, sensor_type: str) -> dict[str, np.ndarray] | None:
-        return self.frames.get(sensor_type)
+    def frame(self, sensor_type: str, source: str | None = None) -> dict[str, np.ndarray] | None:
+        """Return a sensor frame, optionally selecting a specific sample source.
 
-    def magnitude(self, sensor_type: str) -> np.ndarray | None:
-        frame = self.frames.get(sensor_type)
+        Plain lookups keep working for single-source/legacy sessions. When a
+        type has several source frames, an unqualified lookup raises instead of
+        silently choosing or merging one.
+        """
+        if source is not None:
+            key = f"{sensor_type}:{source}"
+            if key in self.frames:
+                return self.frames[key]
+            if self.frame_sources.get(sensor_type) == source:
+                return self.frames.get(sensor_type)
+            return None
+        if sensor_type in self.frames:
+            return self.frames[sensor_type]
+        sources = self.available_sources(sensor_type)
+        if sources:
+            raise ValueError(
+                f"{sensor_type} has samples from multiple sources {list(sources)}; "
+                f"select one explicitly with frame({sensor_type!r}, source=...)"
+            )
+        return None
+
+    def available_sources(self, sensor_type: str) -> tuple[str, ...]:
+        """Provenance labels recorded for a sensor type, in deterministic order."""
+        sources = {
+            source
+            for key, source in self.frame_sources.items()
+            if key == sensor_type or key.startswith(f"{sensor_type}:")
+        }
+        return tuple(sorted(sources))
+
+    def heart_rate_frames(self) -> dict[str, dict[str, np.ndarray]]:
+        """HEART_RATE frames keyed by provenance; legacy data is UNSPECIFIED."""
+        frames = {
+            source: self.frames[key]
+            for key, source in self.frame_sources.items()
+            if key == "HEART_RATE" or key.startswith("HEART_RATE:")
+        }
+        return dict(sorted(frames.items()))
+
+    def magnitude(self, sensor_type: str, source: str | None = None) -> np.ndarray | None:
+        frame = self.frame(sensor_type, source)
         if frame is None:
             return None
         return magnitude(frame["x"], frame["y"], frame["z"])
@@ -56,6 +103,7 @@ class SensorFrames:
             self.timestamps_epoch_ms[mask],
             self.sample_rate_hz,
             frames,
+            self.frame_sources,
         )
 
 
@@ -71,14 +119,24 @@ def build_sensor_frames(bundle: dict[str, Any], sample_rate_hz: int | None = Non
         interp_to_grid(combined["elapsedRealtimeNanos"], combined["epochTimeMs"].astype(np.float64), timeline)
     ).astype(np.int64)
     frames: dict[str, dict[str, np.ndarray]] = {}
+    frame_sources: dict[str, str] = {}
     for sensor_type in np.unique(combined["sensorType"]):
-        mask = combined["sensorType"] == sensor_type
-        sensor_elapsed = combined["elapsedRealtimeNanos"][mask]
-        frames[str(sensor_type)] = {
-            axis: interp_to_grid(sensor_elapsed, nan_aware_interp(combined[axis][mask].astype(np.float64)), timeline)
-            for axis in ("x", "y", "z", "w")
-        }
-    return SensorFrames(timeline, epoch_ms, rate, frames)
+        type_mask = combined["sensorType"] == sensor_type
+        sources = sorted({str(value) for value in combined["sampleSource"][type_mask]})
+        for source in sources:
+            mask = type_mask & (combined["sampleSource"] == source)
+            key = str(sensor_type) if len(sources) == 1 else f"{sensor_type}:{source}"
+            sensor_elapsed = combined["elapsedRealtimeNanos"][mask]
+            frames[key] = {
+                axis: interp_to_grid(
+                    sensor_elapsed,
+                    nan_aware_interp(combined[axis][mask].astype(np.float64)),
+                    timeline,
+                )
+                for axis in ("x", "y", "z", "w")
+            }
+            frame_sources[key] = source
+    return SensorFrames(timeline, epoch_ms, rate, frames, frame_sources)
 
 
 def resolve_export_dir(session_dir: str | Path) -> Path:
@@ -94,10 +152,30 @@ def load_session_frames(session_dir: str | Path) -> SensorFrames:
 
 
 def combine_chunks(sensor_chunks: dict[str, dict[str, np.ndarray]]) -> dict[str, np.ndarray]:
-    keys = ("sensorType", "epochTimeMs", "elapsedRealtimeNanos", "accuracy", "x", "y", "z", "w")
+    keys = (
+        "sensorType",
+        "epochTimeMs",
+        "elapsedRealtimeNanos",
+        "accuracy",
+        "sampleSource",
+        "x",
+        "y",
+        "z",
+        "w",
+    )
     if not sensor_chunks:
         return {key: np.array([]) for key in keys}
-    combined = {key: np.concatenate([chunk[key] for chunk in sensor_chunks.values()]) for key in keys}
+    combined = {
+        key: np.concatenate(
+            [
+                chunk.get("sampleSource", np.array(["UNSPECIFIED"] * chunk["sensorType"].size, dtype=str))
+                if key == "sampleSource"
+                else chunk[key]
+                for chunk in sensor_chunks.values()
+            ]
+        )
+        for key in keys
+    }
     order = np.argsort(combined["elapsedRealtimeNanos"], kind="stable")
     return {key: values[order] for key, values in combined.items()}
 

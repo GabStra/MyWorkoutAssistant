@@ -26,8 +26,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.PlatformTextStyle
-import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -46,6 +44,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
+// The calibration load page shows a single load column. 132.dp fits the common
+// "500.00" barbell load at numeralSmall under 1.3x font scaling; longer realistic
+// values (e.g. "1000.00") are scaled to fit instead of painting outside their box.
+private val CalibrationLoadValueWidth = 132.dp
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun CalibrationLoadPage(
@@ -56,6 +59,7 @@ fun CalibrationLoadPage(
     onWeightSelected: (Double) -> Unit,
     exerciseTitleComposable: @Composable () -> Unit,
     extraInfo: (@Composable (WorkoutState.CalibrationLoadSelection) -> Unit)? = null,
+    backHandlerEnabled: Boolean = true,
 ) {
     val context = LocalContext.current
     val currentSetData = state.currentSetData
@@ -165,24 +169,28 @@ fun CalibrationLoadPage(
     }
     
     @Composable
-    fun WeightRow(modifier: Modifier = Modifier, style: TextStyle) {
+    fun WeightRow(
+        modifier: Modifier = Modifier,
+        style: TextStyle,
+        onClick: () -> Unit = { updateInteractionTime() },
+        onLongClick: () -> Unit = { onOpenPicker() },
+    ) {
         Row(
             modifier = modifier
                 .heightIn(min = 40.dp)
                 .combinedClickable(
-                    onClick = {
-                        updateInteractionTime()
-                    },
-                    onLongClick = { onOpenPicker() }
+                    onClick = onClick,
+                    onLongClick = onLongClick,
                 ),
             verticalAlignment = Alignment.Top,
         ) {
             Box(Modifier.fillMaxWidth().heightIn(min = 32.dp), contentAlignment = Alignment.Center) {
-                FadingText(
-                    modifier = Modifier.fillMaxWidth(),
+                ScalableText(
                     text = weightText,
+                    modifier = Modifier.fillMaxWidth(),
                     style = style,
                     color = MaterialTheme.colorScheme.onBackground,
+                    textAlign = TextAlign.Center,
                 )
             }
         }
@@ -202,7 +210,7 @@ fun CalibrationLoadPage(
     
     // Back button handler: single press opens dialog, closes picker if open
     CustomBackHandler(
-        enabled = true,
+        enabled = backHandlerEnabled,
         onPress = {
             hapticsViewModel.doGentleVibration()
         },
@@ -245,7 +253,7 @@ fun CalibrationLoadPage(
                 Column(
                     modifier = Modifier.fillMaxSize(),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(SetValueHeaderToValueSpacing),
+                    verticalArrangement = Arrangement.spacedBy(SetValueHeaderToValueSpacing + 2.dp),
                 ) {
                     Text(
                         text = weightHeader,
@@ -253,29 +261,10 @@ fun CalibrationLoadPage(
                         textAlign = TextAlign.Center,
                         color = MaterialTheme.colorScheme.onBackground,
                     )
-                    FadingText(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 40.dp)
-                            .combinedClickable(
-                                onClick = {
-                                    updateInteractionTime()
-                                },
-                                onLongClick = {
-                                    onClosePicker()
-                                },
-                                onDoubleClick = {},
-                            ),
-                        text = weightText,
-                        style = itemStyle.copy(
-                            platformStyle = PlatformTextStyle(includeFontPadding = false),
-                            lineHeightStyle = LineHeightStyle(
-                                alignment = LineHeightStyle.Alignment.Center,
-                                trim = LineHeightStyle.Trim.Both,
-                            ),
-                        ),
-                        color = MaterialTheme.colorScheme.onBackground,
-                        textAlign = TextAlign.Center,
+                    WeightRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        style = itemStyle,
+                        onLongClick = { onClosePicker() },
                     )
                 }
             }
@@ -293,13 +282,13 @@ fun CalibrationLoadPage(
                     extraInfo(state)
                 }
 
-                // Two-column layout matching WeightSetScreen/BodyWeightSetScreen
+                // Centered single load column with room for the full formatted value.
                 Box(
                     modifier = Modifier.fillMaxWidth(),
                     contentAlignment = Alignment.Center
                 ) {
                     Column(
-                        modifier = Modifier.width(70.dp),
+                        modifier = Modifier.width(CalibrationLoadValueWidth),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(2.5.dp, Alignment.Top)
                     ) {

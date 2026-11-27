@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="workout_start_blocked_title">Impossibile iniziare l\'allenamento</string>
+    <string name="workout_start_blocked_empty_sets">Aggiungi almeno una serie di lavoro a %1$s prima di iniziare questo allenamento.</string>
+    <string name="workout_start_blocked_no_exercises">Aggiungi un esercizio con almeno una serie prima di iniziare questo allenamento.</string>
+    <string name="workout_start_blocked_unavailable">Questo allenamento non è più disponibile. Potrebbe essere stato eliminato o disattivato.</string>
+    <string name="workout_start_blocked_ok">OK</string>
+</resources>

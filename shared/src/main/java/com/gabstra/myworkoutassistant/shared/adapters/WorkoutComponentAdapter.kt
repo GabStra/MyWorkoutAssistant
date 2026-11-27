@@ -22,6 +22,7 @@ import com.google.gson.JsonDeserializationContext
 import com.google.gson.JsonDeserializer
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
+import com.google.gson.JsonArray
 import com.google.gson.JsonSerializationContext
 import com.google.gson.JsonSerializer
 import com.google.gson.reflect.TypeToken
@@ -58,7 +59,10 @@ class WorkoutComponentAdapter : JsonSerializer<WorkoutComponent>,
                 jsonObject.addProperty("loadHistoryPolicy", src.loadHistoryPolicy.name)
                 src.placementNotes?.let { jsonObject.addProperty("placementNotes", it) }
                 src.nameOverride?.let { jsonObject.addProperty("nameOverride", it) }
-                jsonObject.add("sets", context.serialize(src.sets))
+                jsonObject.add("sets", JsonArray().apply {
+                    val setAdapter = SetAdapter()
+                    src.sets.forEach { add(setAdapter.serialize(it, Set::class.java, context)) }
+                })
                 jsonObject.addProperty("exerciseType", src.exerciseType.name)
 
                 jsonObject.addProperty("minReps", src.minReps)

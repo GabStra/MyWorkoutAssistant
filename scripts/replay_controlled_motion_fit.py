@@ -18,6 +18,58 @@ if str(REPOSITORY_ROOT) not in sys.path:
 
 from exercise_motion_pkg import controlled_motion
 from exercise_motion_pkg.sequence_stabilization import pose_digest
+# The sealed replay writer owns the shared numpy-aware JSON boundary; reuse it
+# here instead of keeping the same ndarray serialization failure in this
+# adjacent replay path.
+from scripts.replay_exercise_motion_fit import json_compatible
+
+
+def _canonical_digest(value: Any) -> str:
+    text = json.dumps(
+        json_compatible(value),
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=True,
+    )
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _rejected_candidate_record(
+    candidate: dict[str, Any],
+    fit_report: dict[str, Any],
+    input_payload: dict[str, Any],
+    *,
+    input_path: Path,
+    input_sha256: str,
+) -> dict[str, Any]:
+    """Persist one exact rejected candidate with its frozen constraints.
+
+    The candidate payload is the real solver pose (including ``fixedRig`` when
+    present) and the report is the captured validation snapshot that already
+    carries ``fitContext``. Both are needed to replay the same candidate without
+    re-solving.
+    """
+    record: dict[str, Any] = {
+        "schema": "controlled_motion_rejected_candidate_v1",
+        "capturedAtUtc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "sourceInputPath": str(input_path),
+        "sourceInputSha256": input_sha256,
+        "inputPayloadDigest": _canonical_digest(input_payload),
+        "candidatePayloadDigest": _canonical_digest(candidate),
+        "candidatePayload": candidate,
+        "report": fit_report,
+    }
+    try:
+        record["candidatePoseDigest"] = pose_digest(candidate)
+    except Exception as error:  # diagnostic only; never mask the fit result
+        record["candidatePoseDigestError"] = f"{type(error).__name__}: {error}"
+    try:
+        record["candidateSourceEvidenceDigest"] = (
+            controlled_motion.controlled_motion_fit_source_evidence_digest(candidate)
+        )
+    except Exception as error:
+        record["candidateSourceEvidenceDigestError"] = f"{type(error).__name__}: {error}"
+    return record
 
 
 def _captured_cycle_selection(payload: dict[str, Any]) -> dict[str, Any]:
@@ -102,8 +154,19 @@ def main() -> int:
         action="store_true",
         help="Replay the first source-cycle interval recorded in controlledMotionFit",
     )
+    parser.add_argument(
+        "--attempt-scope",
+        choices=("production", "cyclic"),
+        default="production",
+        help="Use production fallback routing (default) or stop after cyclic attempts",
+    )
     parser.add_argument("--output-payload", type=Path, help="Optional path for the fitted motion payload")
     parser.add_argument("--output-report", type=Path, help="Optional path for the JSON replay report")
+    parser.add_argument(
+        "--capture-rejected-dir",
+        type=Path,
+        help="Optional dir to retain the exact rejected candidate pose and constraints",
+    )
     args = parser.parse_args()
 
     input_bytes = args.payload.read_bytes()
@@ -122,12 +185,59 @@ def main() -> int:
     fit_input_source_evidence_digest = (
         controlled_motion.controlled_motion_fit_source_evidence_digest(replay_payload)
     )
+    input_sha256 = hashlib.sha256(input_bytes).hexdigest()
+    rejected_records: list[dict[str, Any]] = []
+
+    def persist_rejected(
+        candidate: dict[str, Any],
+        captured_report: dict[str, Any],
+        input_payload: dict[str, Any],
+    ) -> dict[str, Any]:
+        record = _rejected_candidate_record(
+            candidate,
+            captured_report,
+            input_payload,
+            input_path=args.payload.resolve(),
+            input_sha256=input_sha256,
+        )
+        assert args.capture_rejected_dir is not None
+        args.capture_rejected_dir.mkdir(parents=True, exist_ok=True)
+        index = len(rejected_records) + 1
+        path = args.capture_rejected_dir / (
+            f"rejected-{index:03d}-{record['candidatePayloadDigest'][:16]}.json"
+        )
+        if path.exists():
+            raise FileExistsError(f"refusing to overwrite captured candidate: {path}")
+        path.write_text(
+            json.dumps(json_compatible(record), indent=2) + "\n",
+            encoding="utf-8",
+        )
+        reference = {
+            "path": str(path),
+            "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+            "candidatePayloadDigest": record["candidatePayloadDigest"],
+        }
+        if "candidatePoseDigest" in record:
+            reference["candidatePoseDigest"] = record["candidatePoseDigest"]
+        rejected_records.append(reference)
+        return reference
+
     started = time.perf_counter()
-    fitted_payload, fit_report = controlled_motion.fit_controlled_motion(
-        replay_payload,
-        max_evaluations=args.max_evaluations,
-        timeout_seconds=args.timeout_seconds,
-    )
+    if args.capture_rejected_dir is not None:
+        with controlled_motion.capture_rejected_fit_candidate(persist_rejected):
+            fitted_payload, fit_report = controlled_motion.fit_controlled_motion(
+                replay_payload,
+                max_evaluations=args.max_evaluations,
+                timeout_seconds=args.timeout_seconds,
+                cycle_only=args.attempt_scope == "cyclic",
+            )
+    else:
+        fitted_payload, fit_report = controlled_motion.fit_controlled_motion(
+            replay_payload,
+            max_evaluations=args.max_evaluations,
+            timeout_seconds=args.timeout_seconds,
+            cycle_only=args.attempt_scope == "cyclic",
+        )
     fit_report = {
         **fit_report,
         "fitInputPoseDigest": fit_input_pose_digest,
@@ -141,18 +251,28 @@ def main() -> int:
     elapsed = time.perf_counter() - started
     if args.output_payload:
         args.output_payload.parent.mkdir(parents=True, exist_ok=True)
-        args.output_payload.write_text(json.dumps(fitted_payload, indent=2) + "\n", encoding="utf-8")
+        args.output_payload.write_text(
+            json.dumps(json_compatible(fitted_payload), indent=2) + "\n",
+            encoding="utf-8",
+        )
 
     report = {
         "schema": "controlled_motion_fit_replay_v1",
         "input": str(args.payload.resolve()),
-        "inputSha256": hashlib.sha256(input_bytes).hexdigest(),
+        "inputSha256": input_sha256,
         "outputPayload": str(args.output_payload.resolve()) if args.output_payload else None,
         "exerciseName": str(payload.get("title") or payload.get("exerciseName") or ""),
         "inputFrameCount": len(payload["frames"]),
         "outputFrameCount": len(fitted_payload.get("frames") or []),
         "inputSpineFoldFrameRatio": controlled_motion.source_spine_fold_frame_ratio(payload),
         "repeatedCapturedCycle": args.repeat_captured_cycle,
+        "attemptScope": fit_report.get("attemptScope", args.attempt_scope),
+        "checksScope": fit_report.get(
+            "checksScope",
+            "production_attempts_including_fallback"
+            if args.attempt_scope == "production"
+            else "cyclic_attempts_only",
+        ),
         "capturedCycleSelection": captured_selection,
         "timeoutSeconds": args.timeout_seconds,
         "maxEvaluations": args.max_evaluations,
@@ -169,12 +289,17 @@ def main() -> int:
             _attempt_summary(fit_report) if fit_report.get("reused") is True else []
         ),
         "fitReport": fit_report,
+        "rejectedCandidates": rejected_records,
     }
-    serialized = json.dumps(report, indent=2)
+    serialized = json.dumps(json_compatible(report), indent=2)
     if args.output_report:
         args.output_report.parent.mkdir(parents=True, exist_ok=True)
         args.output_report.write_text(serialized + "\n", encoding="utf-8")
-    print(json.dumps({key: value for key, value in report.items() if key != "fitReport"}, indent=2))
+    print(json.dumps(
+        json_compatible(
+            {key: value for key, value in report.items() if key != "fitReport"}),
+        indent=2,
+    ))
     # A rejected fit is a successful replay result; only malformed inputs or
     # runtime exceptions should produce a failing process exit code.
     return 0

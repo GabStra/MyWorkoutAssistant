@@ -59,6 +59,8 @@ import kotlin.math.absoluteValue
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
+internal val DefaultMarqueeFadeWidth = 6.dp
+
 @Stable
 class TrackableMarqueeState internal constructor() {
     /** The actual translateX applied to the content when drawing (same value passed to translate(left = ...)). */
@@ -101,6 +103,10 @@ fun Modifier.trackableMarquee(
     // NEW: optional edge fades drawn inside the marquee node so they update every frame.
     edgeFadeWidth: Dp = 0.dp,
     edgeFadeColor: Color = Color.Unspecified,
+    // Inspection/preview renders must stay static: an infinite animation keeps Robolectric's
+    // main looper busy forever, so `captureRoboImage` never becomes idle. Callers pass
+    // `!LocalInspectionMode.current`; production keeps the default (animated) behavior.
+    animationsEnabled: Boolean = true,
 ): Modifier =
     this.then(
         TrackableMarqueeElement(
@@ -113,6 +119,7 @@ fun Modifier.trackableMarquee(
             velocity = velocity,
             edgeFadeWidth = edgeFadeWidth,
             edgeFadeColor = edgeFadeColor,
+            animationsEnabled = animationsEnabled,
         )
     )
 
@@ -126,6 +133,7 @@ private data class TrackableMarqueeElement(
     val velocity: Dp,
     val edgeFadeWidth: Dp,
     val edgeFadeColor: Color,
+    val animationsEnabled: Boolean,
 ) : ModifierNodeElement<TrackableMarqueeNode>() {
     override fun create(): TrackableMarqueeNode =
         TrackableMarqueeNode(
@@ -138,6 +146,7 @@ private data class TrackableMarqueeElement(
             velocity = velocity,
             edgeFadeWidth = edgeFadeWidth,
             edgeFadeColor = edgeFadeColor,
+            animationsEnabled = animationsEnabled,
         )
 
     override fun update(node: TrackableMarqueeNode) {
@@ -151,6 +160,7 @@ private data class TrackableMarqueeElement(
             velocity = velocity,
             edgeFadeWidth = edgeFadeWidth,
             edgeFadeColor = edgeFadeColor,
+            animationsEnabled = animationsEnabled,
         )
     }
 
@@ -165,6 +175,7 @@ private data class TrackableMarqueeElement(
         properties["velocity"] = velocity
         properties["edgeFadeWidth"] = edgeFadeWidth
         properties["edgeFadeColor"] = edgeFadeColor
+        properties["animationsEnabled"] = animationsEnabled
     }
 }
 
@@ -178,6 +189,7 @@ private class TrackableMarqueeNode(
     private var velocity: Dp,
     private var edgeFadeWidth: Dp,
     private var edgeFadeColor: Color,
+    private var animationsEnabled: Boolean,
 ) : Modifier.Node(), LayoutModifierNode, DrawModifierNode, FocusEventModifierNode {
 
     private var contentWidth by mutableIntStateOf(0)
@@ -233,6 +245,7 @@ private class TrackableMarqueeNode(
         velocity: Dp,
         edgeFadeWidth: Dp,
         edgeFadeColor: Color,
+        animationsEnabled: Boolean,
     ) {
         this.state = state
         this.spacingImpl = spacing
@@ -241,11 +254,13 @@ private class TrackableMarqueeNode(
         this.edgeFadeColor = edgeFadeColor
 
         if (
+            this.animationsEnabled != animationsEnabled ||
             this.iterations != iterations ||
             this.delayMillis != delayMillis ||
             this.initialDelayMillis != initialDelayMillis ||
             this.velocity != velocity
         ) {
+            this.animationsEnabled = animationsEnabled
             this.iterations = iterations
             this.delayMillis = delayMillis
             this.initialDelayMillis = initialDelayMillis
@@ -419,6 +434,12 @@ private class TrackableMarqueeNode(
     private fun restartAnimation() {
         val oldJob = animationJob
         oldJob?.cancel()
+        animationJob = null
+        if (!animationsEnabled) {
+            // Keep the static first-frame offset so inspection renders show the content head.
+            if (isAttached) coroutineScope.launch { offset.snapTo(0f) }
+            return
+        }
         if (isAttached) {
             animationJob = coroutineScope.launch {
                 oldJob?.join()

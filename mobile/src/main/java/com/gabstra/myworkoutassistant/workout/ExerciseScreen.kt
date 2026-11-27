@@ -103,7 +103,6 @@ fun ExerciseScreen(
     val showPlatesPage = remember(exercise, equipment) {
         equipment != null
                 && equipment.type == EquipmentType.BARBELL
-                && equipment.name.contains("barbell", ignoreCase = true)
                 && (exercise.exerciseType == ExerciseType.WEIGHT || exercise.exerciseType == ExerciseType.BODY_WEIGHT)
     }
 
@@ -442,9 +441,17 @@ fun ExerciseScreen(
                     }
                     else -> {
                         val isDone = viewModel.isNextStateCompleted()
-                        viewModel.pushAndStoreWorkoutData(isDone, context) {
+                        if (isDone) {
+                            // Show the completion screen immediately; the shared single
+                            // completion push still gates the exit.
+                            viewModel.pushAndStoreWorkoutData(isDone = true, context = context)
                             viewModel.goToNextState()
                             viewModel.lightScreenUp()
+                        } else {
+                            viewModel.pushAndStoreWorkoutData(isDone = false, context = context) {
+                                viewModel.goToNextState()
+                                viewModel.lightScreenUp()
+                            }
                         }
                     }
                 }

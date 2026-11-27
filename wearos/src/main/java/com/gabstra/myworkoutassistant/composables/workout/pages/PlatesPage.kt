@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -51,6 +50,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import com.gabstra.myworkoutassistant.preview.WearPreviewDevices
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
@@ -59,7 +59,6 @@ import androidx.wear.compose.material3.CircularProgressIndicator
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
-import androidx.wear.tooling.preview.devices.WearDevices
 import com.gabstra.myworkoutassistant.R
 import com.gabstra.myworkoutassistant.composables.LoadedPlateConfigurationOption
 import com.gabstra.myworkoutassistant.composables.LoadedPlateConfigurationPickerOverlay
@@ -95,6 +94,59 @@ private const val BarbellEndPaddingDp = 12
 private const val EmptySleeveToPlateStackFraction = 0.20f
 private const val MinPlateWidthDp = 6
 private const val MaxPlateWidthDp = 16
+
+/** Minimum plate height we consider readable on the watch's dense display. */
+internal const val MinimumReadablePlateHeightDp = 20
+
+/** Cap for the drawing so a tall page does not turn plates into oversized blocks. */
+private const val MaximumPlateHeightDp = 64
+
+/** Below this page-content height the title/step chrome must give way to the barbell. */
+private val CompactPlatesPageHeight = 180.dp
+
+/** On the shortest page budgets the title yields so a readable barbell still fits. */
+private val TitlePlatesPageHeight = 140.dp
+
+/** Large accessibility text needs the compact chrome even on taller watch pages. */
+private const val CompactPlatesPageFontScale = 1.2f
+
+/**
+ * The "already loaded" footer is the last row of a full-height page, so without a bottom
+ * inset it rests flush against the round watch edge and the outer characters are clipped by
+ * the circle. Reserve enough room to keep the whole label inside the safe chord.
+ */
+private const val PlatesLoadedFooterBottomInsetDp = 20
+
+/**
+ * Splits the available canvas height between the plate body and the two label rows that are
+ * drawn above/below it. The body never exceeds the space left after reserving both label rows,
+ * so a tight canvas shrinks the plate instead of letting labels overlap it.
+ */
+internal data class PlateVerticalLayout(
+    val plateHeightPx: Float,
+    val labelReservePx: Float,
+)
+
+internal fun computePlateVerticalLayout(
+    canvasHeightPx: Float,
+    labelTextHeightPx: Float,
+    labelVerticalPaddingPx: Float,
+    minPlateHeightPx: Float,
+    maxPlateHeightPx: Float,
+): PlateVerticalLayout {
+    val labelReservePx = if (labelTextHeightPx > 0f) {
+        labelVerticalPaddingPx + labelTextHeightPx
+    } else {
+        0f
+    }
+    val availablePlateHeightPx = (canvasHeightPx - (labelReservePx * 2f)).coerceAtLeast(0f)
+    val lowerBoundPx = minOf(minPlateHeightPx.coerceAtLeast(0f), availablePlateHeightPx)
+    val upperBoundPx = maxOf(lowerBoundPx, maxPlateHeightPx)
+    return PlateVerticalLayout(
+        plateHeightPx = availablePlateHeightPx.coerceIn(lowerBoundPx, upperBoundPx),
+        labelReservePx = labelReservePx,
+    )
+}
 
 internal fun constrainedPlateWidthPx(
     scaledThicknessPx: Float,
@@ -556,27 +608,44 @@ private fun PlatesPageContent(
     animateSteps: Boolean = true
 ) {
     var showLoadedPlatePicker by remember(updatedState.set.id) { mutableStateOf(false) }
-    Column(
-        modifier = Modifier.fillMaxSize(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(5.dp)
-    ) {
-        Text(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 30.dp),
-            text = stringResource(R.string.page_plates_title),
-            style = workoutPagerTitleTextStyle(),
-            textAlign = TextAlign.Center
-        )
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val fontScale = LocalDensity.current.fontScale
+        val useCompactLayout = maxHeight < CompactPlatesPageHeight ||
+            fontScale >= CompactPlatesPageFontScale
+        val useMinimalChrome = maxHeight < TitlePlatesPageHeight
+        val pageSpacing = when {
+            useMinimalChrome -> 2.dp
+            useCompactLayout -> 3.dp
+            else -> 5.dp
+        }
+        val pageTitleStyle = when {
+            fontScale >= CompactPlatesPageFontScale -> MaterialTheme.typography.titleSmall
+            useCompactLayout -> MaterialTheme.typography.titleMedium
+            else -> workoutPagerTitleTextStyle()
+        }
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(pageSpacing)
+        ) {
+            if (!useMinimalChrome) {
+                Text(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 30.dp),
+                    text = stringResource(R.string.page_plates_title),
+                    style = pageTitleStyle,
+                    textAlign = TextAlign.Center
+                )
+            }
 
-        if (equipment == null || equipment !is Barbell || updatedState.plateChangeResult == null) {
-            Text(
-                text = stringResource(R.string.page_plates_not_available),
-                style = MaterialTheme.typography.bodySmall,
-                textAlign = TextAlign.Center
-            )
-        } else {
+            if (equipment == null || equipment !is Barbell || updatedState.plateChangeResult == null) {
+                Text(
+                    text = stringResource(R.string.page_plates_not_available),
+                    style = MaterialTheme.typography.bodySmall,
+                    textAlign = TextAlign.Center
+                )
+            } else {
             val currentSideWeightTotal = remember(updatedState.plateChangeResult!!.currentPlates) {
                 updatedState.plateChangeResult!!.currentPlates.sum().round(2)
             }
@@ -586,7 +655,7 @@ private fun PlatesPageContent(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(20.dp)
+                    .height(if (useCompactLayout && !useMinimalChrome) 22.dp else 20.dp)
                     .clickable(
                         enabled = loadedPlateConfigurations.size > 1,
                         onClick = {
@@ -724,8 +793,7 @@ private fun PlatesPageContent(
             ) {
                 Box(
                     modifier = Modifier
-                        .weight(1f, fill = false)
-                        .heightIn(max = 96.dp)
+                        .weight(1f)
                         .fillMaxWidth(),
                 ) {
                     BoxWithConstraints(
@@ -879,6 +947,7 @@ private fun PlatesPageContent(
                             currentStepIndex = currentStepIndex,
                             isFinalState = isFinalState,
                             viewportWidth = viewportWidth,
+                            labelVerticalPadding = if (useCompactLayout) 2.dp else 4.dp,
                             modifier = Modifier.fillMaxSize()
                         )
                     }
@@ -891,7 +960,12 @@ private fun PlatesPageContent(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(top = 6.dp, start = 8.dp, end = 8.dp),
+                            .padding(
+                                top = if (useCompactLayout) 3.dp else 6.dp,
+                                bottom = PlatesLoadedFooterBottomInsetDp.dp,
+                                start = 20.dp,
+                                end = 20.dp,
+                            ),
                         horizontalArrangement = Arrangement.spacedBy(
                             5.dp,
                             Alignment.CenterHorizontally,
@@ -908,6 +982,7 @@ private fun PlatesPageContent(
                             text = stringResource(R.string.page_plates_already_loaded),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.tertiaryContent,
+                            textAlign = TextAlign.Center,
                         )
                     }
                 }
@@ -924,8 +999,8 @@ private fun PlatesPageContent(
                             hapticsViewModel?.doGentleVibration()
                             userStepIndex += 1
                         },
-                        buttonSize = 40.dp,
-                        iconSize = 32.dp,
+                        buttonSize = if (useCompactLayout) 32.dp else 40.dp,
+                        iconSize = if (useCompactLayout) 24.dp else 32.dp,
                     ) {
                         Text(
                             text = stringResource(R.string.page_plates_step, userStepIndex + 1, totalFrames),
@@ -937,6 +1012,7 @@ private fun PlatesPageContent(
                 }
             }
         }
+    }
     }
 
     val barOnlyLabel = stringResource(R.string.page_plates_bar_only)
@@ -993,6 +1069,7 @@ private fun BarbellVisualization(
     currentStepIndex: Int = -1, // Current step index (-1 idle / between loops, 0..last while stepping)
     isFinalState: Boolean, // Set only by PlatesPage animation logic (settled / preview / no-op), not derived here
     viewportWidth: Dp? = null, // When set, bar and plates use this width; labels use full canvas (content) width
+    labelVerticalPadding: Dp = 4.dp, // Gap between the plate body and its top/bottom label rows
 ) {
 
     // For REMOVE actions, use platesBeforeCurrentStep so the plate being removed is still drawn and can be highlighted
@@ -1087,7 +1164,7 @@ private fun BarbellVisualization(
         val fontMetrics = textPaint.fontMetrics
         val textHeight = fontMetrics.descent - fontMetrics.ascent
 
-        val textToPlatePadding = 4.dp.toPx()
+        val textToPlatePadding = labelVerticalPadding.toPx()
 
         // --- CHANGE HERE: Increased padding from 2.dp to 12.dp ---
         // This forces labels to jump to the next stack level if they are
@@ -1148,13 +1225,14 @@ private fun BarbellVisualization(
         }
 
         // --- 2. CALCULATE BOUNDARIES ---
-        val totalTextReserve = if (plateData.isNotEmpty()) {
-            textToPlatePadding + textHeight
-        } else {
-            0f
-        }
-
-        val maxAvailablePlateHeight = (canvasHeight - (totalTextReserve * 2)).coerceAtLeast(10f)
+        val verticalLayout = computePlateVerticalLayout(
+            canvasHeightPx = canvasHeight,
+            labelTextHeightPx = if (plateData.isNotEmpty()) textHeight else 0f,
+            labelVerticalPaddingPx = textToPlatePadding,
+            minPlateHeightPx = MinimumReadablePlateHeightDp.dp.toPx(),
+            maxPlateHeightPx = MaximumPlateHeightDp.dp.toPx(),
+        )
+        val maxAvailablePlateHeight = verticalLayout.plateHeightPx
 
         val globalPlateTopY = centerY - (maxAvailablePlateHeight / 2f)
         val globalPlateBottomY = centerY + (maxAvailablePlateHeight / 2f)
@@ -1323,8 +1401,13 @@ private data class PlateData(
 )
 
 @Preview(
-    name = "Final plate configuration",
-    device = WearDevices.LARGE_ROUND,
+    name = "Final plate configuration [Watch4 40mm]",
+    device = WearPreviewDevices.GALAXY_WATCH4_40MM,
+    showBackground = true,
+)
+@Preview(
+    name = "Final plate configuration [Watch7 44mm]",
+    device = WearPreviewDevices.GALAXY_WATCH7_44MM,
     showBackground = true,
 )
 @Composable
@@ -1333,8 +1416,13 @@ private fun PlatesPagePreview() {
 }
 
 @Preview(
-    name = "Plate change steps",
-    device = WearDevices.LARGE_ROUND,
+    name = "Plate change steps [Watch4 40mm]",
+    device = WearPreviewDevices.GALAXY_WATCH4_40MM,
+    showBackground = true,
+)
+@Preview(
+    name = "Plate change steps [Watch7 44mm]",
+    device = WearPreviewDevices.GALAXY_WATCH7_44MM,
     showBackground = true,
 )
 @Composable

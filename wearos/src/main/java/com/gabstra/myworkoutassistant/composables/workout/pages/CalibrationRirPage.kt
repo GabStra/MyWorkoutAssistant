@@ -51,6 +51,7 @@ fun CalibrationRirPage(
     onRIRConfirmed: (Double, Boolean) -> Unit,
     exerciseTitleComposable: @Composable () -> Unit,
     extraInfo: (@Composable (WorkoutState.CalibrationRIRSelection) -> Unit)? = null,
+    backHandlerEnabled: Boolean = true,
 ) {
     val initialRIR = remember(state.currentSetData) {
         when (val setData = state.currentSetData) {
@@ -140,7 +141,7 @@ fun CalibrationRirPage(
 
     // Back button handler: single press opens dialog, closes picker if open
     CustomBackHandler(
-        enabled = true,
+        enabled = backHandlerEnabled,
         onPress = {
             hapticsViewModel.doGentleVibration()
         },
@@ -304,6 +305,7 @@ fun CalibrationRirPage(
     state: WorkoutState.AutoRegulationRIRSelection,
     onRIRConfirmed: (Double, Boolean) -> Unit,
     exerciseTitleComposable: @Composable () -> Unit,
+    backHandlerEnabled: Boolean = true,
 ) {
     val initialRIR = remember(state.currentSetData) {
         when (val setData = state.currentSetData) {
@@ -378,7 +380,7 @@ fun CalibrationRirPage(
     }
 
     CustomBackHandler(
-        enabled = true,
+        enabled = backHandlerEnabled,
         onPress = { hapticsViewModel.doGentleVibration() },
         onSinglePress = {
             if (showPicker) onClosePicker() else showConfirmDialog = true

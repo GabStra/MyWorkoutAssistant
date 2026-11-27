@@ -1,5 +1,6 @@
 package com.gabstra.myworkoutassistant.shared
 
+import java.io.Writer
 
 const val FULL_BACKUP_FORMAT = "myworkoutassistant.fullBackup"
 const val FULL_BACKUP_FORMAT_VERSION = 1
@@ -52,6 +53,31 @@ data class FullBackup(
 )
 
 fun fromFullBackupToJSON(fullBackup: FullBackup): String = backupGson().toJson(fullBackup)
+
+/** Writes the envelope without materializing the recording payloads or the complete JSON string. */
+fun writeFullBackupToJSON(
+    fullBackup: FullBackup,
+    writer: Writer,
+    writeMotionFiles: (Writer) -> Unit,
+) {
+    require(fullBackup.motionCaptureFiles.isEmpty())
+    val gson = backupGson()
+    writer.write("{\"format\":")
+    gson.toJson(fullBackup.format, writer)
+    writer.write(",\"formatVersion\":${fullBackup.formatVersion},\"createdAtEpochMs\":${fullBackup.createdAtEpochMs},\"sharedStore\":")
+    gson.toJson(fullBackup.sharedStore, writer)
+    writer.write(",\"activeProfileId\":")
+    gson.toJson(fullBackup.activeProfileId, writer)
+    writer.write(",\"profiles\":")
+    gson.toJson(fullBackup.profiles, writer)
+    writer.write(",\"exerciseMovements\":")
+    gson.toJson(fullBackup.exerciseMovements, writer)
+    writer.write(",\"settings\":")
+    gson.toJson(fullBackup.settings, writer)
+    writer.write(",\"motionCaptureFiles\":[")
+    writeMotionFiles(writer)
+    writer.write("]}")
+}
 
 fun fromJSONToFullBackup(json: String): FullBackup =
     backupGson().fromJson(json, FullBackup::class.java)

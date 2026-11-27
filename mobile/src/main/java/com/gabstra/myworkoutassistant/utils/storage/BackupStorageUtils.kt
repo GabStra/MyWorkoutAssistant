@@ -998,7 +998,14 @@ private fun calculateContentHash(bytes: ByteArray): String {
  * Creates an AppBackup from the current workout store and database state.
  * This is a helper function that extracts the backup creation logic.
  */
-suspend fun createAppBackup(workoutStore: WorkoutStore, db: AppDatabase, context: Context? = null): AppBackup? {
+suspend fun createAppBackup(
+    workoutStore: WorkoutStore,
+    db: AppDatabase,
+    context: Context? = null,
+    allowEmpty: Boolean = false,
+    throwOnError: Boolean = false,
+    includeExerciseMovements: Boolean = true,
+): AppBackup? {
     return withContext(Dispatchers.IO + NonCancellable) {
         try {
             // Get all DAOs
@@ -1055,7 +1062,8 @@ suspend fun createAppBackup(workoutStore: WorkoutStore, db: AppDatabase, context
                 exerciseSessionProgressions,
                 errorLogs.takeIf { it.isNotEmpty() },
                 restHistories,
-                ExerciseMovements = context?.let { collectExerciseMovementBackups(it, workoutStore) },
+                ExerciseMovements = context?.takeIf { includeExerciseMovements }
+                    ?.let { collectExerciseMovementBackups(it, workoutStore) },
                 MobileLlmEnabled = context?.let { WorkoutInsightsSettingsStore.isEnabled(it) },
                 WorkoutInsightsMode = context?.let { WorkoutInsightsSettingsStore.getMode(it).name },
                 RemoteInsightsBaseUrl = remoteInsightsConfig?.baseUrl?.trim()?.ifEmpty { null },
@@ -1084,13 +1092,14 @@ suspend fun createAppBackup(workoutStore: WorkoutStore, db: AppDatabase, context
                         errorLogs != null && errorLogs.isNotEmpty()
                     }
 
-            if (!hasData) {
+            if (!hasData && !allowEmpty) {
                 Log.d("Utils", "Skipping backup - no data to save")
                 return@withContext null
             }
 
             appBackup
         } catch (e: Exception) {
+            if (throwOnError) throw e
             when (e) {
                 is CancellationException -> {
                     Log.e("Utils", "Error creating AppBackup: Job was cancelled. " +

@@ -28,6 +28,8 @@ Param(
     [switch]$UseWearGpsInjectionMarkers = $false,
     [switch]$RevokeWearLocationPermissionsBeforeProducer = $false,
     [switch]$RecurringIsolatedMode = $false,
+    [switch]$IsolatedPairedMode = $false,
+    [switch]$RealCompletionIsolatedMode = $false,
     [string]$RecurringRunId,
     [string]$WearTestMethod,
     [string]$TimingOutputPath
@@ -43,6 +45,48 @@ Initialize-AndroidE2EEnvironment -RepoRoot $repoRoot | Out-Null
 # The general cross-device scenario below intentionally resets device history and may uninstall
 # apps on retry. Recurring-data verification uses a separate emulator-only path that preserves
 # all device app data and cleans only its run-scoped profile/rows.
+if ($IsolatedPairedMode -or $RealCompletionIsolatedMode) {
+    if ($AppPackage -ne 'com.gabstra.myworkoutassistant.syncsafe' -or !$PhoneEmulatorSerial -or !$WearEmulatorSerial -or !$PhoneAvdName -or !$WearAvdName) {
+        throw 'Isolated paired mode requires the syncsafe package and explicit emulator serials and AVD names.'
+    }
+    if ($CleanInstallApps -or $VerifyMissingWearAppGuard -or $MobileBackupPath) { throw 'Reset or backup options are not allowed in isolated paired mode.' }
+    $adbPath = Resolve-AndroidAdbPath -RepoRoot $repoRoot
+    if (!$adbPath) { throw 'Android adb is unavailable.' }
+    $sdkRoot = Split-Path -Parent (Split-Path -Parent $adbPath)
+    $aapt = Get-ChildItem -Path (Join-Path $sdkRoot 'build-tools') -Filter 'aapt.exe' -Recurse |
+        Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
+    if (!$aapt) { throw 'Android aapt is unavailable to verify APK identity.' }
+    $isolatedApkDirectory = Join-Path $repoRoot 'build/wod_session/isolated-sync-apks'
+    $apks = @(
+        @('mobile-debug.apk', $AppPackage),
+        @('wearos-debug.apk', $AppPackage),
+        @('mobile-debug-androidTest.apk', "$AppPackage.test"),
+        @('wearos-debug-androidTest.apk', "$AppPackage.test")
+    )
+    foreach ($apk in $apks) {
+        $path = Join-Path $isolatedApkDirectory $apk[0]
+        if (!(Test-Path -LiteralPath $path)) { throw "Missing isolated APK: $path" }
+        $badgingLines = @(& $aapt dump badging $path 2>&1)
+        $badging = if ($badgingLines.Count -gt 0) { [string]$badgingLines[0] } else { '' }
+        if ($LASTEXITCODE -ne 0 -or $badging -notmatch ("^package: name='" + [regex]::Escape($apk[1]) + "'")) {
+            throw "Refusing APK with unexpected application ID: $path"
+        }
+    }
+    foreach ($serial in @($PhoneEmulatorSerial, $WearEmulatorSerial)) {
+        $existing = & $adbPath -s $serial shell pm list packages $AppPackage
+        if ($LASTEXITCODE -ne 0 -or @($existing | Where-Object { $_ -eq "package:$AppPackage" -or $_ -eq "package:$AppPackage.test" }).Count -ne 0) {
+            throw "Refusing existing or uninspectable isolated package on $serial."
+        }
+    }
+    if ($RealCompletionIsolatedMode) {
+        & pwsh -NoProfile -File (Join-Path $scriptRoot 'run_isolated_real_completion_e2e.ps1') -PhoneEmulatorSerial $PhoneEmulatorSerial -WearEmulatorSerial $WearEmulatorSerial -ExpectedPhoneAvdName $PhoneAvdName -ExpectedWearAvdName $WearAvdName -ApkDirectory $isolatedApkDirectory
+    } else {
+        & pwsh -NoProfile -File (Join-Path $scriptRoot 'run_multi_profile_paired_sync_e2e.ps1') -PhoneEmulatorSerial $PhoneEmulatorSerial -WearEmulatorSerial $WearEmulatorSerial -ExpectedPhoneAvdName $PhoneAvdName -ExpectedWearAvdName $WearAvdName -AppPackage $AppPackage -ApkDirectory $isolatedApkDirectory
+    }
+    if ($LASTEXITCODE -ne 0) { throw "Isolated paired test failed with exit code $LASTEXITCODE" }
+    return
+}
+
 if ($RecurringIsolatedMode) {
     if ([string]::IsNullOrWhiteSpace($PhoneEmulatorSerial) -or
         [string]::IsNullOrWhiteSpace($WearEmulatorSerial)) {

@@ -82,10 +82,10 @@ def _load_events(path: Path) -> list[dict[str, Any]]:
 def _load_chunk(path: Path) -> dict[str, np.ndarray]:
     """Load a raw sensor chunk without assuming a fixed set of sensor types.
 
-    v2 chunks are binary columnar files (see MotionCaptureChunkFormat on the Kotlin side);
-    legacy v1 chunks are CSV. Rows from forward-compatible sensor types (heart rate,
-    pressure, ...) are parsed generically; rows missing required numeric fields are
-    skipped instead of raising.
+    v2/v3 chunks are binary columnar files (see MotionCaptureChunkFormat on the
+    Kotlin side); legacy v1 chunks are CSV. Rows from forward-compatible sensor
+    types (heart rate, pressure, ...) are parsed generically; rows missing
+    required numeric fields are skipped instead of raising.
     """
     if path.name.endswith(".bin") or path.name.endswith(".bin.gz"):
         opener = gzip.open if path.name.endswith(".gz") else open
@@ -100,14 +100,17 @@ def _load_chunk(path: Path) -> dict[str, np.ndarray]:
         "epochTimeMs": np.array([row[1] for row in parsed], dtype=np.int64),
         "elapsedRealtimeNanos": np.array([row[2] for row in parsed], dtype=np.int64),
         "accuracy": np.array([row[3] for row in parsed], dtype=np.int32),
-        "x": np.array([row[4] for row in parsed], dtype=np.float32),
-        "y": np.array([row[5] for row in parsed], dtype=np.float32),
-        "z": np.array([row[6] for row in parsed], dtype=np.float32),
-        "w": np.array([row[7] for row in parsed], dtype=np.float32),
+        "sampleSource": np.array([row[4] for row in parsed], dtype=str),
+        "x": np.array([row[5] for row in parsed], dtype=np.float32),
+        "y": np.array([row[6] for row in parsed], dtype=np.float32),
+        "z": np.array([row[7] for row in parsed], dtype=np.float32),
+        "w": np.array([row[8] for row in parsed], dtype=np.float32),
     }
 
 
-def _parse_sample_row(row: dict[str, str | None]) -> tuple[str, int, int, int, float, float, float, float] | None:
+def _parse_sample_row(
+    row: dict[str, str | None],
+) -> tuple[str, int, int, int, str, float, float, float, float] | None:
     sensor_type = (row.get("sensorType") or "").strip()
     if not sensor_type:
         return None
@@ -125,7 +128,25 @@ def _parse_sample_row(row: dict[str, str | None]) -> tuple[str, int, int, int, f
     w = _optional_float(row.get("w"))
     if x is None or y is None or z is None or w is None:
         return None
-    return (sensor_type, epoch_time_ms, elapsed_realtime_nanos, accuracy, x, y, z, w)
+    return (
+        sensor_type,
+        epoch_time_ms,
+        elapsed_realtime_nanos,
+        accuracy,
+        _parse_sample_source(row.get("sampleSource")),
+        x,
+        y,
+        z,
+        w,
+    )
+
+
+def _parse_sample_source(value: str | None) -> str:
+    """CSV provenance is optional; pre-provenance chunks carry no source column."""
+    if value is None:
+        return _UNSPECIFIED_SOURCE
+    source = value.strip()
+    return source or _UNSPECIFIED_SOURCE
 
 
 def _optional_float(value: str | None) -> float | None:
@@ -159,15 +180,39 @@ _MOTION_SENSOR_TYPE_NAMES = [
     "PRESSURE",
 ]
 
-_BINARY_CHUNK_MAGIC = b"MCF2"
+_MOTION_SAMPLE_SOURCE_NAMES = [
+    "UNSPECIFIED",
+    "WATCH_SENSOR",
+    "SAMSUNG_HEALTH",
+    "POLAR_BLE",
+    "WHOOP_BLE",
+]
+_UNSPECIFIED_SOURCE = _MOTION_SAMPLE_SOURCE_NAMES[0]
+
+_BINARY_CHUNK_MAGIC_V2 = b"MCF2"
+_BINARY_CHUNK_MAGIC_V3 = b"MCF3"
 
 
 def _decode_binary_chunk(data: bytes) -> dict[str, np.ndarray]:
-    """Decode a v2 columnar chunk (MotionCaptureChunkFormat): header, delta-timestamp columns and
-    byte-plane-shuffled float32 value columns. Lossless — values are bit-identical to the watch's."""
-    if data[:4] != _BINARY_CHUNK_MAGIC:
-        raise ValueError("Not a motion chunk v2 file")
-    if data[4] != 2:
+    """Decode a v2/v3 columnar chunk (MotionCaptureChunkFormat).
+
+    v3 inserts a per-sample u8 source column immediately after accuracy; v2
+    files remain readable and report every sample as UNSPECIFIED. The remaining
+    body is unchanged: delta timestamps and byte-plane-shuffled float32 values.
+    Lossless — values are bit-identical to the watch's.
+    """
+    magic = data[:4]
+    if magic == _BINARY_CHUNK_MAGIC_V2:
+        expected_version = 2
+        has_sample_source = False
+    elif magic == _BINARY_CHUNK_MAGIC_V3:
+        expected_version = 3
+        has_sample_source = True
+    else:
+        raise ValueError("Not a motion chunk v2/v3 file")
+    if len(data) < 5:
+        raise ValueError("Truncated motion chunk header")
+    if data[4] != expected_version:
         raise ValueError(f"Unsupported motion chunk version {data[4]}")
     count = int.from_bytes(data[5:7], "little")
     base_epoch = int.from_bytes(data[7:15], "little", signed=True)
@@ -177,6 +222,20 @@ def _decode_binary_chunk(data: bytes) -> dict[str, np.ndarray]:
     offset += count
     accuracy = np.frombuffer(data[offset:offset + count], dtype=np.int8).astype(np.int32)
     offset += count
+    if has_sample_source:
+        source_ordinals = np.frombuffer(data[offset:offset + count], dtype=np.uint8)
+        offset += count
+        sample_source = np.array(
+            [
+                _MOTION_SAMPLE_SOURCE_NAMES[ordinal]
+                if ordinal < len(_MOTION_SAMPLE_SOURCE_NAMES)
+                else f"UNKNOWN_{ordinal}"
+                for ordinal in source_ordinals
+            ],
+            dtype=str,
+        )
+    else:
+        sample_source = np.array([_UNSPECIFIED_SOURCE] * count, dtype=str)
     epoch_deltas, offset = _decode_varints(data, offset, count)
     elapsed_deltas, offset = _decode_varints(data, offset, count)
     epoch = base_epoch + np.cumsum(epoch_deltas, dtype=np.int64)
@@ -196,6 +255,7 @@ def _decode_binary_chunk(data: bytes) -> dict[str, np.ndarray]:
         "epochTimeMs": epoch,
         "elapsedRealtimeNanos": elapsed,
         "accuracy": accuracy,
+        "sampleSource": sample_source,
         "x": _value_column(),
         "y": _value_column(),
         "z": _value_column(),

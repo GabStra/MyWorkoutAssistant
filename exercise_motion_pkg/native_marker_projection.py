@@ -53,4 +53,103 @@ def native_heel_toe_image_residual(ankles, balls, side_axes, native_geometry,
     return (heel - toe) @ projection.T - observed_vectors
 
 
-__all__ = ["native_heel_toe_image_residual"]
+def estimate_observed_foot_span_scale(projected_vectors, observed_vectors,
+                                      projection_fractions, confidence):
+    """Estimate one span scale only from visible, direction-consistent samples."""
+    projected = _finite_rows(projected_vectors, 2, "projected_vectors")
+    observed = _finite_rows(observed_vectors, 2, "observed_vectors")
+    count = len(projected)
+    fractions = _finite_array(projection_fractions, (count,), "projection_fractions")
+    confidence = _finite_array(confidence, (count,), "confidence")
+    if len(observed) != count:
+        raise ValueError("observed_vectors must match the frame count")
+    predicted_length = np.linalg.norm(projected, axis=1)
+    observed_length = np.linalg.norm(observed, axis=1)
+    denominator = predicted_length * observed_length
+    cosine = np.divide(np.sum(projected * observed, axis=1), denominator,
+                       out=np.zeros(count), where=denominator > 1e-12)
+    usable = ((fractions >= .5) & (confidence >= .5) & (cosine >= np.cos(np.pi / 6))
+              & (predicted_length > 1e-8) & (observed_length > 1e-8))
+    if np.count_nonzero(usable) < 8:
+        return None
+    ratios = observed_length[usable] / predicted_length[usable]
+    center = float(np.median(ratios))
+    if np.median(np.abs(ratios - center)) > .15 * center:
+        return None
+    return float(np.clip(center, .8, 1.2))
+
+
+def source_foot_span_estimate(payload, geometry):
+    """Estimate mirrored foot span from verified source exposures before fitting."""
+    from .contact_constraints import _foot_patch_times_in_parent_clock, _source_timeline_mapping_for_payload
+    from .heel_contacts import resolved_foot_side_axes
+    from .native_foot_geometry import native_foot_marker_world
+    from .pose_fidelity import materialized_camera_placement_transform
+
+    reference = payload.get("sourcePoseCameraReference") or {}
+    camera = reference.get("camera") or {}
+    source = reference.get("sourcePose") or {}
+    mapping = _source_timeline_mapping_for_payload(payload)
+    evidence = payload.get("sourceFootSupportEvidence") or {}
+    patch = evidence.get("footPatchEvidence") or {}
+    prior = payload.get("sourceFootMarkerPrior") or {}
+    if ((payload.get("canonicalExecution") or {}).get("legs") != "mirrored"
+            or camera.get("bilateralAssignment") != "identity"
+            or not isinstance(mapping, dict) or patch.get("available") is not True
+            or evidence.get("sourceVideoSha256") != mapping.get("selectedSegmentSha256")
+            or patch.get("sourceVideoSha256") != evidence.get("sourceVideoSha256")
+            or source.get("sourceVideoSha256") != evidence.get("sourceVideoSha256")
+            or prior.get("sourceVideoSha256") != mapping.get("parentSourceSha256")
+            or prior.get("modelInputVideoSha256") != mapping.get("parentClockOutputSha256")):
+        return None
+    try:
+        frames = payload["frames"]
+        names = payload["jointNames"]
+        points = np.asarray([[frame["joints"][name] for name in names] for frame in frames], dtype=float)
+        times = np.asarray([frame["sourceTimeSec"] for frame in frames], dtype=float)
+        axes = resolved_foot_side_axes(points, names, frames)
+        placement = materialized_camera_placement_transform(source, payload)
+        if not placement.get("available"):
+            return None
+        rotation = np.asarray(camera["cameraRotation"], dtype=float) @ placement["orientation"] / placement["scale"]
+        a, b, *_ = camera["cameraImageTransform"]
+        estimates = []
+        for side in ("left", "right"):
+            rows = ((patch.get("feet") or {}).get(side) or {}).get("heelImageObservations") or []
+            mapped = _foot_patch_times_in_parent_clock(evidence, mapping, [row["sourceTimeSec"] for row in rows])
+            if mapped is None or not len(mapped):
+                continue
+            indexes = np.asarray([np.argmin(np.abs(mapped - time)) for time in times])
+            valid = np.abs(mapped[indexes] - times) <= 1e-6
+            frame_indexes = np.flatnonzero(valid)
+            indexes = indexes[valid]
+            # Several prepared frames can refer to the same source exposure.
+            _, unique_positions = np.unique(mapped[indexes], return_index=True)
+            unique_positions.sort()
+            frame_indexes = frame_indexes[unique_positions]
+            indexes = indexes[unique_positions]
+            if len(indexes) < 8:
+                continue
+            heel, toe = native_foot_marker_world(
+                points[frame_indexes, names.index(side + "_ankle")],
+                points[frame_indexes, names.index(side + "_foot")],
+                axes[side][frame_indexes], geometry["sides"][side])
+            vector = (toe - heel) @ rotation.T
+            projected = np.stack([a * vector[:, 0] + b * vector[:, 1],
+                                  b * vector[:, 0] - a * vector[:, 1]], axis=1)
+            observed = np.asarray([np.asarray(rows[i]["toeImagePoint"]) - rows[i]["heelImagePoint"] for i in indexes])
+            confidence = np.asarray([min(rows[i]["heelConfidence"], rows[i]["toeConfidence"]) for i in indexes])
+            lengths = np.linalg.norm(vector, axis=1)
+            fractions = np.divide(np.linalg.norm(vector[:, :2], axis=1), lengths,
+                                  out=np.zeros_like(lengths), where=lengths > 1e-12)
+            estimate = estimate_observed_foot_span_scale(projected, observed, fractions, confidence)
+            if estimate is not None:
+                estimates.append(estimate)
+        if not estimates or max(estimates) - min(estimates) > .1:
+            return None
+        return {"spanScale": float(np.median(estimates)), "sourceVideoSha256": evidence["sourceVideoSha256"]}
+    except (KeyError, TypeError, ValueError, IndexError, np.linalg.LinAlgError):
+        return None
+
+
+__all__ = ["native_heel_toe_image_residual", "estimate_observed_foot_span_scale"]

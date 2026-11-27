@@ -2,7 +2,12 @@ package com.gabstra.myworkoutassistant.screens
 
 import androidx.activity.compose.BackHandler
 import com.gabstra.myworkoutassistant.presentation.theme.tertiaryContent
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -22,22 +27,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
-import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.ScrollIndicator
 import androidx.wear.compose.material3.ScrollIndicatorDefaults
-import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.Text
-import androidx.wear.compose.material3.lazy.ResponsiveTransformationSpec
-import androidx.wear.compose.material3.lazy.TransformationVariableSpec
-import androidx.wear.compose.material3.lazy.rememberTransformationSpec
-import androidx.wear.compose.material3.lazy.transformedHeight
 import com.gabstra.myworkoutassistant.composables.ButtonWithText
 import com.gabstra.myworkoutassistant.composables.FullScreenLoadingIndicator
 import com.gabstra.myworkoutassistant.composables.WearPrimaryButton
 import com.gabstra.myworkoutassistant.composables.rememberWearCoroutineScope
+import com.gabstra.myworkoutassistant.presentation.theme.MyWorkoutAssistantTheme
+import com.gabstra.myworkoutassistant.preview.WearDevicePreviews
 import com.gabstra.myworkoutassistant.R
 import com.gabstra.myworkoutassistant.data.AppViewModel
 import com.gabstra.myworkoutassistant.data.ExternalHeartRateConnectionState
@@ -241,25 +241,13 @@ internal fun ExternalHeartRateConnectionFallback(
     onSkip: () -> Unit,
     onBack: () -> Unit,
 ) {
-    val transformingLazyColumnState = rememberTransformingLazyColumnState()
-    val spec = rememberTransformationSpec(
-        ResponsiveTransformationSpec.smallScreen(
-            containerAlpha = TransformationVariableSpec(1f),
-            contentAlpha = TransformationVariableSpec(1f),
-            scale = TransformationVariableSpec(0.75f)
-        ),
-        ResponsiveTransformationSpec.largeScreen(
-            containerAlpha = TransformationVariableSpec(1f),
-            contentAlpha = TransformationVariableSpec(1f),
-            scale = TransformationVariableSpec(0.6f)
-        )
-    )
+    val scrollState = rememberScrollState()
 
     ScreenScaffold(
-        scrollState = transformingLazyColumnState,
+        scrollState = scrollState,
         scrollIndicator = {
             ScrollIndicator(
-                state = transformingLazyColumnState,
+                state = scrollState,
                 colors = ScrollIndicatorDefaults.colors(
                     indicatorColor = MaterialTheme.colorScheme.onBackground,
                     trackColor = MediumDarkGray
@@ -267,43 +255,28 @@ internal fun ExternalHeartRateConnectionFallback(
             )
         }
     ) { contentPadding ->
-        TransformingLazyColumn(
-            modifier = Modifier.padding(horizontal = 20.dp),
-            contentPadding = contentPadding,
-            state = transformingLazyColumnState,
+        Column(
+            modifier = Modifier.fillMaxSize().verticalScroll(scrollState)
+                .padding(contentPadding).padding(horizontal = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            item {
-                // Reserve room for short statuses; longer errors can wrap and scroll in full.
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .transformedHeight(this, spec)
-                        .heightIn(min = STATUS_LINE_HEIGHT),
-                    contentAlignment = Alignment.Center
-                ) {
-                    StatusText(statusMessage)
-                }
+            // Reserve room for short statuses; longer errors can wrap and scroll in full.
+            Box(
+                modifier = Modifier.fillMaxWidth().heightIn(min = STATUS_LINE_HEIGHT),
+                contentAlignment = Alignment.Center
+            ) {
+                StatusText(statusMessage)
             }
-            item {
-                WearPrimaryButton(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .transformedHeight(this, spec),
-                    transformation = SurfaceTransformation(spec),
-                    text = stringResource(R.string.wear_skip),
-                    onClick = onSkip,
-                )
-            }
-            item {
-                ButtonWithText(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .transformedHeight(this, spec),
-                    transformation = SurfaceTransformation(spec),
-                    text = stringResource(R.string.wear_back),
-                    onClick = onBack,
-                )
-            }
+            WearPrimaryButton(
+                modifier = Modifier.fillMaxWidth(),
+                text = stringResource(R.string.wear_skip),
+                onClick = onSkip,
+            )
+            ButtonWithText(
+                modifier = Modifier.fillMaxWidth(),
+                text = stringResource(R.string.wear_back),
+                onClick = onBack,
+            )
         }
     }
 }
@@ -317,4 +290,49 @@ private fun StatusText(message: String) {
         color = MaterialTheme.colorScheme.tertiaryContent,
         textAlign = TextAlign.Center,
     )
+}
+
+/**
+ * Deterministic Wear previews for the external heart-rate preparation flow.
+ *
+ * The fallback is invoked directly because production only transitions to it from a
+ * [LaunchedEffect] once Skip becomes available; that timed transition is not a reliable
+ * preview frame. The composable and its real Skip/Back controls are unchanged.
+ */
+@WearDevicePreviews
+@Composable
+private fun PreparingHeartRateContentConnectingPreview() {
+    MyWorkoutAssistantTheme {
+        PreparingHeartRateContent(
+            canSkip = false,
+            loadingText = "Connecting to WHOOP",
+            needsSensorSetup = false,
+            onSkip = {},
+            onBack = {},
+        )
+    }
+}
+
+@WearDevicePreviews
+@Composable
+private fun ExternalHeartRateConnectionFallbackMissingConfigurationPreview() {
+    MyWorkoutAssistantTheme {
+        ExternalHeartRateConnectionFallback(
+            statusMessage = "Set up your heart-rate sensor in the phone app, or skip for now.",
+            onSkip = {},
+            onBack = {},
+        )
+    }
+}
+
+@WearDevicePreviews
+@Composable
+private fun ExternalHeartRateConnectionFallbackNoSignalPreview() {
+    MyWorkoutAssistantTheme {
+        ExternalHeartRateConnectionFallback(
+            statusMessage = "No heart rate yet.\nCheck your sensor or skip for now.",
+            onSkip = {},
+            onBack = {},
+        )
+    }
 }

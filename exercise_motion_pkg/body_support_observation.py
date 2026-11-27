@@ -526,7 +526,7 @@ def _support_identity_landmarks(video_path, digest):
 
 
 def _mark_support_components(frame, source_frame):
-    """Code binds opaque component labels to observed source joints."""
+    """Bind component locators to estimates, not visibility/contact assertions."""
     import cv2
     height, width = frame.shape[:2]
     joints = source_frame.get('joints') or {}
@@ -538,7 +538,8 @@ def _mark_support_components(frame, source_frame):
         image = np.asarray(point.get('image', []), dtype=float)
         if (point.get('confidence', 0.) >= .8 and image.shape == (2,)
                 and np.isfinite(image).all() and np.all((image >= 0.) & (image <= 1.))):
-            components[label] = {'sourceJoint': joint, 'imagePoint': image.tolist()}
+            components[label] = {'sourceJoint': joint, 'imagePoint': image.tolist(),
+                                 'measurementBasis': 'landmark_estimator_prediction'}
     hips = [joints.get(side+'_hip') or {} for side in ('left', 'right')]
     if all(point.get('confidence', 0.) >= .8 for point in hips):
         image = np.asarray([point.get('image', []) for point in hips], dtype=float)
@@ -606,6 +607,12 @@ def observe_body_support(video_path, caption_images, cache_dir, *, existing_obse
         if request_identity is not None and cached.get('requestIdentity') != request_identity:
             # Hints changed the requested observation scope. Keep the old
             # answer as history at most; do not reuse it for this request.
+            continue
+        if (isinstance(cached.get('identityMarkers'), dict)
+                and (cached['identityMarkers'].get('pixelPresentationVersion') != 2
+                     or not cached.get('footEndpointEvidence'))):
+            # Old annotations could cover the very shoe pixels being reviewed.
+            # Preserve that receipt, but do not reuse it as the new pixel review.
             continue
         if (require_labeled_identity and isinstance(cached, dict)
                 and cached.get('status') == 'unknown'
@@ -679,7 +686,11 @@ def observe_body_support(video_path, caption_images, cache_dir, *, existing_obse
                     return {'status': 'unknown', 'reason': 'support_source_identity_clock_mismatch',
                             'sourceVideoSha256': digest, 'policyVersion': POLICY_VERSION,
                             'reviewIdentity': review_identity}
+                original_frame = frame.copy()
                 components = _mark_support_components(frame, source_frame)
+                # Never replace the visual evidence with estimator annotations.
+                # Both panels retain native resolution; labels are locators only.
+                frame = np.concatenate((original_frame, frame), axis=1)
             path = cache_dir / f'{digest}-support-{index}{"-labeled" if identity_source is not None else ""}.jpg'
             if not cv2.imwrite(str(path), frame):
                 raise OSError(f'Cannot write support observation frame: {path}')
@@ -687,6 +698,10 @@ def observe_body_support(video_path, caption_images, cache_dir, *, existing_obse
             if identity_source is not None:
                 identity_frames.append({'nativeVideoFrameIndex': native_index,
                                         'nativeTimeSec': source_frame['timeSeconds'],
+                                        'unmodifiedPixelsSha256': hashlib.sha256(
+                                            original_frame.tobytes()).hexdigest(),
+                                        'unmodifiedWidth': int(original_frame.shape[1]),
+                                        'unmodifiedHeight': int(original_frame.shape[0]),
                                         'components': components, 'path': str(path),
                                         'sha256': hashlib.sha256(path.read_bytes()).hexdigest()})
     finally:
@@ -740,8 +755,33 @@ its listed surfaces, none or unknown. Do not split these into separate fields.''
                    'E/F hands, P pelvis. Use marker identity only, never anatomical or image-side '
                    'guessing. AAnkle/BAnkle ask external restraint at the corresponding foot marker. '
                    'Choose unknown for any component not marked throughout the samples.')
+        prompt += ('\nEach image has two same-time panels: unmodified source pixels on the LEFT, '
+                   'estimator locators on the RIGHT. Judge physical visibility/contact from '
+                   'the LEFT panel. Locators and detector confidence are predictions, not '
+                   'evidence that the ankle, heel or toe is visible. Text, overlays and '
+                   'occluders can hide a predicted endpoint. Distinguish visible contact '
+                   'from inference in observations; temporary occlusion can be bridged '
+                   'only when the other visible phases justify that inference.')
         schema['properties'] = {inverse.get(key, key): value for key, value in schema['properties'].items()}
     # Image regions are code-owned observations, never requested numeric output.
+    if identity_frames:
+        for label in ('A', 'B'):
+            schema['properties'][f'endpointEvidence{label}'] = {
+                'type': 'object', 'additionalProperties': False,
+                'properties': {
+                    'visibility': {'type': 'array', 'minItems': len(identity_frames),
+                                   'maxItems': len(identity_frames),
+                                   'items': {'type': 'string', 'enum': ['visible', 'occluded', 'unknown']}},
+                    'identityContinuity': {'type': 'string', 'enum': ['supported', 'unknown']},
+                }, 'required': ['visibility', 'identityContinuity']}
+        prompt += (
+            '\nFor endpointEvidenceA/B, report one visibility value per chronological image. '
+            'visible means BOTH the physical ankle and toe endpoint can be identified in '
+            'the unmarked pixels, not merely predicted beneath text or an occluder. '
+            'occluded means hidden; unknown means identity or visibility is uncertain. '
+            'identityContinuity supported requires the visible phases to justify tracking '
+            'the same physical endpoints across any temporary occlusion. It does NOT '
+            'mean the foot is stationary. Do not infer visibility from locator confidence.')
     schema['required'] = sorted(schema['properties'])
     raw = caption_images(frame_paths=paths, prompt=prompt, max_tokens=1000, temperature=0.,
                          json_response=True, response_schema=schema, disable_reasoning=True)
@@ -768,6 +808,8 @@ its listed surfaces, none or unknown. Do not split these into separate fields.''
         if request_identity is not None:
             result['requestIdentity'] = request_identity
         return result
+    endpoint_answers = {side: answer.pop(f'endpointEvidence{label}', None)
+                        for side, label in (('left', 'A'), ('right', 'B'))}
     response_answer = answer
     answer = _decode_support_pair_answer(answer)
     if answer is None:
@@ -786,7 +828,12 @@ its listed surfaces, none or unknown. Do not split these into separate fields.''
     if request_identity is not None:
         result['requestIdentity'] = request_identity
     if identity_frames:
+        result['footEndpointEvidence'] = {
+            'sourceVideoSha256': digest, 'frames': identity_frames,
+            'sides': endpoint_answers,
+        }
         result['identityMarkers'] = {'sourceVideoSha256': digest,
+                                     'pixelPresentationVersion': 2,
                                      'sourceLandmarksSha256': identity_digest,
                                      'fieldMap': field_map, 'frames': identity_frames}
         if (isinstance(existing_observation, dict)

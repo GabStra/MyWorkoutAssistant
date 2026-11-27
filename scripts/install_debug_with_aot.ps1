@@ -14,12 +14,16 @@ if ($Target -eq 'wear' -or $Target -eq 'all') {
     $jobs += [pscustomobject]@{
         ModelPrefixes = @('SM_L', 'SM_R')
         ApkPath = Join-Path $repoRoot 'wearos/build/outputs/apk/debug/wearos-debug.apk'
+        # Samsung firmware ignores every in-app rotation lever; this display override is the
+        # only working switch and needs a shell (SET_ORIENTATION), so re-apply it every install.
+        LockRotation = $true
     }
 }
 if ($Target -eq 'phone' -or $Target -eq 'all') {
     $jobs += [pscustomobject]@{
         ModelPrefixes = @('SM_S')
         ApkPath = Join-Path $repoRoot 'mobile/build/outputs/apk/debug/mobile-debug.apk'
+        LockRotation = $false
     }
 }
 
@@ -42,6 +46,9 @@ foreach ($job in $jobs) {
         foreach ($prefix in $job.ModelPrefixes) { if ($model -like "$prefix*") { $isTargetDevice = $true } }
         if (-not $isTargetDevice) { continue }
         Install-AndCompile $serial $job.ApkPath
+        if ($job.LockRotation) {
+            adb -s $serial shell "wm fixed-to-user-rotation enabled -d 0; wm user-rotation lock 0"
+        }
         $matched++
     }
     if ($matched -eq 0) { Write-Warning "No connected device matching $($job.ModelPrefixes -join '/')" }

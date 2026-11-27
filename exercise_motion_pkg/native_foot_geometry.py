@@ -21,6 +21,7 @@ import numpy as np
 NATIVE_FOOT_GEOMETRY_VERSION = 1
 NATIVE_FOOT_GEOMETRY_SOURCE = "named_smpl_rest_heel_and_toe_vertices"
 ANATOMY_CALIBRATION_METHOD = "bilateral_normalized_mean_v1"
+SOURCE_SPAN_CALIBRATION_METHOD = "bilateral_source_span_v1"
 _SIDES = ("left", "right")
 _HEX64 = re.compile(r"[0-9a-f]{64}")
 _MIRROR_LATERAL = np.diag([1.0, -1.0, 1.0])
@@ -226,9 +227,22 @@ def validated_native_foot_geometry(payload):
     if "anatomyCalibration" not in payload:
         return base
     calibration = payload.get("anatomyCalibration")
-    if (not isinstance(calibration, dict)
-            or set(calibration) != {"method", "sourceGeometry"}
-            or calibration.get("method") != ANATOMY_CALIBRATION_METHOD):
+    if not isinstance(calibration, dict):
+        return None
+    method = calibration.get("method")
+    if method == ANATOMY_CALIBRATION_METHOD:
+        if set(calibration) != {"method", "sourceGeometry"}:
+            return None
+        scale = None
+    elif method == SOURCE_SPAN_CALIBRATION_METHOD:
+        if set(calibration) != {"method", "sourceGeometry", "spanScale", "sourceVideoSha256"}:
+            return None
+        scale = calibration.get("spanScale")
+        if (isinstance(scale, bool) or not isinstance(scale, (int, float))
+                or not math.isfinite(scale) or not .8 <= scale <= 1.2
+                or not _is_hex64(calibration.get("sourceVideoSha256"))):
+            return None
+    else:
         return None
     source_payload = calibration.get("sourceGeometry")
     if (not isinstance(source_payload, dict)
@@ -238,17 +252,48 @@ def validated_native_foot_geometry(payload):
     if source is None or source["modelSha256"] != base["modelSha256"]:
         return None
     recomputed = _calibrated_sides(source["sides"])
+    if recomputed is not None and scale is not None:
+        for side in _SIDES:
+            value = recomputed[side]
+            heel = np.asarray(value["heelFromAnkleLocalMeters"])
+            toe = np.asarray(value["toeFromAnkleLocalMeters"])
+            value["heelFromAnkleLocalMeters"] = (toe + scale * (heel - toe)).tolist()
     if (recomputed is None
             or any(not _same_side_values(base["sides"][side], recomputed[side])
                    for side in _SIDES)):
         return None
     return {
         **base,
-        "anatomyCalibration": {
-            "method": ANATOMY_CALIBRATION_METHOD,
-            "sourceGeometry": source,
-        },
+        "anatomyCalibration": {**calibration, "sourceGeometry": source},
     }
+
+
+def calibrate_source_foot_span(geometry, scale, source_video_sha256):
+    """Apply a source-derived span estimate while retaining the model prior."""
+    geometry = validated_native_foot_geometry(geometry)
+    if geometry is None or not _is_hex64(source_video_sha256):
+        return None
+    calibration = geometry.get("anatomyCalibration") or {}
+    if calibration.get("method") != ANATOMY_CALIBRATION_METHOD:
+        return None
+    source = calibration["sourceGeometry"]
+    sides = _calibrated_sides(source["sides"])
+    try:
+        scale = float(scale)
+        if not math.isfinite(scale) or not .8 <= scale <= 1.2:
+            return None
+        for side in _SIDES:
+            value = sides[side]
+            heel = np.asarray(value["heelFromAnkleLocalMeters"])
+            toe = np.asarray(value["toeFromAnkleLocalMeters"])
+            value["heelFromAnkleLocalMeters"] = (toe + scale * (heel - toe)).tolist()
+    except (TypeError, ValueError, OverflowError):
+        return None
+    result = {**geometry, "sides": sides, "anatomyCalibration": {
+        "method": SOURCE_SPAN_CALIBRATION_METHOD, "sourceGeometry": source,
+        "spanScale": scale, "sourceVideoSha256": source_video_sha256,
+    }}
+    return validated_native_foot_geometry(result)
 
 
 def calibrate_avatar_foot_geometry(geometry):

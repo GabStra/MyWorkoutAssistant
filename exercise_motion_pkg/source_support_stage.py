@@ -406,13 +406,13 @@ def _generic_body_surface_review_records(
     video_sha = hashlib.sha256(video.read_bytes()).hexdigest()
     if not isinstance(pose_reference, dict) or pose_reference.get("sourceVideoSha256") != video_sha:
         raise ValueError("generic body-region contact review pose belongs to different source video")
-    pose_sha = _canonical_source_pose_sha256(pose_reference)
+    pose_payload = pose_reference.get("pose")
+    pose_container = pose_payload if isinstance(pose_payload, dict) else pose_reference
+    pose_sha = _canonical_source_pose_sha256(pose_container)
     clock_path = source_frame_clock_path_for_video(video)
     clock_sha = hashlib.sha256(clock_path.read_bytes()).hexdigest()
     clock = load_verified_source_frame_clock(clock_path, expected_video_path=video)
     fps = float(clock.get("outputFps", 0.0))
-    pose_payload = pose_reference.get("pose")
-    pose_container = pose_payload if isinstance(pose_payload, dict) else pose_reference
     frames = pose_container.get("frames") or []
     if not frames or fps <= 0.0:
         raise ValueError("generic body-region contact review requires verified source pose frames and clock")

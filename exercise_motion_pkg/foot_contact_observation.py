@@ -16,7 +16,7 @@ import numpy as np
 from .contact_constraints import contact_frame_bounds, is_stationary_contact
 
 MODEL_URL = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task"
-POLICY_VERSION = 22
+POLICY_VERSION = 23
 # Classification changes reuse the exact same expensive landmark observations.
 OBSERVATION_CACHE_VERSION = 3
 LANDMARKS = {"left_shoulder": 11, "right_shoulder": 12,
@@ -1167,6 +1167,7 @@ def classify_foot_contacts(
     sample_tolerance, sample_tolerance_source = (
         source_pose_sample_boundary_tolerance_details(source_pose))
     result: dict[str, Any] = {"available": True, "policyVersion": POLICY_VERSION,
+                            "endpointEvidencePolicyVersion": 1,
                             "source": observations["source"], "sourceFrameCount": count,
                             "sourceFps": observations.get("fps"),
                             **_patch_source_timing_metadata(
@@ -1231,6 +1232,9 @@ def classify_foot_contacts(
             if ray_pixel_length < 0.005 * min(image_axes):
                 continue
             ray_observations.append({
+                # Confidence comes from the detector; it does not establish
+                # that either physical endpoint is visible in the pixels.
+                "measurementBasis": "landmark_estimator_prediction",
                 "sourceTimeSec": source_origin + float(frame["timeSeconds"]),
                 # Match _pose_frames' aspect-corrected normalized image plane.
                 "ankleToToeImageRay": [

@@ -6,6 +6,7 @@ import com.gabstra.myworkoutassistant.shared.ProgressionMode
 import com.gabstra.myworkoutassistant.shared.equipments.BaseWeight
 import com.gabstra.myworkoutassistant.shared.equipments.Machine
 import com.gabstra.myworkoutassistant.shared.setdata.SetSubCategory
+import com.gabstra.myworkoutassistant.shared.sets.RestSet
 import com.gabstra.myworkoutassistant.shared.sets.WeightSet
 import com.gabstra.myworkoutassistant.shared.SetHistory
 import com.gabstra.myworkoutassistant.shared.setdata.WeightSetData
@@ -253,5 +254,30 @@ class WorkoutSetPreparationServiceTest {
 
         assertTrue("The fixture must generate a warm-up set", warmups.isNotEmpty())
         assertTrue(warmups.all { it.shouldReapplyHistoryToSet })
+    }
+
+    @Test
+    fun `rest only exercise does not try to build warmups from a rest set`() {
+        val equipment = Machine(
+            id = UUID.randomUUID(),
+            name = "Machine",
+            availableWeights = listOf(20.0, 40.0, 60.0, 80.0).map(::BaseWeight)
+        )
+        val restSet = RestSet(UUID.randomUUID(), 60)
+        val exercise = Exercise(
+            id = UUID.randomUUID(), enabled = true, name = "Rest only", notes = "",
+            sets = listOf(restSet), exerciseType = ExerciseType.WEIGHT,
+            minReps = 8, maxReps = 8, lowerBoundMaxHRPercent = null,
+            upperBoundMaxHRPercent = null, equipmentId = equipment.id,
+            bodyWeightPercentage = null, generateWarmUpSets = true,
+            requiresLoadCalibration = false
+        )
+
+        val prepared = WorkoutSetPreparationService().prepareExerciseSets(
+            exercise = exercise, priorExercises = emptyList(), equipment = equipment,
+            bodyWeightKg = 70.0, getAvailableTotals = { it.getWeightsCombinationsNoExtra() },
+        )
+
+        assertEquals(listOf(restSet), prepared)
     }
 }

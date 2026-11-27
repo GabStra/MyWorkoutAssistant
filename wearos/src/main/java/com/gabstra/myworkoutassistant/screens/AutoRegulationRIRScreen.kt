@@ -15,6 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.font.FontWeight
@@ -25,6 +26,7 @@ import com.gabstra.myworkoutassistant.R
 import com.gabstra.myworkoutassistant.composables.CustomHorizontalPager
 import com.gabstra.myworkoutassistant.composables.ExerciseIndicator
 import com.gabstra.myworkoutassistant.composables.ExerciseNameText
+import com.gabstra.myworkoutassistant.composables.PagerPrimaryPageBackHandler
 import com.gabstra.myworkoutassistant.composables.workout.pages.ControlsPage
 import com.gabstra.myworkoutassistant.composables.workout.pages.CalibrationRirPage
 import com.gabstra.myworkoutassistant.composables.workout.pages.ExercisesPage
@@ -32,6 +34,8 @@ import com.gabstra.myworkoutassistant.composables.WorkoutPagerLayoutTokens
 import com.gabstra.myworkoutassistant.composables.rememberWearCoroutineScope
 import com.gabstra.myworkoutassistant.data.AppViewModel
 import com.gabstra.myworkoutassistant.data.HapticsViewModel
+import com.gabstra.myworkoutassistant.preview.AutoRegulationRirPreviewContent
+import com.gabstra.myworkoutassistant.preview.WearPreviewDevices
 import com.gabstra.myworkoutassistant.shared.workout.rir.applyAutoRegulationRIR
 import com.gabstra.myworkoutassistant.shared.workout.state.WorkoutState
 import kotlinx.coroutines.Job
@@ -233,7 +237,8 @@ fun AutoRegulationRIRScreen(
                                         onRIRConfirmed = { rir, formBreaks ->
                                             viewModel.applyAutoRegulationRIR(rir, formBreaks)
                                         },
-                                        exerciseTitleComposable = exerciseTitleComposable
+                                        exerciseTitleComposable = exerciseTitleComposable,
+                                        backHandlerEnabled = pagerState.currentPage == calibrationPageIndex,
                                     )
                                 }
                             }
@@ -243,9 +248,31 @@ fun AutoRegulationRIRScreen(
                 }
             }
         }
+
+        PagerPrimaryPageBackHandler(
+            pagerState = pagerState,
+            primaryPageIndex = calibrationPageIndex,
+        )
     }
 
     DisposableEffect(Unit) {
         onDispose { goBackJob?.cancel() }
     }
+}
+
+@Preview(
+    name = "Auto-Regulation RIR [Watch4 40mm]",
+    group = "AutoRegulationRIRScreen",
+    device = WearPreviewDevices.GALAXY_WATCH4_40MM,
+    showBackground = true,
+)
+@Preview(
+    name = "Auto-Regulation RIR [Watch7 44mm]",
+    group = "AutoRegulationRIRScreen",
+    device = WearPreviewDevices.GALAXY_WATCH7_44MM,
+    showBackground = true,
+)
+@Composable
+private fun AutoRegulationRIRScreenPreview() {
+    AutoRegulationRirPreviewContent()
 }

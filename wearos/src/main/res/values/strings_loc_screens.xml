@@ -18,6 +18,8 @@
     <string name="wear_sync_stage_connecting">Connecting</string>
     <string name="wear_sync_stage_transferring">Transferring data</string>
     <string name="wear_sync_stage_processing">Processing data</string>
+    <string name="wear_sync_movement_error">Sync stopped: a movement file is missing or invalid. Restore the movement data on your phone, then sync again.</string>
+    <string name="wear_sync_stage_for_profile">%1$s · %2$s</string>
     <string name="wear_reminder_dismissed">Reminder dismissed.</string>
     <string name="wear_open_phone_app_failed">Couldn\'t open the app on your phone.</string>
     <string name="wear_polar_disconnected">Polar device disconnected.</string>

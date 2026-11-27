@@ -61,6 +61,13 @@ class MotionSensorRepository(
         config.enabledSensors.toSet() intersect availableSensors()
 
     /**
+     * True when at least one sensor requested by [config] is exposed by this watch. Callers use
+     * this before creating a capture session so an empty registration can never be reported as a
+     * successfully started recording.
+     */
+    fun canCapture(config: MotionCaptureSensorConfig): Boolean = observedSensors(config).isNotEmpty()
+
+    /**
      * Everything the watch exposes through the public SensorManager, including Samsung vendor
      * sensors and their required permissions. Logged once per process so the gated set is visible.
      */

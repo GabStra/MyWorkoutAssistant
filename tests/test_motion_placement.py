@@ -158,3 +158,51 @@ def test_contact_height_gauge_preserves_articulation_and_relative_support_height
     result, shift = align_registered_contacts_above_floor(points, np.zeros_like(pinned), [1, 2], 0.)
     assert shift == 0.
     np.testing.assert_array_equal(result, points)
+
+
+def test_cyclic_registration_shares_only_seam_stance_and_preserves_reference_travel():
+    count = 40
+    points = np.zeros((count, 4, 3))
+    points[:, 0, 0] = np.linspace(0., .02, count)
+    points[:, 0, 1] = .05*np.sin(2.*np.pi*np.arange(count)/(count - 1))
+    # Right ankle is planted across the wrap but the two raw episodes disagree;
+    # that mismatch must not become an independent world-space anchor pair.
+    points[0:10, 1] = [.2, 0., 0.]
+    points[30:40, 1] = [.2, 0., .03]
+    points[0:10, 1, 0] += .002*np.sin(np.arange(10))
+    points[30:40, 1, 0] += .002*np.sin(np.arange(10))
+    points[0:7, 2] = [-.2, 0., 0.]
+    points[0:7, 2, 1] += .001*np.sin(np.arange(7))
+    # Two interior hand contacts are separate plants and must stay independent.
+    points[12:16, 3] = [.1, .5, -.2]
+    points[25:29, 3] = [.1, .5, .2]
+    points[12:16, 3, 0] += .001*np.sin(np.arange(4))
+    points[25:29, 3, 0] += .001*np.sin(np.arange(4))
+    pinned = np.zeros((count, 4), dtype=bool)
+    pinned[0:10, 1] = pinned[30:40, 1] = True
+    pinned[0:7, 2] = True
+    pinned[12:16, 3] = pinned[25:29, 3] = True
+    reference = points[:, 0].copy()
+    plain, plain_report = register_contact_placement(points, pinned, 0, 30., reference)
+    registered, report = register_contact_placement(
+        points, pinned, 0, 30., reference, cyclic=True)
+    assert plain_report['sharedSeamAnchors'] == []
+    assert plain_report['independentAnchorCount'] == plain_report['observedEpisodes'] == 5
+    assert report['sharedSeamAnchors'] == [
+        {'jointIndex': 1, 'episodeFrames': [[0, 10], [30, 40]]}]
+    assert report['independentAnchorCount'] == 4
+    # Sharing the seam anchor brings the two right-ankle plants together while
+    # keeping the pose endpoints distinct (the raw .03 m seam mismatch remains).
+    plain_gap = np.linalg.norm(plain[0:10, 1].mean(0) - plain[30:40, 1].mean(0))
+    cyclic_gap = np.linalg.norm(registered[0:10, 1].mean(0) - registered[30:40, 1].mean(0))
+    assert cyclic_gap < .5*plain_gap
+    assert np.linalg.norm(registered[0, 1] - registered[-1, 1]) > .02
+    # The cyclic correction closes with the reference's own seam increment.
+    np.testing.assert_allclose(registered[0, 0]-registered[-1, 0],
+                               reference[0]-reference[-1], atol=2e-3)
+    traveling = reference.copy()
+    traveling[:, 2] += np.linspace(0., .04, count)
+    traveled, _ = register_contact_placement(points, pinned, 0, 30., traveling, cyclic=True)
+    np.testing.assert_allclose(traveled[0, 0]-traveled[-1, 0],
+                               traveling[0]-traveling[-1], atol=5e-3)
+    assert np.linalg.norm(traveled[0, 0]-traveled[-1, 0]) > .02

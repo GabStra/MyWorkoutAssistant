@@ -2,6 +2,7 @@ package com.gabstra.myworkoutassistant.composables
 
 import android.annotation.SuppressLint
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.progressSemantics
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -25,9 +26,10 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
-import androidx.wear.tooling.preview.devices.WearDevices
 import androidx.compose.ui.tooling.preview.Preview
+import com.gabstra.myworkoutassistant.preview.WearDevicePreviews
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.CircularProgressIndicator
@@ -37,21 +39,21 @@ import androidx.wear.compose.material3.ProgressIndicatorDefaults
 import com.gabstra.myworkoutassistant.R
 import com.gabstra.myworkoutassistant.data.AppViewModel
 import com.gabstra.myworkoutassistant.shared.MediumDarkGray
-import com.gabstra.myworkoutassistant.shared.setdata.EnduranceSetData
 import com.gabstra.myworkoutassistant.shared.setdata.SetSubCategory
-import com.gabstra.myworkoutassistant.shared.setdata.TimedDurationSetData
 import com.gabstra.myworkoutassistant.shared.setdata.WeightSetData
 import com.gabstra.myworkoutassistant.shared.sets.BodyWeightSet
-import com.gabstra.myworkoutassistant.shared.sets.EnduranceSet
-import com.gabstra.myworkoutassistant.shared.sets.TimedDurationSet
 import com.gabstra.myworkoutassistant.shared.sets.WeightSet
 import com.gabstra.myworkoutassistant.shared.workout.display.buildExerciseSetDisplayRows
 import com.gabstra.myworkoutassistant.shared.workout.state.WorkoutState
-import com.gabstra.myworkoutassistant.preview.createPreviewWorkoutStateMachine
 import com.gabstra.myworkoutassistant.shared.workout.timer.WorkoutTimerService
+import com.gabstra.myworkoutassistant.preview.createPreviewWorkoutStateMachine
 import com.google.android.horologist.annotations.ExperimentalHorologistApi
 import java.util.LinkedList
 import java.util.UUID
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
@@ -65,7 +67,16 @@ fun ExerciseIndicator(
     selectedExerciseId: UUID? = null
 ) {
     val workoutStateValue by viewModel.workoutState.collectAsState()
-    val timerUiStates by viewModel.workoutTimerService.timerUiStates.collectAsState()
+    val timerService = viewModel.workoutTimerService
+    val indicatorTimerUiStates = remember(timerService) {
+        timerService.timerUiStates.exerciseIndicatorTimerUiStates()
+    }
+    val initialIndicatorTimerUiStates = remember(timerService) {
+        timerService.timerUiStates.value.filterExerciseIndicatorTimerStates()
+    }
+    val timerUiStates by indicatorTimerUiStates.collectAsState(
+        initial = initialIndicatorTimerUiStates
+    )
     val currentState = currentStateOverride ?: workoutStateValue
 
     fun workoutStateSetLikeId(state: WorkoutState): UUID? = when (state) {
@@ -125,7 +136,7 @@ fun ExerciseIndicator(
             val isNotCompleted = setIndex >= positionIndex
             val hasTimerStarted = exerciseSet.startTime != null
             val hasTimerRegistered = viewModel.workoutTimerService.isTimerRegistered(exerciseSet.set.id)
-            val isTimerSet = exerciseSet.set is TimedDurationSet || exerciseSet.set is EnduranceSet
+            val isTimerSet = exerciseSet.set.hasIndicatorTimer()
             isNotCompleted && hasTimerStarted && hasTimerRegistered && isTimerSet
         }
     }
@@ -139,7 +150,7 @@ fun ExerciseIndicator(
                 it is WorkoutState.Set && it.set.id == exerciseSet.set.id
             }
             val isNotCompleted = setIndex >= positionIndex
-            val isTimerSet = exerciseSet.set is TimedDurationSet || exerciseSet.set is EnduranceSet
+            val isTimerSet = exerciseSet.set.hasIndicatorTimer()
             isNotCompleted && isTimerSet
         }
     }
@@ -170,31 +181,7 @@ fun ExerciseIndicator(
         else -> null
     }
 
-    fun timerProgressFromSetData(setData: Any?): Float? = when (setData) {
-        is EnduranceSetData -> (setData.endTimer / setData.startTimer.toFloat()).coerceIn(0f, 1f)
-        is TimedDurationSetData -> (1 - (setData.endTimer / setData.startTimer.toFloat())).coerceIn(0f, 1f)
-        else -> null
-    }
-
-    fun timerProgressFromUiState(timerUiState: WorkoutTimerService.TimerUiState?): Float? {
-        if (timerUiState == null || timerUiState.startValue <= 0) return null
-        return when (timerUiState.timerType) {
-            WorkoutTimerService.TimerType.ENDURANCE_SET ->
-                (timerUiState.displayMillis / timerUiState.startValue.toFloat()).coerceIn(0f, 1f)
-            WorkoutTimerService.TimerType.TIMED_DURATION_SET,
-            WorkoutTimerService.TimerType.REST,
-            WorkoutTimerService.TimerType.SUPERSET_CAP,
-            WorkoutTimerService.TimerType.SUPERSET_ROUND_CADENCE ->
-                (1 - (timerUiState.displayMillis / timerUiState.startValue.toFloat())).coerceIn(0f, 1f)
-        }
-    }
-
     fun safeCurrentSetData(setState: WorkoutState.Set): Any? = runCatching { setState.currentSetData }.getOrNull()
-
-    data class IndicatorProgressLayer(
-        val baseProgress: Float,
-        val completedOverlayProgress: Float? = null
-    )
 
     data class ExerciseIndicatorBaseCounts(
         val completedById: Map<UUID, Int>,
@@ -218,7 +205,7 @@ fun ExerciseIndicator(
     val baseProgressByExerciseId = remember(baseCounts) {
         baseCounts.totalById.mapValues { (id, total) ->
             val completed = baseCounts.completedById.getValue(id)
-            IndicatorProgressLayer(baseProgress = completed.toFloat() / total.toFloat())
+            ExerciseIndicatorProgressLayer(baseProgress = completed.toFloat() / total.toFloat())
         }
     }
 
@@ -231,54 +218,52 @@ fun ExerciseIndicator(
             .filter { exerciseIds.contains(it) }
     }
 
-    fun resolveTimerDrivenProgressLayer(id: UUID): IndicatorProgressLayer {
+    fun resolveTimerDrivenProgressLayer(id: UUID): ExerciseIndicatorProgressLayer {
         val completed = baseCounts.completedById.getValue(id)
         val total = baseCounts.totalById.getValue(id)
-        val completedProgress = completed.toFloat() / total.toFloat()
 
         val timerSet: WorkoutState.Set? = baseCounts.selectedTimerSet
             ?.takeIf { id == selectedExerciseId }
 
-        val currentExerciseTimerProgress: Float? = when {
-            id == currentExerciseId &&
-                currentStateSet != null &&
-                (currentStateSet is TimedDurationSet || currentStateSet is EnduranceSet) -> {
-                timerProgressFromUiState(timerUiStates[currentStateSet.id])
-            }
-            else -> null
+        // The timer service publishes its UI state on every tick, so reading it here keeps the
+        // arc driven by the same production source as the on-screen countdown. Direct
+        // currentSetData reads are only used until the timer is registered (screen opening,
+        // unstarted set) to avoid the snapshot-read failure mode documented above.
+        val currentWorkoutSet = currentState as? WorkoutState.Set
+        val currentTimerProgress = currentWorkoutSet?.let { setState ->
+            indicatorTimerProgress(timerUiStates[setState.set.id])
+                ?: indicatorTimerProgress(safeCurrentSetData(setState))
+        }
+        // Weighted-effort sets are executed by EnduranceSetScreen and registered by the timer
+        // service as ENDURANCE_SET (count-up), exactly like EnduranceSet. Only treat them as
+        // timer-driven when they actually carry a positive time target; distance-only weighted
+        // efforts have no fraction to show and keep the plain "active segment" behaviour.
+        val currentSetTimerKind = currentStateSet?.let { set ->
+            exerciseIndicatorTimerKind(set, currentTimerProgress?.startValue)
+        }
+        val currentSetCompleted = currentWorkoutSet?.hasBeenExecuted == true
+
+        val selectedTimerProgress = timerSet?.let { setState ->
+            indicatorTimerProgress(timerUiStates[setState.set.id])
+                ?: indicatorTimerProgress(safeCurrentSetData(setState))
         }
 
-        return when {
-            currentExerciseTimerProgress != null -> {
-                val baseProgress = (completed.toFloat() + currentExerciseTimerProgress) / total.toFloat()
-                IndicatorProgressLayer(
-                    baseProgress = baseProgress.coerceIn(0f, 1f),
-                    completedOverlayProgress = completedProgress.coerceIn(0f, 1f)
-                )
-            }
-            timerSet != null -> {
-                val timerProgress = timerProgressFromUiState(timerUiStates[timerSet.set.id])
-                    ?: timerProgressFromSetData(safeCurrentSetData(timerSet))
-                    ?: 0f
-                val baseProgress = (completed.toFloat() + timerProgress) / total.toFloat()
-                IndicatorProgressLayer(
-                    baseProgress = baseProgress.coerceIn(0f, 1f)
-                )
-            }
-            id == currentExerciseId -> {
-                val baseProgress = ((completed + 1).coerceAtMost(total)).toFloat() / total.toFloat()
-                IndicatorProgressLayer(
-                    baseProgress = baseProgress,
-                    completedOverlayProgress = completedProgress
-                )
-            }
-            else -> {
-                IndicatorProgressLayer(baseProgress = completedProgress)
-            }
-        }
+        return resolveExerciseIndicatorProgress(
+            ExerciseIndicatorProgressInput(
+                completedCount = completed,
+                totalCount = total,
+                isCurrentExercise = id == currentExerciseId,
+                currentSetTimerKind = currentSetTimerKind,
+                currentSetActive = currentWorkoutSet != null,
+                currentTimerProgress = currentTimerProgress,
+                currentSetCompleted = currentSetCompleted,
+                hasSelectedTimerSet = timerSet != null,
+                selectedTimerProgress = selectedTimerProgress,
+            )
+        )
     }
 
-    val indicatorProgressByExerciseId: Map<UUID, IndicatorProgressLayer> =
+    val indicatorProgressByExerciseId: Map<UUID, ExerciseIndicatorProgressLayer> =
         if (timerDrivenExerciseIds.isEmpty()) {
             baseProgressByExerciseId
         } else {
@@ -401,7 +386,13 @@ fun ExerciseIndicator(
 
                     CircularProgressIndicator(
                         progress = { indicatorProgress },
-                        modifier = Modifier.fillMaxSize(),
+                        // Expose the segment fraction the ring is actually drawing. The progress
+                        // semantics are also useful to accessibility services and give visual
+                        // tests a stable hook independent of arc pixel antialiasing.
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .progressSemantics(indicatorProgress)
+                            .testTag("exercise_indicator_segment_$globalIdx"),
                         colors = ProgressIndicatorDefaults.colors(
                             indicatorColor = indicatorColor,
                             trackColor = trackColor
@@ -470,6 +461,34 @@ fun ExerciseIndicator(
 
 }
 
+/**
+ * Rest and superset container timers change at the service update rate, but the indicator only
+ * reads per-set timed-duration/endurance progress. Keep only those entries so unrelated timer
+ * ticks cannot invalidate the composable that owns this indicator.
+ */
+internal fun Map<UUID, WorkoutTimerService.TimerUiState>.filterExerciseIndicatorTimerStates():
+    Map<UUID, WorkoutTimerService.TimerUiState> {
+    if (values.all { it.timerType in EXERCISE_INDICATOR_TIMER_TYPES }) return this
+    return filterValues { it.timerType in EXERCISE_INDICATOR_TIMER_TYPES }
+}
+
+internal fun StateFlow<Map<UUID, WorkoutTimerService.TimerUiState>>
+    .exerciseIndicatorTimerUiStates(): Flow<Map<UUID, WorkoutTimerService.TimerUiState>> =
+    map { it.filterExerciseIndicatorTimerStates() }
+        .distinctUntilChanged()
+
+private val EXERCISE_INDICATOR_TIMER_TYPES = setOf(
+    WorkoutTimerService.TimerType.TIMED_DURATION_SET,
+    WorkoutTimerService.TimerType.ENDURANCE_SET,
+)
+
+/**
+ * True when this set is executed through the shared per-set timer service with a
+ * count-up/count-down progress fraction that the exercise indicator can display.
+ */
+private fun com.gabstra.myworkoutassistant.shared.sets.Set.hasIndicatorTimer(): Boolean =
+    exerciseIndicatorTimerKind(this) != null
+
 private fun WorkoutState.Set.shouldIgnoreCalibration(): Boolean {
     val isCalibrationSet = when (val workoutSet = set) {
         is BodyWeightSet -> workoutSet.subCategory == SetSubCategory.CalibrationSet
@@ -487,7 +506,7 @@ private val previewAppViewModel = AppViewModel()
 
 @SuppressLint("UnrememberedMutableState")
 @Suppress("DEPRECATION", "UNCHECKED_CAST")
-@Preview(device = WearDevices.SMALL_ROUND, showBackground = true)
+@WearDevicePreviews
 @Composable
 private fun ExerciseIndicatorPreview() {
     MaterialTheme {

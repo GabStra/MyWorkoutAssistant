@@ -787,6 +787,13 @@ def pre_reconstruction_source_support_readiness(
     readiness = support_contact_readiness(
         payload, source_pose=source_pose, source_video_path=source_video_path,
         require_geometry=False, exercise_motion_contract=exercise_motion_contract)
+    from .source_observability import source_foot_endpoint_readiness
+    endpoints = source_foot_endpoint_readiness(evidence)
+    if not endpoints['passed']:
+        return {**readiness, 'status': 'incomplete', 'available': False, 'passed': False,
+                'sourceEndpointEvidence': endpoints,
+                'rejectionReasons': [*readiness.get('rejectionReasons', []),
+                                     'physical_endpoint_visibility_unresolved']}
     if readiness['passed'] and ground_contact_mode in {'continuous', 'intermittent'}:
         from .body_support_observation import materialize_stationary_sole_support
         from .controlled_motion import source_support_authority
@@ -2916,9 +2923,11 @@ def initialize_supported_motion(rig, original, evidence, pose, calibration, dead
         positions = (np.arange(count) if frame_positions is None else
                      np.asarray(frame_positions, dtype=int))
         hinge_reference = parent[positions], bend[positions], reliable[positions]
+        hinge_basis = angular_reference[positions]
 
     def hinge_rows(candidate):
-        return (reliable_knee_hinge_residuals(candidate, rig.names, *hinge_reference)
+        return (reliable_knee_hinge_residuals(
+                    candidate, rig.names, *hinge_reference, basis_points=hinge_basis)
                 if hinge_reference is not None else np.empty((count, 0)))
     contact_active = np.zeros(source_points.shape[:2], dtype=bool) if pinned is None else pinned.copy()
     contact_active[:, indices] = True

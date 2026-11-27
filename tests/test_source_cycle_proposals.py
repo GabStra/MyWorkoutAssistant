@@ -1,3 +1,5 @@
+import math
+
 from exercise_motion_pkg import bake_and_rank
 from exercise_motion_pkg import loop_cycles
 import pytest
@@ -376,3 +378,247 @@ def test_selected_interval_output_phase_near_miss_remains_repairable(monkeypatch
 
     assert result["outputPhase"]["passed"] is False
     assert result["passed"] is True
+
+
+# ---------------------------------------------------------------------------
+# Astra-proven candidate-local parent execution reference (bake_and_rank.py)
+#
+# Exact 419-frame source input: the whole-clip dominant (shoulder) signal
+# carries the approved one-cycle label for the full 13.95s while the proposals
+# pass on the right-arm track.  Both retained intervals [0,59) and [342,403)
+# pass their own source/output phase and must resolve parent coverage through
+# the candidate's SAME moving/reference group and axis re-observed in the
+# independent surrounding parent frames (native timestamps, observed turns,
+# unique overlap).  Truncating the parent pose below the second execution must
+# keep that proposal unresolved: no gap bridging, no self-normalized range,
+# no relaxed coverage.
+# ---------------------------------------------------------------------------
+
+ASTRA_CONTRACT = {
+    "movementType": "repetition", "completionMode": "return_to_start",
+    "requiresReturnToStart": True,
+    "observableMotionSpec": {
+        "schemaVersion": 1,
+        "primaryMovingRegions": ["shoulders", "upper_limb"],
+        "referenceRegions": ["hips"], "primaryAxis": "vertical",
+        "motionPattern": "joint_travel", "requiresReturnToStart": True,
+        "oneWayPartialIsInvalid": True, "mustShowFullCycle": True,
+        "mustBeVisibleRegions": ["shoulders", "upper_limb", "hips"],
+    },
+}
+ASTRA_FRAME_COUNT = 419
+ASTRA_FPS = 30.0
+ASTRA_REP_STARTS = [0, 59, 118, 177, 236, 295, 342, 403]
+# The final rep keeps rising past the pose horizon: video tail 419-483 has no
+# pose, which is source-coverage evidence, not proof that executions stopped.
+ASTRA_REP_ENDS = [59, 118, 177, 236, 295, 342, 403, 10 ** 6]
+ASTRA_JOINT_NAMES = [
+    "pelvis", "hips", "left_hip", "right_hip", "left_knee", "right_knee",
+    "left_ankle", "right_ankle", "left_shoulder", "right_shoulder",
+    "left_elbow", "left_wrist", "left_hand",
+    "right_elbow", "right_wrist", "right_hand",
+]
+
+
+def _astra_arm_y(t, amp, base=1.02):
+    for s, e in zip(ASTRA_REP_STARTS, ASTRA_REP_ENDS):
+        if s <= t < e:
+            if t < s + 2:
+                return base
+            if t < s + 17:
+                return base + amp * (t - (s + 2)) / 15.0
+            if t < e - 12:
+                return base + amp
+            if t < e - 2:
+                return base + amp * (1 - (t - (e - 12)) / 10.0)
+            return base
+    return base
+
+
+def _astra_shoulders_y(t):
+    return 1.35 + 0.62 * math.sin(math.pi * t / (ASTRA_FRAME_COUNT - 1)) ** 2
+
+
+def _astra_frames(hole_start=None):
+    frames = []
+    for index in range(ASTRA_FRAME_COUNT):
+        right = _astra_arm_y(index, 0.40)
+        left = _astra_arm_y(index, 0.34)
+        shoulder = _astra_shoulders_y(index)
+        if index == ASTRA_FRAME_COUNT - 1:
+            shoulder += 0.002
+        joints = {
+            "pelvis": [0.0, 0.95, 0.0], "hips": [0.0, 0.95, 0.0],
+            "left_hip": [-0.1, 0.95, 0.0], "right_hip": [0.1, 0.95, 0.0],
+            "left_knee": [-0.1, 0.5, 0.0], "right_knee": [0.1, 0.5, 0.0],
+            "left_ankle": [-0.1, 0.05, 0.0], "right_ankle": [0.1, 0.05, 0.0],
+            "left_shoulder": [-0.1, shoulder, 0.0],
+            "right_shoulder": [0.1, shoulder, 0.0],
+        }
+        truncated = hole_start is not None and index >= hole_start
+        if not truncated:
+            joints["right_elbow"] = [0.15, right, 0.0]
+            joints["right_wrist"] = [0.18, right, 0.0]
+            joints["right_hand"] = [0.20, right, 0.0]
+            joints["left_elbow"] = [-0.15, left, 0.0]
+            joints["left_wrist"] = [-0.18, left, 0.0]
+            joints["left_hand"] = [-0.20, left, 0.0]
+        frames.append({"sourceTimeSec": index / ASTRA_FPS, "joints": joints})
+    return frames
+
+
+def _install_astra_replay(monkeypatch, hole_start=None):
+    frames = _astra_frames(hole_start)
+    source_pose = {"frames": frames, "jointNames": ASTRA_JOINT_NAMES,
+                   "rootJoint": "pelvis", "sourceVideoSha256": "exact-419f"}
+    payload = {"frames": frames, "jointNames": ASTRA_JOINT_NAMES, "rootJoint": "pelvis"}
+    monkeypatch.setattr(
+        loop_cycles, "rank_loop_cycles",
+        lambda *_args, **kwargs: (kwargs["diagnostics"].update({"endpointGapLimitMeters": 0.0}) or [
+            {"startFrame": 0, "stopFrameExclusive": 59, "score": 4.0},
+            {"startFrame": 342, "stopFrameExclusive": 403, "score": 3.5},
+        ]),
+    )
+    monkeypatch.setattr(
+        loop_cycles, "slice_loop_cycle",
+        lambda original, selection: {
+            **original,
+            "frames": original["frames"][
+                selection["startFrame"]:selection["stopFrameExclusive"]],
+        },
+    )
+    from exercise_motion_pkg import controlled_motion
+    monkeypatch.setattr(controlled_motion, "_verified_support_wrap_deferral",
+                        lambda *_args, **_kwargs: False)
+    monkeypatch.setattr(
+        bake_and_rank, "source_pose_reference_for_motion",
+        lambda _source, motion, **_kwargs: {
+            "frames": motion["frames"], "jointNames": motion["jointNames"],
+            "rootJoint": "pelvis",
+        },
+    )
+    return payload, source_pose
+
+
+def test_single_cycle_parent_label_accepts_both_retained_intervals_via_candidate_local_reference(monkeypatch):
+    payload, source_pose = _install_astra_replay(monkeypatch)
+
+    accepted, diagnostics = bake_and_rank.source_validated_cycle_proposals(
+        payload, source_pose=source_pose, contract=ASTRA_CONTRACT)
+
+    assert [(item["startFrame"], item["stopFrameExclusive"]) for item in accepted] == [
+        (0, 59), (342, 403)]
+    by_start = {item["selection"]["startFrame"]: item
+                for item in diagnostics if isinstance(item.get("selection"), dict)
+                and "reason" in item}
+    assert set(by_start) == {0, 342}
+    for start, reference_interval in ((0, (0, 66)), (342, (338, 410))):
+        item = by_start[start]
+        assert item["passed"] is True and item["reason"] is None
+        assert item["needsReview"] is False
+        # The whole-clip gate still owns the one-cycle label; it was kept, not
+        # relaxed, and is no longer treated as the coverage reference.
+        assert item["parentSourcePhase"]["hasSingleMajorCycle"] is True
+        assert item["parentSourcePhase"]["dominantJoint"] == "left_shoulder+right_shoulder"
+        # The candidate passes on its own right-arm signal...
+        assert item["sourcePhase"]["passed"] is True
+        assert item["sourcePhase"]["hasSingleMajorCycle"] is True
+        assert item["sourcePhase"]["dominantJoint"] == "right_hand+right_wrist+right_elbow"
+        # ...resolved against an execution independently observed in the parent
+        # on that same group/axis/reference, never the candidate's own range.
+        assert item["parentPhaseCaptureSource"] == "candidate_local_parent_execution_reference"
+        assert (item["parentPhaseCaptureRatio"]
+                >= bake_and_rank.MOVEMENT_CUT_MIN_SOURCE_MOTION_COVERAGE_RATIO)
+        reference = item["sourceExecutionReference"]
+        interval = reference["sourceExecutionInterval"]
+        assert (interval["startFrame"], interval["stopFrameExclusive"]) == reference_interval
+        assert interval["startTimeSec"] == pytest.approx(reference_interval[0] / ASTRA_FPS)
+        assert interval["endTimeSec"] == pytest.approx((reference_interval[1] - 1) / ASTRA_FPS)
+
+
+def test_truncated_parent_pose_keeps_dependent_interval_unresolved(monkeypatch):
+    # Pose data stops mid second execution: the parent can no longer observe
+    # the surrounding turns continuously, so bridging to the candidate's own
+    # range (or a partial parent scan) must not fake coverage.
+    payload, source_pose = _install_astra_replay(monkeypatch, hole_start=388)
+
+    accepted, diagnostics = bake_and_rank.source_validated_cycle_proposals(
+        payload, source_pose=source_pose, contract=ASTRA_CONTRACT)
+
+    assert accepted == []
+    by_start = {item["selection"]["startFrame"]: item
+                for item in diagnostics if isinstance(item.get("selection"), dict)
+                and "reason" in item}
+    for item in by_start.values():
+        assert item["passed"] is False
+        assert item["reason"] == "parent_phase_coverage_unresolved"
+        assert item["needsReview"] is True
+
+
+def test_candidate_local_reference_requires_loop_required_passing_candidate_signal():
+    frames = _astra_frames()
+    source_pose = {"frames": frames, "jointNames": ASTRA_JOINT_NAMES, "rootJoint": "pelvis"}
+    parent = {
+        "required": True, "passed": True, "hasSingleMajorCycle": True,
+        "hasCompleteMajorCycle": True, "dominantJoint": "left_shoulder+right_shoulder",
+        "dominantAxis": 1, "dominantMotionRangeRatio": 0.33,
+    }
+    # One-shot/non-required candidate: no candidate-local scan at all.
+    assert bake_and_rank.source_phase_reference_intervals(
+        source_pose, ASTRA_CONTRACT, parent,
+        candidate_signal={"required": False, "passed": True}) == []
+    assert bake_and_rank.source_phase_reference_intervals(
+        source_pose, ASTRA_CONTRACT, parent,
+        candidate_signal={"required": True, "passed": False}) == []
+    # A root-relative or joint-angle track has no moving/reference group to
+    # project onto the parent; the whole-parent comparison remains the gate.
+    assert bake_and_rank.source_phase_reference_intervals(
+        source_pose, ASTRA_CONTRACT, parent,
+        candidate_signal={
+            "required": True, "passed": True, "hasSingleMajorCycle": True,
+            "dominantJoint": "right_elbow_flexion", "dominantAxis": "angle",
+            "dominantJointSelection": "returning_joint_angle",
+        }) == []
+    # Without a candidate signal the approved single-cycle parent shortcut is
+    # unchanged (the pre-defect contract).
+    whole = bake_and_rank.source_phase_reference_intervals(source_pose, ASTRA_CONTRACT, parent)
+    assert whole[0]["source"] == "approved_single_repetition_phase"
+    assert whole[0]["stopFrameExclusive"] == ASTRA_FRAME_COUNT
+
+
+def test_candidate_local_execution_references_cut_from_parent_turns_with_comparable_ranges():
+    frames = _astra_frames()
+    source_pose = {"frames": frames, "jointNames": ASTRA_JOINT_NAMES, "rootJoint": "pelvis"}
+    parent = {
+        "required": True, "passed": True, "hasSingleMajorCycle": True,
+        "hasCompleteMajorCycle": True, "dominantJoint": "left_shoulder+right_shoulder",
+        "dominantAxis": 1, "dominantMotionRangeRatio": 0.33,
+    }
+    candidate_signal = {
+        "required": True, "passed": True, "hasSingleMajorCycle": True,
+        "dominantJoint": "right_hand+right_wrist+right_elbow", "dominantAxis": 1,
+        "dominantJointSelection": "observable_motion_spec_relative",
+        "dominantReferenceJoint": "pelvis+root+hips+left_hip+right_hip",
+        "dominantMotionRangeRatio": 0.29,
+    }
+
+    references = bake_and_rank.source_phase_reference_intervals(
+        source_pose, ASTRA_CONTRACT, parent, candidate_signal=candidate_signal)
+
+    assert references
+    assert all(item["source"] == "candidate_local_parent_execution_reference"
+               for item in references)
+    # Every reference is strictly inside the parent observation - never the
+    # whole 419-frame clip - and is measured on the candidate signal itself.
+    assert max(item["stopFrameExclusive"] for item in references) <= ASTRA_FRAME_COUNT
+    assert all(item["stopFrameExclusive"] - item["startFrame"] < ASTRA_FRAME_COUNT
+               for item in references)
+    for item in references:
+        assert item["metrics"]["dominantJoint"] == candidate_signal["dominantJoint"]
+        assert item["metrics"]["dominantAxis"] == 1
+        assert item["metrics"]["measuredOn"] == "candidate_signal_parent_observation"
+        assert item["metrics"]["hasSingleMajorCycle"] is True
+    # The proven retained intervals resolve to their own parent executions.
+    assert any(item["startFrame"] == 0 for item in references)
+    assert any(item["startFrame"] <= 342 and item["stopFrameExclusive"] >= 403
+               for item in references)

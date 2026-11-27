@@ -17,7 +17,9 @@ fun WorkoutNameText(text: String, modifier: Modifier = Modifier) {
             color = MaterialTheme.colorScheme.onBackground,
             textAlign = TextAlign.Center,
         ),
-        maxLines = 2,
+        // Two lines truncated common long workout names on 454px Wear screens. Three lines
+        // keep the full name readable while still bounding the list-header height.
+        maxLines = 3,
         overflow = TextOverflow.Ellipsis,
     )
 }

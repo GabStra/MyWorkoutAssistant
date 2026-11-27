@@ -15,7 +15,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -62,6 +61,9 @@ import com.gabstra.myworkoutassistant.data.SensorDataViewModel
 import com.gabstra.myworkoutassistant.shared.MediumDarkGray
 import com.gabstra.myworkoutassistant.shared.R as SharedR
 import com.gabstra.myworkoutassistant.shared.Workout
+import com.gabstra.myworkoutassistant.shared.workout.session.WorkoutStartBlocker
+import com.gabstra.myworkoutassistant.shared.workout.session.WorkoutStartReadiness
+import com.gabstra.myworkoutassistant.shared.workout.session.WorkoutStartReadinessEvaluator
 import com.gabstra.myworkoutassistant.shared.workout.presentation.orderWorkoutsForPresentation
 import kotlinx.coroutines.delay
 
@@ -69,6 +71,26 @@ import kotlinx.coroutines.delay
 private fun Workout.detailTitle(): String =
     if (recurringSessionId == null) name
     else "${prescriptionLabel ?: prescriptionOrdinal?.let { stringResource(R.string.wear_prescription_with_ordinal, it) } ?: stringResource(R.string.wear_recurring_session)} · $name"
+
+internal const val WORKOUT_DETAIL_LOADING_MINIMUM_MS = 300L
+
+/**
+ * Whether the detail destination must render its full-screen record-check loader.
+ *
+ * A pending view-model check always needs the loader. The minimum-display window only extends a
+ * check that actually started in this composition; it never revives the loader on re-entry.
+ */
+internal fun shouldShowWorkoutDetailLoading(
+    isCheckingWorkoutRecord: Boolean,
+    minimumDisplayStartedAtMs: Long?,
+): Boolean = isCheckingWorkoutRecord || minimumDisplayStartedAtMs != null
+
+/** Remaining minimum-display time for a record check that started at [startedAtMs]. */
+internal fun workoutDetailLoadingRemainingMs(
+    startedAtMs: Long,
+    nowMs: Long,
+    minimumDisplayMs: Long = WORKOUT_DETAIL_LOADING_MINIMUM_MS,
+): Long = (minimumDisplayMs - (nowMs - startedAtMs)).coerceAtLeast(0L)
 
 @Composable
 fun WorkoutDetailScreen(
@@ -81,6 +103,9 @@ fun WorkoutDetailScreen(
     val workouts by viewModel.workouts.collectAsState()
 
     val workout = remember(selectedWorkoutId,workouts) { workouts.find { it.id == selectedWorkoutId }!! }
+    val startReadiness = remember(workout) {
+        WorkoutStartReadinessEvaluator.evaluate(workout)
+    }
     val recurringPrescriptions = remember(workout.recurringSessionId, workouts) {
         workout.recurringSessionId?.let { sessionId ->
             orderWorkoutsForPresentation(
@@ -100,24 +125,29 @@ fun WorkoutDetailScreen(
     val hasWorkoutRecord by viewModel.hasWorkoutRecord.collectAsState()
     val hasExercises by viewModel.hasExercises.collectAsState()
     val isCheckingWorkoutRecord by viewModel.isCheckingWorkoutRecord.collectAsState()
-    // Track when checking started and ensure minimum display time to prevent flashing
-    var showLoading by remember(selectedWorkoutId) { mutableStateOf(true) }
-    var checkStartTime by remember(selectedWorkoutId) { mutableLongStateOf(System.currentTimeMillis()) }
-    
-    LaunchedEffect(selectedWorkoutId) {
-        showLoading = true
-        checkStartTime = System.currentTimeMillis()
-    }
-    
+    // The record check is owned by the view model. A destination re-entry (e.g. Back from the
+    // exercises preview) must not restart the loader: only a check that actually starts while
+    // this screen is composed may gate content. `minimumDisplayStartedAtMs` is null whenever no
+    // check is pending, so returning to this destination renders the already-known detail
+    // immediately instead of flashing the full-screen "Checking session" indicator.
+    var minimumDisplayStartedAtMs by remember(selectedWorkoutId) { mutableStateOf<Long?>(null) }
+
     LaunchedEffect(selectedWorkoutId, isCheckingWorkoutRecord) {
-        if (!isCheckingWorkoutRecord) {
-            // Check completed, but ensure minimum display time (300ms) to prevent flashing
-            val elapsed = System.currentTimeMillis() - checkStartTime
-            val remainingTime = maxOf(0, 300 - elapsed)
-            delay(remainingTime)
-            showLoading = false
+        if (isCheckingWorkoutRecord) {
+            if (minimumDisplayStartedAtMs == null) {
+                minimumDisplayStartedAtMs = System.currentTimeMillis()
+            }
+            return@LaunchedEffect
         }
+
+        val startedAt = minimumDisplayStartedAtMs ?: return@LaunchedEffect
+        // Keep the minimum display only for a check that really ran, so a fast query cannot
+        // produce a one-frame flash of the loader.
+        delay(workoutDetailLoadingRemainingMs(startedAt, System.currentTimeMillis()))
+        minimumDisplayStartedAtMs = null
     }
+
+    val showLoading = shouldShowWorkoutDetailLoading(isCheckingWorkoutRecord, minimumDisplayStartedAtMs)
 
     var showPermissionRationale by remember { mutableStateOf(false) }
     var permissionsToRequest by remember { mutableStateOf(emptyList<String>()) }
@@ -131,8 +161,15 @@ fun WorkoutDetailScreen(
     }
 
     fun startWorkoutAfterPermissions() {
+        if (!startReadiness.isReady) {
+            viewModel.consumeStartWorkout()
+            return
+        }
         if (hasWorkoutRecord) viewModel.deleteWorkoutRecord()
-        viewModel.startWorkout()
+        if (!viewModel.startWorkout()) {
+            viewModel.consumeStartWorkout()
+            return
+        }
         val prefs = context.getSharedPreferences("workout_state", Context.MODE_PRIVATE)
         prefs.edit { putBoolean("isWorkoutInProgress", true) }
         viewModel.clearRecoveryCheckpoint()
@@ -142,7 +179,21 @@ fun WorkoutDetailScreen(
     }
 
     fun resumeWorkoutAfterPermissions() {
-        viewModel.resumeWorkoutFromRecord()
+        if (!startReadiness.isReady) {
+            viewModel.consumeStartWorkout()
+            return
+        }
+        viewModel.resumeWorkoutFromRecord(
+            onEnd = {},
+            onRejected = {
+                val prefs = context.getSharedPreferences("workout_state", Context.MODE_PRIVATE)
+                prefs.edit { putBoolean("isWorkoutInProgress", false) }
+                navController.navigate(Screen.WorkoutDetail.route) {
+                    popUpTo(0) { inclusive = true }
+                    launchSingleTop = true
+                }
+            }
+        )
         val prefs = context.getSharedPreferences("workout_state", Context.MODE_PRIVATE)
         prefs.edit { putBoolean("isWorkoutInProgress", true) }
 
@@ -223,7 +274,7 @@ fun WorkoutDetailScreen(
     }
 
     // Show loading screen while checking workout record (with minimum display time to prevent flashing)
-    if (showLoading || isCheckingWorkoutRecord) {
+    if (showLoading) {
         FullScreenLoadingIndicator(
             text = stringResource(SharedR.string.incomplete_workout_checking_session_progress),
         )
@@ -344,6 +395,7 @@ fun WorkoutDetailScreen(
                                     .transformedHeight(this, spec),
                                 transformation = SurfaceTransformation(spec),
                                 text = stringResource(R.string.wear_resume),
+                                enabled = startReadiness.isReady,
                                 onClick = {
                                     hapticsViewModel.doGentleVibration()
                                     requestPermissionsOrResumeWorkout()
@@ -377,6 +429,7 @@ fun WorkoutDetailScreen(
                                 modifier = startModifier,
                                 transformation = SurfaceTransformation(spec),
                                 text = stringResource(R.string.wear_start_new),
+                                enabled = startReadiness.isReady,
                                 onClick = onStartClick,
                             )
                         } else {
@@ -384,7 +437,22 @@ fun WorkoutDetailScreen(
                                 modifier = startModifier,
                                 transformation = SurfaceTransformation(spec),
                                 text = stringResource(R.string.wear_start),
+                                enabled = startReadiness.isReady,
                                 onClick = onStartClick,
+                            )
+                        }
+                    }
+
+                    if (!startReadiness.isReady) {
+                        item {
+                            Text(
+                                text = workoutStartBlockedMessage(startReadiness),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .transformedHeight(this, spec),
+                                textAlign = TextAlign.Center,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.tertiaryContent
                             )
                         }
                     }
@@ -402,6 +470,7 @@ fun WorkoutDetailScreen(
                                     .transformedHeight(this, spec),
                                 transformation = SurfaceTransformation(spec),
                                 text = stringResource(R.string.wear_exercises),
+                                enabled = startReadiness.isReady,
                                 onClick = {
                                     hapticsViewModel.doGentleVibration()
                                     navController.navigate(Screen.WorkoutExercises.route)
@@ -495,4 +564,22 @@ fun WorkoutDetailScreen(
             }
         }
     )
+}
+
+@Composable
+private fun workoutStartBlockedMessage(readiness: WorkoutStartReadiness): String {
+    return when (readiness.blocker) {
+        is WorkoutStartBlocker.ExercisesWithoutSets -> {
+            val names = readiness.blockedExercises
+                .map { it.exerciseName }
+                .distinct()
+                .joinToString(", ")
+            stringResource(SharedR.string.workout_start_blocked_empty_sets, names)
+        }
+        WorkoutStartBlocker.NoExecutableExercises ->
+            stringResource(SharedR.string.workout_start_blocked_no_exercises)
+        WorkoutStartBlocker.WorkoutUnavailable ->
+            stringResource(SharedR.string.workout_start_blocked_unavailable)
+        null -> stringResource(SharedR.string.workout_start_blocked_no_exercises)
+    }
 }

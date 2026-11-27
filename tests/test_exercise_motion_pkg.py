@@ -27954,6 +27954,81 @@ def test_pre_reconstruction_target_blind_equipment_observation_rejects_wrong_imp
     assert result["visibleEquipment"] == ["dumbbell"]
 
 
+def test_exact_equipment_frames_use_materialized_candidate_timeline(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    video = tmp_path / "expanded-candidate.mp4"
+    captured = {}
+    monkeypatch.setattr(
+        bake_and_rank_module, "read_basic_video_metadata",
+        lambda path: SimpleNamespace(duration_seconds=7.0, fps=30.0),
+    )
+
+    def extract(path, times, output_dir):
+        captured.update(path=path, times=times, output_dir=output_dir)
+        return [tmp_path / "exact-frame.jpg"]
+
+    monkeypatch.setattr(bake_and_rank_module, "source_review_sample_frames", extract)
+    result = bake_and_rank_module.exact_source_equipment_frames(video, tmp_path)
+    assert captured["path"] == video
+    assert captured["times"][0] == 0.0
+    assert captured["times"][-1] == pytest.approx(7.0 - 1.0 / 30.0)
+    assert len(captured["times"]) == 6
+    assert result == [tmp_path / "exact-frame.jpg"]
+
+
+def test_equipment_cache_is_bound_to_frames_with_inferred_requirements(tmp_path: Path) -> None:
+    frame = tmp_path / "frame.jpg"
+    frame.write_bytes(b"first evidence")
+    calls = []
+
+    def caption(**kwargs):
+        calls.append(kwargs)
+        return json.dumps({"visibleEquipment": ["dumbbell"], "evidence": "two ends"})
+
+    def observe():
+        return bake_and_rank_module.confirm_pre_reconstruction_named_equipment(
+            exercise_name="Dumbbell Woodchopper", frame_paths=[frame],
+            caption_images=caption, cache_path=tmp_path / "equipment.json",
+            request_timeout_seconds=30.0,
+        )
+
+    first = observe()
+    assert observe() == first
+    assert len(calls) == 1
+    frame.write_bytes(b"changed evidence")
+    changed = observe()
+    assert len(calls) == 2
+    assert first["inputFrameSha256"] != changed["inputFrameSha256"]
+
+
+def test_equipment_confirmation_prefers_exact_video_over_parent_frames(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    exact_frame = tmp_path / "exact.jpg"
+    exact_frame.write_bytes(b"exact candidate evidence")
+    video = tmp_path / "selected_segment.mp4"
+    captured = {}
+
+    def exact_frames(path, output_dir):
+        assert path == video
+        return [exact_frame]
+
+    def caption(**kwargs):
+        captured.update(kwargs)
+        return json.dumps({"visibleEquipment": ["dumbbell"], "evidence": "two ends"})
+
+    monkeypatch.setattr(bake_and_rank_module, "exact_source_equipment_frames", exact_frames)
+    result = bake_and_rank_module.confirm_pre_reconstruction_named_equipment(
+        exercise_name="Dumbbell Woodchopper",
+        frame_paths=[tmp_path / "stale-parent.jpg"], source_video_path=video,
+        caption_images=caption, cache_path=tmp_path / "equipment.json",
+        request_timeout_seconds=30.0,
+    )
+    assert result["preparedFramePaths"] == [str(exact_frame)]
+    assert result["passed"] is True
+
+
 def test_pre_reconstruction_target_blind_equipment_observation_accepts_exact_implement(
     tmp_path: Path,
 ) -> None:
@@ -30830,6 +30905,35 @@ def test_preflight_candidate_body_support_uses_prepared_source_video(
                 "leftHandContactSurface": "fixed_bar",
                 "rightHand": "stationary_support",
                 "rightHandContactSurface": "fixed_bar",
+            },
+            # The committed gate rejects coarse stationary_support claims
+            # without exact-time direct-contact corroboration on the wrist
+            # anchors; mirror the timed proof a real observer returns.
+            "contactTimeline": {
+                "schemaVersion": 1,
+                "policyVersion": body_support_module.CONTACT_TIMELINE_POLICY_VERSION,
+                "source": "exact_source_visual_contact_timeline",
+                "sourceClock": "video_frame_zero_seconds",
+                "sourceVideoSha256": source_digest,
+                "status": "observed",
+                "samples": [
+                    {
+                        "sampleId": f"{joint}-{frame}",
+                        "side": side,
+                        "landmark": "joint",
+                        "jointName": joint,
+                        "contactState": "direct_contact",
+                        "surface": "fixed_bar",
+                        "visible": True,
+                        "sourceTrackStationary": True,
+                        "sourceTimeSec": frame / 30,
+                        "sourceFrameIndex": frame,
+                        "sourceFps": 30,
+                        "sourcePoseFrameIndex": frame,
+                    }
+                    for joint, side in (("left_wrist", "left"), ("right_wrist", "right"))
+                    for frame in (30, 60)
+                ],
             },
         }
 
@@ -33817,6 +33921,139 @@ def test_exact_pose_multi_cycle_source_with_missing_equipment_skips_sibling_cycl
     assert "source_cut_required_equipment_not_observed" in attempts[0]["rejectionReasons"]
 
 
+def test_exact_pose_confirmation_uses_retained_source_reference_provenance(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import exercise_motion_pkg.source_evidence as source_evidence_module
+    from exercise_motion_pkg.source_evidence import source_reference_review_context_sha256
+
+    contract = source_cut_confirmation_test_contract()
+    context = {
+        "schemaVersion": 1,
+        "sourceExerciseId": "source-exercise",
+        "sourceExerciseName": "Reference Lift",
+        "targetExerciseId": "target-exercise",
+        "targetExerciseName": "Barbell Deadlift",
+        "sourceMotionContext": {"movement": "hinge"},
+    }
+    context_sha256 = source_reference_review_context_sha256(context)
+    visual_identity = {
+        "sourceReferenceVisualReviewSpecPolicyVersion": 1,
+        "sourceReferenceVisualReviewSpecSha256": "a" * 64,
+    }
+    monkeypatch.setattr(
+        bake_and_rank_module,
+        "source_reference_visual_review_cache_identity",
+        lambda *_args, **_kwargs: visual_identity,
+    )
+    monkeypatch.setattr(
+        source_evidence_module,
+        "source_reference_visual_review_contract",
+        lambda *_args, **_kwargs: {"requiredEquipment": []},
+    )
+    monkeypatch.setattr(
+        bake_and_rank_module,
+        "two_scale_required_equipment_names",
+        lambda *_args, **_kwargs: [],
+    )
+
+    # Exercise the production confirmation boundary with retained context. The
+    # normal candidate-validation work is mocked; provenance and approval gates
+    # remain real and observable.
+    observed: dict[str, object] = {}
+    real_approval = bake_and_rank_module.source_cut_child_semantic_review_approval
+
+    def capture_approval(review, candidate, timing_coverage, **kwargs):
+        observed.update(kwargs)
+        return real_approval(review, candidate, timing_coverage, **kwargs)
+
+    monkeypatch.setattr(
+        bake_and_rank_module,
+        "source_cut_child_semantic_review_approval",
+        capture_approval,
+    )
+    monkeypatch.setattr(
+        bake_and_rank_module,
+        "source_cut_deterministic_confirmation_candidates",
+        lambda _ranking: [{
+            "candidateId": "A",
+            "startSeconds": 0.0,
+            "endSeconds": 4.0,
+            "framePaths": [],
+            "visualIntegrity": {"passed": True},
+        }],
+    )
+    monkeypatch.setattr(
+        bake_and_rank_module,
+        "read_basic_video_metadata",
+        lambda _path: SimpleNamespace(duration_seconds=4.0),
+    )
+    monkeypatch.setattr(
+        bake_and_rank_module,
+        "materialize_source_cut_candidate_for_exact_validation",
+        lambda **_kwargs: (
+            (tmp_path / "confirmed.mp4").write_bytes(b"confirmed") and tmp_path / "confirmed.mp4",
+            "fixture",
+        ),
+    )
+    monkeypatch.setattr(
+        bake_and_rank_module,
+        "validate_exact_source_with_cached_gpu_handoff",
+        lambda **_kwargs: {"required": True, "passed": True},
+    )
+    monkeypatch.setattr(
+        bake_and_rank_module,
+        "source_cut_child_timing_coverage",
+        lambda *_args, **_kwargs: {
+            "eligible": True,
+            "semanticApprovalRequired": True,
+            "semanticApprovalOwner": "A",
+            "parentStartSeconds": 0.0,
+            "parentEndSeconds": 3.0,
+        },
+    )
+    monkeypatch.setattr(
+        bake_and_rank_module,
+        "confirm_pre_reconstruction_named_equipment",
+        lambda **_kwargs: {"passed": True},
+    )
+
+    video = tmp_path / "source.mp4"
+    video.write_bytes(b"retained source")
+    ranking = LoopRanking(
+        score=0.9, model_score=0.9, reasons=[], raw_response="{}",
+        payload={"sourceCutCandidates": []},
+    )
+    confirmation_args = {
+        "ranking": ranking,
+        "detection_source_video_path": video,
+        "exercise_name": "Barbell Deadlift",
+        "exercise_motion_contract": contract,
+        "caption_images": lambda **_kwargs: "",
+        "output_dir": tmp_path / "confirmation",
+        "source_reference_context_sha256": context_sha256,
+        "source_reference_context": context,
+        "source_visual_review_spec_sha256": visual_identity[
+            "sourceReferenceVisualReviewSpecSha256"
+        ],
+    }
+    bake_and_rank_module.select_exact_pose_confirmed_source_cut(**confirmation_args)
+
+    assert observed == {
+        "expected_source_reference_review_context_sha256": context_sha256,
+        "expected_source_reference_visual_review_spec": visual_identity,
+    }
+    with pytest.raises(ValueError, match="context digest does not match"):
+        bake_and_rank_module.select_exact_pose_confirmed_source_cut(
+            **{**confirmation_args, "source_reference_context_sha256": "b" * 64}
+        )
+    with pytest.raises(ValueError, match="visual-review digest does not match"):
+        bake_and_rank_module.select_exact_pose_confirmed_source_cut(
+            **{**confirmation_args, "source_visual_review_spec_sha256": "b" * 64}
+        )
+
+
 
 
 def test_source_cut_confirmation_parent_window_fallback_rescues_fragmented_windows(
@@ -34227,7 +34464,9 @@ def test_complete_cycle_with_pose_equipment_miss_gets_independent_equipment_revi
         raw_response="{}",
         payload={
             "selectedCandidateId": "A",
-            "selectedScorecard": {"id": "A", "passed": True},
+            "selectedScorecard": {
+                "id": "A", "passed": True, "identityMatch": "match", "confidence": 0.95,
+            },
             "sourceCutCandidates": [candidate],
         },
     )
@@ -34242,6 +34481,8 @@ def test_complete_cycle_with_pose_equipment_miss_gets_independent_equipment_revi
         return output_path
 
     def fake_equipment_review(**kwargs: object) -> dict[str, object]:
+        assert Path(kwargs["source_video_path"]).name == "selected_segment.mp4"
+        assert kwargs["frame_paths"] == []
         equipment_calls.append(Path(kwargs["cache_path"]).name)
         return {"passed": True, "visibleEquipment": ["dumbbell"]}
 
@@ -47932,6 +48173,27 @@ def test_candidate_scene_windows_exclude_only_unstable_cameras() -> None:
     ]
 
 
+def test_candidate_scene_windows_fall_back_when_every_scene_is_camera_unstable() -> None:
+    scene_detection = {
+        "status": "ok",
+        "boundarySeconds": [],
+        "cameraStability": {
+            "scenes": [
+                {"sceneIndex": 0, "classification": "unstable"},
+            ]
+        },
+    }
+
+    windows = bake_and_rank_module.candidate_source_scene_windows(
+        scene_detection,
+        timeline_window=DetectionWindow(index=0, start_seconds=0.0, end_seconds=14.0),
+    )
+
+    assert [(window.start_seconds, window.end_seconds) for window in windows] == [
+        (0.0, 14.0),
+    ]
+
+
 def test_background_camera_stability_overrides_whole_frame_motion_only_when_conclusive() -> None:
     visual_integrity = {
         "passed": False,
@@ -48063,6 +48325,69 @@ def test_scene_aware_source_windows_preserve_uncut_candidate_geometry() -> None:
     ]
 
 
+def test_source_scene_camera_stability_is_recomputed_for_child_candidate_window() -> None:
+    pairs = [
+        {
+            "status": "ok",
+            "startSeconds": float(index),
+            "endSeconds": float(index + 1),
+            "translationXRatio": 0.001,
+            "translationYRatio": 0.0,
+            "translationRatio": 0.001,
+            "rotationDegrees": 0.0,
+            "logScaleChange": 0.0,
+            "inlierRatio": 0.9,
+            "featureCount": 100,
+            "inlierCount": 90,
+        }
+        for index in range(3)
+    ]
+    pairs.append(
+        {
+            "status": "ok",
+            "startSeconds": 3.0,
+            "endSeconds": 4.0,
+            "translationXRatio": 0.04,
+            "translationYRatio": 0.0,
+            "translationRatio": 0.04,
+            "rotationDegrees": 0.0,
+            "logScaleChange": 0.0,
+            "inlierRatio": 0.9,
+            "featureCount": 100,
+            "inlierCount": 90,
+        }
+    )
+    scene_detection = {
+        "cameraStability": {
+            "scenes": [
+                {
+                    "sceneIndex": 0,
+                    "classification": "unstable",
+                    "pairs": pairs,
+                }
+            ]
+        }
+    }
+
+    local_stability = bake_and_rank_module.source_scene_camera_stability_summary(
+        scene_detection,
+        scene_index=0,
+        candidate_window=DetectionWindow(index=0, start_seconds=0.0, end_seconds=3.0),
+    )
+    step_window_stability = bake_and_rank_module.source_scene_camera_stability_summary(
+        scene_detection,
+        scene_index=0,
+        candidate_window=DetectionWindow(index=1, start_seconds=3.0, end_seconds=4.0),
+    )
+
+    assert local_stability is not None
+    assert local_stability["classification"] == "stable"
+    assert len(local_stability["pairs"]) == 3
+    assert step_window_stability is not None
+    assert step_window_stability["classification"] == "unknown"
+    assert step_window_stability["reason"] == "insufficient_background_tracks"
+
+
 def test_source_scene_analysis_cache_reuses_matching_source_and_invalidates_changed_source(
     tmp_path: Path,
 ) -> None:
@@ -48175,10 +48500,11 @@ def test_pyscenedetect_detects_gradual_fade_boundaries(tmp_path: Path) -> None:
     assert any(0.8 <= boundary <= 2.8 for boundary in analysis["boundarySeconds"])
 
 
-def test_source_cut_scene_detection_failure_degrades_to_existing_integrity_checks() -> None:
+@pytest.mark.parametrize("status", ["analysis_failed", "dependency_unavailable", "unknown"])
+def test_source_cut_scene_detection_failure_is_not_cut_free_evidence(status: str) -> None:
     analysis = {
         "enabled": True,
-        "status": "analysis_failed",
+        "status": status,
         "boundarySeconds": [],
         "analysisStartSeconds": 0.0,
         "analysisEndSeconds": 4.0,
@@ -48189,9 +48515,19 @@ def test_source_cut_scene_detection_failure_degrades_to_existing_integrity_check
         candidate_window=DetectionWindow(index=0, start_seconds=0.0, end_seconds=4.0),
     )
 
-    assert metrics["passed"] is True
-    assert metrics["status"] == "analysis_failed"
-    assert metrics["rejectionReasons"] == []
+    assert metrics["passed"] is False
+    assert metrics["status"] == status
+    assert metrics["rejectionReasons"] == ["source_cut_scene_evidence_unavailable"]
+
+
+def test_source_cut_scene_detection_not_run_is_not_cut_free_evidence() -> None:
+    metrics = bake_and_rank_module.source_cut_scene_integrity_metrics(
+        None,
+        candidate_window=DetectionWindow(index=0, start_seconds=0.0, end_seconds=4.0),
+    )
+    assert metrics["passed"] is False
+    assert metrics["status"] == "not_run"
+    assert metrics["rejectionReasons"] == ["source_cut_scene_evidence_unavailable"]
 
 
 def test_source_cut_candidate_with_scene_transition_is_filtered_before_vlm(tmp_path: Path) -> None:
@@ -52998,6 +53334,60 @@ def test_pre_reconstruction_source_pose_prefilter_uses_exclusive_gpu_handoff(
     assert handoff_options == [{}]
 
 
+def test_source_window_contract_falls_back_to_approved_exercise_definition() -> None:
+    """Structured definitions remain a visible return contract for source windows."""
+    definition = {
+        "definingAction": (
+            "Stand holding one dumbbell with both hands, move it diagonally across the "
+            "body from low beside one hip to high on the opposite side with controlled "
+            "trunk rotation, then reverse the path."
+        ),
+        "completionMode": "return_to_start",
+        "variantQualifiers": ["Standing two-handed dumbbell diagonal woodchop."],
+        "requiredPhases": [
+            "Raise the dumbbell diagonally across the body",
+            "Reverse the diagonal path to the starting side",
+        ],
+    }
+    contract = bake_and_rank_module.source_window_motion_contract_from_candidate(
+        {"videoId": "video", "motionContext": {"exerciseDefinition": definition}}
+    )
+    assert contract == definition
+    assert target_motion_module.observable_motion_spec_requires_return(contract) is True
+
+    # Prompt/VLM contracts keep precedence, including an explicit contrary requirement.
+    prompt_contract = {
+        "primaryMovingRegions": ["torso"],
+        "requiresReturnToStart": False,
+        "completionMode": "stable_hold",
+    }
+    prioritized = bake_and_rank_module.source_window_motion_contract_from_candidate(
+        {
+            "videoId": "video",
+            "exerciseMotionContract": prompt_contract,
+            "motionContext": {"exerciseDefinition": definition},
+        }
+    )
+    assert prioritized == prompt_contract
+    assert target_motion_module.observable_motion_spec_requires_return(prioritized) is False
+
+
+def test_explicit_completion_mode_resolves_return_requirement_without_plain_text() -> None:
+    """An explicit completion mode decides return semantics; contrary hints stay authoritative."""
+    assert target_motion_module.observable_motion_spec_requires_return(
+        {"completionMode": "Return To Start", "definingAction": "Chop down."}
+    ) is True
+    assert target_motion_module.observable_motion_spec_requires_return(
+        {"movementTopology": {"completionMode": "return_to_start"}, "definingAction": "Chop down."}
+    ) is True
+    assert target_motion_module.observable_motion_spec_requires_return(
+        {"requiresReturnToStart": False, "completionMode": "return_to_start"}
+    ) is False
+    assert target_motion_module.observable_motion_spec_requires_return(
+        {"completionMode": "distinct_end_state", "definingAction": "Chop down."}
+    ) is False
+
+
 def test_generic_return_contract_exact_confirms_approved_parent_after_short_cut_fails(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -54685,7 +55075,11 @@ def test_contact_sequence_correction_resolves_accumulated_yaw_with_two_anchors()
     _, single_metrics = bake_and_rank_module.apply_source_contact_sequence_correction(
         single_anchor, single_evidence,
     )
-    assert single_metrics["maxFrameYawDegrees"] == 0.0
+    # A single anchor cannot solve a yaw track. That is "not evaluated", not a
+    # validated zero-turn result; pass-like zeros would hide the refusal.
+    assert single_metrics["maxFrameYawDegrees"] is None
+    assert single_metrics["yawTrackEvaluated"] is False
+    assert single_metrics["yawTrackStatus"] == "not_evaluated"
     assert single_metrics["yawTrackDegrees"] == []
 
 

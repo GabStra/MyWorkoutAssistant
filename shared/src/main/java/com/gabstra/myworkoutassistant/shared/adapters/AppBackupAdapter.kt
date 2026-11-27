@@ -68,7 +68,15 @@ class AppBackupAdapter : JsonDeserializer<AppBackup> {
                 ?.asString,
             ProfileName = jsonObject.get("ProfileName")
                 ?.takeUnless { it.isJsonNull }
-                ?.asString
+                ?.asString,
+            IncludeWorkoutStore = jsonObject.get("IncludeWorkoutStore")
+                ?.takeUnless { it.isJsonNull }
+                ?.asBoolean,
+            OmitCompletedHeartRateSamples = jsonObject.get("OmitCompletedHeartRateSamples")
+                ?.takeUnless { it.isJsonNull }
+                ?.asBoolean,
+            SyncSenderId = jsonObject.get("SyncSenderId")?.takeUnless { it.isJsonNull }?.asString,
+            SyncGeneration = jsonObject.get("SyncGeneration")?.takeUnless { it.isJsonNull }?.asLong
         )
     }
 

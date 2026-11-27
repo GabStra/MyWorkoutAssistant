@@ -75,6 +75,7 @@ import com.gabstra.myworkoutassistant.ScreenData
 import com.gabstra.myworkoutassistant.composables.AccessoriesBottomBar
 import com.gabstra.myworkoutassistant.composables.EquipmentsBottomBar
 import com.gabstra.myworkoutassistant.composables.LoadingOverlay
+import com.gabstra.myworkoutassistant.composables.PhoneSyncOverlay
 import com.gabstra.myworkoutassistant.composables.rememberDebouncedSavingVisible
 import com.gabstra.myworkoutassistant.composables.MoveWorkoutDialog
 import com.gabstra.myworkoutassistant.composables.RecurringSessionDialog
@@ -137,6 +138,7 @@ fun WorkoutsScreen(
     isSyncing: Boolean = false,
     syncPhase: SyncPhase? = null,
     syncProgress: Float? = null,
+    syncProfileName: String? = null,
     isExportingWorkoutDataForLlm: Boolean = false,
     workoutDataExportStatus: String = "",
     onSyncClick: () -> Unit,
@@ -1446,21 +1448,12 @@ fun WorkoutsScreen(
         )
 
         LoadingOverlay(isVisible = rememberDebouncedSavingVisible(isSaving), text = stringResource(R.string.common_saving))
-        // Manual sync mirrors the watch's own sync screen: full-screen stage-based
-        // loader, determinate only while chunks transfer, check mark when done.
-        LoadingOverlay(
-            isVisible = isSyncing,
-            text = when (syncPhase) {
-                SyncPhase.CONNECTING -> stringResource(R.string.loc_scr_sync_connecting)
-                SyncPhase.TRANSFERRING -> stringResource(R.string.loc_scr_sync_transferring)
-                SyncPhase.PROCESSING -> stringResource(R.string.loc_scr_sync_processing)
-                SyncPhase.COMPLETED -> stringResource(R.string.loc_scr_sync_complete)
-                null -> stringResource(R.string.loc_scr_sync_connecting)
-            },
-            useOpaqueBackground = true,
-            progress = animatedSyncProgress.takeIf { syncPhase == SyncPhase.TRANSFERRING },
-            completed = syncPhase == SyncPhase.COMPLETED,
-            onCancel = if (syncPhase == SyncPhase.COMPLETED) null else onCancelSync,
+        PhoneSyncOverlay(
+            isSyncing = isSyncing,
+            phase = syncPhase,
+            progress = animatedSyncProgress,
+            profileName = syncProfileName?.takeIf { profilesForSwitcher.isNotEmpty() },
+            onCancel = onCancelSync,
         )
         LoadingOverlay(
             isVisible = rememberMinimumLoadingVisibility(

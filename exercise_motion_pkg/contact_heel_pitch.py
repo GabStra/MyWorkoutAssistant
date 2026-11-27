@@ -422,7 +422,41 @@ def _source_projection_for_points(projection, payload):
     return projection
 
 
-def _invert_native_heel_pitch(row, points, names, projection):
+def _rendered_material_sole_arm_lengths(geometry_payload, points):
+    """World heel-to-toe arm of the shoe the renderer actually samples.
+
+    The measured heel lift is carried by the material sole, so the closed-form
+    inversion must divide it by the same arm the renderer and the heel
+    calibration use. The legacy ``SHOE_LENGTH_RATIO * ankle->foot bone``
+    estimate can differ from the native material geometry by a large ratio and
+    then over-rotates the measured lift by exactly that ratio. Synthetic and
+    legacy callers without material geometry keep the legacy arm.
+    """
+    if not isinstance(geometry_payload, dict):
+        return {}
+    try:
+        from .foot_geometry import sample_material_foot_points
+        material = sample_material_foot_points(
+            geometry_payload, np.array([0.]), points=points)
+    except (KeyError, TypeError, ValueError, IndexError):
+        return {}
+    arms = {}
+    for side in ('left', 'right'):
+        try:
+            heel = np.asarray(material[side]['heel'][0], dtype=float)
+            toe = np.asarray(material[side]['toe'][0], dtype=float)
+        except (KeyError, TypeError, ValueError, IndexError):
+            continue
+        if heel.shape != (3,) or toe.shape != (3,):
+            continue
+        length = float(np.linalg.norm(toe - heel))
+        if np.isfinite(length) and length > 1e-9:
+            arms[side] = length
+    return arms
+
+
+def _invert_native_heel_pitch(row, points, names, projection, *, rest_pitch=0.,
+                              sole_arm_meters=None):
     """Invert the calibrated source heel lift into a signed world pitch delta."""
     side = row['motionSide']
     ankle_index, toe_index = names.index(f'{side}_ankle'), names.index(f'{side}_foot')
@@ -440,6 +474,15 @@ def _invert_native_heel_pitch(row, points, names, projection):
         return None, {'sourceTimeSec': float(row['sourceTime']), 'sourceSide': row['sourceSide'],
                       'reason': 'candidate_foot_heading_unavailable'}
 
+    shoe_length = SHOE_LENGTH_RATIO * length
+    if sole_arm_meters is not None:
+        try:
+            material_arm = float(sole_arm_meters)
+        except (TypeError, ValueError, OverflowError):
+            material_arm = float('nan')
+        if np.isfinite(material_arm) and material_arm > 1e-9:
+            shoe_length = material_arm
+
     heading = horizontal / horizontal_length
     up = np.array([0., 1., 0.])
     lift_direction = _unit(np.asarray(row['liftDirection'], dtype=float))
@@ -450,7 +493,7 @@ def _invert_native_heel_pitch(row, points, names, projection):
         lift_direction,
     ))
     baseline_fit = float(np.dot(np.asarray(row['baselineFitVector']), lift_direction))
-    target = -(baseline_fit + source_lift) / (SHOE_LENGTH_RATIO * length)
+    target = -(baseline_fit + source_lift) / shoe_length
     radius = math.hypot(a, b)
     if radius <= 1e-12 or target < -radius - 1e-9 or target > radius + 1e-9:
         return None, {
@@ -462,12 +505,30 @@ def _invert_native_heel_pitch(row, points, names, projection):
 
     phase = math.atan2(b, a)
     offset = math.acos(float(np.clip(target / radius, -1., 1.)))
+    # The calibration baseline defines the neutral stance: at zero source
+    # lift the closed-form solution must return pitch delta zero. Deriving the
+    # neutral angle from the fitted baseline keeps the inversion consistent
+    # for toe-anchored stances whose observed rest pitch is not square to the
+    # fitted rig; the rig rest pitch is only a fallback when the baseline does
+    # not lie on the reachable circle.
+    neutral_target = -(baseline_fit) / shoe_length
+    neutral_ratio = neutral_target / radius
+    if abs(neutral_ratio) <= 1.:
+        neutral_phase = phase - math.acos(float(np.clip(neutral_ratio, -1., 1.)))
+    else:
+        try:
+            neutral_phase = float(rest_pitch)
+        except (TypeError, ValueError, OverflowError):
+            neutral_phase = 0.
+        if not np.isfinite(neutral_phase):
+            neutral_phase = 0.
     candidates = []
     for root in (phase + offset, phase - offset):
         for turn in range(-2, 3):
             value = root + 2. * math.pi * turn
-            if -math.pi / 2. <= value <= 0.:
-                candidates.append(value)
+            delta = value - neutral_phase
+            if -math.pi / 2. <= delta <= 0.:
+                candidates.append(delta)
     if not candidates:
         return None, {
             'sourceTimeSec': float(row['sourceTime']), 'sourceSide': row['sourceSide'],
@@ -477,8 +538,9 @@ def _invert_native_heel_pitch(row, points, names, projection):
         }
 
     pitch_delta = max(candidates)
-    generated = -SHOE_LENGTH_RATIO * length * (
-        a * math.cos(pitch_delta) + b * math.sin(pitch_delta))
+    generated = -shoe_length * (
+        a * math.cos(pitch_delta + neutral_phase)
+        + b * math.sin(pitch_delta + neutral_phase))
     fit_lift = generated - baseline_fit
     return pitch_delta, {
         'sourceTimeSec': float(row['sourceTime']), 'sourceSide': row['sourceSide'],
@@ -486,6 +548,8 @@ def _invert_native_heel_pitch(row, points, names, projection):
         'pitchDeltaDegrees': float(np.rad2deg(pitch_delta)),
         'closedFormFitLiftImageUnits': fit_lift,
         'liftRatio': fit_lift / max(source_lift, 1e-12),
+        'soleArmMeters': shoe_length,
+        'legacySoleArmMeters': SHOE_LENGTH_RATIO * length,
     }
 
 
@@ -519,6 +583,19 @@ def _measured_unknown_heel_pitches(constraint, points, names, projection, deadli
                       - material[row['motionSide']]['toe'][index])
         for index, row in enumerate(calibration_rows)
     ])
+    # The inversion must divide the measured lift by the material sole arm the
+    # calibration predicts with, not by the shorter ankle->foot bone estimate.
+    sole_arms = {}
+    for side in ('left', 'right'):
+        try:
+            arms = (np.asarray(material[side]['toe'], dtype=float)
+                    - np.asarray(material[side]['heel'], dtype=float))
+        except (KeyError, TypeError, ValueError):
+            continue
+        lengths = np.linalg.norm(arms, axis=1)
+        lengths = lengths[np.isfinite(lengths) & (lengths > 1e-9)]
+        if lengths.size:
+            sole_arms[side] = float(np.median(lengths))
     source_vectors = np.asarray([
         row['sourceHeelToToeVector'] for row in calibration_rows
     ], dtype=float)
@@ -636,7 +713,8 @@ def _measured_unknown_heel_pitches(constraint, points, names, projection, deadli
                     'sourceNoiseImageUnits': baseline['noise'],
                 }
                 delta, detail = _invert_native_heel_pitch(
-                    enriched, points, names, projection)
+                    enriched, points, names, projection,
+                    sole_arm_meters=sole_arms.get(motion_side))
                 if delta is None:
                     # A tiny negative lift can be explained by the calibrated
                     # stance noise and has no heel-up root. Larger contradictions
@@ -825,8 +903,9 @@ def _measured_unknown_heel_pitches(constraint, points, names, projection, deadli
         lift_direction = baseline['liftDirection']
         a = float(np.dot(projection @ native_heading, lift_direction))
         b = float(np.dot(projection @ np.array([0., 1., 0.]), lift_direction))
+        shoe_length = sole_arms.get(side, SHOE_LENGTH_RATIO * native_length)
         predicted_native_lift = (
-            -SHOE_LENGTH_RATIO * native_length
+            -shoe_length
             * (a * math.cos(native_pitch) + b * math.sin(native_pitch))
             - float(np.dot(baseline['fit'], lift_direction))
         )
@@ -1189,6 +1268,9 @@ def propose_source_heel_pitch(rig, coordinates, payload, source_projection_const
         points, names, support_evidence,
         frame_times=[frame.get('sourceTimeSec') for frame in payload.get('frames', [])],
         canonical_execution=payload.get('canonicalExecution'))
+    relative_stance_pitch = (
+        source_projection_constraint.get(
+            'sourceFootHeelRelativeStanceRestPitchByMotionSide') or {})
     rest_pitch_source_by_side = {}
     for side in ('left', 'right'):
         value = rest_pitch.get(side)
@@ -1197,6 +1279,14 @@ def propose_source_heel_pitch(rig, coordinates, payload, source_projection_const
         elif side in calibrated_pitch:
             rest_pitch[side] = calibrated_pitch[side]
             rest_pitch_source_by_side[side] = 'calibrated_source_full_sole'
+        elif side in relative_stance_pitch:
+            try:
+                value = float(relative_stance_pitch[side])
+            except (TypeError, ValueError, OverflowError):
+                value = float('nan')
+            if np.isfinite(value):
+                rest_pitch[side] = value
+                rest_pitch_source_by_side[side] = 'calibrated_relative_stance_toe_contact'
 
     anatomical_sides = {row['motionSide'] for row in image_observations
                         if 'anatomicalMarkerLocalVector' in row}
@@ -1253,6 +1343,7 @@ def propose_source_heel_pitch(rig, coordinates, payload, source_projection_const
                     'baselineGeometryRestPitchRadians': (context_value if np.isfinite(context_value) else None),
                 }
 
+    sole_arms = _rendered_material_sole_arm_lengths(geometry_payload, points)
     event_pitches, inversion_failures, inversion_details = [], [], []
     for row in observations:
         _check_deadline(deadline)
@@ -1269,7 +1360,48 @@ def propose_source_heel_pitch(rig, coordinates, payload, source_projection_const
             inversion_details.append(detail)
             inversion_failures.append(detail)
             continue
-        pitch_delta, detail = _invert_native_heel_pitch(row, points, names, projection)
+        pitch_delta, detail = _invert_native_heel_pitch(
+            row, points, names, projection,
+            rest_pitch=rest_pitch.get(row.get('motionSide'), 0.),
+            sole_arm_meters=sole_arms.get(row.get('motionSide')))
+        if pitch_delta is None:
+            # A stance sample observed within its calibrated source noise is
+            # the calibrated neutral pose. Its closed-form heel-up root sits
+            # exactly on the flat boundary, where sub-pixel noise flips the
+            # root just outside the valid branch. Resolve it as neutral and
+            # carry the noise as pitch uncertainty; larger contradictions stay
+            # unresolved rather than being clamped to flat.
+            try:
+                noise = float(row['sourceNoiseImageUnits'])
+                source_lift = float(detail.get('sourceLiftImageUnits'))
+            except (KeyError, TypeError, ValueError, OverflowError):
+                noise = source_lift = float('nan')
+            if (detail.get('reason') in (
+                    'no_heel_up_root_with_forward_foot_heading',
+                    'observed_lift_outside_fixed_heading_pitch_reach')
+                    and np.isfinite(noise) and np.isfinite(source_lift)
+                    and abs(source_lift) <= noise):
+                cursor = float(row['leftFrame']) + float(row['alpha'])
+                left = int(np.clip(math.floor(cursor), 0, len(points) - 1))
+                right = min(left + 1, len(points) - 1)
+                fraction = cursor - math.floor(cursor)
+                bone = ((points[right, names.index(f"{row['motionSide']}_foot")]
+                         - points[right, names.index(f"{row['motionSide']}_ankle")]) * fraction
+                        + (points[left, names.index(f"{row['motionSide']}_foot")]
+                           - points[left, names.index(f"{row['motionSide']}_ankle")])
+                        * (1. - fraction))
+                length = float(np.linalg.norm(bone))
+                arm = sole_arms.get(row.get('motionSide'), SHOE_LENGTH_RATIO * length)
+                pitch_delta = 0.
+                detail = {
+                    **detail,
+                    'motionSide': row.get('motionSide'),
+                    'pitchDeltaDegrees': 0.,
+                    'resolvedAsNoiseBoundedStance': True,
+                    'sourceNoiseImageUnits': noise,
+                    'pitchUncertaintyDegrees': float(np.rad2deg(
+                        noise / max(arm, 1e-9))),
+                }
         inversion_details.append(detail)
         if pitch_delta is None:
             inversion_failures.append(detail)

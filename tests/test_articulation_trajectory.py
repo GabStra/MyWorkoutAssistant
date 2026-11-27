@@ -247,3 +247,52 @@ def test_old_spike_elsewhere_cannot_hide_a_new_smaller_spike():
     assert 'introducedJointSpikes' in comparison['degradedCategories']
     assert any(abs(event['frameIndex'] - 24) <= 1
                for event in comparison['proposed']['introducedJointSpikes']['events'])
+
+
+def test_projected_observation_fit_keeps_the_unobserved_root_depth_prior():
+    """A camera-plane fit must not invent global motion along the optical axis.
+
+    The proposal preserves each joint's depth, as structural source alignment
+    does. Only the observed X/Y coordinates change. The fitted root must keep
+    the reconstruction's exact depth coordinate; otherwise the solver can turn
+    an unconstrained depth translation into a seam velocity in world space.
+    """
+    chain = ('left_hip', 'left_knee', 'left_ankle')
+    angles = np.linspace(-25., 25., 13)
+    frames = []
+    for index, angle in enumerate(angles):
+        rotation = Rotation.from_euler('y', angle, degrees=True)
+        hip = np.array([0., .9, .10])
+        knee = hip + rotation.apply([0., -.4, .06])
+        ankle = knee + rotation.apply([0., -.4, -.03])
+        frames.append(MotionFrame(index / 30., {
+            'pelvis': (0., .9, .05),
+            'left_hip': tuple(float(v) for v in hip),
+            'left_knee': tuple(float(v) for v in knee),
+            'left_ankle': tuple(float(v) for v in ankle),
+        }))
+    source = MotionClip(30., list(frames[0].joints), frames)
+    proposal_frames = []
+    for frame in frames:
+        joints = {
+            name: (point[0] + .08, point[1] + .04 * np.sin(point[1]), point[2])
+            for name, point in frame.joints.items()
+        }
+        proposal_frames.append(frame.with_joints(joints))
+    proposal = MotionClip(30., list(proposal_frames[0].joints), proposal_frames)
+
+    result, report = fit_pose_and_temporal_trajectories(
+        source,
+        proposal,
+        (chain,),
+        observation_weights=np.ones((len(frames), len(chain))),
+        projected_observations=True,
+        fit_root_translation=True,
+        timeout_seconds=30.,
+        max_evaluations=80,
+    )
+
+    assert report['applied']
+    source_depth = [frame.joints['pelvis'][2] for frame in source.frames]
+    fitted_depth = [frame.joints['pelvis'][2] for frame in result.frames]
+    np.testing.assert_allclose(fitted_depth, source_depth, atol=1e-12)

@@ -21,13 +21,26 @@ import com.gabstra.myworkoutassistant.shared.Workout
 import com.gabstra.myworkoutassistant.shared.WorkoutHistoryDao
 import com.gabstra.myworkoutassistant.shared.WorkoutRecordDao
 import com.gabstra.myworkoutassistant.shared.WorkoutStoreRepository
+import com.gabstra.myworkoutassistant.shared.CompletionSyncMutex
+import com.gabstra.myworkoutassistant.shared.IncomingSyncFence
+import com.gabstra.myworkoutassistant.shared.RetiredSyncSender
+import com.gabstra.myworkoutassistant.shared.validateIncomingCompletionSync
+import kotlinx.coroutines.sync.withLock
 import com.gabstra.myworkoutassistant.shared.datalayer.DataLayerPaths
 import com.gabstra.myworkoutassistant.shared.datalayer.PROFILE_ID_KEY
 import com.gabstra.myworkoutassistant.shared.datalayer.PROFILE_INDEX_JSON_KEY
 import com.gabstra.myworkoutassistant.shared.datalayer.PROFILE_NAME_KEY
+import com.gabstra.myworkoutassistant.shared.datalayer.PAYLOAD_DIGEST_KEY
+import com.gabstra.myworkoutassistant.shared.datalayer.WATCH_INSTALL_ID_KEY
+import com.gabstra.myworkoutassistant.shared.datalayer.WatchInstallIdentity
+import com.gabstra.myworkoutassistant.shared.datalayer.SYNC_GENERATION_KEY
+import com.gabstra.myworkoutassistant.shared.datalayer.SYNC_OUTCOME_APPLIED
+import com.gabstra.myworkoutassistant.shared.datalayer.SYNC_OUTCOME_KEY
+import com.gabstra.myworkoutassistant.shared.datalayer.SYNC_SENDER_ID_KEY
 import com.gabstra.myworkoutassistant.shared.datalayer.SyncHistoryRetention
 import com.gabstra.myworkoutassistant.shared.datalayer.SyncPhase
 import com.gabstra.myworkoutassistant.shared.datalayer.SyncProgressUpdate
+import com.gabstra.myworkoutassistant.shared.datalayer.AcknowledgedProgressSession
 import com.gabstra.myworkoutassistant.shared.datalayer.WorkoutSessionCommand
 import com.gabstra.myworkoutassistant.shared.datalayer.WorkoutSessionCommandKeys
 import com.gabstra.myworkoutassistant.shared.datalayer.WorkoutSessionCommandType
@@ -45,6 +58,7 @@ import com.gabstra.myworkoutassistant.shared.normalizedWorkoutHistories
 import com.gabstra.myworkoutassistant.shared.workout.model.mergeWorkoutRecordsForBackup
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Exercise
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Superset
+import com.gabstra.myworkoutassistant.sync.BackupFollowUpTransactionRegistry
 import com.gabstra.myworkoutassistant.sync.SyncRequestStartDeadline
 import com.gabstra.myworkoutassistant.sync.WearBackupSyncEventPolicy
 import com.gabstra.myworkoutassistant.sync.publishProfileBinding
@@ -60,6 +74,7 @@ import com.google.android.gms.wearable.NodeClient
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import kotlin.coroutines.EmptyCoroutineContext
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -87,6 +102,72 @@ private data class ExerciseMovementInboundTransfer(
     val chunks: MutableMap<Int, ByteArray> = mutableMapOf(),
 )
 
+/**
+ * Process-scoped owner of the live backup-processing session.
+ *
+ * A [WearableListenerService] instance can be stopped and re-bound in the same process
+ * (for example WorkManager's RescheduleReceiver toggling on a PACKAGE_CHANGED broadcast)
+ * while the phone is still streaming a backup. The processing coroutine and the deferreds
+ * that await per-phase phone acknowledgements must therefore outlive any single service
+ * instance. Cancelling them from [DataLayerListenerService.onDestroy] aborted a live sync
+ * and emitted a spurious SYNC_ERROR, so they are owned here and are cancelled only by
+ * explicit sync cleanup or by process death.
+ */
+internal object DataLayerSyncSession {
+    val scope = CoroutineScope(
+        SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _, throwable ->
+            Log.e("DataLayerSync", "Uncaught exception in backup processing session", throwable)
+        }
+    )
+
+    @Volatile
+    var backupProcessingJob: Job? = null
+
+    private val pendingSyncPhaseAcks = ConcurrentHashMap<String, CompletableDeferred<Unit>>()
+
+    /**
+     * Publishes [phase] and waits up to [timeoutMillis] for the phone to acknowledge it.
+     * Runs on the process-scoped session so a service re-bind cannot cancel the wait.
+     */
+    suspend fun publishAndAwaitAck(
+        transactionId: String,
+        phase: SyncPhase,
+        timeoutMillis: Long,
+        publish: suspend () -> Unit,
+    ): Boolean {
+        val key = ackKey(transactionId, phase)
+        val acknowledgment = CompletableDeferred<Unit>()
+        pendingSyncPhaseAcks.put(key, acknowledgment)?.cancel()
+        return try {
+            publish()
+            val acknowledged = withTimeoutOrNull(timeoutMillis) {
+                acknowledgment.await()
+                true
+            } ?: false
+            if (!acknowledged) {
+                Log.w(
+                    "DataLayerSync",
+                    "Phone did not acknowledge displayed phase=$phase transaction=$transactionId"
+                )
+            }
+            acknowledged
+        } finally {
+            pendingSyncPhaseAcks.remove(key, acknowledgment)
+        }
+    }
+
+    /**
+     * Completes a pending phase acknowledgement. Reachable from whichever service
+     * instance is currently bound, including the replacement in a re-bind, so the
+     * acknowledgement reaches the wait started by the previous instance.
+     */
+    fun acknowledge(transactionId: String, phase: SyncPhase) {
+        pendingSyncPhaseAcks.remove(ackKey(transactionId, phase))?.complete(Unit)
+    }
+
+    private fun ackKey(transactionId: String, phase: SyncPhase) = "$transactionId:${phase.name}"
+}
+
 class DataLayerListenerService : WearableListenerService() {
     private val dataClient by lazy { Wearable.getDataClient(this) }
     private val nodeClient by lazy { Wearable.getNodeClient(this) }
@@ -98,7 +179,6 @@ class DataLayerListenerService : WearableListenerService() {
     private val appCeh get() = (application as? MyApplication)?.coroutineExceptionHandler ?: EmptyCoroutineContext
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + appCeh)
-    private var backupProcessingJob: Job? = null
     private val syncProgressDispatchLock = Any()
     private var syncProgressDispatchJob: Job? = null
     private data class SyncProgressEchoState(
@@ -107,9 +187,9 @@ class DataLayerListenerService : WearableListenerService() {
     )
     private val syncProgressEchoStateByTransaction =
         mutableMapOf<String, SyncProgressEchoState>()
-    private val pendingSyncPhaseAcks = ConcurrentHashMap<String, CompletableDeferred<Unit>>()
-    private data class IncomingBackupProfile(val id: String, val name: String)
+    private data class IncomingBackupProfile(val id: String, val name: String, val payloadDigest: String? = null)
     private val incomingBackupProfiles = ConcurrentHashMap<String, IncomingBackupProfile>()
+    private val acknowledgedProgressSession = AcknowledgedProgressSession()
     private val rejectedBackupTransactions = ConcurrentHashMap.newKeySet<String>()
 
     private val sharedPreferences by lazy {
@@ -461,6 +541,9 @@ class DataLayerListenerService : WearableListenerService() {
         scope.launch {
             resolveLocalNodeIdInBackground()
         }
+        scope.launch {
+            publishWatchIdentity()
+        }
 
         // Detect service restart and handle incomplete syncs. A re-bind within the
         // same process is not a restart: the sync state is not stale and transfer
@@ -477,6 +560,25 @@ class DataLayerListenerService : WearableListenerService() {
         reconcileBackupSyncStateIfNeeded()
     }
     
+    /**
+     * Publishes this install's persisted identity so the phone can bind per-profile confirmations
+     * to the actual receiving watch. Republished on every service start because a reinstall/reset
+     * changes the id, which must invalidate the phone's old confirmations for this node.
+     */
+    private suspend fun publishWatchIdentity() {
+        try {
+            val installId = WatchInstallIdentity.get(this)
+            val request = PutDataMapRequest.create(DataLayerPaths.WATCH_IDENTITY_PATH).apply {
+                dataMap.putString(WATCH_INSTALL_ID_KEY, installId)
+                dataMap.putString("timestamp", System.currentTimeMillis().toString())
+            }.asPutDataRequest().setUrgent()
+            Tasks.await(dataClient.putDataItem(request))
+            Log.d("DataLayerSync", "Published watch install identity")
+        } catch (exception: Exception) {
+            Log.w("DataLayerSync", "Failed to publish watch install identity", exception)
+        }
+    }
+
     /**
      * Detects if the service was restarted during an active sync and handles incomplete syncs.
      * Attempts auto-healing by sending missing chunks error to phone for retry.
@@ -587,9 +689,10 @@ class DataLayerListenerService : WearableListenerService() {
      * This clears sync state when sync fails or times out.
      */
     private fun cleanupIncompleteSyncState() {
+        acknowledgedProgressSession.clear(currentTransactionId)
         syncRequestStartDeadline.cancel()
-        backupProcessingJob?.cancel()
-        backupProcessingJob = null
+        DataLayerSyncSession.backupProcessingJob?.cancel()
+        DataLayerSyncSession.backupProcessingJob = null
         removeTimeout()
         removeRetryTimeout()
         clearSyncInProgressNotification()
@@ -597,6 +700,8 @@ class DataLayerListenerService : WearableListenerService() {
         expectedChunks = 0
         hasStartedSync = false
         ignoreUntilStartOrEnd = false
+        currentTransactionId?.let(followUpTransactions::forget)
+        acknowledgedProgressSession.clear(currentTransactionId)
         currentTransactionId = null
         
         // Notify UI that sync was interrupted - this will reset sync state in AppViewModel
@@ -667,13 +772,37 @@ class DataLayerListenerService : WearableListenerService() {
             return
         }
 
+        if (DataLayerPaths.matchesPrefix(path, DataLayerPaths.SYNC_PROGRESS_ACK_PREFIX)) {
+            val transactionId = DataLayerPaths.parseTransactionId(
+                path,
+                DataLayerPaths.SYNC_PROGRESS_ACK_PREFIX
+            ) ?: return
+            val update = SyncProgressUpdate.fromByteArray(messageEvent.data) ?: return
+            if (transactionId != currentTransactionId) return
+            val normalizedProgress = acknowledgedProgressSession.accept(transactionId, update.progress)
+                ?: return
+            sendBroadcast(Intent(INTENT_ID).apply {
+                putExtra(APP_BACKUP_PROGRESS_UPDATE, normalizedProgress.toString())
+                putExtra(APP_BACKUP_PHASE_UPDATE, update.phase.name)
+                putExtra(TRANSACTION_ID, transactionId)
+                putExtra(APP_BACKUP_LOCAL_RECEIPT, false)
+                incomingBackupProfiles[transactionId]?.let { profile ->
+                    putExtra(PROFILE_ID_KEY, profile.id)
+                    putExtra(PROFILE_NAME_KEY, profile.name)
+                }
+                setPackage(packageName)
+            })
+            return
+        }
+
         if (DataLayerPaths.matchesPrefix(path, DataLayerPaths.SYNC_PHASE_ACK_PREFIX)) {
             val transactionId = DataLayerPaths.parseTransactionId(
                 path,
                 DataLayerPaths.SYNC_PHASE_ACK_PREFIX
             ) ?: return
             val phase = SyncPhase.fromWireValue(messageEvent.data.toString(Charsets.UTF_8)) ?: return
-            pendingSyncPhaseAcks.remove(syncPhaseAckKey(transactionId, phase))?.complete(Unit)
+            DataLayerSyncSession.acknowledge(transactionId, phase)
+            return
         }
     }
 
@@ -682,28 +811,13 @@ class DataLayerListenerService : WearableListenerService() {
         phase: SyncPhase,
         publish: suspend () -> Unit,
     ) {
-        val key = syncPhaseAckKey(transactionId, phase)
-        val acknowledgment = CompletableDeferred<Unit>()
-        pendingSyncPhaseAcks.put(key, acknowledgment)?.cancel()
-        try {
-            publish()
-            val acknowledged = withTimeoutOrNull(SYNC_PHASE_ACK_TIMEOUT_MS) {
-                acknowledgment.await()
-                true
-            } ?: false
-            if (!acknowledged) {
-                Log.w(
-                    "DataLayerSync",
-                    "Phone did not acknowledge displayed phase=$phase transaction=$transactionId"
-                )
-            }
-        } finally {
-            pendingSyncPhaseAcks.remove(key, acknowledgment)
-        }
+        DataLayerSyncSession.publishAndAwaitAck(
+            transactionId = transactionId,
+            phase = phase,
+            timeoutMillis = SYNC_PHASE_ACK_TIMEOUT_MS,
+            publish = publish,
+        )
     }
-
-    private fun syncPhaseAckKey(transactionId: String, phase: SyncPhase) =
-        "$transactionId:${phase.name}"
 
     /**
      * If persisted prefs are mutually inconsistent (e.g. process death mid-write), reset to a clean state.
@@ -833,6 +947,7 @@ class DataLayerListenerService : WearableListenerService() {
         clearBackupChunkState()
         expectedChunks = 0
         hasStartedSync = false
+        currentTransactionId?.let(followUpTransactions::forget)
         currentTransactionId = null
         ignoreUntilStartOrEnd = true
     }
@@ -888,6 +1003,7 @@ class DataLayerListenerService : WearableListenerService() {
 
     private fun markTransactionCompleted(transactionId: String?) {
         if (transactionId.isNullOrBlank()) return
+        followUpTransactions.forget(transactionId)
         incomingBackupProfiles.remove(transactionId)
         rejectedBackupTransactions.remove(transactionId)
         synchronized(completedTransactionIdsLock) {
@@ -905,6 +1021,7 @@ class DataLayerListenerService : WearableListenerService() {
     }
 
     private fun rememberRejectedBackupTransaction(transactionId: String) {
+        followUpTransactions.forget(transactionId)
         rejectedBackupTransactions.add(transactionId)
         while (rejectedBackupTransactions.size > MAX_COMPLETED_TRANSACTION_IDS) {
             rejectedBackupTransactions.iterator().let { iterator ->
@@ -927,10 +1044,13 @@ class DataLayerListenerService : WearableListenerService() {
 
         val requestedId = dataMap.getString(PROFILE_ID_KEY)
         val requestedName = dataMap.getString(PROFILE_NAME_KEY)
+        val requestedDigest = dataMap.getString(PAYLOAD_DIGEST_KEY)
         val existing = incomingBackupProfiles[transactionId]
         if (existing != null) {
             if ((requestedId != null && requestedId != existing.id) ||
-                (requestedName != null && requestedName.trim() != existing.name)
+                (requestedName != null && requestedName.trim() != existing.name) ||
+                (requestedDigest != null && existing.payloadDigest != null &&
+                    requestedDigest != existing.payloadDigest)
             ) {
                 rejectIncomingBackupProfile(transactionId, "Backup profile metadata changed during transfer")
                 return false
@@ -951,7 +1071,10 @@ class DataLayerListenerService : WearableListenerService() {
             rejectIncomingBackupProfile(transactionId, "Backup target profile could not be resolved")
             return false
         }
-        incomingBackupProfiles.putIfAbsent(transactionId, IncomingBackupProfile(profileId, profileName))
+        incomingBackupProfiles.putIfAbsent(
+            transactionId,
+            IncomingBackupProfile(profileId, profileName, requestedDigest?.takeIf { it.isNotBlank() }),
+        )
         return true
     }
 
@@ -1458,8 +1581,8 @@ class DataLayerListenerService : WearableListenerService() {
                             if (!isEndpointProbe) {
                                 // More profile transactions follow this one: the sync overlay must
                                 // stay up instead of dropping back to the watch UI between them.
-                                followUpTransactionId =
-                                    if (dataMap.getBoolean("hasFollowUp", false)) tid else null
+                                val hasFollowUp = dataMap.getBoolean("hasFollowUp", false)
+                                followUpTransactions.remember(tid, hasFollowUp)
                                 // Keep the service alive while a real backup is being received.
                                 DataLayerSyncForegroundHelper.startIfNeeded(this@DataLayerListenerService)
                                 notifySyncStarted()
@@ -1470,6 +1593,24 @@ class DataLayerListenerService : WearableListenerService() {
                                     Intent(INTENT_ID).apply {
                                         putExtra(APP_BACKUP_PROGRESS_UPDATE, "0.0")
                                         putExtra(APP_BACKUP_PHASE_UPDATE, SyncPhase.CONNECTING.name)
+                                        putExtra(TRANSACTION_ID, tid)
+                                        putExtra(
+                                            APP_BACKUP_ACKNOWLEDGED_PROGRESS,
+                                            dataMap.getBoolean(
+                                                DataLayerPaths.SYNC_PROGRESS_CAPABILITY_KEY,
+                                                false,
+                                            ),
+                                        )
+                                        dataMap.getString(PROFILE_ID_KEY)?.let {
+                                            putExtra(PROFILE_ID_KEY, it)
+                                        }
+                                        dataMap.getString(PROFILE_NAME_KEY)?.let {
+                                            putExtra(PROFILE_NAME_KEY, it)
+                                        }
+                                        putExtra(
+                                            APP_BACKUP_MORE_COMING,
+                                            hasFollowUp
+                                        )
                                         setPackage(packageName)
                                     }
                                 )
@@ -1485,6 +1626,10 @@ class DataLayerListenerService : WearableListenerService() {
                                     ackDataMapRequest.dataMap.putString(
                                         "timestamp",
                                         System.currentTimeMillis().toString()
+                                    )
+                                    ackDataMapRequest.dataMap.putString(
+                                        WATCH_INSTALL_ID_KEY,
+                                        WatchInstallIdentity.get(this@DataLayerListenerService),
                                     )
 
                                     val ackRequest =
@@ -1562,7 +1707,13 @@ class DataLayerListenerService : WearableListenerService() {
                                 val appliesToThisWatch = payloadProfileId == null ||
                                     payloadProfileId == Profiles.activeProfileId(this@DataLayerListenerService)
                                 if (appliesToThisWatch) {
-                                    workoutStoreRepository.saveWorkoutStoreFromJson(workoutStoreJson)
+                                    CompletionSyncMutex.mutex.withLock {
+                                        val historyDao = AppDatabase.getDatabase(this@DataLayerListenerService, Profiles.activeProfileId(this@DataLayerListenerService)).workoutHistoryDao()
+                                        check(historyDao.getIncomingSyncFence() == null && historyDao.getCompletionSyncJournal().isEmpty()) {
+                                            "Legacy workout sync cannot safely replace this watch data"
+                                        }
+                                        workoutStoreRepository.saveWorkoutStoreFromJson(workoutStoreJson)
+                                    }
                                     val intent = Intent(INTENT_ID).apply {
                                         putExtra(WORKOUT_STORE_JSON, workoutStoreJson)
                                         setPackage(packageName)
@@ -1769,6 +1920,7 @@ class DataLayerListenerService : WearableListenerService() {
                                     clearBackupChunkState()
                                     expectedChunks = 0
                                     hasStartedSync = false
+                                    acknowledgedProgressSession.clear(currentTransactionId)
                                     currentTransactionId = null
                                 } else {
                                     val intent = Intent(INTENT_ID).apply {
@@ -1781,6 +1933,7 @@ class DataLayerListenerService : WearableListenerService() {
                                     clearBackupChunkState()
                                     expectedChunks = 0
                                     hasStartedSync = false
+                                    acknowledgedProgressSession.clear(currentTransactionId)
                                     currentTransactionId = null
 
                                     ignoreUntilStartOrEnd = true
@@ -1789,6 +1942,17 @@ class DataLayerListenerService : WearableListenerService() {
                             }
 
                             if (isStart) {
+                                // Explicit capability negotiation keeps an older phone on local
+                                // receipt progress instead of waiting for a channel it lacks.
+                                val requestNegotiatedCapability =
+                                    acknowledgedProgressSession.isNegotiated(transactionId)
+                                acknowledgedProgressSession.begin(
+                                    transactionId,
+                                    dataMap.getBoolean(
+                                        DataLayerPaths.SYNC_PROGRESS_CAPABILITY_KEY,
+                                        requestNegotiatedCapability,
+                                    ),
+                                )
                                 DataLayerSyncForegroundHelper.startIfNeeded(this@DataLayerListenerService)
                                 notifySyncStarted()
                                 if (dataMap.containsKey("chunksCount")) {
@@ -1823,6 +1987,19 @@ class DataLayerListenerService : WearableListenerService() {
                                 val intent = Intent(INTENT_ID).apply {
                                     putExtra(APP_BACKUP_START_JSON, APP_BACKUP_START_JSON)
                                     putExtra(APP_BACKUP_START_ACCEPTED, true)
+                                    putExtra(TRANSACTION_ID, transactionId)
+                                    putExtra(
+                                        APP_BACKUP_ACKNOWLEDGED_PROGRESS,
+                                        acknowledgedProgressSession.isNegotiated(transactionId),
+                                    )
+                                    incomingBackupProfiles[transactionId]?.let { profile ->
+                                        putExtra(PROFILE_ID_KEY, profile.id)
+                                        putExtra(PROFILE_NAME_KEY, profile.name)
+                                    }
+                                    putExtra(
+                                        APP_BACKUP_MORE_COMING,
+                                        followUpTransactions.hasFollowUp(transactionId)
+                                    )
                                 }.apply { setPackage(packageName) }
                                 sendBroadcast(intent)
 
@@ -1876,14 +2053,24 @@ class DataLayerListenerService : WearableListenerService() {
 
                                 val progressIntent = Intent(INTENT_ID).apply {
                                     putExtra(APP_BACKUP_PROGRESS_UPDATE, "$progress")
+                                    putExtra(APP_BACKUP_LOCAL_RECEIPT, true)
                                     putExtra(
                                         APP_BACKUP_PHASE_UPDATE,
                                         SyncPhase.TRANSFERRING.name
                                     )
+                                    putExtra(TRANSACTION_ID, chunkTransactionId)
+                                    incomingBackupProfiles[chunkTransactionId]?.let { profile ->
+                                        putExtra(PROFILE_ID_KEY, profile.id)
+                                        putExtra(PROFILE_NAME_KEY, profile.name)
+                                    }
                                     setPackage(packageName)
                                 }
                                 transactionId?.let { tid ->
-                                    enqueueSyncProgress(tid, progress, progressIntent)
+                                    if (acknowledgedProgressSession.isNegotiated(tid)) {
+                                        enqueueSyncProgress(tid, progress, progressIntent)
+                                    } else {
+                                        sendBroadcast(progressIntent)
+                                    }
                                 } ?: sendBroadcast(progressIntent)
                             }
 
@@ -1904,9 +2091,15 @@ class DataLayerListenerService : WearableListenerService() {
                                             APP_BACKUP_PHASE_UPDATE,
                                             SyncPhase.PROCESSING.name
                                         )
+                                        putExtra(TRANSACTION_ID, transactionId)
+                                        incomingBackupProfiles[transactionId]?.let { profile ->
+                                            putExtra(PROFILE_ID_KEY, profile.id)
+                                            putExtra(PROFILE_NAME_KEY, profile.name)
+                                        }
                                         setPackage(packageName)
                                     }
-                                    backupProcessingJob = scope.launch(Dispatchers.IO) {
+                                    DataLayerSyncSession.backupProcessingJob =
+                                        DataLayerSyncSession.scope.launch(Dispatchers.IO) {
                                         // Snapshot the transaction's transfer state so a superseding
                                         // sync resetting it mid-processing cannot corrupt validation
                                         // or chunk combination.
@@ -1921,6 +2114,7 @@ class DataLayerListenerService : WearableListenerService() {
                                                 syncProgressDispatchJob
                                             }
                                             pendingProgress?.join()
+                                            sendBroadcast(processingIntent)
                                             transactionId?.let { tid ->
                                                 publishSyncPhaseAndWaitForPhone(
                                                     transactionId = tid,
@@ -1956,7 +2150,6 @@ class DataLayerListenerService : WearableListenerService() {
                                                     "Phone displayed PROCESSING phase for transaction $tid"
                                                 )
                                             }
-                                            sendBroadcast(processingIntent)
                                             processingStep = "validating chunks"
                                             
                                             // Log chunk reception details
@@ -2134,11 +2327,28 @@ class DataLayerListenerService : WearableListenerService() {
                                                 filesDir,
                                             )
 
+                                            CompletionSyncMutex.mutex.withLock {
+                                            processingStep = "validating workout sync snapshot"
+                                            val payloadHasWorkoutStore = appBackup.IncludeWorkoutStore != false
+                                            val previousFence = targetWorkoutHistoryDao.getIncomingSyncFence()
+                                            val pendingJournal = targetWorkoutHistoryDao.getCompletionSyncJournal()
+                                            val senderRetired = appBackup.SyncSenderId?.let { targetWorkoutHistoryDao.isRetiredSyncSender(it) } ?: false
+                                            if (appBackup.SyncSenderId == null && appBackup.SyncGeneration == null) {
+                                                check(targetWorkoutHistoryDao.getCompletedWorkoutHistoryIds().isEmpty()) {
+                                                    "Legacy sync cannot safely replace watch workout history"
+                                                }
+                                            }
+                                            val journalIds = validateIncomingCompletionSync(
+                                                previousFence,
+                                                appBackup.SyncSenderId, appBackup.SyncGeneration,
+                                                pendingJournal,
+                                                targetWorkoutStoreRepository.getWorkoutStore(),
+                                                appBackup.WorkoutStore.takeIf { payloadHasWorkoutStore },
+                                                appBackup.WorkoutHistories.mapTo(mutableSetOf()) { it.id }, senderRetired,
+                                            )
                                             processingStep = "saving workout store"
                                             // The phone omits the store when this watch already has
                                             // that exact fingerprint; then WorkoutStore is a placeholder.
-                                            val payloadHasWorkoutStore =
-                                                appBackup.IncludeWorkoutStore != false
                                             Log.d(
                                                 "DataLayerSync",
                                                 "Saving workout store for transaction: $transactionId " +
@@ -2153,7 +2363,14 @@ class DataLayerListenerService : WearableListenerService() {
                                                     this@DataLayerListenerService,
                                                     appBackup.WorkoutStore,
                                                 )
-                                                targetWorkoutStoreRepository.saveWorkoutStore(appBackup.WorkoutStore)
+                                                targetWorkoutStoreRepository.updateWorkoutStoreAtomically { currentStore ->
+                                                    validateIncomingCompletionSync(
+                                                        previousFence, appBackup.SyncSenderId, appBackup.SyncGeneration,
+                                                        pendingJournal, currentStore, appBackup.WorkoutStore,
+                                                        appBackup.WorkoutHistories.mapTo(mutableSetOf()) { it.id }, senderRetired,
+                                                    )
+                                                    appBackup.WorkoutStore
+                                                }
                                             }
 
                                             processingStep = "database operations"
@@ -2202,9 +2419,11 @@ class DataLayerListenerService : WearableListenerService() {
                                                             targetWorkoutHistoryDao.insertAll(*activeHistories.toTypedArray())
                                                         }
                                                         if (regularHistories.isNotEmpty()) {
-                                                            targetWorkoutHistoryDao.insertAllWithVersionCheck(
-                                                                *regularHistories.toTypedArray()
-                                                            )
+                                                            if (appBackup.OmitCompletedHeartRateSamples == true) {
+                                                                targetWorkoutHistoryDao.insertCompactCompletedWithVersionCheck(*regularHistories.toTypedArray())
+                                                            } else {
+                                                                targetWorkoutHistoryDao.insertAllWithVersionCheck(*regularHistories.toTypedArray())
+                                                            }
                                                         }
                                                         lap("histories")
 
@@ -2258,6 +2477,15 @@ class DataLayerListenerService : WearableListenerService() {
                                                             targetWorkoutHistoryDao,
                                                             targetWorkoutRecordDao,
                                                         )
+                                                        if (journalIds.isNotEmpty()) targetWorkoutHistoryDao.deleteCompletionSyncJournal(journalIds)
+                                                        if (appBackup.SyncSenderId != null && appBackup.SyncGeneration != null) {
+                                                            if (previousFence != null && previousFence.sender != appBackup.SyncSenderId) {
+                                                                targetWorkoutHistoryDao.retireSyncSender(RetiredSyncSender(previousFence.sender))
+                                                            }
+                                                            targetWorkoutHistoryDao.saveIncomingSyncFence(
+                                                                IncomingSyncFence(sender = requireNotNull(appBackup.SyncSenderId), generation = requireNotNull(appBackup.SyncGeneration))
+                                                            )
+                                                        }
                                                     }
                                                     lap("reconcile+commit")
                                                 }
@@ -2267,19 +2495,25 @@ class DataLayerListenerService : WearableListenerService() {
                                                 WorkoutAlarmScheduler(applicationContext).rescheduleAllWorkouts()
                                                 lap("rescheduleAlarms")
 
+                                                val moreTransactionsFollow =
+                                                    followUpTransactions.hasFollowUp(transactionId)
                                                 val legacyAppInForeground = MyApplication.isAppInForeground()
                                                 val processLifecycleState =
                                                     ProcessLifecycleOwner.get().lifecycle.currentState
                                                 val shouldPostSyncCompleteNotification =
-                                                    !processLifecycleState.isAtLeast(Lifecycle.State.RESUMED)
+                                                    !moreTransactionsFollow &&
+                                                        !processLifecycleState.isAtLeast(Lifecycle.State.RESUMED)
                                                 Log.d(
                                                     TAG,
                                                     "syncCompleteNotification policy show=$shouldPostSyncCompleteNotification " +
+                                                        "moreTransactionsFollow=$moreTransactionsFollow " +
                                                         "legacyAppInForeground=$legacyAppInForeground " +
                                                         "processLifecycleState=$processLifecycleState tx=$transactionId"
                                                 )
                                                 removeTimeout()
-                                                clearSyncInProgressNotification()
+                                                if (!moreTransactionsFollow) {
+                                                    clearSyncInProgressNotification()
+                                                }
                                                 if (shouldPostSyncCompleteNotification) {
                                                     showSyncCompleteNotification(this@DataLayerListenerService)
                                                 }
@@ -2311,10 +2545,49 @@ class DataLayerListenerService : WearableListenerService() {
                                                             "progress",
                                                             1f
                                                         )
+                                                        completeDataMapRequest.dataMap.putBoolean(
+                                                            "moreComing",
+                                                            moreTransactionsFollow
+                                                        )
                                                         completeDataMapRequest.dataMap.putString(
                                                             "phase",
                                                             SyncPhase.COMPLETED.name
                                                         )
+                                                        // Attest which exact payload this watch
+                                                        // applied, for which install, so the phone
+                                                        // can record a device-bound confirmation.
+                                                        completeDataMapRequest.dataMap.putString(
+                                                            WATCH_INSTALL_ID_KEY,
+                                                            WatchInstallIdentity.get(this@DataLayerListenerService),
+                                                        )
+                                                        completeDataMapRequest.dataMap.putString(
+                                                            SYNC_OUTCOME_KEY,
+                                                            SYNC_OUTCOME_APPLIED,
+                                                        )
+                                                        (pinnedProfile?.payloadDigest)?.let { digest ->
+                                                            completeDataMapRequest.dataMap.putString(
+                                                                PAYLOAD_DIGEST_KEY,
+                                                                digest,
+                                                            )
+                                                        }
+                                                        (pinnedProfile?.id ?: appBackup.ProfileId)?.let { profile ->
+                                                            completeDataMapRequest.dataMap.putString(
+                                                                PROFILE_ID_KEY,
+                                                                profile,
+                                                            )
+                                                        }
+                                                        appBackup.SyncSenderId?.let { sender ->
+                                                            completeDataMapRequest.dataMap.putString(
+                                                                SYNC_SENDER_ID_KEY,
+                                                                sender,
+                                                            )
+                                                        }
+                                                        appBackup.SyncGeneration?.let { generation ->
+                                                            completeDataMapRequest.dataMap.putLong(
+                                                                SYNC_GENERATION_KEY,
+                                                                generation,
+                                                            )
+                                                        }
 
                                                         val completeRequest =
                                                             completeDataMapRequest.asPutDataRequest()
@@ -2348,14 +2621,12 @@ class DataLayerListenerService : WearableListenerService() {
                                                 // Dismiss the Wear sync screen only after the processed-data
                                                 // acknowledgment has been successfully published to the phone.
                                                 syncRequestStartDeadline.cancel(transactionId)
-                                                val moreTransactionsFollow =
-                                                    transactionId != null && transactionId == followUpTransactionId
-                                                if (moreTransactionsFollow) {
-                                                    followUpTransactionId = null
-                                                }
+                                                followUpTransactions.consume(transactionId)
+                                                acknowledgedProgressSession.clear(transactionId)
                                                 val intent = Intent(INTENT_ID).apply {
                                                     putExtra(APP_BACKUP_END_JSON, APP_BACKUP_END_JSON)
                                                     putExtra(APP_BACKUP_MORE_COMING, moreTransactionsFollow)
+                                                    putExtra(TRANSACTION_ID, transactionId)
                                                     setPackage(packageName)
                                                 }
                                                 sendBroadcast(intent)
@@ -2372,10 +2643,12 @@ class DataLayerListenerService : WearableListenerService() {
                                                     expectedChunks = 0
                                                     hasStartedSync = false
                                                     ignoreUntilStartOrEnd = false
+                                                    acknowledgedProgressSession.clear(transactionId)
                                                     currentTransactionId = null
                                                 }
                                                 removeRetryTimeout()
                                             }
+                                            } // completion/sync serialization
                                         } catch (exception: Exception) {
                                             // Build comprehensive error message
                                             val exceptionClassName = exception.javaClass.simpleName
@@ -2526,6 +2799,7 @@ class DataLayerListenerService : WearableListenerService() {
                                                 expectedChunks = 0
                                                 hasStartedSync = false
                                                 ignoreUntilStartOrEnd = false
+                                                acknowledgedProgressSession.clear(transactionId)
                                                 currentTransactionId = null
                                             }
 
@@ -2702,7 +2976,7 @@ class DataLayerListenerService : WearableListenerService() {
             }.distinctBy { it.id }
 
             // Get all workout histories currently on the watch
-            val allWorkoutHistories = workoutHistoryDao.getAllWorkoutHistories()
+            val allWorkoutHistories = workoutHistoryDao.getWorkoutHistoryIndex()
 
             // Start with synced workout histories (these are definitely needed)
             val workoutHistoryIdsToKeep = syncedWorkoutHistoryIds.toMutableSet()
@@ -2710,7 +2984,7 @@ class DataLayerListenerService : WearableListenerService() {
             // For each exercise, get set histories and extract workout history IDs
             // Keep the most recent 15 workout histories per exercise (for plateau detection)
             // Read set histories once: one query per exercise meant hundreds of full scans.
-            val setHistoriesByExerciseId = setHistoryDao.getAllSetHistories().groupBy { it.exerciseId }
+            val setHistoriesByExerciseId = setHistoryDao.getSetHistoryIndex().groupBy { it.exerciseId }
             for (exercise in allExercises) {
                 val workoutHistoryIds = setHistoriesByExerciseId[exercise.id].orEmpty()
                     .mapNotNull { it.workoutHistoryId }
@@ -2758,8 +3032,12 @@ class DataLayerListenerService : WearableListenerService() {
         workoutHistoryDao: WorkoutHistoryDao,
         workoutRecordDao: WorkoutRecordDao,
     ) {
-        val existingHistoriesById = workoutHistoryDao.getAllWorkoutHistories().associateBy { it.id }
         val existingRecords = workoutRecordDao.getAll()
+        val requiredIds = (existingRecords + appBackup.WorkoutRecords)
+            .map { it.workoutHistoryId }.distinct()
+        val existingHistoriesById = requiredIds.chunked(500)
+            .flatMap { workoutHistoryDao.getWorkoutHistoriesByIds(it) }
+            .associateBy { it.id }
         val incomingHistoriesById = appBackup.WorkoutHistories.associateBy { it.id }
         val mergedRecords = mergeWorkoutRecordsForBackup(
             existingRecords = existingRecords,
@@ -2797,8 +3075,9 @@ class DataLayerListenerService : WearableListenerService() {
             sendBackupFailedBroadcast()
         }
         DataLayerSyncForegroundHelper.stopIfActive(this)
-        pendingSyncPhaseAcks.values.forEach { it.cancel() }
-        pendingSyncPhaseAcks.clear()
+        // Do NOT cancel DataLayerSyncSession here: a re-bind replaces this instance while
+        // its backup-processing coroutine and phase-ack deferreds are still live. Those
+        // are process-scoped and are cancelled by explicit sync cleanup instead.
         super.onDestroy()
         scope.cancel()
     }
@@ -2821,10 +3100,10 @@ class DataLayerListenerService : WearableListenerService() {
         @Volatile
         var activeProcessingTransactionId: String? = null
 
-        // Transaction whose completion is followed by another profile transaction in the same
-        // phone sync; its end must not dismiss the watch sync overlay.
-        @Volatile
-        var followUpTransactionId: String? = null
+        // Transaction IDs whose completion is followed by another profile transaction in the
+        // same phone sync. Keyed by transaction because the next SYNC_REQUEST can arrive before
+        // the previous transaction computes/broadcasts its end.
+        private val followUpTransactions = BackupFollowUpTransactionRegistry()
 
         // One deadline scheduler for the whole process. A re-bind creates a new service
         // instance while the previous instance's callbacks are still queued on the (shared)
@@ -2864,6 +3143,8 @@ class DataLayerListenerService : WearableListenerService() {
         const val APP_BACKUP_FAILED = "appBackupFailed"
         const val APP_BACKUP_PROGRESS_UPDATE = "progress_update"
         const val APP_BACKUP_PHASE_UPDATE = "phase_update"
+        const val APP_BACKUP_ACKNOWLEDGED_PROGRESS = "acknowledged_progress"
+        const val APP_BACKUP_LOCAL_RECEIPT = "local_chunk_receipt"
         const val SYNC_COMPLETE = "syncComplete"
         const val TRANSACTION_ID = "transactionId"
         const val HANDSHAKE_TIMEOUT_MS = 15000L // Increased from 5000L for slow connections

@@ -1,6 +1,7 @@
 package com.gabstra.myworkoutassistant.sync
 
 import android.content.Context
+import android.net.Uri
 import android.util.Log
 import androidx.work.BackoffPolicy
 import androidx.work.CoroutineWorker
@@ -14,7 +15,9 @@ import com.gabstra.myworkoutassistant.ensureRestSeparatedBySets
 import com.gabstra.myworkoutassistant.sendAppBackup
 import com.gabstra.myworkoutassistant.shared.AppBackup
 import com.gabstra.myworkoutassistant.shared.AppDatabase
+import com.gabstra.myworkoutassistant.shared.datalayer.DataLayerPaths
 import com.gabstra.myworkoutassistant.shared.datalayer.SyncHistoryRetention
+import com.gabstra.myworkoutassistant.shared.datalayer.WATCH_INSTALL_ID_KEY
 import com.gabstra.myworkoutassistant.shared.Workout
 import com.gabstra.myworkoutassistant.shared.WorkoutHistory
 import com.gabstra.myworkoutassistant.shared.WorkoutStore
@@ -23,13 +26,19 @@ import com.gabstra.myworkoutassistant.shared.WorkoutStoreValidationException
 import com.gabstra.myworkoutassistant.shared.profile.UserProfile
 import com.gabstra.myworkoutassistant.shared.profile.Profiles
 import com.gabstra.myworkoutassistant.shared.motion.collectExerciseMovementBackups
+import com.gabstra.myworkoutassistant.shared.motion.InvalidExerciseMovementPayloadException
 import com.gabstra.myworkoutassistant.shared.sortedLatestFirst
+import com.gabstra.myworkoutassistant.shared.sync.PhoneToWearContentDigest
 import com.gabstra.myworkoutassistant.shared.validateWorkoutStoreForRuntimeUse
 import com.gabstra.myworkoutassistant.shared.workout.model.isNormallyCompleted
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Exercise
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Rest
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Superset
+import com.google.android.gms.tasks.Tasks
+import com.google.android.gms.wearable.DataMapItem
 import com.google.android.gms.wearable.Wearable
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
@@ -68,134 +77,16 @@ class MobileSyncToWatchWorker(
                 }
                 return Result.success()
             }
-            val db = AppDatabase.getDatabase(context, targetProfileId)
-            val workoutStoreRepository = WorkoutStoreRepository(
-                Profiles.directory(context, targetProfileId),
-                context.filesDir,
-            )
-            val workoutStore = workoutStoreRepository.getWorkoutStore()
-            validateWorkoutStoreForRuntimeUse(workoutStore)
 
-            val workoutHistoryDao = db.workoutHistoryDao()
-            val setHistoryDao = db.setHistoryDao()
-            val restHistoryDao = db.restHistoryDao()
-            val workoutRecordDao = db.workoutRecordDao()
-            val exerciseInfoDao = db.exerciseInfoDao()
-            val workoutScheduleDao = db.workoutScheduleDao()
-            val exerciseSessionProgressionDao = db.exerciseSessionProgressionDao()
-            val errorLogDao = db.errorLogDao()
-
-            val workoutHistories = workoutHistoryDao.getAllWorkoutHistories()
-            val allowedWorkouts = workoutStore.workouts.filter { workout ->
-                workout.isActive || (!workout.isActive && workoutHistories.any { it.workoutId == workout.id })
-            }
-
-            val workoutRecords = workoutRecordDao.getAll()
-            val filteredWorkoutHistories = workoutHistories.filter { workoutHistory ->
-                allowedWorkouts.any { it.id == workoutHistory.workoutId } &&
-                    (workoutHistory.isDone || workoutRecords.any { it.workoutHistoryId == workoutHistory.id })
-            }
-
-            val allExercises = allowedWorkouts.flatMap { workout ->
-                workout.workoutComponents.filterIsInstance<Exercise>() +
-                    workout.workoutComponents.filterIsInstance<Superset>().flatMap { it.exercises }
-            }.distinctBy { it.id }
-
-            val workoutHistoryIdsByExercise = allExercises.mapNotNull { exercise ->
-                val setHistoriesForExercise = setHistoryDao.getSetHistoriesByExerciseId(exercise.id)
-                val workoutHistoryIds = setHistoriesForExercise.mapNotNull { it.workoutHistoryId }.distinct()
-                if (workoutHistoryIds.isEmpty()) null else exercise.id to workoutHistoryIds
-            }.toMap()
-
-            val workoutHistoriesByExerciseId = workoutHistoryIdsByExercise.mapValues { (_, ids) ->
-                filteredWorkoutHistories
-                    .filter { it.id in ids }
-                    .sortedByDescending { it.startTime }
-                    .take(SyncHistoryRetention.SESSIONS_PER_EXERCISE)
-                    .map { it.id }
-            }
-
-            // Plateau-style pruning above can drop an in-progress session from every exercise's
-            // "top 15" window (e.g. shared exercise id across many programs, or zero set rows yet).
-            // Workout records still reference that history; Wear merge drops records without a
-            // matching history in the payload, which hides Resume after sync.
-            val requiredFromActiveRecords = workoutRecords
-                .asSequence()
-                .filter { record -> allowedWorkouts.any { it.id == record.workoutId } }
-                .map { it.workoutHistoryId }
-                .toSet()
-
-            // Next-prescription guidance needs only the parent session row of the latest normally
-            // completed step; it must survive even when that step left no measured set rows to make
-            // it into an exercise's top-15 history window.
-            val requiredFromRecurringPrescriptions = requiredRecurringPrescriptionHistoryIds(
-                allowedWorkouts = allowedWorkouts,
-                histories = filteredWorkoutHistories,
-            )
-
-            val requiredWorkoutHistoryIds =
-                workoutHistoriesByExerciseId.values.flatten().toSet() +
-                    requiredFromActiveRecords +
-                    requiredFromRecurringPrescriptions
-            val validWorkoutHistories = filteredWorkoutHistories.filter { it.id in requiredWorkoutHistoryIds }
-            val validWorkoutHistoryIds = validWorkoutHistories
-                .map { it.id }
-                .toHashSet()
-            val setHistories = setHistoryDao.getAllSetHistories().filter { setHistory ->
-                setHistory.workoutHistoryId != null &&
-                    setHistory.workoutHistoryId in validWorkoutHistoryIds
-            }
-            val restHistories = restHistoryDao.getAll().filter { rest ->
-                rest.workoutHistoryId != null && rest.workoutHistoryId in validWorkoutHistoryIds
-            }
-            val exerciseInfos = exerciseInfoDao.getAllExerciseInfos()
-            val workoutSchedules = workoutScheduleDao.getAllSchedules()
-            val exerciseSessionProgressions = exerciseSessionProgressionDao
-                .getAllExerciseSessionProgressions()
-                .filter { progression -> progression.workoutHistoryId in validWorkoutHistoryIds }
-            val errorLogs = errorLogDao.getAllErrorLogs().first()
-
-            val adjustedWorkoutStore = adjustedWorkoutStoreForPhoneSync(workoutStore)
-            // The store is ~1.2MB of the payload and changes rarely: ship it only when the watch
-            // has not received this exact fingerprint yet. Profile-claim pushes always include it
-            // because there the watch has nothing.
-            val lastSyncedStoreFingerprint =
-                PhoneToWatchSyncCoordinator.lastSyncedWorkoutStoreFingerprint(context)
-            val includeWorkoutStore = !isGlobalSync ||
-                capturedFingerprint == null ||
-                capturedFingerprint != lastSyncedStoreFingerprint
-            val sentWorkoutStore = if (includeWorkoutStore) {
-                adjustedWorkoutStore
-            } else {
-                adjustedWorkoutStore.copy(
-                    exerciseDefinitions = emptyList(),
-                    workouts = emptyList(),
-                    equipments = emptyList(),
-                    accessoryEquipments = emptyList(),
-                    workoutPlans = emptyList(),
-                    weeklyProgressOverrides = emptyList(),
-                    externalHeartRateConfigs = emptyList(),
-                )
-            }
-            val appBackup = AppBackup(
-                sentWorkoutStore,
-                validWorkoutHistories,
-                setHistories,
-                exerciseInfos,
-                workoutSchedules,
-                workoutRecords,
-                exerciseSessionProgressions,
-                errorLogs.takeIf { it.isNotEmpty() },
-                restHistories,
-                ExerciseMovements = if (includeWorkoutStore) {
-                    collectExerciseMovementBackups(context, adjustedWorkoutStore)
-                } else {
-                    null
-                },
-                ProfileId = targetProfileId,
-                ProfileName = targetProfile.name,
-                IncludeWorkoutStore = includeWorkoutStore,
-            )
+            // Always sends the complete logical profile snapshot. Confirmation is bound to this
+            // exact content, so the receiver must get the full store rather than a placeholder.
+            val appBackup = buildPhoneProfileSyncPayload(
+                context = context,
+                targetProfile = targetProfile,
+                isManualSync = isManualSync,
+                runAttemptCount = runAttemptCount,
+                captureGeneration = true,
+            ).appBackup
 
             workerSyncMutex.withLock {
                 Log.d(
@@ -220,13 +111,22 @@ class MobileSyncToWatchWorker(
                     onTransactionStarted = { startedTransactionId ->
                         transactionId = startedTransactionId
                         if (isGlobalSync) {
-                            PhoneToWatchSyncCoordinator.onTransactionStarted(startedTransactionId)
+                            PhoneToWatchSyncCoordinator.onTransactionStarted(
+                                startedTransactionId,
+                                hasFollowUp = !isFinalJob,
+                                profileName = targetProfile.name
+                            )
                         }
                     },
                     // Later profiles follow as separate transactions; the watch must not
                     // drop its sync overlay between them.
                     hasFollowUp = !isFinalJob,
                 )
+                if (isGlobalSync) {
+                    transactionId?.let {
+                        PhoneToWatchSyncCoordinator.onProfileSyncFinished(it, hasFollowUp = !isFinalJob)
+                    }
+                }
             }
             Log.d(
                 TAG,
@@ -248,6 +148,11 @@ class MobileSyncToWatchWorker(
             if (exception is WorkoutStoreValidationException) {
                 Log.e(TAG, "Mobile sync worker aborted because workout-store validation failed: ${exception.userMessage}")
                 if (isGlobalSync) PhoneToWatchSyncCoordinator.onWorkerSyncStopped()
+                return Result.failure()
+            }
+            if (exception is InvalidExerciseMovementPayloadException) {
+                Log.e(TAG, "Mobile sync cannot continue because movement payloads are missing or invalid: ${exception.movementIds}")
+                if (isGlobalSync) PhoneToWatchSyncCoordinator.onWorkerSyncFailedDueToMovementPayload()
                 return Result.failure()
             }
             Log.e(TAG, "SYNC_TRACE event=worker_retry side=mobile channel=full_backup", exception)
@@ -275,11 +180,13 @@ class MobileSyncToWatchWorker(
         private const val INPUT_SYNC_FINGERPRINT = "sync_fingerprint"
         private val workerSyncMutex = Mutex()
 
-        fun enqueue(context: Context, fingerprint: String? = null) {
+        /** Automatic sync: schedules only profiles that are not already confirmed on every watch. */
+        suspend fun enqueue(context: Context, fingerprint: String? = null) {
             enqueueInternal(context, ExistingWorkPolicy.KEEP, fingerprint = fingerprint)
         }
 
-        fun enqueueManual(context: Context, fingerprint: String? = null) {
+        /** Manual sync checks the current watch confirmations before sending. */
+        suspend fun enqueueManual(context: Context, fingerprint: String? = null) {
             enqueueInternal(
                 context,
                 ExistingWorkPolicy.REPLACE,
@@ -310,15 +217,24 @@ class MobileSyncToWatchWorker(
             )
         }
 
-        private fun enqueueInternal(
+        private suspend fun enqueueInternal(
             context: Context,
             policy: ExistingWorkPolicy,
             isManualSync: Boolean = false,
             fingerprint: String? = null,
         ) {
-            val jobs = planProfileSyncJobs(Profiles.profiles(context.applicationContext))
+            val appContext = context.applicationContext
+            val profiles = Profiles.profiles(appContext)
+            val jobs = planAutomaticProfileSyncJobs(appContext, profiles, isManualSync)
             if (jobs.isEmpty()) {
-                Log.w(TAG, "No phone profiles to sync")
+                Log.w(TAG, "No phone profiles need a sync transfer")
+                // Keep the automatic fingerprint bookkeeping consistent even when every profile
+                // was already confirmed, so the coordinator does not retry this state forever.
+                if (isManualSync) {
+                    PhoneToWatchSyncCoordinator.onWorkerSyncAttemptSucceeded(appContext, fingerprint, true)
+                } else {
+                    PhoneToWatchSyncCoordinator.markAutomaticSyncCompleted(appContext, fingerprint)
+                }
                 return
             }
             val requests = jobs.map { job ->
@@ -336,7 +252,7 @@ class MobileSyncToWatchWorker(
                     .addTag(SYNC_TAG)
                     .build()
             }
-            val workManager = WorkManager.getInstance(context.applicationContext)
+            val workManager = WorkManager.getInstance(appContext)
             var continuation = workManager.beginUniqueWork(
                 UNIQUE_WORK_NAME,
                 policy,
@@ -348,6 +264,262 @@ class MobileSyncToWatchWorker(
             continuation.enqueue()
         }
     }
+}
+
+/** One profile's fully assembled, validated phone -> Wear payload. */
+internal data class PhoneProfileSyncPayload(
+    val profile: UserProfile,
+    val appBackup: AppBackup,
+)
+
+/**
+ * Builds the complete profile payload once so both the sender and the sync planner hash and
+ * transmit exactly the same logical content.
+ *
+ * @param captureGeneration when true, reserves a fresh sync generation (a real transfer). When
+ *   false, the payload is built read-only for digest comparison and never advances the fence.
+ */
+internal suspend fun buildPhoneProfileSyncPayload(
+    context: Context,
+    targetProfile: UserProfile,
+    isManualSync: Boolean,
+    runAttemptCount: Int,
+    captureGeneration: Boolean,
+    includeExerciseMovements: Boolean = true,
+): PhoneProfileSyncPayload {
+    val targetProfileId = targetProfile.id
+    val db = AppDatabase.getDatabase(context, targetProfileId)
+    val workoutStoreRepository = WorkoutStoreRepository(
+        Profiles.directory(context, targetProfileId),
+        context.filesDir,
+    )
+    val (syncSenderId, syncGeneration, workoutStore) = if (captureGeneration) {
+        val captured = SyncCaptureGeneration.capture(context, targetProfileId) {
+            workoutStoreRepository.getWorkoutStore()
+        }
+        Triple(captured.first, captured.second, captured.third)
+    } else {
+        Triple<String?, Long?, WorkoutStore>(null, null, workoutStoreRepository.getWorkoutStore())
+    }
+    validateWorkoutStoreForRuntimeUse(workoutStore)
+
+    val workoutHistoryDao = db.workoutHistoryDao()
+    val setHistoryDao = db.setHistoryDao()
+    val restHistoryDao = db.restHistoryDao()
+    val workoutRecordDao = db.workoutRecordDao()
+    val exerciseInfoDao = db.exerciseInfoDao()
+    val workoutScheduleDao = db.workoutScheduleDao()
+    val exerciseSessionProgressionDao = db.exerciseSessionProgressionDao()
+    val errorLogDao = db.errorLogDao()
+
+    val workoutHistories = workoutHistoryDao.getAllWorkoutHistories()
+    val allowedWorkouts = workoutStore.workouts.filter { workout ->
+        workout.isActive || (!workout.isActive && workoutHistories.any { it.workoutId == workout.id })
+    }
+
+    val workoutRecords = workoutRecordDao.getAll()
+    val filteredWorkoutHistories = workoutHistories.filter { workoutHistory ->
+        allowedWorkouts.any { it.id == workoutHistory.workoutId } &&
+            (workoutHistory.isDone || workoutRecords.any { it.workoutHistoryId == workoutHistory.id })
+    }
+
+    val allExercises = allowedWorkouts.flatMap { workout ->
+        workout.workoutComponents.filterIsInstance<Exercise>() +
+            workout.workoutComponents.filterIsInstance<Superset>().flatMap { it.exercises }
+    }.distinctBy { it.id }
+
+    val workoutHistoryIdsByExercise = allExercises.mapNotNull { exercise ->
+        val setHistoriesForExercise = setHistoryDao.getSetHistoriesByExerciseId(exercise.id)
+        val workoutHistoryIds = setHistoriesForExercise.mapNotNull { it.workoutHistoryId }.distinct()
+        if (workoutHistoryIds.isEmpty()) null else exercise.id to workoutHistoryIds
+    }.toMap()
+
+    val workoutHistoriesByExerciseId = workoutHistoryIdsByExercise.mapValues { (_, ids) ->
+        filteredWorkoutHistories
+            .filter { it.id in ids }
+            .sortedByDescending { it.startTime }
+            .take(SyncHistoryRetention.SESSIONS_PER_EXERCISE)
+            .map { it.id }
+    }
+
+    // Plateau-style pruning above can drop an in-progress session from every exercise's
+    // "top 15" window (e.g. shared exercise id across many programs, or zero set rows yet).
+    // Workout records still reference that history; Wear merge drops records without a
+    // matching history in the payload, which hides Resume after sync.
+    val requiredFromActiveRecords = workoutRecords
+        .asSequence()
+        .filter { record -> allowedWorkouts.any { it.id == record.workoutId } }
+        .map { it.workoutHistoryId }
+        .toSet()
+
+    // Next-prescription guidance needs only the parent session row of the latest normally
+    // completed step; it must survive even when that step left no measured set rows to make
+    // it into an exercise's top-15 history window.
+    val requiredFromRecurringPrescriptions = requiredRecurringPrescriptionHistoryIds(
+        allowedWorkouts = allowedWorkouts,
+        histories = filteredWorkoutHistories,
+    )
+
+    val requiredWorkoutHistoryIds =
+        workoutHistoriesByExerciseId.values.flatten().toSet() +
+            requiredFromActiveRecords +
+            requiredFromRecurringPrescriptions +
+            // A watch may be protecting an older completed history that is outside the
+            // normal retention window. A manual sync or retry must carry it as proof.
+            if (isManualSync || runAttemptCount > 0) filteredWorkoutHistories.map { it.id }.toSet() else emptySet()
+    val validWorkoutHistories = filteredWorkoutHistories.filter { it.id in requiredWorkoutHistoryIds }
+    val validWorkoutHistoryIds = validWorkoutHistories
+        .map { it.id }
+        .toHashSet()
+    val setHistories = setHistoryDao.getAllSetHistories().filter { setHistory ->
+        setHistory.workoutHistoryId != null &&
+            setHistory.workoutHistoryId in validWorkoutHistoryIds
+    }
+    val restHistories = restHistoryDao.getAll().filter { rest ->
+        rest.workoutHistoryId != null && rest.workoutHistoryId in validWorkoutHistoryIds
+    }
+    val exerciseInfos = exerciseInfoDao.getAllExerciseInfos()
+    val workoutSchedules = workoutScheduleDao.getAllSchedules()
+    val exerciseSessionProgressions = exerciseSessionProgressionDao
+        .getAllExerciseSessionProgressions()
+        .filter { progression -> progression.workoutHistoryId in validWorkoutHistoryIds }
+    val errorLogs = errorLogDao.getAllErrorLogs().first()
+
+    val adjustedWorkoutStore = adjustedWorkoutStoreForPhoneSync(workoutStore)
+    val appBackup = AppBackup(
+        adjustedWorkoutStore,
+        validWorkoutHistories,
+        setHistories,
+        exerciseInfos,
+        workoutSchedules,
+        workoutRecords,
+        exerciseSessionProgressions,
+        errorLogs.takeIf { it.isNotEmpty() },
+        restHistories,
+        ExerciseMovements = if (includeExerciseMovements) {
+            collectExerciseMovementBackups(context, adjustedWorkoutStore)
+        } else {
+            null
+        },
+        ProfileId = targetProfileId,
+        ProfileName = targetProfile.name,
+        // Confirmation identity covers the full store; never send a placeholder when a receipt
+        // might later be treated as proof that the watch holds this content.
+        IncludeWorkoutStore = true,
+        SyncSenderId = syncSenderId,
+        SyncGeneration = syncGeneration,
+    )
+    return PhoneProfileSyncPayload(targetProfile, appBackup)
+}
+
+/** The actual receiving watch, identified by node and its current app install. */
+internal data class WatchSyncTarget(
+    val nodeId: String,
+    val installId: String,
+)
+
+/**
+ * Resolves every connected watch together with its persisted install id.
+ *
+ * Returns `null` when the set cannot be established with certainty (no node, unreadable identity
+ * or missing install id). Callers must treat `null` as "unknown receiver" and send every profile;
+ * never guess, because a wrong guess could suppress a needed transfer after a watch reset.
+ */
+internal suspend fun resolveWatchSyncTargets(context: Context): List<WatchSyncTarget>? {
+    return try {
+        val nodes = Tasks.await(Wearable.getNodeClient(context).connectedNodes)
+        if (nodes.isEmpty()) return null
+        val dataClient = Wearable.getDataClient(context)
+        nodes.map { node ->
+            val uri = Uri.Builder()
+                .scheme("wear")
+                .authority(node.id)
+                .path(DataLayerPaths.WATCH_IDENTITY_PATH)
+                .build()
+            val identityItems = Tasks.await(dataClient.getDataItems(uri))
+            val installId = identityItems.asSequence()
+                .map { item -> DataMapItem.fromDataItem(item).dataMap.getString(WATCH_INSTALL_ID_KEY) }
+                .firstOrNull { value -> !value.isNullOrBlank() }
+            if (installId.isNullOrBlank()) return null
+            WatchSyncTarget(node.id, installId)
+        }
+    } catch (exception: Exception) {
+        Log.w(TAG_PLAN, "Unable to resolve watch sync targets; sending every profile", exception)
+        null
+    }
+}
+
+private const val TAG_PLAN = "MobileSyncPlan"
+
+/**
+ * Automatic sync plan: keeps only profiles that at least one connected watch has not confirmed
+ * for its current install. Any uncertainty (unknown receiver, digest failure, read failure)
+ * keeps the profile, so the optimization can never suppress a needed transfer.
+ */
+internal suspend fun planAutomaticProfileSyncJobs(
+    context: Context,
+    profiles: List<UserProfile>,
+    isManualSync: Boolean = false,
+): List<ProfileSyncJob> = withContext(Dispatchers.IO) {
+    val targets = resolveWatchSyncTargets(context)
+    val confirmationStore = ProfileSyncConfirmationStore.forContext(context)
+    val digests = if (targets.isNullOrEmpty()) emptyMap() else profiles.associate { profile ->
+        profile.id to runCatching {
+            buildPhoneProfileSyncPayload(
+                context = context,
+                targetProfile = profile,
+                isManualSync = isManualSync,
+                runAttemptCount = 0,
+                captureGeneration = false,
+                includeExerciseMovements = true,
+            ).let { payload -> PhoneToWearContentDigest.of(payload.appBackup) }
+        }.getOrNull()
+    }
+    planProfileSyncJobsForTargets(
+        profiles = profiles,
+        targets = targets,
+        digestOf = { profile -> digests[profile.id] },
+        isConfirmed = { target, profile, digest ->
+            confirmationStore.isContentConfirmed(
+                nodeId = target.nodeId,
+                installId = target.installId,
+                profileId = profile.id,
+                payloadDigest = digest,
+            )
+        },
+    )
+}
+
+/**
+ * Pure planning rule behind [planAutomaticProfileSyncJobs], separated so the decision can be
+ * exercised without an Android device.
+ *
+ * A profile is skipped only when BOTH hold: the receiver set is known and non-empty, and every
+ * receiver has durably confirmed the exact content digest for its current install. Anything else
+ * (unknown receiver, digest failure, a single unconfirmed watch) keeps the profile. Final-only
+ * completion follows from [planProfileSyncJobs] over the kept list.
+ */
+internal fun planProfileSyncJobsForTargets(
+    profiles: List<UserProfile>,
+    targets: List<WatchSyncTarget>?,
+    digestOf: (UserProfile) -> String?,
+    isConfirmed: (WatchSyncTarget, UserProfile, String) -> Boolean,
+): List<ProfileSyncJob> {
+    val distinctProfiles = profiles.distinctBy { it.id }
+    if (targets.isNullOrEmpty()) {
+        // No proven receiver: sending is the only safe choice.
+        return planProfileSyncJobs(distinctProfiles)
+    }
+    val needingSync = distinctProfiles.filter { profile ->
+        val digest = digestOf(profile)
+        if (digest == null) {
+            // No digest means no valid proof the watch has this content: send it.
+            true
+        } else {
+            targets.any { target -> !isConfirmed(target, profile, digest) }
+        }
+    }
+    return planProfileSyncJobs(needingSync)
 }
 
 /** Normalize the complete shared workout list; only history rows are profile-pruned. */
@@ -380,6 +552,10 @@ internal data class ProfileSyncJob(
 )
 
 /**
+ * Builds the ordered job chain from the profiles that will actually transfer. [isFinalJob] is
+ * derived from this filtered list, so completion is published exactly once, after the last real
+ * transfer, and never for a profile that was skipped.
+ *
  * Freezes the profile set at enqueue time. Each job carries its own pinned source profile id,
  * so scheduling never depends on (or changes) the phone's active profile. Duplicate ids in a
  * corrupt index are collapsed to one job.

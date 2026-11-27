@@ -137,6 +137,28 @@ internal fun <T> nullableSelectionForSave(
     selectedValue.takeUnless { it == emptySelection }
 }
 
+/**
+ * Mirrors [Exercise.supportsPairedSideExecution]. Paired-side execution is a
+ * strength-only concept; timed/cardio exercise types must never persist it.
+ */
+internal fun exerciseTypeSupportsPairedSideExecution(exerciseType: ExerciseType): Boolean =
+    exerciseType == ExerciseType.WEIGHT || exerciseType == ExerciseType.BODY_WEIGHT
+
+/**
+ * Returns the intra-set rest to persist for paired-side execution, or null when
+ * the exercise is bilateral or its type does not support paired sides. A
+ * non-negative value, including zero (no rest between sides), is intentional.
+ */
+internal fun pairedSideRestForSave(
+    exerciseType: ExerciseType,
+    isUnilateral: Boolean,
+    intraSetRestSeconds: Int,
+): Int? = intraSetRestSeconds.takeIf {
+    isUnilateral &&
+        exerciseTypeSupportsPairedSideExecution(exerciseType) &&
+        intraSetRestSeconds >= 0
+}
+
 @Composable
 private fun SwitchSettingRow(
     title: String,
@@ -282,6 +304,15 @@ fun ExerciseForm(
     // A non-null nonnegative value selects paired-side execution; zero means no inter-side rest.
     val isUnilateral = rememberSaveable {
         mutableStateOf(exercise?.hasPairedSideExecution ?: false)
+    }
+    val isPairedSideSupported = exerciseTypeSupportsPairedSideExecution(selectedExerciseType.value)
+    val isPairedSideEnabled = isPairedSideSupported && isUnilateral.value
+    // Drop stale paired-side state when the exercise type can no longer use it,
+    // so switching back to a strength type does not revive hidden state.
+    LaunchedEffect(selectedExerciseType.value) {
+        if (!isPairedSideSupported) {
+            isUnilateral.value = false
+        }
     }
 
     val bodyWeightPercentage = rememberSaveable { mutableStateOf(exercise?.bodyWeightPercentage?.toString() ?: "") }
@@ -1003,9 +1034,6 @@ fun ExerciseForm(
                 }
 
             if (selectedExerciseType.value == ExerciseType.BODY_WEIGHT || selectedExerciseType.value == ExerciseType.WEIGHT) {
-                // Track current intra-set rest in seconds for validation and persistence
-                val intraSetRestSeconds = TimeConverter.hmsToTotalSeconds(hours, minutes, seconds)
-
                 // ----- Warm-up & progression -----
                 val warmupProgressionSummary = remember(
                     generateWarmupSets.value,
@@ -1142,11 +1170,11 @@ fun ExerciseForm(
                         SwitchSettingRow(
                             title = stringResource(R.string.exercise_unilateral_title),
                             subtitle = stringResource(R.string.exercise_unilateral_subtitle),
-                            checked = isUnilateral.value,
+                            checked = isPairedSideEnabled,
                             onCheckedChange = { isUnilateral.value = it }
                         )
 
-                        if (isUnilateral.value) {
+                        if (isPairedSideEnabled) {
                             Text(stringResource(R.string.exercise_rest_between_sides), style = MaterialTheme.typography.titleMedium)
                             CustomTimePicker(
                                 initialHour = hours,
@@ -1154,14 +1182,6 @@ fun ExerciseForm(
                                 initialSecond = seconds,
                                 onTimeChange = { h, m, s -> hms.value = Triple(h, m, s) }
                             )
-
-                            if (intraSetRestSeconds == 0) {
-                                Text(
-                                    text = stringResource(R.string.exercise_unilateral_rest_error),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.error
-                                )
-                            }
                         }
                     }
                 }
@@ -1464,12 +1484,16 @@ fun ExerciseForm(
             Spacer(Modifier.height(Spacing.xl))
 
             val intraSetRestSeconds = TimeConverter.hmsToTotalSeconds(hours, minutes, seconds)
+            val pairedSideRestSeconds = pairedSideRestForSave(
+                exerciseType = selectedExerciseType.value,
+                isUnilateral = isUnilateral.value,
+                intraSetRestSeconds = intraSetRestSeconds
+            )
             val canBeSaved =
                 nameState.value.isNotBlank() &&
                         (if (selectedExerciseType.value == ExerciseType.WEIGHT) selectedEquipmentId.value != null else true) &&
                         (selectedExerciseType.value != ExerciseType.RUNNING ||
-                            (runningTargetInput.value.toDoubleOrNull()?.let { it > 0.0 } == true)) &&
-                        (!isUnilateral.value || intraSetRestSeconds > 0)
+                            (runningTargetInput.value.toDoubleOrNull()?.let { it > 0.0 } == true))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1611,11 +1635,7 @@ fun ExerciseForm(
                             durationProgression = durationProgressionConfig,
                             keepScreenOn = keepScreenOn.value,
                             showCountDownTimer = showCountDownTimer.value,
-                            intraSetRestInSeconds = if (isUnilateral.value && intraSetRestSeconds >= 0) {
-                                intraSetRestSeconds
-                            } else {
-                                null
-                            },
+                            intraSetRestInSeconds = pairedSideRestSeconds,
                             loadJumpDefaultPct = loadJumpDefaultPctState.floatValue.toDouble().round(2),
                             loadJumpMaxPct = loadJumpMaxPctState.floatValue.toDouble().round(2),
                             loadJumpOvercapUntil = loadJumpOvercapUntilState.intValue,

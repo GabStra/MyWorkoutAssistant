@@ -8,14 +8,74 @@ from typing import Any
 import numpy as np
 
 
-def track_discontinuity_metrics(joint_tracks, *, root_joint, fps=30., body_height=None):
+DISCONTINUITY_JOINT_SUFFIXES = ('elbow', 'wrist', 'hand', 'ankle', 'foot')
+
+
+def intra_clip_detector_domain(points, names, *, fps, knot_count):
+    """All identities the introduced-event producer can admit before the seam.
+
+    Root-relative residuals use three consecutive velocities (time index +2).
+    Only the detector's structural joint and clock exclusions are applied;
+    current severity, speed, coordination and reference curvature never prune.
+    """
+    times, _ = _metric_grid_samples(np.asarray(points), fps)
+    evaluation_fps = max(30., float(fps))
+    end = float(knot_count) / fps - max(1.5 / fps, 1.5 / evaluation_fps)
+    return [
+        {'joint': name, 'metricSampleIndex': index}
+        for name in names if name.endswith(DISCONTINUITY_JOINT_SUFFIXES)
+        for index in range(max(0, len(times) - 3))
+        if times[index + 2] < end
+    ]
+
+
+def _metric_grid_samples(points, native_fps):
+    """Sample output points on the shared metric clock (never coarser than 30 Hz).
+
+    This is the single sampling owner for the loop-motion detector and the
+    signed vector exposure. Inputs at or above 30 Hz are judged on their own
+    samples; slower inputs are resampled with a monotone PCHIP so linear
+    upsampling never manufactures alternating zero/change acceleration.
+    """
+    native_fps = float(native_fps)
+    old_times = np.arange(len(points))/native_fps
+    if native_fps >= 30.:
+        return old_times, points
+    from scipy.interpolate import PchipInterpolator
+    times = np.arange(int(np.floor(old_times[-1]*30+1e-8))+1)/30.
+    sampled = PchipInterpolator(old_times, points, axis=0)(times)
+    return times, sampled
+
+
+def track_discontinuity_metrics(joint_tracks, *, root_joint, fps=30., body_height=None,
+                                reference_tracks=None, reference_fps=None):
     """Distinguish a local motion discontinuity from a smooth speed maximum.
 
-    Evaluate at a common time interval. Large displacement alone is not a
-    tracking jump; it must also depart abruptly from neighbouring velocities.
+    Evaluate on a common time grid that never subsamples the input: inputs at
+    or below 30 Hz share the historical 30 Hz grid, faster inputs are sampled
+    at their own rate so a one-frame defect at 45/60/120 fps can no longer be
+    aliased away between grid samples. Step and residual thresholds are
+    normalised to their 30 Hz-equivalent magnitudes, so the verdict for
+    smooth, impulse and kink content is rate-invariant. Large displacement
+    alone is not a tracking jump; it must also depart abruptly from
+    neighbouring velocities.
+
+    When ``reference_tracks`` (the source/articulation authority at the same
+    clip rate, extended to the evaluated span) is supplied, every candidate is
+    additionally classified against the reference residual *vector* at that
+    sample, not only its magnitude. A candidate the source already contains at
+    comparable magnitude and direction is source-faithful; a residual the
+    output adds on top of the reference - in magnitude or in a direction the
+    reference did not take - is reported as ``introducedByProcessing``. The
+    vector channel keeps a perpendicular one-frame impulse detectable where
+    the source's own curvature previously hid it inside the residual norm.
+    Reference availability is never silent: ``referenceStatus`` records
+    whether classification ran and, when it did not, exactly why.
     """
     if root_joint not in joint_tracks or len(joint_tracks[root_joint]) < 5 or fps <= 0:
-        return {'available': False, 'severe': False, 'events': []}
+        return {'available': False, 'severe': False, 'events': [],
+                'referenceStatus': ('not_supplied' if reference_tracks is None
+                                    else 'unusable_tracks')}
     names = [name for name, values in joint_tracks.items() if len(values) == len(joint_tracks[root_joint])]
     points = np.asarray([joint_tracks[name] for name in names]).transpose(1, 0, 2)
     if not np.isfinite(points).all():
@@ -23,21 +83,43 @@ def track_discontinuity_metrics(joint_tracks, *, root_joint, fps=30., body_heigh
     scale = float(np.median(np.max(np.linalg.norm(points[:, :, None]-points[:, None, :], axis=-1), axis=(1, 2))))
     if body_height is not None and np.isfinite(body_height) and body_height > 0:
         scale = body_height
-    old_times = np.arange(len(points))/fps
-    times = np.arange(int(np.floor(old_times[-1]*30+1e-8))+1)/30.
-    from scipy.interpolate import PchipInterpolator
-    # Preserve monotonic travel without introducing the alternating zero/change
-    # acceleration produced by linear upsampling of lower-rate observations.
-    sampled = PchipInterpolator(old_times, points, axis=0)(times)
+    native_fps = float(fps)
+    grid_fps = max(30., native_fps)
+    rate_scale = grid_fps/30.
+    times, sampled = _metric_grid_samples(points, native_fps)
     relative = sampled-sampled[:, names.index(root_joint):names.index(root_joint)+1]
     velocity = np.diff(relative, axis=0)
     residual = velocity[1:-1]-.5*(velocity[:-2]+velocity[2:])
+    reference_residual, reference_evidence = _reference_residual_on_grid(
+        reference_tracks, names, root_joint,
+        fps if reference_fps is None else reference_fps, times,
+        reference_fps_assumed=reference_fps is None, output_residual=residual)
+    reference_velocity = reference_evidence.pop('_reference_velocity', None)
+    if reference_velocity is not None:
+        # Record, never silently trust: the fit must stay within a few percent
+        # of the reference's own per-frame travel or every relative threshold
+        # below compares residuals from differently scaled clocks.
+        ratios = []
+        for j, name in enumerate(names):
+            if not name.endswith(DISCONTINUITY_JOINT_SUFFIXES):
+                continue
+            output_pace = float(np.median(np.linalg.norm(velocity[1:-1, j], axis=-1)))
+            reference_pace = float(np.median(np.linalg.norm(reference_velocity[1:-1, j], axis=-1)))
+            if reference_pace > 1e-9:
+                ratios.append(output_pace/reference_pace)
+        if ratios:
+            reference_evidence['referenceAmplitudeRatio'] = float(np.median(ratios))
     events = []
     for j, name in enumerate(names):
-        if not name.endswith(('elbow', 'wrist', 'hand', 'ankle', 'foot')):
+        if not name.endswith(DISCONTINUITY_JOINT_SUFFIXES):
             continue
-        steps = np.linalg.norm(velocity[1:-1, j], axis=-1)/max(scale, 1e-8)
-        changes = np.linalg.norm(residual[:, j], axis=-1)/max(scale, 1e-8)
+        safe_scale = max(scale, 1e-8)
+        steps = np.linalg.norm(velocity[1:-1, j], axis=-1)/safe_scale*rate_scale
+        residual_meters = np.linalg.norm(residual[:, j], axis=-1)
+        changes = residual_meters/safe_scale*rate_scale**3
+        reference_meters = (
+            np.linalg.norm(reference_residual[:, j], axis=-1)
+            if reference_residual is not None else None)
         coordinated = np.zeros(len(steps), dtype=bool)
         counterparts = [name.replace('left_', 'right_', 1) if name.startswith('left_') else name.replace('right_', 'left_', 1)]
         if name.endswith('foot'):
@@ -57,12 +139,127 @@ def track_discontinuity_metrics(joint_tracks, *, root_joint, fps=30., body_heigh
             coordinated |= ((np.sum(a*b, axis=-1)/np.maximum(lengths, 1e-12) > .8)
                             & (np.linalg.norm(b, axis=-1) > .5*np.linalg.norm(a, axis=-1)))
         limits = np.where(coordinated, .12, .03)
-        for index in np.flatnonzero((steps > limits) & (changes > .01)):
-            events.append({'joint': name, 'timeSec': float(times[index+2]),
-                           'stepBodyRatioAt30Hz': float(steps[index]),
-                           'velocityResidualBodyRatioAt30Hz': float(changes[index])})
-    return {'available': True, 'severe': bool(events), 'events': events,
-            'policy': 'time_normalized_local_velocity_discontinuity_v1', 'referenceFps': 30.}
+        # The absolute candidates are what the no-reference caller and the
+        # loop-seam verdict see: a fast local step that departs from its
+        # neighbours. With a reference, an isolated impulse can also be an
+        # introduced defect even below the speed gate (a slow joint spiked by
+        # interpolation); that path is source-relative only, so it can never
+        # manufacture a seam event.
+        candidates = (steps > limits) & (changes > .01)
+        introduced_mask = np.zeros(len(steps), dtype=bool)
+        if reference_meters is not None:
+            excess = residual_meters - reference_meters
+            vector_excess = np.linalg.norm(residual[:, j]-reference_residual[:, j], axis=-1)
+            # Two independent explanations, neither a relaxation of the other:
+            # * magnitude: the reference already carries at least two thirds
+            #   of the residual or the raw excess stays under the historical
+            #   .003-body absolute floor (unchanged v1416 authority);
+            # * direction: the output's residual *vector* departs from the
+            #   reference's by more than the fit-vs-reference model mismatch
+            #   can explain. .015-body clears the retained artifact's clean
+            #   candidate vector-excess maximum (10.7 mm) with 1 mm margin
+            #   while a perpendicular 1 cm impulse adds 15 mm of raw residual
+            #   at every evaluation rate (impulse residual is grid-rate
+            #   invariant); 1.4*|r_ref| clears the worst clean parallel-shape
+            #   deviation (29.6/31.4 = 0.94, and 20.8/15.7 = 1.32 at the
+            #   anti-parallel samples) so the relative term never fires below
+            #   the magnitude channel's own reach.
+            introduced_mask = (changes > .01) & (
+                (excess > np.maximum(reference_meters/3., .003*safe_scale))
+                | (vector_excess > np.maximum(1.4*reference_meters, .015*safe_scale)))
+            candidates = candidates | introduced_mask
+        for index in np.flatnonzero(candidates):
+            event = {'joint': name, 'timeSec': float(times[index+2]),
+                     'metricSampleIndex': int(index),
+                     'stepBodyRatioAt30Hz': float(steps[index]),
+                     'velocityResidualBodyRatioAt30Hz': float(changes[index]),
+                     'absoluteCandidate': bool(steps[index] > limits[index])}
+            if reference_meters is not None:
+                reference_change = float(reference_meters[index])
+                event['referenceVelocityResidualBodyRatioAt30Hz'] = (
+                    reference_change*rate_scale**3/safe_scale)
+                event['residualVectorExcessBodyRatioAt30Hz'] = (
+                    float(vector_excess[index])*rate_scale**3/safe_scale)
+                event['introducedByProcessing'] = bool(introduced_mask[index])
+            else:
+                event['introducedByProcessing'] = True
+            events.append(event)
+    result = {'available': True, 'severe': bool(events), 'events': events,
+              'policy': 'time_normalized_local_velocity_discontinuity_v1',
+              'referenceFps': grid_fps, 'evaluationFps': grid_fps}
+    result.update(reference_evidence)
+    return result
+
+
+def _reference_residual_on_grid(reference_tracks, names, root_joint, reference_fps, times,
+                                *, reference_fps_assumed=False, output_residual=None):
+    """Resample the reference tracks onto the metric grid, returning evidence.
+
+    The reference is expressed on its own clock, so it is interpolated onto the
+    exact samples used to evaluate the output. The result never depends on
+    extrapolation: a reference shorter than the evaluated span disables
+    classification. Every branch reports ``referenceStatus`` plus the reference
+    rate and coverage so a caller can see why source-relative explanation is
+    or is not available instead of silently reverting to absolute-only
+    verdicts. Alignment and scale are recorded, not silently trusted: the
+    best small integer frame shift and the reference/output speed ratio are
+    reported so producer reference drift is visible in the artifact.
+    """
+    if reference_tracks is None:
+        return None, {'referenceStatus': 'not_supplied'}
+    if not isinstance(reference_tracks, dict) or not names:
+        return None, {'referenceStatus': 'unusable_tracks'}
+    try:
+        values = np.asarray([reference_tracks[name] for name in names],
+                            dtype=float).transpose(1, 0, 2)
+    except (KeyError, TypeError, ValueError):
+        return None, {'referenceStatus': 'unusable_tracks'}
+    if (values.ndim != 3 or values.shape[1:] != (len(names), 3)
+            or values.shape[0] < 5 or not np.isfinite(reference_fps)
+            or reference_fps <= 0 or not np.isfinite(values).all()):
+        return None, {'referenceStatus': 'unusable_tracks'}
+    reference_fps = float(reference_fps)
+    evidence = {'referenceStatus': 'enabled',
+                'referenceNativeFps': reference_fps,
+                'referenceSampleCount': int(values.shape[0]),
+                'referenceCoverageEndSec': (len(values)-1)/reference_fps,
+                'referencePolicy': 'source_relative_residual_excess_v1'}
+    if reference_fps_assumed:
+        evidence['referenceFpsAssumed'] = True
+    evaluated_end = float(times[-1])
+    if evidence['referenceCoverageEndSec']+1e-9 < evaluated_end:
+        evidence.pop('referencePolicy')
+        evidence['referenceStatus'] = 'insufficient_coverage'
+        evidence['evaluatedCoverageEndSec'] = evaluated_end
+        return None, evidence
+    from scipy.interpolate import PchipInterpolator
+
+    sampled = PchipInterpolator(np.arange(len(values))/reference_fps, values, axis=0)(times)
+    relative = sampled - sampled[:, names.index(root_joint):names.index(root_joint)+1]
+    velocity = np.diff(relative, axis=0)
+    residual = velocity[1:-1]-.5*(velocity[:-2]+velocity[2:])
+    if output_residual is not None and len(output_residual) == len(residual):
+        # Alignment is recorded, never re-anchored. A uniform whole-frame
+        # offset between reference and output is itself a defect (or producer
+        # bookkeeping) that re-alignment would erase; classifying against the
+        # best-shift reference would hide real phase drift. Instead the best
+        # of a bounded non-negative integer shift is reported diagnostically
+        # while classification always uses the honest shift-0 comparison.
+        scores = []
+        for shift in (0, 1, 2):
+            shifted = PchipInterpolator((np.arange(len(values))-shift)/reference_fps,
+                                        values, axis=0)(times)
+            relative = shifted - shifted[:, names.index(root_joint):names.index(root_joint)+1]
+            shifted_velocity = np.diff(relative, axis=0)
+            shifted_residual = shifted_velocity[1:-1]-.5*(shifted_velocity[:-2]+shifted_velocity[2:])
+            scores.append(float(np.median(np.linalg.norm(
+                shifted_residual-output_residual[:len(shifted_residual)], axis=(1, 2)))))
+        evidence['referenceAlignmentShiftFrames'] = int(np.argmin(scores))
+        evidence['referenceMisalignmentMeters'] = scores[0]
+    else:
+        evidence['referenceAlignmentShiftFrames'] = 0
+        evidence['referenceMisalignmentMeters'] = None
+    return residual, dict(evidence, _reference_velocity=velocity)
 
 
 def third_difference_jerk_failure_evidence(
@@ -567,3 +764,370 @@ def introduced_joint_spikes(payload: dict[str, Any]) -> dict[str, Any]:
             if len(residuals) == 2 and residuals[1] > introduced_joint_spike_limit(residuals[0], scale):
                 events.append({"joint": name, "frameIndex": i, "before": residuals[0], "after": residuals[1]})
     return {"severe": bool(events), "events": events}
+
+def split_loop_motion_events(metrics, *, knot_count, fps):
+    """Split one loop-motion metric into its seam / intra-clip / source buckets.
+
+    The seam verdict owns only the wrap window. Repeating the clip duplicates
+    every intra-clip event, so the first copy is the complete unique set; the
+    intra-clip window therefore runs up to ``knot_count / fps`` minus the
+    metric's own seam tolerance. This is the single source of truth shared by
+    production playback (``rig_playback``) and the reduced-feasibility
+    admission so both judge the exact same quantity.
+    """
+    metric_fps = float(metrics.get('evaluationFps')
+                       or metrics.get('referenceFps') or 30.)
+    seam_time = float(knot_count) / float(fps)
+    seam_tolerance = max(1.5 / float(fps), 1.5 / metric_fps)
+    events = metrics.get('events') or []
+    seam_events = [
+        event for event in events
+        if abs(float(event.get('timeSec', -1.)) - seam_time) <= seam_tolerance
+        and event.get('absoluteCandidate', True) is not False]
+    intra_clip_events = [
+        event for event in events
+        if float(event.get('timeSec', 0.)) < seam_time - seam_tolerance
+        and event.get('introducedByProcessing') is not False]
+    source_explained_events = [
+        event for event in events
+        if float(event.get('timeSec', 0.)) < seam_time - seam_tolerance
+        and event.get('introducedByProcessing') is False]
+    return seam_events, intra_clip_events, source_explained_events
+
+
+def loop_intra_clip_events(tracks, *, fps, body_height, knot_count,
+                           reference_tracks=None, cyclic=True):
+    """Production intra-clip severe events for one stored knot track.
+
+    Returns ``(intra_clip_events, metrics)``. Non-cyclic motion has no loop
+    seam or intra-clip duplication, so it reports an empty list.
+    """
+    if not cyclic:
+        return [], {'available': False, 'severe': False, 'events': []}
+    reference_kwargs = ({'reference_tracks': reference_tracks,
+                         'reference_fps': fps}
+                        if reference_tracks is not None else {})
+    metrics = track_discontinuity_metrics(
+        tracks, root_joint='pelvis', fps=fps, body_height=body_height,
+        **reference_kwargs)
+    _, intra_clip_events, _ = split_loop_motion_events(
+        metrics, knot_count=knot_count, fps=fps)
+    return intra_clip_events, metrics
+
+
+def intra_clip_event_identities(events):
+    """Stable ``(joint, rounded time)`` identity for intra-clip severe events."""
+    return frozenset(
+        (str(event.get('joint')), round(float(event.get('timeSec', 0.)), 2))
+        for event in events or [])
+
+
+def intra_clip_event_regressions(baseline_events, proposal_events):
+    """Proposal intra-clip event identities that the baseline did not carry."""
+    return sorted(intra_clip_event_identities(proposal_events)
+                  - intra_clip_event_identities(baseline_events))
+
+def metric_grid_signed_vectors(
+        joint_tracks, *, root_joint, fps, body_height=None,
+        reference_tracks=None, reference_fps=None, positions=None):
+    """Continuous signed velocity/residual vectors on the shared metric clock.
+
+    Evaluates the *exact* detector sampling and velocity-residual pipeline and
+    reports, at each requested position, the signed candidate residual vector,
+    the signed source/articulation reference residual vector, their signed
+    difference, and the unchanged branch floors and slacks. Positions are
+    evaluated whether or not they are currently severe, so a caller can
+    differentiate the residual continuously across a branch switch instead of
+    reconstructing approximate numbers.
+
+    A position may be given as an explicit integer ``metricSampleIndex`` (the
+    residual row returned in every sample) or as ``metricTimeSec``. Derivative
+    consumers must use the integer index: converting a detector timestamp back
+    to a row by rounding can select a neighbouring sample and silently move the
+    measured vector. The index is the stable identity; the time is derived from
+    it, never the reverse.
+    """
+    if (root_joint not in joint_tracks
+            or len(joint_tracks[root_joint]) < 5 or float(fps) <= 0.):
+        return {'available': False, 'samples': [],
+                'referenceStatus': ('not_supplied' if reference_tracks is None
+                                    else 'unusable_tracks')}
+    names = [name for name, values in joint_tracks.items()
+             if len(values) == len(joint_tracks[root_joint])]
+    points = np.asarray([joint_tracks[name] for name in names]).transpose(1, 0, 2)
+    scale = float(np.median(np.max(np.linalg.norm(
+        points[:, :, None] - points[:, None, :], axis=-1), axis=(1, 2))))
+    if body_height is not None and np.isfinite(body_height) and body_height > 0:
+        scale = float(body_height)
+    safe_scale = max(scale, 1e-8)
+    native_fps = float(fps)
+    grid_fps = max(30., native_fps)
+    times, sampled = _metric_grid_samples(points, native_fps)
+    root_index = names.index(root_joint)
+    relative = sampled - sampled[:, root_index:root_index + 1]
+    velocity = np.diff(relative, axis=0)
+    residual = velocity[1:-1] - .5 * (velocity[:-2] + velocity[2:])
+    reference_residual, reference_evidence = _reference_residual_on_grid(
+        reference_tracks, names, root_joint,
+        native_fps if reference_fps is None else reference_fps, times,
+        reference_fps_assumed=reference_fps is None, output_residual=residual)
+    reference_evidence.pop('_reference_velocity', None)
+
+    if positions is None:
+        positions = []
+    samples = []
+    for item in positions:
+        wanted_index = None
+        wanted_time = None
+        if isinstance(item, dict):
+            name = str(item.get('joint'))
+            wanted_index = item.get('metricSampleIndex')
+            if wanted_index is None:
+                wanted_time = float(item.get('metricTimeSec', item.get('timeSec', 0.)))
+        else:
+            name = str(item[0])
+            if len(item) > 2 and item[2] is not None:
+                wanted_index = item[2]
+            else:
+                wanted_time = float(item[1])
+        if name not in names:
+            continue
+        if wanted_index is None:
+            index = int(np.argmin(np.abs(times - wanted_time))) - 2
+        else:
+            index = int(wanted_index)
+        if index < 0 or index >= residual.shape[0]:
+            continue
+        column = names.index(name)
+        candidate = np.asarray(residual[index, column], dtype=float)
+        reference = (np.asarray(reference_residual[index, column], dtype=float)
+                     if reference_residual is not None else np.zeros(3, dtype=float))
+        added = candidate - reference
+        candidate_meters = float(np.linalg.norm(candidate))
+        reference_meters = float(np.linalg.norm(reference))
+        added_meters = float(np.linalg.norm(added))
+        magnitude_floor = float(max(reference_meters / 3., .003 * safe_scale))
+        vector_floor = float(max(1.4 * reference_meters, .015 * safe_scale))
+        samples.append({
+            'joint': name,
+            'metricTimeSec': float(times[index + 2]),
+            'metricSampleIndex': int(index),
+            'signedCandidateResidualMeters': candidate.tolist(),
+            'signedReferenceResidualMeters': reference.tolist(),
+            'signedAddedResidualMeters': added.tolist(),
+            'candidateResidualMeters': candidate_meters,
+            'referenceResidualMeters': reference_meters,
+            'addedResidualMeters': added_meters,
+            'magnitudeBranchFloorMeters': magnitude_floor,
+            'vectorBranchFloorMeters': vector_floor,
+            'magnitudeBranchSlackMeters': float(
+                candidate_meters - reference_meters - magnitude_floor),
+            'vectorBranchSlackMeters': float(added_meters - vector_floor),
+            'magnitudeBranchActive': bool(
+                candidate_meters - reference_meters - magnitude_floor > 0.),
+            'vectorBranchActive': bool(added_meters - vector_floor > 0.),
+        })
+    return {
+        'available': True,
+        'referencePolicy': reference_evidence.get('referencePolicy'),
+        'referenceStatus': reference_evidence.get('referenceStatus'),
+        'bodyScaleMeters': float(scale),
+        'evaluationFps': float(grid_fps),
+        'metricGridSampleCount': int(residual.shape[0]),
+        'samples': samples,
+    }
+
+
+def fixed_position_event_vectors(
+        joint_tracks, *, root_joint, fps, positions, body_height=None,
+        reference_tracks=None, reference_fps=None):
+    """Signed added residual vectors at fixed integer metric positions.
+
+    The detector reports an event only while it is severe. Restoration must keep
+    measuring the same position after the event clears; otherwise the missing
+    sample becomes an implicit zero and ``decreased`` cannot be distinguished
+    from ``disappeared``. Every requested position is therefore evaluated
+    unconditionally on the shared metric grid. A position that cannot be
+    evaluated is reported ``available=False``/``missing=True`` and is never
+    filled with a zero vector.
+    """
+    positions = list(positions or [])
+    vectors = metric_grid_signed_vectors(
+        joint_tracks, root_joint=root_joint, fps=fps, body_height=body_height,
+        reference_tracks=reference_tracks, reference_fps=reference_fps,
+        positions=positions)
+    if not vectors.get('available'):
+        return {'available': False, 'positions': [], 'missingCount': len(positions),
+                'referenceStatus': vectors.get('referenceStatus')}
+    by_position = {(sample['joint'], int(sample['metricSampleIndex'])): sample
+                   for sample in vectors['samples']}
+    evaluated = []
+    for item in positions:
+        joint = str(item.get('joint'))
+        index = int(item.get('metricSampleIndex', -1))
+        sample = by_position.get((joint, index))
+        if sample is None:
+            evaluated.append({'joint': joint, 'metricSampleIndex': index,
+                              'available': False, 'missing': True})
+            continue
+        row = dict(sample)
+        row['available'] = True
+        row['missing'] = False
+        evaluated.append(row)
+    return {
+        'available': True,
+        'referencePolicy': vectors.get('referencePolicy'),
+        'referenceStatus': vectors.get('referenceStatus'),
+        'bodyScaleMeters': vectors.get('bodyScaleMeters'),
+        'evaluationFps': vectors.get('evaluationFps'),
+        'positions': evaluated,
+    }
+
+
+def intra_clip_event_signed_vectors(
+        joint_tracks, *, root_joint, fps, body_height=None,
+        reference_tracks=None, reference_fps=None, fixed_positions=None):
+    """Exact signed intra-clip event vectors and restoration branch slacks.
+
+    Shared owner for the playback intra-clip defect. Every event identity,
+    severity selection and ``introducedByProcessing`` flag comes straight from
+    :func:`track_discontinuity_metrics` (branch parity), while the signed
+    candidate/reference/added residual vectors are evaluated by
+    :func:`metric_grid_signed_vectors` on the identical metric-grid velocity
+    residual the detector uses. No norm surrogate, threshold relaxation or
+    source-explained relabelling is introduced.
+
+    ``fixed_positions`` (``[{'joint': ..., 'metricSampleIndex': int}, ...]``)
+    are evaluated unconditionally and returned as ``fixedSamples`` with a
+    ``detected`` flag. ``events`` remains the unchanged detected-only production
+    set; ``fixedSamples`` is the continuous exposure a restoration model must
+    use so a cleared event keeps a measured, non-zero-filled vector.
+    """
+    if (root_joint not in joint_tracks
+            or len(joint_tracks[root_joint]) < 5 or float(fps) <= 0.):
+        return {'available': False, 'events': [], 'fixedSamples': [],
+                'referenceStatus': ('not_supplied' if reference_tracks is None
+                                    else 'unusable_tracks')}
+    metrics = track_discontinuity_metrics(
+        joint_tracks, root_joint=root_joint, fps=fps, body_height=body_height,
+        reference_tracks=reference_tracks, reference_fps=reference_fps)
+    if not metrics.get('available'):
+        return {'available': False, 'events': [], 'fixedSamples': [],
+                'referenceStatus': metrics.get('referenceStatus')}
+    detected_events = list(metrics.get('events') or [])
+    detected_keys = []
+    requested = []
+    for event in detected_events:
+        index = event.get('metricSampleIndex')
+        if index is None:
+            continue
+        key = (str(event.get('joint')), int(index))
+        detected_keys.append(key)
+        requested.append({'joint': key[0], 'metricSampleIndex': key[1]})
+    for item in fixed_positions or []:
+        requested.append({'joint': str(item.get('joint')),
+                          'metricSampleIndex': int(item.get('metricSampleIndex'))})
+    vectors = metric_grid_signed_vectors(
+        joint_tracks, root_joint=root_joint, fps=fps, body_height=body_height,
+        reference_tracks=reference_tracks, reference_fps=reference_fps,
+        positions=requested)
+    if not vectors.get('available'):
+        return {'available': False, 'events': [], 'fixedSamples': [],
+                'referenceStatus': vectors.get('referenceStatus')}
+    by_position = {(sample['joint'], int(sample['metricSampleIndex'])): sample
+                   for sample in vectors['samples']}
+    events = []
+    for event in detected_events:
+        index = event.get('metricSampleIndex')
+        if index is None:
+            continue
+        sample = by_position.get((str(event.get('joint')), int(index)))
+        if sample is None:
+            continue
+        row = dict(sample)
+        row.update({
+            'identity': [row['joint'], round(float(event.get('timeSec', 0.)), 2)],
+            'timeSec': float(event.get('timeSec', 0.)),
+            'introducedByProcessing': bool(event.get('introducedByProcessing')),
+            'absoluteCandidate': bool(event.get('absoluteCandidate')),
+            'stepBodyRatioAt30Hz': float(event.get('stepBodyRatioAt30Hz', 0.)),
+            'velocityResidualBodyRatioAt30Hz': float(
+                event.get('velocityResidualBodyRatioAt30Hz', 0.)),
+            'referenceVelocityResidualBodyRatioAt30Hz': float(
+                event.get('referenceVelocityResidualBodyRatioAt30Hz', 0.)),
+            'residualVectorExcessBodyRatioAt30Hz': float(
+                event.get('residualVectorExcessBodyRatioAt30Hz', 0.)),
+        })
+        events.append(row)
+    detected_key_set = set(detected_keys)
+    fixed_samples = []
+    for item in fixed_positions or []:
+        joint = str(item.get('joint'))
+        index = int(item.get('metricSampleIndex'))
+        sample = by_position.get((joint, index))
+        if sample is None:
+            fixed_samples.append({'joint': joint, 'metricSampleIndex': index,
+                                  'available': False, 'missing': True,
+                                  'detected': False})
+            continue
+        row = dict(sample)
+        row['available'] = True
+        row['missing'] = False
+        row['detected'] = (joint, index) in detected_key_set
+        row['identity'] = [joint, round(float(row['metricTimeSec']), 2)]
+        fixed_samples.append(row)
+    return {
+        'available': True,
+        'policy': metrics.get('policy'),
+        'referencePolicy': metrics.get('referencePolicy'),
+        'referenceStatus': vectors.get('referenceStatus'),
+        'bodyScaleMeters': float(vectors['bodyScaleMeters']),
+        'evaluationFps': float(vectors['evaluationFps']),
+        'events': events,
+        'fixedSamples': fixed_samples,
+    }
+
+
+def intra_clip_event_magnitude_growth(
+        baseline_events, proposal_events, *, tolerance_meters=0.):
+    """Existing intra-clip identities whose added residual magnitude grew.
+
+    The identity-only guard admits a proposal that keeps every baseline
+    identity, even when one of those retained events grows materially worse.
+    This regression closes that gap for the shared signed vector exposure:
+    it returns every baseline identity that survives into the proposal with a
+    larger ``addedResidualMeters`` than ``tolerance_meters`` allows. An identity
+    that disappears is a *clear* and is not reported.
+    """
+    def keyed(events):
+        result = {}
+        for event in events or []:
+            joint = str(event.get('joint'))
+            index = event.get('metricSampleIndex')
+            if index is not None:
+                key = (joint, int(index))
+            else:
+                time = float(event.get('metricTimeSec', event.get('timeSec', 0.)))
+                key = (joint, round(time, 2))
+            result[key] = event
+        return result
+
+    base = keyed(baseline_events)
+    proposal = keyed(proposal_events)
+    growth = []
+    for identity, before in base.items():
+        after = proposal.get(identity)
+        if after is None:
+            continue
+        baseline_meters = float(before.get('addedResidualMeters', 0.))
+        proposal_meters = float(after.get('addedResidualMeters', 0.))
+        if proposal_meters - baseline_meters > float(tolerance_meters) + 1e-12:
+            event_time = float(before.get(
+                'metricTimeSec', before.get('timeSec', 0.)))
+            growth.append({
+                'identity': [identity[0], round(event_time, 2)],
+                'baselineAddedMeters': baseline_meters,
+                'proposalAddedMeters': proposal_meters,
+                'growthMeters': proposal_meters - baseline_meters,
+            })
+    return sorted(growth, key=lambda item: (item['identity'][0], item['identity'][1]))

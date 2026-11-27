@@ -32,6 +32,32 @@ def test_endpoint_failure_reuses_exact_pose_to_find_correct_transition(tmp_path,
     )
 
 
+def test_partial_return_phase_rejects_proposal_without_parent_pose_coverage(tmp_path, monkeypatch):
+    reference = tmp_path / "parent-pose.json"
+    reference.write_text(json.dumps({"pose": {"frames": [
+        {"sourceTimeSec": index * 0.1, "joints": {
+            "left_shoulder": [0.4, 0.3, 0.0], "right_shoulder": [0.6, 0.3, 0.0],
+            "left_hip": [0.4, 0.5, 0.0], "right_hip": [0.6, 0.5, 0.0],
+            "left_knee": [0.4, 0.7, 0.0], "right_knee": [0.6, 0.7, 0.0],
+            "left_ankle": [0.4, 0.9, 0.0], "right_ankle": [0.6, 0.9, 0.0],
+        }}
+        for index in range(30)
+    ]}}))
+    monkeypatch.setattr(bake, "propose_source_cut", lambda **kwargs: [SimpleNamespace(
+        start_seconds=2.8, end_seconds=4.8, policy="return_to_start",
+        confidence=0.8, stats={},
+    )])
+    candidate = {"candidateId": "PARENT", "startSeconds": 2.0, "endSeconds": 5.5}
+    validation = {
+        "sourcePoseReferencePath": str(reference),
+        "reason": "source_pose_one_way_partial_repetition_phase",
+    }
+    repairs = bake.exact_pose_single_cycle_refinement_candidates(
+        candidate, validation, exercise_motion_contract={"completionMode": "return_to_start"},
+    )
+    assert repairs == []
+
+
 def test_failed_cut_dedup_keeps_boundary_repairs():
     failed = {"startSeconds": 1.0, "endSeconds": 4.0, "passed": False,
               "failureClass": "pose_confirmed_incomplete"}

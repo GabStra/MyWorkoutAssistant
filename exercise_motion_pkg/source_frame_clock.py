@@ -522,6 +522,122 @@ def _verify_decoded_cut_exposures(
         cut.release()
 
 
+def _finite_seconds(value: Any) -> float | None:
+    try:
+        number = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return number if math.isfinite(number) else None
+
+
+def _recover_ranked_chunk_source_clock(
+    chunk_video_path: Path,
+    *,
+    expected_source_sha256: str | None = None,
+) -> dict[str, Any] | None:
+    """Rebuild a ranked chunk's decode-verified clock against its original source.
+
+    A ranked chunk is a crop of the original source recorded by its own
+    candidate workspace selection (``sourceChunkHint``). Rebuild that crop clock
+    and require every chunk frame to decode-match its claimed original-source
+    exposure, so the chunk's absolute source exposures are proven from pixels
+    rather than assumed from frame counts or a shared origin. Returns ``None``
+    when the workspace receipt is missing/inconsistent or the decode does not
+    confirm the mapping; it never fabricates lineage.
+    """
+    from .reconstruction_compat import loads_reconstruction_metadata
+
+    chunk_video_path = chunk_video_path.expanduser().resolve()
+    selection_path = (
+        chunk_video_path.parent.parent / "segment_detection" / "segment_selection.json"
+    )
+    if not chunk_video_path.is_file() or not selection_path.is_file():
+        return None
+    try:
+        selection = loads_reconstruction_metadata(selection_path.read_text(encoding="utf-8-sig"))
+    except (OSError, UnicodeError, ValueError, TypeError):
+        return None
+    if not isinstance(selection, dict):
+        return None
+    hint = selection.get("sourceChunkHint")
+    source_value = selection.get("sourceVideoPath")
+    detection_value = (
+        selection.get("detectionSourceVideoPath")
+        or selection.get("selectedSegmentSourceVideoPath")
+    )
+    if not isinstance(hint, dict) or not source_value or not detection_value:
+        return None
+    original_source = Path(str(source_value)).expanduser().resolve()
+    detection_source = Path(str(detection_value)).expanduser().resolve()
+    if detection_source != chunk_video_path or not original_source.is_file():
+        return None
+    crop_start = _finite_seconds(hint.get("startSeconds"))
+    crop_end = _finite_seconds(hint.get("endSeconds"))
+    if crop_start is None or crop_end is None or crop_start < 0.0 or crop_end <= crop_start:
+        return None
+    try:
+        receipt = build_source_frame_clock(
+            source_video_path=original_source,
+            output_video_path=chunk_video_path,
+            crop_start_seconds=crop_start,
+            crop_end_seconds=crop_end,
+            output_fps=float(read_basic_video_metadata(chunk_video_path).fps),
+        )
+        recorded_source_sha = str(selection.get("sourceVideoSha256") or "").casefold()
+        if (recorded_source_sha
+                and recorded_source_sha != str(receipt.get("sourceVideoSha256") or "").casefold()):
+            return None
+        if (expected_source_sha256
+                and str(receipt.get("sourceVideoSha256") or "").casefold()
+                != str(expected_source_sha256).casefold()):
+            return None
+        _verify_decoded_cut_exposures(
+            original_source, chunk_video_path, receipt, require_unique=True)
+    except (OSError, ValueError, TypeError, KeyError, AttributeError):
+        return None
+    return receipt
+
+
+def _resolve_shared_ranked_chunk_source(
+    *,
+    selected_parent_video_path: Path,
+    selected_parent_video_sha: str,
+    motion_clock_source_path: Path,
+    motion_clock_source_sha: str,
+) -> dict[str, Any] | None:
+    """Prove a retained reconstruction and a new cut share one original source.
+
+    The new cut's parent chunk and the retained motion clock's source chunk must
+    each independently decode-verify against the same original source before the
+    two clocks may be compared in that shared source domain.
+    """
+    selected_clock = _recover_ranked_chunk_source_clock(selected_parent_video_path)
+    if (selected_clock is None or str(selected_clock.get("outputVideoSha256") or "").casefold()
+            != selected_parent_video_sha.casefold()):
+        return None
+    motion_clock = _recover_ranked_chunk_source_clock(motion_clock_source_path)
+    if (motion_clock is None or str(motion_clock.get("outputVideoSha256") or "").casefold()
+            != motion_clock_source_sha.casefold()):
+        return None
+    selected_source_sha = str(selected_clock.get("sourceVideoSha256") or "").casefold()
+    motion_source_sha = str(motion_clock.get("sourceVideoSha256") or "").casefold()
+    # The original source may exist as independent byte-identical copies in each
+    # workspace, so shared identity is bound by content hash, not path.
+    selected_source_path = Path(str(selected_clock.get("sourceVideoPath"))).expanduser().resolve()
+    if (not selected_source_sha or selected_source_sha != motion_source_sha
+            or not selected_source_path.is_file()
+            or sha256_file(selected_source_path) != selected_source_sha
+            or selected_clock.get("sourceFps") != motion_clock.get("sourceFps")
+            or selected_clock.get("sourceFrameCount") != motion_clock.get("sourceFrameCount")):
+        return None
+    return {
+        "sourceVideoPath": str(selected_clock.get("sourceVideoPath")),
+        "sourceVideoSha256": selected_source_sha,
+        "selectedChunkClock": selected_clock,
+        "motionChunkClock": motion_clock,
+    }
+
+
 def verified_source_timeline_mapping(
     *,
     workspace: Path,
@@ -744,6 +860,7 @@ def verified_source_timeline_mapping(
         }
 
     nested_materialization: dict[str, Any] | None = None
+    shared_source: dict[str, Any] | None = None
     try:
         selection_bytes = selection_path.read_bytes()
         selection = loads_reconstruction_metadata(selection_bytes.decode("utf-8-sig"))
@@ -828,6 +945,47 @@ def verified_source_timeline_mapping(
             recorded_parent_sha = selection.get("selectedSegmentSourceVideoSha256")
             if recorded_parent_sha and str(recorded_parent_sha).casefold() != parent_video_sha:
                 return None
+
+        lineage_rows = selected_clock.get("frames")
+        lineage_parent_path = parent_video_path
+        lineage_parent_sha = parent_video_sha
+        lineage_parent_frame_count = optional_int(parent_clock.get("sourceFrameCount"))
+        if parent_clock_sha != parent_video_sha:
+            # The retained motion clock and this cut's parent may be distinct
+            # intermediate chunks of one original source. Prove that shared
+            # source from decoded pixels, then compare both clocks in it.
+            shared_source = _resolve_shared_ranked_chunk_source(
+                selected_parent_video_path=parent_video_path,
+                selected_parent_video_sha=parent_video_sha,
+                motion_clock_source_path=motion_clock_source_path,
+                motion_clock_source_sha=parent_clock_sha,
+            )
+        if shared_source is not None:
+            composed_selected = compose_source_frame_clocks(
+                shared_source["selectedChunkClock"], selected_clock)
+            composed_motion = compose_source_frame_clocks(
+                shared_source["motionChunkClock"], parent_clock)
+            if (str(composed_selected.get("sourceVideoSha256") or "").casefold()
+                    != shared_source["sourceVideoSha256"]):
+                return None
+            lineage_rows = composed_selected.get("frames")
+            if not isinstance(lineage_rows, list) or not lineage_rows:
+                return None
+            motion_exposures: dict[int, float] = {}
+            for motion_row in composed_motion.get("frames") or []:
+                if not isinstance(motion_row, dict):
+                    return None
+                motion_exposures[int(motion_row["sourceFrameIndex"])] = float(
+                    motion_row["sourceTimeSec"])
+            for selected_row in lineage_rows:
+                selected_index = int(selected_row["sourceFrameIndex"])
+                if (selected_index not in motion_exposures
+                        or abs(motion_exposures[selected_index]
+                               - float(selected_row["sourceTimeSec"])) > 1e-6):
+                    return None
+            lineage_parent_path = Path(str(composed_selected["sourceVideoPath"])).expanduser().resolve()
+            lineage_parent_sha = str(composed_selected["sourceVideoSha256"]).casefold()
+            lineage_parent_frame_count = optional_int(composed_selected.get("sourceFrameCount"))
     except (OSError, ValueError, TypeError, AttributeError):
         return None
 
@@ -836,14 +994,17 @@ def verified_source_timeline_mapping(
         # by the exact recorded content hash and the verified frame clocks.
         not selected_sha_receipt
         or selected_sha_receipt != selected_video_sha
-        or not parent_video_path.is_file()
-        or parent_clock_sha != parent_video_sha
-        or str(selected_clock.get("sourceVideoSha256") or "").casefold() != parent_video_sha
+        or not lineage_parent_path.is_file()
         or source_pose_video_sha != selected_video_sha
         or (source_pose.get("sourceVideoSha256") is not None
             and str(source_pose["sourceVideoSha256"]).casefold() != selected_video_sha)
         or origin is None
         or origin < 0.0
+    ):
+        return None
+    if shared_source is None and (
+        parent_clock_sha != parent_video_sha
+        or str(selected_clock.get("sourceVideoSha256") or "").casefold() != parent_video_sha
     ):
         return None
 
@@ -886,7 +1047,7 @@ def verified_source_timeline_mapping(
         "selectedFrameTimeSec": int(frame["outputFrameIndex"]) / selected_output_fps,
         "parentSourceFrameIndex": int(frame["sourceFrameIndex"]),
         "parentSourceTimeSec": float(frame["sourceTimeSec"]),
-    } for frame in selected_clock_frames]
+    } for frame in lineage_rows]
     return {
         "schemaVersion": 1,
         "verified": True,
@@ -902,10 +1063,10 @@ def verified_source_timeline_mapping(
         "selectedFrameLineage": selected_frame_lineage,
         "selectedSegmentPath": str(selected_video_path.resolve()),
         "selectedSegmentSha256": selected_video_sha,
-        "parentSourceVideoPath": str(parent_video_path),
-        "parentSourceSha256": parent_video_sha,
-        "sourceVideoPath": str(parent_video_path),
-        "sourceVideoSha256": parent_video_sha,
+        "parentSourceVideoPath": str(lineage_parent_path),
+        "parentSourceSha256": lineage_parent_sha,
+        "sourceVideoPath": str(lineage_parent_path),
+        "sourceVideoSha256": lineage_parent_sha,
         "selectionSourceVideoPath": str(selection_source_video_path),
         "selectionSourceVideoSha256": selection_source_video_sha,
         "selectionReceiptPath": str(selection_path.resolve()),
@@ -917,13 +1078,23 @@ def verified_source_timeline_mapping(
         "clockReceiptSha256": parent_clock_receipt_sha,
         "parentClockOutputSha256": str(parent_clock.get("outputVideoSha256") or "").casefold(),
         "parentClockSourceVideoSha256": parent_clock_sha,
-        "parentSourceFrameCount": optional_int(parent_clock.get("sourceFrameCount")),
+        "parentSourceFrameCount": lineage_parent_frame_count,
         "parentSourceTimeOriginSec": optional_float(parent_clock.get("sourceOriginTimeSec")) or 0.0,
         "selectedEndSeconds": (
             nested_materialization["endSeconds"] if nested_materialization is not None
             else optional_float(span.get("endSeconds")) if isinstance(span, dict) else None
         ),
         "nestedMaterialization": nested_materialization,
+        "sharedSourceComposition": (
+            None if shared_source is None else {
+                "selectedChunkVideoSha256": str(
+                    shared_source["selectedChunkClock"].get("outputVideoSha256") or "").casefold(),
+                "motionChunkVideoSha256": str(
+                    shared_source["motionChunkClock"].get("outputVideoSha256") or "").casefold(),
+                "sharedSourceVideoPath": shared_source["sourceVideoPath"],
+                "sharedSourceVideoSha256": shared_source["sourceVideoSha256"],
+            }
+        ),
     }
 
 

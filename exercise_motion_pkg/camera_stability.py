@@ -142,11 +142,27 @@ def analyze_scene_camera_stability(
             }
         )
         pair_metrics.append(pair)
+    return summarize_camera_stability_pairs(scene_window, pair_metrics)
+
+
+def summarize_camera_stability_pairs(
+    scene_window: DetectionWindow,
+    pair_metrics: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Classify camera motion using only transforms observed inside a window."""
     valid_pairs = [item for item in pair_metrics if item.get("status") == "ok"]
+    sampled_frame_count = len(
+        {
+            frame_index
+            for item in pair_metrics
+            for frame_index in (item.get("startFrameIndex"), item.get("endFrameIndex"))
+            if isinstance(frame_index, int)
+        }
+    ) or (len(pair_metrics) + 1 if pair_metrics else 0)
     if len(valid_pairs) < CAMERA_STABILITY_MIN_VALID_PAIRS:
         return {
             **unknown_scene_metrics(scene_window, reason="insufficient_background_tracks"),
-            "sampledFrameCount": len(sampled),
+            "sampledFrameCount": sampled_frame_count,
             "pairCount": len(pair_metrics),
             "validPairCount": len(valid_pairs),
             "pairs": pair_metrics,
@@ -220,7 +236,7 @@ def analyze_scene_camera_stability(
         "passed": stable,
         "rejectionReasons": [] if stable else ["source_scene_unstable_camera"],
         "classificationReasons": reasons,
-        "sampledFrameCount": len(sampled),
+        "sampledFrameCount": sampled_frame_count,
         "pairCount": len(pair_metrics),
         "validPairCount": len(valid_pairs),
         "validPairRatio": round(len(valid_pairs) / max(1, len(pair_metrics)), 4),

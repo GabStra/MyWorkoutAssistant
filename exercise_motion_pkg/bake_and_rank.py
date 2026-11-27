@@ -67,7 +67,7 @@ import threading
 import traceback
 import time
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, as_completed, wait
-from contextlib import contextmanager, nullcontext
+from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field, replace
 from functools import lru_cache
@@ -108,6 +108,7 @@ from exercise_motion_pkg.kinematic_policy import (
 from exercise_motion_pkg.camera_stability import (
     CAMERA_STABILITY_POLICY_VERSION,
     analyze_video_scene_camera_stability,
+    summarize_camera_stability_pairs,
 )
 from exercise_motion_pkg.ffmpeg_utils import h264_codec_args, resolve_ffmpeg_path
 from exercise_motion_pkg.motion_io import load_motion_json
@@ -353,6 +354,10 @@ ARTIFACT_RETENTION_PRUNE_FILE_PATTERNS = (
 )
 ARTIFACT_RETENTION_SAMPLE_LIMIT = 40
 
+FULL_CLIP_PAYLOAD_RETENTION_DIRECTORY = "wear"
+FULL_CLIP_PAYLOAD_RETENTION_FILENAME_PREFIX = "full-clip-bake-payload"
+FULL_CLIP_PAYLOAD_CONTENT_DIGEST_PATTERN = re.compile(r"[0-9a-f]{64}")
+
 
 ARTIFACT_RETENTION_PROTECTED_PATH_KEYS = frozenset(
     (
@@ -576,7 +581,7 @@ SOURCE_CUT_MIN_ESTIMATED_DURATION_RATIO = 1.0
 SOURCE_CUT_ROBUST_MIN_SECONDS = 1.5
 SOURCE_CUT_ROBUST_MIN_ESTIMATED_DURATION_RATIO = 1.0
 ACTIVE_TRAVEL_SOURCE_CUT_MIN_SECONDS = 2.0
-SOURCE_SELECTION_POLICY_VERSION = 82
+SOURCE_SELECTION_POLICY_VERSION = 83
 SOURCE_SELECTION_CLEARANCE_POLICY_VERSION = 2
 
 SOURCE_OVERLAY_VISIBILITY_INSTRUCTIONS = (
@@ -591,10 +596,10 @@ FIRST_ATTEMPT_MEDIUM_TRACKABILITY = 0.65
 FIRST_ATTEMPT_HIGH_RECONSTRUCTION_PRIORITY = 0.70
 KINEMATIC_CUT_STRATEGY = "kinematic_cycle"
 KINEMATIC_CUT_MAX_PROPOSALS = 2
-SOURCE_CUT_DETERMINISTIC_CONFIRMATION_POLICY_VERSION = 24
+SOURCE_CUT_DETERMINISTIC_CONFIRMATION_POLICY_VERSION = 25
 SOURCE_CUT_MAX_CONFIRMATION_ATTEMPTS = 8
 SOURCE_CUT_MAX_CONFIRMATION_REPAIR_EXPANSIONS = 3
-PRE_RECONSTRUCTION_EQUIPMENT_OBSERVATION_POLICY_VERSION = 6
+PRE_RECONSTRUCTION_EQUIPMENT_OBSERVATION_POLICY_VERSION = 7
 SOURCE_CUT_KINEMATIC_SUBJECT_MOTION_REJECTION_REASONS = frozenset(
     {
         "source_cut_visual_jump",
@@ -2109,6 +2114,14 @@ def source_window_motion_contract_from_candidate(candidate: dict[str, Any]) -> d
         raw_contract = payload.get("exerciseMotionContract")
         if isinstance(raw_contract, dict):
             return raw_contract
+    # Approved structured exercise definitions travel with the candidate in
+    # ``motionContext.exerciseDefinition`` and are the last contract source, so
+    # prompt/VLM contracts keep priority while completion semantics stay visible.
+    motion_context = candidate.get("motionContext")
+    if isinstance(motion_context, dict):
+        definition = motion_context.get("exerciseDefinition")
+        if isinstance(definition, dict):
+            return definition
     return None
 
 
@@ -2189,13 +2202,19 @@ def contiguous_source_pose_sample_runs(pose_payload: dict[str, Any]) -> list[lis
     return runs
 
 
-def source_window_pose_phase_is_complete(ranked_candidate: RankedCandidate) -> bool:
+def source_window_pose_phase_is_complete(
+    ranked_candidate: RankedCandidate,
+    *,
+    pose_prefilter: dict[str, Any] | None = None,
+) -> bool:
     contract = source_window_motion_contract_from_candidate(ranked_candidate.candidate)
     hint = ranked_candidate.source_chunk_hint
     if not observable_motion_spec_requires_return(contract) or hint is None:
         return False
     vision = ranked_candidate.candidate.get("visionPayload")
-    pose = vision.get("posePrefilter") if isinstance(vision, dict) else None
+    pose = pose_prefilter if isinstance(pose_prefilter, dict) else (
+        vision.get("posePrefilter") if isinstance(vision, dict) else None
+    )
     if not isinstance(pose, dict):
         return False
     current = source_pose_skeleton_payload_for_window(
@@ -2222,8 +2241,372 @@ def source_window_pose_phase_is_complete(ranked_candidate: RankedCandidate) -> b
     ).get("passed"))
 
 
+SOURCE_WINDOW_POSE_MEASUREMENT_MAX_SIBLING_WORKSPACES = 32
+
+
+def source_window_pose_measurement_cache_dir(
+    request: BakeAndRankRequest | None,
+) -> Path | None:
+    """Shared content-addressed pose-measurement cache written by exact-source validation."""
+    workspace = getattr(request, "workspace", None)
+    if workspace is None:
+        return None
+    return (
+        Path(workspace)
+        / "source-review-cache"
+        / "exact-source-phase"
+        / "exact_source_pose_measurements"
+    )
+
+
+def source_pose_prefilter_payload_from_pose_measurement(
+    measurement: dict[str, Any],
+    *,
+    time_offset_seconds: float = 0.0,
+) -> dict[str, Any] | None:
+    """Rebuild a pose-prefilter-shaped sample payload from an exact-source measurement.
+
+    This is the exact inverse of ``source_pose_skeleton_payload_for_window`` plus
+    ``exact_source_pose_measurement_from_prefilter``: measurement frames carry the
+    already-projected joints, so derived joints are dropped and the per-joint
+    confidence becomes the keypoint third component. Nothing is fabricated - a
+    sample is emitted only for timestamps the producer actually measured, and
+    the caller-supplied offset re-bases cut-relative times onto the candidate
+    source timebase that selection operates in.
+    """
+    pose_payload = measurement.get("sourcePosePayload")
+    identity = measurement.get("measurementIdentity")
+    if not isinstance(pose_payload, dict) or not isinstance(identity, dict):
+        return None
+    frames = pose_payload.get("frames")
+    if not isinstance(frames, list) or not frames:
+        return None
+    derived_joint_names = {"pelvis", "hips", "shoulders"}
+    samples: list[dict[str, Any]] = []
+    for frame in frames:
+        if not isinstance(frame, dict):
+            continue
+        time_seconds = parse_optional_float(frame.get("sourceTimeSec"))
+        joints = frame.get("joints")
+        if time_seconds is None or not isinstance(joints, dict) or not joints:
+            continue
+        confidence = frame.get("jointConfidence")
+        confidence = confidence if isinstance(confidence, dict) else {}
+        keypoints: dict[str, list[float]] = {}
+        for name, point in joints.items():
+            if str(name) in derived_joint_names:
+                continue
+            if not isinstance(point, (list, tuple)) or len(point) < 2:
+                continue
+            x = parse_optional_float(point[0])
+            y = parse_optional_float(point[1])
+            if x is None or y is None:
+                continue
+            keypoint = [float(x), float(y)]
+            joint_confidence = parse_optional_float(confidence.get(name))
+            if joint_confidence is not None:
+                keypoint.append(float(joint_confidence))
+            keypoints[str(name)] = keypoint
+        if not keypoints:
+            continue
+        samples.append(
+            {
+                "timeSeconds": float(time_seconds) + float(time_offset_seconds),
+                "keypoints": keypoints,
+            }
+        )
+    if not samples:
+        return None
+    samples.sort(key=lambda sample: sample["timeSeconds"])
+    policy = identity.get("posePrefilter")
+    policy = policy if isinstance(policy, dict) else {}
+    return {
+        "dominantPoseSamples": samples,
+        "sampleFps": policy.get("sampleFps"),
+        "dominantPoseSampleCoordinateSpace": (
+            pose_payload.get("coordinateSpace") or "normalized_image_xy"
+        ),
+        "imageWidth": pose_payload.get("imageWidth"),
+        "imageHeight": pose_payload.get("imageHeight"),
+        "sourcePoseMeasurementEvidence": {
+            "videoSha256": str(measurement.get("sourceVideoSha256") or "").casefold(),
+            "measurementPolicyVersion": measurement.get("measurementPolicyVersion"),
+            "timeOffsetSeconds": float(time_offset_seconds),
+        },
+    }
+
+
+SOURCE_WINDOW_REBASE_TOLERANCE_SECONDS = 1e-6
+SOURCE_VIDEO_SHA256_MEMO_MAX_ENTRIES = 8
+_source_video_sha256_memo: dict[tuple[str, int, int], str] = {}
+
+
+def source_video_bytes_sha256(video_path: Path | None) -> str | None:
+    """Byte identity for a full candidate source video, memoized per content signature.
+
+    Selection scans many siblings for one source and producers hash the same
+    file across window attempts, so the expensive full-file hash is memoized on
+    ``(resolved path, size, mtime_ns)``. Replaced bytes change that signature,
+    so a memo hit can never describe different bytes than a fresh hash would.
+    """
+    if video_path is None:
+        return None
+    try:
+        stat_result = video_path.stat()
+    except OSError:
+        return None
+    if stat_result.st_size <= 0:
+        return None
+    try:
+        memo_key = (str(video_path.resolve()), stat_result.st_size, stat_result.st_mtime_ns)
+    except OSError:
+        return None
+    cached = _source_video_sha256_memo.get(memo_key)
+    if cached is not None:
+        return cached
+    try:
+        digest = file_sha256(video_path)
+    except OSError:
+        return None
+    while len(_source_video_sha256_memo) >= SOURCE_VIDEO_SHA256_MEMO_MAX_ENTRIES:
+        _source_video_sha256_memo.pop(next(iter(_source_video_sha256_memo)))
+    _source_video_sha256_memo[memo_key] = digest
+    return digest
+
+
+def source_selection_source_video_binding(
+    selection: dict[str, Any],
+    current_source_sha256: str,
+) -> str | None:
+    """Prove a sibling lineage record describes the current candidate's source bytes.
+
+    Current manifests carry ``sourceVideoSha256`` (real producer metadata).
+    Older manifests carry only the copied ``sourceVideoPath``; those are
+    accepted only when that recorded file still exists and hashes to exactly the
+    current source bytes. Workspace slug, title, exercise name and cut hashes
+    are lineage, never source identity, so they cannot authorize reuse alone.
+    """
+    recorded_sha = str(selection.get("sourceVideoSha256") or "").strip().casefold()
+    if recorded_sha:
+        if len(recorded_sha) != 64:
+            return None
+        return "sourceVideoSha256" if recorded_sha == current_source_sha256 else None
+    recorded_path = str(selection.get("sourceVideoPath") or "").strip()
+    if not recorded_path:
+        return None
+    recorded_sha256 = source_video_bytes_sha256(Path(recorded_path))
+    if recorded_sha256 is not None and recorded_sha256 == current_source_sha256:
+        return "sourceVideoPathBytes"
+    return None
+
+
+def retained_source_window_absolute_seconds(
+    selection: dict[str, Any],
+) -> tuple[float, float, float] | None:
+    """Resolve a sibling window's absolute span on the current candidate source.
+
+    ``candidateSourceWindow.startSeconds`` is detection-source-relative: the
+    producer writes ``startSecondsInOriginalSource = detection offset +
+    startSeconds``, and the offset is nonzero whenever the sibling scanned a
+    padded chunk that started mid-video. Selection consumes full-candidate-source
+    timelines, so only the absolute anchors may drive the rebase. Without them,
+    a zero offset is provable only when the manifest's detection source *is* the
+    candidate source file. Returns ``(absolute_start, absolute_end,
+    relative_start)`` or ``None`` to fail closed.
+    """
+    window = selection.get("candidateSourceWindow")
+    if not isinstance(window, dict):
+        return None
+    relative_start = parse_optional_float(window.get("startSeconds"))
+    relative_end = parse_optional_float(window.get("endSeconds"))
+    if (
+        relative_start is None
+        or relative_end is None
+        or relative_start < 0.0
+        or relative_end < relative_start
+    ):
+        return None
+    absolute_start = parse_optional_float(window.get("startSecondsInOriginalSource"))
+    absolute_end = parse_optional_float(window.get("endSecondsInOriginalSource"))
+    if absolute_start is None or absolute_end is None:
+        if absolute_start is not None or absolute_end is not None:
+            return None  # Half-anchored manifest: contradictory, proves nothing.
+        source_path = str(selection.get("sourceVideoPath") or "").strip()
+        detection_path = str(selection.get("detectionSourceVideoPath") or "").strip()
+        if not source_path or not detection_path:
+            return None
+        try:
+            if Path(source_path).resolve() != Path(detection_path).resolve():
+                return None
+        except OSError:
+            return None
+        return relative_start, relative_end, relative_start
+    detection_offset = absolute_start - relative_start
+    if detection_offset < -SOURCE_WINDOW_REBASE_TOLERANCE_SECONDS:
+        return None  # The detection source cannot start before the original.
+    if abs((absolute_end - relative_end) - detection_offset) > SOURCE_WINDOW_REBASE_TOLERANCE_SECONDS:
+        return None  # Endpoints disagree on one offset: the anchors are corrupt.
+    return max(0.0, absolute_start), absolute_end, relative_start
+
+
+def retained_source_window_pose_measurement_payload(
+    ranked_candidate: RankedCandidate,
+    request: BakeAndRankRequest | None,
+) -> dict[str, Any] | None:
+    """Hand already-produced exact-source pose measurements to window selection.
+
+    The measurement producer runs later in the same bake (pre-RECONSTRUCTION
+    exact-source validation), so this reuse never triggers a new YOLO scan: it
+    only benefits resumed/rebaked runs sharing the workspace and returns ``None``
+    (today's behavior) on cold runs. Every reuse step fails closed: the sibling
+    window workspace must record the selected cut by exact bytes, the on-disk
+    bytes must still match that record, the lineage must be bound to the current
+    candidate's source bytes, and the shared cache entry must load under a
+    freshly recomputed, content-addressed measurement identity. Cut-relative
+    samples are rebased only through the manifest's absolute
+    ``startSecondsInOriginalSource`` anchors so evidence lands on the full
+    candidate-source timeline that selection consumes.
+    """
+    from .pose_prefilter import POSE_MODEL_CACHE_DIR
+
+    workspace = getattr(request, "workspace", None)
+    if workspace is None:
+        return None
+    workspace = Path(workspace)
+    measurement_cache_dir = source_window_pose_measurement_cache_dir(request)
+    if measurement_cache_dir is None or not measurement_cache_dir.is_dir():
+        return None
+    if not (POSE_MODEL_CACHE_DIR / "yolo26x-pose.pt").is_file():
+        # Recomputing the identity must never fetch or hash a missing model at
+        # selection time; without it every cache key is unverifiable.
+        return None
+    current_source_sha256 = source_video_bytes_sha256(ranked_candidate.video_path)
+    if current_source_sha256 is None:
+        # Sibling evidence describes the video its workspace copied. Until the
+        # current candidate's source bytes are hashable there is nothing to
+        # bind them to, so reuse stays off instead of trusting workspace names.
+        return None
+    identity_value = (
+        ranked_candidate.video_id
+        or ranked_candidate.title
+        or str(ranked_candidate.candidate_rank + 1)
+    )
+    base_slug = slugify(
+        f"{ranked_candidate.exercise_slug}-{ranked_candidate.candidate_rank + 1:03d}-{identity_value}"
+    )[:120]
+    sibling_workspaces = sorted(
+        path
+        for path in workspace.glob(f"{base_slug}-window-*")
+        if path.is_dir()
+    )[:SOURCE_WINDOW_POSE_MEASUREMENT_MAX_SIBLING_WORKSPACES]
+    merged_samples: list[dict[str, Any]] = []
+    seen_sample_times: set[float] = set()
+    evidence_bindings: list[dict[str, Any]] = []
+    evidence_template: dict[str, Any] | None = None
+    for sibling in sibling_workspaces:
+        selection_path = sibling / "segment_detection" / "segment_selection.json"
+        try:
+            selection = loads_reconstruction_metadata(selection_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError, TypeError):
+            continue
+        if not isinstance(selection, dict):
+            continue
+        if str(selection.get("exerciseName") or "") != ranked_candidate.exercise_name:
+            continue
+        recorded_sha = str(selection.get("selectedSegmentSha256") or "").strip().casefold()
+        if len(recorded_sha) != 64:
+            continue
+        cut_path = sibling / "input" / "selected_segment.mp4"
+        recorded_path = str(selection.get("selectedSegmentPath") or "").strip()
+        if recorded_path:
+            try:
+                if Path(recorded_path).resolve() != cut_path.resolve():
+                    continue
+            except OSError:
+                continue
+        if not cut_path.is_file() or file_sha256(cut_path) != recorded_sha:
+            continue
+        binding_mode = source_selection_source_video_binding(
+            selection, current_source_sha256
+        )
+        if binding_mode is None:
+            continue
+        absolute_window = retained_source_window_absolute_seconds(selection)
+        if absolute_window is None:
+            continue
+        offset_seconds, absolute_end_seconds, relative_start_seconds = absolute_window
+        source_duration_seconds = source_window_video_duration_seconds(ranked_candidate)
+        if source_duration_seconds is not None:
+            if offset_seconds >= source_duration_seconds:
+                continue
+            if (
+                absolute_end_seconds
+                > source_duration_seconds + SOURCE_WINDOW_REBASE_TOLERANCE_SECONDS
+            ):
+                continue
+        try:
+            duration_seconds = float(read_basic_video_metadata(cut_path).duration_seconds)
+        except Exception:
+            continue
+        if duration_seconds <= 0.0:
+            continue
+        identity = exact_source_pose_measurement_identity(
+            source_video_path=cut_path,
+            duration_seconds=duration_seconds,
+        )
+        measurement_path = exact_source_pose_measurement_cache_path(
+            measurement_dir=measurement_cache_dir,
+            identity=identity,
+        )
+        measurement = load_exact_source_pose_measurement(
+            measurement_path=measurement_path,
+            identity=identity,
+        )
+        if measurement is None or exact_source_pose_measurement_has_multiple_people(measurement):
+            continue
+        evidence = source_pose_prefilter_payload_from_pose_measurement(
+            measurement,
+            time_offset_seconds=offset_seconds,
+        )
+        if evidence is None:
+            continue
+        for sample in evidence["dominantPoseSamples"]:
+            dedupe_key = round(float(sample["timeSeconds"]), 6)
+            if dedupe_key in seen_sample_times:
+                continue
+            seen_sample_times.add(dedupe_key)
+            merged_samples.append(sample)
+        if evidence_template is None:
+            evidence_template = evidence
+        evidence_bindings.append(
+            {
+                "workspace": sibling.name,
+                "videoSha256": recorded_sha,
+                "sourceBinding": binding_mode,
+                "sourceVideoSha256": current_source_sha256,
+                "windowStartSeconds": offset_seconds,
+                "windowEndSeconds": absolute_end_seconds,
+                "detectionRelativeStartSeconds": relative_start_seconds,
+                "measurementPath": str(measurement_path),
+                "sampleCount": len(evidence["dominantPoseSamples"]),
+            }
+        )
+    if evidence_template is None or not merged_samples:
+        return None
+    merged_samples.sort(key=lambda sample: sample["timeSeconds"])
+    payload = dict(evidence_template)
+    payload["dominantPoseSamples"] = merged_samples
+    payload["sourcePoseMeasurementEvidence"] = {
+        "bindings": evidence_bindings,
+        "sampleCount": len(merged_samples),
+    }
+    return payload
+
+
 def observed_complete_source_window_variants(
     ranked_candidate: RankedCandidate,
+    *,
+    pose_prefilter: dict[str, Any] | None = None,
 ) -> list[SourceWindowVariant]:
     """Recover source intervals from each contiguous pose-sampled run.
 
@@ -2232,7 +2615,7 @@ def observed_complete_source_window_variants(
     """
     contract = source_window_motion_contract_from_candidate(ranked_candidate.candidate)
     vision = ranked_candidate.candidate.get("visionPayload") or {}
-    pose = vision.get("posePrefilter")
+    pose = pose_prefilter if isinstance(pose_prefilter, dict) else vision.get("posePrefilter")
     duration = source_window_video_duration_seconds(ranked_candidate)
     if not isinstance(pose, dict) or duration is None:
         return []
@@ -2305,6 +2688,17 @@ def collect_source_window_variants(
     variants: list[SourceWindowVariant] = []
     seen: set[tuple[int, int]] = set()
     min_seconds = source_window_min_seconds_for_candidate(ranked_candidate, request)
+    vision_payload = ranked_candidate.candidate.get("visionPayload")
+    candidate_pose = (
+        vision_payload.get("posePrefilter") if isinstance(vision_payload, dict) else None
+    )
+    # Prepared fixed-source candidates legitimately carry no pose prefilter; the
+    # exact-source measurement cache is the only compatible, already-produced
+    # evidence available at selection time. Discovery-flow behavior (the
+    # candidate's own posePrefilter) keeps absolute precedence when present.
+    pose_evidence = candidate_pose if isinstance(candidate_pose, dict) else (
+        retained_source_window_pose_measurement_payload(ranked_candidate, request)
+    )
 
     def add_variant(variant: SourceWindowVariant, *, allow_short_fallback: bool = False) -> bool:
         if not allow_short_fallback and not source_window_usable_for_attempt(
@@ -2321,11 +2715,15 @@ def collect_source_window_variants(
         variants.append(variant)
         return True
 
-    observed_variants = observed_complete_source_window_variants(ranked_candidate)
+    observed_variants = observed_complete_source_window_variants(
+        ranked_candidate, pose_prefilter=pose_evidence
+    )
     requires_return = observable_motion_spec_requires_return(
         source_window_motion_contract_from_candidate(ranked_candidate.candidate)
     )
-    current_phase_complete = requires_return and source_window_pose_phase_is_complete(ranked_candidate)
+    current_phase_complete = requires_return and source_window_pose_phase_is_complete(
+        ranked_candidate, pose_prefilter=pose_evidence
+    )
 
     def add_pose_proposal(variant: SourceWindowVariant) -> bool:
         max_seconds = (
@@ -2355,9 +2753,12 @@ def collect_source_window_variants(
         else None
     )
     if current_variant is not None:
-        add_variant(current_variant)
+        if not add_variant(current_variant) and current_phase_complete:
+            # The exact hinted interval carries complete observed phase
+            # evidence; keep it eligible through the same observed-cycle
+            # gates when only the technical search floor would discard it.
+            add_pose_proposal(SourceWindowVariant(current_hint, "observed_complete_source_cycle"))
 
-    vision_payload = ranked_candidate.candidate.get("visionPayload")
     if isinstance(vision_payload, dict):
         reviewed_chunks = vision_payload.get("reviewedChunks")
         if isinstance(reviewed_chunks, list):
@@ -2404,11 +2805,7 @@ def collect_source_window_variants(
 
     if variants:
         motion_contract = source_window_motion_contract_from_candidate(ranked_candidate.candidate)
-        pose_payload = (
-            vision_payload.get("posePrefilter")
-            if isinstance(vision_payload, dict)
-            else None
-        )
+        pose_payload = pose_evidence
         if contract_completion_mode(motion_contract) == "active_travel" and isinstance(pose_payload, dict):
             ranked_active_travel_variants: list[tuple[SourceWindowVariant, dict[str, Any], int]] = []
             for order, variant in enumerate(variants):
@@ -16957,11 +17354,20 @@ def observed_ground_support_plane_y(
 
     One labeled plant cannot be its own floor. Two observed ground sides define
     the contact plane, so a bench-derived renderFloorY does not fail gym-floor
-    feet. A single ground plant still uses renderFloorY.
+    feet. A single *resolved* ground plant still uses renderFloorY.
+
+    The ankle-height-only fallback reports ``worldHeightResolved: False``: it
+    may prove presence/stationarity but never owns a scene plane. Only resolved
+    contacts participate in the plane; when fewer than two sides resolve, the
+    scene floor is used instead of inventing a height from unresolved feet.
     """
-    from .contact_constraints import is_observed_ground_contact
+    from .contact_constraints import (
+        is_observed_ground_contact,
+        source_contact_is_ankle_height_only,
+    )
 
     by_side: dict[str, list[float]] = {}
+    resolved_by_side: dict[str, list[float]] = {}
     for interval in foot_contact_intervals:
         if not is_observed_ground_contact(interval, source_foot_support_evidence):
             continue
@@ -16980,6 +17386,10 @@ def observed_ground_support_plane_y(
         if len(points) < 3:
             continue
         by_side.setdefault(side, []).extend(float(point[1]) for point in points)
+        if not source_contact_is_ankle_height_only(interval):
+            resolved_by_side.setdefault(side, []).extend(
+                float(point[1]) for point in points
+            )
     if isinstance(source_foot_support_evidence, dict):
         body_support = source_foot_support_evidence.get("bodySupport") or {}
         observation = source_foot_support_evidence.get("bodySupportObservation") or {}
@@ -17037,6 +17447,15 @@ def observed_ground_support_plane_y(
                     plane_offset / (normal_y / normal_length),
                     "confirmed_body_support_geometry",
                 )
+    if len(resolved_by_side) >= 2:
+        samples = [
+            value for values in resolved_by_side.values() for value in values
+        ]
+        return statistics.median(samples), "observed_ground_contacts"
+    if len(resolved_by_side) == 1 and render_floor_y is not None:
+        # A single resolved plant cannot define a plane on its own; the scene
+        # floor is the remaining independent (pre-correction) authority.
+        return float(render_floor_y), "single_resolved_ground_contact_render_floor"
     if len(by_side) >= 2:
         samples = [value for values in by_side.values() for value in values]
         return statistics.median(samples), "observed_ground_contacts"
@@ -17045,16 +17464,73 @@ def observed_ground_support_plane_y(
     return None, "unavailable"
 
 
+ANKLE_HEIGHT_SUPPORT_SOURCE = (
+    "exact_visual_contact_and_independent_stationary_ankle_height_only"
+)
+
+
+def source_contact_is_ankle_height_only(interval: dict[str, Any]) -> bool:
+    """Whether a foot contact proves ankle presence only, not a material patch.
+
+    ``foot_contact_observation`` emits this fallback when the dense forefoot
+    anchor is not stationary but an independently observed source-pose ankle
+    is. It sets ``verticalOnly`` without a resolved world height, so only
+    contact presence and the loose source articulation allowance are proven.
+    Intermediate producers may drop the textual ``source`` provenance, so an
+    explicit ``worldHeightResolved: False`` carries the same authority.
+    """
+    from .contact_constraints import (
+        source_contact_is_ankle_height_only as _shared_predicate,
+    )
+
+    return _shared_predicate(interval)
+
+
+def source_contact_anchor_height(
+    anchor_y: float,
+    *,
+    support_plane_y: float | None,
+    gauge_y: float,
+    observed_ground: bool,
+    unresolved_world_height: bool,
+) -> float:
+    """Vertical anchor authority for one support contact.
+
+    A resolved observed-ground contact owns the support plane. An unresolved
+    ankle-height fallback never does: the producer reported that its world
+    height is unknown, so overwriting the anchor with the plane would invent
+    the quantity the source refused to resolve. It keeps its observed height
+    plus only the scene-level gauge derived from resolved contacts, which is
+    the same authority the pinning repair and stationarity gate use.
+    """
+    if (
+        support_plane_y is not None
+        and observed_ground
+        and not unresolved_world_height
+    ):
+        return float(support_plane_y)
+    return float(anchor_y + gauge_y) if gauge_y else float(anchor_y)
+
+
 def source_confirmed_support_stationarity_metrics(
     motion_payload: dict[str, Any],
     source_foot_support_evidence: dict[str, Any] | None,
+    *,
+    pre_correction_plane: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Check that RECONSTRUCTION preserves support which is stationary in source pixels.
 
     Unsupported, moving, or unavailable feet do not fail it. Full-clip ankle
     proxies retain their articulation allowance; explicitly observed contact
     patches use the local planted-contact limit, including full-clip plants.
+
+    ``pre_correction_plane`` carries the support plane measured before any
+    whole-body placement shift. When supplied, corrected heights are judged
+    against that stored plane instead of one re-derived from the corrected pose
+    (which would make a global relocation undetectable).
     """
+    import numpy as np
+
     frames = motion_frames_from_export_payload(motion_payload)
     # Cycle selection rebases contact intervals onto the exported frames.
     # The caller may still hold evidence for the full source clip; applying
@@ -17124,12 +17600,24 @@ def source_confirmed_support_stationarity_metrics(
         }
 
     render_floor_y = parse_optional_float(motion_payload.get("renderFloorY"))
-    support_plane_y, support_plane_source = observed_ground_support_plane_y(
-        frames,
-        foot_contact_intervals,
-        source_foot_support_evidence,
-        render_floor_y,
+    stored_plane = (
+        parse_optional_float((pre_correction_plane or {}).get("supportPlaneY"))
+        if isinstance(pre_correction_plane, dict)
+        else None
     )
+    if stored_plane is not None:
+        support_plane_y = stored_plane
+        support_plane_source = str(
+            (pre_correction_plane or {}).get("supportPlaneSource")
+            or "pre_correction_support_plane"
+        )
+    else:
+        support_plane_y, support_plane_source = observed_ground_support_plane_y(
+            frames,
+            foot_contact_intervals,
+            source_foot_support_evidence,
+            render_floor_y,
+        )
 
     chunk_range_threshold = float(
         source_foot_support_evidence.get(
@@ -17146,6 +17634,8 @@ def source_confirmed_support_stationarity_metrics(
     rejection_reasons: list[str] = []
     side_metrics: dict[str, Any] = {}
     evaluated_side_count = 0
+    material_points = None
+    material_points_attempted = False
     for side in ("left", "right"):
         side_intervals = [
             interval
@@ -17175,7 +17665,10 @@ def source_confirmed_support_stationarity_metrics(
             interval_frames = frames[start_frame : end_frame + 1]
             source_joint_name = str(interval["jointName"])
             joint_name = source_joint_name
-            if source_joint_name.endswith("_ankle"):
+            ankle_height_only = source_contact_is_ankle_height_only(interval)
+            if ankle_height_only:
+                joint_name = f"{side}_ankle"
+            elif source_joint_name.endswith("_ankle"):
                 foot_joint_name = source_joint_name.removesuffix("_ankle") + "_foot"
                 foot_points = joint_points_from_frames(
                     interval_frames,
@@ -17184,6 +17677,41 @@ def source_confirmed_support_stationarity_metrics(
                 if len(foot_points) >= max(3, int(len(interval_frames) * 0.60)):
                     joint_name = foot_joint_name
             points = joint_points_from_frames(interval_frames, joint_name=joint_name)
+            if (not ankle_height_only
+                    and interval.get("supportKind") == "observed_foot_patch"
+                    and interval.get("contactState") == "toe_only"):
+                if not material_points_attempted:
+                    material_points_attempted = True
+                    # Keep the candidate keyframe stack separate from the
+                    # joint samples in ``points``: a sampler that raises or
+                    # returns nothing usable must leave the joint fallback
+                    # intact instead of crashing on, or measuring, the stack.
+                    keyframe_candidate_points = None
+                    try:
+                        from .foot_geometry import sample_material_foot_points
+                        joint_names = motion_payload.get("jointNames")
+                        if (
+                            not isinstance(motion_payload.get("fixedRig"), dict)
+                            and isinstance(joint_names, list)
+                            and joint_names
+                        ):
+                            keyframe_candidate_points = np.asarray(
+                                [[frame["joints"][name] for name in joint_names]
+                                 for frame in frames], dtype=float,
+                            )
+                        material_points = sample_material_foot_points(
+                            motion_payload, list(range(len(frames))),
+                            points=keyframe_candidate_points)
+                    except (KeyError, ValueError, TypeError, IndexError):
+                        material_points = None
+                if isinstance(material_points, dict) and side in material_points:
+                    toe_points = material_points[side].get("toe")
+                    if toe_points is not None and len(toe_points) == len(frames):
+                        candidate_points = toe_points[start_frame:end_frame + 1].tolist()
+                        if all(len(point) == 3 and all(math.isfinite(float(v)) for v in point)
+                               for point in candidate_points):
+                            points = candidate_points
+                            joint_name = f"{side}_material_toe"
             if interval.get("contactState") == "heel_only":
                 joint_name = f"{side}_heel"
                 points = joint_points_from_frames(interval_frames, joint_name=joint_name)
@@ -17266,10 +17794,36 @@ def source_confirmed_support_stationarity_metrics(
                 if source_local_contact_range_ratio is not None
                 else SOURCE_POSE_CONTACT_LOCAL_RANGE_RATIO_THRESHOLD
             )
+            # The unresolved ankle-height fallback has no local patch range to
+            # bound it. A fixed 5.5% body allowance would let an actually
+            # static source foot float freely; the producer's own measured
+            # full-range articulation is tighter when the source foot is still.
+            # Take the smaller bound so this can only tighten the existing
+            # allowance, never relax it.
+            if (
+                ankle_height_only
+                and source_local_contact_range_ratio is None
+                and source_full_range_ratio is not None
+            ):
+                support_plane_range_threshold = min(
+                    support_plane_range_threshold,
+                    source_full_range_ratio
+                    * SOURCE_CONFIRMED_SUPPORT_OUTPUT_SOURCE_MULTIPLIER
+                    + SOURCE_CONFIRMED_SUPPORT_OUTPUT_SOURCE_MARGIN_RATIO,
+                )
             # Returning to the anchor does not undo sliding during contact.
-            # Ankle-only evidence is different: the ankle may articulate about
-            # the contact patch, so retain that allowance only for an ankle.
-            if interval.get("supportKind") == "observed_foot_patch":
+            #
+            # The 5 mm patch tolerance is a *resolved material patch* limit. An
+            # ankle-height fallback is not resolved: the producer only proved
+            # ankle presence at the source pose's own (much looser) local
+            # stationarity, and explicitly reported ``worldHeightResolved:
+            # False``. Judging that fallback against a 5 mm shoe-point limit
+            # rejects the source's own motion (measured: 74 mm ankle travel on
+            # a source-exact 55-frame woodchopper loop). Keep the source-derived
+            # articulation allowance for it; every resolved patch keeps 5 mm.
+            evaluates_material_point = not ankle_height_only
+            if (interval.get("supportKind") == "observed_foot_patch"
+                    and evaluates_material_point):
                 from .support_geometry import observed_foot_patch_stationarity_threshold
                 patch_threshold = observed_foot_patch_stationarity_threshold(body_span)
                 interval_range_threshold = min(interval_range_threshold, patch_threshold)
@@ -17427,6 +17981,30 @@ def prefer_baseline_safe_support_lock_artifacts(
         return safe_foot_lock_artifacts
     safe_artifacts = non_foot_lock_artifacts + safe_foot_lock_artifacts
     return safe_artifacts or [baseline]
+
+
+def support_lock_repair_rejection_reasons(
+    safety_gate: Any,
+    repair_gate: Any,
+) -> list[str]:
+    """Attribute a dropped support-repair artifact to the gate(s) that failed.
+
+    Retention requires both the baseline-safety gate and the source-confirmed
+    support-repair gate to pass. Reporting must name the gate that actually
+    failed and carry its metrics; otherwise a repair rejected for contradicting
+    source support appears as a safety failure whose own serialized gate
+    passed, hiding the deciding evidence from the selection manifest.
+    """
+    reasons: list[str] = []
+    if isinstance(safety_gate, dict) and not bool(safety_gate.get("passed")):
+        reasons.append("support_lock_baseline_safety_failed")
+    if isinstance(repair_gate, dict) and not bool(repair_gate.get("passed")):
+        reasons.append("source_confirmed_support_unrepaired")
+    if not reasons:
+        # Selection only drops repair artifacts on a gate failure; keep the
+        # historical tag as a conservative fallback if that invariant breaks.
+        reasons.append("support_lock_baseline_safety_failed")
+    return reasons
 
 
 def materialized_target_motion_observability_metrics_from_payload(
@@ -24901,6 +25479,7 @@ def audit_selected_output_manifest(selection_manifest_path: Path) -> dict[str, A
             "error": f"{type(exc).__name__}: {exc}",
         }
     selected_dir = selection_manifest_path.parent
+    candidate_workspace = selected_output_candidate_workspace(selected_dir)
     selected_entries = manifest.get("selectedResults")
     if not isinstance(selected_entries, list) or not selected_entries:
         selected = manifest.get("selected")
@@ -24916,6 +25495,7 @@ def audit_selected_output_manifest(selection_manifest_path: Path) -> dict[str, A
                 entry,
                 option_index=index,
                 local_files=local_files,
+                candidate_workspace=candidate_workspace,
             )
         )
     rejection_reasons = dedupe_text(
@@ -24947,6 +25527,7 @@ def audit_selected_output_manifest(selection_manifest_path: Path) -> dict[str, A
             manual_fallback,
             skeleton_path=manual_skeleton_path,
             manual_review=True,
+            candidate_workspace=candidate_workspace,
         )
         manual_review_report["selectionStatus"] = manual_fallback.get("selectionStatus")
         if not manual_review_report["passed"]:
@@ -25004,14 +25585,63 @@ def selected_output_option_file(
     return files[0] if files else None
 
 
+def selected_output_candidate_workspace(selected_dir: Path) -> Path:
+    """Resolve the candidate workspace that owns a selection directory."""
+    if selected_dir.name.casefold() in {"selected", "manual-review"}:
+        return selected_dir.parent
+    return selected_dir
+
+
+def _load_retained_source_parent_payload(
+    artifact_state: Any,
+    *,
+    candidate_workspace: Path,
+) -> dict[str, Any] | None:
+    """Load the retained full-clip parent named by a cyclic artifact state.
+
+    Absence is legacy behavior: packages written before retention stay valid.
+    A retained file that exists must be readable and match the identity named
+    by the artifact state.
+    """
+    if not isinstance(artifact_state, dict):
+        return None
+    if artifact_state.get("artifactClass") != CYCLIC_REBAKE:
+        return None
+    evidence = artifact_state.get("selectionEvidence")
+    identity = evidence.get("fullClipBake") if isinstance(evidence, dict) else None
+    if not isinstance(identity, dict):
+        return None
+    try:
+        path = retained_full_clip_bake_payload_path(candidate_workspace, identity)
+    except ValueError:
+        # An unresolvable identity is the artifact validator's concern; no
+        # retained path can be named, which is equivalent to legacy absence.
+        return None
+    if not path.exists():
+        return None
+    return _verify_retained_full_clip_payload(path, expected_identity=identity)
+
+
 def audit_artifact_package_state(
     entry: dict[str, Any],
     *,
     skeleton_path: Path | None,
     manual_review: bool = False,
+    candidate_workspace: Path | None = None,
 ) -> dict[str, Any]:
     rejection_reasons: list[str] = []
     artifact_class = str(entry.get("artifactClass") or "")
+    source_parent_payload: dict[str, Any] | None = None
+    source_parent_error: str | None = None
+    if candidate_workspace is not None:
+        try:
+            source_parent_payload = _load_retained_source_parent_payload(
+                entry.get("artifactState"),
+                candidate_workspace=candidate_workspace,
+            )
+        except (OSError, TypeError, ValueError) as exc:
+            source_parent_error = str(exc)
+            rejection_reasons.append("retained_source_parent_payload_invalid")
     try:
         persisted_payload = None
         if skeleton_path is not None and skeleton_path.is_file():
@@ -25019,6 +25649,7 @@ def audit_artifact_package_state(
         artifact_state = validate_artifact_state(
             entry.get("artifactState"),
             movement_payload=persisted_payload,
+            source_parent_payload=source_parent_payload,
         )
         if not isinstance(persisted_payload, dict):
             raise ValueError("Selected skeleton payload is missing or is not an object")
@@ -25028,6 +25659,7 @@ def audit_artifact_package_state(
         embedded_state = validate_artifact_state(
             embedded_state,
             movement_payload=persisted_payload,
+            source_parent_payload=source_parent_payload,
         )
         if embedded_state != artifact_state:
             raise ValueError(
@@ -25186,6 +25818,7 @@ def audit_artifact_package_state(
         "rejectionReasons": dedupe_text(rejection_reasons),
         "artifactStateError": state_error,
         "packagedArtifactStateError": package_error,
+        "retainedSourceParentError": source_parent_error,
     }
 
 
@@ -25195,6 +25828,7 @@ def audit_selected_output_option(
     *,
     option_index: int,
     local_files: dict[str, list[Path]],
+    candidate_workspace: Path | None = None,
 ) -> dict[str, Any]:
     input_path = selected_output_option_file(entry, "input", local_files, option_index)
     preview_path = selected_output_option_file(entry, "preview", local_files, option_index)
@@ -25204,6 +25838,7 @@ def audit_selected_output_option(
     artifact_package_audit = audit_artifact_package_state(
         entry,
         skeleton_path=skeleton_path,
+        candidate_workspace=candidate_workspace,
     )
     rejection_reasons.extend(artifact_package_audit["rejectionReasons"])
     source_metrics = video_visual_jump_metrics(input_path) if input_path is not None else None
@@ -26721,6 +27356,31 @@ def process_ranked_candidate(
             source_cut_caption_images,
             selected_source_video_path=prepared_video_path,
         )
+        if (source_support_preflight.get("status") == "insufficient_evidence"
+                and "source_video_unavailable" in (source_support_preflight.get("failures") or [])
+                and prepared_video_path is None):
+            # The legacy bake reaches the support gate before the exact-cut
+            # producer that the staged wave runs ahead of the gate, so a fresh
+            # workspace has no retained segment to observe yet. Materialize the
+            # exact cut once through the shared producer and re-evaluate the
+            # same gate instead of terminally rejecting on a missing file. The
+            # later preparation inside generate_candidate_motion reuses the
+            # cached segment, so no source validation is skipped or duplicated.
+            gate_source_video = prepare_candidate_input_video(
+                ranked_candidate,
+                request=request,
+                source_cut_caption_images=source_cut_caption_images,
+                exercise_motion_contract_resolver=exercise_motion_contract_resolver,
+                clef_exclusive_runner=run_reconstruction_exclusive,
+            )
+            source_support_preflight_evidence, source_support_preflight = (
+                preflight_candidate_body_support(
+                    candidate_workspace,
+                    preview_exercise_motion_contract,
+                    source_cut_caption_images,
+                    selected_source_video_path=gate_source_video,
+                )
+            )
         pending_support_inference = source_support_preflight.get("status") == "pending_inference"
         if source_support_preflight["status"] not in {"passed", "not_required", "pending_inference"}:
             result_payload["sourceFootSupportEvidence"] = source_support_preflight_evidence
@@ -27035,19 +27695,31 @@ def process_ranked_candidate(
                     safety_gate, dict
                 ):
                     continue
-                result_payload["rejectedSourceClips"].append(
-                    {
-                        "loopIndex": eligible_loop.loop_index,
-                        "sourceClipIndex": eligible_loop.loop_index,
-                        "durationSec": eligible_loop.duration_sec,
-                        "reason": "support_lock_baseline_safety_failed",
-                        "settingsVariantId": unsafe_artifact.settings_variant_id,
-                        "settingsVariantLabel": unsafe_artifact.settings_variant_label,
-                        "skeletonPath": str(unsafe_artifact.skeleton_path),
-                        "reviewVideoPath": str(unsafe_artifact.review_video_path),
-                        "supportLockBaselineSafetyGate": safety_gate,
-                    }
+                repair_gate = unsafe_artifact.export_payload.get(
+                    "sourceConfirmedSupportRepairGate"
                 )
+                rejection_reasons = support_lock_repair_rejection_reasons(
+                    safety_gate,
+                    repair_gate,
+                )
+                rejected_clip: dict[str, Any] = {
+                    "loopIndex": eligible_loop.loop_index,
+                    "sourceClipIndex": eligible_loop.loop_index,
+                    "durationSec": eligible_loop.duration_sec,
+                    "reason": rejection_reasons[0],
+                    "rejectionReasons": rejection_reasons,
+                    "settingsVariantId": unsafe_artifact.settings_variant_id,
+                    "settingsVariantLabel": unsafe_artifact.settings_variant_label,
+                    "skeletonPath": str(unsafe_artifact.skeleton_path),
+                    "reviewVideoPath": str(unsafe_artifact.review_video_path),
+                    "supportLockBaselineSafetyGate": safety_gate,
+                }
+                if isinstance(repair_gate, dict):
+                    # Serialize the deciding repair-gate metrics so a repair
+                    # dropped for contradicting source support keeps its
+                    # evidence in the manifest alongside the safety gate.
+                    rejected_clip["sourceConfirmedSupportRepairGate"] = repair_gate
+                result_payload["rejectedSourceClips"].append(rejected_clip)
             loop_artifacts = baseline_safe_artifacts
             if not loop_artifacts:
                 result_payload["failures"].append(
@@ -31979,6 +32651,24 @@ def select_exact_pose_confirmed_source_cut(
 ) -> tuple[LoopRanking, float]:
     started = time.perf_counter()
     required_equipment_names = None
+    from .source_evidence import source_reference_review_context_sha256
+    context_sha256 = source_reference_review_context_sha256(source_reference_context)
+    if (
+        source_reference_context_sha256 is not None
+        and source_reference_context_sha256 != context_sha256
+    ):
+        raise ValueError("source reference context digest does not match its context")
+    source_visual_spec_identity = source_reference_visual_review_cache_identity(
+        exercise_motion_contract, source_reference_context,
+    )
+    actual_visual_spec_sha256 = source_visual_spec_identity.get(
+        "sourceReferenceVisualReviewSpecSha256"
+    )
+    if (
+        source_visual_review_spec_sha256 is not None
+        and source_visual_review_spec_sha256 != actual_visual_spec_sha256
+    ):
+        raise ValueError("source visual-review digest does not match its context")
     if source_reference_context is not None:
         from .source_evidence import source_reference_visual_review_contract
         visual_contract = source_reference_visual_review_contract(
@@ -32160,14 +32850,8 @@ def select_exact_pose_confirmed_source_cut(
             ):
                 cycle_equipment_prefilter = confirm_pre_reconstruction_named_equipment(
                     exercise_name=exercise_name,
-                    frame_paths=[
-                        Path(path)
-                        for path in (
-                            candidate.get("sampleFramePaths")
-                            or candidate.get("framePaths")
-                            or []
-                        )
-                    ],
+                    frame_paths=[],
+                    source_video_path=candidate_video_path,
                     caption_images=caption_images,
                     cache_path=candidate_dir / "target_blind_cycle_equipment_prefilter.json",
                     request_timeout_seconds=DEFAULT_SOURCE_REVIEW_TIMEOUT_SECONDS,
@@ -32230,14 +32914,8 @@ def select_exact_pose_confirmed_source_cut(
                 if rejection_reasons and not equipment_only_rejection
                 else confirm_pre_reconstruction_named_equipment(
                     exercise_name=exercise_name,
-                    frame_paths=[
-                        Path(path)
-                        for path in (
-                            candidate.get("sampleFramePaths")
-                            or candidate.get("framePaths")
-                            or []
-                        )
-                    ],
+                    frame_paths=[],
+                    source_video_path=candidate_video_path,
                     caption_images=caption_images,
                     cache_path=candidate_dir / "target_blind_equipment_observation.json",
                     request_timeout_seconds=DEFAULT_SOURCE_REVIEW_TIMEOUT_SECONDS,
@@ -32449,7 +33127,7 @@ def select_exact_pose_confirmed_source_cut(
                 review = child_semantic_review(candidate)
             approval = source_cut_child_semantic_review_approval(
                 review, candidate, timing_coverage,
-                expected_source_reference_review_context_sha256=source_reference_context_sha,
+                expected_source_reference_review_context_sha256=context_sha256,
                 expected_source_reference_visual_review_spec=source_visual_spec_identity,
             )
             attempt["childSemanticApproval"] = approval
@@ -32671,6 +33349,17 @@ def repair_source_cut_equipment_disagreement(
     return repair
 
 
+def exact_source_equipment_frames(video_path: Path, output_dir: Path) -> list[Path]:
+    """Bind equipment observations to the materialized interval, not its parent."""
+    metadata = read_basic_video_metadata(video_path)
+    last_time = max(0.0, float(metadata.duration_seconds) - 1.0 / float(metadata.fps))
+    return source_review_sample_frames(
+        video_path,
+        [last_time * index / 5.0 for index in range(6)],
+        output_dir / "exact_equipment_source_frames",
+    )
+
+
 def confirm_pre_reconstruction_named_equipment(
     *,
     exercise_name: str,
@@ -32679,6 +33368,7 @@ def confirm_pre_reconstruction_named_equipment(
     cache_path: Path,
     request_timeout_seconds: float,
     required_equipment_names: list[str] | None = None,
+    source_video_path: Path | None = None,
 ) -> dict[str, Any]:
     """Independently observe equipment without revealing the target label."""
     explicit_requirements = required_equipment_names is not None
@@ -32703,30 +33393,15 @@ def confirm_pre_reconstruction_named_equipment(
             "passed": True,
             "reason": "named_equipment_not_required",
         }
+    if source_video_path is not None:
+        frame_paths = exact_source_equipment_frames(source_video_path, cache_path.parent)
     input_frame_paths = [path for path in frame_paths if path.is_file()]
-    input_frame_sha256 = (
-        [file_sha256(path) for path in input_frame_paths]
-        if explicit_requirements else None
-    )
-    if not explicit_requirements and cache_path.is_file():
-        try:
-            cached = loads_reconstruction_metadata(cache_path.read_text(encoding="utf-8"))
-            if (
-                isinstance(cached, dict)
-                and cached.get("policyVersion") == PRE_RECONSTRUCTION_EQUIPMENT_OBSERVATION_POLICY_VERSION
-                and cached.get("requiredEquipment") == required_equipment
-            ):
-                return cached
-        except Exception:
-            pass
+    input_frame_sha256 = [file_sha256(path) for path in input_frame_paths]
     usable_paths = prepare_pre_reconstruction_equipment_observation_frames(
         input_frame_paths,
         output_dir=cache_path.parent / "equipment_observation_frames",
     )
-    prepared_frame_sha256 = (
-        [file_sha256(path) for path in usable_paths]
-        if explicit_requirements else None
-    )
+    prepared_frame_sha256 = [file_sha256(path) for path in usable_paths]
     if not usable_paths:
         return {
             "schemaVersion": 1,
@@ -32736,7 +33411,7 @@ def confirm_pre_reconstruction_named_equipment(
             "passed": False,
             "reason": "equipment_observation_frames_missing",
         }
-    if explicit_requirements and cache_path.is_file():
+    if cache_path.is_file():
         try:
             cached = loads_reconstruction_metadata(cache_path.read_text(encoding="utf-8"))
             if (
@@ -32803,9 +33478,8 @@ def confirm_pre_reconstruction_named_equipment(
         "prompt": prompt,
         "preparedFramePaths": [str(path) for path in usable_paths],
     }
-    if explicit_requirements:
-        result["inputFrameSha256"] = input_frame_sha256
-        result["preparedFrameSha256"] = prepared_frame_sha256
+    result["inputFrameSha256"] = input_frame_sha256
+    result["preparedFrameSha256"] = prepared_frame_sha256
     cache_path.parent.mkdir(parents=True, exist_ok=True)
     cache_path.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     return result
@@ -34009,6 +34683,11 @@ def write_pre_reconstruction_source_selection_manifest(
         selected_segment_sha256 = file_sha256(selected_segment_path)
     except OSError:
         selected_segment_sha256 = None
+    # Real producer metadata: bind this lineage to the exact candidate source
+    # bytes so later source-window cache reuse can verify current-video identity
+    # instead of guessing from workspace slugs. ``None`` (unreadable source)
+    # leaves the manifest unbindable, and the reuse loader fails closed.
+    source_video_sha256 = source_video_bytes_sha256(source_video_path)
     manifest = {
         "sourceSelectionPolicyVersion": SOURCE_SELECTION_POLICY_VERSION,
         "role": "pre_reconstruction_validated_source_cut",
@@ -34016,6 +34695,7 @@ def write_pre_reconstruction_source_selection_manifest(
         "sourcePrepReason": "pre_reconstruction_source_window_choice",
         "preReconstructionSourceValidationEnabled": True,
         "sourceVideoPath": str(source_video_path),
+        "sourceVideoSha256": source_video_sha256,
         "detectionSourceVideoPath": str(detection_source_video_path),
         "selectedSegmentPath": str(selected_segment_path),
         "selectedSegmentSha256": selected_segment_sha256,
@@ -34869,6 +35549,279 @@ def finalize_controlled_motion_result(
     return result
 
 
+BAKED_CANDIDATE_REPAIR_TIMEOUT_SECONDS = 25.0
+MAX_REJECTED_CANDIDATE_REPAIR_PASSES = 2
+
+
+def fit_and_repair_budget_deadlines(
+    *,
+    started: float,
+    timeout_seconds: float | None,
+    deadline: float | None,
+) -> tuple[float | None, float | None]:
+    """Return ``(fit_deadline, repair_deadline)`` from one caller budget.
+
+    A relative timeout is anchored to ``started`` once. The repair never
+    restarts that budget after the fit; it sees the same absolute parent
+    deadline (or the already-anchored fit deadline when no parent deadline was
+    supplied). Callers without any deadline keep the bounded default at the
+    repair boundary.
+    """
+    fit_deadline = None
+    if timeout_seconds is not None:
+        fit_deadline = started + max(0.0, float(timeout_seconds))
+    if deadline is not None:
+        fit_deadline = (
+            deadline if fit_deadline is None else min(fit_deadline, deadline))
+    repair_deadline = deadline if deadline is not None else fit_deadline
+    return fit_deadline, repair_deadline
+
+
+def rejected_fit_capture_binding(
+    candidate: dict[str, Any],
+    captured_report: dict[str, Any] | None,
+    fit_report: dict[str, Any] | None,
+) -> dict[str, Any]:
+    """Prove the captured child/report is the one the failed fit returned."""
+    from .sequence_stabilization import pose_digest
+
+    if (not isinstance(candidate, dict)
+            or not isinstance(captured_report, dict)
+            or not isinstance(fit_report, dict)):
+        return {'passed': False, 'reason': 'rejected_capture_unavailable'}
+    candidate_pose_digest = pose_digest(candidate)
+    identity = fit_report.get('rejectedCandidateIdentity')
+    expected_pose_digest = (
+        identity.get('poseDigest') if isinstance(identity, dict) else None)
+    if not isinstance(expected_pose_digest, str):
+        return {
+            'passed': False,
+            'reason': 'failed_fit_candidate_identity_missing',
+            'candidatePoseDigest': candidate_pose_digest,
+        }
+    if expected_pose_digest != candidate_pose_digest:
+        return {
+            'passed': False,
+            'reason': 'failed_fit_candidate_identity_mismatch',
+            'candidatePoseDigest': candidate_pose_digest,
+            'failedFitCandidatePoseDigest': expected_pose_digest,
+        }
+    captured_checks = captured_report.get('checks')
+    final_checks = fit_report.get('checks')
+    if not isinstance(captured_checks, dict) or captured_checks != final_checks:
+        return {
+            'passed': False,
+            'reason': 'captured_report_check_mismatch',
+        }
+    captured_target = (
+        captured_report.get('rootTravelEvidence') or {}).get('targetRangeMeters')
+    final_target = (
+        fit_report.get('rootTravelEvidence') or {}).get('targetRangeMeters')
+    if captured_target != final_target:
+        return {
+            'passed': False,
+            'reason': 'captured_report_target_mismatch',
+        }
+    return {
+        'passed': True,
+        'candidatePoseDigest': candidate_pose_digest,
+        'capturedCheckCount': len(captured_checks),
+        'targetRangeMeters': captured_target,
+    }
+
+
+def repair_rejected_fit_candidate(
+    working: dict[str, Any],
+    candidate: dict[str, Any] | None,
+    rejected_report: dict[str, Any] | None,
+    *,
+    timeout_seconds: float | None = None,
+    deadline: float | None = None,
+    source_payload_digest: str | None = None,
+    solver_input_payload: dict[str, Any] | None = None,
+    authority_report: dict[str, Any] | None = None,
+    authority_trust: str | None = None,
+    cyclic: bool | None = None,
+) -> tuple[dict[str, Any] | None, dict[str, Any] | None, dict[str, Any]]:
+    """Repair the exact child a failed controlled-motion fit rejected.
+
+    The target authority comes from a source-conditioned generation fit report
+    and is bound to the exact fitting-input digest. Production passes the
+    failed fit's own report from this invocation; that report is trusted as the
+    producer of the rejected child but is not independent evidence. A replay
+    may supply a separately produced generation report explicitly.
+
+    The repair must re-measure that child and satisfy the complete canonical
+    check vector before its output may replace the failed fit. Both passes
+    share one deadline computed from the caller's remaining budget.
+    """
+    from .controlled_motion import (
+        CANDIDATE_REPAIR_REQUIRED_CHECKS,
+        OUT_OF_BAND_GENERATION_FIT_REPORT,
+        SAME_INVOCATION_GENERATION_FIT_REPORT,
+        canonical_solver_input_digest,
+        candidate_repair_non_regression,
+        candidate_repair_strict_progress,
+        repair_controlled_motion_candidate,
+        root_travel_authority_from_generation_fit_report,
+    )
+    from .sequence_stabilization import pose_digest
+
+    evidence: dict[str, Any] = {'requested': True, 'applied': False, 'passes': []}
+    if not isinstance(candidate, dict) or not isinstance(candidate.get('fixedRig'), dict):
+        evidence.update(reason='rejected_candidate_unavailable')
+        return None, None, evidence
+    if not isinstance(working, dict) or not isinstance(rejected_report, dict):
+        evidence.update(reason='fit_context_unavailable')
+        return None, None, evidence
+    if not isinstance(source_payload_digest, str) or not source_payload_digest:
+        # Without the actual fitting-input digest the target scalar cannot be
+        # bound to the input that produced it.
+        evidence.update(reason='fitting_input_digest_unavailable')
+        return None, None, evidence
+    if solver_input_payload is not None:
+        actual_digest = canonical_solver_input_digest(solver_input_payload)
+        if actual_digest is None or actual_digest != source_payload_digest:
+            evidence.update(
+                reason='fitting_input_digest_mismatch',
+                declaredDigest=source_payload_digest,
+                actualDigest=actual_digest,
+            )
+            return None, None, evidence
+    # The failed fit report measures the rejected child. Replays may supply a
+    # separately produced generation report; its trust label stays distinct.
+    target_report = (
+        authority_report if isinstance(authority_report, dict)
+        else rejected_report)
+    if authority_trust is None:
+        authority_trust = (
+            OUT_OF_BAND_GENERATION_FIT_REPORT
+            if isinstance(authority_report, dict)
+            else SAME_INVOCATION_GENERATION_FIT_REPORT)
+    authority = root_travel_authority_from_generation_fit_report(
+        target_report,
+        source_payload_digest=source_payload_digest,
+        solver_input_payload=solver_input_payload,
+        trust=authority_trust,
+    )
+    if authority is None:
+        evidence.update(reason='source_conditioned_root_travel_authority_unavailable')
+        return None, None, evidence
+    repair_deadline = deadline
+    if repair_deadline is None and timeout_seconds is not None:
+        repair_deadline = time.perf_counter() + max(0., float(timeout_seconds))
+    current_candidate = candidate
+    current_checks = rejected_report.get('checks') or {}
+    required_checks = (
+        CANDIDATE_REPAIR_REQUIRED_CHECKS + ('loopSeam',)
+        if cyclic is True
+        else CANDIDATE_REPAIR_REQUIRED_CHECKS)
+    missing_initial_checks = sorted(
+        name for name in required_checks
+        if type(current_checks.get(name)) is not bool)
+    if missing_initial_checks:
+        # A partial vector cannot prove the rejected child; fail before
+        # spending a bounded repair pass on it.
+        evidence.update(
+            reason='initial_checks_incomplete',
+            missingChecks=missing_initial_checks,
+            requiredCheckCount=len(required_checks),
+        )
+        return None, None, evidence
+    evidence.update({
+        'rootTravelTargetAuthority': copy.deepcopy(authority),
+        'targetTrust': authority_trust,
+        'sourcePayloadDigest': source_payload_digest,
+        'deadlineSeconds': (
+            None if repair_deadline is None
+            else round(max(0., repair_deadline - time.perf_counter()), 3)),
+        'inputPoseDigest': pose_digest(candidate),
+        'sourcePoseDigest': pose_digest(working),
+    })
+    for pass_index in range(MAX_REJECTED_CANDIDATE_REPAIR_PASSES):
+        if repair_deadline is not None:
+            pass_timeout = max(0., repair_deadline - time.perf_counter())
+            if pass_timeout <= 0.:
+                evidence['reason'] = 'candidate_repair_deadline_exhausted'
+                return None, None, evidence
+        else:
+            pass_timeout = None
+        repaired, repair_report = repair_controlled_motion_candidate(
+            working,
+            current_candidate,
+            timeout_seconds=pass_timeout,
+            root_travel_target_meters=authority['targetRangeMeters'],
+            root_travel_target_authority=authority,
+        )
+        non_regression = candidate_repair_non_regression(
+            current_checks, repair_report, cyclic=cyclic)
+        report_candidate_repair = repair_report.get('candidateRepair') or {}
+        restoration = report_candidate_repair.get('restoration') or {}
+        projection = report_candidate_repair.get('sourceContactLegProjection') or {}
+        pass_evidence = {
+            'index': pass_index,
+            'applied': repair_report.get('applied') is True,
+            'passTimeoutSeconds': (
+                None if pass_timeout is None else round(pass_timeout, 3)),
+            'inputPoseDigest': pose_digest(current_candidate),
+            'outputPoseDigest': pose_digest(repaired),
+            'geometryChanged': pose_digest(repaired) != pose_digest(current_candidate),
+            'elapsedSeconds': repair_report.get('elapsedSeconds'),
+            'checks': repair_report.get('checks'),
+            'failedChecks': sorted(
+                name for name, passed in (repair_report.get('checks') or {}).items()
+                if passed is not True),
+            'nonRegression': non_regression,
+            'candidateRepair': {
+                'mode': report_candidate_repair.get('mode'),
+                'inputPoseDigest': report_candidate_repair.get('inputPoseDigest'),
+                'outputPoseDigest': report_candidate_repair.get('outputPoseDigest'),
+                'geometryChanged': report_candidate_repair.get('geometryChanged'),
+                'resultBinding': report_candidate_repair.get('resultBinding'),
+                'initialFailedChecks': (
+                    (report_candidate_repair.get('initialMeasurement') or {}
+                     ).get('failedChecks')),
+                'failedChecksAfter': report_candidate_repair.get('failedChecksAfter'),
+                'sourceContactLegProjection': {
+                    key: projection.get(key) for key in (
+                        'attempted', 'retained', 'reason', 'rejectionReasons',
+                        'failedChecksBefore', 'failedChecksAfter')
+                },
+                'temporalRestoration': {
+                    key: restoration.get(key) for key in (
+                        'attempted', 'applied', 'stopReason', 'retainedStepCount')
+                },
+            },
+        }
+        evidence['passes'].append(pass_evidence)
+        if repair_report.get('applied') is True:
+            if non_regression.get('passed'):
+                evidence.update({
+                    'applied': True,
+                    'acceptedPass': pass_index,
+                    'nonRegression': non_regression,
+                    'outputPoseDigest': pose_digest(repaired),
+                    'geometryChanged': (
+                        pose_digest(repaired) != pose_digest(candidate)),
+                    'elapsedSeconds': sum(
+                        float(single.get('elapsedSeconds') or 0.)
+                        for single in evidence['passes']),
+                })
+                return repaired, repair_report, evidence
+            evidence['reason'] = 'candidate_repair_identity_mismatch'
+            return None, repair_report, evidence
+        progress = candidate_repair_strict_progress(
+            current_checks, repair_report)
+        pass_evidence['strictProgress'] = progress
+        if not progress.get('passed'):
+            evidence['reason'] = 'candidate_repair_not_accepted'
+            return None, repair_report, evidence
+        current_candidate = repaired
+        current_checks = repair_report.get('checks') or {}
+    evidence['reason'] = 'candidate_repair_pass_limit_reached'
+    return None, repair_report, evidence
+
+
 def controlled_motion_execution_policy(payload, contract):
     """Resolve declared style and the existing observed horizontal-support style."""
     execution = dict(payload.get('canonicalExecution') or {}) if contract is None else {}
@@ -34928,11 +35881,17 @@ def constrain_baked_payload_to_source_articulation(
     exercise_motion_contract: dict[str, Any] | None = None,
     source_pose_reference: dict[str, Any] | None = None,
     timeout_seconds: float | None = None,
+    deadline: float | None = None,
     fit_input_capture_directory: Path | None = None,
     fit_input_variant_identity: str | None = None,
     validation_candidate: dict[str, Any] | None = None,
+    root_travel_target_meters: float | None = None,
+    root_travel_target_authority: dict[str, Any] | None = None,
     source_interval_authority: dict[str, Any] | None = None,
     retained_interval_reserve_seconds: float = 0.0,
+    lineage_selection_evidence: dict[str, Any] | None = None,
+    lineage_parent_payload: dict[str, Any] | None = None,
+    repair_rejected_candidate: bool = True,
 ) -> tuple[dict[str, Any], dict[str, object]]:
     """Constrain browser IK using each baked frame's pre-IK source joints."""
     def immutable_failure_result(report):
@@ -35239,8 +36198,22 @@ def constrain_baked_payload_to_source_articulation(
                     selection_class=selection_class,
                     selection_evidence=selection_evidence,
                 )
+        # One absolute budget owns both the fit and every repair attempt. A
+        # caller-supplied deadline is the authoritative boundary; a relative
+        # timeout is converted once here instead of restarting a fresh budget
+        # after the fit returns.
+        fit_boundary_started = time.perf_counter()
+        fit_budget_deadline, repair_budget_deadline = (
+            fit_and_repair_budget_deadlines(
+                started=fit_boundary_started,
+                timeout_seconds=timeout_seconds,
+                deadline=deadline,
+            ))
         fit_kwargs = {}
-        if timeout_seconds is not None:
+        if deadline is not None:
+            fit_kwargs["timeout_seconds"] = max(
+                0.0, fit_budget_deadline - time.perf_counter())
+        elif timeout_seconds is not None:
             fit_kwargs["timeout_seconds"] = max(0.0, float(timeout_seconds))
         if retained_interval_reserve_seconds > 0.:
             fit_kwargs["retained_interval_reserve_seconds"] = float(retained_interval_reserve_seconds)
@@ -35279,13 +36252,13 @@ def constrain_baked_payload_to_source_articulation(
                 json.dumps(working, sort_keys=True, separators=(",", ":")).encode("utf-8")
             ).hexdigest()
             solver_source_evidence_digest = controlled_motion_fit_source_evidence_digest(working)
+            variant_identity = fit_input_variant_identity or "unlabelled-fit"
+            variant_hash = hashlib.sha256(variant_identity.encode("utf-8")).hexdigest()[:6]
+            kwargs_digest = hashlib.sha256(
+                json.dumps(fit_call_kwargs, sort_keys=True, separators=(",", ":")).encode("utf-8")
+            ).hexdigest()
             fit_input_receipt = None
             if fit_input_capture_directory is not None:
-                variant_identity = fit_input_variant_identity or "unlabelled-fit"
-                variant_hash = hashlib.sha256(variant_identity.encode("utf-8")).hexdigest()[:6]
-                kwargs_digest = hashlib.sha256(
-                    json.dumps(fit_call_kwargs, sort_keys=True, separators=(",", ":")).encode("utf-8")
-                ).hexdigest()
                 receipt_path = fit_input_capture_directory / (
                     f"fit-{variant_hash}-{solver_input_payload_digest[:12]}-{kwargs_digest[:6]}.json"
                 )
@@ -35312,60 +36285,202 @@ def constrain_baked_payload_to_source_articulation(
                     "solverInputPoseDigest": solver_input_pose_digest,
                     "solverInputPayloadDigest": solver_input_payload_digest,
                 }
-            capture_scope = nullcontext()
-            if fit_input_receipt is not None:
-                from .controlled_motion import capture_rejected_fit_candidate
+            from .controlled_motion import (
+                SAME_INVOCATION_GENERATION_FIT_REPORT,
+                canonical_solver_input_digest,
+                capture_rejected_fit_candidate,
+            )
 
-                def save_rejected_candidate(candidate, rejected_report, solver_input):
-                    if not isinstance(candidate, dict) or not candidate.get('fixedRig'):
-                        return None
-                    candidate_payload_digest = hashlib.sha256(
-                        json.dumps(candidate, sort_keys=True, separators=(',', ':')).encode('utf-8')
-                    ).hexdigest()
-                    solver_input_payload_digest = hashlib.sha256(
-                        json.dumps(solver_input, sort_keys=True, separators=(',', ':')).encode('utf-8')
-                    ).hexdigest()
-                    diagnostic_path = fit_input_capture_directory / (
-                        f"rejected-fit-{variant_hash}-{solver_input_payload_digest[:12]}-{kwargs_digest[:6]}.json"
-                    )
-                    diagnostic = {
-                        'schemaVersion': 1,
-                        'kind': 'rejected_controlled_motion_fit_diagnostic',
-                        'variantIdentity': variant_identity,
-                        'inputReceipt': fit_input_receipt,
-                        'solverInputPayloadDigest': solver_input_payload_digest,
-                        'candidatePayloadDigest': candidate_payload_digest,
-                        'candidatePoseDigest': pose_digest(candidate),
-                        'fitReport': rejected_report,
-                        'candidatePayload': candidate,
-                    }
-                    if solver_input_payload_digest != fit_input_receipt['solverInputPayloadDigest']:
-                        diagnostic['solverInputPayload'] = solver_input
-                    write_json_atomic(diagnostic_path, diagnostic)
-                    return {
-                        'schemaVersion': 1,
-                        'path': str(diagnostic_path.resolve()),
-                        'sha256': hashlib.sha256(diagnostic_path.read_bytes()).hexdigest(),
-                        'candidatePayloadDigest': candidate_payload_digest,
-                        'candidatePoseDigest': diagnostic['candidatePoseDigest'],
-                        'inputReceiptSha256': fit_input_receipt['sha256'],
-                    }
+            # The failed fit's exact child is the repair input. Capturing it is
+            # local to this boundary; the diagnostic file stays optional.
+            repair_capture: dict[str, Any] = {
+                'active': True,
+                'candidate': None,
+                'report': None,
+                'solverInput': None,
+                'solverInputPayloadDigest': None,
+            }
 
-                capture_scope = capture_rejected_fit_candidate(save_rejected_candidate)
-            with capture_scope:
+            def save_rejected_candidate(candidate, rejected_report, solver_input):
+                if not repair_capture['active']:
+                    return None
+                if not isinstance(candidate, dict) or not candidate.get('fixedRig'):
+                    return None
+                repair_capture['candidate'] = candidate
+                repair_capture['report'] = rejected_report
+                repair_capture['solverInput'] = solver_input
+                solver_input_digest = canonical_solver_input_digest(solver_input)
+                repair_capture['solverInputPayloadDigest'] = solver_input_digest
+                if fit_input_receipt is None or solver_input_digest is None:
+                    return None
+                candidate_digest = hashlib.sha256(
+                    json.dumps(candidate, sort_keys=True, separators=(',', ':')).encode('utf-8')
+                ).hexdigest()
+                diagnostic_path = fit_input_capture_directory / (
+                    f"rejected-fit-{variant_hash}-{solver_input_digest[:12]}-{kwargs_digest[:6]}.json"
+                )
+                diagnostic = {
+                    'schemaVersion': 1,
+                    'kind': 'rejected_controlled_motion_fit_diagnostic',
+                    'variantIdentity': variant_identity,
+                    'inputReceipt': fit_input_receipt,
+                    'solverInputPayloadDigest': solver_input_digest,
+                    'candidatePayloadDigest': candidate_digest,
+                    'candidatePoseDigest': pose_digest(candidate),
+                    'fitReport': rejected_report,
+                    'candidatePayload': candidate,
+                }
+                if solver_input_digest != fit_input_receipt['solverInputPayloadDigest']:
+                    diagnostic['solverInputPayload'] = solver_input
+                write_json_atomic(diagnostic_path, diagnostic)
+                return {
+                    'schemaVersion': 1,
+                    'path': str(diagnostic_path.resolve()),
+                    'sha256': hashlib.sha256(diagnostic_path.read_bytes()).hexdigest(),
+                    'candidatePayloadDigest': candidate_digest,
+                    'candidatePoseDigest': diagnostic['candidatePoseDigest'],
+                    'inputReceiptSha256': fit_input_receipt['sha256'],
+                }
+
+            with capture_rejected_fit_candidate(save_rejected_candidate):
                 if validation_candidate is None:
                     fitted, fit_report = fit_controlled_motion(working, **fit_kwargs)
                 else:
-                    from .controlled_motion import validate_controlled_motion_candidate
+                    from .controlled_motion import (
+                        validate_controlled_motion_candidate,
+                    )
+                    # Root-travel authority must come from independent trusted
+                    # fit-time context. The proposal's own persisted fit block
+                    # is candidate-owned and cannot prove the target, so an
+                    # absent caller authority stays absent and validation fails
+                    # the gate closed.
                     fitted, fit_report = validate_controlled_motion_candidate(
-                        working, validation_candidate, timeout_seconds=timeout_seconds)
-            fit_report["solverInputPoseDigest"] = solver_input_pose_digest
-            fit_report["solverInputPayloadDigest"] = solver_input_payload_digest
-            fit_report["solverInputSourceEvidenceDigest"] = solver_source_evidence_digest
+                        working, validation_candidate,
+                        timeout_seconds=timeout_seconds,
+                        root_travel_target_meters=root_travel_target_meters,
+                        root_travel_target_authority=root_travel_target_authority)
+            # The outer payload is the fit-input receipt owner, but cycle and
+            # retained routes fit a sliced copy. Only a report that provably
+            # owns the capture may claim that captured identity; an aggregate
+            # report that merely inherited the capture keeps the outer values.
+            captured_solver_input = repair_capture.get('solverInput')
+            if fit_report.get('applied') is True:
+                # A later accepted candidate supersedes any earlier rejected
+                # capture; only a rejected report consumes that evidence.
+                captured_solver_input = None
+            captured_solver_input_payload_digest = (
+                canonical_solver_input_digest(captured_solver_input)
+                if captured_solver_input is not None else None)
+            producer_solver_input_payload_digest = fit_report.get(
+                'solverInputPayloadDigest')
+            captured_digest_mismatch = False
+            capture_binding = None
+            if captured_solver_input is not None:
+                capture_binding = rejected_fit_capture_binding(
+                    repair_capture.get('candidate'),
+                    repair_capture.get('report'), fit_report)
+                if (repair_capture.get('solverInputPayloadDigest')
+                        != captured_solver_input_payload_digest
+                        or (producer_solver_input_payload_digest is not None
+                            and producer_solver_input_payload_digest
+                            != captured_solver_input_payload_digest)):
+                    captured_digest_mismatch = True
+                    capture_binding = {
+                        'passed': False,
+                        'reason': 'captured_solver_input_digest_mismatch',
+                        'recordedDigest': repair_capture.get(
+                            'solverInputPayloadDigest'),
+                        'producerDigest': producer_solver_input_payload_digest,
+                        'actualDigest': captured_solver_input_payload_digest,
+                    }
+            capture_owned = bool(
+                capture_binding is not None
+                and capture_binding.get('passed') is True)
+            if not capture_owned:
+                captured_solver_input = None
+            actual_solver_input = (
+                captured_solver_input
+                if capture_owned else working)
+            actual_solver_input_payload_digest = (
+                captured_solver_input_payload_digest
+                if capture_owned else solver_input_payload_digest)
+            actual_solver_input_pose_digest = (
+                pose_digest(actual_solver_input)
+                if capture_owned else solver_input_pose_digest)
+            actual_solver_input_source_evidence_digest = (
+                controlled_motion_fit_source_evidence_digest(actual_solver_input)
+                if capture_owned else solver_source_evidence_digest)
+            fit_report["solverInputPoseDigest"] = actual_solver_input_pose_digest
+            if capture_owned:
+                # The fitter stamps its own actual input digest. Only fill an
+                # absent producer value; a mismatch was rejected above and must
+                # never be overwritten into an apparently bound identity.
+                if producer_solver_input_payload_digest is None:
+                    fit_report["solverInputPayloadDigest"] = (
+                        actual_solver_input_payload_digest)
+            else:
+                fit_report["solverInputPayloadDigest"] = (
+                    actual_solver_input_payload_digest)
+            fit_report["solverInputSourceEvidenceDigest"] = (
+                actual_solver_input_source_evidence_digest)
             if fit_input_receipt is not None:
                 fit_report["fitInputReceipt"] = fit_input_receipt
             if selected_preflight is not None:
                 fit_report["selectedIntervalSourcePhasePreflight"] = selected_preflight
+            if (validation_candidate is None
+                    and repair_rejected_candidate
+                    and fit_report.get('applied') is not True
+                    and repair_capture['candidate'] is not None):
+                repair_capture['active'] = False
+                # The repair may only consume the exact child/report this fit
+                # returned. Repair reuses the same absolute fit budget window;
+                # the fit's elapsed time is never refunded as a fresh budget.
+                repair_deadline = repair_budget_deadline
+                if repair_deadline is None:
+                    repair_deadline = (
+                        time.perf_counter() + BAKED_CANDIDATE_REPAIR_TIMEOUT_SECONDS)
+                repaired, repair_report, repair_evidence = (None, None, None)
+                if capture_binding['passed']:
+                    repaired, repair_report, repair_evidence = (
+                        repair_rejected_fit_candidate(
+                            actual_solver_input,
+                            repair_capture['candidate'],
+                            repair_capture['report'],
+                            deadline=repair_deadline,
+                            source_payload_digest=actual_solver_input_payload_digest,
+                            solver_input_payload=actual_solver_input,
+                            authority_report=fit_report,
+                            authority_trust=SAME_INVOCATION_GENERATION_FIT_REPORT,
+                            cyclic=bool((working.get('loop') or {}).get('enabled')),
+                        )
+                    )
+                else:
+                    repair_evidence = {
+                        'requested': True,
+                        'applied': False,
+                        'reason': 'captured_candidate_not_bound_to_failed_fit',
+                        'captureBinding': capture_binding,
+                    }
+                if isinstance(repair_evidence, dict):
+                    repair_evidence['captureBinding'] = capture_binding
+                if repaired is not None and repair_report is not None:
+                    fitted = repaired
+                    fit_report = {
+                        **repair_report,
+                        'candidateRepairOnFitFailure': repair_evidence,
+                        'solverInputPoseDigest': actual_solver_input_pose_digest,
+                        'solverInputPayloadDigest': actual_solver_input_payload_digest,
+                        'solverInputSourceEvidenceDigest': (
+                            actual_solver_input_source_evidence_digest),
+                        'fitInputPoseDigest': fit_input_pose_digest,
+                        'fitSourceEvidenceDigest': (
+                            repair_report.get('fitSourceEvidenceDigest')
+                            or fit_input_source_evidence_digest),
+                    }
+                    if fit_input_receipt is not None:
+                        fit_report['fitInputReceipt'] = fit_input_receipt
+                else:
+                    fit_report['candidateRepairOnFitFailure'] = repair_evidence
         result = finalize_controlled_motion_result(
             validation_candidate if validation_candidate is not None else payload,
             fitted, fit_report,
@@ -35375,15 +36490,36 @@ def constrain_baked_payload_to_source_articulation(
         if fit_report.get('applied'):
             previous_state = payload.get('artifactState')
             if isinstance(previous_state, dict):
-                validate_artifact_state(previous_state)
-                previous_class = previous_state['artifactClass']
-                selection_class = (
-                    CYCLE_SELECTION if previous_class == CYCLIC_REBAKE else
-                    BOUNDED_MOVEMENT_SELECTION if previous_class == BOUNDED_MOVEMENT_REBAKE else
-                    FULL_CLIP_BAKE)
-                artifact_state_for_baked_payload(
-                    result, contract=exercise_motion_contract, selection_class=selection_class,
-                    selection_evidence=copy.deepcopy(previous_state.get('selectionEvidence') or {}))
+                try:
+                    validate_artifact_state(previous_state)
+                    previous_state_valid = True
+                except (TypeError, ValueError):
+                    previous_state_valid = False
+                selection_evidence = (
+                    copy.deepcopy(lineage_selection_evidence)
+                    if isinstance(lineage_selection_evidence, dict)
+                    and lineage_selection_evidence
+                    else copy.deepcopy(previous_state.get('selectionEvidence') or {}))
+                # A repaired child may only be rebound when its source parent
+                # and selection lineage can actually be validated. Without
+                # them (for example the final-review render window) the stale
+                # state is dropped instead of being attached to new geometry.
+                if (previous_state_valid
+                        and isinstance(lineage_parent_payload, dict)
+                        and isinstance(selection_evidence, dict)
+                        and selection_evidence):
+                    previous_class = previous_state['artifactClass']
+                    selection_class = (
+                        CYCLE_SELECTION if previous_class == CYCLIC_REBAKE else
+                        BOUNDED_MOVEMENT_SELECTION if previous_class == BOUNDED_MOVEMENT_REBAKE else
+                        FULL_CLIP_BAKE)
+                    artifact_state_for_baked_payload(
+                        result, contract=exercise_motion_contract,
+                        selection_class=selection_class,
+                        selection_evidence=selection_evidence,
+                        source_parent_payload=lineage_parent_payload)
+                else:
+                    result.pop('artifactState', None)
         # An applied controlled fit owns the final validated geometry and source
         # evidence. Do not run a second sequence repair after its strict gates:
         # that repair has a different constraint set and could mutate contacts
@@ -36436,6 +37572,13 @@ def _bake_preview_loops_with_playwright_uncached(
                         full_clip_bake_cache[full_clip_cache_key] = copy.deepcopy(
                             full_clip_seed
                         )
+                        # The selected cycle's lineage names this exact full-clip
+                        # payload; retain the parent itself so the identity can
+                        # be audited after the run.
+                        retain_full_clip_bake_payload(
+                            candidate_workspace,
+                            full_clip_seed,
+                        )
                     if eligible_loop.artifact_class == CYCLE_SELECTION:
                         lineage_parent_payload = full_clip_seed
                         lineage_evidence = cycle_selection_evidence(
@@ -36483,6 +37626,10 @@ def _bake_preview_loops_with_playwright_uncached(
                             source_cycle_preflight=corrected_seed_entry["sourceCyclePreflight"],
                         )
                         if corrected_cycle_seed is not None:
+                            retain_full_clip_bake_payload(
+                                candidate_workspace,
+                                corrected_parent,
+                            )
                             export_payload = corrected_cycle_seed
                             lineage_evidence = cycle_selection_evidence(
                                 corrected_parent,
@@ -36507,6 +37654,13 @@ def _bake_preview_loops_with_playwright_uncached(
                     lineage_evidence = {
                         "fullClipBake": baked_payload_identity(export_payload),
                     }
+                    # This pre-fit payload is the lineage parent. The fit below
+                    # may mutate export_payload, so retain the actual identity
+                    # source before that happens.
+                    retain_full_clip_bake_payload(
+                        candidate_workspace,
+                        export_payload,
+                    )
                     lineage_parent_payload = copy.deepcopy(export_payload)
                     full_clip_cache_key = (
                         variant_id,
@@ -36603,11 +37757,14 @@ def _bake_preview_loops_with_playwright_uncached(
                         exercise_motion_contract=exercise_motion_contract,
                         source_pose_reference=source_pose_reference,
                         timeout_seconds=primary_fit_timeout,
+                        deadline=deadline,
                         retained_interval_reserve_seconds=retained_reserve,
                         fit_input_capture_directory=candidate_workspace,
                         fit_input_variant_identity=f"loop-{eligible_loop.loop_index}-{variant_id}",
                         source_interval_authority=pre_reconstruction_source_interval_authority(
                             candidate_workspace=candidate_workspace, exercise_motion_contract=exercise_motion_contract),
+                        lineage_selection_evidence=lineage_evidence,
+                        lineage_parent_payload=lineage_parent_payload,
                     )
                     source_fit_elapsed = time.perf_counter() - source_fit_started
                     preview_bake_diagnostics["sourceArticulationFitSeconds"] += source_fit_elapsed
@@ -36928,12 +38085,15 @@ def _bake_preview_loops_with_playwright_uncached(
                                     None if deadline is None
                                     else max(0.0, deadline - time.perf_counter())
                                 ),
+                                deadline=deadline,
                                 fit_input_capture_directory=candidate_workspace,
                                 source_interval_authority=pre_reconstruction_source_interval_authority(
                                     candidate_workspace=candidate_workspace, exercise_motion_contract=exercise_motion_contract),
                                 fit_input_variant_identity=(
                                     f"loop-{eligible_loop.loop_index}-{variant_id}-contact-sequence-correction"
                                 ),
+                                lineage_selection_evidence=lineage_evidence,
+                                lineage_parent_payload=lineage_parent_payload,
                             )
                         )
                         correction_metrics = {
@@ -37151,11 +38311,83 @@ def _bake_preview_loops_with_playwright_uncached(
     return artifacts
 
 
-def source_phase_reference_intervals(source_pose, contract, parent_phase):
-    """Return validated source intervals that each contain one observed execution."""
+def candidate_parent_execution_phase_track(frames, candidate_signal):
+    """Rebuild the candidate's own moving/reference group and axis on parent frames.
+
+    Returns a phase track shaped like ``dominant_observable_motion_phase_track``
+    output, or ``None`` when the candidate signal is not a continuously
+    re-observable contract-observable position signal. Only the contract's
+    observable moving/reference groups qualify; a candidate certified by a
+    root-relative or joint-angle track keeps the existing whole-parent
+    comparison, and any frame that breaks continuous observation rejects the
+    projection outright instead of bridging the gap.
+    """
+    if not isinstance(candidate_signal, dict):
+        return None
+    if candidate_signal.get("required") is not True or candidate_signal.get("passed") is not True:
+        return None
+    if candidate_signal.get("dominantJointSelection") not in {
+        "observable_motion_spec_relative", "observable_motion_spec_primary",
+    }:
+        return None
+    joint = str(candidate_signal.get("dominantJoint") or "")
+    if not joint or phase_signal_kind(candidate_signal) != "position":
+        return None
+    axis = candidate_signal.get("dominantAxis")
+    if not isinstance(axis, int) or not 0 <= axis <= 2:
+        return None
+    reference_joint = candidate_signal.get("dominantReferenceJoint")
+    moving_group = tuple(joint.split("+"))
+    reference_group = tuple(str(reference_joint).split("+")) if reference_joint else None
+    body_span = body_height_from_payload_frames(frames)
+    if body_span <= 1e-6:
+        return None
+    values: list[float] = []
+    for frame in frames:
+        joints = frame.get("joints")
+        if not isinstance(joints, dict):
+            return None
+        moving = representative_joint_center(joints, moving_group)
+        if moving is None:
+            return None
+        value = float(moving[axis])
+        if reference_group is not None:
+            reference = representative_joint_center(joints, reference_group)
+            if reference is None:
+                return None
+            value -= float(reference[axis])
+        values.append(value)
+    if len(values) != len(frames) or len(values) < SOURCE_CUT_POSE_PHASE_COMPLETENESS_MIN_FRAMES:
+        return None
+    return {
+        "joint": joint,
+        "axis": axis,
+        "values": values,
+        "sampleFrameIndices": list(range(len(frames))),
+        "range": max(values) - min(values),
+        "rangeNormalization": body_span,
+        "selection": candidate_signal["dominantJointSelection"],
+        "referenceJoint": str(reference_joint) if reference_joint else None,
+    }
+
+
+def source_phase_reference_intervals(source_pose, contract, parent_phase, *, candidate_signal=None):
+    """Return validated source intervals that each contain one observed execution.
+
+    Without ``candidate_signal`` the parent is observed through its own
+    contract-dominant phase track. With ``candidate_signal`` (the passing
+    source-phase metrics of one proposal) the parent is independently
+    re-observed on the candidate's exact moving/reference group and axis: a
+    whole-clip dominant label (for example one slow shoulder cycle spanning the
+    full source) cannot certify executions a candidate measured on a different
+    group (for example one arm per rep), and it must not be replaced by the
+    candidate's own range either. Each reference interval is cut from turns
+    observed in the parent frames, carries native timestamps, and must pass the
+    scoped source-phase gate, so coverage is never relaxed or self-normalized.
+    """
     if not isinstance(parent_phase, dict) or parent_phase.get("required") is not True:
         return []
-    if parent_phase.get("hasSingleMajorCycle") is True:
+    if (candidate_signal is None and parent_phase.get("hasSingleMajorCycle") is True):
         if parent_phase.get("passed") is not True:
             return []
         return [{"startFrame": 0, "stopFrameExclusive": len(source_pose.get("frames", [])),
@@ -37171,9 +38403,14 @@ def source_phase_reference_intervals(source_pose, contract, parent_phase):
     if spec is None:
         return []
     body_height = body_height_from_payload_frames(frames)
-    dominant = dominant_observable_motion_phase_track(frames, spec=spec, body_span=body_height)
-    if not isinstance(dominant, dict) or len(dominant.get("values", [])) != len(frames):
-        return []
+    if candidate_signal is None:
+        dominant = dominant_observable_motion_phase_track(frames, spec=spec, body_span=body_height)
+        if not isinstance(dominant, dict) or len(dominant.get("values", [])) != len(frames):
+            return []
+    else:
+        dominant = candidate_parent_execution_phase_track(frames, candidate_signal)
+        if dominant is None:
+            return []
     evidence = phase_track_signal_evidence(dominant["values"])
     if evidence.get("resolved") is not True:
         return []
@@ -37191,8 +38428,29 @@ def source_phase_reference_intervals(source_pose, contract, parent_phase):
             scoped, exercise_name="", ranking_payload=ranking)
         if (metrics.get("required") is True and metrics.get("passed") is True
                 and metrics.get("hasSingleMajorCycle") is True):
-            references.append({"startFrame": start, "stopFrameExclusive": stop,
-                               "metrics": metrics, "source": "validated_source_execution"})
+            if candidate_signal is None:
+                references.append({"startFrame": start, "stopFrameExclusive": stop,
+                                   "metrics": metrics, "source": "validated_source_execution"})
+                continue
+            interval_runs = major_phase_runs(evidence["smoothedValues"][start:stop])
+            if len(interval_runs) != 3 or interval_runs[0][0] != interval_runs[2][0]:
+                continue
+            if tuple(metrics.get("majorPhaseSequence") or ()) != ("low", "high", "low") and \
+                    tuple(metrics.get("majorPhaseSequence") or ()) != ("high", "low", "high"):
+                continue
+            raw_interval = dominant["values"][start:stop]
+            references.append({
+                "startFrame": start, "stopFrameExclusive": stop,
+                "metrics": {
+                    "required": True, "passed": True, "hasSingleMajorCycle": True,
+                    "dominantJoint": dominant["joint"],
+                    "dominantAxis": dominant["axis"],
+                    "dominantMotionRangeRatio": (max(raw_interval) - min(raw_interval)) / body_height,
+                    "minDominantMotionRangeRatio": metrics.get("minDominantMotionRangeRatio"),
+                    "measuredOn": "candidate_signal_parent_observation",
+                },
+                "source": "candidate_local_parent_execution_reference",
+            })
     return references
 
 
@@ -37383,6 +38641,7 @@ def source_validated_cycle_proposals(payload, source_pose, contract):
         and parent_phase.get("hasSingleMajorCycle") is True
     )
     source_references = source_phase_reference_intervals(parent_source, contract, parent_phase)
+    candidate_local_reference_cache: dict[tuple, list] = {}
     full_interval = None
     full_interval_metrics = None
     if spec is not None and len(payload.get('frames', [])) >= 7:
@@ -37479,6 +38738,52 @@ def source_validated_cycle_proposals(payload, source_pose, contract):
         if parent_is_single_complete:
             parent_capture = comparable_phase_motion_capture_ratio(source_phase, parent_phase)
             parent_capture_source = "approved_single_repetition_phase"
+            if (parent_capture is None
+                    or parent_capture < MOVEMENT_CUT_MIN_SOURCE_MOTION_COVERAGE_RATIO) and (
+                    source_phase.get("required") is True
+                    and source_phase.get("passed") is True
+                    and source_phase.get("hasSingleMajorCycle") is True):
+                # Astra-proven defect: the whole-clip dominant signal can label
+                # the parent as one execution (e.g. a slow shoulder cycle over
+                # the full 13.95s) while this proposal passes on a different
+                # contract-observable group (e.g. one right arm per rep). The
+                # whole-parent range cannot be the execution reference for a
+                # signal the parent gate never measured, so re-observe the
+                # parent on the candidate's own moving/reference group and
+                # axis and require one unique native-timestamp overlap with an
+                # execution cut from parent-observed turns. The candidate is
+                # never compared against its own range, gaps are not bridged,
+                # and the coverage threshold is unchanged.
+                # Only loop-required candidates with their own passing single
+                # execution reach this re-observation, and it is computed once
+                # per distinct measured signal instead of per proposal.
+                signal_key = (
+                    source_phase.get("dominantJoint"),
+                    source_phase.get("dominantAxis"),
+                    source_phase.get("dominantReferenceJoint"),
+                )
+                if signal_key not in candidate_local_reference_cache:
+                    candidate_local_reference_cache[signal_key] = (
+                        source_phase_reference_intervals(
+                            parent_source, contract, parent_phase,
+                            candidate_signal=source_phase)
+                    )
+                local_references = candidate_local_reference_cache[signal_key]
+                if local_references:
+                    source_reference, local_details = source_phase_reference_for_interval(
+                        local_references, observed, parent_source, source_phase)
+                    local_capture = (
+                        local_details.get("phaseMotionCaptureRatio")
+                        if isinstance(local_details, dict) else None
+                    )
+                    if (local_capture is not None
+                            and local_capture >= MOVEMENT_CUT_MIN_SOURCE_MOTION_COVERAGE_RATIO):
+                        parent_capture = local_capture
+                        reference_details = local_details
+                        parent_capture_source = (
+                            source_reference.get("source")
+                            if isinstance(source_reference, dict) else None
+                        )
         else:
             source_reference, reference_details = source_phase_reference_for_interval(
                 source_references, observed, parent_source, source_phase)
@@ -37749,8 +39054,17 @@ def pre_render_deterministic_gate(
     support_payload = copy.deepcopy(payload)
     declare_support_requirements(support_payload, exercise_motion_contract)
     support_geometry = validate_support_geometry(support_payload)
+    correction_metrics = payload.get("sourceContactSequenceCorrection")
+    pre_correction_plane = (
+        correction_metrics
+        if isinstance(correction_metrics, dict)
+        and parse_optional_float(correction_metrics.get("supportPlaneY")) is not None
+        else None
+    )
     support_stationarity = source_confirmed_support_stationarity_metrics(
-        payload, payload.get('sourceFootSupportEvidence'))
+        payload, payload.get('sourceFootSupportEvidence'),
+        pre_correction_plane=pre_correction_plane,
+    )
     support_rejections = list(support_stationarity.get('rejectionReasons', []))
     if support_stationarity.get('required') and not support_stationarity.get('evaluated'):
         support_rejections.append('source_support_contact_geometry_unavailable')
@@ -38027,6 +39341,232 @@ def payload_loop_seam_joint_rms(export_payload: dict[str, Any]) -> float | None:
     if not squared_displacements:
         return None
     return math.sqrt(sum(squared_displacements) / len(squared_displacements))
+
+
+def material_support_contact_measurement(export_payload: dict[str, Any]) -> dict[str, Any]:
+    """Measure the grounded material-sole target and report its provenance.
+
+    The deterministic correction previously judged success only by the
+    joint-space distance to a joint anchor. The support-surface stage owns the
+    actual validated target (the shoe's lowest sole vertex on ``renderFloorY``),
+    so that stage must be scored against the same geometry or a physically
+    improving correction is reported as a regression.
+
+    A plain ``None`` used to conflate three different outcomes: the material
+    target is genuinely not applicable, the measurement was required but could
+    not be produced, or the payload was unusable. A consumer could then treat a
+    failed measurement as a satisfied gate. Keep the outcomes distinct and fail
+    closed whenever an applicable target is unmeasured.
+    """
+    measurement: dict[str, Any] = {
+        "status": "unavailable",
+        "applicable": None,
+        "measured": False,
+        "valueMeters": None,
+        "reason": None,
+        "evaluatedSides": [],
+    }
+    frames = export_payload.get("frames")
+    names = export_payload.get("jointNames")
+    if not isinstance(frames, list) or not frames or not isinstance(names, list) or not names:
+        measurement["reason"] = "frames_or_joint_names_unavailable"
+        return measurement
+    try:
+        import numpy
+
+        from .foot_geometry import validate_material_shoes
+
+        points = numpy.asarray(
+            [[frame["joints"][name] for name in names] for frame in frames],
+            dtype=float,
+        )
+        report = validate_material_shoes(
+            export_payload,
+            points,
+            numpy.arange(len(frames), dtype=float),
+            floor_limit=0.002,
+            contact_limit=0.003,
+        )
+    except Exception as exc:  # Measurement boundary: fail closed, keep the type.
+        measurement["status"] = "measurement_failed"
+        measurement["reason"] = f"measurement_raised_{type(exc).__name__}"
+        return measurement
+    if not isinstance(report, dict):
+        measurement["status"] = "measurement_failed"
+        measurement["reason"] = "measurement_report_unavailable"
+        return measurement
+    evaluated_sides = report.get("evaluatedSides")
+    if isinstance(evaluated_sides, list):
+        measurement["evaluatedSides"] = [
+            str(side) for side in evaluated_sides if isinstance(side, str)
+        ]
+    required = report.get("required")
+    if required is False:
+        measurement["status"] = "not_applicable"
+        measurement["applicable"] = False
+        measurement["reason"] = "material_sole_not_required"
+        return measurement
+    if required is not True:
+        measurement["status"] = "measurement_failed"
+        measurement["reason"] = "material_sole_requirement_unknown"
+        return measurement
+    measurement["applicable"] = True
+    if not measurement["evaluatedSides"]:
+        measurement["status"] = "measurement_failed"
+        measurement["reason"] = "no_material_sole_sides_evaluated"
+        return measurement
+    value = report.get("maximumSupportSurfaceContactErrorMeters")
+    if not isinstance(value, (int, float)) or not math.isfinite(float(value)):
+        measurement["status"] = "measurement_failed"
+        measurement["reason"] = "support_surface_contact_error_unavailable"
+        return measurement
+    measurement["status"] = "measured"
+    measurement["measured"] = True
+    measurement["valueMeters"] = float(value)
+    return measurement
+
+
+def contact_correction_validation(
+    *,
+    corrected_surface_contact_error: float | None,
+    material_support_measurement: dict[str, Any] | None = None,
+    pinning_report: dict[str, Any],
+    correction_has_effect: bool,
+    overall_correction_applied: bool | None = None,
+) -> dict[str, Any]:
+    """Report whether the corrected contacts actually pass their gates.
+
+    ``applied`` only means the stage moved frames and did not worsen the
+    metric it chose. It is deliberately not a validation result: a woodchop
+    replay reported ``applied=True`` while the material sole remained 27 mm
+    above the floor and the pinned support still slid 16x over the stationarity
+    threshold. Consumers must be able to distinguish "the correction ran" from
+    "the contact target is now satisfied", so the still-failing targets are
+    named here instead of being folded into ``applied``.
+
+    ``validated`` also depends on the overall correction verdict: a joint-space
+    regression (or a root-spike rejection) makes ``applied`` false, and the
+    contact targets cannot be "validated" by a correction that was not applied.
+    Material evidence must be measured when its target applies; a required but
+    failed measurement blocks validation instead of passing vacuously.
+    """
+    from .rig_playback import PLAYBACK_CONTACT_LIMIT_METERS
+
+    contact_limit = float(PLAYBACK_CONTACT_LIMIT_METERS)
+    if material_support_measurement is None:
+        # Legacy callers pass only a value. A present value is measured
+        # evidence; its absence is unknown, not silently not-applicable.
+        if corrected_surface_contact_error is not None:
+            material_status = "measured"
+            material_applicable = None
+            material_reason = None
+        else:
+            material_status = "unknown"
+            material_applicable = None
+            material_reason = "material_sole_measurement_not_provided"
+    else:
+        material_status = str(material_support_measurement.get("status") or "unknown")
+        material_applicable = material_support_measurement.get("applicable")
+        material_reason = material_support_measurement.get("reason")
+    material_value = corrected_surface_contact_error
+    if material_status == "measured" and material_support_measurement is not None:
+        measurement_value = material_support_measurement.get("valueMeters")
+        if isinstance(measurement_value, (int, float)):
+            material_value = float(measurement_value)
+    if material_status == "measured" and material_value is None:
+        material_status = "measurement_failed"
+        material_reason = "measured_status_without_value"
+    material_within_limit = None
+    if material_status == "measured" and material_value is not None:
+        material_within_limit = (
+            float(material_value) <= contact_limit + 1e-12
+        )
+    material_measured = material_status == "measured"
+    material_target_resolved = material_status in {"measured", "not_applicable"}
+    pinning_entries = [
+        entry
+        for entries in (pinning_report.get("joints") or {}).values()
+        if isinstance(entries, list)
+        for entry in entries
+        if isinstance(entry, dict)
+    ]
+    applied_pins = [entry for entry in pinning_entries if entry.get("applied")]
+    stationarity_validated = None
+    if applied_pins:
+        stationarity_validated = all(
+            entry.get("stationarityThresholdMet") is True for entry in applied_pins
+        )
+    blockers: list[str] = []
+    if not material_target_resolved:
+        # Required-but-unmeasured and unknown applicability are both
+        # uncertainty; neither may be reported as a satisfied gate.
+        blockers.append("material_sole_measurement_unavailable")
+    elif material_within_limit is False:
+        blockers.append("material_sole_exceeds_playback_contact_limit")
+    if stationarity_validated is False:
+        blockers.append("stationarity_threshold_not_met_after_pinning")
+    if overall_correction_applied is False:
+        blockers.append("overall_correction_not_applied")
+    known_targets = [
+        target
+        for target in (material_within_limit, stationarity_validated)
+        if target is not None
+    ]
+    effective_overall_applied = (
+        bool(correction_has_effect)
+        if overall_correction_applied is None
+        else bool(overall_correction_applied)
+    )
+    validated = (
+        bool(correction_has_effect)
+        and effective_overall_applied
+        and bool(known_targets)
+        and not blockers
+        and all(known_targets)
+    )
+    return {
+        "validated": validated,
+        "appliedSemantics": "moved_and_not_worsened_measured_target",
+        "overallCorrectionApplied": effective_overall_applied,
+        "materialSoleErrorMeters": corrected_surface_contact_error,
+        "materialSolePlaybackLimitMeters": contact_limit,
+        "materialSoleStatus": material_status,
+        "materialSoleMeasured": material_measured,
+        "materialSoleApplicable": material_applicable,
+        "materialSoleMeasurementReason": material_reason,
+        "materialSoleWithinPlaybackLimit": material_within_limit,
+        "stationarityValidated": stationarity_validated,
+        "blockers": blockers,
+    }
+
+
+def reconcile_contact_validation_with_applied(
+    metrics: dict[str, Any],
+    *,
+    applied: bool,
+    reason: str,
+) -> dict[str, Any]:
+    """Keep ``contactValidated`` consistent with the final ``applied`` verdict.
+
+    ``contactValidated`` is computed before the root-spike and rig-consistency
+    checks can downgrade ``applied`` to false. A retained payload must never
+    carry a positive contact validation next to ``applied=False``; this helper
+    withdraws the validation and records why.
+    """
+    validation = dict(metrics.get("contactValidation") or {})
+    blockers = list(validation.get("blockers") or [])
+    if not applied and "overall_correction_not_applied" not in blockers:
+        blockers.append("overall_correction_not_applied")
+    validation["blockers"] = blockers
+    validation["overallCorrectionApplied"] = bool(applied)
+    validation["overallCorrectionReason"] = reason
+    validation["validated"] = bool(applied) and validation.get("validated") is True
+    return {
+        **metrics,
+        "applied": bool(applied),
+        "contactValidated": validation["validated"],
+        "contactValidation": validation,
+    }
 
 
 def stage_preview_for_browser_if_needed(
@@ -39561,6 +41101,11 @@ def source_contact_intervals_from_evidence(
                     "surfaceKind": contact.get("surfaceKind"),
                     "medianLocalRangeRatio": contact.get("medianLocalRangeRatio"),
                     "verticalOnly": bool(contact.get("verticalOnly")),
+                    # Preserve the producer's explicit height authority so the
+                    # stationarity gate and the pinning repair can tell an
+                    # observed world height from an unresolved one.
+                    "worldHeightResolved": contact.get("worldHeightResolved"),
+                    "source": contact.get("source"),
                     "contactMotion": contact.get("contactMotion"),
                     "allowSliding": bool(contact.get("allowSliding")),
                     "contactState": contact.get("contactState"),
@@ -39695,12 +41240,53 @@ def smooth_translation_track(
 def fill_contact_translation_gaps(
     translations: list[list[float]],
     active_weights: list[float],
+    *,
+    cyclic: bool = False,
 ) -> list[list[float]]:
     """Keep the rigid root correction continuous between stance intervals."""
     active_indices = [index for index, weight in enumerate(active_weights) if weight > 0.0]
     if not active_indices:
         return [list(value) for value in translations]
     filled = [list(value) for value in translations]
+    if cyclic and len(filled) > 1:
+        # A loop has no first or last active sample: the gap before the first
+        # active frame is the same gap as the one after the last, seen across
+        # the seam. Interpolate circularly so both ends of the wrap carry the
+        # neighbouring values instead of one end ramping from zero and the
+        # other holding the last correction (which produces a seam step).
+        count = len(filled)
+        first_active = active_indices[0]
+        last_active = active_indices[-1]
+        for index in range(count):
+            if active_weights[index] > 0.0:
+                continue
+            previous = max(
+                (candidate for candidate in active_indices if candidate < index),
+                default=last_active - count,
+            )
+            following = min(
+                (candidate for candidate in active_indices if candidate > index),
+                default=first_active + count,
+            )
+            span = following - previous
+            previous_value = filled[previous % count]
+            following_value = filled[following % count]
+            if index > last_active or index < first_active:
+                # This gap contains the loop seam. A linear ramp gives the
+                # wrap step a nonzero correction slope (one interpolation
+                # increment), which the seam gate sees as extra velocity. A
+                # raised-cosine ramp starts and ends with zero slope, so the
+                # correction closes across the wrap while still reaching both
+                # active endpoints.
+                ratio = 0.0 if span <= 0 else (index - previous) / span
+                ratio = 0.5 - 0.5 * math.cos(math.pi * ratio)
+            else:
+                ratio = 0.0 if span <= 0 else (index - previous) / span
+            filled[index] = [
+                previous_value[axis] * (1.0 - ratio) + following_value[axis] * ratio
+                for axis in range(3)
+            ]
+        return filled
     first_active = active_indices[0]
     if first_active > 0:
         for index in range(first_active):
@@ -39724,12 +41310,239 @@ def fill_contact_translation_gaps(
 YAW_SOLVABILITY_MIN_SEPARATION = 0.10
 YAW_SMOOTHING_WINDOW = 9
 YAW_DEGENERATE_RADIANS = 1e-6
+# A periodic yaw fit may not reproduce every observed track exactly (sparse
+# samples, off-by-one loop period). Fail closed instead of applying a body
+# yaw that is visibly wrong; 20 degrees is far above fit noise but below a
+# real loop-seam defect.
+YAW_PERIODIC_MAX_FIT_ERROR_RADIANS = math.radians(20.0)
+YAW_SEAM_MIN_TOLERANCE_RADIANS = math.radians(20.0)
+# A loop's integer winding is only observable when every consecutive arc
+# between sampled yaws is shorter than half a turn. A half-turn gap has two
+# equally valid continuations (e.g. two samples on opposite sides of the
+# circle), so a half-turn-and-back track and a genuine full turn produce the
+# same observed deltas. Refuse such tracks instead of reporting a pass-like
+# zero-turn loop.
+YAW_WINDING_ARC_LIMIT_RADIANS = math.pi - 1e-9
+_FULL_AXIS_AUTHORITY = (0, 1, 2)
+
+
+def _principal_angle_delta(from_angle: float, to_angle: float) -> float:
+    """Smallest signed rotation that takes ``from_angle`` to ``to_angle``."""
+    return math.atan2(
+        math.sin(to_angle - from_angle),
+        math.cos(to_angle - from_angle),
+    )
+
+
+def yaw_track_metrics(yaws: list[float] | None, *, cyclic: bool) -> dict[str, Any]:
+    """Summarise a yaw track, including the seam step for a loop.
+
+    A loop has no last phase: frame 0 and the last frame are adjacent. The
+    seam step is a real per-frame velocity and must be part of the maximum
+    step metric, otherwise a body rotated by radians across the wrap looks
+    perfect. The net turn is the winding over the whole loop (or the open
+    track's net change), reported so a genuine 360-degree turn is visible
+    instead of being hidden by the wrapped per-frame deltas.
+
+    A refused or never-attempted yaw track has no measured winding. Reporting
+    zeros for it is indistinguishable from a measured no-turn loop, so the
+    numeric summaries are ``None`` and the status is ``not_evaluated``.
+    """
+    if not yaws:
+        return {
+            "yawTrackEvaluated": False,
+            "yawTrackStatus": "not_evaluated",
+            "maxFrameYawDegrees": None,
+            "yawSeamStepDegrees": None,
+            "yawTrackNetTurnDegrees": None,
+            "yawTrackWindingTurns": None,
+        }
+    steps = [
+        _principal_angle_delta(yaws[index], yaws[index + 1])
+        for index in range(len(yaws) - 1)
+    ]
+    seam_step = (
+        _principal_angle_delta(yaws[-1], yaws[0])
+        if cyclic and len(yaws) > 1
+        else 0.0
+    )
+    all_steps = steps + ([seam_step] if cyclic and len(yaws) > 1 else [])
+    net_turn = sum(all_steps)
+    return {
+        "yawTrackEvaluated": True,
+        "yawTrackStatus": "evaluated",
+        "maxFrameYawDegrees": (
+            math.degrees(max((abs(step) for step in all_steps), default=0.0))
+        ),
+        "yawSeamStepDegrees": math.degrees(abs(seam_step)),
+        "yawTrackNetTurnDegrees": math.degrees(net_turn),
+        "yawTrackWindingTurns": round(net_turn / (2.0 * math.pi), 6),
+    }
+
+
+def _unwrap_yaw_samples(sample_frames: list[int], yaws: list[float | None]) -> list[float]:
+    """Unwrap solved yaw angles in frame order for a continuous track."""
+    values: list[float] = []
+    previous: float | None = None
+    for frame_index in sorted(sample_frames):
+        value = float(yaws[frame_index])
+        if previous is not None:
+            delta = _principal_angle_delta(previous, value)
+            value = values[-1] + delta
+        values.append(value)
+        previous = float(yaws[frame_index])
+    return values
+
+
+def _periodic_yaw_track(
+    solved: list[int],
+    yaws: list[float | None],
+    frame_count: int,
+) -> list[float] | None:
+    """Build a loop-safe yaw track without extrapolating a global polynomial.
+
+    A cyclic clip has no first or last phase: the observed yaw samples are a
+    sparse set on a circle. A polynomial fitted to them is neither periodic nor
+    bounded outside the sampled span (a sparse contact set near one end
+    extrapolated to multi-radian seam yaw). A low-order circular Fourier fit is
+    periodic by construction and remains stable with sparse samples. The
+    harmonic count follows the number of observations but is capped: few
+    samples can only support a smooth low-order fit, while a dense, fully
+    solved loop supports enough harmonics to represent the observed track
+    without distorting it. When there are too few samples for even one
+    harmonic, fall back to circular linear interpolation between the observed
+    frames.
+
+    A body may also wind by one or more full turns across the loop. That ramp
+    is not periodic, so a Fourier basis fitted to the unwrapped samples cannot
+    represent it and instead spreads a large wrapped error into the body yaw
+    (measured: 162 degrees of error for a synthetic 360-degree turn). Remove
+    the integer winding before the periodic fit and add it back as the exact
+    per-frame ramp, so the genuine winding survives and the residual stays
+    periodic. If the resulting track still misses the observations or leaves
+    a seam step far above the internal steps, return ``None`` so the caller
+    keeps the safe translation-only path rather than applying a bad rotation.
+    """
+    if frame_count <= 0:
+        return []
+    ordered = sorted(solved)
+    if not ordered:
+        return [0.0] * frame_count
+    values = _unwrap_yaw_samples(ordered, yaws)
+    if len(ordered) == 1:
+        return [values[0]] * frame_count
+    observed_gaps = [
+        _principal_angle_delta(
+            float(yaws[ordered[index]]),
+            float(yaws[ordered[(index + 1) % len(ordered)]]),
+        )
+        for index in range(len(ordered))
+    ]
+    if any(abs(gap) >= YAW_WINDING_ARC_LIMIT_RADIANS for gap in observed_gaps):
+        # A half-turn gap has two equally valid continuations; the winding
+        # cannot be resolved without inventing motion the contacts never saw.
+        return None
+    # The seam closes the sampled span back onto the first observation. The
+    # observed seam rotation is the principal delta from the last sample to
+    # the first, so the total turn around the loop (and therefore its integer
+    # winding) is measured rather than inferred from an open ramp.
+    seam_observation = _principal_angle_delta(
+        float(yaws[ordered[-1]]), float(yaws[ordered[0]])
+    )
+    winding_turns = round((values[-1] - values[0] + seam_observation) / (2.0 * math.pi))
+    winding_ramp = [
+        winding_turns * 2.0 * math.pi * frame / frame_count
+        for frame in range(frame_count)
+    ]
+    residual = [
+        value - winding_ramp[frame] for frame, value in zip(ordered, values)
+    ]
+    fitted: list[float] | None = None
+    try:
+        import numpy
+
+        sample_frames = numpy.asarray(ordered, dtype=float)
+        sample_yaws = numpy.asarray(residual, dtype=float)
+        harmonics = min(3, max(1, (len(ordered) - 1) // 2))
+        columns = [numpy.ones(len(ordered), dtype=float)]
+        angles = 2.0 * math.pi * sample_frames / frame_count
+        for harmonic in range(1, harmonics + 1):
+            columns.append(numpy.cos(harmonic * angles))
+            columns.append(numpy.sin(harmonic * angles))
+        design = numpy.column_stack(columns)
+        if design.shape[0] >= design.shape[1]:
+            coefficients, *_ = numpy.linalg.lstsq(design, sample_yaws, rcond=None)
+            all_angles = 2.0 * math.pi * numpy.arange(frame_count, dtype=float) / frame_count
+            fitted = numpy.full(frame_count, coefficients[0], dtype=float)
+            slot = 1
+            for harmonic in range(1, harmonics + 1):
+                fitted += coefficients[slot] * numpy.cos(harmonic * all_angles)
+                fitted += coefficients[slot + 1] * numpy.sin(harmonic * all_angles)
+                slot += 2
+            if numpy.isfinite(fitted).all():
+                fitted = [
+                    float(value) + winding_ramp[frame]
+                    for frame, value in enumerate(fitted)
+                ]
+    except (ValueError, TypeError, numpy.linalg.LinAlgError):
+        pass
+    track = fitted
+    if track is None:
+        # Circular linear interpolation: the span after the last observation
+        # wraps to the first one, so no endpoint is held across the seam.
+        residual_by_frame = {
+            frame: value for frame, value in zip(ordered, residual)
+        }
+        track = []
+        for index in range(frame_count):
+            previous = max(
+                (frame for frame in ordered if frame <= index),
+                default=ordered[-1] - frame_count,
+            )
+            following = min(
+                (frame for frame in ordered if frame >= index),
+                default=ordered[0] + frame_count,
+            )
+            if following <= previous:
+                track.append(
+                    float(residual_by_frame[index]) + winding_ramp[index]
+                )
+                continue
+            ratio = (index - previous) / (following - previous)
+            previous_value = residual_by_frame[previous % frame_count]
+            following_value = residual_by_frame[following % frame_count]
+            track.append(
+                previous_value * (1.0 - ratio) + following_value * ratio
+                + winding_ramp[index]
+            )
+    observed_error = max(
+        abs(_principal_angle_delta(float(yaws[frame]), track[frame]))
+        for frame in ordered
+    )
+    if observed_error > YAW_PERIODIC_MAX_FIT_ERROR_RADIANS:
+        return None
+    if frame_count > 1:
+        internal_step = max(
+            abs(_principal_angle_delta(track[index], track[index + 1]))
+            for index in range(frame_count - 1)
+        )
+        seam_step = abs(_principal_angle_delta(track[-1], track[0]))
+        if seam_step > max(
+            YAW_SEAM_MIN_TOLERANCE_RADIANS, 2.0 * internal_step + 1e-6
+        ):
+            return None
+    return track
 
 
 def _solve_yaw_translation_track(
-    frame_constraints: dict[int, list[tuple[float, list[float], list[float]]]],
+    frame_constraints: dict[
+        int, list[tuple[float, list[float], list[float], tuple[int, ...]] |
+        tuple[float, list[float], list[float]]],
+    ],
     frame_count: int,
     body_span: float,
+    *,
+    cyclic: bool = False,
 ) -> tuple[list[float], list[list[float]], list[float]] | None:
     """Fit a per-frame vertical-axis rotation + translation to contact anchors.
 
@@ -39744,6 +41557,12 @@ def _solve_yaw_translation_track(
     yaw 0 with the translation-only compromise; unsolved spans interpolate
     linearly so the track stays continuous.
 
+    Each constraint carries an optional per-axis authority mask; constraints
+    without observed horizontal axes (``verticalOnly`` contacts) may own only
+    their authority axes: they never seed the distinct-anchor solvability
+    gate, the pivot, the yaw Procrustes sums, or the horizontal translation
+    residuals. Three-element constraints keep full 3D authority.
+
     Rotation preserves every bone length and joint angle; only the horizontal
     placement of the whole body changes.
     """
@@ -39752,7 +41571,12 @@ def _solve_yaw_translation_track(
     anchors = [
         tuple(round(coordinate, 3) for coordinate in anchor)
         for constraints in frame_constraints.values()
-        for _, anchor, _ in constraints
+        for weight, anchor, point, authority in (
+            (constraint[0], constraint[1], constraint[2],
+             constraint[3] if len(constraint) > 3 else _FULL_AXIS_AUTHORITY)
+            for constraint in constraints
+        )
+        if 0 in authority and 2 in authority
     ]
     distinct: list[tuple[float, float, float]] = []
     for anchor in anchors:
@@ -39776,7 +41600,13 @@ def _solve_yaw_translation_track(
         weight_sum = 0.0
         cross = 0.0
         dot = 0.0
-        for weight, anchor, point in constraints:
+        for weight, anchor, point, authority in (
+            (constraint[0], constraint[1], constraint[2],
+             constraint[3] if len(constraint) > 3 else _FULL_AXIS_AUTHORITY)
+            for constraint in constraints
+        ):
+            if 0 not in authority or 2 not in authority:
+                continue
             px, pz = point[0] - pivot[0], point[2] - pivot[2]
             ax, az = anchor[0] - pivot[0], anchor[2] - pivot[2]
             weight_sum += weight
@@ -39795,71 +41625,348 @@ def _solve_yaw_translation_track(
     def translation_for(frame_index, yaw):
         cos, sin = math.cos(yaw), math.sin(yaw)
         constraints = frame_constraints[frame_index]
-        weight_sum = sum(weight for weight, _, _ in constraints)
-        result = [0.0, 0.0, 0.0]
-        for axis in range(3):
-            weighted = 0.0
-            for weight, anchor, point in constraints:
+        weighted = [0.0, 0.0, 0.0]
+        axis_weight_sums = [0.0, 0.0, 0.0]
+        for weight, anchor, point, authority in (
+            (constraint[0], constraint[1], constraint[2],
+             constraint[3] if len(constraint) > 3 else _FULL_AXIS_AUTHORITY)
+            for constraint in constraints
+        ):
+            for axis in authority:
                 if axis == 1:
                     # Rotation is horizontal-only: the height residual has no
                     # pivot term.
-                    weighted += weight * (anchor[1] - point[1])
-                    continue
-                rotated_x = cos * (point[0] - pivot[0]) + sin * (point[2] - pivot[2])
-                rotated_z = -sin * (point[0] - pivot[0]) + cos * (point[2] - pivot[2])
-                rotated = [rotated_x, point[1], rotated_z]
-                weighted += weight * (anchor[axis] - (rotated[axis] + pivot[axis]))
-            result[axis] = weighted / weight_sum
+                    residual = anchor[1] - point[1]
+                else:
+                    rotated_x = cos * (point[0] - pivot[0]) + sin * (point[2] - pivot[2])
+                    rotated_z = -sin * (point[0] - pivot[0]) + cos * (point[2] - pivot[2])
+                    rotated = [rotated_x, point[1], rotated_z]
+                    residual = anchor[axis] - (rotated[axis] + pivot[axis])
+                weighted[axis] += weight * residual
+                axis_weight_sums[axis] += weight
+        result = [
+            weighted[axis] / axis_weight_sums[axis]
+            if axis_weight_sums[axis] > 1e-8
+            else 0.0
+            for axis in range(3)
+        ]
         return result
 
     # Smooth the yaw track before solving translations: per-frame solves near
     # the degenerate condition are noisy, and a noisy yaw wobbles the whole
-    # body laterally. The physical drift is a smooth accumulation, so a
-    # low-degree polynomial over the solved frames is the track; per-frame
-    # translations are then re-solved against the smoothed yaw so the applied
-    # transform stays self-consistent.
-    smoothed = list(yaws)
-    try:
-        import numpy
+    # body laterally. A loop has no first or last phase, so a cyclic payload
+    # must get a periodic track (a global polynomial is extrapolated and can
+    # disagree by radians across the seam); non-cyclic clips keep the existing
+    # low-degree polynomial over the solved frames.
+    if cyclic:
+        smoothed = _periodic_yaw_track(solved, yaws, frame_count)
+        if smoothed is None:
+            # The observed winding cannot be represented safely. Do not apply
+            # a rotation that misses the contacts or tears the loop seam; the
+            # caller falls back to the translation-only correction.
+            return None
+    else:
+        smoothed = list(yaws)
+        try:
+            import numpy
 
-        sample_frames = numpy.asarray(solved, dtype=float)
-        sample_yaws = numpy.asarray([yaws[index] for index in solved], dtype=float)
-        degree = min(3, len(solved) - 1)
-        coefficients = numpy.polyfit(sample_frames, sample_yaws, degree)
-        fitted = numpy.polyval(coefficients, numpy.arange(frame_count, dtype=float))
-        if numpy.isfinite(fitted).all():
-            smoothed = [float(value) for value in fitted]
-    except (ValueError, TypeError):
-        pass
+            sample_frames = numpy.asarray(solved, dtype=float)
+            sample_yaws = numpy.asarray([yaws[index] for index in solved], dtype=float)
+            degree = min(3, len(solved) - 1)
+            coefficients = numpy.polyfit(sample_frames, sample_yaws, degree)
+            fitted = numpy.polyval(coefficients, numpy.arange(frame_count, dtype=float))
+            if numpy.isfinite(fitted).all():
+                smoothed = [float(value) for value in fitted]
+        except (ValueError, TypeError):
+            pass
     translations = [None] * frame_count
     for index in solved:
         translations[index] = translation_for(index, smoothed[index])
     first, last = solved[0], solved[-1]
-    for index in range(frame_count):
-        if index in solved:
-            continue
-        if index < first:
-            if smoothed[index] is None:
-                smoothed[index] = smoothed[first]
-            translations[index] = list(translations[first])
-        elif index > last:
-            if smoothed[index] is None:
-                smoothed[index] = smoothed[last]
-            translations[index] = list(translations[last])
-        else:
-            previous = max(left for left in solved if left < index)
-            following = min(right for right in solved if right > index)
+    if cyclic:
+        # Wrap the interpolation between solved frames so an unsolved span
+        # straddling the seam interpolates from the last solved frame to the
+        # first instead of holding one constant endpoint.
+        for index in range(frame_count):
+            if index in solved:
+                continue
+            previous = max(
+                (candidate for candidate in solved if candidate < index),
+                default=solved[-1] - frame_count,
+            )
+            following = min(
+                (candidate for candidate in solved if candidate > index),
+                default=solved[0] + frame_count,
+            )
             ratio = (index - previous) / (following - previous)
-            if smoothed[index] is None:
-                smoothed[index] = smoothed[previous] * (1.0 - ratio) + smoothed[following] * ratio
+            previous_yaw = smoothed[previous % frame_count]
+            following_yaw = smoothed[following % frame_count]
+            smoothed[index] = previous_yaw * (1.0 - ratio) + following_yaw * ratio
+            previous_translation = translations[previous % frame_count]
+            following_translation = translations[following % frame_count]
             translations[index] = [
-                translations[previous][axis] * (1.0 - ratio) + translations[following][axis] * ratio
+                previous_translation[axis] * (1.0 - ratio)
+                + following_translation[axis] * ratio
                 for axis in range(3)
             ]
+    else:
+        for index in range(frame_count):
+            if index in solved:
+                continue
+            if index < first:
+                if smoothed[index] is None:
+                    smoothed[index] = smoothed[first]
+                translations[index] = list(translations[first])
+            elif index > last:
+                if smoothed[index] is None:
+                    smoothed[index] = smoothed[last]
+                translations[index] = list(translations[last])
+            else:
+                previous = max(left for left in solved if left < index)
+                following = min(right for right in solved if right > index)
+                ratio = (index - previous) / (following - previous)
+                if smoothed[index] is None:
+                    smoothed[index] = smoothed[previous] * (1.0 - ratio) + smoothed[following] * ratio
+                translations[index] = [
+                    translations[previous][axis] * (1.0 - ratio) + translations[following][axis] * ratio
+                    for axis in range(3)
+                ]
     yaws = [float(yaw) for yaw in smoothed]
     if max(abs(yaw) for yaw in yaws) <= YAW_DEGENERATE_RADIANS:
         return None
     return yaws, translations, pivot
+
+
+def _fixed_rig_reproduction_error(
+    payload: dict[str, Any], frames: list[dict[str, Any]],
+) -> float:
+    """Max pose mismatch between the shipped rig sample and the keyframe joints.
+
+    The playback validator samples the rig through ``_native_sampling_rig``,
+    which attaches the top-level native foot geometry/scale authority. Comparing
+    a sample of the bare rig both misses that authority and (for a v2 native
+    contact track) raises before it can answer, so a *valid* correction was
+    rejected. Use the same sampling view the renderer uses.
+    """
+    import numpy as np
+    from .rig_playback import sample_rig, _native_sampling_rig
+
+    rig = payload.get("fixedRig")
+    if not isinstance(rig, dict):
+        return 0.0
+    names = list(rig["jointNames"])
+    expected = np.asarray(
+        [[frame["joints"][name] for name in names] for frame in frames], dtype=float
+    )
+    try:
+        sampled = sample_rig(
+            _native_sampling_rig(payload), np.arange(len(frames), dtype=float)
+        )
+    except (KeyError, TypeError, ValueError, IndexError):
+        return math.inf
+    return float(np.max(np.abs(sampled - expected), initial=0.0))
+
+
+def _encode_rotation_joints_from_frames(
+    rig: dict[str, Any], coordinates: "Any", frames: list[dict[str, Any]],
+) -> None:
+    """Re-derive local rotations so FK reproduces the corrected joints.
+
+    A non-rigid correction (swing-clearance leg solve, spine axis clamp) moves
+    joints without a rigid body shift, so only updating the root translation
+    leaves stale rotations and the rig would no longer reproduce the shipped
+    keyframes. A bone whose offset is ``[0, length, 0]`` is oriented by the
+    (minimum-twist) rotation taking +y to the target bone direction expressed in
+    the parent frame. Fixed socket joints (hip/collar) and the root keep their
+    stored orientation.
+    """
+    import numpy as np
+    from scipy.spatial.transform import Rotation
+    from .controlled_motion import transported_bone_rotations
+
+    names = list(rig["jointNames"])
+    parents = list(rig["parents"])
+    offsets = np.asarray(rig["offsets"], dtype=float)
+    rotation_names = list(rig["rotationJointNames"])
+    slot_of = {names.index(name): 3 + 3 * index
+               for index, name in enumerate(rotation_names)}
+    order = list(rig.get("order") or range(len(names)))
+    count = len(frames)
+    identity = np.tile(np.eye(3), (count, 1, 1))
+    world: dict[int, "Any"] = {}
+    for joint in order:
+        local = (Rotation.from_rotvec(coordinates[:, slot_of[joint]:slot_of[joint] + 3])
+                 .as_matrix() if joint in slot_of else identity)
+        parent = parents[joint]
+        world[joint] = local if parent < 0 else world[parent] @ local
+    encoded_names = {
+        "left_knee", "left_ankle", "left_foot",
+        "right_knee", "right_ankle", "right_foot",
+    }
+    for joint in order:
+        if names[joint] not in encoded_names:
+            continue
+        if joint not in slot_of:
+            continue
+        parent = parents[joint]
+        if parent < 0:
+            continue
+        offset = offsets[joint]
+        if abs(offset[0]) > 1e-9 or abs(offset[2]) > 1e-9:
+            continue
+        target = np.asarray(
+            [frame["joints"][names[joint]] for frame in frames], dtype=float
+        )
+        parent_target = np.asarray(
+            [frame["joints"][names[parent]] for frame in frames], dtype=float
+        )
+        delta_world = target - parent_target
+        # Express the world-space bone vector in the parent frame.
+        local_delta = np.einsum("fik,fi->fk", world[parent], delta_world)
+        rotation = transported_bone_rotations(local_delta)
+        coordinates[:, slot_of[joint]:slot_of[joint] + 3] = rotation.as_rotvec()
+        world[joint] = world[parent] @ rotation.as_matrix()
+
+
+def _resync_fixed_rig_with_corrected_frames(
+    payload: dict[str, Any], frames: list[dict[str, Any]],
+    yaws: list[float] | None, *, baseline_error: float = 0.0,
+) -> bool:
+    """Synchronize ``payload['fixedRig']`` with the corrected keyframe joints.
+
+    Updates the root translation (and world yaw), refreshes the leg-chain
+    rotations, keeps native contact-track directions consistent, and verifies
+    the result with the exact sampling view the renderer validates against.
+    """
+    import numpy as np
+    from scipy.spatial.transform import Rotation
+
+    rig = payload["fixedRig"]
+    coordinates = np.asarray(rig["coordinates"], dtype=float).copy()
+    root = rig["jointNames"][rig["parents"].index(-1)]
+    coordinates[:, :3] = [frame["joints"][root] for frame in frames]
+    if yaws is not None:
+        slot = 3 + 3 * rig["rotationJointNames"].index(root)
+        world_yaw = Rotation.from_rotvec([[0.0, yaw, 0.0] for yaw in yaws])
+        coordinates[:, slot:slot + 3] = (
+            world_yaw * Rotation.from_rotvec(coordinates[:, slot:slot + 3])
+        ).as_rotvec()
+    rig["coordinates"] = coordinates.tolist()
+    tracks = rig.get("contactFootTracks") or {}
+    native = tracks.get("version") == 2
+    for side in ("left", "right"):
+        track = tracks.get(side)
+        if track is None:
+            continue
+        toes = np.asarray([frame["joints"][f"{side}_foot"] for frame in frames])
+        ankles = np.asarray([frame["joints"][f"{side}_ankle"] for frame in frames])
+        vectors = toes - ankles
+        lengths = np.linalg.norm(vectors, axis=1)
+        directions = vectors / np.maximum(lengths[:, None], 1e-12)
+        track["directions"] = directions.tolist()
+        if not native:
+            # Legacy v1 tracks store an explicit toe track; v2 native tracks
+            # carry a strict key set and derive the toe from the rig skeleton.
+            track["toes"] = toes.tolist()
+    # A rigid (or per-frame whole-body) shift is fully representable by the root
+    # track, so prefer the stored leg rotations unchanged and only re-derive them
+    # when a non-rigid limb edit actually broke reproduction.
+    tolerance = max(float(baseline_error), 1e-6) + 1e-6
+    if _fixed_rig_reproduction_error(payload, frames) <= tolerance:
+        return True
+    coordinates = np.asarray(rig["coordinates"], dtype=float).copy()
+    _encode_rotation_joints_from_frames(rig, coordinates, frames)
+    rig["coordinates"] = coordinates.tolist()
+    return _fixed_rig_reproduction_error(payload, frames) <= tolerance
+
+
+def _enforce_contract_rigid_grip(payload: dict[str, Any]) -> dict[str, Any]:
+    """Make the shipped hands obey a contract-required ``rigid_pair`` grip.
+
+    A ``rigid_pair`` relationship means both hands are fixed on one implement
+    handle, so the hand-to-hand distance is a physical constant. The grip gate
+    (``equipment_constraints.validate_grip``) correctly rejects a payload whose
+    hands drift, but validation alone cannot satisfy the constraint. Reuse the
+    same measured-midpoint/measured-axis two-bone arm solve the structural
+    refinement already applies (``_stabilize_rigid_paired_hand_spacing``), which
+    preserves every arm bone length. The gate tolerance is never widened.
+
+    A serialized fixed rig is the articulation authority the renderer samples;
+    because that arm solve is non-rigid it cannot be represented by the stored
+    rig without a refit, so a rigged payload is reported unenforced instead of
+    silently diverging the keyframes from the rendered rig.
+    """
+    import numpy as np
+
+    from .equipment_constraints import (
+        calibrated_grip_constraint,
+        declared_hand_relationship,
+        validate_grip,
+    )
+
+    contract = payload.get("exerciseMotionContract") or {}
+    explicit = (payload.get("equipmentConstraints") or {}).get("handRelationship")
+    if declared_hand_relationship(contract) != "rigid_pair" and explicit != "rigid_pair":
+        return {"applied": False, "reason": "rigid_pair_not_required"}
+    names = payload.get("jointNames")
+    frames = payload.get("frames")
+    if not isinstance(names, list) or not isinstance(frames, list) or len(frames) < 3:
+        return {"applied": False, "reason": "frames_unavailable"}
+    pair = ("left_hand", "right_hand")
+    if not all(name in names and all(name in frame.get("joints", {}) for frame in frames)
+               for name in pair):
+        return {"applied": False, "reason": "paired_hand_track_unavailable"}
+    points = np.asarray(
+        [[frame["joints"][name] for name in names] for frame in frames], dtype=float
+    )
+    constraint = calibrated_grip_constraint(payload, points, names)
+    before = validate_grip(points, names, constraint)
+    if not before.get("required"):
+        return {"applied": False, "reason": "rigid_pair_not_required"}
+    error_before = float(before.get("maximumSpacingErrorMeters", 0.0))
+    if before.get("passed"):
+        return {"applied": False, "reason": "grip_already_satisfied",
+                "maximumSpacingErrorMetersBefore": error_before}
+    if isinstance(payload.get("fixedRig"), dict):
+        return {"applied": False,
+                "reason": "fixed_rig_cannot_carry_non_rigid_arm_solve",
+                "maximumSpacingErrorMetersBefore": error_before}
+    from .models import MotionClip, MotionFrame
+    from .structural_refinement import _stabilize_rigid_paired_hand_spacing
+
+    clip = MotionClip(
+        fps=float(payload.get("fps") or 30.0),
+        joint_names=list(names),
+        frames=[
+            MotionFrame(
+                time_sec=float(frame.get("timeSec") or index / 30.0),
+                joints={name: tuple(frame["joints"][name]) for name in names},
+            )
+            for index, frame in enumerate(frames)
+        ],
+    )
+    corrected_clip, stabilizer_report = _stabilize_rigid_paired_hand_spacing(clip)
+    if not stabilizer_report.get("applied"):
+        return {"applied": False,
+                "reason": str(stabilizer_report.get("reason") or "grip_stabilizer_declined"),
+                "maximumSpacingErrorMetersBefore": error_before,
+                "stabilizer": stabilizer_report}
+    for frame, corrected_frame in zip(frames, corrected_clip.frames):
+        for name in names:
+            frame["joints"][name] = [float(value) for value in corrected_frame.joints[name]]
+    points_after = np.asarray(
+        [[frame["joints"][name] for name in names] for frame in frames], dtype=float
+    )
+    after = validate_grip(points_after, names, constraint)
+    return {
+        "applied": True,
+        "maximumSpacingErrorMetersBefore": error_before,
+        "maximumSpacingErrorMetersAfter": float(
+            after.get("maximumSpacingErrorMeters", 0.0)
+        ),
+        "passedAfter": bool(after.get("passed")),
+        "stabilizer": stabilizer_report,
+    }
 
 
 def apply_source_contact_sequence_correction(
@@ -39890,6 +41997,7 @@ def apply_source_contact_sequence_correction(
             "contactIntervals": [],
         }
     frames = [frame for frame in frames_value if isinstance(frame, dict)]
+    cyclic = bool((corrected_payload.get("loop") or {}).get("enabled"))
     names = corrected_payload.get("jointNames") or []
     if names and frames and all(
         all(is_point3(frame.get("joints", {}).get(name)) for name in names)
@@ -39926,7 +42034,10 @@ def apply_source_contact_sequence_correction(
 
     desired = [[0.0, 0.0, 0.0] for _ in frames]
     active_weights = [0.0 for _ in frames]
-    frame_constraints: dict[int, list[tuple[float, list[float], list[float]]]] = {}
+    axis_weights = [[0.0, 0.0, 0.0] for _ in frames]
+    frame_constraints: dict[
+        int, list[tuple[float, list[float], list[float], tuple[int, ...]]],
+    ] = {}
     interval_metrics: list[dict[str, Any]] = []
     observed_anchors: dict[tuple[str, str, int | None], list[float]] = {}
     support_plane_y, _support_plane_source = observed_ground_support_plane_y(
@@ -40012,45 +42123,57 @@ def apply_source_contact_sequence_correction(
             float(support_plane_y) - metric["anchor"][1]
             for metric in interval_metrics
             if is_observed_ground_contact(metric, fused_support_evidence)
+            and not source_contact_is_ankle_height_only(metric)
         ]
         if grounded_offsets:
             gauge_y = statistics.median(grounded_offsets)
     # Contiguous stationary episodes of one contact are detection dropout, not
     # travel: they share the first episode's anchor so the correction cannot
-    # step where one segment's snapshot hands over to the next.
+    # step where one segment's snapshot hands over to the next. Distinct
+    # source-observed anchor identities are the exception: explicit
+    # ``anchorGroupId`` epochs record that the contact moved, so a contiguous
+    # handover between different groups must keep its own anchor instead of
+    # being averaged into one spot (which would silently teleport the body).
     contiguous_gap_frames = max(
         1, int(SOURCE_REFERENCE_CONTIGUOUS_GAP_RATIO * len(frames))
     )
     contiguous_anchors: dict[str, list[float]] = {}
     last_end_by_joint: dict[str, int] = {}
     last_airborne_epoch_by_joint: dict[str, int | None] = {}
+    last_anchor_group_by_joint: dict[str, str | None] = {}
     for metric in interval_metrics:
         evaluated_joint = str(metric["evaluatedJointName"])
         start = int(metric["startFrame"])
         end = int(metric["endFrame"])
         airborne_epoch = metric.get("airborneEpoch")
+        anchor_group = metric.get("anchorGroupId")
+        anchor_group_key = str(anchor_group) if anchor_group else None
         previous_end = last_end_by_joint.get(evaluated_joint)
         if (
             previous_end is not None
             and start - previous_end <= contiguous_gap_frames
             and airborne_epoch == last_airborne_epoch_by_joint.get(evaluated_joint)
+            and anchor_group_key == last_anchor_group_by_joint.get(evaluated_joint)
         ):
             metric["anchor"] = contiguous_anchors[evaluated_joint]
         else:
             contiguous_anchors[evaluated_joint] = metric["anchor"]
         last_end_by_joint[evaluated_joint] = end
         last_airborne_epoch_by_joint[evaluated_joint] = airborne_epoch
+        last_anchor_group_by_joint[evaluated_joint] = anchor_group_key
     adjusted_anchors: set[int] = set()
     for metric in interval_metrics:
         anchor = metric["anchor"]
         if id(anchor) in adjusted_anchors:
             continue
         adjusted_anchors.add(id(anchor))
-        if support_plane_y is not None and is_observed_ground_contact(
-                metric, fused_support_evidence):
-            anchor[1] = float(support_plane_y)
-        elif gauge_y != 0.0:
-            anchor[1] = float(anchor[1] + gauge_y)
+        anchor[1] = source_contact_anchor_height(
+            float(anchor[1]),
+            support_plane_y=support_plane_y,
+            gauge_y=gauge_y,
+            observed_ground=is_observed_ground_contact(metric, fused_support_evidence),
+            unresolved_world_height=source_contact_is_ankle_height_only(metric),
+        )
     for metric in interval_metrics:
         interval = metric
         anchor = metric["anchor"]
@@ -40064,6 +42187,13 @@ def apply_source_contact_sequence_correction(
             support_plane_y is not None
             and is_observed_ground_contact(metric, fused_support_evidence)
         )
+        # ``verticalOnly`` means the source proved a stable contact height but
+        # never resolved the horizontal position (mirrors the pinning repair's
+        # evidence rule): its x/z offsets are genuine travel, not drift, so
+        # they carry no authority in the rigid compromise. Switching such an
+        # unconfirmed horizontal anchor on at its interval start changed the
+        # weighted mean abruptly and injected root spikes there.
+        vertical_only = interval.get("verticalOnly") is True
         for frame_index, point in samples:
             constraint_anchor = anchor
             if grounded:
@@ -40076,10 +42206,19 @@ def apply_source_contact_sequence_correction(
                 constraint_anchor = [anchor[0], point[1] + gauge_y, anchor[2]]
             delta = [constraint_anchor[axis] - point[axis] for axis in range(3)]
             for axis in range(3):
+                if vertical_only and axis != 1:
+                    continue
                 desired[frame_index][axis] += delta[axis] * confidence
+                axis_weights[frame_index][axis] += confidence
             active_weights[frame_index] += confidence
+            # The yaw track and its per-frame translations must respect the
+            # same per-axis authority as ``desired`` above: a verticalOnly
+            # contact proves only its height, so its unobserved horizontal
+            # delta may not seed the solvability gate, the pivot, the yaw
+            # Procrustes sums, or the translation residuals.
+            constraint_authority = (1,) if vertical_only else (0, 1, 2)
             frame_constraints.setdefault(frame_index, []).append(
-                (confidence, list(constraint_anchor), list(point))
+                (confidence, list(constraint_anchor), list(point), constraint_authority)
             )
         metric["baselineMaxDistanceFromAnchor"] = max(
             (math.dist(point, anchor) for _, point in samples), default=0.0
@@ -40087,7 +42226,12 @@ def apply_source_contact_sequence_correction(
         del metric["samples"]
     for frame_index, weight in enumerate(active_weights):
         if weight > 0.0:
-            desired[frame_index] = [value / weight for value in desired[frame_index]]
+            desired[frame_index] = [
+                value / axis_weights[frame_index][axis]
+                if axis_weights[frame_index][axis] > 0.0
+                else 0.0
+                for axis, value in enumerate(desired[frame_index])
+            ]
     has_full_clip_contact = any(
         int(interval["startFrame"]) == 0
         and int(interval["endFrame"]) == len(frames) - 1
@@ -40107,7 +42251,8 @@ def apply_source_contact_sequence_correction(
         if span > 1e-6
     ]
     median_span = statistics.median(positive_spans) if positive_spans else 0.0
-    yaw_result = _solve_yaw_translation_track(frame_constraints, len(frames), median_span)
+    yaw_result = _solve_yaw_translation_track(
+        frame_constraints, len(frames), median_span, cyclic=cyclic)
     yaws: list[float] | None = None
     yaw_pivot: list[float] | None = None
     if yaw_result is not None:
@@ -40119,14 +42264,27 @@ def apply_source_contact_sequence_correction(
         # defined it, so the scene-level offset survives the origin strip.
         first_active = next((index for index, weight in enumerate(active_weights) if weight > 0.0), None)
         if first_active is not None:
-            origin_offset = translations[first_active]
-            translations = [
-                [translation[axis] - origin_offset[axis] for axis in range(3)]
-                if active_weights[index] > 0.0
-                else [0.0, 0.0, 0.0]
-                for index, translation in enumerate(translations)
-            ]
-            translations = fill_contact_translation_gaps(translations, active_weights)
+            if cyclic:
+                # A loop must not ramp one endpoint from zero while the other
+                # keeps a full correction: circularly interpolate the inactive
+                # gaps, then remove one constant scene offset so the original
+                # world origin is still preserved.
+                filled = fill_contact_translation_gaps(
+                    translations, active_weights, cyclic=True)
+                origin_offset = filled[0] if filled else [0.0, 0.0, 0.0]
+                translations = [
+                    [translation[axis] - origin_offset[axis] for axis in range(3)]
+                    for translation in filled
+                ]
+            else:
+                origin_offset = translations[first_active]
+                translations = [
+                    [translation[axis] - origin_offset[axis] for axis in range(3)]
+                    if active_weights[index] > 0.0
+                    else [0.0, 0.0, 0.0]
+                    for index, translation in enumerate(translations)
+                ]
+                translations = fill_contact_translation_gaps(translations, active_weights)
             if gauge_y != 0.0:
                 for translation in translations:
                     translation[1] += gauge_y
@@ -40138,20 +42296,74 @@ def apply_source_contact_sequence_correction(
         # confirmed contact the clamp leaves above the plane fails its gate
         # honestly instead of hiding a penetration defect.
         penetration_tolerance = 0.002 * median_span
+        required_lifts: list[float] = []
         for frame, translation in zip(frames, translations):
             joints = frame.get("joints")
             if not isinstance(joints, dict):
+                required_lifts.append(0.0)
                 continue
             heights = [
                 float(point[1]) for point in joints.values() if is_point3(point)
             ]
             if not heights:
+                required_lifts.append(0.0)
                 continue
             floor_bound = (
                 float(support_plane_y) - penetration_tolerance - min(heights)
             )
-            if translation[1] < floor_bound:
-                translation[1] = floor_bound
+            required_lifts.append(floor_bound - translation[1])
+        if cyclic:
+            # A per-frame clamp is a max() envelope: its derivative jumps
+            # wherever a different joint becomes the lowest one. On a loop that
+            # jump can land inside the wrap tangent and turn a height-safety
+            # clamp into a seam velocity spike. Widen and smooth each required
+            # lift cyclically with a raised-cosine tent, then take the envelope.
+            # The tent equals the required lift at its own frame (so clearance
+            # still holds everywhere) but leaves the neighbourhood smoothly;
+            # unlike one scene-wide offset it does not lift grounded contacts
+            # across the whole clip.
+            payload_fps = float(corrected_payload.get("fps") or 30.0)
+            if not math.isfinite(payload_fps) or payload_fps <= 0.0:
+                payload_fps = 30.0
+            radius = max(1, int(round(0.25 * payload_fps)))
+            lift = [0.0] * len(translations)
+            for frame_index, required_lift in enumerate(required_lifts):
+                if required_lift <= 0.0:
+                    continue
+                for distance in range(radius):
+                    weight = 0.5 * (1.0 + math.cos(math.pi * distance / radius))
+                    lifted = required_lift * weight
+                    forward = (frame_index + distance) % len(translations)
+                    if lifted > lift[forward]:
+                        lift[forward] = lifted
+                    if distance:
+                        backward = (frame_index - distance) % len(translations)
+                        if lifted > lift[backward]:
+                            lift[backward] = lifted
+            for translation, frame_lift in zip(translations, lift):
+                translation[1] += frame_lift
+        else:
+            for translation, required_lift in zip(translations, required_lifts):
+                if required_lift > 0.0:
+                    translation[1] += required_lift
+
+    if cyclic and len(translations) > 1:
+        # Frame 0 and the last frame are adjacent phases of one cycle, not two
+        # copies of the same pose. A cyclic correction must still close: any
+        # residual offset between them is a correction-created wrap velocity.
+        # Close only a numerically small residual (the floor-clearance tent and
+        # the seam-gap ramp leave one); a larger difference is real evidence
+        # conflict and must remain visible to the loop guard instead of being
+        # averaged away.
+        seam_delta = [
+            translations[0][axis] - translations[-1][axis] for axis in range(3)
+        ]
+        if math.sqrt(sum(value * value for value in seam_delta)) <= 0.002 * max(
+            median_span, 1e-6
+        ):
+            for axis in range(3):
+                translations[0][axis] -= seam_delta[axis] * 0.5
+                translations[-1][axis] += seam_delta[axis] * 0.5
 
     if yaws is not None and yaw_pivot is not None:
         for frame, yaw, translation in zip(frames, yaws, translations):
@@ -40218,13 +42430,17 @@ def apply_source_contact_sequence_correction(
     pinning_intervals = [
         {
             **interval,
-            # The final stationarity gate uses a millimeter-scale tolerance
-            # for a source-observed shoe patch, while legacy ankle proxies
-            # retain their wider articulation allowance. Pin each interval at
-            # the same threshold the gate will apply to that evidence type.
+            # Mirror the final stationarity gate's tolerance split exactly: a
+            # resolved material patch is pinned at the 5 mm shoe-point limit so
+            # a marginal slide (e.g. a 3-frame toe near-miss) is repaired, while
+            # an ankle-height-only fallback keeps the source articulation
+            # allowance and is never flattened to an invented height.
             "slideThresholdRatio": (
                 None
-                if interval.get("supportKind") == "observed_foot_patch"
+                if (
+                    interval.get("supportKind") == "observed_foot_patch"
+                    and not source_contact_is_ankle_height_only(interval)
+                )
                 else SOURCE_POSE_CONTACT_LOCAL_RANGE_RATIO_THRESHOLD
             ),
             # Only observed ground contacts may be anchored to the support
@@ -40252,7 +42468,8 @@ def apply_source_contact_sequence_correction(
             from .support_geometry import observed_foot_patch_stationarity_threshold
 
             for interval in pinning_intervals:
-                if interval.get("supportKind") == "observed_foot_patch":
+                if (interval.get("supportKind") == "observed_foot_patch"
+                        and not source_contact_is_ankle_height_only(interval)):
                     interval["slideThresholdRatio"] = observed_foot_patch_stationarity_threshold(
                         pinning_body_span
                     )
@@ -40270,6 +42487,7 @@ def apply_source_contact_sequence_correction(
                 slide_threshold_ratio=SOURCE_POSE_CONTACT_LOCAL_RANGE_RATIO_THRESHOLD,
                 joint_names=corrected_payload.get("jointNames"),
                 support_plane_y=pinning_plane_y,
+                cyclic=cyclic,
             )
 
     # The controlled fit can finish past its deadline with a folded spine;
@@ -40279,8 +42497,18 @@ def apply_source_contact_sequence_correction(
     # artifact. Rigid translation and limb pinning cannot reintroduce a fold.
     spine_repair_report = {"applied": False, "reason": "skipped"}
     spine_joint_names = corrected_payload.get("jointNames")
+    # A serialized fixed rig is the articulation authority that the renderer
+    # samples. The spine-axis clamp below moves spine joints non-rigidly (it
+    # changes named-joint positions without a rigid body transform, e.g. a
+    # measured ~0.96 mm spine1 offset on the woodchopper parent slice), which a
+    # fixed rig's stored offsets/rotations cannot reproduce. Applying it to the
+    # keyframes while the rig keeps the fold would make the deterministic gate
+    # judge a repaired pose that the renderer never shows. Leave the fold in
+    # place instead: the anatomy gate then judges the same articulation the rig
+    # ships, and the rigid correction stays exactly representable.
     if (
-        isinstance(spine_joint_names, list)
+        not isinstance(corrected_payload.get("fixedRig"), dict)
+        and isinstance(spine_joint_names, list)
         and all(name in set(spine_joint_names) for name in ("pelvis", "neck", "spine1", "spine2", "spine3"))
         and frames
         and all(isinstance(frame.get("joints"), dict) for frame in frames)
@@ -40310,6 +42538,19 @@ def apply_source_contact_sequence_correction(
                 for name, point in zip(spine_joint_names, row):
                     joints[name] = [float(point[axis]) for axis in range(3)]
 
+    # The joint-level support plane cannot own surface height: the planted
+    # foot may still float above or sink below the rendered floor while every
+    # joint-level check passes, because the joint-to-sole offset differs per
+    # side and varies with articulation. Anchor each observed-ground foot's
+    # actual supported shoe surface onto the floor plane - the exact geometry
+    # the playback floor validator evaluates - after the pins and repairs
+    # fixed the pose. Only evidence-grounded frames own the vertical target;
+    # swing frames stay unconstrained and the bone-preserving leg-chain solve
+    # never freezes articulation.
+    from .contact_pinning import apply_surface_support_anchor
+
+    surface_anchor_report = apply_surface_support_anchor(corrected_payload)
+
     loop_closure = {
         "applied": False,
         "reason": (
@@ -40328,6 +42569,12 @@ def apply_source_contact_sequence_correction(
         # and the vertical gauge — not each side's own re-derived median.
         baseline_anchor = interval_metric["anchor"]
         confidence = float(interval_metric["confidence"])
+        # Score only the axes the source actually observed, matching the
+        # per-axis authority of the rigid compromise above: a verticalOnly
+        # contact's horizontal distance to an anchor that never observed
+        # horizontal position is genuine travel, not error, and must not
+        # decide whether the correction improved.
+        scoring_axes = (1,) if interval_metric.get("verticalOnly") is True else (0, 1, 2)
         joint_name = str(
             interval_metric.get("evaluatedJointName")
             or interval_metric["jointName"]
@@ -40343,16 +42590,16 @@ def apply_source_contact_sequence_correction(
             if not is_point3(baseline_point) or not is_point3(corrected_point):
                 continue
             baseline_weighted_squared_error += (
-                math.dist(
-                    [float(value) for value in baseline_point[:3]],
-                    baseline_anchor,
-                ) ** 2
+                sum(
+                    (float(baseline_point[axis]) - float(baseline_anchor[axis])) ** 2
+                    for axis in scoring_axes
+                )
             ) * confidence
             corrected_weighted_squared_error += (
-                math.dist(
-                    [float(value) for value in corrected_point[:3]],
-                    baseline_anchor,
-                ) ** 2
+                sum(
+                    (float(corrected_point[axis]) - float(baseline_anchor[axis])) ** 2
+                    for axis in scoring_axes
+                )
             ) * confidence
             weighted_error_sample_count += confidence
     baseline_rms_contact_error = math.sqrt(
@@ -40366,28 +42613,80 @@ def apply_source_contact_sequence_correction(
         math.dist(translations[index - 1], translations[index])
         for index in range(1, len(translations))
     ]
+    correction_has_effect = (
+        any(value > 1e-8 for value in translation_magnitudes)
+        or bool(yaws and max(abs(yaw) for yaw in yaws) > 1e-4)
+        or bool(pinning_report.get("applied"))
+        or bool(surface_anchor_report.get("applied"))
+    )
+    contact_error_not_worsened = (
+        corrected_rms_contact_error <= baseline_rms_contact_error + 1e-9
+    )
+    baseline_surface_measurement = material_support_contact_measurement(export_payload)
+    corrected_surface_measurement = material_support_contact_measurement(corrected_payload)
+    baseline_surface_contact_error = baseline_surface_measurement["valueMeters"]
+    corrected_surface_contact_error = corrected_surface_measurement["valueMeters"]
+    surface_contact_available = bool(
+        baseline_surface_measurement["measured"]
+        and corrected_surface_measurement["measured"]
+    )
+    physical_contact_not_worsened = contact_error_not_worsened
+    if surface_contact_available and surface_anchor_report.get("applied"):
+        # Grounded contacts are validated at the material sole, not the joint;
+        # score the stage that owns that surface against its own target.
+        physical_contact_not_worsened = (
+            corrected_surface_contact_error <= baseline_surface_contact_error + 1e-9
+        )
+    overall_correction_applied = correction_has_effect and physical_contact_not_worsened
+    yaw_metrics = yaw_track_metrics(yaws, cyclic=cyclic)
+    contact_validation = contact_correction_validation(
+        corrected_surface_contact_error=corrected_surface_contact_error,
+        material_support_measurement=corrected_surface_measurement,
+        pinning_report=pinning_report,
+        correction_has_effect=correction_has_effect,
+        overall_correction_applied=overall_correction_applied,
+    )
     metrics = {
         "schemaVersion": 1,
-        "applied": (
-            (
-                any(value > 1e-8 for value in translation_magnitudes)
-                and corrected_rms_contact_error + 1e-9 < baseline_rms_contact_error
-            )
-            or bool(yaws and max(abs(yaw) for yaw in yaws) > 1e-4)
-            or bool(pinning_report.get("applied"))
-        ),
+        # Movement alone is not success: a correction that moves the body (or
+        # a pinned limb) but leaves the measured contact error worse must not
+        # be reported as applied. Local repair is allowed to hold the error
+        # equal, never to hide a regression behind a moved-frame count.
+        "applied": overall_correction_applied,
+        # "applied" is movement plus a not-worsened chosen metric, not proof
+        # that the contact gates pass. Keep that verdict separate.
+        "appliedSemantics": "moved_and_not_worsened_measured_target",
+        "contactValidated": contact_validation["validated"],
+        "contactValidation": contact_validation,
         "reason": "source_contact_rigid_sequence_correction",
         "contactIntervals": interval_metrics,
         "stationaryContactPinning": pinning_report,
+        "supportSurfaceAnchor": surface_anchor_report,
         "maxTranslation": max(translation_magnitudes, default=0.0),
         "maxFrameTranslationStep": max(frame_steps, default=0.0),
-        "maxFrameYawDegrees": (
-            max(abs(math.degrees(yaws[index + 1] - yaws[index])) for index in range(len(yaws) - 1))
-            if yaws else 0.0
-        ),
+        "maxFrameYawDegrees": yaw_metrics["maxFrameYawDegrees"],
+        "yawSeamStepDegrees": yaw_metrics["yawSeamStepDegrees"],
+        "yawTrackNetTurnDegrees": yaw_metrics["yawTrackNetTurnDegrees"],
+        "yawTrackWindingTurns": yaw_metrics["yawTrackWindingTurns"],
+        "yawTrackEvaluated": yaw_metrics["yawTrackEvaluated"],
+        "yawTrackStatus": yaw_metrics["yawTrackStatus"],
+        # A cyclic track that cannot represent the observed winding is
+        # refused; the payload then keeps the translation-only correction and
+        # this flag records that no body yaw was applied.
+        "yawTranslationApplied": yaws is not None,
         "yawTrackDegrees": [math.degrees(yaw) for yaw in yaws] if yaws else [],
         "baselineRmsContactError": baseline_rms_contact_error,
         "correctedRmsContactError": corrected_rms_contact_error,
+        "baselineSurfaceContactError": baseline_surface_contact_error,
+        "correctedSurfaceContactError": corrected_surface_contact_error,
+        "baselineSurfaceContactMeasurement": baseline_surface_measurement,
+        "correctedSurfaceContactMeasurement": corrected_surface_measurement,
+        # Scene/support gauge measured on the UNCORRECTED input. Consumers
+        # validate the corrected pose against this stored plane instead of
+        # re-deriving one from the shipped geometry.
+        "supportPlaneY": support_plane_y,
+        "supportPlaneSource": _support_plane_source,
+        "verticalGaugeMeters": gauge_y,
         "translationTrack": translations,
         "posePreservation": (
             "rigid_transform_with_local_repair"
@@ -40416,51 +42715,53 @@ def apply_source_contact_sequence_correction(
         if len(residuals) == 2 and residuals[1] > max(.02, residuals[0] * 2.5):
             root_spikes.append({"frameIndex": index, "before": residuals[0], "after": residuals[1]})
     if root_spikes or not metrics["applied"]:
+        failure_reason = (
+            "contact_transition_introduces_root_spikes"
+            if root_spikes
+            else "contact_correction_not_improved"
+        )
         metrics = {**metrics, "applied": False,
-                   "reason": "contact_transition_introduces_root_spikes" if root_spikes else "contact_correction_not_improved",
+                   "reason": failure_reason,
                    "rootSpikes": root_spikes}
+        metrics = reconcile_contact_validation_with_applied(
+            metrics, applied=False, reason=failure_reason,
+        )
         retained = copy.deepcopy(export_payload)
         retained["sourceContactSequenceCorrection"] = metrics
         return retained, metrics
     if isinstance(corrected_payload.get("fixedRig"), dict):
-        import numpy as np
-        from scipy.spatial.transform import Rotation
-        from .rig_playback import sample_rig
-
-        rig = corrected_payload["fixedRig"]
         try:
-            coordinates = np.asarray(rig["coordinates"], dtype=float).copy()
-            root = rig["jointNames"][rig["parents"].index(-1)]
-            slot = 3 + 3 * rig["rotationJointNames"].index(root)
-            coordinates[:, :3] = [frame["joints"][root] for frame in frames]
-            if yaws is not None:
-                world_yaw = Rotation.from_rotvec([[0., yaw, 0.] for yaw in yaws])
-                coordinates[:, slot:slot + 3] = (
-                    world_yaw * Rotation.from_rotvec(coordinates[:, slot:slot + 3])).as_rotvec()
-            rig["coordinates"] = coordinates.tolist()
-            for side in ("left", "right"):
-                track = (rig.get("contactFootTracks") or {}).get(side)
-                if track is not None:
-                    toes = np.asarray([frame["joints"][f"{side}_foot"] for frame in frames])
-                    ankles = np.asarray([frame["joints"][f"{side}_ankle"] for frame in frames])
-                    vectors = toes - ankles
-                    track["toes"] = toes.tolist()
-                    track["directions"] = (vectors / np.linalg.norm(vectors, axis=1)[:, None]).tolist()
-            expected = np.asarray([[frame["joints"][name] for name in rig["jointNames"]]
-                                   for frame in frames])
-            consistent = np.allclose(sample_rig(rig, np.arange(len(frames))), expected)
+            baseline_rig_error = _fixed_rig_reproduction_error(
+                export_payload, frames=export_payload.get("frames") or []
+            )
+            consistent = _resync_fixed_rig_with_corrected_frames(
+                corrected_payload, frames, yaws, baseline_error=baseline_rig_error
+            )
         except (KeyError, TypeError, ValueError, IndexError):
             consistent = False
         if not consistent:
-            # Non-rigid edits need the caller's existing IK/refit path.
+            # The rig cannot represent a non-rigid edit; the caller's existing
+            # IK/refit path must own it instead of silently shipping a rig that
+            # disagrees with its keyframes.
             metrics = {**metrics, "applied": False, "reason": "contact_correction_not_improved"}
+            metrics = reconcile_contact_validation_with_applied(
+                metrics, applied=False, reason="contact_correction_not_improved",
+            )
             retained = copy.deepcopy(export_payload)
             retained["sourceContactSequenceCorrection"] = metrics
             return retained, metrics
     corrected_payload.pop("controlledMotionFit", None)
     corrected_payload.pop("preRenderDeterministicGate", None)
     from .temporal_quality import refresh_motion_bounds
+    grip_enforcement = _enforce_contract_rigid_grip(corrected_payload)
+    metrics = {**metrics, "rigidPairGripEnforcement": grip_enforcement}
+    corrected_payload["sourceContactSequenceCorrection"] = metrics
     refresh_motion_bounds(corrected_payload)
+    metrics = reconcile_contact_validation_with_applied(
+        metrics,
+        applied=bool(metrics.get("applied")),
+        reason=str(metrics.get("reason") or ""),
+    )
     return corrected_payload, metrics
 
 
@@ -41482,6 +43783,8 @@ def bake_preview_time_range_with_playwright(
             fit_input_variant_identity=f"selected-section-{artifact_slug}",
             source_interval_authority=pre_reconstruction_source_interval_authority(
                 candidate_workspace=candidate_workspace, exercise_motion_contract=exercise_motion_contract),
+            lineage_selection_evidence=selection_evidence,
+            lineage_parent_payload=lineage_parent_payload,
         )
         selection_evidence = rematerialized_selection_evidence(
             parent_state=lineage_parent_state,
@@ -45488,22 +47791,43 @@ def candidate_source_scene_windows(
         timeline_window=timeline_window,
     )
     camera_metrics = source_scene_camera_stability_by_index(scene_detection)
-    return [
+    eligible = [
         scene
         for scene in scene_windows
         if str(camera_metrics.get(scene.index, {}).get("classification") or "unknown")
         in {"stable", "moderate", "unknown"}
     ]
+    # Camera stability is a ranking / integrity signal, not evidence that a
+    # source interval contains no exercise. Preserve the historical preference
+    # for stable scenes, but do not let a source-wide camera move erase the
+    # entire candidate search space. Each materialized cut is still subjected
+    # to the normal visual-integrity and camera-motion validation gates.
+    return eligible or scene_windows
 
 
 def source_scene_camera_stability_summary(
     scene_detection: dict[str, Any] | None,
     *,
     scene_index: int,
+    candidate_window: DetectionWindow | None = None,
 ) -> dict[str, Any] | None:
     metrics = source_scene_camera_stability_by_index(scene_detection).get(scene_index)
     if metrics is None:
         return None
+    if candidate_window is not None and isinstance(metrics.get("pairs"), list):
+        # Scene-level classification must not veto every child interval. Reuse
+        # the measured source-resolution transforms, but classify only pairs
+        # wholly contained in this candidate window.
+        window_pairs = [
+            pair
+            for pair in metrics["pairs"]
+            if isinstance(pair, dict)
+            and parse_optional_float(pair.get("startSeconds")) is not None
+            and parse_optional_float(pair.get("endSeconds")) is not None
+            and float(pair["startSeconds"]) >= candidate_window.start_seconds
+            and float(pair["endSeconds"]) <= candidate_window.end_seconds
+        ]
+        return summarize_camera_stability_pairs(candidate_window, window_pairs)
     return {key: value for key, value in metrics.items() if key != "pairs"}
 
 
@@ -45575,6 +47899,7 @@ def build_scene_aware_source_video_candidate_windows(
                     camera_stability=source_scene_camera_stability_summary(
                         scene_detection,
                         scene_index=scene_window.index,
+                        candidate_window=scene_spec.window,
                     ),
                 )
             )
@@ -45596,13 +47921,13 @@ def source_cut_scene_integrity_metrics(
     *,
     candidate_window: DetectionWindow,
 ) -> dict[str, Any]:
-    """Reject candidates that cross a detected edit while allowing aligned edges."""
+    """Require scene evidence, rejecting internal edits while allowing aligned edges."""
     if not isinstance(scene_detection, dict):
         return {
             "enabled": False,
             "status": "not_run",
-            "passed": True,
-            "rejectionReasons": [],
+            "passed": False,
+            "rejectionReasons": ["source_cut_scene_evidence_unavailable"],
             "internalBoundarySeconds": [],
         }
     status = str(scene_detection.get("status") or "unknown")
@@ -45615,12 +47940,19 @@ def source_cut_scene_integrity_metrics(
         if isinstance(value, (int, float))
         and start_seconds + tolerance < float(value) < end_seconds - tolerance
     ]
-    passed = not internal_boundaries
+    # An empty boundary list is meaningful only after successful analysis.
+    # Dependency/decoder failures must not become a verified cut-free interval.
+    evidence_available = status in {"ok", "interval_too_short"}
+    passed = evidence_available and not internal_boundaries
     return {
         "enabled": bool(scene_detection.get("enabled", True)),
         "status": status,
         "passed": passed,
-        "rejectionReasons": [] if passed else ["source_cut_scene_transition"],
+        "rejectionReasons": (
+            ["source_cut_scene_evidence_unavailable"] if not evidence_available
+            else ["source_cut_scene_transition"] if internal_boundaries
+            else []
+        ),
         "candidateStartSeconds": round(start_seconds, 3),
         "candidateEndSeconds": round(end_seconds, 3),
         "edgeToleranceSeconds": tolerance,
@@ -47969,6 +50301,8 @@ def full_repetition_phase_completeness_metrics_from_source_pose_payload(
         "bodyHeight": body_height,
         "dominantJoint": dominant["joint"],
         "dominantJointSelection": dominant.get("selection"),
+        **({"dominantReferenceJoint": dominant["referenceJoint"]}
+           if dominant.get("referenceJoint") else {}),
         "preferredJointRegion": preferred_joint_region,
         "dominantAxis": dominant["axis"],
         "dominantAxisFallback": dominant.get("axisFallback"),
@@ -55425,6 +57759,101 @@ def write_json_atomic(path: Path, payload: dict[str, Any]) -> None:
                 if attempt == 4:
                     raise
                 time.sleep(0.05 * (attempt + 1))
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def retained_full_clip_bake_payload_path(
+    candidate_workspace: Path,
+    identity: dict[str, Any],
+) -> Path:
+    """Return the content-addressed path for a retained full-clip payload."""
+    content_sha256 = (
+        identity.get("contentSha256") if isinstance(identity, dict) else None
+    )
+    if (
+        not isinstance(content_sha256, str)
+        or FULL_CLIP_PAYLOAD_CONTENT_DIGEST_PATTERN.fullmatch(content_sha256) is None
+    ):
+        raise ValueError("Full clip payload identity has no valid content digest")
+    return (
+        Path(candidate_workspace)
+        / FULL_CLIP_PAYLOAD_RETENTION_DIRECTORY
+        / f"{FULL_CLIP_PAYLOAD_RETENTION_FILENAME_PREFIX}.{content_sha256}.json"
+    )
+
+
+def _load_retained_full_clip_payload(path: Path) -> dict[str, Any]:
+    try:
+        retained = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise ValueError(
+            f"Retained full clip payload {path} is unreadable: {exc}"
+        ) from exc
+    if not isinstance(retained, dict):
+        raise ValueError(f"Retained full clip payload {path} is not a JSON object")
+    return retained
+
+
+def _verify_retained_full_clip_payload(
+    path: Path,
+    *,
+    expected_identity: dict[str, Any],
+) -> dict[str, Any]:
+    retained = _load_retained_full_clip_payload(path)
+    try:
+        retained_identity = baked_payload_identity(retained)
+    except ValueError as exc:
+        raise ValueError(
+            f"Retained full clip payload {path} has no valid content identity: {exc}"
+        ) from exc
+    expected_sha256 = expected_identity["contentSha256"]
+    if retained_identity["contentSha256"] != expected_sha256:
+        raise ValueError(
+            "Retained full clip payload content conflicts with its "
+            f"content-addressed name at {path}: expected {expected_sha256}, "
+            f"found {retained_identity['contentSha256']}"
+        )
+    return retained
+
+
+def retain_full_clip_bake_payload(
+    candidate_workspace: Path,
+    payload: dict[str, Any],
+) -> Path:
+    """Persist the actual full-clip parent payload without clobbering conflicts."""
+    identity = baked_payload_identity(payload)
+    path = retained_full_clip_bake_payload_path(candidate_workspace, identity)
+    if path.exists():
+        _verify_retained_full_clip_payload(path, expected_identity=identity)
+        return path
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    descriptor, temporary_name = tempfile.mkstemp(
+        prefix=f".{path.name}.", suffix=".tmp", dir=path.parent,
+    )
+    temporary = Path(temporary_name)
+    try:
+        with os.fdopen(descriptor, "w", encoding="utf-8", newline="\n") as stream:
+            json.dump(payload, stream, indent=2)
+            stream.write("\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+        try:
+            # A hard link publishes the fully written payload atomically and
+            # fails rather than replacing an existing content-addressed file.
+            os.link(temporary, path)
+        except FileExistsError:
+            _verify_retained_full_clip_payload(path, expected_identity=identity)
+        except OSError:
+            # Filesystems without hard-link support still must not clobber a
+            # conflicting file; recheck immediately before the atomic replace.
+            if path.exists():
+                _verify_retained_full_clip_payload(path, expected_identity=identity)
+            else:
+                os.replace(temporary, path)
+        _verify_retained_full_clip_payload(path, expected_identity=identity)
+        return path
     finally:
         temporary.unlink(missing_ok=True)
 

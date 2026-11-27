@@ -5,36 +5,41 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 /**
- * Version-2 sensor chunk encoding: one columnar binary file per chunk, gzip-compressed at session
- * end. Lossless — float32 sample values survive bit-for-bit; timestamps are zigzag-varint deltas
- * from the previous sample. Value columns are byte-plane shuffled so smooth sensor signals compress
- * well (measured ~2.8x smaller than the CSV v1 chunks at gzip level 9).
+ * Columnar binary sensor chunk encoding, gzip-compressed at session end. Lossless — float32 sample
+ * values survive bit-for-bit; timestamps are zigzag-varint deltas from the previous sample. Value
+ * columns are byte-plane shuffled so smooth sensor signals compress well.
  *
- * Layout: 4-byte magic, 1-byte version, u16-le sample count, i64-le base epoch ms, i64-le base
- * elapsed-realtime ns, then per-sample columns: u8 sensor type, i8 accuracy, varint epoch delta,
- * varint elapsed delta, then four float32 value columns (x, y, z, w; NaN where absent) stored as
- * byte planes (plane i holds byte i of every float).
+ * Version 3 layout: 4-byte magic "MCF3", 1-byte version, u16-le sample count, i64-le base epoch ms,
+ * i64-le base elapsed-realtime ns, then per-sample columns: u8 sensor type, i8 accuracy, u8 sample
+ * source, varint epoch delta, varint elapsed delta, then four float32 value columns (x, y, z, w;
+ * NaN where absent) stored as byte planes (plane i holds byte i of every float).
  *
- * The Python loader (motion_annotation_pkg.loader) mirrors this layout and maps sensor types by
- * ordinal, so [MotionSensorType]'s declaration order is load-bearing — pinned by a unit test.
+ * Version 2 files remain readable: they have no source column, so every sample decodes with
+ * [MotionSampleSource.UNSPECIFIED]. Version 1 CSV chunks are handled by the loader, not this class.
+ * The Python loader mirrors this layout, so sensor/source ordinal order is load-bearing and pinned
+ * by unit tests.
  */
 object MotionCaptureChunkFormat {
     const val FILE_EXTENSION = ".bin"
-    const val VERSION: Byte = 2
-    private val MAGIC = byteArrayOf('M'.code.toByte(), 'C'.code.toByte(), 'F'.code.toByte(), '2'.code.toByte())
+    const val VERSION: Byte = 3
+    private val MAGIC_V3 =
+        byteArrayOf('M'.code.toByte(), 'C'.code.toByte(), 'F'.code.toByte(), '3'.code.toByte())
+    private val MAGIC_V2 =
+        byteArrayOf('M'.code.toByte(), 'C'.code.toByte(), 'F'.code.toByte(), '2'.code.toByte())
     private const val HEADER_BYTES = 23
 
     fun encode(samples: List<MotionSensorSample>): ByteArray {
         require(samples.isNotEmpty()) { "Cannot encode an empty chunk" }
         require(samples.size <= 0xFFFF) { "Chunk too large: ${samples.size} samples" }
         val out = ByteArrayOutputStream(HEADER_BYTES + samples.size * 32)
-        out.write(MAGIC, 0, MAGIC.size)
+        out.write(MAGIC_V3, 0, MAGIC_V3.size)
         out.write(VERSION.toInt())
         writeShortLe(out, samples.size)
         writeLongLe(out, samples.first().epochTimeMs)
         writeLongLe(out, samples.first().elapsedRealtimeNanos)
         samples.forEach { out.write(it.sensorType.ordinal) }
         samples.forEach { out.write(it.accuracy) }
+        samples.forEach { out.write(it.source.ordinal) }
         var prevEpoch = samples.first().epochTimeMs
         samples.forEach { sample ->
             writeVarint(out, sample.epochTimeMs - prevEpoch)
@@ -66,16 +71,25 @@ object MotionCaptureChunkFormat {
 
     fun decode(bytes: ByteArray): List<MotionSensorSample> {
         val buffer = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
-        val magic = ByteArray(MAGIC.size)
+        val magic = ByteArray(MAGIC_V3.size)
         buffer.get(magic)
-        require(magic.contentEquals(MAGIC)) { "Not a motion chunk v2 file" }
+        val isV3 = magic.contentEquals(MAGIC_V3)
+        val isV2 = magic.contentEquals(MAGIC_V2)
+        require(isV3 || isV2) { "Not a motion chunk file" }
         val version = buffer.get()
-        require(version == VERSION) { "Unsupported motion chunk version $version" }
+        require((isV3 && version.toInt() == 3) || (isV2 && version.toInt() == 2)) {
+            "Unsupported motion chunk version $version"
+        }
         val count = buffer.short.toInt() and 0xFFFF
         val baseEpoch = buffer.long
         val baseElapsed = buffer.long
         val types = ByteArray(count).also { buffer.get(it) }
         val accuracies = ByteArray(count).also { buffer.get(it) }
+        val sampleSources = if (isV3) {
+            ByteArray(count).also { buffer.get(it) }
+        } else {
+            null
+        }
         val epochs = LongArray(count)
         var prevEpoch = baseEpoch
         for (index in 0 until count) {
@@ -108,7 +122,11 @@ object MotionCaptureChunkFormat {
                 x = values[0][index],
                 y = values[1][index],
                 z = values[2][index],
-                w = values[3][index].takeUnless { it.isNaN() }
+                w = values[3][index].takeUnless { it.isNaN() },
+                source = sampleSources?.get(index)?.let { ordinal ->
+                    MotionSampleSource.entries.getOrNull(ordinal.toInt() and 0xFF)
+                        ?: MotionSampleSource.UNSPECIFIED
+                } ?: MotionSampleSource.UNSPECIFIED
             )
         }
     }

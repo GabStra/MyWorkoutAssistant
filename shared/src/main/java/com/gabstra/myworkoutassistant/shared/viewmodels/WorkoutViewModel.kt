@@ -42,6 +42,8 @@ import com.gabstra.myworkoutassistant.shared.latestWorkoutHistoryComparator
 import com.gabstra.myworkoutassistant.shared.coroutines.DefaultDispatcherProvider
 import com.gabstra.myworkoutassistant.shared.coroutines.DispatcherProvider
 import com.gabstra.myworkoutassistant.shared.datalayer.StagedPhaseDisplay
+import com.gabstra.myworkoutassistant.shared.datalayer.SyncUiGateDevice
+import com.gabstra.myworkoutassistant.shared.datalayer.SyncUiGateMetadata
 import com.gabstra.myworkoutassistant.shared.datalayer.SyncPhase
 import com.gabstra.myworkoutassistant.shared.datalayer.WatchWorkoutDefinitionEditResult
 import com.gabstra.myworkoutassistant.shared.datalayer.WatchWorkoutDefinitionEditIntent
@@ -113,7 +115,12 @@ import com.gabstra.myworkoutassistant.shared.workoutcomponents.LoadHistoryPolicy
 import com.gabstra.myworkoutassistant.shared.workout.history.knownDurationSecondsOrNull
 import com.gabstra.myworkoutassistant.shared.workout.history.knownStartTimeOrNull
 import com.gabstra.myworkoutassistant.shared.workout.session.WorkoutSessionOrchestrator
+import com.gabstra.myworkoutassistant.shared.workout.session.SessionResumeOutcome
+import com.gabstra.myworkoutassistant.shared.workout.session.WorkoutStartBlocker
+import com.gabstra.myworkoutassistant.shared.workout.session.WorkoutStartReadiness
+import com.gabstra.myworkoutassistant.shared.workout.session.WorkoutStartReadinessEvaluator
 import com.gabstra.myworkoutassistant.shared.workout.session.WorkoutTimerRestoreService
+import com.gabstra.myworkoutassistant.shared.workout.session.WorkoutExecutableSets
 import com.gabstra.myworkoutassistant.shared.workout.timer.WorkoutTimerService
 import com.gabstra.myworkoutassistant.shared.workout.ui.WorkoutResumeInfo
 import com.gabstra.myworkoutassistant.shared.workout.ui.resolveWorkoutResumeSetLabel
@@ -127,6 +134,8 @@ import com.gabstra.myworkoutassistant.shared.HeartRateSource
 import com.gabstra.myworkoutassistant.shared.utils.HeartRateQuality
 import com.gabstra.myworkoutassistant.shared.utils.HrvEstimation
 import com.gabstra.myworkoutassistant.shared.utils.HydrationEstimation
+import com.gabstra.myworkoutassistant.shared.utils.StructuredSessionCalories
+import com.gabstra.myworkoutassistant.shared.utils.LiveCalorieFreshness
 import com.gabstra.myworkoutassistant.shared.utils.LiveCalorieAccumulator
 import com.gabstra.myworkoutassistant.shared.utils.PlateCalculator
 import com.gabstra.myworkoutassistant.shared.utils.PlateauReason
@@ -138,8 +147,14 @@ import com.gabstra.myworkoutassistant.shared.workoutcomponents.Exercise
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Rest
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Superset
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.SupersetCadenceMode
+import com.gabstra.myworkoutassistant.shared.workout.assembly.WorkoutSequenceAssembler
+import com.gabstra.myworkoutassistant.shared.workout.completion.CompletionAttempt
+import com.gabstra.myworkoutassistant.shared.workout.completion.CompletionPushState
+import com.gabstra.myworkoutassistant.shared.workout.completion.CompletionPushTracker
 import kotlin.coroutines.CoroutineContext
 import kotlin.math.roundToInt
+import androidx.room.withTransaction
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -236,6 +251,11 @@ open class WorkoutViewModel(
     private var storeSetDataJob: Job? = null
     private val workoutRecordMutex = Mutex()
     private val workoutPersistenceMutex = Mutex()
+    /**
+     * Serializes session reset (start/resume) with in-flight completion persistence so a reset
+     * cannot let a previous session's push mutate the new session's stores or history.
+     */
+    private val sessionLifecycleMutex = Mutex()
     private val activeSessionHydrationTrigger = AtomicReference<SessionHydrationTrigger?>(null)
     private val _isSessionHydrationInFlight = MutableStateFlow(false)
     val isSessionHydrationInFlightFlow = _isSessionHydrationInFlight.asStateFlow()
@@ -249,7 +269,11 @@ open class WorkoutViewModel(
             exerciseInfoDao = { exerciseInfoDao },
             exerciseSessionProgressionDao = { exerciseSessionProgressionDao },
             workoutStoreRepository = { workoutStoreRepository },
-            workoutRecordDao = { workoutRecordDao }
+            workoutRecordDao = { workoutRecordDao },
+            journalCompletionForSync = { activeSessionOwnerDevice() == SessionOwnerDevice.WEAR },
+            runInTransaction = { block ->
+                persistenceDatabase?.withTransaction { block() } ?: block()
+            }
         )
     }
     private val workoutRecordService by lazy {
@@ -331,16 +355,15 @@ open class WorkoutViewModel(
     /**
      * Whether app-level dimming ([KeepOn]) may run. Recomputed in [rebuildScreenState] and
      * [refreshEnableDimmingState] (Wear app overrides [rebuildScreenState] without super).
-     * For a Set, if the exercise has [Exercise.keepScreenOn] true, dimming is never enabled
-     * (avoids stale [_currentScreenDimmingState] vs exercise flag).
+     * For any state that owns an exercise (Set, calibration/auto-regulation selection), an
+     * exercise with [Exercise.keepScreenOn] true disables dimming regardless of the stale
+     * [_currentScreenDimmingState] value.
      */
     private fun computeEnableDimming(): Boolean {
         val ws = _workoutState.value
-        if (ws is WorkoutState.Set) {
-            val exercise = exercisesById[ws.exerciseId]
-            if (exercise?.keepScreenOn == true) {
-                return false
-            }
+        val exerciseDrivingDimming = dimmingExerciseIdFor(ws)?.let { exercisesById[it] }
+        if (exerciseDrivingDimming?.keepScreenOn == true) {
+            return false
         }
         return !_isPaused.value && _currentScreenDimmingState.value && !_keepScreenOn.value
     }
@@ -400,11 +423,32 @@ open class WorkoutViewModel(
         }
     }
 
+    /**
+     * Exercise whose [Exercise.keepScreenOn] flag governs dimming for [state].
+     *
+     * Calibration and auto-regulation selection screens represent the same exercise as the
+     * surrounding set entry, so they must honour the same flag as a plain [WorkoutState.Set].
+     * [WorkoutState.Rest] keeps its existing behaviour (always dimmable) and other states have
+     * no owning exercise, so they return null.
+     */
+    private fun dimmingExerciseIdFor(state: WorkoutState): UUID? = when (state) {
+        is WorkoutState.Set,
+        is WorkoutState.CalibrationLoadSelection,
+        is WorkoutState.CalibrationRIRSelection,
+        is WorkoutState.AutoRegulationRIRSelection -> state.exerciseIdOrNull()
+        else -> null
+    }
+
     fun reEvaluateDimmingForCurrentState() {
         val currentState = workoutState.value
         val newDimming = when (currentState) {
-            is WorkoutState.Set -> {
-                val exercise = exercisesById[currentState.exerciseId]!!
+            is WorkoutState.Set,
+            is WorkoutState.CalibrationLoadSelection,
+            is WorkoutState.CalibrationRIRSelection,
+            is WorkoutState.AutoRegulationRIRSelection -> {
+                // If the exercise mapping is unavailable, keep the current value instead of
+                // crashing; every screen in this state will resolve the exercise anyway.
+                val exercise = dimmingExerciseIdFor(currentState)?.let { exercisesById[it] } ?: return
                 !exercise.keepScreenOn
             }
             is WorkoutState.Rest -> true
@@ -723,6 +767,7 @@ open class WorkoutViewModel(
     }
 
     fun pauseWorkout() {
+        structuredSessionCalories.breakRun()
         _isPaused.value = true
         rebuildScreenState()
     }
@@ -737,10 +782,12 @@ open class WorkoutViewModel(
         if (isSessionHydrationInFlight()) return
         if (stateMachine != null) {
             updateStateFlowsFromMachine()
+            reEvaluateDimmingForCurrentState()
             return
         }
         enterResumingPhase()
         resumeWorkout()
+        reEvaluateDimmingForCurrentState()
     }
 
     /**
@@ -772,7 +819,12 @@ open class WorkoutViewModel(
     // Live per-set calorie estimate: an integral of past HR samples accumulated
     // by [LiveCalorieAccumulator] while a set runs, so the value shown on the
     // timer screens never falls back mid-set.
+    private val structuredSessionCalories = StructuredSessionCalories()
+    private val _structuredSessionCaloriesKcal = mutableIntStateOf(0)
+    val structuredSessionCaloriesKcal: State<Int> = _structuredSessionCaloriesKcal
     private val liveCalorieAccumulator = LiveCalorieAccumulator()
+    private val liveCalorieFreshness = LiveCalorieFreshness()
+    private var latestHeartRateSampleMillis: Long? = null
     private var _liveCaloriesKcal = mutableIntStateOf(0)
     val liveCaloriesKcal: State<Int> = _liveCaloriesKcal
     // Burn rate readout for the kcal/min label: an EMA over recent HR samples so
@@ -792,7 +844,21 @@ open class WorkoutViewModel(
     val backupProgress: State<Float> = _backupProgress
     private var _backupSyncPhase = mutableStateOf(SyncPhase.CONNECTING)
     val backupSyncPhase: State<SyncPhase> = _backupSyncPhase
-    private val backupPhaseDisplay = StagedPhaseDisplay(viewModelScope)
+    private var _backupSyncProfileName = mutableStateOf<String?>(null)
+    val backupSyncProfileName: State<String?> = _backupSyncProfileName
+    @Volatile
+    private var backupSyncTransactionId: String? = null
+
+    private val backupPhaseDisplay = StagedPhaseDisplay(
+        scope = viewModelScope,
+        gateDevice = SyncUiGateDevice.WEAR,
+        gateMetadata = {
+            SyncUiGateMetadata(
+                transactionId = backupSyncTransactionId,
+                profileName = _backupSyncProfileName.value,
+            )
+        },
+    )
 
     private var _selectedWorkoutId = mutableStateOf<UUID?>(null)
     val selectedWorkoutId: State<UUID?> get() = _selectedWorkoutId
@@ -805,13 +871,58 @@ open class WorkoutViewModel(
         }
     }
 
-    fun setBackupSyncPhase(phase: SyncPhase) {
+    /**
+     * Requests a sync phase together with the profile identity of the transaction that owns it.
+     *
+     * The phase can be published later than this call (staged minimum hold and debug gate), so
+     * the name is applied in the same publication step as the phase instead of being written
+     * eagerly. That keeps the rendered stage and its profile label coherent even when a previous
+     * profile is still on screen or when a follow-up profile was already announced.
+     */
+    fun setBackupSyncPhase(
+        phase: SyncPhase,
+        profileName: String? = null,
+        transactionId: String? = backupSyncTransactionId,
+    ) {
+        val displayProfileName = profileName?.takeIf { it.isNotBlank() }
+        // Capture the owning transaction at request time; a later event may already name a
+        // different transaction before this staged publication actually runs.
+        val publicationMetadata = SyncUiGateMetadata(
+            transactionId = transactionId?.takeIf { it.isNotBlank() },
+            profileName = displayProfileName,
+        )
         // Hold each phase on screen (measured from the last UI update) so fast syncs
         // don't skip visible steps or cut the 100% progress ring short.
-        backupPhaseDisplay.show(phase, _backupSyncPhase.value) { shownPhase ->
-            Log.d("SyncUiPhase", "displayed $shownPhase (requested $phase)")
+        backupPhaseDisplay.show(phase, _backupSyncPhase.value, publicationMetadata) { shownPhase ->
+            Log.d(
+                "SyncUiPhase",
+                "displayed $shownPhase (requested $phase) profile=${displayProfileName ?: "-"}"
+            )
+            _backupSyncProfileName.value = displayProfileName
             _backupSyncPhase.value = shownPhase
         }
+    }
+
+    fun setBackupSyncProfileName(profileName: String?) {
+        _backupSyncProfileName.value = profileName?.takeIf { it.isNotBlank() }
+    }
+
+    /**
+     * Drops any queued/staged sync presentation and returns the loader to its idle baseline.
+     * Used when a sync is failed or abandoned, so a late publication from the previous attempt
+     * cannot relabel idle UI with a stale profile.
+     */
+    fun resetBackupSyncPresentation() {
+        backupPhaseDisplay.cancel()
+        _backupSyncProfileName.value = null
+        backupSyncTransactionId = null
+        _backupProgress.floatValue = 0f
+        _backupSyncPhase.value = SyncPhase.CONNECTING
+    }
+
+    /** Run-scoped transaction identity attached to debug sync-UI gate records. */
+    fun setBackupSyncTransactionId(transactionId: String?) {
+        backupSyncTransactionId = transactionId?.takeIf { it.isNotBlank() }
     }
 
     val allWorkoutStates: List<WorkoutState>
@@ -860,11 +971,24 @@ open class WorkoutViewModel(
 
     protected open fun requestSessionRehydrationAfterExternalSync() {
         launchSessionHydration(SessionHydrationTrigger.SYNC_REHYDRATE) {
-            resumeWorkoutFromRecordInternal {
+            val outcome = resumeWorkoutFromRecordInternal {
                 resumeLastState()
+            }
+            if (outcome == SessionResumeOutcome.NOT_RESUMED) {
+                // The sync replaced the active template with one the execution boundary rejects.
+                // Reuse the same recovery-data-preserving rejection state as an explicit resume,
+                // then let the platform leave the now session-less workout screen.
+                onSessionRehydrationRejected(_workoutStartBlocker.value)
             }
         }
     }
+
+    /**
+     * Invoked when an external-sync rehydration is rejected at the execution boundary. The shared
+     * rejection already reset the session to READY and preserved the persisted record/checkpoint;
+     * platforms override this to clear stale in-progress flags and navigate away.
+     */
+    protected open suspend fun onSessionRehydrationRejected(blocker: WorkoutStartBlocker?) = Unit
 
     suspend fun applyExternalSyncWorkoutStore(newWorkoutStore: WorkoutStore) {
         val selectedWorkoutIdSnapshot = _selectedWorkoutId.value
@@ -929,41 +1053,45 @@ open class WorkoutViewModel(
                     workoutSequence,
                     executedSetsHistorySnapshot
                 )
-                val initialMachine = initializeStateMachine(refreshedSequence, 0)
-                populateNextStateForRest(initialMachine)
-
-                val targetIndex = workoutRefreshService.findTargetIndex(
-                    allStates = initialMachine.allStates,
-                    request = refreshRequest
-                )
-                val repositionIndex = if (targetIndex >= 0) {
-                    targetIndex
+                if (refreshedSequence.isEmpty()) {
+                    Log.w(TAG, "Skipping active-session refresh: workout has no executable states")
                 } else {
-                    previousMachine.currentIndex.coerceIn(0, initialMachine.allStates.lastIndex)
-                }
+                    val initialMachine = initializeStateMachine(refreshedSequence, 0)
+                    populateNextStateForRest(initialMachine)
 
-                var rebuiltMachine = initializeStateMachine(refreshedSequence, repositionIndex)
-                populateNextStateForRest(rebuiltMachine)
-
-                val rebuiltCurrentSet = rebuiltMachine.currentState as? WorkoutState.Set
-                if (currentSetState != null &&
-                    rebuiltCurrentSet != null &&
-                    rebuiltCurrentSet.exerciseId == currentSetState.exerciseId &&
-                    rebuiltCurrentSet.set.id == currentSetState.set.id
-                ) {
-                    val refreshedCurrentSet = rebuiltCurrentSet.copy(
-                        previousSetData = preservedPreviousSetData ?: rebuiltCurrentSet.previousSetData
+                    val targetIndex = workoutRefreshService.findTargetIndex(
+                        allStates = initialMachine.allStates,
+                        request = refreshRequest
                     )
-                    refreshedCurrentSet.currentSetData =
-                        preservedSetData ?: refreshedCurrentSet.currentSetData
-                    refreshedCurrentSet.startTime = preservedStartTime
-                    refreshedCurrentSet.skipped = preservedSkipped ?: refreshedCurrentSet.skipped
-                    rebuiltMachine = rebuiltMachine.updateCurrentState(refreshedCurrentSet)
-                }
+                    val repositionIndex = if (targetIndex >= 0) {
+                        targetIndex
+                    } else {
+                        previousMachine.currentIndex.coerceIn(0, initialMachine.allStates.lastIndex)
+                    }
 
-                stateMachine = rebuiltMachine
-                populateNextStateSets()
-                updateStateFlowsFromMachine()
+                    var rebuiltMachine = initializeStateMachine(refreshedSequence, repositionIndex)
+                    populateNextStateForRest(rebuiltMachine)
+
+                    val rebuiltCurrentSet = rebuiltMachine.currentState as? WorkoutState.Set
+                    if (currentSetState != null &&
+                        rebuiltCurrentSet != null &&
+                        rebuiltCurrentSet.exerciseId == currentSetState.exerciseId &&
+                        rebuiltCurrentSet.set.id == currentSetState.set.id
+                    ) {
+                        val refreshedCurrentSet = rebuiltCurrentSet.copy(
+                            previousSetData = preservedPreviousSetData ?: rebuiltCurrentSet.previousSetData
+                        )
+                        refreshedCurrentSet.currentSetData =
+                            preservedSetData ?: refreshedCurrentSet.currentSetData
+                        refreshedCurrentSet.startTime = preservedStartTime
+                        refreshedCurrentSet.skipped = preservedSkipped ?: refreshedCurrentSet.skipped
+                        rebuiltMachine = rebuiltMachine.updateCurrentState(refreshedCurrentSet)
+                    }
+
+                    stateMachine = rebuiltMachine
+                    populateNextStateSets()
+                    updateStateFlowsFromMachine()
+                }
             }
 
             val refreshedHistory = previousActiveHistoryId?.let { historyId ->
@@ -1007,6 +1135,7 @@ open class WorkoutViewModel(
     fun initWorkoutHistoryDao(context: Context) {
         val db = AppDatabase.getDatabase(context)
         workoutHistoryDao = db.workoutHistoryDao()
+        persistenceDatabase = db
     }
 
     fun initWorkoutScheduleDao(context: Context) {
@@ -1172,6 +1301,16 @@ open class WorkoutViewModel(
 
     private val _completionPushCompleted = MutableStateFlow(false)
     val completionPushCompleted: StateFlow<Boolean> = _completionPushCompleted.asStateFlow()
+
+    /**
+     * Session-keyed single-flight state for the completion persistence push. Completion
+     * screens observe this instead of inferring "saved" from a callback or a raw row.
+     */
+    private val completionPushTracker = CompletionPushTracker()
+    val completionPushState: StateFlow<CompletionPushState> get() = completionPushTracker.state
+
+    /** Database used to run the completion finalization in one transaction when available. */
+    private var persistenceDatabase: AppDatabase? = null
     private var pendingCompletionEndReason: WorkoutSessionEndReason =
         WorkoutSessionEndReason.COMPLETED
 
@@ -1212,6 +1351,9 @@ open class WorkoutViewModel(
             }
         }
 
+        require(finalAllStates.isNotEmpty()) {
+            "Cannot initialize a workout state machine without executable states"
+        }
         val adjustedStartIndex = startIndex.coerceIn(0, finalAllStates.size - 1)
         
         return WorkoutStateMachine.fromSequence(finalSequence, { LocalDateTime.now() }, adjustedStartIndex)
@@ -1515,6 +1657,11 @@ open class WorkoutViewModel(
 
     private val _hasExercises = MutableStateFlow<Boolean>(false)
     val hasExercises = _hasExercises.asStateFlow()
+
+    private val _workoutStartBlocker = MutableStateFlow<WorkoutStartBlocker?>(null)
+
+    /** Non-null when the last start/resume attempt was rejected at the execution boundary. */
+    val workoutStartBlocker: StateFlow<WorkoutStartBlocker?> = _workoutStartBlocker.asStateFlow()
 
     private val _isCustomDialogOpen = MutableStateFlow<Boolean>(false)
 
@@ -1839,17 +1986,70 @@ open class WorkoutViewModel(
      * Shared "resume from record" flow: loads workout history, builds state machine at the
      * resumption index (from [pendingResumeWorkoutHistoryId] or workout record), then invokes [onEnd].
      * Platforms may override to add process-death recovery (checkpoint/snapshot) before calling [onEnd].
+     *
+     * When the execution boundary rejects the resume, [onEnd] is never invoked and [onRejected]
+     * receives the blocker instead. Persisted history/record/checkpoint data is preserved.
      */
-    open fun resumeWorkoutFromRecord(onEnd: suspend () -> Unit = {}) {
+    open fun resumeWorkoutFromRecord(
+        onEnd: suspend () -> Unit = {},
+        onRejected: suspend (WorkoutStartBlocker?) -> Unit = {},
+    ) {
         launchSessionHydration(SessionHydrationTrigger.EXPLICIT_RESUME) {
-            resumeWorkoutFromRecordInternal(onEnd)
+            val outcome = resumeWorkoutFromRecordInternal(onEnd)
+            if (outcome == SessionResumeOutcome.NOT_RESUMED) {
+                onRejected(_workoutStartBlocker.value)
+            }
         }
     }
 
-    protected open suspend fun resumeWorkoutFromRecordInternal(onEnd: suspend () -> Unit = {}) {
-        withContext(dispatchers.io) {
+    /**
+     * Clears any in-memory session that the rejected resume must not leave behind.
+     *
+     * Persisted recovery data (workout history, record and platform checkpoint) is deliberately
+     * left untouched so the user can still edit, resume later or discard it: the record is kept
+     * resolvable through [hasWorkoutRecord] and the execution lifecycle is reset to READY before
+     * the single rebuild, so platform checkpoint persistence never sees the rejected template
+     * paired with the previous session state.
+     */
+    private suspend fun rejectWorkoutResume(blocker: WorkoutStartBlocker?) {
+        workoutTimerService.unregisterAll()
+        resetWorkoutRuntimeState()
+        pendingResumeWorkoutHistoryId = null
+        _sessionPhase.value = WorkoutSessionPhase.READY
+        _workoutState.value = WorkoutState.Preparing(dataLoaded = true)
+        _nextWorkoutState.value = null
+        _workoutStartBlocker.value = blocker
+        restorePersistedResumeRecord()
+        rebuildScreenState()
+    }
+
+    /**
+     * Re-resolves the persisted record for the selected workout after a rejection so the detail
+     * screens keep offering Resume/Discard instead of silently hiding the preserved record.
+     */
+    private suspend fun restorePersistedResumeRecord() {
+        val selectedWorkout = _selectedWorkout.value
+        val recordState = workoutRecordService.resolveWorkoutRecord(selectedWorkout.id)
+        _workoutRecord = recordState.workoutRecord
+        _hasWorkoutRecord.value = recordState.hasWorkoutRecord
+        _workoutResumeInfo.value = recordState.workoutRecord?.let { record ->
+            runCatching { resolveWorkoutResumeInfo(selectedWorkout, record) }.getOrNull()
+        }
+    }
+
+    protected open suspend fun resumeWorkoutFromRecordInternal(
+        onEnd: suspend () -> Unit = {},
+    ): SessionResumeOutcome {
+        return withContext(dispatchers.io) {
             _enableWorkoutNotificationFlow.value = null
             _currentScreenDimmingState.value = false
+
+            // Never carry a previous session's machine into this attempt, even when the resume
+            // is rejected before hydration starts.
+            stateMachine = null
+            setStates.clear()
+            weightsByEquipment.clear()
+            _isPaused.value = false
 
             val resumeSelectedWorkout =
                 resolveWorkoutTemplateForSession(_selectedWorkoutId.value)
@@ -1859,17 +2059,23 @@ open class WorkoutViewModel(
                             "resumeWorkoutFromRecord: no template for id=${_selectedWorkoutId.value} " +
                                 "(disabled/inactive workouts are omitted from the picker list)"
                         )
-                        return@withContext
+                        rejectWorkoutResume(WorkoutStartBlocker.WorkoutUnavailable)
+                        return@withContext SessionResumeOutcome.NOT_RESUMED
                     }
+            val readiness = WorkoutStartReadinessEvaluator.evaluate(resumeSelectedWorkout)
+            if (!readiness.isReady) {
+                Log.e(
+                    TAG,
+                    "Refusing to resume workout '${resumeSelectedWorkout.name}': ${readiness.blocker}"
+                )
+                rejectWorkoutResume(readiness.blocker)
+                return@withContext SessionResumeOutcome.NOT_RESUMED
+            }
             if (resumeSelectedWorkout.usesExternalHeartRateDevice) {
                 enterPreparingPhase()
             } else {
                 enterResumingPhase()
             }
-            stateMachine = null
-            setStates.clear()
-            weightsByEquipment.clear()
-            _isPaused.value = false
             _selectedWorkout.value = resumeSelectedWorkout
             initializeExercisesMaps(resumeSelectedWorkout)
             if (_workoutRecord == null) {
@@ -1896,13 +2102,8 @@ open class WorkoutViewModel(
                     "resumeWorkoutFromRecord: no history id (pendingResumeWorkoutHistoryId was null " +
                         "and no workout record)"
                 )
-                pendingResumeWorkoutHistoryId = null
-                withContext(dispatchers.main) {
-                    _hasWorkoutRecord.value = false
-                    _workoutResumeInfo.value = null
-                    rebuildScreenState()
-                }
-                return@withContext
+                rejectWorkoutResume(null)
+                return@withContext SessionResumeOutcome.NOT_RESUMED
             }
 
             _workoutRecord?.let { existingRecord ->
@@ -1919,14 +2120,8 @@ open class WorkoutViewModel(
             val resumeWorkoutHistory = workoutHistoryDao.getWorkoutHistoryById(resumeHistoryId)
             if (resumeWorkoutHistory == null) {
                 Log.e(TAG, "Workout history $resumeHistoryId not found when resuming")
-                pendingResumeWorkoutHistoryId = null
-                _workoutRecord = null
-                withContext(dispatchers.main) {
-                    _hasWorkoutRecord.value = false
-                    _workoutResumeInfo.value = null
-                    rebuildScreenState()
-                }
-                return@withContext
+                rejectWorkoutResume(null)
+                return@withContext SessionResumeOutcome.NOT_RESUMED
             }
             if (resumeWorkoutHistory.isDone ||
                 resumeWorkoutHistory.origin == WorkoutHistoryOrigin.USER_IMPORTED
@@ -1936,17 +2131,12 @@ open class WorkoutViewModel(
                     "resumeWorkoutFromRecord: refusing to resume completed/imported history " +
                         "${resumeWorkoutHistory.id}"
                 )
-                pendingResumeWorkoutHistoryId = null
-                _workoutRecord = null
-                withContext(dispatchers.main) {
-                    _hasWorkoutRecord.value = false
-                    _workoutResumeInfo.value = null
-                    rebuildScreenState()
-                }
-                return@withContext
+                rejectWorkoutResume(null)
+                return@withContext SessionResumeOutcome.NOT_RESUMED
             }
 
             currentWorkoutHistory = resumeWorkoutHistory
+            restoreStructuredSessionCalories(resumeWorkoutHistory.id)
             pendingResumeWorkoutHistoryId = null
             _hasWorkoutRecord.value = true
 
@@ -1992,6 +2182,14 @@ open class WorkoutViewModel(
 
             val executedSetsHistorySnapshot = executedSetStore.executedSets.value
             val updatedSequence = applyExecutedSetDataToSequence(workoutSequence, executedSetsHistorySnapshot)
+            if (updatedSequence.isEmpty()) {
+                Log.e(TAG, "Refusing to resume workout '${resumeSelectedWorkout.name}': no executable states")
+                rejectWorkoutResume(
+                    WorkoutStartReadinessEvaluator.evaluate(resumeSelectedWorkout).blocker
+                        ?: WorkoutStartBlocker.NoExecutableExercises
+                )
+                return@withContext SessionResumeOutcome.NOT_RESUMED
+            }
 
             val resumptionComputation = workoutSessionOrchestrator.computeResumptionIndex(
                 updatedSequence = updatedSequence,
@@ -2024,9 +2222,14 @@ open class WorkoutViewModel(
             populateNextStateForRest(machine)
             stateMachine = machine
             populateNextStateSets()
+            // The resume is now committed to a new session. Clear any completion push identity
+            // left by the workout that was active before this resume so its Running/Succeeded
+            // state cannot block or bind this session's final save.
+            resetCompletionTrackingForNewSession()
             markSessionReady()
             triggerWorkoutNotification()
             onEnd()
+            SessionResumeOutcome.RESUMED
         }
     }
 
@@ -2378,6 +2581,7 @@ open class WorkoutViewModel(
             if (stateMachine != null) {
                 updateStateFlowsFromMachine()
             }
+            reEvaluateDimmingForCurrentState()
             return
         }
 
@@ -2400,6 +2604,7 @@ open class WorkoutViewModel(
             ) {
                 updateStateFlowsFromMachine()
             }
+            reEvaluateDimmingForCurrentState()
             return
         }
 
@@ -2422,6 +2627,7 @@ open class WorkoutViewModel(
                     ) {
                         updateStateFlowsFromMachine()
                     }
+                    reEvaluateDimmingForCurrentState()
                     return
                 }
             }
@@ -2529,7 +2735,21 @@ open class WorkoutViewModel(
         return true
     }
 
+    /**
+     * Clears the previous session's completion push identity before a new session owns the
+     * tracker. A stale Running/Succeeded attempt from a finished workout must not suppress or
+     * bind the next workout's final save; start and successful resume both call this.
+     */
+    private suspend fun resetCompletionTrackingForNewSession() {
+        sessionLifecycleMutex.withLock {
+            completionPushTracker.reset()
+            _completionPushCompleted.value = false
+            pendingCompletionEndReason = WorkoutSessionEndReason.COMPLETED
+        }
+    }
+
     private suspend fun resetWorkoutRuntimeState() {
+        resetCompletionTrackingForNewSession()
         stateMachine = null
         supersetRotationOrders.clear()
         cadenceSlotCursor = -1
@@ -2545,6 +2765,12 @@ open class WorkoutViewModel(
         heartStreamTimes.clear()
         hrTimelineAnchorNanos = null
         hrTimelineStartEpochMs = null
+        latestHeartRateSampleMillis = null
+        _latestHeartRateBpm.intValue = 0
+        liveCalorieFreshness.reset()
+        liveCalorieAccumulator.reset()
+        structuredSessionCalories.reset()
+        _structuredSessionCaloriesKcal.intValue = 0
         _availableHeartRateSources.value = listOf(HeartRateSource.WATCH_SENSOR)
         resetDerivedSignals()
         startWorkoutTime = null
@@ -2568,6 +2794,13 @@ open class WorkoutViewModel(
     }
 
     private suspend fun prepareWorkoutForStart(foundWorkout: Workout) {
+        val readiness = WorkoutStartReadinessEvaluator.evaluate(foundWorkout)
+        if (!readiness.isReady) {
+            Log.e(TAG, "Refusing to start workout '${foundWorkout.name}': ${readiness.blocker}")
+            _workoutStartBlocker.value = readiness.blocker
+            markSessionReady()
+            return
+        }
         _selectedWorkout.value = foundWorkout
         supersetRotationOrders.clear()
         cadenceSlotCursor = -1
@@ -2575,6 +2808,13 @@ open class WorkoutViewModel(
         hydrateSelectedWorkoutTemplateForSession()
 
         val workoutSequence = generateWorkoutStates()
+        if (workoutSequence.isEmpty()) {
+            Log.e(TAG, "Refusing to start workout '${foundWorkout.name}': no executable states")
+            _workoutStartBlocker.value = WorkoutStartReadinessEvaluator.evaluate(foundWorkout).blocker
+                ?: WorkoutStartBlocker.NoExecutableExercises
+            markSessionReady()
+            return
+        }
         val machine = initializeStateMachine(workoutSequence, 0)
         populateNextStateForRest(machine)
         stateMachine = machine
@@ -2583,7 +2823,34 @@ open class WorkoutViewModel(
         triggerWorkoutNotification()
     }
 
-    open fun startWorkout() {
+    /**
+     * Validates whether the selected workout can produce an executable session.
+     * Empty exercises are valid drafts but make the workout unstartable.
+     */
+    fun workoutStartReadiness(): WorkoutStartReadiness {
+        val workout = resolveWorkoutTemplateForSession(_selectedWorkoutId.value)
+            ?: selectedWorkout.value.takeIf { it.id == _selectedWorkoutId.value }
+            ?: return WorkoutStartReadiness(WorkoutStartBlocker.WorkoutUnavailable)
+        return WorkoutStartReadinessEvaluator.evaluate(workout)
+    }
+
+    fun consumeWorkoutStartBlocker() {
+        _workoutStartBlocker.value = null
+    }
+
+    /**
+     * Returns false when the execution boundary rejects the workout (e.g. an exercise has no
+     * sets). Callers must not navigate into a session that was not started.
+     */
+    open fun startWorkout(): Boolean {
+        val readiness = workoutStartReadiness()
+        if (!readiness.isReady) {
+            _workoutStartBlocker.value = readiness.blocker
+            Log.w(TAG, "Workout start blocked: ${readiness.blocker}")
+            return false
+        }
+        _workoutStartBlocker.value = null
+
         val selectedWorkoutIdSnapshot = _selectedWorkoutId.value
         val workoutsSnapshot = _workouts.value
         launchSessionHydration(SessionHydrationTrigger.START) {
@@ -2623,6 +2890,7 @@ open class WorkoutViewModel(
                 }
             }
         }
+        return true
     }
 
     protected suspend fun restoreExecutedSets() {
@@ -2656,6 +2924,9 @@ open class WorkoutViewModel(
         withContext(dispatchers.io) {
             workoutHistoryDao.getAllWorkoutHistoriesByIsDone().filter { it.isNormallyCompleted() }
         }
+
+    /** The exact session just persisted by the completion flow, including early finishes. */
+    fun completedWorkoutHistoryForRecap(): WorkoutHistory? = currentWorkoutHistory?.takeIf { it.isDone }
 
     private suspend fun hydrateSelectedWorkoutTemplateForSession() {
         val template = selectedWorkout.value
@@ -2703,7 +2974,26 @@ open class WorkoutViewModel(
         })
     }
 
+    protected open fun persistStructuredSessionCalories(historyId: UUID, totalKcal: Double) {}
+    protected open fun loadStructuredSessionCalories(historyId: UUID): Double? = null
+
+    private fun restoreStructuredSessionCalories(historyId: UUID) {
+        val restored = loadStructuredSessionCalories(historyId)
+        structuredSessionCalories.restore(restored ?: 0.0, restored != null)
+        _structuredSessionCaloriesKcal.intValue = structuredSessionCalories.totalKcal.roundToInt()
+    }
+
+    fun structuredSessionCaloriesOrNull(): Int? =
+        _structuredSessionCaloriesKcal.intValue.takeIf { structuredSessionCalories.hasEstimate }
+
     fun setActiveHrSource(source: HeartRateSource) {
+        if (_activeHeartRateSource.value != source) {
+            latestHeartRateSampleMillis = null
+            liveCalorieFreshness.reset()
+            liveCalorieAccumulator.breakRun()
+            structuredSessionCalories.breakRun()
+            _latestHeartRateBpm.intValue = 0
+        }
         _activeHeartRateSource.value = source
     }
 
@@ -2752,8 +3042,9 @@ open class WorkoutViewModel(
             if (source !in current || _availableHeartRateSources.value.size == 1) return
             _availableHeartRateSources.value = current - source
             if (_activeHeartRateSource.value == source) {
-                _activeHeartRateSource.value =
+                setActiveHrSource(
                     _availableHeartRateSources.value.firstOrNull() ?: HeartRateSource.WATCH_SENSOR
+                )
             }
         }
     }
@@ -2775,7 +3066,27 @@ open class WorkoutViewModel(
         setHrSourceAvailable(source, true)
         if (source != _activeHeartRateSource.value) return
 
+        val sampleMillis = System.nanoTime() / 1_000_000L
+        latestHeartRateSampleMillis = sampleMillis
         _latestHeartRateBpm.intValue = heartBeat
+        if (_sessionPhase.value == WorkoutSessionPhase.ACTIVE && !_isPaused.value && heartBeat > 0) {
+            val profile = _screenState.value
+            val weight = _bodyWeight.doubleValue
+            val age = _userAge.intValue
+            if (weight.isFinite() && weight > 0.0 && age in 1..120) {
+                val rate = estimateKcalPerMinute(
+                    heartRateBpm = heartBeat, weightKg = weight, ageYears = age,
+                    female = profile.userFemale, vo2MaxMlKgMin = profile.userVo2MaxMlKgMin,
+                    maxHeartRateBpm = getEffectiveMaxHeartRate(age, profile.measuredMaxHeartRate),
+                    restingHeartRateBpm = profile.restingHeartRate,
+                ).coerceAtLeast(0.0)
+                structuredSessionCalories.sample(source.name, sampleMillis, rate)
+                _structuredSessionCaloriesKcal.intValue = structuredSessionCalories.totalKcal.roundToInt()
+                if (structuredSessionCalories.hasEstimate) {
+                    currentWorkoutHistory?.id?.let { persistStructuredSessionCalories(it, structuredSessionCalories.totalKcal) }
+                }
+            } else structuredSessionCalories.breakRun()
+        } else structuredSessionCalories.breakRun()
 
         // A moving wrist makes beat detection unreliable: only accumulate IBI while still.
         if (!motionStill) return
@@ -2827,7 +3138,15 @@ open class WorkoutViewModel(
      * fresh run when a set (re)starts.
      */
     fun feedLiveCalorieSample(heartRateBpm: Int, elapsedMillis: Long) {
-        if (heartRateBpm <= 0) return
+        val nowMillis = System.nanoTime() / 1_000_000L
+        val sampleMillis = latestHeartRateSampleMillis
+        if (!liveCalorieFreshness.canContinue(sampleMillis, nowMillis)) {
+            liveCalorieAccumulator.breakRun()
+        }
+        if (heartRateBpm <= 0 || sampleMillis == null || nowMillis - sampleMillis !in 0L..15_000L) {
+            _liveCaloriesPerMinute.intValue = 0
+            return
+        }
         val screenProfile = _screenState.value
         val cumulativeKcal = liveCalorieAccumulator.onSample(heartRateBpm, elapsedMillis) { hr ->
             estimateKcalPerMinute(
@@ -2860,6 +3179,7 @@ open class WorkoutViewModel(
 
     fun resetLiveCalorieAccumulator() {
         liveCalorieAccumulator.reset()
+        liveCalorieFreshness.reset()
         _liveCaloriesKcal.intValue = 0
         _liveCaloriesPerMinute.intValue = 0
     }
@@ -3030,6 +3350,10 @@ open class WorkoutViewModel(
             onWorkoutDefinitionChanged(updatedWorkoutStore, editIntent)
 
             val workoutSequence = generateWorkoutStates()
+            if (workoutSequence.isEmpty()) {
+                Log.w(TAG, "Skipping equipment-change rebuild: workout has no executable states")
+                return false
+            }
             val initialMachine = initializeStateMachine(workoutSequence, 0)
             populateNextStateForRest(initialMachine)
 
@@ -3163,6 +3487,10 @@ open class WorkoutViewModel(
 
             try {
                 val workoutSequence = generateWorkoutStates()
+                if (workoutSequence.isEmpty()) {
+                    Log.w(TAG, "Skipping refresh: workout has no executable states")
+                    return@launchIO
+                }
             
                 // Initialize new state machine starting at the beginning
                 var newMachine = initializeStateMachine(workoutSequence, 0)
@@ -3194,69 +3522,152 @@ open class WorkoutViewModel(
         }
     }
 
+    /**
+     * Persists the session and, when [isDone], runs the single completion finalization.
+     *
+     * Non-final pushes keep their historical behavior: the caller's [onEnd] runs after the
+     * snapshot is stored.
+     *
+     * Final pushes are session-keyed and single-flight. The completion screen does not wait
+     * for them to reach Completed; it observes [completionPushState] instead. A request made
+     * while an attempt is already running (or already succeeded) for the same session is
+     * ignored rather than queued, and a stale attempt can never publish over a newer one.
+     */
     open fun pushAndStoreWorkoutData(
         isDone: Boolean,
         context: Context? = null,
         forceNotSend: Boolean = false,
         endReason: WorkoutSessionEndReason = WorkoutSessionEndReason.COMPLETED,
+        preferredHistoryId: UUID? = null,
         onEnd: suspend () -> Unit = {}
     ) {
         if (isDone) {
+            val sessionStart = startWorkoutTime
+                ?: (_workoutState.value as? WorkoutState.Completed)?.startWorkoutTime
+            val attempt = completionPushTracker.register(
+                sessionStart = sessionStart,
+                preferredHistoryId = preferredHistoryId ?: currentWorkoutHistory?.id,
+            ) ?: return
             pendingCompletionEndReason = endReason
+            launchCompletionPushAttempt(attempt, onEnd)
+            return
         }
+
         launchIO {
-            workoutPersistenceMutex.withLock {
-                storeSetDataJob?.join()
-                val snapshot = workoutPersistenceCoordinator.capturePushWorkoutDataSnapshot(
-                    startWorkoutTime = startWorkoutTime,
-                    selectedWorkout = selectedWorkout.value,
-                    currentWorkoutHistory = currentWorkoutHistory,
-                    runningResults = pendingRunningResults.values.toList(),
-                    endReason = endReason,
-                    heartBeatRecords = beatsFor(_activeHeartRateSource.value).toList(),
-                    ibiRecords = ibisFor(_activeHeartRateSource.value).toList(),
-                    restRmssdMs = completedRestRmssdMs.takeIf { it.isNotEmpty() }?.average(),
-                    restSdnnMs = completedRestSdnnMs.takeIf { it.isNotEmpty() }?.average(),
-                    sweatLossMl = if (sweatLossSamplesSeen) _liveSweatLossMl.intValue else null,
-                    skinTempStartC = skinTempStartC,
-                    skinTempMaxC = skinTempMaxC,
-                    heartRateSource = _activeHeartRateSource.value.name,
-                    heartRateStreams = heartRateStreamSnapshot(),
-                    heartRateStreamTimes = heartRateStreamTimesSnapshot(),
-                    heartRateStreamsStartEpochMs = heartRateStreamsStartEpochMs(),
-                    progressionByExerciseId = exerciseProgressionByExerciseId.toMap(),
-                    comparisonBaselineByExerciseId = exercisesById.keys.associateWith { exerciseId ->
-                        getProgressionComparisonBaselineSets(exerciseId).orEmpty()
-                    }
-                ) ?: return@withLock
-                val workoutHistoryForThisPush = workoutPersistenceCoordinator.pushWorkoutData(
-                    snapshot = snapshot,
-                    isDone = isDone,
-                    updateWorkoutStore = ::updateWorkoutStore
-                )
-                val completionContext = if (isDone) {
-                    NonCancellable + dispatchers.main
-                } else {
-                    dispatchers.main
-                }
-                withContext(completionContext) {
-                    currentWorkoutHistory = workoutHistoryForThisPush
-                    if (isDone) {
-                        pendingCompletionEndReason = workoutHistoryForThisPush.endReason
-                        workoutRecordMutex.withLock {
-                            _workoutRecord = null
-                            _hasWorkoutRecord.value = false
-                            _workoutResumeInfo.value = null
-                        }
-                    }
-                    onEnd()
-                    if (isDone) {
-                        _completionPushCompleted.value = true
+            sessionLifecycleMutex.withLock {
+                workoutPersistenceMutex.withLock {
+                    storeSetDataJob?.join()
+                    val snapshot = capturePushWorkoutDataSnapshot(endReason) ?: return@withLock
+                    val workoutHistoryForThisPush = workoutPersistenceCoordinator.pushWorkoutData(
+                        snapshot = snapshot,
+                        isDone = false,
+                        updateWorkoutStore = ::updateWorkoutStore
+                    )
+                    withContext(dispatchers.main) {
+                        currentWorkoutHistory = workoutHistoryForThisPush
                     }
                 }
             }
+            // Run the continuation after releasing the lifecycle fence so platforms can start or
+            // resume another session from it without deadlocking on the same mutex.
+            withContext(dispatchers.main) { onEnd() }
         }
     }
+
+    private fun launchCompletionPushAttempt(
+        attempt: CompletionAttempt,
+        onEnd: suspend () -> Unit
+    ) {
+        launchIO {
+            var published: CompletionPushState.Succeeded? = null
+            try {
+                published = sessionLifecycleMutex.withLock {
+                    // A reset may have happened while this job was queued. Never touch the new
+                    // session's shared stores once its attempt is no longer current.
+                    if (!completionPushTracker.isCurrent(attempt)) return@withLock null
+                    workoutPersistenceMutex.withLock {
+                        storeSetDataJob?.join()
+                        if (!completionPushTracker.isCurrent(attempt)) return@withLock null
+                        val snapshot = capturePushWorkoutDataSnapshot(
+                            endReason = resolveCompletionEndReasonForPersistence(),
+                            startWorkoutTimeOverride = attempt.sessionStart,
+                            preferredHistoryId = attempt.historyId,
+                        )
+                        if (snapshot == null) {
+                            Log.e(TAG, "Completion push ${attempt.attemptId} had no snapshot")
+                            completionPushTracker.fail(attempt)
+                            return@withLock null
+                        }
+                        if (!completionPushTracker.isCurrent(attempt)) return@withLock null
+                        val workoutHistoryForThisPush = workoutPersistenceCoordinator.pushWorkoutData(
+                            snapshot = snapshot,
+                            isDone = true,
+                            updateWorkoutStore = ::updateWorkoutStore
+                        )
+                        withContext(NonCancellable + dispatchers.main) {
+                            // Publish success first: only an accepted attempt may rebind the
+                            // session's history identity and clear its recovery record.
+                            val result = completionPushTracker.succeed(attempt, workoutHistoryForThisPush.id)
+                            if (result != null) {
+                                currentWorkoutHistory = workoutHistoryForThisPush
+                                pendingCompletionEndReason = workoutHistoryForThisPush.endReason
+                                workoutRecordMutex.withLock {
+                                    _workoutRecord = null
+                                    _hasWorkoutRecord.value = false
+                                    _workoutResumeInfo.value = null
+                                }
+                                _completionPushCompleted.value = true
+                            } else {
+                                Log.w(
+                                    TAG,
+                                    "Completion push ${attempt.attemptId} finished after the session was reset; " +
+                                        "row ${workoutHistoryForThisPush.id} was stored but is not bound to the new session"
+                                )
+                            }
+                            result
+                        }
+                    }
+                }
+                val accepted = published
+                if (accepted != null) {
+                    withContext(dispatchers.main) { onEnd() }
+                }
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (error: Exception) {
+                Log.e(TAG, "Completion push ${attempt.attemptId} failed", error)
+                completionPushTracker.fail(attempt)
+            }
+        }
+    }
+
+    private suspend fun capturePushWorkoutDataSnapshot(
+        endReason: WorkoutSessionEndReason,
+        startWorkoutTimeOverride: LocalDateTime? = null,
+        preferredHistoryId: UUID? = null,
+    ) = workoutPersistenceCoordinator.capturePushWorkoutDataSnapshot(
+        startWorkoutTime = startWorkoutTimeOverride ?: startWorkoutTime,
+        selectedWorkout = selectedWorkout.value,
+        currentWorkoutHistory = currentWorkoutHistory,
+        runningResults = pendingRunningResults.values.toList(),
+        endReason = endReason,
+        heartBeatRecords = beatsFor(_activeHeartRateSource.value).toList(),
+        ibiRecords = ibisFor(_activeHeartRateSource.value).toList(),
+        restRmssdMs = completedRestRmssdMs.takeIf { it.isNotEmpty() }?.average(),
+        restSdnnMs = completedRestSdnnMs.takeIf { it.isNotEmpty() }?.average(),
+        sweatLossMl = if (sweatLossSamplesSeen) _liveSweatLossMl.intValue else null,
+        skinTempStartC = skinTempStartC,
+        skinTempMaxC = skinTempMaxC,
+        heartRateSource = _activeHeartRateSource.value.name,
+        heartRateStreams = heartRateStreamSnapshot(),
+        heartRateStreamTimes = heartRateStreamTimesSnapshot(),
+        heartRateStreamsStartEpochMs = heartRateStreamsStartEpochMs(),
+        progressionByExerciseId = exerciseProgressionByExerciseId.toMap(),
+        comparisonBaselineByExerciseId = exercisesById.keys.associateWith { exerciseId ->
+            getProgressionComparisonBaselineSets(exerciseId).orEmpty()
+        },
+        preferredHistoryId = preferredHistoryId,
+    )
 
     fun recordRunningResult(result: RunningResult) {
         pendingRunningResults[result.exerciseId] = result
@@ -3327,70 +3738,29 @@ open class WorkoutViewModel(
 
     protected suspend fun generateWorkoutStates() : List<WorkoutStateSequenceItem> {
         val workoutComponents = selectedWorkout.value.workoutComponents.filter { it.enabled }
-        val sequence = mutableListOf<WorkoutStateSequenceItem>()
-        val processedExercises = mutableListOf<Exercise>()
-
-        for ((index, workoutComponent) in workoutComponents.withIndex()) {
-            when (workoutComponent) {
-                is Exercise -> {
-                    val childItems = addStatesFromExercise(workoutComponent, processedExercises)
-                    val exerciseContainer = WorkoutStateContainer.ExerciseState(
-                        exerciseId = workoutComponent.id,
-                        childItems = childItems.toMutableList()
-                    )
-                    sequence.add(WorkoutStateSequenceItem.Container(exerciseContainer))
-                    processedExercises.add(workoutComponent)
-                }
-                is Rest -> {
-                    val restSet = RestSet(workoutComponent.id, workoutComponent.timeInSeconds)
-
-                    val restState = WorkoutState.Rest(
-                        set = restSet,
+        return WorkoutSequenceAssembler.assemble(
+            components = workoutComponents,
+            exerciseChildItems = { exercise, priorExercises ->
+                addStatesFromExercise(exercise, priorExercises)
+            },
+            restItem = { rest, index ->
+                WorkoutStateSequenceItem.RestBetweenExercises(
+                    WorkoutState.Rest(
+                        set = RestSet(rest.id, rest.timeInSeconds),
                         order = index.toUInt(),
-                        currentSetDataState = mutableStateOf(initializeSetData(
-                            RestSet(
-                                workoutComponent.id,
-                                workoutComponent.timeInSeconds
-                            )
-                        ))
+                        currentSetDataState = mutableStateOf(
+                            initializeSetData(RestSet(rest.id, rest.timeInSeconds))
+                        )
                     )
-
-                    sequence.add(WorkoutStateSequenceItem.RestBetweenExercises(restState))
-                }
-
-                is Superset -> {
-                    val superset = workoutComponent
-                    val queues = superset.exercises.mapIndexed { supersetIndex, exercise ->
-                        val priorExercises = if (supersetIndex == 0) {
-                            processedExercises
-                        } else {
-                            processedExercises + superset.exercises.take(supersetIndex)
-                        }
-                        addStatesFromExercise(exercise, priorExercises).flatMap { item ->
-                            when (item) {
-                                is ExerciseChildItem.Normal -> listOf(item.state)
-                                is ExerciseChildItem.CalibrationExecutionBlock -> item.childStates
-                                is ExerciseChildItem.LoadSelectionBlock -> item.childStates
-                                is ExerciseChildItem.UnilateralSetBlock -> item.childStates
-                            }
-                        }.toMutableList()
-                    }
-                    val cleaned = workoutSupersetAssemblyService.assembleSupersetChildStates(
-                        superset = superset,
-                        queues = queues
-                    )
-
-                    val supersetContainer = WorkoutStateContainer.SupersetState(
-                        supersetId = superset.id,
-                        childStates = cleaned.toMutableList()
-                    )
-                    sequence.add(WorkoutStateSequenceItem.Container(supersetContainer))
-                    processedExercises.addAll(superset.exercises)
-                }
-            }
-        }
-
-        return sequence.toList()
+                )
+            },
+            assembleSupersetStates = { superset, queues ->
+                workoutSupersetAssemblyService.assembleSupersetChildStates(
+                    superset = superset,
+                    queues = queues
+                )
+            },
+        )
     }
 
     /**
@@ -3577,7 +3947,7 @@ open class WorkoutViewModel(
         exercise: Exercise,
         priorExercises: List<Exercise> = emptyList(),
     ): List<ExerciseChildItem> {
-        if (exercise.sets.isEmpty()) return emptyList()
+        if (!WorkoutExecutableSets.hasExecutableWorkSet(exercise)) return emptyList()
 
         val childItems = mutableListOf<ExerciseChildItem>()
         val hasCalibration = exercise.requiresLoadCalibration &&
@@ -3704,7 +4074,7 @@ open class WorkoutViewModel(
                         )
                     )
                 } else if (isCalibrationSet) {
-                    // Calibration set but no hasCalibration (shouldn't happen) ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“ treat as normal
+                    // Calibration set but no hasCalibration (shouldn't happen) ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œ treat as normal
                     val setState = workoutSetStateFactory.buildWorkoutSetState(
                         exercise = exercise,
                         set = set,
@@ -3777,9 +4147,15 @@ open class WorkoutViewModel(
     }
 
     fun setWorkoutStart() {
+        structuredSessionCalories.reset()
+        _structuredSessionCaloriesKcal.intValue = 0
         val startTime = LocalDateTime.now()
         startWorkoutTime = startTime
         if (stateMachine != null) updateStateFlowsFromMachine()
+        // The first state can be a calibration/auto-regulation selection screen, which has no
+        // screen-level dimming effect. Derive dimming from the state the machine now owns so a
+        // freshly started session honours the gate before any navigation happens.
+        reEvaluateDimmingForCurrentState()
         rebuildScreenState()
         // Persist and sync a baseline unfinished workout immediately so process-death recovery
         // and cross-device resume can discover an incomplete workout before the first completed set.
@@ -3787,48 +4163,165 @@ open class WorkoutViewModel(
     }
 
     /**
+     * Non-mutating description of what [goToNextState] will do from a machine snapshot.
+     * It carries every value the transition needs, so prediction and application cannot
+     * disagree while both observe the same snapshot.
+     */
+    private sealed interface NextStateTransition {
+        data object Complete : NextStateTransition
+        data object Advance : NextStateTransition
+        data class JumpTo(val index: Int) : NextStateTransition
+        data class AmrapLoop(val supersetId: UUID, val nextRound: UInt) : NextStateTransition
+        data class CadenceHold(
+            val holdSeconds: Int,
+            val position: ContainerPosition.Superset,
+            val round: UInt,
+            val exerciseId: UUID,
+        ) : NextStateTransition
+    }
+
+    /**
+     * Single read-only decision shared by [isNextStateCompleted] and [goToNextState].
+     *
+     * Precedence: a live AMRAP loop first, then the rotating-EMOM slot decision, then
+     * terminal completion, and finally an ordinary advance.
+     *
+     * The rotating cadence branch runs before the terminal-index check because the
+     * flattened list is stored in member order, not slot order. With a non-identity
+     * [SupersetCadenceMode.MEMBER] rotation the flattened last index can belong to an
+     * earlier logical slot than the last one, so `currentIndex >= allStates.lastIndex`
+     * cannot decide "workout finished" for these blocks. Slot N+1 is the only authority.
+     */
+    private fun planNextStateTransition(machine: WorkoutStateMachine): NextStateTransition {
+        findAmrapLoopTarget(machine)?.let { (supersetId, nextRound) ->
+            return NextStateTransition.AmrapLoop(supersetId, nextRound)
+        }
+        if (!isAdvancingPastSuperset) {
+            planMemberCadenceTransition(machine)?.let { return it }
+        }
+        if (machine.currentIndex >= machine.allStates.lastIndex) {
+            return NextStateTransition.Complete
+        }
+        return NextStateTransition.Advance
+    }
+
+    /**
+     * Slot-aligned plan for a state inside a [SupersetCadenceMode.MEMBER] block, or null
+     * when rotating cadence does not own this transition.
+     *
+     * Traversal authority: [onSupersetSlotBoundary] walks `slot -> slot + 1` through
+     * `findSupersetSetIndexForSlot`, so a shuffled rotation can move to a *lower* flat
+     * index and the flat neighbours are not execution order. This plans the same slot
+     * step for [goToNextState], so a held rest either enters the next member or, at the
+     * last slot, leaves the block instead of repeating an already-executed member.
+     */
+    private fun planMemberCadenceTransition(
+        machine: WorkoutStateMachine
+    ): NextStateTransition? {
+        val supersetId = machine.getCurrentSupersetContainer()?.supersetId ?: return null
+        val superset = getSupersetById(supersetId) ?: return null
+        if (superset.cadenceMode != SupersetCadenceMode.MEMBER) return null
+        val order = rotationOrderOf(supersetId)
+        val slot = machine.findSupersetSlotOfIndex(supersetId, machine.currentIndex, order)
+            ?: return null
+        val current = machine.currentState
+        // Only work sets and rests belong to a slot step. Calibration/RIR/selection states
+        // inserted around a set keep their own transition and must not be jumped over.
+        val workSet = current as? WorkoutState.Set
+        val isRest = current is WorkoutState.Rest && !current.isIntraSetRest
+        val isSlotWorkSet = workSet != null && !workSet.isWarmupSet && !workSet.isCalibrationSet
+        if (!isSlotWorkSet && !isRest) return null
+
+        val nextSlotIndex = machine.findSupersetSetIndexForSlot(supersetId, slot + 1, order)
+        if (nextSlotIndex == null) {
+            // Last logical slot for any permutation. Any flat states after currentIndex are
+            // members/holds already consumed in slot order, so stepping to `currentIndex + 1`
+            // would repeat work. Leave the block: complete only when nothing follows it.
+            val range = machine.getSupersetFlatRange(supersetId) ?: return null
+            return if (range.second >= machine.allStates.size) {
+                NextStateTransition.Complete
+            } else {
+                NextStateTransition.JumpTo(range.second)
+            }
+        }
+
+        if (workSet != null && !workSet.isWarmupSet && !workSet.isCalibrationSet) {
+            val remainingMs = workoutTimerService.timerUiStates.value[supersetId]?.displayMillis
+            if (remainingMs != null) {
+                // cadenceHoldSeconds owns the 1 s edge: at or below it the member has
+                // effectively reached the boundary and must move on instead of holding.
+                val holdSeconds = machine.cadenceHoldSeconds(
+                    supersetId,
+                    machine.currentIndex,
+                    order,
+                    remainingMs.toLong()
+                )
+                val position = machine.getContainerAndChildIndex(machine.currentIndex)
+                    as? ContainerPosition.Superset
+                if (holdSeconds != null && position != null) {
+                    return NextStateTransition.CadenceHold(
+                        holdSeconds = holdSeconds,
+                        position = position,
+                        round = workSet.supersetRound ?: 1u,
+                        exerciseId = workSet.exerciseId,
+                    )
+                }
+            }
+        }
+
+        // A cadence hold belongs to the current slot: leaving it must enter the next slot.
+        val currentIsCadenceHold = current is WorkoutState.Rest && current.isCadenceHold
+        if (!currentIsCadenceHold && isStoredRotationOrder(order)) {
+            // Stored order already equals slot order, so the ordinary flat advance (which
+            // preserves scheduled rests) is the same slot step.
+            return null
+        }
+        return NextStateTransition.JumpTo(nextSlotIndex)
+    }
+
+    private fun isStoredRotationOrder(order: List<Int>): Boolean =
+        order.isEmpty() || order == order.indices.toList()
+
+    /**
      * Checks if advancing would exit the machine sequence and transition to Completed UI state.
-     * A live AMRAP loop keeps presenting rounds, so advancing never completes while its
-     * cap timer is running.
+     * This is the same non-mutating decision [goToNextState] applies, so a rotating-EMOM hold
+     * rest is predicted as "not completed" and an AMRAP loop never completes while its cap
+     * timer is running.
+     *
+     * The result is a snapshot, not a reservation: callers may observe a different remaining
+     * slot time by the time [goToNextState] runs. Keeping the prediction conservative (a live
+     * hold is "not completed") means timer drift cannot cause a premature final save; the
+     * transition itself always re-plans from the machine snapshot it actually applies.
      */
     fun isNextStateCompleted(): Boolean {
         val machine = stateMachine ?: return false
-        if (findAmrapLoopTarget(machine) != null) return false
-        return machine.currentIndex >= machine.allStates.lastIndex
+        return planNextStateTransition(machine) is NextStateTransition.Complete
     }
 
     /**
      * Rotating EMOM: after a member finishes early, park on a rest that fills the
      * remaining slot time. The cadence boundary owns the advance to the next member.
+     * [plan] was computed from the same [machine] snapshot by [planNextStateTransition].
      */
-    private fun insertCadenceHoldRest(machine: WorkoutStateMachine): Boolean {
-        val current = machine.currentState as? WorkoutState.Set ?: return false
-        if (current.isWarmupSet || current.isCalibrationSet) return false
-        val supersetId = machine.getCurrentSupersetContainer()?.supersetId ?: return false
-        if (getSupersetById(supersetId)?.cadenceMode != SupersetCadenceMode.MEMBER) return false
-        val order = rotationOrderOf(supersetId)
-        val remainingMs = workoutTimerService.timerUiStates.value[supersetId]?.displayMillis ?: return false
-        val holdSeconds = machine.cadenceHoldSeconds(supersetId, machine.currentIndex, order, remainingMs.toLong())
-            ?: return false
-        val position = machine.getContainerAndChildIndex(machine.currentIndex) as? ContainerPosition.Superset
-            ?: return false
-
-        val restSet = RestSet(UUID.randomUUID(), holdSeconds)
+    private fun insertCadenceHoldRest(
+        machine: WorkoutStateMachine,
+        plan: NextStateTransition.CadenceHold
+    ) {
+        val restSet = RestSet(UUID.randomUUID(), plan.holdSeconds)
         val holdState = WorkoutState.Rest(
             set = restSet,
-            order = current.supersetRound ?: 1u,
+            order = plan.round,
             currentSetDataState = mutableStateOf(initializeSetData(restSet)),
-            exerciseId = current.exerciseId,
+            exerciseId = plan.exerciseId,
             isCadenceHold = true
         )
-        val updated = machine.updateSupersetChildStates(position) { children ->
-            children.add(position.childIndex + 1, holdState)
+        val updated = machine.updateSupersetChildStates(plan.position) { children ->
+            children.add(plan.position.childIndex + 1, holdState)
             children
         }
         populateNextStateForRest(updated)
         stateMachine = updated.withCurrentIndex(machine.currentIndex + 1)
         updateStateFlowsFromMachine()
-        return true
     }
 
     open fun goToNextState() {
@@ -3839,35 +4332,47 @@ open class WorkoutViewModel(
         }
         if (_workoutState.value is WorkoutState.Completed) return
 
-        // AMRAP mode: completing the last state of a capped amrap container while
-        // its cap is still running re-presents the same round instead of advancing.
-        val amrapLoop = findAmrapLoopTarget(machine)
-        if (amrapLoop != null) {
-            restartAmrapRound(machine, amrapLoop.first, amrapLoop.second)
-            return
-        }
-
-        // Rotating EMOM: hold a rest sized to the remaining slot instead of showing
-        // the next member before its slot starts.
-        if (!isAdvancingPastSuperset && insertCadenceHoldRest(machine)) return
-
-        if (machine.currentIndex >= machine.allStates.lastIndex) {
-            val workoutStart = startWorkoutTime ?: LocalDateTime.now().also { startWorkoutTime = it }
-            val completedState = WorkoutState.Completed(workoutStart).apply {
-                endWorkoutTime = LocalDateTime.now()
+        // One main-thread decision from this machine snapshot; applying it below does not
+        // suspend or re-read the timer, so prediction and transition cannot diverge mid-step.
+        when (val transition = planNextStateTransition(machine)) {
+            is NextStateTransition.AmrapLoop -> {
+                // Completing the last state of a capped amrap container while its cap is
+                // still running re-presents the same round instead of advancing.
+                restartAmrapRound(machine, transition.supersetId, transition.nextRound)
             }
-            applyDerivedSignalTransition(_workoutState.value, completedState)
-            _workoutState.value = completedState
-            _nextWorkoutState.value = null
-            _sessionPhase.value = WorkoutSessionPhase.COMPLETED
-            _isHistoryEmpty.value = machine.isHistoryEmpty
-            workoutTimerService.unregisterAll()
-            rebuildScreenState()
-            return
-        }
 
-        stateMachine = machine.next()
-        updateStateFlowsFromMachine()
+            is NextStateTransition.CadenceHold -> {
+                // Hold a rest sized to the remaining slot instead of showing the next
+                // member before its slot starts.
+                insertCadenceHoldRest(machine, transition)
+            }
+
+            NextStateTransition.Complete -> {
+                val workoutStart = startWorkoutTime ?: LocalDateTime.now().also { startWorkoutTime = it }
+                val completedState = WorkoutState.Completed(workoutStart).apply {
+                    endWorkoutTime = LocalDateTime.now()
+                }
+                applyDerivedSignalTransition(_workoutState.value, completedState)
+                _workoutState.value = completedState
+                _nextWorkoutState.value = null
+                _sessionPhase.value = WorkoutSessionPhase.COMPLETED
+                _isHistoryEmpty.value = machine.isHistoryEmpty
+                workoutTimerService.unregisterAll()
+                rebuildScreenState()
+            }
+
+            is NextStateTransition.JumpTo -> {
+                // Rotating cadence slot step (or superset exit): apply the index the plan
+                // resolved from the slot order, never the stored neighbour.
+                stateMachine = machine.withCurrentIndex(transition.index)
+                updateStateFlowsFromMachine()
+            }
+
+            NextStateTransition.Advance -> {
+                stateMachine = machine.next()
+                updateStateFlowsFromMachine()
+            }
+        }
     }
 
     /**

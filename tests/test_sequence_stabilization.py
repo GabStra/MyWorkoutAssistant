@@ -293,3 +293,40 @@ def test_bake_preserves_source_joint_order_for_optimizer_packing(monkeypatch):
     import pytest
     with pytest.raises(Captured):
         bake.constrain_baked_payload_to_source_articulation(payload)
+
+
+def test_relative_ankle_projection_keeps_a_free_common_episode_offset():
+    payload = noisy_stance()
+    names = payload["jointNames"]
+    for frame in payload["frames"]:
+        ankle = frame["joints"]["left_ankle"]
+        frame["joints"]["left_ankle"] = [ankle[0], ankle[1] + .03, ankle[2]]
+    payload["sourceFootSupportEvidence"] = {
+        "contacts": [{
+            "jointName": "left_foot", "supportKind": "observed_foot_patch",
+            "surfaceKind": "ground", "contactState": "full_sole",
+            "contactMotion": "stationary", "verticalOnly": True,
+            "worldHeightResolved": False,
+            "source": "exact_visual_contact_and_independent_stationary_ankle_height_only",
+            "startFrame": 10, "endFrame": 50,
+        }],
+        "feet": {"left": {
+            "jointName": "left_ankle",
+            "contactIntervals": [{
+                "jointName": "left_ankle", "contactMotion": "stationary",
+                "supportKind": "foot", "startFrame": 10, "endFrame": 50,
+            }],
+        }},
+    }
+
+    result, report = stabilize_exported_sequence(payload)
+    assert report["applied"], report
+    assert report["heightContractProjection"] == "free_common_episode_offset"
+    assert report["maximumRelativeAnkleEpisodeErrorMeters"] <= .002
+    ankle = names.index("left_ankle")
+    before = np.asarray([frame["joints"]["left_ankle"][1] for frame in payload["frames"]])
+    after = np.asarray([frame["joints"]["left_ankle"][1] for frame in result["frames"]])
+    # The episode keeps its common offset (the projection is not centered on
+    # the incoming mean) while its internal spread stays at the shared scalar.
+    assert abs(float((after - before)[10:51].mean())) < .003
+    assert np.ptp(after[10:51]) <= .002

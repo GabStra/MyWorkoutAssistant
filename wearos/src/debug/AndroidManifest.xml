@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <!-- Test-only sync UI gate release control; absent from release builds. -->
+        <receiver
+            android:name="com.gabstra.myworkoutassistant.shared.datalayer.DebugSyncUiGateReleaseReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.gabstra.myworkoutassistant.debug.SYNC_UI_GATE_RELEASE" />
+            </intent-filter>
+        </receiver>
+    </application>
+
+</manifest>

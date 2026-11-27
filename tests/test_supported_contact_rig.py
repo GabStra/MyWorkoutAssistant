@@ -7,6 +7,7 @@ import pytest
 from exercise_motion_pkg import controlled_motion as motion
 from exercise_motion_pkg.support_geometry import _native_side_axes_for_coordinates
 from exercise_motion_pkg.supported_contact_rig import (
+    canonical_execution_with_verified_legs,
     canonicalize_after_native_foot_projection,
     mirrored_leg_coupling_authority,
     project_coupled_native_foot_coordinates,
@@ -205,6 +206,88 @@ def test_transient_knee_point_contact_distributes_reach():
         fixed_points[:, knee], points[:, knee], atol=1e-10)
 
 
+def test_pinned_ankle_keeps_joint_exact_and_receives_sole_orientation_only():
+    """An observed ankle pin owns the joint position, not the material target."""
+    rig, names, coordinates, points, track, support, target = _scenario(4)
+    ankle = names.index('right_ankle')
+    knee = names.index('right_knee')
+    hip = names.index('right_hip')
+    foot = names.index('right_foot')
+    episode = track['right']['episodes'][0]
+    episode['regionRole'] = 'full_sole'
+    episode['soleNormalLocalMeters'] = [0.12, 0.0, 0.99]
+    pins = np.zeros((4, len(names)), dtype=bool)
+    pins[:, ankle] = True
+
+    q = project_supported_native_foot_coordinates(
+        rig, coordinates, track, support, joint_pins=pins)
+    corrected = rig.decode(q)
+
+    # The pin authority stays exact while the episode still lays its rigid
+    # sole plane on the observed support normal about the pinned ankle.
+    for joint in (ankle, knee, hip):
+        np.testing.assert_allclose(corrected[:, joint], points[:, joint],
+                                   atol=1e-10)
+    axes = _native_side_axes_for_coordinates(
+        rig, q, {'_nativeFootMaterialTracks': track})['right']
+    frame = _material_frame(corrected[:, ankle], corrected[:, foot], axes)
+    normal = np.einsum('fij,j->fi', frame,
+                       np.asarray(episode['soleNormalLocalMeters'], dtype=float))
+    np.testing.assert_allclose(
+        normal @ np.array([0., 1., 0.]) / np.linalg.norm(normal, axis=1), 1.,
+        atol=1e-8)
+    assert np.max(np.linalg.norm(
+        corrected[:, foot] - points[:, foot], axis=1)) > 1e-6
+
+    # Without the pin authority the identical scene still pays the stationary
+    # target with an ankle translation, proving the pin gate owns the change.
+    unpinned = rig.decode(project_supported_native_foot_coordinates(
+        rig, coordinates, track, support))
+    assert np.max(np.linalg.norm(
+        unpinned[:, ankle] - corrected[:, ankle], axis=1)) > 1e-4
+
+    with pytest.raises(ValueError):
+        project_supported_native_foot_coordinates(
+            rig, coordinates, track, support,
+            joint_pins=np.zeros((3, len(names)), dtype=bool))
+
+
+def test_pinned_knee_blocks_distributed_knee_rewrite():
+    """A stationary point episode may not move an observed pinned knee."""
+    rig, names, coordinates, points, track, _, _ = _scenario(4)
+    ankle = names.index('right_ankle')
+    knee = names.index('right_knee')
+    axes = _native_side_axes_for_coordinates(
+        rig, coordinates, {'_nativeFootMaterialTracks': track})['right']
+    material = _material_point(points, names, axes, OFFSET_LOCAL)
+    track['right']['episodes'][0]['targetWorld'] = (
+        material[0] + np.array([0.04, 0.01, 0.])).tolist()
+    target = np.broadcast_to(
+        np.asarray(track['right']['episodes'][0]['targetWorld']), (4, 3))
+    pins = np.zeros((4, len(names)), dtype=bool)
+    pins[:, knee] = True
+
+    q = project_supported_native_foot_coordinates(
+        rig, coordinates, track, {}, current_knee_pivot=True, joint_pins=pins)
+    corrected = rig.decode(q)
+
+    # The distributed knee rewrite is gated off; the fixed-knee projection
+    # keeps both the pin and the contact exact.
+    np.testing.assert_allclose(corrected[:, knee], points[:, knee], atol=1e-10)
+    corrected_axes = _native_side_axes_for_coordinates(
+        rig, q, {'_nativeFootMaterialTracks': track})['right']
+    np.testing.assert_allclose(
+        _material_point(corrected, names, corrected_axes, OFFSET_LOCAL),
+        target, atol=1e-6)
+
+    # Control: without the knee pin the same scene distributes across the
+    # knee, which is the behavior the pin authority must override.
+    distributed = rig.decode(project_supported_native_foot_coordinates(
+        rig, coordinates, track, {}, current_knee_pivot=True))
+    assert np.max(np.linalg.norm(
+        distributed[:, knee] - points[:, knee], axis=1)) > 1e-4
+
+
 def test_mirrored_projection_couples_the_unsupported_leg():
     """A one-sided native contact in mirrored legs must rebuild the mirror leg."""
     rig, names, coordinates, points, track, support, target = _scenario(
@@ -371,6 +454,37 @@ def test_production_sequence_preserves_anti_phase_mirrored_legs():
         rig.decode(final)[:, left_ankle], rig.decode(swing)[:, left_ankle], atol=1e-9)
     np.testing.assert_allclose(
         rig.decode(final), rig.decode(direct), atol=1e-12)
+
+
+def test_canonical_projection_keeps_independent_legs_when_coupling_declines():
+    """A declared mirror policy must not overwrite an observed asymmetric leg."""
+    rig, names, coordinates, points, track, support, _ = _scenario(4)
+    execution = {'legs': 'mirrored'}
+    source_pinned = np.zeros((4, len(names)), dtype=bool)
+    source_pinned[:, names.index('right_foot')] = True
+
+    left_ankle = names.index('left_ankle')
+    asymmetric = points.copy()
+    asymmetric[:, left_ankle, 2] += 0.03
+    swing_rig = motion.FixedRig(asymmetric, names)
+
+    effective, authority = canonical_execution_with_verified_legs(
+        swing_rig, swing_rig.initial, execution, track, source_pinned)
+    assert authority is None
+    assert 'legs' not in effective
+
+    symmetric_rig, _, symmetric, _, track, _, _ = _scenario(4, mirrored=True)
+    effective, authority = canonical_execution_with_verified_legs(
+        symmetric_rig, symmetric, execution, track, source_pinned)
+    assert authority == 'right'
+    assert effective == execution
+
+    bilateral = source_pinned.copy()
+    bilateral[:, names.index('left_foot')] = True
+    effective, authority = canonical_execution_with_verified_legs(
+        symmetric_rig, symmetric, execution, track, bilateral)
+    assert authority is None
+    assert 'legs' not in effective
 
 
 def test_isolated_unknown_frame_inside_toe_run_is_not_full_sole():

@@ -36,9 +36,6 @@ import com.gabstra.myworkoutassistant.shared.workoutcomponents.Exercise
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Superset
 import java.util.UUID
 
-fun buildSupersetDisplayTitle(exercises: List<Exercise>): String = exercises
-    .joinToString(" + ") { it.name }
-
 @Composable
 fun SupersetSetHistoriesRenderer(
     modifier: Modifier = Modifier,

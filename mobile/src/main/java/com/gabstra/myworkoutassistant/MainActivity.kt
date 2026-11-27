@@ -72,6 +72,8 @@ import com.gabstra.myworkoutassistant.composables.ContentSubtitle
 import com.gabstra.myworkoutassistant.composables.AppPrimaryOutlinedButton
 import com.gabstra.myworkoutassistant.composables.StandardDialog
 import com.gabstra.myworkoutassistant.composables.SyncStatusBadge
+import com.gabstra.myworkoutassistant.composables.WriteSettingsGrantPrompt
+import com.gabstra.myworkoutassistant.composables.shouldPromptWriteSettingsGrant
 import com.gabstra.myworkoutassistant.composables.LocalBreadcrumbContent
 import com.gabstra.myworkoutassistant.insights.LiteRtLmModelStore
 import com.gabstra.myworkoutassistant.insights.LiteRtLmBackendPreference
@@ -100,6 +102,7 @@ import com.gabstra.myworkoutassistant.screens.RestForm
 import com.gabstra.myworkoutassistant.screens.RestSetForm
 import com.gabstra.myworkoutassistant.screens.SensorSessionDetailScreen
 import com.gabstra.myworkoutassistant.screens.SensorSessionsScreen
+import com.gabstra.myworkoutassistant.sync.SensorSessionCatalog
 import com.gabstra.myworkoutassistant.screens.SetForm
 import com.gabstra.myworkoutassistant.screens.SettingsScreen
 import com.gabstra.myworkoutassistant.screens.SupersetForm
@@ -121,7 +124,7 @@ import com.gabstra.myworkoutassistant.screens.equipments.WeightVestForm
 import com.gabstra.myworkoutassistant.shared.AppBackup
 import com.gabstra.myworkoutassistant.shared.mergedWithPersonalSettingsOf
 import com.gabstra.myworkoutassistant.shared.FullBackup
-import com.gabstra.myworkoutassistant.shared.fromFullBackupToJSON
+import com.gabstra.myworkoutassistant.shared.writeFullBackupToJSON
 import com.gabstra.myworkoutassistant.shared.fromJSONToFullBackup
 import com.gabstra.myworkoutassistant.shared.AppDatabase
 import com.gabstra.myworkoutassistant.shared.BackupFileType
@@ -364,6 +367,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        // App-wide rotation suppression: any visible app screen pins the display; the
+        // launcher and other apps keep the user's normal auto-rotate behavior.
+        DisplayRotationSuppression.acquire(this)
     }
 
     override fun onPause() {
@@ -381,6 +387,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
+        DisplayRotationSuppression.release(this)
         // Defensive flush on stop as well
         // Only saves if a save was actually scheduled (flushWorkoutSave is a no-op if no save is pending)
         if (::appViewModel.isInitialized) {
@@ -567,6 +574,8 @@ fun MyWorkoutAssistantNavHost(
 
     val initialDataLoaded by appViewModel.isInitialDataLoaded.collectAsState(initial = false)
     val workoutStoreValidationError by appViewModel.workoutStoreValidationError.collectAsState(initial = null)
+    val completionRecoveryPending by appViewModel.completionRecoveryPending.collectAsState()
+    var confirmKeepCompletionWorkout by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     val clearAllIncompleteSessions: () -> Unit = {
@@ -715,6 +724,19 @@ fun MyWorkoutAssistantNavHost(
             isRestorePromptVisible = showStartupRestorePickerPrompt,
             isRestoringBackup = isRestoringBackup,
             isSyncingWithWatch = isSyncing,
+        )
+    }
+
+    // First-start prompt for the WRITE_SETTINGS appop the rotation suppression needs.
+    var showWriteSettingsGrantPrompt by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (com.gabstra.myworkoutassistant.composables.shouldPromptWriteSettingsGrant(context)) {
+            showWriteSettingsGrantPrompt = true
+        }
+    }
+    if (showWriteSettingsGrantPrompt) {
+        com.gabstra.myworkoutassistant.composables.WriteSettingsGrantPrompt(
+            onDismiss = { showWriteSettingsGrantPrompt = false }
         )
     }
 
@@ -1119,6 +1141,30 @@ fun MyWorkoutAssistantNavHost(
             onDismissButton = { if (!isImportingHistory) pendingHistoryImport = null },
             confirmEnabled = !isImportingHistory,
         )
+    }
+
+    if (completionRecoveryPending.isNotEmpty()) {
+        if (confirmKeepCompletionWorkout) {
+            StandardDialog(
+                onDismissRequest = { confirmKeepCompletionWorkout = false },
+                title = context.getString(R.string.completion_recovery_keep_title),
+                body = { Text(context.getString(R.string.completion_recovery_keep_message)) },
+                confirmText = context.getString(R.string.completion_recovery_keep),
+                onConfirm = { confirmKeepCompletionWorkout = false; appViewModel.resolveCompletionRecovery(true) },
+                dismissText = context.getString(R.string.common_cancel),
+                onDismissButton = { confirmKeepCompletionWorkout = false },
+            )
+        } else {
+            StandardDialog(
+                onDismissRequest = {},
+                title = context.getString(R.string.completion_recovery_title),
+                body = { Text(context.getString(R.string.completion_recovery_message)) },
+                confirmText = context.getString(R.string.completion_recovery_retry),
+                onConfirm = { appViewModel.resolveCompletionRecovery(false) },
+                dismissText = context.getString(R.string.completion_recovery_keep),
+                onDismissButton = { confirmKeepCompletionWorkout = true },
+            )
+        }
     }
 
     workoutStoreValidationError?.let { validationError ->
@@ -1704,6 +1750,7 @@ fun MyWorkoutAssistantNavHost(
                 } catch (e: CancellationException) {
                     // Job was cancelled (e.g., activity destroyed) - this is expected.
                 } catch (e: Exception) {
+                    Log.e("BackupRestore", "Unable to import selected backup", e)
                     withContext(Dispatchers.Main) {
                         Toast.makeText(
                             context,
@@ -1807,7 +1854,7 @@ fun MyWorkoutAssistantNavHost(
             uri?.let {
                 scope.launch {
                     try {
-                        withContext(Dispatchers.IO) {
+                        val saved = withContext(Dispatchers.IO) {
                             val nothingToBackUp: suspend () -> Unit = {
                                 withContext(Dispatchers.Main) {
                                     Toast.makeText(
@@ -1818,7 +1865,7 @@ fun MyWorkoutAssistantNavHost(
                                 }
                             }
 
-                            val jsonString = if (backupForGenerator) {
+                            if (backupForGenerator) {
                                 // Single profile in the legacy AppBackup shape the workout
                                 // generator reads: shared library + this profile's history.
                                 val appBackup = createAppBackup(
@@ -1828,22 +1875,27 @@ fun MyWorkoutAssistantNavHost(
                                 )
                                 if (appBackup == null) {
                                     nothingToBackUp()
-                                    return@withContext
+                                    return@withContext false
                                 }
-                                fromAppBackupToJSONPrettyPrint(appBackup)
+                                val jsonString = fromAppBackupToJSONPrettyPrint(appBackup)
+                                requireNotNull(context.contentResolver.openOutputStream(it)).use { outputStream ->
+                                    outputStream.write(jsonString.toByteArray(Charsets.UTF_8))
+                                }
                             } else {
-                                val fullBackup = createFullBackup(context)
+                                val fullBackup = createFullBackupMetadata(context)
                                 if (fullBackup == null) {
                                     nothingToBackUp()
-                                    return@withContext
+                                    return@withContext false
                                 }
-                                fromFullBackupToJSON(fullBackup)
+                                requireNotNull(context.contentResolver.openOutputStream(it)).bufferedWriter(Charsets.UTF_8).use { writer ->
+                                    writeFullBackupToJSON(fullBackup, writer) { output ->
+                                        writeMotionCaptureFiles(context.filesDir, output)
+                                    }
+                                }
                             }
-                            context.contentResolver.openOutputStream(it)?.use { outputStream ->
-                                outputStream.write(jsonString.toByteArray())
-                            }
+                            true
                         }
-                        Toast.makeText(context, context.getString(R.string.main_backup_saved), Toast.LENGTH_SHORT).show()
+                        if (saved) Toast.makeText(context, context.getString(R.string.main_backup_saved), Toast.LENGTH_SHORT).show()
                     } catch (e: Exception) {
                         e.printStackTrace()
                         Toast.makeText(
@@ -1986,6 +2038,7 @@ fun MyWorkoutAssistantNavHost(
                             isSyncing = isSyncing,
                             syncPhase = manualSyncUiState?.phase,
                             syncProgress = manualSyncUiState?.progress,
+                            syncProfileName = manualSyncUiState?.profileName,
                             isExportingWorkoutDataForLlm = isExportingWorkoutDataForLlm,
                             workoutDataExportStatus = workoutDataExportStatus,
                             onSyncClick = {
@@ -2299,8 +2352,11 @@ fun MyWorkoutAssistantNavHost(
                     }
 
                     is ScreenData.SensorSessions -> {
+                        val sensorSessions = remember(context) {
+                            SensorSessionCatalog.observe(context)
+                        }
                         SensorSessionsScreen(
-                            syncDao = db.motionCaptureSyncDao(),
+                            sessionsFlow = sensorSessions,
                             onBack = {
                                 scope.launch {
                                     appViewModel.flushWorkoutSave(
@@ -2311,18 +2367,29 @@ fun MyWorkoutAssistantNavHost(
                                     appViewModel.goBack()
                                 }
                             },
-                            onOpenSession = { sessionId ->
-                                appViewModel.setScreenData(ScreenData.SensorSessionDetail(sessionId))
+                            onOpenSession = { sessionId, profileId ->
+                                appViewModel.setScreenData(
+                                    ScreenData.SensorSessionDetail(sessionId, profileId)
+                                )
                             }
                         )
                     }
 
                     is ScreenData.SensorSessionDetail -> {
                         val sessionDetailData = currentScreen
+                        val sessionProfileId = sessionDetailData.profileId
+                            ?: Profiles.activeProfileId(context)
+                        val sessionDb = remember(sessionProfileId) {
+                            AppDatabase.getDatabase(context, sessionProfileId)
+                        }
                         SensorSessionDetailScreen(
                             sessionId = sessionDetailData.sessionId,
-                            sessionDao = db.motionCaptureSessionDao(),
-                            syncDao = db.motionCaptureSyncDao(),
+                            sessionDao = sessionDb.motionCaptureSessionDao(),
+                            syncDao = sessionDb.motionCaptureSyncDao(),
+                            profileName = SensorSessionCatalog.profileName(
+                                context,
+                                sessionProfileId
+                            ),
                             onBack = {
                                 scope.launch {
                                     appViewModel.flushWorkoutSave(

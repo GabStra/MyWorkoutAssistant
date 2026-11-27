@@ -518,3 +518,80 @@ def test_anatomical_heel_inverse_continuity_cannot_override_resolved_turn(monkey
     side = report['sides']['left']
     assert np.allclose(side['yawRangeDegrees'], np.rad2deg([2., 2.]))
     assert np.allclose(side['pitchRangeDegrees'], np.rad2deg([-.4, -.4]))
+
+
+def test_heel_pitch_inversion_uses_rendered_material_sole_arm(monkeypatch):
+    """Measured lift is divided by the material shoe arm, not the bone estimate."""
+    from exercise_motion_pkg import foot_geometry
+
+    names = ['pelvis', 'left_hip', 'left_knee', 'left_ankle', 'left_foot',
+             'right_hip', 'right_knee', 'right_ankle', 'right_foot']
+    count = 5
+    points = np.zeros((count, len(names), 3), dtype=float)
+    for side, x in (('left', -.2), ('right', .2)):
+        hip, knee, ankle, toe = [names.index(f'{side}_{part}')
+                                 for part in ('hip', 'knee', 'ankle', 'foot')]
+        points[:, hip] = [x, 1.2, 0.]
+        points[:, knee] = [x + .3, .6, 0.]
+        points[:, ankle] = [x, 0., 0.]
+        points[:, toe] = [x, 0., .2]
+    monkeypatch.setattr(contact_heel_pitch, 'decode_rig',
+                        lambda _rig, _coordinates: points.copy())
+
+    def material(payload, cursors, *, points=None):
+        cursors = np.asarray(cursors, dtype=float).reshape(-1)
+        return {
+            'left': {'heel': np.tile([-.2, 0., 0.], (len(cursors), 1)),
+                     'toe': np.tile([-.2, 0., .3], (len(cursors), 1))},
+            'right': {'heel': np.tile([.2, 0., 0.], (len(cursors), 1)),
+                      'toe': np.tile([.2, 0., .3], (len(cursors), 1))},
+        }
+
+    monkeypatch.setattr(foot_geometry, 'sample_material_foot_points', material)
+
+    rig = {'jointNames': names, 'coordinates': np.zeros((count, 3))}
+    payload = {'footRestPitchRadians': {'left': 0., 'right': 0.}}
+    lift = .04
+    event = {
+        'leftFrame': 1, 'rightFrame': 2, 'alpha': 0., 'sourceTime': 1.,
+        'sourceSide': 'right', 'motionSide': 'left',
+        'sourceHeelToToeVector': np.array([0., lift]),
+        'baselineSourceVector': np.array([0., 0.]),
+        'baselineFitVector': np.array([0., 0.]),
+        'liftDirection': np.array([0., 1.]),
+    }
+    observations = [
+        {'leftFrame': 0, 'rightFrame': 0, 'alpha': 0., 'sourceTime': 0.,
+         'sourceSide': 'right', 'motionSide': 'left', 'state': 'full_sole',
+         'confidenceWeight': 1., 'stationaryAnchorGroupId': 'stance'},
+        {'leftFrame': 1, 'rightFrame': 2, 'alpha': 0., 'sourceTime': 1.,
+         'sourceSide': 'right', 'motionSide': 'left', 'state': 'toe_only',
+         'confidenceWeight': 1., 'stationaryAnchorGroupId': 'stance'},
+        {'leftFrame': 4, 'rightFrame': 4, 'alpha': 0., 'sourceTime': 4.,
+         'sourceSide': 'right', 'motionSide': 'left', 'state': 'full_sole',
+         'confidenceWeight': 1., 'stationaryAnchorGroupId': 'stance'},
+    ]
+    constraint = {
+        'projection': np.array([[1., 0., 0.], [0., 1., 0.]]),
+        'sourceFootHeelTrajectoryObservations': [event],
+        'sourceFootHeelImageObservations': observations,
+        'footGeometryPayload': {'footRestPitchRadians': {'left': 0., 'right': 0.}},
+    }
+    contact_targets = points.copy()
+    for side in ('left', 'right'):
+        ankle, toe = names.index(f'{side}_ankle'), names.index(f'{side}_foot')
+        contact_targets[:, toe] = contact_targets[:, ankle] + np.array([.2, 0., 0.])
+    pinned = np.zeros((count, len(names)), dtype=bool)
+    pinned[[0, 4], names.index('left_ankle')] = True
+    pinned[[0, 4], names.index('left_foot')] = True
+
+    _, report = contact_heel_pitch.propose_source_heel_pitch(
+        rig, np.zeros((count, 3)), payload, constraint, pinned, 30.,
+        contact_targets=contact_targets)
+
+    assert report['passed'] is True
+    detail = report['inversionDetails'][0]
+    assert detail['soleArmMeters'] == pytest.approx(.3)
+    assert detail['legacySoleArmMeters'] == pytest.approx(SHOE_LENGTH_RATIO * .2)
+    assert detail['pitchDeltaDegrees'] == pytest.approx(
+        np.rad2deg(-np.arcsin(lift / .3)), abs=1e-6)

@@ -5,5 +5,6 @@ enum class Screen(val route: String) {
     WorkoutDetail("workoutDetail"),
     WorkoutExercises("workoutExercises"),
     Workout("workout"),
+    FreeformRecording("freeformRecording"),
     Loading("loading"),
 }

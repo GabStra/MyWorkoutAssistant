@@ -17,6 +17,32 @@ import java.util.UUID
 class WorkoutStoreAdapterTest {
 
     @Test
+    fun workoutVisibility_defaultsToAllAndDistinguishesEmptyFromNull() {
+        val defaultStore = WorkoutStore(
+            workouts = emptyList(),
+            equipments = emptyList(),
+            accessoryEquipments = emptyList(),
+            workoutPlans = emptyList(),
+            birthDateYear = 1990,
+            weightKg = 80.0,
+            progressionPercentageAmount = 0.0,
+        )
+        assertNull(fromJSONToWorkoutStore(fromWorkoutStoreToJSON(defaultStore)).visibleWorkoutIds)
+
+        val selectedIds = listOf(UUID.randomUUID(), UUID.randomUUID())
+        val selected = fromJSONToWorkoutStore(
+            fromWorkoutStoreToJSON(defaultStore.copy(visibleWorkoutIds = selectedIds))
+        )
+        assertEquals(selectedIds, selected.visibleWorkoutIds)
+
+        // The empty selection is meaningful: it hides every workout and must not parse as null.
+        val none = fromJSONToWorkoutStore(
+            fromWorkoutStoreToJSON(defaultStore.copy(visibleWorkoutIds = emptyList()))
+        )
+        assertEquals(emptyList<UUID>(), none.visibleWorkoutIds)
+    }
+
+    @Test
     fun workoutPlanSuggestionOption_defaultsTrueAndRoundTripsFalse() {
         val planId = UUID.randomUUID()
         val legacyJson = """{"birthDateYear":1990,"weightKg":80,"progressionPercentageAmount":0,"workoutPlans":[{"id":"$planId","name":"Cycle","workoutIds":[],"order":0}]}"""

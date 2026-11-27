@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="workout_start_blocked_title">Can\'t start workout</string>
+    <string name="workout_start_blocked_empty_sets">Add at least one working set to %1$s before starting this workout.</string>
+    <string name="workout_start_blocked_no_exercises">Add an exercise with at least one set before starting this workout.</string>
+    <string name="workout_start_blocked_unavailable">This workout is no longer available. It may have been deleted or disabled.</string>
+    <string name="workout_start_blocked_ok">OK</string>
+</resources>

@@ -1,6 +1,5 @@
 package com.gabstra.myworkoutassistant.composables
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -15,10 +14,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDownward
-import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.runtime.Composable
@@ -41,11 +41,13 @@ import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
+import com.gabstra.myworkoutassistant.preview.WearDevicePreviews
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
-import androidx.wear.tooling.preview.devices.WearDevices
 import com.gabstra.myworkoutassistant.R
 import com.gabstra.myworkoutassistant.data.LongPressRepeatSpeedStage
 import com.gabstra.myworkoutassistant.data.repeatActionOnLongPressOrTap
@@ -93,79 +95,79 @@ fun ControlButtonsVertical(
     onResetClick: (() -> Unit)? = null,
     content: @Composable () -> Unit
 ){
-    BackHandler(enabled = onCloseClick != null) {
-        onCloseClick?.invoke()
-    }
     val subtractDescription = stringResource(R.string.components_cd_subtract)
     val addDescription = stringResource(R.string.components_cd_add)
     val backDescription = stringResource(R.string.wear_back)
     val resetDescription = stringResource(R.string.components_cd_reset)
+    val hasSecondaryControls = onCloseClick != null || onResetClick != null
 
-    Column(
-        modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceBetween
+    Dialog(
+        onDismissRequest = { onCloseClick?.invoke() },
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .padding(horizontal = 20.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            content()
-        }
-
-        // Spacing equalises the *visible* gaps between the painted circles and the
-        // screen edge (10dp each), since hit-box margins differ per row.
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 6.dp),
+            modifier = modifier.fillMaxSize().background(Color.Black).padding(vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            // Hit-box margins already add 3dp+4dp between the painted circles.
-            verticalArrangement = Arrangement.spacedBy(0.dp),
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .padding(horizontal = 20.dp),
+                contentAlignment = Alignment.Center
             ) {
-                // Tighter hit-box than the standard 62.5dp so the edited value keeps its height.
-                ControlButton(
-                    Icons.Filled.ArrowDownward, subtractDescription, Red, isMinusEnabled,
-                    onMinusTap, onMinusLongPress, onMinusCoarse,
-                    iconTint = Color.White,
-                    hitBoxSize = 56.dp,
-                    buttonSize = WearStandardIconButtonSize,
-                    iconSize = WearStandardIconButtonIconSize,
-                )
-                ControlButton(
-                    Icons.Filled.ArrowUpward, addDescription, Green, isPlusEnabled,
-                    onPlusTap, onPlusLongPress, onPlusCoarse,
-                    iconTint = Color.White,
-                    hitBoxSize = 56.dp,
-                    buttonSize = WearStandardIconButtonSize,
-                    iconSize = WearStandardIconButtonIconSize,
-                )
+                content()
             }
-            if (onCloseClick != null || onResetClick != null) {
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = if (hasSecondaryControls) 2.dp else 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(if (hasSecondaryControls) 4.dp else 0.dp),
+            ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
                 ) {
-                    onCloseClick?.let { closeClick ->
-                        ControlButton(
-                            Icons.Filled.Close, backDescription,
-                            MaterialTheme.colorScheme.surfaceContainerHigh, true,
-                            closeClick, closeClick, null,
-                        )
-                    }
-                    onResetClick?.let { resetClick ->
-                        HoldToConfirmControlButton(
-                            Icons.Filled.RestartAlt, resetDescription,
-                            isResetEnabled,
-                            resetClick,
-                        )
+                    // Tighter hit-box than the standard 62.5dp so the edited value keeps its height.
+                    ControlButton(
+                        Icons.Filled.Remove, subtractDescription, Red, isMinusEnabled,
+                        onMinusTap, onMinusLongPress, onMinusCoarse,
+                        iconTint = Color.White,
+                        hitBoxSize = 56.dp,
+                        buttonSize = WearStandardIconButtonSize,
+                        iconSize = WearStandardIconButtonIconSize,
+                    )
+                    ControlButton(
+                        Icons.Filled.Add, addDescription, Green, isPlusEnabled,
+                        onPlusTap, onPlusLongPress, onPlusCoarse,
+                        iconTint = Color.White,
+                        hitBoxSize = 56.dp,
+                        buttonSize = WearStandardIconButtonSize,
+                        iconSize = WearStandardIconButtonIconSize,
+                    )
+                }
+                if (hasSecondaryControls) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
+                    ) {
+                        onCloseClick?.let { closeClick ->
+                            ControlButton(
+                                Icons.Filled.Close, backDescription,
+                                MaterialTheme.colorScheme.surfaceContainerHigh, true,
+                                closeClick, closeClick, null,
+                            )
+                        }
+                        onResetClick?.let { resetClick ->
+                            HoldToConfirmControlButton(
+                                Icons.Filled.RestartAlt, resetDescription,
+                                isResetEnabled,
+                                resetClick,
+                            )
+                        }
                     }
                 }
             }
@@ -199,7 +201,7 @@ private fun ControlButton(
     Box(
         modifier = Modifier
             .size(hitBoxSize)
-            .alpha(if (enabled) 1f else 0.45f)
+            .alpha(if (enabled) 1f else WearDisabledControlAlpha)
             .semantics(mergeDescendants = true) {
                 this.contentDescription = contentDescription
                 role = Role.Button
@@ -266,9 +268,10 @@ private fun HoldToConfirmControlButton(
     val holdProgress = remember { Animatable(0f) }
     var holdJob by remember { mutableStateOf<Job?>(null) }
     var isPressed by remember { mutableStateOf(false) }
+    val primaryColor = MaterialTheme.colorScheme.primary
+    val heldContainerColor = remember(primaryColor) { heldConfirmationContainerColor(primaryColor) }
     val buttonBackground by animateColorAsState(
-        targetValue = if (enabled && isPressed) darkenButtonColor(MaterialTheme.colorScheme.primary)
-        else MaterialTheme.colorScheme.primary,
+        targetValue = if (enabled && isPressed) heldContainerColor else primaryColor,
         label = "reset button press",
     )
 
@@ -297,7 +300,7 @@ private fun HoldToConfirmControlButton(
     Box(
         modifier = Modifier
             .size(WearSecondaryIconButtonHitBoxSize)
-            .alpha(if (enabled) 1f else 0.45f)
+            .alpha(if (enabled) 1f else WearDisabledControlAlpha)
             .semantics(mergeDescendants = true) {
                 this.contentDescription = contentDescription
                 role = Role.Button
@@ -324,8 +327,8 @@ private fun HoldToConfirmControlButton(
         if (isPressed) {
             androidx.wear.compose.material.CircularProgressIndicator(
                 progress = holdProgress.value,
-                modifier = Modifier.size(WearSecondaryIconButtonHitBoxSize),
-                strokeWidth = 3.dp,
+                modifier = Modifier.requiredSize(WearSecondaryIconButtonSize + WearConfirmationRingGap * 2),
+                strokeWidth = WearConfirmationRingStroke,
                 indicatorColor = MaterialTheme.colorScheme.primary,
                 trackColor = MediumDarkGray,
             )
@@ -346,7 +349,7 @@ private fun HoldToConfirmControlButton(
     }
 }
 
-@Preview(device = WearDevices.LARGE_ROUND, showBackground = true)
+@WearDevicePreviews
 @Composable
 private fun ControlButtonsVerticalPreview() {
     MaterialTheme(

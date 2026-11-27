@@ -6,6 +6,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
@@ -262,13 +263,22 @@ private fun ReviewSetRow(
             modifier = baseModifier,
         )
 
-        is SetTableRowUiModel.Rest -> Text(
-            text = localizedSetRowText(row.text),
-            modifier = baseModifier.padding(horizontal = 14.dp, vertical = 10.dp),
-            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
+        is SetTableRowUiModel.Rest -> Box(
+            modifier = modifier
+                .fillMaxWidth()
+                .heightIn(min = 36.dp)
+                .clip(shape)
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .padding(horizontal = 14.dp, vertical = 6.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = localizedSetRowText(row.text),
+                style = MaterialTheme.typography.bodyLarge,
+                color = contentColor,
+                textAlign = TextAlign.Center,
+            )
+        }
     }
 }
 

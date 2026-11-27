@@ -9,6 +9,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -52,6 +53,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import com.gabstra.myworkoutassistant.preview.WearPreviewDevices
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
@@ -61,7 +63,6 @@ import androidx.core.content.ContextCompat
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
-import androidx.wear.tooling.preview.devices.WearDevices
 import com.gabstra.myworkoutassistant.R
 import com.gabstra.myworkoutassistant.data.AppViewModel
 import com.gabstra.myworkoutassistant.data.HapticsHelper
@@ -254,145 +255,67 @@ internal fun RunningSetScreen(
                     }
                 }
             }
-        } else Column(
-            modifier = modifier
-                .fillMaxSize()
-                .then(
-                    if (isCompletedTreadmill) Modifier else Modifier.verticalScroll(rememberScrollState()),
-                )
-                // Padding inside the scroll (scrolls with content) so resting title/footer
-                // sit at the mask's edge bands and dissolve like side content.
-                .padding(horizontal = 8.dp, vertical = 4.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(5.dp),
-        ) {
-            if (!completed && !tracker.running) exerciseTitleComposable()
-            Text(
-                text = if (isOutdoor) stringResource(R.string.run_outdoor) else stringResource(R.string.run_treadmill),
-                style = MaterialTheme.typography.labelSmall,
-                maxLines = 1,
-            )
-            if (completed && !isOutdoor) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(
-                        Modifier.weight(1f).heightIn(min = 48.dp),
-                        contentAlignment = Alignment.TopCenter,
-                    ) {
-                        SetValueSection(label = stringResource(R.string.run_label_elapsed), headerStyle = MaterialTheme.typography.bodyExtraSmall) {
-                            TightNumericText(
-                                text = formatElapsed(elapsedMillis),
-                                style = MaterialTheme.typography.numeralExtraSmall,
-                            )
-                        }
-                    }
-                    val editDistanceDescription = stringResource(
-                        R.string.run_cd_edit_treadmill_distance,
-                        formatDistanceDescription(correctionMeters, distanceUnit)
-                    )
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 48.dp)
-                            .semantics(mergeDescendants = true) {
-                                contentDescription = editDistanceDescription
-                            }
-                            .clickable(role = Role.Button) {
-                                isDistanceEditing = true
-                                hapticsViewModel.doGentleVibration()
-                            },
-                        contentAlignment = Alignment.TopCenter,
-                    ) {
-                        SetValueSection(label = stringResource(R.string.run_label_distance, distanceUnitLabel), headerStyle = MaterialTheme.typography.bodyExtraSmall) {
-                            Row(
-                                horizontalArrangement = Arrangement.Center,
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                TightNumericText(
-                                    text = formatDistanceValue(correctionMeters, distanceUnit),
-                                    style = MaterialTheme.typography.numeralExtraSmall,
-                                )
-                                Icon(
-                                    imageVector = Icons.Default.Edit,
-                                    contentDescription = null,
-                                    modifier = Modifier.padding(start = 4.dp).size(14.dp),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-                    }
-                }
-            } else if (tracker.running || completed || elapsedMillis > 0L) {
-                // Hidden while the run has never started (no tracking, no accrued time).
-                SetValueSection(label = stringResource(R.string.run_label_elapsed), headerStyle = MaterialTheme.typography.bodyExtraSmall) {
-                    TightNumericText(
-                        text = formatElapsed(elapsedMillis),
-                        style = MaterialTheme.typography.numeralSmall,
-                    )
-                }
+        } else BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+            // Round 40 mm class screens (198 dp) leave ~125 dp of content below the pager
+            // header and above the HR-footer reserve. The stacked running blocks do not fit
+            // there at the default rhythm, so the bottom readout lands in the mask fade /
+            // scroll clip. Measure the real viewport (LocalConfiguration does not follow the
+            // preview device) and compact the rhythm only when it is genuinely short; the
+            // 44 mm layout keeps its current spacing.
+            val compactRoundScreen = maxHeight < CompactRunningSetViewportHeight
+            val environmentLabel = if (isOutdoor) {
+                stringResource(R.string.run_outdoor)
+            } else {
+                stringResource(R.string.run_treadmill)
             }
-            if (!completed) {
-                if (!tracker.running) {
-                    RunPlayIconButton(contentDescription = stringResource(R.string.run_cd_start_run), onClick = ::startTracking)
-                } else if (tracker.paused) {
-                    RunPlayIconButton(
-                        contentDescription = stringResource(R.string.run_cd_resume_run),
-                        onClick = {
-                            RunningTrackingService.resume(context)
-                            hapticsViewModel.doGentleVibration()
-                        },
-                    )
-                }
+            val hasSavedRoute = tracker.route.isNotEmpty()
+            val gpsUnavailable = isOutdoor && (!locationGranted || !tracker.locationAvailable)
+            val gpsStatus = when {
+                !gpsUnavailable -> null
+                hasSavedRoute -> stringResource(R.string.run_gps_lost)
+                else -> stringResource(R.string.run_no_gps)
             }
-            if (tracker.running && !tracker.paused && !completed) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp,Alignment.CenterHorizontally),
-                ) {
-                    val distanceUnavailableLabel = stringResource(R.string.run_distance_unavailable)
-                    Box(Modifier.weight(1f,false), contentAlignment = Alignment.Center) {
-                        SetValueSection(label = stringResource(R.string.run_label_distance, distanceUnitLabel), headerStyle = MaterialTheme.typography.bodyExtraSmall) {
-                            DistanceValueText(
-                                text = formatDistanceValue(currentDistanceMeters.takeIf { it > 0.0 }, distanceUnit),
-                                currentDistanceMeters = currentDistanceMeters,
-                                distanceUnit = distanceUnit,
-                                distanceUnavailableLabel = distanceUnavailableLabel,
-                                style = MaterialTheme.typography.numeralMicro,
-                            )
-                        }
-                    }
-                    Box(Modifier.weight(1f,false), contentAlignment = Alignment.Center) {
-                        SetValueSection(label = stringResource(R.string.run_label_avg_pace, distanceUnitLabel), headerStyle = MaterialTheme.typography.bodyExtraSmall) {
-                            TightNumericText(
-                                text = formatAveragePaceValue(elapsedMillis, currentDistanceMeters, distanceUnit),
-                                style = MaterialTheme.typography.numeralMicro,
-                            )
-                        }
-                    }
+            val gpsStatusDescription = when {
+                gpsStatus == null -> null
+                hasSavedRoute -> stringResource(R.string.run_cd_gps_lost_route_saved)
+                else -> stringResource(R.string.run_cd_gps_unavailable_no_route)
+            }
+            // On a short viewport, show the GPS status in place of the environment header.
+            // Both labels together run underneath the round screen's edge mask.
+            val gpsStatusInline = compactRoundScreen && gpsStatus != null &&
+                tracker.running && !tracker.paused && !completed
+            val primaryPlayAction: Pair<String, () -> Unit>? = when {
+                completed -> null
+                !tracker.running -> stringResource(R.string.run_cd_start_run) to ::startTracking
+                tracker.paused -> stringResource(R.string.run_cd_resume_run) to {
+                    RunningTrackingService.resume(context)
+                    hapticsViewModel.doGentleVibration()
                 }
-                if (isOutdoor && (!locationGranted || !tracker.locationAvailable)) {
-                    val hasSavedRoute = tracker.route.isNotEmpty()
-                    val gpsStatus = if (hasSavedRoute) {
-                        stringResource(R.string.run_gps_lost)
-                    } else {
-                        stringResource(R.string.run_no_gps)
-                    }
-                    val gpsLostDescription = stringResource(R.string.run_cd_gps_lost_route_saved)
-                    val gpsUnavailableDescription = stringResource(R.string.run_cd_gps_unavailable_no_route)
+                else -> null
+            }
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(
+                        if (isCompletedTreadmill) Modifier else Modifier.verticalScroll(rememberScrollState()),
+                    )
+                    // Padding inside the scroll (scrolls with content) so resting title/footer
+                    // sit at the mask's edge bands and dissolve like side content.
+                    .padding(
+                        horizontal = 8.dp,
+                        vertical = if (compactRoundScreen) CompactRunningSetVerticalPadding else 4.dp,
+                    ),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(
+                    if (compactRoundScreen) CompactRunningSetItemSpacing else 5.dp,
+                ),
+            ) {
+                if (!completed && !tracker.running) exerciseTitleComposable()
+                if (gpsStatusInline) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 30.dp)
-                            .semantics(mergeDescendants = true) {
-                                contentDescription = if (hasSavedRoute) {
-                                    gpsLostDescription
-                                } else {
-                                    gpsUnavailableDescription
-                                }
-                            },
+                        modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {
+                            contentDescription = gpsStatusDescription.orEmpty()
+                        },
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -403,74 +326,222 @@ internal fun RunningSetScreen(
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Text(
-                            text = gpsStatus,
+                            text = gpsStatus.orEmpty(),
                             modifier = Modifier.padding(start = 4.dp),
                             style = MaterialTheme.typography.labelSmall,
                             maxLines = 1,
+                        )
+                    }
+                } else {
+                    Text(
+                        text = environmentLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1,
+                    )
+                }
+                if (completed && !isOutdoor) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(
+                            Modifier.weight(1f).heightIn(min = 48.dp),
+                            contentAlignment = Alignment.TopCenter,
+                        ) {
+                            SetValueSection(label = stringResource(R.string.run_label_elapsed), headerStyle = MaterialTheme.typography.bodyExtraSmall) {
+                                TightNumericText(
+                                    text = formatElapsed(elapsedMillis),
+                                    style = MaterialTheme.typography.numeralExtraSmall,
+                                )
+                            }
+                        }
+                        val editDistanceDescription = stringResource(
+                            R.string.run_cd_edit_treadmill_distance,
+                            formatDistanceDescription(correctionMeters, distanceUnit)
+                        )
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .semantics(mergeDescendants = true) {
+                                    contentDescription = editDistanceDescription
+                                }
+                                .clickable(role = Role.Button) {
+                                    isDistanceEditing = true
+                                    hapticsViewModel.doGentleVibration()
+                                },
+                            contentAlignment = Alignment.TopCenter,
+                        ) {
+                            SetValueSection(label = stringResource(R.string.run_label_distance, distanceUnitLabel), headerStyle = MaterialTheme.typography.bodyExtraSmall) {
+                                Row(
+                                    horizontalArrangement = Arrangement.Center,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    TightNumericText(
+                                        text = formatDistanceValue(correctionMeters, distanceUnit),
+                                        style = MaterialTheme.typography.numeralExtraSmall,
+                                    )
+                                    Icon(
+                                        imageVector = Icons.Default.Edit,
+                                        contentDescription = null,
+                                        modifier = Modifier.padding(start = 4.dp).size(14.dp),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                } else if (tracker.running || completed || elapsedMillis > 0L) {
+                    // Hidden while the run has never started (no tracking, no accrued time).
+                    SetValueSection(label = stringResource(R.string.run_label_elapsed), headerStyle = MaterialTheme.typography.bodyExtraSmall) {
+                        TightNumericText(
+                            text = formatElapsed(elapsedMillis),
+                            style = MaterialTheme.typography.numeralSmall,
+                        )
+                    }
+                }
+                if (!compactRoundScreen) {
+                    primaryPlayAction?.let { (contentDescription, onClick) ->
+                        RunPlayIconButton(contentDescription = contentDescription, onClick = onClick)
+                    }
+                }
+                if (tracker.running && !tracker.paused && !completed) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp,Alignment.CenterHorizontally),
+                    ) {
+                        val distanceUnavailableLabel = stringResource(R.string.run_distance_unavailable)
+                        Box(Modifier.weight(1f,false), contentAlignment = Alignment.Center) {
+                            SetValueSection(label = stringResource(R.string.run_label_distance, distanceUnitLabel), headerStyle = MaterialTheme.typography.bodyExtraSmall) {
+                                DistanceValueText(
+                                    text = formatDistanceValue(currentDistanceMeters.takeIf { it > 0.0 }, distanceUnit),
+                                    currentDistanceMeters = currentDistanceMeters,
+                                    distanceUnit = distanceUnit,
+                                    distanceUnavailableLabel = distanceUnavailableLabel,
+                                    style = MaterialTheme.typography.numeralMicro,
+                                )
+                            }
+                        }
+                        Box(Modifier.weight(1f,false), contentAlignment = Alignment.Center) {
+                            SetValueSection(label = stringResource(R.string.run_label_avg_pace, distanceUnitLabel), headerStyle = MaterialTheme.typography.bodyExtraSmall) {
+                                TightNumericText(
+                                    text = formatAveragePaceValue(elapsedMillis, currentDistanceMeters, distanceUnit),
+                                    style = MaterialTheme.typography.numeralMicro,
+                                )
+                            }
+                        }
+                    }
+                    if (gpsStatus != null && !compactRoundScreen) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 30.dp)
+                                .semantics(mergeDescendants = true) {
+                                    contentDescription = gpsStatusDescription.orEmpty()
+                                },
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.LocationOff,
+                                contentDescription = null,
+                                modifier = Modifier.size(14.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(
+                                text = gpsStatus,
+                                modifier = Modifier.padding(start = 4.dp),
+                                style = MaterialTheme.typography.labelSmall,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+                if (!completed) {
+                    val (goalLabel, goalValue) = goalLabelAndValue(prescription, distanceUnit)
+                    if (compactRoundScreen) {
+                        // One line instead of the stacked label+value cell: keeps the 15 sp value
+                        // size, but saves the extra label line that pushed the row under the HR
+                        // footer on 40 mm screens. When a start/resume button is on screen it
+                        // shares this row, so the goal can never be pushed below the button into
+                        // the mask fade (paused/ready/error states have no metrics row).
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            CompactGoalInline(
+                                goalLabel = goalLabel,
+                                goalValue = goalValue,
+                                goalReached = goalReached,
+                                modifier = if (primaryPlayAction != null) Modifier.weight(1f, fill = false) else Modifier,
+                            )
+                            primaryPlayAction?.let { (contentDescription, onClick) ->
+                                RunPlayIconButton(contentDescription = contentDescription, onClick = onClick)
+                            }
+                        }
+                    } else {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            // Same stacked label/value style as the distance and pace cells.
+                            SetValueSection(
+                                label = goalLabel,
+                                headerStyle = MaterialTheme.typography.bodyExtraSmall,
+                            ) {
+                                TightNumericText(
+                                    text = goalValue,
+                                    style = MaterialTheme.typography.numeralMicro,
+                                    color = if (goalReached) Green else Color.Unspecified,
+                                )
+                            }
+                            if (goalReached) {
+                                Icon(
+                                    imageVector = Icons.Default.Check,
+                                    contentDescription = stringResource(R.string.run_cd_goal_reached),
+                                    modifier = Modifier.padding(start = 4.dp).size(20.dp),
+                                    tint = Green,
+                                )
+                            }
+                        }
+                    }
+                }
+                trackingErrorMessage?.let {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = if (compactRoundScreen) 14.dp else 28.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.ErrorOutline,
+                            contentDescription = null,
+                            modifier = Modifier.size(14.dp),
+                            tint = MaterialTheme.colorScheme.error,
+                        )
+                        Text(
+                            text = it,
+                            modifier = Modifier.padding(start = 4.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
-            }
-            if (!completed) {
-                val (goalLabel, goalValue) = goalLabelAndValue(prescription, distanceUnit)
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    // Same stacked label/value style as the distance and pace cells.
-                    SetValueSection(
-                        label = goalLabel,
-                        headerStyle = MaterialTheme.typography.bodyExtraSmall,
-                    ) {
-                        TightNumericText(
-                            text = goalValue,
-                            style = MaterialTheme.typography.numeralMicro,
-                            color = if (goalReached) Green else Color.Unspecified,
-                        )
-                    }
-                    if (goalReached) {
-                        Icon(
-                            imageVector = Icons.Default.Check,
-                            contentDescription = stringResource(R.string.run_cd_goal_reached),
-                            modifier = Modifier.padding(start = 4.dp).size(20.dp),
-                            tint = Green,
-                        )
-                    }
-                }
-            }
-            trackingErrorMessage?.let {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 28.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.ErrorOutline,
-                        contentDescription = null,
-                        modifier = Modifier.size(14.dp),
-                        tint = MaterialTheme.colorScheme.error,
-                    )
-                    Text(
-                        text = it,
-                        modifier = Modifier.padding(start = 4.dp),
-                        style = MaterialTheme.typography.labelSmall,
-                        textAlign = TextAlign.Center,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
 
-            if (completed && !isOutdoor) {
-                WearPrimaryButton(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp),
-                    text = stringResource(R.string.run_save_run),
-                    onClick = { saveResult(viewModel, state, tracker, elapsedMillis, correctionMeters, isOutdoor, onComplete) },
-                )
+                if (completed && !isOutdoor) {
+                    WearPrimaryButton(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp),
+                        text = stringResource(R.string.run_save_run),
+                        onClick = { saveResult(viewModel, state, tracker, elapsedMillis, correctionMeters, isOutdoor, onComplete) },
+                    )
+                }
             }
         }
     }
@@ -525,6 +596,40 @@ private fun RunPlayIconButton(contentDescription: String, onClick: () -> Unit) {
             contentDescription = contentDescription,
             tint = androidx.wear.compose.material3.LocalContentColor.current,
         )
+    }
+}
+
+@Composable
+private fun CompactGoalInline(
+    goalLabel: String,
+    goalValue: String,
+    goalReached: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = goalLabel,
+            style = MaterialTheme.typography.bodyExtraSmall,
+            color = MaterialTheme.colorScheme.onBackground,
+            maxLines = 1,
+        )
+        TightNumericText(
+            text = goalValue,
+            style = MaterialTheme.typography.numeralMicro,
+            color = if (goalReached) Green else Color.Unspecified,
+        )
+        if (goalReached) {
+            Icon(
+                imageVector = Icons.Default.Check,
+                contentDescription = stringResource(R.string.run_cd_goal_reached),
+                modifier = Modifier.size(20.dp),
+                tint = Green,
+            )
+        }
     }
 }
 
@@ -660,12 +765,53 @@ private fun saveResult(
         maxHeartRateBpm = heartRates.maxOrNull(),
         route = if (isOutdoor) tracker.route else emptyList(),
     )
-    viewModel.recordRunningResult(result)
-    viewModel.storeSetData()
-    viewModel.pushAndStoreWorkoutData(false, null) { onComplete() }
+    persistAndCompleteRunningSet(
+        isFinalSet = viewModel.isNextStateCompleted(),
+        recordResultAndStoreSet = {
+            viewModel.recordRunningResult(result)
+            viewModel.storeSetData()
+        },
+        pushIntermediateThen = { onPersisted ->
+            viewModel.pushAndStoreWorkoutData(false, null) { onPersisted() }
+        },
+        onComplete = onComplete,
+    )
+}
+
+/**
+ * Routes a finished running set to [onComplete] without an extra non-final persistence hop.
+ *
+ * [recordResultAndStoreSet] records the running result and schedules the set-history store. The
+ * final completion push registered by the parent `onComplete` handler joins that store job, so the
+ * final snapshot already carries this run and the set history. For a final set, completing
+ * immediately avoids waiting on a throwaway intermediate push that can strand the user.
+ *
+ * A non-final set keeps the previous semantics: the intermediate push owns advancing to the next
+ * state and [onComplete] only runs after that push stores its snapshot.
+ */
+internal fun persistAndCompleteRunningSet(
+    isFinalSet: Boolean,
+    recordResultAndStoreSet: () -> Unit,
+    pushIntermediateThen: (onPersisted: () -> Unit) -> Unit,
+    onComplete: () -> Unit,
+) {
+    recordResultAndStoreSet()
+    if (isFinalSet) {
+        onComplete()
+    } else {
+        pushIntermediateThen(onComplete)
+    }
 }
 
 private const val MIN_DISTANCE_FOR_PACE_METERS = 10.0
+
+/**
+ * Below this content viewport height the running stack no longer clears the HR-footer fade at
+ * the normal rhythm (40 mm / 198 dp screens leave ~125 dp; 44 mm / 240 dp leave ~167 dp).
+ */
+private val CompactRunningSetViewportHeight = 145.dp
+private val CompactRunningSetItemSpacing = 2.5.dp
+private val CompactRunningSetVerticalPadding = 2.dp
 
 private fun formatElapsed(millis: Long): String {
     val seconds = millis / 1000
@@ -990,9 +1136,15 @@ private fun buildRunningSetPreviewFixture(
 }
 
 @Preview(
-    name = "Running set states",
+    name = "Running set states [Watch4 40mm]",
     group = "RunningSetScreen",
-    device = WearDevices.LARGE_ROUND,
+    device = WearPreviewDevices.GALAXY_WATCH4_40MM,
+    showBackground = true,
+)
+@Preview(
+    name = "Running set states [Watch7 44mm]",
+    group = "RunningSetScreen",
+    device = WearPreviewDevices.GALAXY_WATCH7_44MM,
     showBackground = true,
 )
 @Composable

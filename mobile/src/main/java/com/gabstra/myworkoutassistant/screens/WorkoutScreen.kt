@@ -1,6 +1,7 @@
 package com.gabstra.myworkoutassistant.screens
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.BackHandler
@@ -29,6 +30,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.AccessTimeFilled
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -55,6 +57,7 @@ import com.gabstra.myworkoutassistant.R
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gabstra.myworkoutassistant.AppViewModel
 import com.gabstra.myworkoutassistant.HapticsViewModel
+import com.gabstra.myworkoutassistant.ScreenData
 import com.gabstra.myworkoutassistant.composables.AppCircularLoadingIndicator
 import com.gabstra.myworkoutassistant.heart_rate.ExternalHeartRateController
 import com.gabstra.myworkoutassistant.heart_rate.ExternalHeartRateConnectionState
@@ -66,6 +69,8 @@ import com.gabstra.myworkoutassistant.notifications.isAppInForeground
 import com.gabstra.myworkoutassistant.notifications.showActiveWorkoutNotification
 import com.gabstra.myworkoutassistant.notifications.showTimerCompletedNotification
 import com.gabstra.myworkoutassistant.shared.HeartRateSource
+import com.gabstra.myworkoutassistant.shared.workout.completion.CompletionPushState
+import com.gabstra.myworkoutassistant.shared.workout.completion.matchesSession
 import com.gabstra.myworkoutassistant.shared.workout.state.WorkoutState
 import com.gabstra.myworkoutassistant.shared.setdata.RestSetData
 import com.gabstra.myworkoutassistant.shared.setdata.EnduranceSetData
@@ -154,6 +159,70 @@ private fun MobileSetTimerHeader(
     }
 }
 
+/** What the generic back/close affordances may do for the current workout state. */
+internal enum class WorkoutLeaveDecision {
+    /** Ask the user to confirm leaving an active session. */
+    CONFIRM_LEAVE,
+
+    /** The completion is durably saved for this session; leaving is safe. */
+    EXIT_AFTER_COMPLETION,
+
+    /** Completion is still running or failed; leaving would lose the save/retry path. */
+    BLOCK_UNTIL_COMPLETION_SAVED,
+}
+
+/**
+ * The generic back/close path is not the completion screen's own Done action. It may only
+ * leave a completed session once the completion push for *this* session has succeeded;
+ * while it is running or failed, back/close must not navigate away.
+ */
+internal fun resolveWorkoutLeaveDecision(
+    workoutState: WorkoutState,
+    completionPushState: CompletionPushState,
+): WorkoutLeaveDecision {
+    if (workoutState !is WorkoutState.Completed) {
+        return WorkoutLeaveDecision.CONFIRM_LEAVE
+    }
+    val completionForSession = completionPushState.takeIf {
+        it.matchesSession(workoutState.startWorkoutTime)
+    }
+    return if (completionForSession is CompletionPushState.Succeeded) {
+        WorkoutLeaveDecision.EXIT_AFTER_COMPLETION
+    } else {
+        WorkoutLeaveDecision.BLOCK_UNTIL_COMPLETION_SAVED
+    }
+}
+
+/**
+ * Clears the process-wide "workout in progress" state when the user leaves a workout.
+ *
+ * Both the generic back/close exit after a saved completion and the leave-confirmation path
+ * must run this: the flag gates profile switching, and the notification must not outlive the
+ * session. The completion signal is only cleared by [clearCompletedWorkoutExitState], since an
+ * abandoned in-progress session has no completion to signal.
+ */
+internal fun clearWorkoutInProgressState(
+    preferences: SharedPreferences,
+    cancelNotification: () -> Unit,
+) {
+    preferences.edit { putBoolean("isWorkoutInProgress", false) }
+    cancelNotification()
+}
+
+/**
+ * Cleanup for the direct back/close exit of a completed session. Mirrors the completion
+ * screen's Done action so leaving before its delayed `LaunchedEffect` runs cannot leave the
+ * workout marked in progress.
+ */
+internal fun clearCompletedWorkoutExitState(
+    preferences: SharedPreferences,
+    cancelNotification: () -> Unit,
+    clearCompletionSignal: () -> Unit,
+) {
+    clearWorkoutInProgressState(preferences, cancelNotification)
+    clearCompletionSignal()
+}
+
 @OptIn(ExperimentalCoroutinesApi::class)
 @Composable
 fun WorkoutScreen(
@@ -165,6 +234,8 @@ fun WorkoutScreen(
     val context = LocalContext.current
     val screenState by workoutViewModel.screenState.collectAsState()
     val workoutState = screenState.workoutState
+    val completionPushState by workoutViewModel.completionPushState.collectAsState()
+    val leaveDecision = resolveWorkoutLeaveDecision(workoutState, completionPushState)
     val timerUiStates by workoutViewModel.workoutTimerService.timerUiStates.collectAsState()
     val activeTimerUiState = when (workoutState) {
         is WorkoutState.Rest -> timerUiStates[workoutState.set.id]
@@ -280,12 +351,56 @@ fun WorkoutScreen(
     val activeSetId = (workoutState as? WorkoutState.Set)?.set?.id
     var isExerciseDetailPageVisible by remember(activeSetId) { mutableStateOf(true) }
 
-    BackHandler(true) {
-        if (isCustomDialogOpen || showWorkoutInProgressDialog) return@BackHandler
+    val requestLeave: () -> Unit = {
+        when (leaveDecision) {
+            WorkoutLeaveDecision.CONFIRM_LEAVE -> {
+                if (!isCustomDialogOpen && !showWorkoutInProgressDialog) {
+                    showWorkoutInProgressDialog = true
+                    workoutViewModel.pauseWorkout()
+                    workoutViewModel.lightScreenUp()
+                }
+            }
+            WorkoutLeaveDecision.EXIT_AFTER_COMPLETION -> {
+                clearCompletedWorkoutExitState(
+                    preferences = context.getSharedPreferences("workout_state", Context.MODE_PRIVATE),
+                    cancelNotification = { cancelActiveWorkoutNotification(context) },
+                    clearCompletionSignal = { workoutViewModel.clearCompletionPushCompleted() },
+                )
+                appViewModel.initScreenData(ScreenData.Workouts(0))
+            }
+            WorkoutLeaveDecision.BLOCK_UNTIL_COMPLETION_SAVED -> Unit
+        }
+    }
 
-        showWorkoutInProgressDialog = true
-        workoutViewModel.pauseWorkout()
-        workoutViewModel.lightScreenUp()
+    BackHandler(true) {
+        requestLeave()
+    }
+
+    val failedCompletionForSession = (workoutState as? WorkoutState.Completed)?.let { completed ->
+        (completionPushState as? CompletionPushState.Failed)
+            ?.takeIf { it.matchesSession(completed.startWorkoutTime) }
+    }
+    if (failedCompletionForSession != null) {
+        // The completion screen owns its normal retry affordance; this keeps an explicit
+        // retry reachable from the generic screen shell and blocks exiting until it succeeds.
+        AlertDialog(
+            onDismissRequest = {},
+            title = { Text(stringResource(R.string.loc_workout_completed_title)) },
+            text = { Text(stringResource(R.string.loc_saving_workout)) },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        workoutViewModel.pushAndStoreWorkoutData(
+                            isDone = true,
+                            context = context,
+                            endReason = workoutViewModel.resolveCompletionEndReasonForPersistence(),
+                        )
+                    }
+                ) {
+                    Text(stringResource(R.string.history_retry))
+                }
+            }
+        )
     }
 
     val enableDimming = screenState.enableDimming
@@ -317,11 +432,7 @@ fun WorkoutScreen(
                     IconButton(
                         modifier = Modifier.size(52.dp),
                         onClick = {
-                            if (!isCustomDialogOpen) {
-                                showWorkoutInProgressDialog = true
-                                workoutViewModel.pauseWorkout()
-                                workoutViewModel.lightScreenUp()
-                            }
+                            requestLeave()
                         },
                     ) {
                         Icon(
@@ -597,9 +708,18 @@ fun WorkoutScreen(
                                         )
                                     }
                                     workoutViewModel.storeSetData()
-                                    workoutViewModel.pushAndStoreWorkoutData(false, context) {
+                                    val isDone = workoutViewModel.isNextStateCompleted()
+                                    if (isDone) {
+                                        // Show the completion screen immediately; the shared
+                                        // single completion push still gates its exit.
+                                        workoutViewModel.pushAndStoreWorkoutData(isDone = true, context = context)
                                         workoutViewModel.goToNextState()
                                         workoutViewModel.lightScreenUp()
+                                    } else {
+                                        workoutViewModel.pushAndStoreWorkoutData(isDone = false, context = context) {
+                                            workoutViewModel.goToNextState()
+                                            workoutViewModel.lightScreenUp()
+                                        }
                                     }
                                 }
                             },
@@ -632,9 +752,17 @@ fun WorkoutScreen(
             handleYesClick = {
                 hapticsViewModel.doGentleVibration()
 
-                val prefs = context.getSharedPreferences("workout_state", Context.MODE_PRIVATE)
-                prefs.edit { putBoolean("isWorkoutInProgress", false) }
-                cancelActiveWorkoutNotification(context)
+                // The session may have reached Completed while this dialog was open. The
+                // generic exit must not bypass the completion push/retry gate.
+                if (leaveDecision != WorkoutLeaveDecision.CONFIRM_LEAVE) {
+                    showWorkoutInProgressDialog = false
+                    return@CustomDialogYesOnLongPress
+                }
+
+                clearWorkoutInProgressState(
+                    preferences = context.getSharedPreferences("workout_state", Context.MODE_PRIVATE),
+                    cancelNotification = { cancelActiveWorkoutNotification(context) },
+                )
 
                 appViewModel.goBack()
                 appViewModel.triggerUpdate()
@@ -644,12 +772,16 @@ fun WorkoutScreen(
             handleNoClick = {
                 hapticsViewModel.doGentleVibration()
                 showWorkoutInProgressDialog = false
-                workoutViewModel.resumeWorkout()
+                if (leaveDecision == WorkoutLeaveDecision.CONFIRM_LEAVE) {
+                    workoutViewModel.resumeWorkout()
+                }
             },
             closeTimerInMillis = 5000,
             handleOnAutomaticClose = {
                 showWorkoutInProgressDialog = false
-                workoutViewModel.resumeWorkout()
+                if (leaveDecision == WorkoutLeaveDecision.CONFIRM_LEAVE) {
+                    workoutViewModel.resumeWorkout()
+                }
             },
             holdTimeInMillis = 1000,
             onVisibilityChange = { isVisible ->

@@ -112,7 +112,7 @@ class ExerciseMovementStorageTest {
         assertThrows(IllegalArgumentException::class.java) {
             requireExerciseMovementPayloads(context, workoutStore)
         }
-        assertThrows(IllegalArgumentException::class.java) {
+        assertThrows(InvalidExerciseMovementPayloadException::class.java) {
             collectExerciseMovementBackups(context, workoutStore)
         }
     }

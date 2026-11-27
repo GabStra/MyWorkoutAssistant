@@ -1,6 +1,7 @@
 package com.gabstra.myworkoutassistant.data
 
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.core.content.edit
 import com.gabstra.myworkoutassistant.shared.workout.recovery.RecoveryStateType
 import com.gabstra.myworkoutassistant.shared.workout.recovery.WorkoutRecoveryCheckpoint
@@ -9,8 +10,8 @@ import java.util.UUID
 internal class WorkoutRecoveryCheckpointStore(context: Context) {
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
-    fun save(checkpoint: WorkoutRecoveryCheckpoint, synchronous: Boolean = false) {
-        prefs.edit(commit = synchronous) {
+    fun save(checkpoint: WorkoutRecoveryCheckpoint, synchronous: Boolean = false): Boolean {
+        return persist(synchronous) {
             putString(KEY_WORKOUT_ID, checkpoint.workoutId.toString())
             putString(KEY_WORKOUT_HISTORY_ID, checkpoint.workoutHistoryId?.toString())
             putString(KEY_STATE_TYPE, checkpoint.stateType.name)
@@ -68,8 +69,8 @@ internal class WorkoutRecoveryCheckpointStore(context: Context) {
         }
     }
 
-    fun saveRuntimeSnapshotJson(snapshotJson: String, synchronous: Boolean = false) {
-        prefs.edit(commit = synchronous) {
+    fun saveRuntimeSnapshotJson(snapshotJson: String, synchronous: Boolean = false): Boolean {
+        return persist(synchronous) {
             putString(KEY_RUNTIME_SNAPSHOT_JSON, snapshotJson)
         }
     }
@@ -78,9 +79,21 @@ internal class WorkoutRecoveryCheckpointStore(context: Context) {
         return prefs.getString(KEY_RUNTIME_SNAPSHOT_JSON, null)
     }
 
-    fun clearRuntimeSnapshot(synchronous: Boolean = false) {
-        prefs.edit(commit = synchronous) {
+    fun clearRuntimeSnapshot(synchronous: Boolean = false): Boolean {
+        return persist(synchronous) {
             remove(KEY_RUNTIME_SNAPSHOT_JSON)
+        }
+    }
+
+    private inline fun persist(
+        synchronous: Boolean,
+        action: SharedPreferences.Editor.() -> Unit
+    ): Boolean {
+        val editor = prefs.edit()
+        editor.action()
+        return if (synchronous) editor.commit() else {
+            editor.apply()
+            true
         }
     }
 

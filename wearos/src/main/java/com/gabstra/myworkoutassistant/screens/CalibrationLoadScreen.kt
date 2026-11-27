@@ -15,6 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.font.FontWeight
@@ -26,6 +27,7 @@ import com.gabstra.myworkoutassistant.R
 import com.gabstra.myworkoutassistant.composables.CustomHorizontalPager
 import com.gabstra.myworkoutassistant.composables.ExerciseIndicator
 import com.gabstra.myworkoutassistant.composables.ExerciseNameText
+import com.gabstra.myworkoutassistant.composables.PagerPrimaryPageBackHandler
 import com.gabstra.myworkoutassistant.composables.workout.pages.ControlsPage
 import com.gabstra.myworkoutassistant.composables.workout.pages.CalibrationLoadPage
 import com.gabstra.myworkoutassistant.composables.workout.pages.ExercisesPage
@@ -33,6 +35,8 @@ import com.gabstra.myworkoutassistant.composables.WorkoutPagerLayoutTokens
 import com.gabstra.myworkoutassistant.composables.rememberWearCoroutineScope
 import com.gabstra.myworkoutassistant.data.AppViewModel
 import com.gabstra.myworkoutassistant.data.HapticsViewModel
+import com.gabstra.myworkoutassistant.preview.CalibrationLoadPreviewContent
+import com.gabstra.myworkoutassistant.preview.WearPreviewDevices
 import com.gabstra.myworkoutassistant.shared.workout.state.WorkoutState
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -251,7 +255,8 @@ fun CalibrationLoadScreen(
                                         hapticsViewModel = hapticsViewModel,
                                         state = state,
                                         onWeightSelected = onWeightSelected,
-                                        exerciseTitleComposable = exerciseTitleComposable
+                                        exerciseTitleComposable = exerciseTitleComposable,
+                                        backHandlerEnabled = pagerState.currentPage == calibrationPageIndex,
                                     )
                                 }
                             }
@@ -264,6 +269,11 @@ fun CalibrationLoadScreen(
                 }
             }
         }
+
+        PagerPrimaryPageBackHandler(
+            pagerState = pagerState,
+            primaryPageIndex = calibrationPageIndex,
+        )
     }
 
     DisposableEffect(Unit) {
@@ -271,4 +281,21 @@ fun CalibrationLoadScreen(
             goBackJob?.cancel()
         }
     }
+}
+
+@Preview(
+    name = "Calibration Load [Watch4 40mm]",
+    group = "CalibrationLoadScreen",
+    device = WearPreviewDevices.GALAXY_WATCH4_40MM,
+    showBackground = true,
+)
+@Preview(
+    name = "Calibration Load [Watch7 44mm]",
+    group = "CalibrationLoadScreen",
+    device = WearPreviewDevices.GALAXY_WATCH7_44MM,
+    showBackground = true,
+)
+@Composable
+private fun CalibrationLoadScreenPreview() {
+    CalibrationLoadPreviewContent()
 }

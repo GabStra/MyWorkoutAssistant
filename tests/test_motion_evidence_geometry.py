@@ -388,7 +388,12 @@ def test_bilateral_source_body_support_plane_survives_one_missing_foot_patch_tra
     stale_plane, stale_source = bake.observed_ground_support_plane_y(
         frames, [interval], evidence, render_floor_y=-1.0
     )
-    assert (stale_plane, stale_source) == (-1.0, "render_floor")
+    # The stale body-support plane must not survive: with only one resolved
+    # ground side the independent scene floor is the remaining authority. The
+    # source label now records that this came from a single resolved plant.
+    assert (stale_plane, stale_source) == (
+        -1.0, "single_resolved_ground_contact_render_floor"
+    )
 
 
 def test_retained_source_window_uses_explicit_time_origin_without_mutation():

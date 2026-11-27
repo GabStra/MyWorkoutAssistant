@@ -12,8 +12,15 @@ import com.gabstra.myworkoutassistant.utils.sync.WatchConnectionMonitor
 import com.gabstra.myworkoutassistant.shared.datalayer.DataLayerPaths
 import com.gabstra.myworkoutassistant.shared.WorkoutStoreRepository
 import com.gabstra.myworkoutassistant.shared.calculateWorkoutStoreHash
+import com.gabstra.myworkoutassistant.shared.sync.PhoneToWearContentDigest
 import com.gabstra.myworkoutassistant.shared.datalayer.StagedPhaseDisplay
 import com.gabstra.myworkoutassistant.shared.datalayer.SyncPhase
+import com.gabstra.myworkoutassistant.shared.datalayer.SyncUiGateDevice
+import com.gabstra.myworkoutassistant.shared.datalayer.SyncUiGateMetadata
+import com.gabstra.myworkoutassistant.shared.datalayer.SyncUiGateRuntime
+import com.gabstra.myworkoutassistant.shared.datalayer.SyncProgressSession
+import com.gabstra.myworkoutassistant.shared.datalayer.SyncProgressUpdate
+import com.gabstra.myworkoutassistant.shared.datalayer.WearProgressAcceptanceSession
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -41,7 +48,9 @@ import com.google.android.gms.wearable.Wearable
 object PhoneToWatchSyncCoordinator {
     data class ManualSyncUiState(
         val phase: SyncPhase,
-        val progress: Float
+        val progress: Float,
+        /** Profile whose watch is being synced in this step; null for single-profile installs. */
+        val profileName: String? = null
     )
 
     private const val TAG = "PhoneToWatchSyncCoordinator"
@@ -56,13 +65,27 @@ object PhoneToWatchSyncCoordinator {
     private const val KEY_LAST_COMPLETED_AUTO_FINGERPRINT = "last_completed_auto_fingerprint"
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val phaseDisplay = StagedPhaseDisplay(scope)
+    private val phaseDisplay = StagedPhaseDisplay(
+        scope = scope,
+        gateDevice = SyncUiGateDevice.PHONE,
+        gateMetadata = {
+            SyncUiGateMetadata(
+                transactionId = activeTransactionId.get(),
+                profileName = activeProfileName.get(),
+            )
+        },
+    )
     private val mutex = Mutex()
     private var debounceJob: Job? = null
     private val pendingFollowUp = AtomicBoolean(false)
     private val pendingManualOverride = AtomicBoolean(false)
     private val isWorkerRunning = AtomicBoolean(false)
     private val activeTransactionId = AtomicReference<String?>(null)
+    private val terminalUiGeneration = TerminalSyncUiGeneration()
+    private val activeProfileName = AtomicReference<String?>(null)
+    private val progressSession = SyncProgressSession()
+    private val progressSessionLock = Any()
+    private val wearProgressAcceptance = WearProgressAcceptanceSession()
     private val automaticSyncState = AutomaticSyncFingerprintState()
     private val activeWorkerSyncState = AtomicReference<ManualSyncUiState?>(null)
     private val _manualSyncProgress = MutableStateFlow<Float?>(null)
@@ -123,19 +146,29 @@ object PhoneToWatchSyncCoordinator {
         automaticSyncState.lastCompletedFingerprint = prefs.getString(KEY_LAST_COMPLETED_AUTO_FINGERPRINT, null)
     }
 
+    /**
+     * Fingerprint of every profile's complete payload, not only its workout store.
+     *
+     * The previous store-only hash could not see history/schedule/record changes, so those edits
+     * never scheduled a sync. Hashing the same content digest the watch confirms also keeps the
+     * automatic de-duplication aligned with what a transfer would actually prove.
+     */
     private suspend fun calculatePersistedWorkoutStoreFingerprint(context: Context): String {
         return withContext(Dispatchers.IO) {
             val appContext = context.applicationContext
-            Profiles.profiles(appContext).joinToString(separator = "|") { profile ->
-                val hash = runCatching {
-                    val repository = WorkoutStoreRepository(
-                        Profiles.directory(appContext, profile.id),
-                        appContext.filesDir,
-                    )
-                    calculateWorkoutStoreHash(repository.getWorkoutStore())
+            Profiles.profiles(appContext).map { profile ->
+                val digest = runCatching {
+                    buildPhoneProfileSyncPayload(
+                        context = appContext,
+                        targetProfile = profile,
+                        isManualSync = false,
+                        runAttemptCount = 0,
+                        captureGeneration = false,
+                        includeExerciseMovements = true,
+                    ).let { payload -> PhoneToWearContentDigest.of(payload.appBackup) }
                 }.getOrDefault("unreadable")
-                "${profile.id}:$hash"
-            }
+                "${profile.id}:$digest"
+            }.joinToString(separator = "|")
         }
     }
 
@@ -152,6 +185,7 @@ object PhoneToWatchSyncCoordinator {
         if (installed) return
         installed = true
         val appContext = context.applicationContext
+        SyncUiGateRuntime.install(appContext)
         WatchConnectionMonitor.install(appContext)
         restoreAutomaticFingerprintState(appContext)
         scope.launch {
@@ -171,18 +205,18 @@ object PhoneToWatchSyncCoordinator {
                 mutex.withLock {
                     clearPendingSyncFlags(appContext)
                 }
-                if (hadPendingManualOverride) {
-                    MobileSyncToWatchWorker.enqueueManual(
-                        appContext,
-                        calculatePersistedWorkoutStoreFingerprint(appContext),
-                    )
-                    Log.d(TAG, "install: had persisted manual override, enqueued immediate mobile sync to watch")
-                } else if (automaticSyncState.hasUnsentAutomaticState()) {
-                    MobileSyncToWatchWorker.enqueue(appContext, automaticSyncState.lastRequestedFingerprint)
-                    Log.d(TAG, "install: had persisted pending follow-up, enqueued mobile sync to watch")
-                } else {
-                    Log.d(TAG, "install: dropped stale pending follow-up because latest automatic state was already sent")
-                }
+            }
+            if (hadPendingManualOverride) {
+                MobileSyncToWatchWorker.enqueueManual(appContext)
+                Log.d(TAG, "install: had persisted manual override, enqueued immediate mobile sync to watch")
+            } else if (automaticSyncState.hasUnsentAutomaticState()) {
+                // The persisted request fingerprint survives a process restart even when the
+                // in-memory debounce timer did not. Without this recovery, a settings save made
+                // just before the app was killed would never reach the watch.
+                MobileSyncToWatchWorker.enqueue(appContext, automaticSyncState.lastRequestedFingerprint)
+                Log.d(TAG, "install: enqueued persisted unsent automatic state")
+            } else if (hadPendingFollowUp) {
+                Log.d(TAG, "install: dropped stale pending follow-up because latest automatic state was already sent")
             }
         }
     }
@@ -251,24 +285,25 @@ object PhoneToWatchSyncCoordinator {
     }
 
     /**
-     * Cancels an in-flight debounced sync timer and runs that sync immediately (or sets a pending
-     * follow-up if a sync is already running). If there is no debounced sync pending, does nothing —
-     * otherwise every lifecycle pause would enqueue a redundant full sync.
+     * Cancels an in-flight debounced sync timer and runs the unsent automatic state immediately
+     * (or sets a pending follow-up if a sync is already running). It also recovers an unsent
+     * fingerprint left by a previous process; when every request has already completed it does
+     * nothing, so a lifecycle pause does not enqueue a redundant full sync.
      */
     suspend fun flushDebouncedSyncToWatch(context: Context) {
         if (PhoneSyncToWatchSuppressor.shouldSuppressPhoneToWatchSync()) {
             return
         }
         val appContext = context.applicationContext
-        val fingerprint = calculatePersistedWorkoutStoreFingerprint(appContext)
         mutex.withLock {
             val hadPendingDebounce = debounceJob != null
             debounceJob?.cancel()
             debounceJob = null
-            if (!hadPendingDebounce) {
+            val hasUnsentState = automaticSyncState.hasUnsentAutomaticState()
+            if (!hadPendingDebounce && !hasUnsentState) {
                 return@withLock
             }
-            if (!automaticSyncState.hasUnsentAutomaticState()) {
+            if (!hasUnsentState) {
                 Log.d(TAG, "flush: skipped because pending debounce was already covered by a successful sync")
                 return@withLock
             }
@@ -276,8 +311,8 @@ object PhoneToWatchSyncCoordinator {
                 setPendingFollowUp(appContext, true)
                 Log.d(TAG, "flush: sync running, pending follow-up set")
             } else {
-                MobileSyncToWatchWorker.enqueue(appContext, fingerprint)
-                Log.d(TAG, "flush: enqueued mobile sync to watch")
+                MobileSyncToWatchWorker.enqueue(appContext, automaticSyncState.lastRequestedFingerprint)
+                Log.d(TAG, "flush: enqueued unsent automatic state")
             }
         }
     }
@@ -317,22 +352,36 @@ object PhoneToWatchSyncCoordinator {
             if (workerStartedDuringEndpointProbe || isWorkerRunning.get()) {
                 Log.d(TAG, "manual sync: attached foreground state to worker started during endpoint probe")
             } else {
-                MobileSyncToWatchWorker.enqueueManual(
-                    appContext,
-                    calculatePersistedWorkoutStoreFingerprint(appContext),
-                )
+                // The planner compares the manual payload against this watch's confirmations.
+                MobileSyncToWatchWorker.enqueueManual(appContext)
                 Log.d(TAG, "manual sync: replaced delayed pending work and enqueued immediate mobile sync to watch")
             }
         }
         return true
     }
 
-    internal fun onTransactionStarted(transactionId: String) {
+    internal fun onTransactionStarted(
+        transactionId: String,
+        hasFollowUp: Boolean,
+        profileName: String? = null
+    ) {
+        terminalUiGeneration.invalidate()
+        wearProgressAcceptance.begin(transactionId)
+        synchronized(progressSessionLock) {
+            progressSession.beginProfile(transactionId, hasFollowUp, profileName)
+        }
+        activeProfileName.set(profileName)
         activeTransactionId.set(transactionId)
         // Each profile is its own transaction. Reset phase ordering so the next profile's
         // CONNECTING step is accepted instead of being treated as an out-of-order regression.
         activeWorkerSyncState.set(null)
         updateManualSyncState(transactionId, SyncPhase.CONNECTING, 0f)
+    }
+
+    internal fun onProfileSyncFinished(transactionId: String, hasFollowUp: Boolean) {
+        synchronized(progressSessionLock) {
+            progressSession.finishProfile(transactionId, moreComing = hasFollowUp)
+        }
     }
 
     fun cancelManualSyncToWatch(context: Context) {
@@ -385,22 +434,42 @@ object PhoneToWatchSyncCoordinator {
         wasManualSync: Boolean
     ) {
         _isSyncingToWatch.value = false
+        val completionGeneration = terminalUiGeneration.newCompletion()
+        // Capture the transaction/profile identity at request time: a queued publication may
+        // only run after a newer profile has started, so reading it at publish time would
+        // misattribute this COMPLETED stage to the wrong transaction.
+        val completionProfileName = activeProfileName.get()
+        val completionMetadata = SyncUiGateMetadata(activeTransactionId.get(), completionProfileName)
         // Mirror the watch: hold the "Sync complete" step briefly before dismissing.
-        phaseDisplay.show(SyncPhase.COMPLETED, _manualSyncUiState.value?.phase) { shownPhase ->
-            setManualSyncState(ManualSyncUiState(shownPhase, 1f))
+        // Await the publication job that owns *this* COMPLETED screen. A run publishes
+        // COMPLETED once per synced profile, so binding the dismissal to an older, already
+        // released gate record would hide the newer completion screen while it is still held.
+        val completionPublication = phaseDisplay.show(
+            SyncPhase.COMPLETED,
+            _manualSyncUiState.value?.phase,
+            completionMetadata,
+        ) { shownPhase ->
+            setManualSyncState(ManualSyncUiState(shownPhase, 1f, completionProfileName))
         }
+        val completionPublicationToken = phaseDisplay.latestPublicationToken()
         scope.launch {
+            // Debug-only: keep this gated COMPLETED screen alive until the harness releases it.
+            completionPublication?.join()
             delay(COMPLETED_PHASE_HOLD_MS)
             mutex.withLock {
+                if (!terminalUiGeneration.isCurrent(completionGeneration)) return@withLock
+                // A newer publication may have been queued while this dismissal was waiting;
+                // its own completion path owns teardown, so a stale dismissal must not cancel it.
+                if (phaseDisplay.hasOutstandingPublicationNewerThan(completionPublicationToken)) {
+                    Log.d(TAG, "completion dismissal deferred: a newer publication is still outstanding")
+                    return@withLock
+                }
                 if (sentWorkoutStoreFingerprint != null) {
                     setLastCompletedAutomaticFingerprint(appContext, sentWorkoutStoreFingerprint)
                 }
                 if (pendingManualOverride.compareAndSet(true, false)) {
                     setPendingManualOverride(appContext, false)
-                    MobileSyncToWatchWorker.enqueueManual(
-                        appContext,
-                        calculatePersistedWorkoutStoreFingerprint(appContext),
-                    )
+                    MobileSyncToWatchWorker.enqueueManual(appContext)
                     Log.d(TAG, "after successful sync, enqueued immediate manual override")
                 } else if (pendingFollowUp.compareAndSet(true, false)) {
                     setPendingFollowUp(appContext, false)
@@ -416,8 +485,50 @@ object PhoneToWatchSyncCoordinator {
                     clearManualSyncState()
                 } else {
                     clearManualSyncState()
+                    // A newer automatic request may have arrived while this worker was running;
+                    // enqueue it even if the in-memory pending flag was not set in time.
+                    if (automaticSyncState.hasUnsentAutomaticState()) {
+                        MobileSyncToWatchWorker.enqueue(
+                            appContext,
+                            automaticSyncState.lastRequestedFingerprint,
+                        )
+                        Log.d(TAG, "after successful sync, enqueued newer unsent automatic state")
+                    }
                 }
             }
+        }
+    }
+
+    /**
+     * Records an automatic request that needed no transfer because every profile was already
+     * confirmed on the connected watch(es). Keeps the completion/fingerprint bookkeeping honest
+     * without showing a completion overlay for a no-op.
+     */
+    internal fun markAutomaticSyncCompleted(appContext: Context, fingerprint: String?) {
+        _isSyncingToWatch.value = false
+        if (fingerprint != null) {
+            setLastCompletedAutomaticFingerprint(appContext, fingerprint)
+        }
+        if (pendingManualOverride.compareAndSet(true, false)) {
+            setPendingManualOverride(appContext, false)
+            scope.launch { MobileSyncToWatchWorker.enqueueManual(appContext) }
+            Log.d(TAG, "no-op automatic sync: enqueued pending manual override")
+            return
+        }
+        val hadPendingFollowUp = pendingFollowUp.compareAndSet(true, false)
+        if (hadPendingFollowUp) {
+            setPendingFollowUp(appContext, false)
+        }
+        if (automaticSyncState.hasUnsentAutomaticState()) {
+            scope.launch {
+                MobileSyncToWatchWorker.enqueue(
+                    appContext,
+                    automaticSyncState.lastRequestedFingerprint,
+                )
+            }
+            Log.d(TAG, "no-op automatic sync: enqueued newer unsent automatic state")
+        } else if (hadPendingFollowUp) {
+            clearManualSyncState()
         }
     }
 
@@ -427,10 +538,7 @@ object PhoneToWatchSyncCoordinator {
             setPendingManualOverride(appContext, false)
             scope.launch {
                 delay(FOLLOW_UP_ENQUEUE_DELAY_MS)
-                MobileSyncToWatchWorker.enqueueManual(
-                    appContext,
-                    calculatePersistedWorkoutStoreFingerprint(appContext),
-                )
+                MobileSyncToWatchWorker.enqueueManual(appContext)
                 Log.d(TAG, "worker failed; replaced retry backoff with immediate manual override")
             }
             return false
@@ -445,6 +553,9 @@ object PhoneToWatchSyncCoordinator {
         phase: SyncPhase,
         progress: Float,
     ) {
+        // Per-profile completion acknowledges the transfer; the worker publishes the final
+        // completion only after the whole profile chain has succeeded.
+        val displayPhase = phoneSyncDisplayPhase(phase) ?: return
         if (activeTransactionId.get() != transactionId) {
             Log.d(TAG, "Ignoring stale sync progress for transaction=$transactionId phase=$phase")
             return
@@ -459,9 +570,10 @@ object PhoneToWatchSyncCoordinator {
             )
             return
         }
-        val normalizedProgress = progress.coerceIn(0f, 1f)
-        val previousProgress = currentState?.takeIf { it.phase == phase }?.progress ?: 0f
-        val state = ManualSyncUiState(phase, maxOf(previousProgress, normalizedProgress))
+        val sessionProgress = synchronized(progressSessionLock) {
+            progressSession.updateProfileProgress(transactionId, progress)
+        }
+        val state = ManualSyncUiState(phase, sessionProgress, activeProfileName.get())
         activeWorkerSyncState.set(state)
         _isSyncingToWatch.value = phase != SyncPhase.COMPLETED
         // Always publish: the watch shows its stage loader for background syncs too,
@@ -469,11 +581,35 @@ object PhoneToWatchSyncCoordinator {
         // Rapid phase flips are held on screen so every step stays visible.
         // Rapid phase flips are held on screen (measured from the last UI update,
         // progress ticks included) so every step — the 100% ring included — stays visible.
-        phaseDisplay.show(phase, _manualSyncUiState.value?.phase) { shownPhase ->
+        // Capture identity at request time so a queued publication keeps the profile that
+        // requested it even if a newer profile becomes active before the stage is displayed.
+        val requestedProfileName = activeProfileName.get()
+        val requestedMetadata = SyncUiGateMetadata(activeTransactionId.get(), requestedProfileName)
+        phaseDisplay.show(displayPhase, _manualSyncUiState.value?.phase, requestedMetadata) { shownPhase ->
             setManualSyncState(
-                ManualSyncUiState(shownPhase, activeWorkerSyncState.get()?.progress ?: 0f)
+                ManualSyncUiState(shownPhase, activeWorkerSyncState.get()?.progress ?: 0f, requestedProfileName)
             )
         }
+    }
+
+    /** Accepts watch receipt ticks through the same aggregate/transaction owner as worker ticks. */
+    internal fun acceptWearProgress(
+        transactionId: String,
+        phase: SyncPhase,
+        progress: Float,
+    ): SyncProgressUpdate? {
+        if (activeTransactionId.get() != transactionId) return null
+        if (!progressSession.isActiveTransaction(transactionId)) return null
+        val currentPhase = activeWorkerSyncState.get()?.phase
+        if (currentPhase != null && phase.ordinal < currentPhase.ordinal) return null
+        val acceptedProgress = synchronized(progressSessionLock) {
+            val acceptedProgress = wearProgressAcceptance.accept(transactionId, progress) ?: return null
+            acceptedProgress
+        }
+        val mappedProgress = synchronized(progressSessionLock) {
+            progressSession.updateProfileProgress(transactionId, acceptedProgress)
+        }
+        return SyncProgressUpdate(phase, mappedProgress)
     }
 
     internal suspend fun awaitManualSyncPhaseDisplayed(
@@ -481,17 +617,34 @@ object PhoneToWatchSyncCoordinator {
         phase: SyncPhase,
     ): Boolean {
         if (activeTransactionId.get() != transactionId) return false
-        return _manualSyncUiState.first {
-            activeTransactionId.get() != transactionId || it?.phase == phase
-        }?.phase == phase
+        val displayPhase = phase
+        val state = _manualSyncUiState.first {
+            activeTransactionId.get() != transactionId || it?.phase == displayPhase
+        }
+        return activeTransactionId.get() == transactionId && state?.phase == displayPhase
     }
 
     internal fun onWorkerSyncStopped() {
         clearManualSyncState()
     }
 
+    internal fun onWorkerSyncFailedDueToMovementPayload() {
+        terminalUiGeneration.invalidate()
+        phaseDisplay.cancel()
+        activeTransactionId.set(null)
+        activeWorkerSyncState.set(null)
+        activeProfileName.set(null)
+        synchronized(progressSessionLock) {
+            resetMovementFailureProgress(progressSession, wearProgressAcceptance)
+        }
+        _isSyncingToWatch.value = false
+        _manualSyncProgress.value = null
+        _manualSyncUiState.value = null
+        setManualSyncState(ManualSyncUiState(SyncPhase.MOVEMENT_ERROR, 0f, activeProfileName.get()))
+    }
+
     private fun setManualSyncState(phase: SyncPhase, progress: Float) {
-        setManualSyncState(ManualSyncUiState(phase, progress.coerceIn(0f, 1f)))
+        setManualSyncState(ManualSyncUiState(phase, progress.coerceIn(0f, 1f), activeProfileName.get()))
     }
 
     private fun setManualSyncState(state: ManualSyncUiState) {
@@ -502,10 +655,37 @@ object PhoneToWatchSyncCoordinator {
 
     private fun clearManualSyncState() {
         phaseDisplay.cancel()
+        synchronized(progressSessionLock) { progressSession.reset() }
         activeTransactionId.set(null)
+        activeProfileName.set(null)
         activeWorkerSyncState.set(null)
         _isSyncingToWatch.value = false
         _manualSyncProgress.value = null
         _manualSyncUiState.value = null
     }
 }
+
+internal fun phoneSyncDisplayPhase(phase: SyncPhase): SyncPhase? =
+    phase.takeUnless { it == SyncPhase.COMPLETED }
+
+/** Prevents a delayed completion dismissal from clearing a newer transaction or terminal error. */
+internal class TerminalSyncUiGeneration {
+    private val generation = java.util.concurrent.atomic.AtomicLong()
+
+    fun invalidate() {
+        generation.incrementAndGet()
+    }
+
+    fun newCompletion(): Long = generation.incrementAndGet()
+
+    fun isCurrent(candidate: Long): Boolean = generation.get() == candidate
+}
+
+internal fun resetMovementFailureProgress(
+    progressSession: SyncProgressSession,
+    wearProgressAcceptance: WearProgressAcceptanceSession,
+) {
+    progressSession.reset()
+    wearProgressAcceptance.begin(null)
+}
+

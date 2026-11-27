@@ -159,6 +159,7 @@ fun CustomHorizontalPager(
     pageContentPadding: PaddingValues = PaddingValues(),
     movingPlaceholder: (@Composable BoxScope.() -> Unit)? = null,
     pageOverlay: (@Composable BoxScope.(Int) -> Unit)? = null,
+    indicatorModifier: Modifier = Modifier,
     content: @Composable (Int) -> Unit
 ) {
     var indicatorVisible by remember { mutableStateOf(true) }
@@ -253,6 +254,7 @@ fun CustomHorizontalPager(
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
+                    .then(indicatorModifier)
                     .graphicsLayer { alpha = indicatorAlpha },
                 contentAlignment = Alignment.Center
             ) {

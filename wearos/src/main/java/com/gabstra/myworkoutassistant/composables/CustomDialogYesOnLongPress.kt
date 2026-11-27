@@ -1,8 +1,7 @@
 package com.gabstra.myworkoutassistant.composables
 
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.animateColorAsState
-import com.gabstra.myworkoutassistant.presentation.theme.tertiaryContent
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -36,11 +35,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import com.gabstra.myworkoutassistant.preview.WearDevicePreviews
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -50,7 +51,6 @@ import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.ScrollIndicator
 import androidx.wear.compose.material3.ScrollIndicatorDefaults
 import androidx.wear.compose.material3.Text
-import androidx.wear.tooling.preview.devices.WearDevices
 import com.gabstra.myworkoutassistant.R
 import com.gabstra.myworkoutassistant.presentation.theme.baseline
 import com.gabstra.myworkoutassistant.presentation.theme.darkScheme
@@ -63,7 +63,29 @@ private val ConfirmationCancelButtonSize = WearStandardIconButtonSize
 private val ConfirmationCancelIconSize = WearStandardIconButtonIconSize
 private val ConfirmationButtonSize = ConfirmationCancelButtonSize
 private val ConfirmationButtonIconSize = ConfirmationCancelIconSize
-private val ConfirmationIndicatorSize = 68.dp
+private val ConfirmationIndicatorSize = ConfirmationButtonSize + WearConfirmationRingGap * 2
+
+// 40mm round watches (e.g. Watch 4) are 198dp wide. At that size a 24dp side inset costs
+// a quarter of the screen width while the buttons still fit well inside the lower arc.
+private const val CompactRoundScreenMaxWidthDp = 200
+private val CompactHorizontalPadding = 12.dp
+private val RegularHorizontalPadding = 24.dp
+// The top of a round display is much narrower than its middle: at the title's first line
+// (26dp from the top of a 198dp screen) the usable chord is about 134dp. The compact title
+// uses the smaller title role so "Discard recording" stays on one line and leaves room for
+// the full two-line message; keep its padding within that chord.
+private val CompactTitleHorizontalPadding = 12.dp
+private val RegularTitleHorizontalPadding = 12.dp
+private val CompactTitleMessageSpacing = 4.dp
+private val RegularTitleMessageSpacing = 7.dp
+private val CompactMessageActionsSpacing = 2.dp
+private val RegularMessageActionsSpacing = 6.dp
+private val CompactActionsBottomPadding = 8.dp
+private val RegularActionsBottomPadding = 12.dp
+// Keep the two 60dp/68dp targets on the same lower-arc chord they had before: widening the
+// text area must not push the progress ring toward the round edge.
+private val CompactActionsHorizontalPadding = 12.dp
+private val RegularActionsHorizontalPadding = 0.dp
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -83,21 +105,31 @@ fun CustomDialogYesOnLongPress(
     val resolvedTitle = title ?: stringResource(R.string.wear_exit_workout_title)
     val resolvedMessage = message ?: stringResource(R.string.wear_exit_workout_message)
     val holdDurationMillis = effectiveHoldTime.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+    val isCompactRoundScreen =
+        LocalConfiguration.current.screenWidthDp <= CompactRoundScreenMaxWidthDp
+    val horizontalPadding =
+        if (isCompactRoundScreen) CompactHorizontalPadding else RegularHorizontalPadding
+    val titleHorizontalPadding =
+        if (isCompactRoundScreen) CompactTitleHorizontalPadding else RegularTitleHorizontalPadding
+    val titleMessageSpacing =
+        if (isCompactRoundScreen) CompactTitleMessageSpacing else RegularTitleMessageSpacing
+    val messageActionsSpacing =
+        if (isCompactRoundScreen) CompactMessageActionsSpacing else RegularMessageActionsSpacing
+    val actionsBottomPadding =
+        if (isCompactRoundScreen) CompactActionsBottomPadding else RegularActionsBottomPadding
+    val actionsHorizontalPadding =
+        if (isCompactRoundScreen) CompactActionsHorizontalPadding else RegularActionsHorizontalPadding
 
     var hasBeenShownOnce by remember { mutableStateOf(false) }
     var closeDialogJob by remember { mutableStateOf<Job?>(null) }
     var confirmHoldJob by remember { mutableStateOf<Job?>(null) }
     val coroutineScope = rememberWearCoroutineScope()
     val holdProgress = remember { Animatable(0f) }
+    val primaryColor = MaterialTheme.colorScheme.primary
+    val heldContainerColor = remember(primaryColor) { heldConfirmationContainerColor(primaryColor) }
     val confirmContainerColor by animateColorAsState(
-        if (holdProgress.value > 0f) darkenButtonColor(MaterialTheme.colorScheme.primary)
-        else MaterialTheme.colorScheme.primary,
+        if (holdProgress.value > 0f) heldContainerColor else primaryColor,
         label = "confirm button press",
-    )
-    val confirmContentColor by animateColorAsState(
-        if (holdProgress.value > 0f) darkenButtonColor(Color.White)
-        else Color.White,
-        label = "confirm button content press",
     )
     val latestHandleNoClick by rememberUpdatedState(handleNoClick)
     val latestHandleYesClick by rememberUpdatedState(handleYesClick)
@@ -239,21 +271,27 @@ fun CustomDialogYesOnLongPress(
                             .fillMaxSize()
                             .padding(top = contentPadding.calculateTopPadding())
                             .padding(bottom = contentPadding.calculateBottomPadding())
-                            .padding(horizontal = 24.dp)
+                            .padding(horizontal = horizontalPadding)
                             .padding(top = 6.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Text(
                             text = resolvedTitle,
                             textAlign = TextAlign.Center,
-                            style = MaterialTheme.typography.titleLarge.copy(
-                                fontWeight = FontWeight.SemiBold,
-                            ),
+                            style = if (isCompactRoundScreen) {
+                                MaterialTheme.typography.titleMedium.copy(
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                            } else {
+                                MaterialTheme.typography.titleLarge.copy(
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                            },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 12.dp)
+                                .padding(horizontal = titleHorizontalPadding)
                         )
-                        Spacer(modifier = Modifier.height(7.dp))
+                        Spacer(modifier = Modifier.height(titleMessageSpacing))
 
                         Column(
                             modifier = Modifier
@@ -269,15 +307,19 @@ fun CustomDialogYesOnLongPress(
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }
-                        Spacer(modifier = Modifier.height(6.dp))
+                        Spacer(modifier = Modifier.height(messageActionsSpacing))
                         Column(
-                            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = actionsBottomPadding),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             Row(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = actionsHorizontalPadding),
                             ) {
                                 Box(
                                     modifier = Modifier.weight(1f),
@@ -325,7 +367,7 @@ fun CustomDialogYesOnLongPress(
                                             androidx.wear.compose.material.CircularProgressIndicator(
                                                 progress = holdProgress.value,
                                                 modifier = Modifier.size(ConfirmationIndicatorSize),
-                                                strokeWidth = 4.dp,
+                                                strokeWidth = WearConfirmationRingStroke,
                                                 indicatorColor = MaterialTheme.colorScheme.primary,
                                                 trackColor = MediumDarkGray
                                             )
@@ -341,7 +383,7 @@ fun CustomDialogYesOnLongPress(
                                                 modifier = Modifier.size(ConfirmationButtonIconSize),
                                                 imageVector = Icons.Default.Check,
                                                 contentDescription = stringResource(R.string.dialog_cd_done),
-                                                tint = confirmContentColor
+                                                tint = Color.White
                                             )
                                         }
                                     }
@@ -355,7 +397,7 @@ fun CustomDialogYesOnLongPress(
     }
 }
 
-@Preview(device = WearDevices.LARGE_ROUND, showBackground = true)
+@WearDevicePreviews
 @Composable
 private fun CustomDialogYesOnLongPressHugeTextPreview() {
     MaterialTheme(

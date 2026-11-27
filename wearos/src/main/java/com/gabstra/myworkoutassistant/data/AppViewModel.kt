@@ -25,14 +25,18 @@ import com.gabstra.myworkoutassistant.shared.setdata.TimedDurationSetData
 import com.gabstra.myworkoutassistant.shared.setdata.RestSetData
 import com.gabstra.myworkoutassistant.shared.ExerciseInfo
 import com.gabstra.myworkoutassistant.shared.ExerciseSessionProgression
+import com.gabstra.myworkoutassistant.shared.WorkoutHistory
 import com.gabstra.myworkoutassistant.shared.WorkoutHistoryOrigin
 import com.gabstra.myworkoutassistant.shared.WorkoutHistoryStore
 import com.gabstra.myworkoutassistant.shared.WorkoutPlan
 import com.gabstra.myworkoutassistant.shared.WorkoutManager
+import com.gabstra.myworkoutassistant.shared.WorkoutRecord
 import com.gabstra.myworkoutassistant.shared.WorkoutStore
+import com.gabstra.myworkoutassistant.shared.WorkoutStoreRepository
 import com.gabstra.myworkoutassistant.shared.findWorkoutForHistory
 import com.gabstra.myworkoutassistant.shared.initializeSetData
 import com.gabstra.myworkoutassistant.shared.workout.ui.WorkoutScreenState
+import com.gabstra.myworkoutassistant.shared.workout.ui.WorkoutSessionPhase
 import com.gabstra.myworkoutassistant.shared.workout.state.WorkoutState
 import com.gabstra.myworkoutassistant.shared.viewmodels.WorkoutViewModel
 import com.gabstra.myworkoutassistant.shared.workout.model.IncompleteWorkout
@@ -63,6 +67,7 @@ import com.google.android.gms.wearable.Node
 import com.google.android.gms.wearable.PutDataMapRequest
 import com.google.android.gms.tasks.Tasks
 import android.util.Log
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -91,8 +96,12 @@ import com.gabstra.myworkoutassistant.shared.workout.recovery.RecoveryStateType
 import com.gabstra.myworkoutassistant.shared.workout.recovery.TimerRecoveryChoice
 import com.gabstra.myworkoutassistant.shared.workout.recovery.WorkoutRecoveryCheckpoint
 import com.gabstra.myworkoutassistant.shared.workout.recovery.WorkoutRecoverySnapshotCodec
+import com.gabstra.myworkoutassistant.shared.workout.session.SessionResumeOutcome
+import com.gabstra.myworkoutassistant.shared.workout.session.WorkoutStartBlocker
 import com.gabstra.myworkoutassistant.repository.MotionSensorRepository
 import com.gabstra.myworkoutassistant.repository.SamsungHeartRatePreferences
+import com.gabstra.myworkoutassistant.services.FreeformRecordingService
+import com.gabstra.myworkoutassistant.services.FreeformRecordingState
 
 internal enum class WorkoutHistorySyncRequestMode {
     Debounced,
@@ -150,7 +159,104 @@ internal fun resolveWearActiveSessionSyncState(
     else -> null
 }
 
+internal enum class WearDiscardTargetSource {
+    CurrentHistory,
+    MemoryRecord,
+    DatabaseRecord,
+    RecoveryCheckpoint
+}
+
+internal data class WearDiscardTarget(
+    val workoutId: UUID,
+    val workoutHistoryId: UUID,
+    val source: WearDiscardTargetSource
+)
+
+/**
+ * Resolves the exact session to discard. The history id is authoritative: deleting by workout id
+ * could remove a different session of the same workout version.
+ */
+internal fun resolveWearDiscardTarget(
+    selectedWorkoutId: UUID,
+    currentWorkoutHistory: WorkoutHistory?,
+    workoutRecord: WorkoutRecord?,
+    persistedRecord: WorkoutRecord?,
+    checkpoint: WorkoutRecoveryCheckpoint?
+): WearDiscardTarget? {
+    currentWorkoutHistory?.let { history ->
+        return WearDiscardTarget(
+            workoutId = history.workoutId,
+            workoutHistoryId = history.id,
+            source = WearDiscardTargetSource.CurrentHistory
+        )
+    }
+    workoutRecord?.let { record ->
+        return WearDiscardTarget(
+            workoutId = record.workoutId,
+            workoutHistoryId = record.workoutHistoryId,
+            source = WearDiscardTargetSource.MemoryRecord
+        )
+    }
+    persistedRecord?.let { record ->
+        return WearDiscardTarget(
+            workoutId = record.workoutId,
+            workoutHistoryId = record.workoutHistoryId,
+            source = WearDiscardTargetSource.DatabaseRecord
+        )
+    }
+    val checkpointWorkoutHistoryId = checkpoint?.workoutHistoryId
+    if (checkpoint != null &&
+        checkpoint.workoutId == selectedWorkoutId &&
+        checkpointWorkoutHistoryId != null
+    ) {
+        return WearDiscardTarget(
+            workoutId = checkpoint.workoutId,
+            workoutHistoryId = checkpointWorkoutHistoryId,
+            source = WearDiscardTargetSource.RecoveryCheckpoint
+        )
+    }
+    return null
+}
+
+/**
+ * Checkpoints are single-slot. Only clear one when it belongs to the discarded session, so a
+ * discard cannot destroy recovery state for another session.
+ */
+internal fun shouldClearRecoveryCheckpointForDiscardedWorkout(
+    checkpoint: WorkoutRecoveryCheckpoint?,
+    target: WearDiscardTarget
+): Boolean = checkpoint == null ||
+    checkpoint.workoutHistoryId == target.workoutHistoryId ||
+    (checkpoint.workoutHistoryId == null && checkpoint.workoutId == target.workoutId)
+
 open class AppViewModel : WorkoutViewModel() {
+    private val _completionRecoveryPending = MutableStateFlow<List<UUID>>(emptyList())
+    val completionRecoveryPending = _completionRecoveryPending.asStateFlow()
+    private var completionRecoveryProfile: String? = null
+
+    fun setCompletionRecoveryPending(profile: String, ids: List<UUID>) {
+        completionRecoveryProfile = profile
+        _completionRecoveryPending.value = ids
+    }
+
+    fun resolveCompletionRecovery(context: Context, keepCurrent: Boolean) {
+        val profile = completionRecoveryProfile ?: return
+        val ids = _completionRecoveryPending.value
+        viewModelScope.launch {
+            val (remaining, store) = withContext(Dispatchers.IO) {
+                val repository = WorkoutStoreRepository(Profiles.directory(context, profile).apply { mkdirs() }, context.filesDir)
+                val service = com.gabstra.myworkoutassistant.shared.workout.persistence.CompletionRecoveryService(
+                    AppDatabase.getDatabase(context, profile).workoutHistoryDao(), repository
+                )
+                if (keepCurrent) service.keepCurrentWorkout(ids)
+                service.recoverPending() to repository.getWorkoutStore()
+            }
+            if (Profiles.activeProfileId(context) == profile) {
+                _completionRecoveryPending.value = remaining
+                updateWorkoutStore(store)
+            }
+        }
+    }
 
     companion object {
         private const val TAG = "AppViewModel"
@@ -160,8 +266,22 @@ open class AppViewModel : WorkoutViewModel() {
         private const val RUNTIME_SNAPSHOT_TIMER_DEBOUNCE_MS = 5_000L
     }
 
+    override fun persistStructuredSessionCalories(historyId: UUID, totalKcal: Double) {
+        applicationContext?.getSharedPreferences("structured_session_calories", Context.MODE_PRIVATE)
+            ?.edit()?.putString("historyId", historyId.toString())
+            ?.putLong("totalBits", totalKcal.toRawBits())?.apply()
+    }
+
+    override fun loadStructuredSessionCalories(historyId: UUID): Double? {
+        val prefs = applicationContext?.getSharedPreferences("structured_session_calories", Context.MODE_PRIVATE)
+            ?: return null
+        if (prefs.getString("historyId", null) != historyId.toString() || !prefs.contains("totalBits")) return null
+        return Double.fromBits(prefs.getLong("totalBits", 0L)).takeIf { it.isFinite() && it >= 0.0 }
+    }
+
     private var applicationContext: android.content.Context? = null
     private var lastCheckpointFingerprint: String? = null
+    private var lastSynchronousRecoveryWriteSucceeded = true
     private var lastRuntimeSnapshotFingerprintBase: String? = null
     private var lastRuntimeSnapshotPersistedAtMs = 0L
     private var forceSyncRecoveryWrite = false
@@ -173,6 +293,9 @@ open class AppViewModel : WorkoutViewModel() {
     private var activeDirectSyncClaim: WearDirectHistorySyncClaim? = null
     private var motionCaptureCoordinator: MotionCaptureCoordinator? = null
     private var sessionCommandJob: Job? = null
+    private var profileIndexObserver: AutoCloseable? = null
+    private var loadedWorkoutStoreProfileId: String? = null
+    private var profileReloadJob: Job? = null
 
     /** Pending sync: transactionId -> workoutHistoryId. Cleared on process death; those histories stay unsynced and retry at start. */
     private val pendingSyncTransactions = mutableMapOf<String, UUID>()
@@ -201,6 +324,7 @@ open class AppViewModel : WorkoutViewModel() {
 
     fun initApplicationContext(context: android.content.Context) {
         applicationContext = context.applicationContext
+        observeProfileChanges(context.applicationContext)
         _alertSoundEnabled.value = AlertSoundPreferences.isEnabled(context.applicationContext)
         _calorieDisplayEnabled.value = CalorieDisplayPreferences.isEnabled(context.applicationContext)
         _useSamsungHeartRate.value = SamsungHeartRatePreferences.isSamsungHeartRateEnabled(context.applicationContext)
@@ -215,6 +339,7 @@ open class AppViewModel : WorkoutViewModel() {
                 sensorRepository = MotionSensorRepository(appContext),
                 scope = viewModelScope,
                 activeWorkoutHistoryIdProvider = { currentWorkoutHistory?.id ?: _workoutRecord?.workoutHistoryId },
+                profileSampleRateProvider = { workoutStore.motionCaptureSampleRate },
                 appVersionProvider = {
                     runCatching {
                         val packageInfo = appContext.packageManager.getPackageInfo(appContext.packageName, 0)
@@ -231,6 +356,79 @@ open class AppViewModel : WorkoutViewModel() {
                 }
             }
         }
+    }
+
+    /**
+     * Reloads the active profile's store and database bindings when the profile index changes.
+     *
+     * The picker recreates the Activity, which already reloads everything. This observer is the
+     * safety net for a delayed/blocked recreation and the only path that can refresh the data
+     * without dropping an already visible home screen. It deliberately does nothing while a
+     * workout or recording owns state from the previous profile.
+     */
+    private fun observeProfileChanges(context: Context) {
+        if (profileIndexObserver != null) return
+        loadedWorkoutStoreProfileId = Profiles.activeProfileId(context)
+        profileIndexObserver = Profiles.observeProfileIndex(context) { index ->
+            val nextProfileId = index.activeProfileId
+            val hasActiveSession = hasActiveWorkoutOrRecordingSession()
+            if (shouldReloadProfileScopedData(
+                    loadedProfileId = loadedWorkoutStoreProfileId,
+                    nextProfileId = nextProfileId,
+                    hasActiveSession = hasActiveSession,
+                )
+            ) {
+                reloadProfileScopedState(context, nextProfileId)
+            } else if (hasActiveSession && nextProfileId != loadedWorkoutStoreProfileId) {
+                Log.w(
+                    TAG,
+                    "Keeping loaded profile $loadedWorkoutStoreProfileId while a session is active",
+                )
+            }
+        }
+    }
+
+    private fun hasActiveWorkoutOrRecordingSession(): Boolean =
+        currentWorkoutHistory != null ||
+            hasWorkoutRecord.value ||
+            sessionPhase.value == WorkoutSessionPhase.ACTIVE ||
+            FreeformRecordingService.state.value.isActive
+
+    private fun reloadProfileScopedState(context: Context, profileId: String) {
+        profileReloadJob?.cancel()
+        profileReloadJob = viewModelScope.launch {
+            try {
+                val (repository, store, unresolved) = withContext(Dispatchers.IO) {
+                    val activeRepository = WorkoutStoreRepository(Profiles.directory(context, profileId).apply { mkdirs() }, context.filesDir)
+                    val pending = com.gabstra.myworkoutassistant.shared.workout.persistence.CompletionRecoveryService(
+                        AppDatabase.getDatabase(context, profileId).workoutHistoryDao(), activeRepository
+                    ).recoverPending()
+                    Triple(activeRepository, activeRepository.getWorkoutStore(), pending)
+                }
+                // A later switch may have superseded this reload while it was reading.
+                if (Profiles.activeProfileId(context) != profileId) return@launch
+                setCompletionRecoveryPending(profileId, unresolved)
+                initExerciseHistoryDao(context)
+                initRestHistoryDao(context)
+                initWorkoutHistoryDao(context)
+                initWorkoutScheduleDao(context)
+                initWorkoutRecordDao(context)
+                initExerciseInfoDao(context)
+                initExerciseSessionProgressionDao(context)
+                initWorkoutStoreRepository(repository)
+                updateWorkoutStore(store)
+                loadedWorkoutStoreProfileId = profileId
+            } catch (exception: Exception) {
+                Log.e(TAG, "Failed to reload profile $profileId data", exception)
+            }
+        }
+    }
+
+    override fun onCleared() {
+        profileIndexObserver?.close()
+        profileIndexObserver = null
+        profileReloadJob?.cancel()
+        super.onCleared()
     }
 
     /**
@@ -269,11 +467,49 @@ open class AppViewModel : WorkoutViewModel() {
     }
 
     fun startFreeformMotionCapture() {
-        motionCaptureCoordinator?.startFreeformCapture()
+        startFreeformRecording()
     }
 
     fun stopFreeformMotionCapture() {
-        motionCaptureCoordinator?.stopFreeformCapture()
+        stopFreeformRecording()
+    }
+
+    /**
+     * Freeform recording outlives the activity, so the capture runs in
+     * [FreeformRecordingService] rather than in this ViewModel's scope.
+     */
+    fun startFreeformRecording() {
+        // One sensor capture at a time: an active workout capture owns the sensors.
+        // A paused workout keeps its session ACTIVE (isCapturing is false), so check the session
+        // id too; the service's coordinator performs the authoritative ownership check.
+        val captureState = motionCaptureCoordinator?.uiState?.value
+        if (captureState?.isCapturing == true || captureState?.activeSessionId != null) return
+        if (FreeformRecordingService.state.value.isActive) return
+        applicationContext?.let(FreeformRecordingService::start)
+    }
+
+    fun stopFreeformRecording() {
+        applicationContext?.let(FreeformRecordingService::stop)
+    }
+
+    val freeformRecordingUiState: StateFlow<FreeformRecordingState>
+        get() = FreeformRecordingService.state
+
+    private val _openFreeformRecordingRequest = MutableStateFlow(false)
+    val openFreeformRecordingRequest: StateFlow<Boolean> = _openFreeformRecordingRequest.asStateFlow()
+
+    fun requestOpenFreeformRecording() {
+        _openFreeformRecordingRequest.value = true
+    }
+
+    fun consumeOpenFreeformRecordingRequest() {
+        _openFreeformRecordingRequest.value = false
+    }
+
+    /** Called on app launch; skips a live service-owned session. */
+    suspend fun recoverInterruptedFreeformRecording(): Long? {
+        if (FreeformRecordingService.state.value.isActive) return null
+        return motionCaptureCoordinator?.recoverInterruptedFreeformSession()
     }
 
     suspend fun pauseMotionCaptureForBackground() {
@@ -426,6 +662,20 @@ open class AppViewModel : WorkoutViewModel() {
 
     private val _showRecoveredWorkoutNotice = mutableStateOf(false)
     val showRecoveredWorkoutNotice: State<Boolean> = _showRecoveredWorkoutNotice
+    private val _suppressWorkoutNotification = MutableStateFlow(false)
+    val suppressWorkoutNotification: StateFlow<Boolean> = _suppressWorkoutNotification.asStateFlow()
+
+    fun setWorkoutNotificationSuppressed(suppressed: Boolean) {
+        _suppressWorkoutNotification.value = suppressed
+    }
+
+    /**
+     * Incremented whenever an external-sync rehydration is rejected so the UI can leave the
+     * now session-less workout screen while the persisted record/checkpoint is preserved.
+     */
+    private val _sessionRehydrateRejectedEvent = MutableStateFlow(0L)
+    val sessionRehydrateRejectedEvent: StateFlow<Long> = _sessionRehydrateRejectedEvent.asStateFlow()
+
     private var skipNextResumeLastState = false
     private val _alertSoundEnabled = mutableStateOf(AlertSoundPreferences.DEFAULT_ALERT_SOUND_ENABLED)
     val alertSoundEnabled: State<Boolean> = _alertSoundEnabled
@@ -628,14 +878,26 @@ open class AppViewModel : WorkoutViewModel() {
         } ?: exercises.firstOrNull()
     }
 
-    fun persistRecoverySnapshotNow(synchronous: Boolean = false) {
+    fun persistRecoverySnapshotNow(synchronous: Boolean = false): Boolean {
         forceSyncRecoveryWrite = synchronous
+        lastSynchronousRecoveryWriteSucceeded = !synchronous
         try {
             rebuildScreenState()
+            return !synchronous || lastSynchronousRecoveryWriteSucceeded
         } finally {
             forceSyncRecoveryWrite = false
         }
     }
+
+    suspend fun persistWorkoutRecordNow(
+        exerciseId: UUID,
+        setIndex: UInt,
+        lastKnownSessionStateOverride: String? = null
+    ): WorkoutRecord? = upsertWorkoutRecordNow(
+        exerciseId = exerciseId,
+        setIndex = setIndex,
+        lastKnownSessionStateOverride = lastKnownSessionStateOverride
+    )
 
     fun clearWorkoutInProgressFlag() {
         val context = applicationContext ?: return
@@ -643,79 +905,268 @@ open class AppViewModel : WorkoutViewModel() {
         prefs.edit { putBoolean("isWorkoutInProgress", false) }
     }
 
+    override suspend fun onSessionRehydrationRejected(blocker: WorkoutStartBlocker?) {
+        clearWorkoutInProgressFlag()
+        _showRecoveredWorkoutNotice.value = false
+        _sessionRehydrateRejectedEvent.value += 1
+    }
+
     /**
      * Discards an incomplete workout: deletes the workout record and persisted history row
      * locally, then notifies mobile to mirror the deletion.
      */
     fun discardIncompleteWorkout(incompleteWorkout: IncompleteWorkout): Job {
-        stopWorkoutSessionHeartbeat()
         return launchIO {
-            discardIncompleteWorkoutLocallyAndSync(incompleteWorkout)
+            runWearDiscardOperation {
+                discardIncompleteWorkoutAndApplyState(
+                    WearDiscardTarget(
+                        workoutId = incompleteWorkout.workoutId,
+                        workoutHistoryId = incompleteWorkout.workoutHistory.id,
+                        source = WearDiscardTargetSource.CurrentHistory
+                    )
+                )
+            }
         }
     }
 
     fun discardCurrentIncompleteWorkout(): Job? {
         val selectedWorkoutId = selectedWorkout.value.id
         return launchIO {
-            val recordSnapshot = _workoutRecord
-                ?: workoutRecordDao.getWorkoutRecordByWorkoutId(selectedWorkoutId)
-                ?: return@launchIO
-            val workoutHistoryId = recordSnapshot.workoutHistoryId
-            Log.d(
-                "WorkoutSync",
-                "Discard current incomplete workout workoutId=${recordSnapshot.workoutId} " +
-                    "historyId=$workoutHistoryId source=${if (_workoutRecord != null) "memory" else "database"}"
-            )
-            discardIncompleteWorkoutByIdsLocallyAndSync(
-                workoutId = recordSnapshot.workoutId,
-                workoutHistoryId = workoutHistoryId
-            )
-
-            withContext(Dispatchers.Main) {
-                if (currentWorkoutHistory?.id == workoutHistoryId) {
-                    currentWorkoutHistory = null
+            runWearDiscardOperation {
+                val checkpoint = getSavedRecoveryCheckpoint()
+                val persistedRecord = runCatching {
+                    workoutRecordDao.getWorkoutRecordByWorkoutId(selectedWorkoutId)
+                }.getOrElse { exception ->
+                    Log.e(
+                        WORKOUT_SYNC_LOG_TAG,
+                        "Failed reading workout record while resolving discard target " +
+                            "workoutId=$selectedWorkoutId",
+                        exception
+                    )
+                    null
                 }
-                clearWorkoutInProgressFlag()
-                clearRecoveryCheckpoint()
-                refreshSelectedWorkoutRecord()
+                val target = resolveWearDiscardTarget(
+                    selectedWorkoutId = selectedWorkoutId,
+                    currentWorkoutHistory = currentWorkoutHistory,
+                    workoutRecord = _workoutRecord,
+                    persistedRecord = persistedRecord,
+                    checkpoint = checkpoint
+                )
+                if (target == null) {
+                    Log.e(
+                        WORKOUT_SYNC_LOG_TAG,
+                        "Discard aborted: no workout record, history, or recovery checkpoint " +
+                            "matched selected workoutId=$selectedWorkoutId"
+                    )
+                    failWearDiscard("No incomplete workout matched the selected workout")
+                }
+                Log.d(
+                    WORKOUT_SYNC_LOG_TAG,
+                    "Discard current incomplete workout workoutId=${target.workoutId} " +
+                        "historyId=${target.workoutHistoryId} source=${target.source}"
+                )
+                discardIncompleteWorkoutAndApplyState(target)
             }
         }
     }
 
-    private suspend fun discardIncompleteWorkoutLocallyAndSync(incompleteWorkout: IncompleteWorkout) {
-        discardIncompleteWorkoutByIdsLocallyAndSync(
-            workoutId = incompleteWorkout.workoutId,
-            workoutHistoryId = incompleteWorkout.workoutHistory.id
-        )
+    private suspend fun runWearDiscardOperation(block: suspend () -> Unit) {
+        try {
+            block()
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (exception: Exception) {
+            Log.e(WORKOUT_SYNC_LOG_TAG, "Workout discard failed", exception)
+            throw CancellationException("Workout discard failed: ${exception.message}")
+        }
     }
 
-    private suspend fun discardIncompleteWorkoutByIdsLocallyAndSync(
-        workoutId: UUID,
-        workoutHistoryId: UUID
-    ) {
-        Log.d(
-            "WorkoutSync",
-            "Discard local+sync start workoutId=$workoutId workoutHistoryId=$workoutHistoryId"
-        )
-        withContext(NonCancellable) {
-            setHistoryDao.deleteByWorkoutHistoryId(workoutHistoryId)
-            restHistoryDao.deleteByWorkoutHistoryId(workoutHistoryId)
-            exerciseSessionProgressionDao.deleteByWorkoutHistoryId(workoutHistoryId)
-            workoutRecordDao.deleteByWorkoutId(workoutId)
-            workoutHistoryDao.deleteById(workoutHistoryId)
-            Log.d(
-                "WorkoutSync",
-                "Discard local delete complete workoutId=$workoutId workoutHistoryId=$workoutHistoryId"
-            )
-            sendDiscardIncompleteWorkoutToPhone(
-                workoutId = workoutId,
-                workoutHistoryId = workoutHistoryId
-            )
-            Log.d(
-                "WorkoutSync",
-                "Discard local+sync finished workoutId=$workoutId workoutHistoryId=$workoutHistoryId"
+    private fun failWearDiscard(reason: String): Nothing {
+        throw CancellationException(reason)
+    }
+
+    private suspend fun discardIncompleteWorkoutAndApplyState(target: WearDiscardTarget) {
+        val context = applicationContext
+        if (context == null) {
+            Log.e(WORKOUT_SYNC_LOG_TAG, "Discard aborted: application context unavailable")
+            failWearDiscard("Application context unavailable")
+        }
+        cancelPendingWorkoutHistorySyncForDiscardedHistory(context, target.workoutHistoryId)
+        val deleted = deleteIncompleteWorkoutLocally(target)
+        if (!deleted) {
+            failWearDiscard(
+                "Local deletion failed for workoutHistoryId=${target.workoutHistoryId}"
             )
         }
+        stopWorkoutSessionHeartbeat()
+        withContext(NonCancellable + Dispatchers.Main) {
+            if (currentWorkoutHistory?.id == target.workoutHistoryId) {
+                currentWorkoutHistory = null
+            }
+            if (_workoutRecord?.workoutHistoryId == target.workoutHistoryId) {
+                _workoutRecord = null
+            }
+            if (pendingResumeWorkoutHistoryId == target.workoutHistoryId) {
+                pendingResumeWorkoutHistoryId = null
+            }
+            if (shouldClearRecoveryCheckpointForDiscardedWorkout(getSavedRecoveryCheckpoint(), target)) {
+                clearRecoveryCheckpoint()
+            }
+            clearWorkoutInProgressFlag()
+            refreshSelectedWorkoutRecord()
+            // The local delete is the user-visible action: close the recovery prompt now so a
+            // slow or wedged phone link can never hold the dialog open.
+            hideRecoveryPrompt()
+        }
+        // The phone notification is best-effort bookkeeping, never a reason to hold the
+        // discard job (and the UI joined on it) while handshake retries and completion
+        // waits run against an unresponsive phone.
+        launchIO {
+            sendDiscardIncompleteWorkoutToPhone(
+                workoutId = target.workoutId,
+                workoutHistoryId = target.workoutHistoryId
+            )
+        }
+    }
+
+    private suspend fun deleteIncompleteWorkoutLocally(target: WearDiscardTarget): Boolean {
+        val workoutId = target.workoutId
+        val workoutHistoryId = target.workoutHistoryId
+        Log.d(
+            WORKOUT_SYNC_LOG_TAG,
+            "Discard local+sync start workoutId=$workoutId workoutHistoryId=$workoutHistoryId"
+        )
+        return withContext(NonCancellable) {
+            runCatching {
+                val historyBeforeDelete = workoutHistoryDao.getWorkoutHistoryById(workoutHistoryId)
+                val recordBeforeDelete =
+                    workoutRecordDao.getWorkoutRecordByWorkoutHistoryId(workoutHistoryId)
+                if (historyBeforeDelete == null && recordBeforeDelete == null) {
+                    Log.w(
+                        WORKOUT_SYNC_LOG_TAG,
+                        "Discard target no longer exists workoutId=$workoutId " +
+                            "workoutHistoryId=$workoutHistoryId"
+                    )
+                    return@runCatching false
+                }
+
+                setHistoryDao.deleteByWorkoutHistoryId(workoutHistoryId)
+                restHistoryDao.deleteByWorkoutHistoryId(workoutHistoryId)
+                exerciseSessionProgressionDao.deleteByWorkoutHistoryId(workoutHistoryId)
+                workoutRecordDao.deleteByWorkoutHistoryId(workoutHistoryId)
+                workoutHistoryDao.deleteById(workoutHistoryId)
+
+                val historyStillPresent = workoutHistoryDao.getWorkoutHistoryById(workoutHistoryId) != null
+                val recordStillPresent =
+                    workoutRecordDao.getWorkoutRecordByWorkoutHistoryId(workoutHistoryId) != null
+                if (historyStillPresent || recordStillPresent) {
+                    Log.e(
+                        WORKOUT_SYNC_LOG_TAG,
+                        "Discard local delete verification failed workoutId=$workoutId " +
+                            "workoutHistoryId=$workoutHistoryId historyPresent=$historyStillPresent " +
+                            "recordPresent=$recordStillPresent"
+                    )
+                    false
+                } else {
+                    Log.d(
+                        WORKOUT_SYNC_LOG_TAG,
+                        "Discard local delete complete workoutId=$workoutId " +
+                            "workoutHistoryId=$workoutHistoryId"
+                    )
+                    true
+                }
+            }.getOrElse { exception ->
+                Log.e(
+                    WORKOUT_SYNC_LOG_TAG,
+                    "Discard local delete failed workoutId=$workoutId workoutHistoryId=$workoutHistoryId",
+                    exception
+                )
+                false
+            }
+        }
+    }
+
+    /**
+     * Removes the discarded history from every outbound-sync path that could otherwise re-upload
+     * it after the local delete. Other pending sessions keep their queue entries and are retried.
+     */
+    private suspend fun cancelPendingWorkoutHistorySyncForDiscardedHistory(
+        context: Context,
+        workoutHistoryId: UUID
+    ) {
+        withContext(NonCancellable + Dispatchers.Main) {
+            dequeuePendingWorkoutHistoryId(context, workoutHistoryId)
+            pendingSyncTransactions.entries.removeAll { it.value == workoutHistoryId }
+            syncDebouncer.cancel()
+
+            val remainingPendingIds = getPendingWorkoutHistoryIds(context)
+            val decisions = mutableListOf<WearWorkoutHistorySyncDecision>()
+            val activeClaim = activeDirectSyncClaim
+            when {
+                activeClaim == null -> Unit
+                activeClaim.claimedHistoryIds.isEmpty() -> {
+                    // An empty claim sends the currently selected session, which is the discard target.
+                    WearOutboundWorkoutHistorySyncCoordinator.cancelInFlightIntermediateSync()
+                    activeDirectSyncJob?.cancel()
+                    resetActiveDirectSyncState()
+                    decisions += WearOutboundWorkoutHistorySyncCoordinator.completeDirectSend(
+                        claim = activeClaim,
+                        success = true,
+                        pendingHistoryIds = remainingPendingIds
+                    )
+                }
+                workoutHistoryId in activeClaim.claimedHistoryIds -> {
+                    activeDirectSyncJob?.cancel()
+                    resetActiveDirectSyncState()
+                    decisions += WearOutboundWorkoutHistorySyncCoordinator.completeDirectSend(
+                        claim = activeClaim,
+                        success = true,
+                        pendingHistoryIds = remainingPendingIds
+                    )
+                }
+            }
+
+            // Drop a debounced intermediate claim prepared for the discarded current session.
+            val queuedIntermediate =
+                WearOutboundWorkoutHistorySyncCoordinator.consumeDebouncedIntermediateSync()
+            if (queuedIntermediate is WearWorkoutHistorySyncDecision.StartDirect) {
+                WearOutboundWorkoutHistorySyncCoordinator.cancelInFlightIntermediateSync()
+            }
+
+            // Purge any queued or worker-reserved bookkeeping for this exact history id.
+            decisions += WearOutboundWorkoutHistorySyncCoordinator.completeDirectSend(
+                claim = WearDirectHistorySyncClaim(
+                    reason = WearWorkoutHistorySyncReason.CompletedWorkout,
+                    claimedHistoryIds = setOf(workoutHistoryId)
+                ),
+                success = true,
+                pendingHistoryIds = remainingPendingIds
+            )
+
+            _hasPendingWorkoutSync.value =
+                WearOutboundWorkoutHistorySyncCoordinator.hasPendingSyncWork()
+            if (remainingPendingIds.isNotEmpty()) {
+                WorkoutHistorySyncWorker.enqueue(context)
+            }
+            decisions.forEach { decision ->
+                handleWearWorkoutHistorySyncDecision(decision, context)
+            }
+            Log.d(
+                WORKOUT_SYNC_LOG_TAG,
+                "Discard pending sync cancel complete workoutHistoryId=$workoutHistoryId " +
+                    "remainingPendingHistoryCount=${remainingPendingIds.size}"
+            )
+        }
+    }
+
+    private fun resetActiveDirectSyncState() {
+        activeDirectSyncJob = null
+        activeDirectSyncClaim = null
+        _isSyncingToPhone.value = false
+        if (_syncStatus.value == SyncStatus.Syncing) {
+            _syncStatus.value = SyncStatus.Idle
+        }
+        cancelSyncTimeouts()
     }
 
     private suspend fun sendDiscardIncompleteWorkoutToPhone(
@@ -767,7 +1218,15 @@ open class AppViewModel : WorkoutViewModel() {
                 "WorkoutSync",
                 "Sending workout discard event tx=$transactionId workoutId=$workoutId workoutHistoryId=$workoutHistoryId"
             )
-            Tasks.await(client.putDataItem(request))
+            val putCompleted = awaitDataLayerTaskWithTimeout(10_000L) {
+                Tasks.await(client.putDataItem(request))
+            } != null
+            if (!putCompleted) {
+                Log.e(
+                    "WorkoutSync",
+                    "Discard event put stalled tx=$transactionId workoutId=$workoutId workoutHistoryId=$workoutHistoryId"
+                )
+            }
             delay(100)
             Log.d(
                 "WorkoutSync",
@@ -884,7 +1343,7 @@ open class AppViewModel : WorkoutViewModel() {
     }
 
     fun switchHrDisplayMode() {
-        _hrDisplayMode.intValue = (_hrDisplayMode.intValue + 1) % 2
+        _hrDisplayMode.intValue = (_hrDisplayMode.intValue + 1) % 3
         rebuildScreenState()
     }
 
@@ -1179,6 +1638,29 @@ open class AppViewModel : WorkoutViewModel() {
         val fingerprint = "$fingerprintBase:$timerProgress"
 
         if (fingerprint == lastCheckpointFingerprint) {
+            if (forceSyncRecoveryWrite) {
+                val store = WorkoutRecoveryCheckpointStore(context)
+                val checkpointSaved = store.save(
+                    checkpoint = WorkoutRecoveryCheckpoint(
+                        workoutId = selectedWorkoutId,
+                        workoutHistoryId = currentWorkoutHistory?.id,
+                        stateType = stateType,
+                        isCalibrationSetExecution =
+                            (currentState as? WorkoutState.Set)?.isCalibrationSet == true,
+                        exerciseId = exerciseId,
+                        setId = setId,
+                        setIndex = setIndex,
+                        restOrder = restOrder,
+                        setStartEpochMs = setStartEpochMs,
+                        updatedAtEpochMs = System.currentTimeMillis()
+                    ),
+                    synchronous = true
+                )
+                val snapshotSaved = store.loadRuntimeSnapshotJson()?.let {
+                    store.saveRuntimeSnapshotJson(it, synchronous = true)
+                } ?: true
+                lastSynchronousRecoveryWriteSucceeded = checkpointSaved && snapshotSaved
+            }
             return
         }
 
@@ -1198,7 +1680,8 @@ open class AppViewModel : WorkoutViewModel() {
 
         val checkpointStore = WorkoutRecoveryCheckpointStore(context)
         // Only force a synchronous commit when explicitly requested; timer ticks use apply().
-        checkpointStore.save(checkpoint, synchronous = forceSyncRecoveryWrite)
+        val checkpointSaved =
+            checkpointStore.save(checkpoint, synchronous = forceSyncRecoveryWrite)
         lastCheckpointFingerprint = fingerprint
 
         val isTimerOnlyChange = lastRuntimeSnapshotFingerprintBase == fingerprintBase &&
@@ -1216,12 +1699,20 @@ open class AppViewModel : WorkoutViewModel() {
                 sequenceItems = sequence,
                 rotationOrders = cadenceRotationOrdersSnapshot()
             )
-            checkpointStore.saveRuntimeSnapshotJson(
+            val snapshotSaved = checkpointStore.saveRuntimeSnapshotJson(
                 snapshotJson = runtimeSnapshotJson,
                 synchronous = forceSyncRecoveryWrite
             )
             lastRuntimeSnapshotFingerprintBase = fingerprintBase
             lastRuntimeSnapshotPersistedAtMs = nowMs
+            if (forceSyncRecoveryWrite) lastSynchronousRecoveryWriteSucceeded =
+                checkpointSaved && snapshotSaved
+        } ?: run {
+            if (forceSyncRecoveryWrite) {
+                // The checkpoint itself is the durable resume fallback when snapshot encoding
+                // cannot produce a state-machine snapshot.
+                lastSynchronousRecoveryWriteSucceeded = checkpointSaved
+            }
         }
     }
 
@@ -1490,11 +1981,22 @@ open class AppViewModel : WorkoutViewModel() {
         }
     }
 
-    override fun startWorkout() {
+    override fun startWorkout(): Boolean {
+        if (FreeformRecordingService.state.value.isActive) {
+            applicationContext?.let {
+                Toast.makeText(
+                    it,
+                    it.getString(R.string.freeform_recording_stop_before_workout),
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+            return false
+        }
         _headerDisplayMode.intValue = 0
+        _suppressWorkoutNotification.value = false
         _hrDisplayMode.intValue = 0
         _isRestTimerPageVisible.value = true
-        super.startWorkout()
+        return super.startWorkout()
     }
 
     override fun goToNextState() {
@@ -1613,8 +2115,12 @@ open class AppViewModel : WorkoutViewModel() {
      * store, then runs shared [resumeWorkoutFromRecord]. In [onEnd], applies recovery (restore
      * state machine from snapshot or move to checkpoint state, timer/calibration options).
      */
-    override fun resumeWorkoutFromRecord(onEnd: suspend () -> Unit) {
+    override fun resumeWorkoutFromRecord(
+        onEnd: suspend () -> Unit,
+        onRejected: suspend (WorkoutStartBlocker?) -> Unit,
+    ) {
         _headerDisplayMode.intValue = 0
+        _suppressWorkoutNotification.value = false
         _hrDisplayMode.intValue = 0
         _isRestTimerPageVisible.value = true
         skipNextResumeLastState = false
@@ -1625,13 +2131,21 @@ open class AppViewModel : WorkoutViewModel() {
         val recoveryOptions = pendingRecoveryResumeOptions
 
         launchSessionHydration(SessionHydrationTrigger.EXPLICIT_RESUME) {
-            resumeWorkoutFromRecordInternal {
+            val outcome = resumeWorkoutFromRecordInternal {
                 applyRecoveryFromCheckpoint(
                     checkpoint = checkpoint,
                     runtimeSnapshot = runtimeSnapshot,
                     recoveryOptions = recoveryOptions,
                     onEnd = onEnd
                 )
+            }
+            if (outcome == SessionResumeOutcome.NOT_RESUMED) {
+                // The shared boundary rejected the template. Do not restore the stale runtime
+                // snapshot; keep the persisted checkpoint so the user can edit or discard it.
+                pendingRecoveryCheckpoint = null
+                pendingRecoveryResumeOptions = RecoveryResumeOptions()
+                _showRecoveredWorkoutNotice.value = false
+                onRejected(workoutStartBlocker.value)
             }
         }
     }
@@ -1870,10 +2384,11 @@ open class AppViewModel : WorkoutViewModel() {
         context: Context?,
         forceNotSend: Boolean,
         endReason: com.gabstra.myworkoutassistant.shared.workout.model.WorkoutSessionEndReason,
+        preferredHistoryId: UUID?,
         onEnd: suspend () -> Unit
     ) {
         Log.d(WORKOUT_SYNC_LOG_TAG, "pushAndStoreWorkoutData called: isDone=$isDone, forceNotSend=$forceNotSend")
-        super.pushAndStoreWorkoutData(isDone, context, forceNotSend, endReason) {
+        super.pushAndStoreWorkoutData(isDone, context, forceNotSend, endReason, preferredHistoryId) {
             val currentState = workoutState.value
             val completedHistoryId = currentWorkoutHistory?.takeIf { it.isDone }?.id
             if (isDone) {

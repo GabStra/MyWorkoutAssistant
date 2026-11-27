@@ -30,6 +30,10 @@ import androidx.compose.ui.unit.dp
 import com.gabstra.myworkoutassistant.R
 import com.gabstra.myworkoutassistant.HapticsViewModel
 import com.gabstra.myworkoutassistant.shared.setdata.BodyWeightSetData
+import com.gabstra.myworkoutassistant.shared.sets.MIN_ACTUAL_SET_REPS
+import com.gabstra.myworkoutassistant.shared.sets.canIncreaseSetReps
+import com.gabstra.myworkoutassistant.shared.sets.coerceActualSetReps
+import com.gabstra.myworkoutassistant.shared.sets.setRepsAfterDelta
 import com.gabstra.myworkoutassistant.shared.workout.state.WorkoutState
 import com.gabstra.myworkoutassistant.shared.viewmodels.WorkoutViewModel
 import kotlinx.coroutines.Dispatchers
@@ -139,8 +143,8 @@ fun BodyWeightSetScreen(
     fun onMinusClick(){
         if (shouldLockCalibrationEdits) return
         updateInteractionTime()
-        if (isRepsInEditMode && currentSetData.actualReps>1){
-            val newRep = currentSetData.actualReps - 1
+        if (isRepsInEditMode && currentSetData.actualReps > MIN_ACTUAL_SET_REPS){
+            val newRep = setRepsAfterDelta(currentSetData.actualReps, -1)
 
             val newSetData = currentSetData.copy(
                 actualReps = newRep
@@ -181,7 +185,7 @@ fun BodyWeightSetScreen(
         if (shouldLockCalibrationEdits) return
         updateInteractionTime()
         if (isRepsInEditMode){
-            val newRep = currentSetData.actualReps + 1
+            val newRep = setRepsAfterDelta(currentSetData.actualReps, 1)
 
             val newSetData = currentSetData.copy(
                 actualReps = newRep
@@ -238,7 +242,7 @@ fun BodyWeightSetScreen(
                         if (shouldLockCalibrationEdits) return@combinedClickable
                         if (isRepsInEditMode) {
                             val newSetData = currentSetData.copy(
-                                actualReps = comparisonSetData.actualReps,
+                                actualReps = coerceActualSetReps(comparisonSetData.actualReps),
                             )
 
                             currentSetData = currentSetData.copy(
@@ -364,8 +368,8 @@ fun BodyWeightSetScreen(
                     onMinusLongPress = { onMinusClick() },
                     onPlusTap = { onPlusClick() },
                     onPlusLongPress = { onPlusClick() },
-                    isMinusEnabled = if (isRepsInEditMode) currentSetData.actualReps > 1 else selectedWeightIndex?.let { it > 0 } == true,
-                    isPlusEnabled = if (isRepsInEditMode) true else selectedWeightIndex?.let { it < availableWeights.size - 1 } == true,
+                    isMinusEnabled = if (isRepsInEditMode) currentSetData.actualReps > MIN_ACTUAL_SET_REPS else selectedWeightIndex?.let { it > 0 } == true,
+                    isPlusEnabled = if (isRepsInEditMode) canIncreaseSetReps(currentSetData.actualReps) else selectedWeightIndex?.let { it < availableWeights.size - 1 } == true,
                     isResetEnabled = if (isRepsInEditMode) {
                         currentSetData.actualReps != initialSetData.actualReps
                     } else {

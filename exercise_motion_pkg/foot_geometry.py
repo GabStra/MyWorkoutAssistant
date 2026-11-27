@@ -367,8 +367,13 @@ def shoe_vertices(ankle, toe, side, rest_pitch, foot_scale, orientation=None,
 
 
 def free_foot_floor_translation(ankle, toe, *, floor_y, rest_pitch_radians,
-                                foot_scale, side_axis):
-    """Return the smallest upward shift that clears the rendered shoe from floor."""
+                                foot_scale, side_axis, native_geometry=None):
+    """Return the smallest upward shift that clears the rendered shoe from floor.
+
+    ``native_geometry`` must be the same calibrated native shoe the floor gate
+    samples; omitting it silently substitutes the generic shoe and under-lifts
+    the real rendered sole.
+    """
     ankle, toe = np.asarray(ankle, dtype=float), np.asarray(toe, dtype=float)
     side_axis = np.asarray(side_axis, dtype=float)
     values = (ankle, toe, side_axis)
@@ -390,7 +395,8 @@ def free_foot_floor_translation(ankle, toe, *, floor_y, rest_pitch_radians,
     if np.linalg.norm(side_projection) <= 1e-8:
         raise ValueError('floor, pitch, scale, and foot axes must be valid')
     lowest = float(shoe_vertices(
-        ankle, toe, side_axis, rest_pitch_radians, foot_scale)[:, 1].min())
+        ankle, toe, side_axis, rest_pitch_radians, foot_scale,
+        native_geometry=native_geometry)[:, 1].min())
     return max(0., floor_y - lowest)
 
 
@@ -949,13 +955,21 @@ def validate_material_shoes(payload, points, cursors, *, floor_limit, contact_li
     last = np.ceil(cursors).astype(int) % len(frames)
     evidence = motion_space_support_evidence(payload)
     ground = observed_ground_contact_mask(evidence, names, len(frames))
+    # The absolute-sole check may only use contacts whose world height the
+    # producer resolved. An ankle-height-only fallback has no known floor
+    # height, so judging it against ``renderFloorY`` would either force a
+    # fabricated placement or fail the source's own unresolved observation.
+    # Those frames are still covered by the joint-level stationarity gate and
+    # by the penetration ceiling, which is measured over every frame.
+    resolved_ground = observed_ground_contact_mask(
+        evidence, names, len(frames), require_resolved=True)
     full = np.zeros_like(ground)
     for contact in motion_support_contacts(evidence):
         if contact.get('contactState') == 'full_sole' and contact.get('jointName') in names:
             start, end = contact_frame_bounds(contact, len(frames))
             full[start:end + 1, names.index(contact['jointName'])] = True
     scale = foot_scale_from_pose(np.asarray([frames[0]['joints'][n] for n in names]), names)
-    penetration, contact_error = 0., 0.
+    penetration, contact_error, support_error = 0., 0., 0.
     evaluated_sides = []
     for side in ('left', 'right'):
         if side not in geometry:
@@ -967,13 +981,31 @@ def validate_material_shoes(payload, points, cursors, *, floor_limit, contact_li
         vertices = shoe_vertices(points[:, ankle], points[:, toe], axes, pitch, scale,
                                  orientation=geometry[side]['orientation'],
                                  native_geometry=geometry[side].get('nativeGeometry'))
-        penetration = max(penetration, float(floor) - float(vertices[:, :, 1].min()))
-        active = (full[first, toe] & full[last, toe] & ground[first, toe] & ground[last, toe])
+        lowest = vertices[:, :, 1].min(axis=1)
+        penetration = max(penetration, float(floor) - float(lowest.min()))
+        active = (full[first, toe] & full[last, toe]
+                  & resolved_ground[first, toe] & resolved_ground[last, toe])
         if np.any(active):
             heel, forefoot = geometry[side]['heel'], geometry[side]['toe']
             contact_error = max(contact_error, float(np.max(np.abs(
                 np.stack([heel[active, 1], forefoot[active, 1]]) - float(floor)))))
-    return {'required': True, 'passed': bool(evaluated_sides) and penetration <= floor_limit and contact_error <= contact_limit,
+        # Contact-presence floor: every frame the evidence confirms as an
+        # observed-ground contact must keep the shoe's lowest sole vertex on
+        # the supported surface. The full-sole centre check above arms only
+        # when the detector labels a full_sole interval, so pivot or
+        # unlabeled ground contacts floating centimetres above the floor
+        # passed it vacuously; a penetration ceiling alone certifies float.
+        resting = resolved_ground[first, toe] & resolved_ground[last, toe]
+        if np.any(resting):
+            support_error = max(support_error, float(np.max(np.abs(
+                lowest[resting] - float(floor)))))
+    return {'required': True, 'passed': bool(evaluated_sides) and penetration <= floor_limit
+            and contact_error <= contact_limit and support_error <= contact_limit,
             'evaluatedSides': evaluated_sides,
+            'resolvedGroundedFrameCount': int(np.count_nonzero(resolved_ground)),
+            'unresolvedGroundedFrameCount': int(
+                np.count_nonzero(ground & ~resolved_ground)),
             'maximumSurfacePenetrationMeters': max(0., penetration),
-            'maximumFullSoleContactErrorMeters': contact_error}
+            'maximumFullSoleContactErrorMeters': contact_error,
+            'maximumSupportSurfaceContactErrorMeters': support_error}
+

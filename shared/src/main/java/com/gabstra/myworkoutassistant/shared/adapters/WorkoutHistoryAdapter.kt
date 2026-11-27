@@ -84,7 +84,8 @@ class WorkoutHistoryAdapter : JsonDeserializer<WorkoutHistory> {
                 ?.let { runCatching { WorkoutHistoryOrigin.valueOf(it) }.getOrNull() }
                 ?: WorkoutHistoryOrigin.RECORDED,
             startTimeKnown = jsonObject.get("startTimeKnown")?.asBoolean ?: true,
-            durationKnown = jsonObject.get("durationKnown")?.asBoolean ?: true
+            durationKnown = jsonObject.get("durationKnown")?.asBoolean ?: true,
+            completionSessionStart = jsonObject.get("completionSessionStart")?.takeUnless { it.isJsonNull }?.asString
         )
     }
 

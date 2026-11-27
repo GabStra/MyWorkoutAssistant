@@ -63,9 +63,17 @@ data class Exercise (
     val loadHistoryPolicy: LoadHistoryPolicy = LoadHistoryPolicy.NONE,
     ): WorkoutComponent(id,enabled) {
 
+    /**
+     * Paired-side execution is a strength-only concept. A stale/imported
+     * [intraSetRestInSeconds] value on a timed or running exercise must not make that
+     * exercise unilateral.
+     */
+    val supportsPairedSideExecution: Boolean
+        get() = exerciseType == ExerciseType.WEIGHT || exerciseType == ExerciseType.BODY_WEIGHT
+
     /** Null is bilateral; zero selects paired sides without an inter-side rest. */
     val hasPairedSideExecution: Boolean
-        get() = intraSetRestInSeconds?.let { it >= 0 } == true
+        get() = supportsPairedSideExecution && intraSetRestInSeconds?.let { it >= 0 } == true
     
     // Custom hashCode and equals to safely handle null requiredAccessoryEquipmentIds
     // (which can occur when Gson sets it to null via reflection)

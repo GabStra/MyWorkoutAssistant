@@ -2,9 +2,9 @@ package com.gabstra.myworkoutassistant.screens
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
+import com.gabstra.myworkoutassistant.preview.WearPreviewDevices
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
-import androidx.wear.tooling.preview.devices.WearDevices
 import com.gabstra.myworkoutassistant.shared.workout.state.ProgressionState
 
 internal data class ExerciseScreenSpacingPreviewCase(
@@ -49,10 +49,16 @@ internal class ExerciseScreenMainPageMetadataPreviewProvider : PreviewParameterP
 }
 
 @Preview(
-    name = "Main Page Metadata",
+    name = "Main Page Metadata [Watch4 40mm]",
     group = "ExerciseScreen/Spacing",
-    device = WearDevices.LARGE_ROUND,
-    showBackground = true
+    device = WearPreviewDevices.GALAXY_WATCH4_40MM,
+    showBackground = true,
+)
+@Preview(
+    name = "Main Page Metadata [Watch7 44mm]",
+    group = "ExerciseScreen/Spacing",
+    device = WearPreviewDevices.GALAXY_WATCH7_44MM,
+    showBackground = true,
 )
 @Composable
 private fun ExerciseScreenPreviewMainPageMetadata(

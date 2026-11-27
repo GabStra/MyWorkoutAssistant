@@ -1,9 +1,81 @@
 import json
+import hashlib
 from dataclasses import replace
 
 from exercise_motion_pkg import discovery_budget as budget_module
 from exercise_motion_pkg.discovery_budget import DiscoveryBudget
 from exercise_motion_pkg.youtube import YouTubeCandidate, YouTubeRankingSettings, discover_and_rank_youtube_candidates
+
+
+def test_scoped_prefetch_retry_rechecks_old_full_video_receipt_without_search(tmp_path):
+    plan = tmp_path / "plan.json"
+    plan.write_text(json.dumps({"exercises": [{"id": "wood", "name": "Dumbbell Woodchopper"}]}))
+    output = tmp_path / "candidates.json"
+    prefetch = tmp_path / "prefetch.json"
+    candidate = YouTubeCandidate(
+        "https://www.youtube.com/watch?v=wood", "wood", "Dumbbell Woodchopper",
+        "Coach", 12, 100, None, None, None,
+    )
+    settings = YouTubeRankingSettings(
+        exercise_motion_contract_enabled=False,
+        exercise_name_rewrite_enabled=False,
+        llama_cpp_base_url=None,
+        llama_cpp_auto_start_server=False,
+        semantic_gate_enabled=False,
+        rank_with_vision=True,
+        vision_candidates_per_exercise=1,
+        discovery_candidate_budget=1,
+        discovery_time_budget_seconds=0,
+    )
+
+    def write_prefetch(hint):
+        current = replace(candidate, source_window_hint=hint)
+        prefetch.write_text(json.dumps({
+            "kind": "youtube_candidate_prefetch",
+            "sourcePlanSha256": hashlib.sha256(plan.read_bytes()).hexdigest(),
+            "exercises": [{
+                "exerciseId": "wood",
+                "queries": [],
+                "candidates": [current.to_manifest_dict()],
+            }],
+        }))
+
+    reviewed = []
+    reviewed_candidates = []
+
+    def review(_exercise, item, _settings):
+        reviewed.append(item.source_window_hint)
+        reviewed_candidates.append(item)
+        return 0.2, ["outside_scope_rejection"], {
+            "reviewedChunks": [{"startSeconds": 0.0, "endSeconds": 12.0}],
+        }
+
+    # Establish the same-video full-clip checkpoint.
+    write_prefetch(None)
+    discover_and_rank_youtube_candidates(
+        workout_plan_json=plan, out_json=output, settings=settings,
+        prefetched_candidates_json=prefetch, search_fn=lambda *_: [],
+        vision_ranker=review,
+    )
+    assert reviewed == [None]
+
+    # Retry with an explicitly selected interval. The stale receipt cannot
+    # satisfy it, the reviewer sees the restored hint, and prefetch avoids search.
+    reviewed.clear()
+    hint = {"startSeconds": 3.2666667, "endSeconds": 5.1}
+    write_prefetch(hint)
+    searches = []
+    discover_and_rank_youtube_candidates(
+        workout_plan_json=plan, out_json=output, settings=settings,
+        prefetched_candidates_json=prefetch,
+        search_fn=lambda *args: searches.append(args) or [],
+        vision_ranker=review,
+    )
+    assert reviewed == [hint]
+    assert searches == []
+    prior_reviews = reviewed_candidates[-1].vision_payload["priorScopeReviews"]
+    assert prior_reviews[0]["sourceWindowHint"] is None
+    assert prior_reviews[0]["scoreReasons"] == ["outside_scope_rejection"]
 
 
 def test_discovery_filters_selected_exercise_and_rejects_unknown_id_before_search(tmp_path):
