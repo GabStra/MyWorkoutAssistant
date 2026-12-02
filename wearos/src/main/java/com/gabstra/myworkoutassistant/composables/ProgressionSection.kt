@@ -22,11 +22,6 @@ import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -63,7 +58,6 @@ import com.gabstra.myworkoutassistant.shared.viewmodels.ProgressionState
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Exercise
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Superset
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
 data class ProgressionInfo(
@@ -246,73 +240,60 @@ private fun ProgressionRow(
 }
 
 
-@Composable
-fun ProgressionSection(
-    modifier: Modifier = Modifier,
+/**
+ * Computes the end-of-workout comparison independently of whether the comparison list is
+ * currently on screen.
+ *
+ * The completion screen shows the recap first and only reveals the comparison after the
+ * recap is acknowledged. Keeping this calculation inside a composable that is disposed when
+ * the recap appears cancelled the only calculation, so the caller owns the trigger and
+ * passes the result to [ProgressionSectionContent].
+ */
+internal suspend fun calculateWorkoutProgression(
     viewModel: AppViewModel,
-    waitForCompletionPush: Boolean = false,
-    onProgressionDataCalculated: ((isEmpty: Boolean) -> Unit)? = null
-) {
-    var progressionData by remember { mutableStateOf<List<ProgressionInfo>?>(null) }
-
-    LaunchedEffect(viewModel, waitForCompletionPush) {
-        if (waitForCompletionPush) {
-            viewModel.completionPushCompleted.first { it }
-        }
-        progressionData = withContext(Dispatchers.IO) {
-            val executedExerciseIds = viewModel.executedSetsHistory
-                .mapNotNull { it.exerciseId }
-                .toSet()
-            val executedExercises = progressionExercisesForWorkout(
-                workout = viewModel.selectedWorkout.value,
-                executedExerciseIds = executedExerciseIds
-            )
-
-            executedExercises.mapNotNull { exercise ->
-                val exerciseId = exercise.id
-                if (exercise.exerciseType != ExerciseType.WEIGHT && exercise.exerciseType != ExerciseType.BODY_WEIGHT) return@mapNotNull null
-
-                val executedSets = viewModel.executedSetsHistory
-                    .filter { it.exerciseId == exerciseId }
-                    .filterNot { it.isExcludedFromProgressionComparison() }
-                    .mapNotNull { it.toSimpleSetOrNull() }
-
-                val progressionData =
-                    if (viewModel.exerciseProgressionByExerciseId.containsKey(exerciseId)) viewModel.exerciseProgressionByExerciseId[exerciseId] else null
-
-                if(progressionData == null) return@mapNotNull null
-
-                val progressionState = progressionData.second
-
-                if(progressionState == ProgressionState.DELOAD || progressionState == ProgressionState.FAILED) return@mapNotNull null
-
-                val lastSessionSets = viewModel.getProgressionComparisonBaselineSets(exerciseId)
-
-                val vsLast = if (lastSessionSets != null) {
-                    compareProgressionAwareSetLists(
-                        current = executedSets,
-                        baseline = lastSessionSets,
-                        exercise = exercise,
-                        viewModel = viewModel,
-                        progressionState = progressionState
-                    )
-                } else {
-                    null
-                }
-
-                ProgressionInfo(exercise.name, vsLast)
-            }
-        }
-        
-        // Notify callback when calculation completes
-        onProgressionDataCalculated?.invoke(progressionData.isNullOrEmpty())
-    }
-
-    ProgressionSectionContent(
-        modifier = modifier,
-        progressionData = progressionData,
-        showLoading = progressionData == null && waitForCompletionPush,
+): List<ProgressionInfo> = withContext(Dispatchers.IO) {
+    val executedExerciseIds = viewModel.executedSetsHistory
+        .mapNotNull { it.exerciseId }
+        .toSet()
+    val executedExercises = progressionExercisesForWorkout(
+        workout = viewModel.selectedWorkout.value,
+        executedExerciseIds = executedExerciseIds
     )
+
+    executedExercises.mapNotNull { exercise ->
+        val exerciseId = exercise.id
+        if (exercise.exerciseType != ExerciseType.WEIGHT && exercise.exerciseType != ExerciseType.BODY_WEIGHT) return@mapNotNull null
+
+        val executedSets = viewModel.executedSetsHistory
+            .filter { it.exerciseId == exerciseId }
+            .filterNot { it.isExcludedFromProgressionComparison() }
+            .mapNotNull { it.toSimpleSetOrNull() }
+
+        val progressionData =
+            if (viewModel.exerciseProgressionByExerciseId.containsKey(exerciseId)) viewModel.exerciseProgressionByExerciseId[exerciseId] else null
+
+        if (progressionData == null) return@mapNotNull null
+
+        val progressionState = progressionData.second
+
+        if (progressionState == ProgressionState.DELOAD || progressionState == ProgressionState.FAILED) return@mapNotNull null
+
+        val lastSessionSets = viewModel.getProgressionComparisonBaselineSets(exerciseId)
+
+        val vsLast = if (lastSessionSets != null) {
+            compareProgressionAwareSetLists(
+                current = executedSets,
+                baseline = lastSessionSets,
+                exercise = exercise,
+                viewModel = viewModel,
+                progressionState = progressionState
+            )
+        } else {
+            null
+        }
+
+        ProgressionInfo(exercise.name, vsLast)
+    }
 }
 
 @Composable

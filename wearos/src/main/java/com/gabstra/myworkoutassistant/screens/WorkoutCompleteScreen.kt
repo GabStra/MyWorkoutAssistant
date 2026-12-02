@@ -41,7 +41,7 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import com.gabstra.myworkoutassistant.composables.CustomDialogYesOnLongPress
 import com.gabstra.myworkoutassistant.composables.ProgressionInfo
-import com.gabstra.myworkoutassistant.composables.ProgressionSection
+import com.gabstra.myworkoutassistant.composables.calculateWorkoutProgression
 import com.gabstra.myworkoutassistant.composables.ProgressionSectionContent
 import com.gabstra.myworkoutassistant.composables.WearPrimaryButton
 import com.gabstra.myworkoutassistant.composables.WorkoutPagerHeaderReservedHeight
@@ -67,6 +67,7 @@ import com.gabstra.myworkoutassistant.shared.workout.completion.CompletionPushSt
 import com.gabstra.myworkoutassistant.shared.workout.completion.matchesSession
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.Duration
@@ -93,6 +94,7 @@ fun WorkoutCompleteScreen(
     var progressionDataCalculated by remember { mutableStateOf(false) }
     var progressionIsEmpty by remember { mutableStateOf<Boolean?>(null) }
     var progressionFallbackAvailable by remember { mutableStateOf(false) }
+    var progressionInfos by remember { mutableStateOf<List<ProgressionInfo>?>(null) }
     var completionSyncInitiated by remember { mutableStateOf(false) }
     // True only once this session's exact completion row is confirmed in durable storage.
     var completionDurablyPersisted by remember { mutableStateOf(false) }
@@ -291,6 +293,19 @@ fun WorkoutCompleteScreen(
         }
     }
 
+    // The comparison must keep calculating while the recap occupies the visible slot.
+    // Previously the calculator lived in the progression display branch, so the recap
+    // appearing disposed it and left the primary action stuck on the 4s "skip" fallback.
+    LaunchedEffect(Unit) {
+        viewModel.completionPushCompleted.first { it }
+        val infos = calculateWorkoutProgression(viewModel)
+        progressionInfos = infos
+        if (!progressionDataCalculated) {
+            progressionDataCalculated = true
+            progressionIsEmpty = infos.isEmpty()
+        }
+    }
+
     val completionExitSafe = completionExitIsSafe()
 
     WorkoutCompleteScreenContent(
@@ -308,16 +323,10 @@ fun WorkoutCompleteScreen(
         onDoneClick = ::returnToWorkoutSelection,
         onRetrySaveClick = { requestCompletionPush() },
         progressionContent = {
-            ProgressionSection(
+            ProgressionSectionContent(
                 modifier = Modifier.weight(1f),
-                viewModel = viewModel,
-                waitForCompletionPush = true,
-                onProgressionDataCalculated = { isEmpty ->
-                    if (!progressionDataCalculated) {
-                        progressionDataCalculated = true
-                        progressionIsEmpty = isEmpty
-                    }
-                }
+                progressionData = progressionInfos,
+                showLoading = progressionInfos == null,
             )
         }
     )
