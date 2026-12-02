@@ -165,7 +165,23 @@ def main() -> int:
     parser.add_argument(
         "--capture-rejected-dir",
         type=Path,
-        help="Optional dir to retain the exact rejected candidate pose and constraints",
+        help="Dir to retain the exact rejected candidate pose and constraints; "
+             "defaults to <output-or-input-parent>/rejected-candidates",
+    )
+    parser.add_argument(
+        "--no-capture-rejected",
+        action="store_true",
+        help="Explicitly disable rejected-candidate retention (capture is on by default)",
+    )
+    parser.add_argument(
+        "--warm-start-candidate",
+        type=Path,
+        help="Retained candidate payload used as the exact warm-start seed",
+    )
+    parser.add_argument(
+        "--root-travel-target-meters",
+        type=float,
+        help="Retained root-travel target authority for a warm-start fit",
     )
     args = parser.parse_args()
 
@@ -181,6 +197,21 @@ def main() -> int:
     except ValueError as error:
         parser.error(str(error))
 
+    warm_start_candidate = (
+        json.loads(args.warm_start_candidate.read_text(encoding="utf-8"))
+        if args.warm_start_candidate is not None
+        else None
+    )
+    # A production attempt must never return its input while silently dropping
+    # the exact rejected pose. Retention is on by default; the existing capture
+    # owner writes one immutable record per rejected candidate.
+    if args.no_capture_rejected:
+        capture_rejected_dir = None
+    else:
+        capture_rejected_dir = args.capture_rejected_dir
+        if capture_rejected_dir is None:
+            anchor = args.output_report or args.output_payload or args.payload
+            capture_rejected_dir = anchor.parent / "rejected-candidates"
     fit_input_pose_digest = pose_digest(replay_payload)
     fit_input_source_evidence_digest = (
         controlled_motion.controlled_motion_fit_source_evidence_digest(replay_payload)
@@ -200,10 +231,10 @@ def main() -> int:
             input_path=args.payload.resolve(),
             input_sha256=input_sha256,
         )
-        assert args.capture_rejected_dir is not None
-        args.capture_rejected_dir.mkdir(parents=True, exist_ok=True)
+        assert capture_rejected_dir is not None
+        capture_rejected_dir.mkdir(parents=True, exist_ok=True)
         index = len(rejected_records) + 1
-        path = args.capture_rejected_dir / (
+        path = capture_rejected_dir / (
             f"rejected-{index:03d}-{record['candidatePayloadDigest'][:16]}.json"
         )
         if path.exists():
@@ -222,22 +253,23 @@ def main() -> int:
         rejected_records.append(reference)
         return reference
 
+    fit_kwargs = dict(
+        max_evaluations=args.max_evaluations,
+        timeout_seconds=args.timeout_seconds,
+        cycle_only=args.attempt_scope == "cyclic",
+    )
+    if warm_start_candidate is not None:
+        fit_kwargs["warm_start_candidate"] = warm_start_candidate
+        if args.root_travel_target_meters is not None:
+            fit_kwargs["_root_travel_target_meters"] = args.root_travel_target_meters
     started = time.perf_counter()
-    if args.capture_rejected_dir is not None:
+    if capture_rejected_dir is not None:
         with controlled_motion.capture_rejected_fit_candidate(persist_rejected):
             fitted_payload, fit_report = controlled_motion.fit_controlled_motion(
-                replay_payload,
-                max_evaluations=args.max_evaluations,
-                timeout_seconds=args.timeout_seconds,
-                cycle_only=args.attempt_scope == "cyclic",
-            )
+                replay_payload, **fit_kwargs)
     else:
         fitted_payload, fit_report = controlled_motion.fit_controlled_motion(
-            replay_payload,
-            max_evaluations=args.max_evaluations,
-            timeout_seconds=args.timeout_seconds,
-            cycle_only=args.attempt_scope == "cyclic",
-        )
+            replay_payload, **fit_kwargs)
     fit_report = {
         **fit_report,
         "fitInputPoseDigest": fit_input_pose_digest,
@@ -289,6 +321,13 @@ def main() -> int:
             _attempt_summary(fit_report) if fit_report.get("reused") is True else []
         ),
         "fitReport": fit_report,
+        "captureActive": capture_rejected_dir is not None,
+        "captureRejectedDir": (
+            str(capture_rejected_dir) if capture_rejected_dir is not None else None
+        ),
+        "warmStartCandidate": (
+            str(args.warm_start_candidate) if args.warm_start_candidate else None
+        ),
         "rejectedCandidates": rejected_records,
     }
     serialized = json.dumps(json_compatible(report), indent=2)

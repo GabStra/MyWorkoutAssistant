@@ -16,7 +16,7 @@ import numpy as np
 from .contact_constraints import contact_frame_bounds, is_stationary_contact
 
 MODEL_URL = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task"
-POLICY_VERSION = 23
+POLICY_VERSION = 24
 # Classification changes reuse the exact same expensive landmark observations.
 OBSERVATION_CACHE_VERSION = 3
 LANDMARKS = {"left_shoulder": 11, "right_shoulder": 12,
@@ -179,14 +179,36 @@ def _source_pose_ankle_association(ankle_image, toe_image, reference_ankle, imag
     }
 
 
+def foot_patch_classification_policy_stale(patch):
+    """Classification freshness is independent of the landmark/pose identity."""
+    return bool(
+        isinstance(patch, dict)
+        and patch.get('available') is True
+        and patch.get('source') == 'mediapipe_full_heel_forefoot'
+        and patch.get('policyVersion') != POLICY_VERSION
+    )
+
+
 def foot_patch_pose_binding_failure(patch, source_pose):
+    """Compatibility readiness gate for fitting and shoe-calibration consumers.
+
+    Keep existing consumers fail-closed on stale classification, but distinguish
+    it from invalid identity. Identity-only audits use the dedicated validator.
+    """
+    failure = foot_patch_source_pose_identity_failure(patch, source_pose)
+    if failure:
+        return failure
+    if foot_patch_classification_policy_stale(patch):
+        return 'foot_patch_classification_stale'
+    return None
+
+
+def foot_patch_source_pose_identity_failure(patch, source_pose):
     """Validate MediaPipe foot rays against the exact source-pose payload they used."""
     if not isinstance(patch, dict) or patch.get('available') is not True:
         return None
     if patch.get('source') != 'mediapipe_full_heel_forefoot':
         return None
-    if patch.get('policyVersion') != POLICY_VERSION:
-        return 'foot_patch_pose_binding_policy_mismatch'
     if not isinstance(source_pose, dict) or not isinstance(source_pose.get('frames'), list):
         return 'foot_patch_source_pose_missing'
     try:
@@ -531,6 +553,10 @@ def _materialize_foot_patch_contacts(
     *, side, states, valid, toe_valid, heel_points, toe_points, foot_sizes, image_pitch,
     world_pitch, image_only_toe, unresolved_heel_recontact, references,
     tolerances, uncalibrated_toe, uncalibrated_surface_kind, support_contacts,
+    observed_ground_full_sole=None,
+    observed_ground_measurement="image_heel_toe_ground_line_tracking",
+    observed_toe_grounded=None,
+    independent_surface_kind=None,
 ):
     def run_has_stationary_ankle_support(run_start, run_end):
         """Whether an independently observed stationary ankle spans this run.
@@ -580,14 +606,37 @@ def _materialize_foot_patch_contacts(
             # jitter and can accumulate across a long episode even when the
             # visible toe never leaves the ground. Reject only when the
             # chunk-median anchor actually moves.
-            if uncalibrated_toe and not stationary:
+            observed_ground_run = bool(
+                state == 'full_sole' and observed_ground_full_sole is not None
+                and np.all(np.asarray(observed_ground_full_sole, dtype=bool)[start:end]))
+            observed_forefoot_height_support = False
+            if uncalibrated_toe and not stationary and not observed_ground_run:
                 # A stationary ankle proves support presence, not a stationary
                 # toe. Keep the observed contact as height-only and leave the
                 # horizontal motion unresolved instead of fabricating a toe
-                # anchor from ankle evidence.
+                # anchor from ankle evidence. A full sole whose flatness is
+                # grounded on the observed image ground line is a different
+                # claim: its horizontal anchor is corroborated by whole-shoe
+                # material tracking, not by the single toe landmark, so it is
+                # retained for that corroboration instead of being discarded
+                # here.
                 ankle_height_support = (state == 'toe_only'
                                         and run_has_stationary_ankle_support(start, end))
-                if not ankle_height_support:
+                if (not ankle_height_support and state == 'toe_only'
+                        and observed_toe_grounded is not None):
+                    grounded = np.asarray(observed_toe_grounded, dtype=bool)[start:end]
+                    if (grounded.size == (end - start)
+                            and (end - start) >= OBSERVED_GROUND_MIN_RUN_FRAMES
+                            and bool(grounded.all())):
+                        # The observed toe endpoint sits on the calibrated image
+                        # ground line for the whole run, so the forefoot is on
+                        # the ground even though its horizontal position and the
+                        # ankle are not stationary. Represent that observed
+                        # forefoot support as height-only (vertical) contact
+                        # instead of discarding the plant or inventing a
+                        # horizontal anchor that the source does not prove.
+                        observed_forefoot_height_support = True
+                if not (ankle_height_support or observed_forefoot_height_support):
                     states[start:end] = ['unknown'] * (end - start)
                     start = end
                     continue
@@ -603,8 +652,10 @@ def _materialize_foot_patch_contacts(
             contact = {
                 "jointName": f"{side}_foot", "supportKind": "observed_foot_patch",
                 "contactState": state,
-                "contactMotion": "stationary" if (stationary or ankle_height_support) else "unknown",
-                "verticalOnly": state == "heel_only" or ankle_height_support,
+                "contactMotion": ("stationary" if (stationary or ankle_height_support)
+                                  else "unknown"),
+                "verticalOnly": (state == "heel_only" or ankle_height_support
+                                 or observed_forefoot_height_support),
                 "startRatio": start / max(1, count - 1),
                 "endRatio": (end - 1) / max(1, count - 1), "confidence": 0.8,
                 "source": "observed_heel_and_forefoot", "anchorImageSpread": spread,
@@ -618,12 +669,56 @@ def _materialize_foot_patch_contacts(
                 contact['heelPhaseEvidence'] = {
                     'source': 'heel_recontact_unresolved', 'worldHeightResolved': False,
                 }
-            if uncalibrated_toe and uncalibrated_surface_kind is not None:
+            if observed_forefoot_height_support:
+                # The measured image ground line only proves the observed toe
+                # endpoint is *compatible* with continuous ground over this run;
+                # it does not independently prove contact, a toe-only (versus
+                # flat-sole) heel state, stationarity, or the surface identity.
+                # Keep the legitimate height-only binding, but leave horizontal
+                # motion, world support and the support surface unresolved
+                # unless a separate observation supplies them. Never promote the
+                # whole run from this mask alone.
+                contact['source'] = 'observed_image_ground_line_forefoot_height_only'
+                contact['observedGroundEvidence'] = {
+                    'source': observed_ground_measurement,
+                    'contactState': 'toe_only',
+                    'independentSupport': False,
+                    'heelState': 'unresolved',
+                    'soleFlatness': 'unresolved',
+                    'worldSupport': 'height_only',
+                    'horizontalMotion': 'unresolved',
+                }
+                if independent_surface_kind is not None:
+                    contact['surfaceKind'] = independent_surface_kind
+                else:
+                    # No independent surface: keep one unresolved height-only
+                    # row (presence/clearance) instead of resolving a world
+                    # floor from the image mask. This is the legitimate
+                    # vertical-only capability without a fabricated world pin.
+                    contact['worldHeightResolved'] = False
+            elif uncalibrated_toe and uncalibrated_surface_kind is not None:
                 contact['surfaceKind'] = uncalibrated_surface_kind
                 contact['source'] = (
                     'exact_visual_contact_and_independent_stationary_toe' if stationary
                     else 'exact_visual_contact_and_independent_stationary_ankle_height_only'
                 )
+            if (state == 'full_sole' and observed_ground_full_sole is not None
+                    and uncalibrated_surface_kind != 'observed_raised_support_surface'
+                    and np.all(np.asarray(observed_ground_full_sole, dtype=bool)[start:end])):
+                # Observed-image ground line proves this run is a level sole on
+                # the floor even when the reconstructed ankle was not
+                # independently stationary. Keep the geometry provenance so a
+                # floor-anchored material target can be attributed to the
+                # measured heel-toe ground line, not to a detector confidence.
+                contact['surfaceKind'] = 'ground'
+                contact['source'] = (
+                    'observed_calibrated_ground_sole_pitch'
+                    if observed_ground_measurement == 'calibrated_ground_pitch'
+                    else 'observed_image_ground_line_level_sole')
+                contact['observedGroundEvidence'] = {
+                    'source': observed_ground_measurement,
+                    'contactState': 'full_sole',
+                }
             if ankle_height_support:
                 # The current non-calibrated forefoot observation cannot resolve
                 # its world height. The height-only consumer must not invent it.
@@ -818,7 +913,8 @@ def _preserve_heel_release_until_recontact(
         previous_end = end
 
 
-def _reviewed_sole_mode_masks(evidence, observations, side, source_pose=None, *, conflicts=None):
+def _reviewed_sole_mode_masks(evidence, observations, side, source_pose=None, *,
+                            conflicts=None, authoritative_forefoot=None):
     """Use exact-video visual sole facts, never reconstructed support candidates."""
     from .body_support_observation import _CONTACT_TIMELINE_FOOT_BATCH_SIZE
     frames = observations.get('frames') or []
@@ -854,6 +950,8 @@ def _reviewed_sole_mode_masks(evidence, observations, side, source_pose=None, *,
             neutral[rows] = decision == 'stationary_full_sole_ground'
             contact[rows] = decision in {'stationary_full_sole_ground', 'stationary_forefoot_ground'}
             forefoot_only[rows] = decision == 'stationary_forefoot_ground'
+            if authoritative_forefoot is not None and decision == 'stationary_forefoot_ground':
+                authoritative_forefoot[rows] = True
             heel_only[rows] = False
             stationary[rows] = contact[rows]
         # Chunk decisions are coarse. A source-frame-bound observation from
@@ -927,6 +1025,9 @@ def _reviewed_sole_mode_masks(evidence, observations, side, source_pose=None, *,
                 or abs(float(frames[index]['timeSeconds']) - row['sourceTimeSec']) > 1e-6):
             continue
         review_only = row.get('reviewOnly') is True
+        if (authoritative_forefoot is not None and not review_only
+                and row.get('contactState') == 'forefoot'):
+            authoritative_forefoot[index] = True
         atlas_mode = atlas_sole_modes.get(index)
         # A review-only row is not an independent physical claim. It may inform
         # an otherwise unresolved frame, but it must never override the exact
@@ -1122,6 +1223,362 @@ def _relative_neutral_conflicts(
     return conflict, diagnostics
 
 
+OBSERVED_GROUND_FLAT_ELEVATION_RATIO = 0.30
+OBSERVED_GROUND_MIN_RUN_FRAMES = 3
+# A temporarily hidden heel may still rest on the observed toe ground line, but
+# only across a short, support-bracketed gap. Beyond this many frames the gap is
+# no longer temporally anchored to the surrounding stance and must stay
+# unresolved instead of being inferred.
+OBSERVED_GROUND_MAX_OCCLUDED_RUN_FRAMES = 20
+OBSERVED_GROUND_OCCLUDED_TOE_EXCURSION_RATIO = 0.20
+# A calibrated ground reference measures sole pitch against the ground
+# plane, so foot azimuth no longer reads as heel lift. Flat and heel-up
+# thresholds are absolute angles with a fail-closed band between them.
+OBSERVED_GROUND_FLAT_MAX_ABS_PITCH_RADIANS = np.deg2rad(8.0)
+OBSERVED_GROUND_HEEL_UP_MIN_PITCH_RADIANS = np.deg2rad(12.0)
+# A degenerate inferred 3D heel-to-toe length cannot establish pitch.
+OBSERVED_GROUND_MIN_GROUND_FOOT_LENGTH_METERS = 0.03
+OCCLUDED_TOE_SUPPORT_SOURCE = "occluded_heel_toe_ground_line_continuity"
+
+
+def _mask_minimum_runs(mask, minimum):
+    """Keep only contiguous True runs of at least ``minimum`` frames."""
+    out = np.zeros_like(np.asarray(mask, dtype=bool))
+    for run in _contiguous_frame_ranges(np.flatnonzero(mask)):
+        first, last = run['startFrame'], run['endFrame']
+        if last - first + 1 >= minimum:
+            out[first:last + 1] = True
+    return out
+
+
+def _finite_image_point(value):
+    """True for a finite normalized image point inside the source frame."""
+    try:
+        image = np.asarray(value, dtype=float)
+    except (TypeError, ValueError):
+        return False
+    return bool(image.shape == (2,) and np.isfinite(image).all()
+                and 0. <= image[0] <= 1. and 0. <= image[1] <= 1.)
+
+
+def _observed_ground_geometry(
+    *, frames, side, count, toe_valid, toe_points, heel_points,
+    possible_contact, image_axes,
+):
+    """Measure the per-side image ground line and visibility facts.
+
+    Returns ``None`` when the cache has no pixel axes, no independently
+    confirmed contact, or no measurable heel-to-toe length. Callers must then
+    refuse to infer support instead of guessing from missing evidence.
+    """
+    count = int(count)
+    if count < OBSERVED_GROUND_MIN_RUN_FRAMES:
+        return None
+    try:
+        axes = np.asarray(image_axes, dtype=float)
+    except (TypeError, ValueError):
+        return None
+    if (axes.shape != (2,) or not np.isfinite(axes).all() or np.any(axes <= 1.0)):
+        # Unit axis lengths mean a legacy landmark cache without image size; the
+        # pixel ground line cannot be measured, so do not infer support.
+        return None
+    toe_valid = np.asarray(toe_valid, dtype=bool)
+    possible_contact = np.asarray(possible_contact, dtype=bool)
+    toe_px = np.asarray(toe_points, dtype=float) * axes
+    heel_px = np.asarray(heel_points, dtype=float) * axes
+    heel_visible = np.zeros(count, dtype=bool)
+    heel_confidence = np.zeros(count, dtype=float)
+    for index, frame in enumerate(frames):
+        joints = frame.get('joints') if isinstance(frame, dict) else None
+        point = joints.get(f'{side}_heel') if isinstance(joints, dict) else None
+        if isinstance(point, dict):
+            heel_confidence[index] = float(point.get('confidence') or 0.)
+        if (isinstance(point, dict) and heel_confidence[index] >= .8
+                and _finite_image_point(point.get('image'))):
+            heel_visible[index] = True
+
+    # The ground line must come from an independently confirmed contact on this
+    # same side; without one there is no evidence this side ever touched down.
+    anchor = possible_contact & toe_valid
+    if np.count_nonzero(anchor) < OBSERVED_GROUND_MIN_RUN_FRAMES:
+        return None
+    ground_y = float(np.median(toe_px[anchor, 1]))
+
+    foot_lengths = np.linalg.norm(toe_px - heel_px, axis=1)
+    measured = foot_lengths[heel_visible & toe_valid & (foot_lengths > 1e-6)]
+    if measured.size == 0:
+        return None
+    median_length = float(np.median(measured))
+    # A visible lift is at least a couple of pixels and scales with the resolved
+    # foot so distant subjects are not judged by an absolute image size.
+    lift_tolerance = max(2.5, .20 * median_length, .02 * float(axes[1]))
+
+    toe_grounded = toe_valid & (np.abs(toe_px[:, 1] - ground_y) <= lift_tolerance)
+    return {'axes': axes, 'toe_valid': toe_valid, 'toe_px': toe_px,
+            'heel_px': heel_px, 'heel_visible': heel_visible,
+            'heel_confidence': heel_confidence, 'ground_y': ground_y,
+            'foot_lengths': foot_lengths, 'median_length': median_length,
+            'lift_tolerance': lift_tolerance, 'toe_grounded': toe_grounded}
+
+
+def _observed_ground_full_sole(
+    *, frames, side, count, toe_valid, toe_points, heel_points,
+    possible_contact, image_axes, ground_heel_up=None, ground_heel_up_valid=None,
+    allow_legacy_image=True,
+):
+    """Track the observed sole against the ground line it rests on.
+
+    Two measurement bases are supported. When a calibrated ground reference is
+    available, the sole pitch is the signed heel-above-toe angle measured
+    against the ground normal (``ground_heel_up``); that is invariant to foot
+    azimuth and camera tilt, so two feet performing the same motion classify
+    consistently even when their raw image heel-minus-toe separation differs.
+    When no calibrated reference is available the legacy image measure is used
+    only for sides with an independent contact anchor; a side seeded from a
+    coarse observation fails closed instead of being promoted by the ambiguous
+    image measure.
+
+    A hidden or low-confidence heel can never satisfy the level-sole test, so
+    this never fabricates a full sole from a missing joint. Returns
+    ``(full_sole, reject_full_sole)`` boolean masks; ``reject_full_sole`` marks
+    reliable, visibly heel-up frames that another (e.g. coarse review) source
+    must not promote to a full sole.
+    """
+    count = int(count)
+    full = np.zeros(count, dtype=bool)
+    reject = np.zeros(count, dtype=bool)
+    geometry = _observed_ground_geometry(
+        frames=frames, side=side, count=count, toe_valid=toe_valid,
+        toe_points=toe_points, heel_points=heel_points,
+        possible_contact=possible_contact, image_axes=image_axes,
+    )
+    if geometry is None:
+        return full, reject
+    toe_grounded = geometry["toe_grounded"]
+    heel_visible = geometry["heel_visible"]
+    flat = np.zeros(count, dtype=bool)
+    if ground_heel_up is not None:
+        heel_up = np.asarray(ground_heel_up, dtype=float)
+        if heel_up.shape != (count,):
+            return full, reject
+        valid = (np.ones(count, dtype=bool) if ground_heel_up_valid is None
+                 else np.asarray(ground_heel_up_valid, dtype=bool))
+        if valid.shape != (count,):
+            return full, reject
+        for index in range(count):
+            # A lifted toe is not ground contact and a hidden heel is never a
+            # full sole, regardless of how calibrated the pitch is.
+            if (not (toe_grounded[index] and heel_visible[index])
+                    or not valid[index] or not np.isfinite(heel_up[index])):
+                continue
+            if abs(heel_up[index]) <= OBSERVED_GROUND_FLAT_MAX_ABS_PITCH_RADIANS:
+                flat[index] = True
+            elif heel_up[index] >= OBSERVED_GROUND_HEEL_UP_MIN_PITCH_RADIANS:
+                reject[index] = True
+            # Between the two thresholds is unresolved, so it stays neither.
+        full[:] = _mask_minimum_runs(flat, OBSERVED_GROUND_MIN_RUN_FRAMES)
+        reject &= toe_grounded
+        return full, reject
+    if not allow_legacy_image:
+        # Raw image heel-toe separation confounds foot azimuth with heel
+        # height. A side with no independent contact anchor and no calibrated
+        # ground reference must fail closed rather than invent a ground sole.
+        return full, reject
+    foot_lengths = geometry["foot_lengths"]
+    toe_px = geometry["toe_px"]
+    heel_px = geometry["heel_px"]
+    for index in range(count):
+        if not toe_grounded[index] or not heel_visible[index]:
+            # Toe support with no visible heel is forefoot-only, never a full
+            # sole, and a lifted toe is not a ground contact at all.
+            continue
+        length = float(foot_lengths[index])
+        if length <= 1e-6:
+            continue
+        elevation = max(0., float(toe_px[index, 1] - heel_px[index, 1])) / length
+        if elevation <= OBSERVED_GROUND_FLAT_ELEVATION_RATIO:
+            flat[index] = True
+        else:
+            reject[index] = True
+    # Only contiguous grounded support carries temporal authority; an isolated
+    # detection is landmark noise, not a stance.
+    full[:] = _mask_minimum_runs(flat, OBSERVED_GROUND_MIN_RUN_FRAMES)
+    reject &= toe_grounded
+    return full, reject
+
+
+def _calibrated_ground_heel_up(
+    *, world_pitch, world_foot_lengths, normal, hip_world, ankle_world,
+):
+    """Signed heel-above-toe fraction against a calibrated ground normal.
+
+    ``world_pitch`` is ``arcsin((toe - heel) . normal / |toe - heel|)`` in the
+    same frame as ``normal``. The normal up/down sense is resolved from the
+    independent hip-above-ankle posture, so the result is positive when the
+    heel is above the toe (heel-up) regardless of how the ground normal was
+    oriented. Degenerate 3D foot lengths are invalid rather than flat.
+    """
+    pitch = np.asarray(world_pitch, dtype=float)
+    lengths = np.asarray(world_foot_lengths, dtype=float)
+    if pitch.shape != lengths.shape:
+        raise ValueError("calibrated ground pitch/length shape mismatch")
+    normal = np.asarray(normal, dtype=float)
+    hips = np.asarray(hip_world, dtype=float)
+    ankles = np.asarray(ankle_world, dtype=float)
+    sign = 1.0
+    if hips.shape == ankles.shape == (len(pitch), 3):
+        delta = hips - ankles
+        finite = np.isfinite(delta).all(axis=1)
+        if np.any(finite):
+            upward = float(np.sum(delta[finite] @ normal))
+            sign = 1.0 if upward >= 0.0 else -1.0
+    heel_up = -sign * pitch
+    valid = (np.isfinite(heel_up) & np.isfinite(lengths)
+             & (lengths >= OBSERVED_GROUND_MIN_GROUND_FOOT_LENGTH_METERS))
+    return heel_up, valid
+
+
+_OBSERVED_GROUND_FOOT_CONTACT_STATES = frozenset({
+    "stationary_full_sole", "stationary_forefoot", "moving"})
+
+
+def _observation_ground_contact_seed(
+    answer, side, *, count, toe_valid,
+):
+    """Independent whole-foot ground observation as a contact candidate.
+
+    The coarse support observation can certify that a side rests on the ground
+    surface for the clip even when source-pose ankle stationarity yields no
+    interval (a heel-up pivot moves the ankle while the forefoot stays down).
+    This only seeds the *possibility* of contact so the per-side image ground
+    line can be measured; it never asserts full-sole flatness. Flat versus
+    heel-up is decided per frame by calibrated ground pitch, or refused when
+    that reference is unavailable.
+    """
+    if not isinstance(answer, dict):
+        return None
+    if answer.get(f"{side}FootSurface") != "ground":
+        return None
+    if answer.get(f"{side}FootContactContinuity") != "continuous":
+        return None
+    if answer.get(f"{side}Foot") not in _OBSERVED_GROUND_FOOT_CONTACT_STATES:
+        return None
+    seed = np.asarray(toe_valid, dtype=bool)
+    if seed.shape != (int(count),):
+        return None
+    if np.count_nonzero(seed) < OBSERVED_GROUND_MIN_RUN_FRAMES:
+        return None
+    return seed.copy()
+
+
+def observed_occluded_toe_support(
+    *, frames, side, count, toe_valid, toe_points, heel_points,
+    possible_contact, image_axes, full, reject, states,
+):
+    """Infer bounded toe-only ground support across a temporarily hidden heel.
+
+    The source can hide a heel while its toe landmark stays on the measured
+    ground line. That supports the *forefoot contact only*: sole orientation,
+    heel height and whole-sole flatness remain unresolved and are never promoted
+    to ``full_sole`` or a material anchor. The inference is admitted only for a
+    contiguous hidden-heel span that
+
+    * has no explicit airborne observation,
+    * is bracketed immediately on both sides by independently observed support
+      (a full sole or a visible heel-up toe pivot), and
+    * keeps the toe landmark within a foot-length-scaled relocation tolerance
+      across the hidden span and its supports.
+
+    Too long a gap, a missing supported neighbour, or toe motion is refused: the
+    span is then not temporally anchored to the surrounding stance. Returns
+    ``(toe_support, detail)`` where ``detail`` records the accepted and refused
+    runs plus the explicit unresolved-uncertainty contract.
+    """
+    count = int(count)
+    toe_support = np.zeros(count, dtype=bool)
+    detail = {
+        'version': 1,
+        'source': OCCLUDED_TOE_SUPPORT_SOURCE,
+        'maxOccludedRunFrames': int(OBSERVED_GROUND_MAX_OCCLUDED_RUN_FRAMES),
+        'uncertainty': {
+            'heelHeight': 'unresolved',
+            'wholeSoleFlat': False,
+            'soleOrientation': 'unresolved',
+            'verticalContact': 'lowest_visible_toe_on_ground_line',
+        },
+        'toeGrounded': toe_support.tolist(),
+        'runs': [],
+        'reason': None,
+    }
+    geometry = _observed_ground_geometry(
+        frames=frames, side=side, count=count, toe_valid=toe_valid,
+        toe_points=toe_points, heel_points=heel_points,
+        possible_contact=possible_contact, image_axes=image_axes,
+    )
+    if geometry is None:
+        detail['reason'] = 'ground_line_unavailable'
+        return toe_support, detail
+    state_list = list(states) if states is not None else ['unknown'] * count
+    if len(state_list) != count:
+        detail['reason'] = 'state_length_mismatch'
+        return toe_support, detail
+    toes = geometry['toe_px']
+    airborne = np.asarray([str(state) == 'airborne' for state in state_list], dtype=bool)
+    # Bracketing support must itself be a real stance run, not an isolated
+    # landmark detection, so a single noisy neighbour cannot justify inference.
+    supported = _mask_minimum_runs(
+        (np.asarray(full, dtype=bool) | np.asarray(reject, dtype=bool)) & ~airborne,
+        OBSERVED_GROUND_MIN_RUN_FRAMES)
+    candidates = geometry['toe_grounded'] & ~geometry['heel_visible'] & ~airborne
+    excursion_tolerance = max(
+        2.5, OBSERVED_GROUND_OCCLUDED_TOE_EXCURSION_RATIO * geometry['median_length'])
+    accepted_any = False
+    index = 0
+    while index < count:
+        if not candidates[index]:
+            index += 1
+            continue
+        end = index
+        while end + 1 < count and candidates[end + 1]:
+            end += 1
+        run = {'startFrame': int(index), 'endFrame': int(end),
+               'occludedFrameCount': int(end - index + 1)}
+        index = end + 1
+        if run['occludedFrameCount'] > OBSERVED_GROUND_MAX_OCCLUDED_RUN_FRAMES:
+            run.update(accepted=False, reason='occluded_run_too_long')
+            detail['runs'].append(run)
+            continue
+        if run['startFrame'] == 0 or run['endFrame'] == count - 1:
+            run.update(accepted=False, reason='missing_bracketing_support')
+            detail['runs'].append(run)
+            continue
+        before, after = run['startFrame'] - 1, run['endFrame'] + 1
+        run['boundingSupportFrames'] = [before, after]
+        if not (supported[before] and supported[after]):
+            run.update(accepted=False, reason='not_bracketed_by_observed_support')
+            detail['runs'].append(run)
+            continue
+        toe_x = toes[before:run['endFrame'] + 2, 0]
+        excursion = float(np.ptp(toe_x))
+        run['toeExcursionPixels'] = excursion
+        run['toeExcursionTolerancePixels'] = float(excursion_tolerance)
+        run['minimumHeelConfidence'] = float(np.min(
+            geometry['heel_confidence'][run['startFrame']:run['endFrame'] + 1]))
+        if excursion > excursion_tolerance:
+            run.update(accepted=False, reason='toe_relocation')
+            detail['runs'].append(run)
+            continue
+        toe_support[run['startFrame']:run['endFrame'] + 1] = True
+        run.update(accepted=True, reason=None)
+        detail['runs'].append(run)
+        accepted_any = True
+    detail['toeGrounded'] = toe_support.tolist()
+    if not accepted_any:
+        detail['reason'] = (detail['runs'][-1]['reason'] if detail['runs']
+                            else 'no_occluded_heel_candidate')
+    return toe_support, detail
+
+
 def classify_foot_contacts(
     observations: dict[str, Any], evidence: dict[str, Any],
     source_pose: dict[str, Any], camera_normal: list[float] | None = None,
@@ -1149,11 +1606,19 @@ def classify_foot_contacts(
     image_axes = np.asarray([image_width, image_height], dtype=float)
     if not np.isfinite(image_axes).all() or np.any(image_axes <= 0):
         return {"available": False, "reason": "invalid_image_dimensions"}
-    ground_referenced = camera_normal is not None
-    normal = np.asarray(camera_normal if ground_referenced else [0, -1, 0], dtype=float)
-    if normal.shape != (3,) or not np.isfinite(normal).all() or np.linalg.norm(normal) < 1e-8:
-        return {"available": False, "reason": "invalid_ground_normal"}
-    normal /= max(np.linalg.norm(normal), 1e-8)
+    if camera_normal is not None:
+        supplied_normal = np.asarray(camera_normal, dtype=float)
+        if (supplied_normal.shape != (3,) or not np.isfinite(supplied_normal).all()
+                or np.linalg.norm(supplied_normal) < 1e-8):
+            return {"available": False, "reason": "invalid_ground_normal"}
+    # This producer stores pose_world_landmarks, not calibrated camera points
+    # or sole-surface markers. A camera floor normal cannot change that frame
+    # or turn a model prediction into a measured physical sole. In particular,
+    # a body-level camera fit has no measured per-foot registration error.
+    # Keep relative articulation available, but do not use the supplied normal
+    # for absolute pitch, calibration, or image tangent projection.
+    ground_referenced = False
+    normal = np.array([0., -1., 0.])
     try:
         source_pose_digest = _source_pose_digest(source_pose)
     except (TypeError, ValueError, OverflowError):
@@ -1179,6 +1644,17 @@ def classify_foot_contacts(
                               "sourcePoseSampleBoundaryToleranceSeconds": sample_tolerance,
                               "sourcePoseSampleBoundaryToleranceSource": sample_tolerance_source,
                              "imageWidth": int(image_width), "imageHeight": int(image_height),
+                            "groundPitchAuthority": {
+                                "available": False,
+                                "reason": (
+                                    "landmark_world_not_registered_to_camera"
+                                    if camera_normal is not None
+                                    else "absolute_sole_reference_unavailable"),
+                                "landmarkBasis": "model_predicted_landmarks",
+                                "cameraPlaneSupplied": camera_normal is not None,
+                                "pitchUncertaintyRadians": None,
+                                "uncertaintyStatus": "unmeasured_not_zero",
+                            },
                             "feet": {}, "contacts": [], "neutralCalibrationConflicts": [],
                             "neutralCalibrationComparisons": []}
     for side in ("left", "right"):
@@ -1193,6 +1669,7 @@ def classify_foot_contacts(
         world_toe_points = np.zeros((count, 3))
         world_heel_points = np.zeros((count, 3))
         world_ankle_points = np.zeros((count, 3))
+        world_foot_lengths = np.zeros(count)
         ankle_image_pitch = np.zeros(count)
         ankle_world_pitch = np.zeros(count)
         foot_sizes = np.zeros(count)
@@ -1267,6 +1744,7 @@ def classify_foot_contacts(
             image_delta = np.asarray(toe["image"]) - heel["image"]
             world_delta = np.asarray(toe["world"]) - heel["world"]
             image_length, world_length = np.linalg.norm(image_delta), np.linalg.norm(world_delta)
+            world_foot_lengths[index] = float(world_length)
             if image_length < 0.005 or world_length < 0.02:
                 continue
             pixel_delta = image_delta * image_axes
@@ -1310,6 +1788,30 @@ def classify_foot_contacts(
             foot_sizes[index] = image_length
             pixel_foot_sizes[index] = pixel_length
             valid[index] = True
+        hip_world = np.full((count, 3), np.nan)
+        ankle_world = np.full((count, 3), np.nan)
+        for index, frame in enumerate(frames):
+            joints = frame.get("joints") or {}
+            if not isinstance(joints, dict):
+                continue
+            for name, target in ((f"{side}_hip", hip_world), (f"{side}_ankle", ankle_world)):
+                point = joints.get(name)
+                world = point.get("world") if isinstance(point, dict) else None
+                if world is None:
+                    continue
+                world = np.asarray(world, dtype=float)
+                if world.shape == (3,) and np.isfinite(world).all():
+                    target[index] = world
+        ground_heel_up = None
+        ground_heel_up_valid = None
+        if ground_referenced:
+            ground_heel_up, ground_heel_up_valid = _calibrated_ground_heel_up(
+                world_pitch=world_pitch, world_foot_lengths=world_foot_lengths,
+                normal=normal, hip_world=hip_world, ankle_world=ankle_world,
+            )
+        observed_ground_measurement = (
+            "calibrated_ground_pitch" if ground_heel_up is not None
+            else "image_heel_toe_ground_line_tracking")
         possible_contact = np.zeros(count, dtype=bool)
         calibration = np.zeros(count, dtype=bool)
         forefoot_contact = np.zeros(count, dtype=bool)
@@ -1326,9 +1828,11 @@ def classify_foot_contacts(
             if not record.get("verticalOnly"):
                 calibration[start:end + 1] = True
         sole_mode_conflicts = []
+        authoritative_forefoot = np.zeros(count, dtype=bool)
         (reviewed_neutral, reviewed_contact, reviewed_forefoot,
          reviewed_heel_only, stationary_review, exact_fullsole_review) = _reviewed_sole_mode_masks(
-            evidence, observations, side, source_pose, conflicts=sole_mode_conflicts)
+            evidence, observations, side, source_pose, conflicts=sole_mode_conflicts,
+            authoritative_forefoot=authoritative_forefoot)
         if sole_mode_conflicts:
             result.setdefault('soleModeReviewConflicts', []).extend(sole_mode_conflicts)
         conflict_mask = np.zeros(count, dtype=bool)
@@ -1356,6 +1860,12 @@ def classify_foot_contacts(
         # sole. Relative marker calibration needs independent visual flatness.
         calibration = (calibration if ground_referenced else reviewed_neutral) & valid
         possible_contact |= reviewed_contact
+        # Distinguish per-side contact candidates from coarse observation seeds.
+        # Neither establishes a physical heel's projection onto the floor.
+        legacy_anchor = bool(
+            np.count_nonzero(possible_contact & toe_valid)
+            >= OBSERVED_GROUND_MIN_RUN_FRAMES)
+        seeded_possible_contact = False
         forefoot_contact |= reviewed_forefoot & ~reviewed_neutral
         states = ["unknown"] * count
         image_only_toe = np.zeros(count, dtype=bool)
@@ -1365,8 +1875,20 @@ def classify_foot_contacts(
         observed = evidence.get('bodySupportObservation') or {}
         from .body_support_observation import validated_body_support_answer
         answer = validated_body_support_answer(observed)
+        if answer is not None and not legacy_anchor:
+            seed = _observation_ground_contact_seed(
+                answer, side, count=count, toe_valid=toe_valid)
+            if seed is not None:
+                possible_contact |= seed
+                seeded_possible_contact = True
+        reviewed_ground_surface = bool(np.any(reviewed_forefoot | reviewed_heel_only))
+        # Only a frame-bound visual sole review independently establishes the
+        # support surface. A coarse whole-clip answer may seed the *possibility*
+        # of ground contact but cannot promote the image ground line into a
+        # resolved surface, so it never becomes an independent surface verdict.
+        independent_surface_kind = ('ground' if reviewed_ground_surface else None)
         uncalibrated_surface_kind = (
-            'ground' if bool(np.any(reviewed_forefoot | reviewed_heel_only)) or (
+            'ground' if reviewed_ground_surface or (
                 answer is not None and answer.get(f'{side}FootSurface') == 'ground'
             ) else 'observed_raised_support_surface' if (
                 answer is not None and answer.get(f'{side}FootSurface') == 'raised_surface'
@@ -1470,6 +1992,57 @@ def classify_foot_contacts(
             if exact_fullsole_review[index]:
                 states[index] = 'full_sole'
                 neutral_pitch_forefoot_only[index] = False
+        # A horizontal image line through a supported toe does not measure the
+        # heel's ground projection. Foot azimuth, perspective and a hidden heel
+        # can all reverse this heuristic. An ankle contact candidate is not an
+        # independent flat-sole observation. Preserve image rays and explicit
+        # frame-bound reviews, but do not manufacture sole authority from it.
+        observed_full_sole, observed_reject_full_sole = _observed_ground_full_sole(
+            frames=frames, side=side, count=count, toe_valid=toe_valid,
+            toe_points=toe_points, heel_points=heel_points,
+            possible_contact=possible_contact, image_axes=image_axes,
+            ground_heel_up=ground_heel_up, ground_heel_up_valid=ground_heel_up_valid,
+            allow_legacy_image=False,
+        )
+        _observed_occluded_toe, occluded_toe_detail = observed_occluded_toe_support(
+            frames=frames, side=side, count=count, toe_valid=toe_valid,
+            toe_points=toe_points, heel_points=heel_points,
+            possible_contact=possible_contact, image_axes=image_axes,
+            full=observed_full_sole, reject=observed_reject_full_sole, states=states,
+        )
+        # An explicit visual forefoot claim or an unresolved neutral-calibration
+        # conflict outranks the derived ground line for *toe* states; only an
+        # unknown frame can be promoted without contesting a recorded decision.
+        promote_observed_toe_full = bool(
+            not sole_mode_conflicts
+            and not any(row.get('side') == side
+                        for row in result['neutralCalibrationConflicts']))
+
+        def apply_observed_ground_states(states):
+            for index in np.flatnonzero(observed_full_sole):
+                if authoritative_forefoot[index]:
+                    continue
+                if states[index] == 'unknown' or (
+                        promote_observed_toe_full and states[index] == 'toe_only'):
+                    states[index] = 'full_sole'
+            for index in np.flatnonzero(observed_reject_full_sole):
+                # A reliable, visibly heel-up frame cannot be a full sole. Drop
+                # a coarse review promotion to unknown rather than assert a toe
+                # state the per-frame geometry did not itself classify.
+                if states[index] == 'full_sole':
+                    states[index] = 'unknown'
+
+        apply_observed_ground_states(states)
+        # Observed toe-on-ground geometry is the generic vertical-forefoot
+        # support evidence: it does not require a stationary ankle and never
+        # resolves a horizontal position. Reuse the same inputs the occluded
+        # toe inference uses so the mask cannot drift from it.
+        toe_ground_geometry = _observed_ground_geometry(
+            frames=frames, side=side, count=count, toe_valid=toe_valid,
+            toe_points=toe_points, heel_points=heel_points,
+            possible_contact=possible_contact, image_axes=image_axes)
+        observed_toe_grounded = (None if toe_ground_geometry is None
+                                 else toe_ground_geometry['toe_grounded'])
         # Do not bridge unknown observations or erase a real release. Isolated
         # detections lack enough temporal evidence to impose a new constraint.
         patch_contacts = _materialize_foot_patch_contacts(
@@ -1479,7 +2052,10 @@ def classify_foot_contacts(
             unresolved_heel_recontact=unresolved_heel_recontact,
             references=references, tolerances=tolerances, uncalibrated_toe=uncalibrated_toe,
             uncalibrated_surface_kind=uncalibrated_surface_kind,
-            support_contacts=contacts,
+            support_contacts=contacts, observed_ground_full_sole=observed_full_sole,
+            observed_ground_measurement=observed_ground_measurement,
+            observed_toe_grounded=observed_toe_grounded,
+            independent_surface_kind=independent_surface_kind,
         )
         heel_toe_confidence = np.asarray([
             min(float(frame['joints'][f'{side}_heel']['confidence']),
@@ -1499,6 +2075,7 @@ def classify_foot_contacts(
         for index in np.flatnonzero(reviewed_neutral & valid):
             states[index] = 'full_sole'
             unresolved_heel_recontact[index] = False
+        apply_observed_ground_states(states)
         patch_contacts = _materialize_foot_patch_contacts(
             side=side, states=states, valid=valid, toe_valid=toe_valid, heel_points=heel_points,
             toe_points=toe_points, foot_sizes=foot_sizes, image_pitch=image_pitch,
@@ -1506,7 +2083,10 @@ def classify_foot_contacts(
             unresolved_heel_recontact=unresolved_heel_recontact,
             references=references, tolerances=tolerances, uncalibrated_toe=uncalibrated_toe,
             uncalibrated_surface_kind=uncalibrated_surface_kind,
-            support_contacts=contacts,
+            support_contacts=contacts, observed_ground_full_sole=observed_full_sole,
+            observed_ground_measurement=observed_ground_measurement,
+            observed_toe_grounded=observed_toe_grounded,
+            independent_surface_kind=independent_surface_kind,
         )
         result["contacts"].extend(patch_contacts)
         stationary_groups_by_frame = {}
@@ -1540,7 +2120,42 @@ def classify_foot_contacts(
             stationary_groups_by_frame=stationary_groups_by_frame,
             neutral_forefoot_only=neutral_pitch_forefoot_only,
         )
+        sole_grounded = _mask_minimum_runs(
+            (observed_full_sole | observed_reject_full_sole)
+            & np.asarray([state != "airborne" for state in states]),
+            OBSERVED_GROUND_MIN_RUN_FRAMES)
         result["feet"][side] = {"states": states, "validObservationCount": int(valid.sum()),
+                                # Plane presence is independent of material stationarity.
+                                # In particular a visible heel-up shoe may rest on the
+                                # ground without identifying an XYZ toe anchor.
+                                "observedSolePlane": {
+                                    "version": 1,
+                                    "source": "observed_toe_ground_line_visible_heel",
+                                    "sourceVideoSha256": observed_video_sha,
+                                    "grounded": [
+                                        bool(sole_grounded[i]
+                                             and str(source_pose.get(
+                                                 "sourceVideoSha256") or "").casefold()
+                                             == observed_video_sha
+                                             and states[i] != "airborne")
+                                        for i in range(count)],
+                                    "heelUp": observed_reject_full_sole.tolist(),
+                                    "measurementBasis": (
+                                        "calibrated_ground_pitch"
+                                        if ground_heel_up is not None
+                                        else "unavailable_fail_closed"),
+                                    "unresolvedReason": (
+                                        "absolute_sole_pitch_not_identified"
+                                        if ground_heel_up is None else None),
+                                    "possibleContactSeeded": bool(
+                                        seeded_possible_contact),
+                                },
+                                # Bounded toe-only support across a hidden heel.
+                                # Distinct tier: never a full-sole/material claim.
+                                "observedSupportInference": {
+                                    **occluded_toe_detail,
+                                    "sourceVideoSha256": observed_video_sha,
+                                },
                                 "rayObservationCount": len(ray_observations),
                                 "rayObservations": ray_observations,
                                 "heelImageObservations": heel_image_observations,
@@ -1619,6 +2234,41 @@ def assign_stationary_anchor_groups(
         previous = contact, end
 
 
+def _loop_seam_stationary_anchor_partner(contacts, contact, side, first, last, count):
+    """Stationary full-sole contact joined to ``contact`` by the loop seam.
+
+    A cyclic clip represents one continuous stationary stance as two episodes:
+    the run ending at the last frame and the run beginning at frame 0. Those
+    halves are adjacent playback samples of the same plant, so the material
+    point a later binding selects for each half is the same physical shoe point.
+    This returns the *other* half's already assigned correspondence identity so a
+    material-corroborated promotion can adopt it instead of minting an unrelated
+    anchor id. It never joins two runs that are not the two loop-seam halves.
+    """
+    if count < 2:
+        return None
+    joins_start_half = int(last) == int(count) - 1
+    joins_end_half = int(first) == 0
+    if not (joins_start_half or joins_end_half):
+        return None
+    for other in contacts:
+        if other is contact or not isinstance(other, dict):
+            continue
+        if (other.get("jointName") != f"{side}_foot"
+                or other.get("contactState") != "full_sole"
+                or other.get("contactMotion") != "stationary"):
+            continue
+        anchor = other.get("anchorGroupId")
+        if not isinstance(anchor, str) or not anchor:
+            continue
+        other_first, other_last = contact_frame_bounds(other, count)
+        if joins_start_half and other_first == 0:
+            return other
+        if joins_end_half and other_last == count - 1:
+            return other
+    return None
+
+
 def add_observed_foot_contacts(
     evidence: dict[str, Any], observations: dict[str, Any], source_pose: dict[str, Any],
     camera_normal: list[float] | None = None,
@@ -1636,26 +2286,37 @@ def add_observed_foot_contacts(
         material_evidence = _corroborate_observed_full_sole_material(
             Path(source_video_path), observations, patch_evidence,
         )
-        patch_evidence["materialStationarityEvidence"] = material_evidence
+        # Keep the established full-sole container exactly as before; region
+        # (rolling toe/heel) measurements live in their own container so a
+        # refuted region window cannot masquerade as a refuted full-sole stance.
+        full_material_evidence, region_material_evidence = _split_material_evidence(
+            material_evidence)
+        patch_evidence["materialStationarityEvidence"] = full_material_evidence
+        patch_evidence["regionMaterialStationarityEvidence"] = region_material_evidence
         patch_evidence["materialStationarityPolicyVersion"] = material_evidence.get("policyVersion")
-        verified = {
-            row.get("episodeId"): row for row in material_evidence.get("episodes", [])
-            if (isinstance(row, dict) and row.get("status") == "verified"
-                and row.get("passed") is True and material_episode_scene_registered(row))
+        # A registered measurement (accepted or rejected) is authoritative for
+        # its window. Only an accepted one may promote a contact or mint an
+        # anchor; a rejection attached to an already stationary window lets
+        # `is_stationary_contact` fail closed instead of silently retaining it.
+        measured = {
+            row.get("episodeId"): row
+            for row in full_material_evidence.get("episodes", [])
+            if (isinstance(row, dict) and row.get("status") in {"verified", "failed"}
+                and material_episode_scene_registered(row))
         }
         for contact_index, contact in enumerate(patch_evidence.get("contacts", [])):
             side = str(contact.get("jointName") or "").split("_", 1)[0]
             if (side not in {"left", "right"}
-                    or contact.get("contactState") != "full_sole"
-                    or contact.get("contactMotion") == "stationary"):
+                    or contact.get("contactState") != "full_sole"):
                 continue
             first, last = contact_frame_bounds(contact, int(patch_evidence.get("sourceFrameCount") or 0))
             episode_id = f"{side}:full_sole:{contact_index}:{first}:{last}"
-            corroboration = verified.get(episode_id)
+            corroboration = measured.get(episode_id)
             if corroboration is None:
                 continue
-            # Material tracks corroborate the existing full-sole proposal. They
-            # do not change the frame interval or detector state labels.
+            # Material tracks corroborate or refute the existing full-sole
+            # proposal. They do not change the frame interval or detector state
+            # labels.
             source_digest = corroboration.get("sourceVideoSha256")
             if (not isinstance(source_digest, str)
                     or source_digest != observations.get("sourceVideoSha256")
@@ -1667,26 +2328,69 @@ def add_observed_foot_contacts(
             anchor_prefix = f"source-material:{source_digest[:16]}:{side}:{first}:{last}"
             toe_anchor_id = f"{anchor_prefix}:foot"
             ankle_anchor_id = f"{anchor_prefix}:ankle"
-            contact["contactMotion"] = "stationary"
+            already_stationary = contact.get("contactMotion") == "stationary"
+            material_passed = corroboration.get("passed") is True
             contact["materialStationarityEvidence"] = corroboration
-            contact["anchorGroupId"] = toe_anchor_id
-            contact["ankleAnchorGroupId"] = ankle_anchor_id
-            contact["materialAnchorIdentity"] = {
-                "sourceVideoSha256": source_digest,
-                "side": side,
-                "contactState": "full_sole",
-                "startFrame": first,
-                "endFrame": last,
-                "footAnchorGroupId": toe_anchor_id,
-                "ankleAnchorGroupId": ankle_anchor_id,
-            }
-            _stamp_material_anchor_on_observations(
-                patch_evidence, side, first, last, toe_anchor_id,
-            )
+            if material_passed and not already_stationary:
+                contact["contactMotion"] = "stationary"
+                # A promoted window that is one of the two loop-seam halves is
+                # the same physical plant as the already-stationary half on the
+                # other side of the seam. Adopt that half's correspondence
+                # identity instead of minting an unrelated source-material id;
+                # the material geometry check at binding time still decides
+                # whether the two halves may share one world target. Two windows
+                # that are not the loop-seam halves keep distinct identities.
+                partner = _loop_seam_stationary_anchor_partner(
+                    patch_evidence.get("contacts") or [], contact, side, first, last,
+                    int(patch_evidence.get("sourceFrameCount") or 0))
+                if partner is not None:
+                    contact["anchorGroupId"] = partner.get("anchorGroupId")
+                    if partner.get("ankleAnchorGroupId"):
+                        contact["ankleAnchorGroupId"] = partner["ankleAnchorGroupId"]
+                else:
+                    contact["anchorGroupId"] = toe_anchor_id
+                    contact["ankleAnchorGroupId"] = ankle_anchor_id
+                contact["materialAnchorIdentity"] = {
+                    "sourceVideoSha256": source_digest,
+                    "side": side,
+                    "contactState": "full_sole",
+                    "startFrame": first,
+                    "endFrame": last,
+                    "footAnchorGroupId": contact.get("anchorGroupId"),
+                    "ankleAnchorGroupId": contact.get("ankleAnchorGroupId"),
+                    "observedMaterialFootGroupId": toe_anchor_id,
+                    "observedMaterialAnkleGroupId": ankle_anchor_id,
+                    "loopSeamPartner": partner is not None,
+                }
+            else:
+                # Provenance only. An independently stationary observed-ground
+                # window keeps its own correspondence identity, and a rejection
+                # must not mint one. Two separated windows can each be measured
+                # while binding different sole material points, so a shared or
+                # averaged anchor is never forced here.
+                contact["materialAnchorIdentity"] = {
+                    "sourceVideoSha256": source_digest,
+                    "side": side,
+                    "contactState": "full_sole",
+                    "startFrame": first,
+                    "endFrame": last,
+                    "footAnchorGroupId": contact.get("anchorGroupId"),
+                    "ankleAnchorGroupId": contact.get("ankleAnchorGroupId"),
+                    "observedMaterialFootGroupId": toe_anchor_id,
+                    "observedMaterialAnkleGroupId": ankle_anchor_id,
+                    "materialProvenanceOnly": True,
+                    "materialPassed": material_passed,
+                }
+            stamp_id = contact.get("anchorGroupId")
+            if stamp_id:
+                _stamp_material_anchor_on_observations(
+                    patch_evidence, side, first, last, stamp_id,
+                )
     result["footPatchEvidence"] = patch_evidence
     if material_evidence is not None:
         result["sourceMaterialStationarityPolicyVersion"] = material_evidence.get("policyVersion")
-        result["sourceMaterialStationarityEvidence"] = material_evidence
+        result["sourceMaterialStationarityEvidence"] = full_material_evidence
+        result["sourceRegionMaterialStationarityEvidence"] = region_material_evidence
     if patch_evidence.get("available"):
         result.setdefault("footContactCandidates", result.get("contacts", []))
         # Uncertain observations must not silently fall back to an ankle-only
@@ -1909,8 +2613,73 @@ def _stamp_material_anchor_on_observations(patch_evidence, side, first, last, an
                     row["stationaryAnchorGroupId"] = anchor_group_id
 
 
+# A rolling/pivoting foot keeps only the named ground-facing region planted, so
+# region windows are scanned in bounded overlapping slices. The window length is
+# a temporal resolution choice, not an exercise assumption: it keeps feature
+# identity tractable while still covering the contact span.
+REGION_MATERIAL_CONTACT_STATES = frozenset({"full_sole", "toe_only", "forefoot", "heel_only"})
+REGION_MATERIAL_WINDOW_FRAMES = 13
+REGION_MATERIAL_WINDOW_STRIDE = 3
+
+
+def _region_material_windows(start, end, states, contact_state):
+    """Split one region contact span into bounded, overlapping measurement windows."""
+    span = end - start + 1
+    if span < 3:
+        return []
+    window_states = [str(state).casefold() for state in states[start:end + 1]]
+    if "airborne" in window_states:
+        return []
+    naming = ({"toe_only", "forefoot", "full_sole"}
+              if contact_state in {"toe_only", "forefoot"}
+              else {"heel_only", "full_sole"})
+    if not any(state in naming for state in window_states):
+        return []
+    length = min(span, REGION_MATERIAL_WINDOW_FRAMES)
+    windows = []
+    cursor = start
+    while cursor + length - 1 <= end:
+        windows.append((cursor, cursor + length - 1))
+        cursor += REGION_MATERIAL_WINDOW_STRIDE
+    if not windows:
+        windows.append((start, end))
+    elif windows[-1][1] != end:
+        windows.append((end - length + 1, end))
+    return windows
+
+
+def _split_material_evidence(evidence):
+    """Separate full-sole and region (rolling toe/heel) material measurements."""
+    if not isinstance(evidence, dict):
+        empty = {"available": False, "episodes": []}
+        return empty, dict(empty)
+    episodes = [row for row in evidence.get("episodes") or [] if isinstance(row, dict)]
+    full_episodes = [row for row in episodes
+                     if str(row.get("regionRole") or "full_sole") == "full_sole"]
+    region_episodes = [row for row in episodes
+                       if str(row.get("regionRole") or "") in {"forefoot", "heel"}]
+    full = {**evidence, "episodes": full_episodes,
+            "available": bool(full_episodes)}
+    region = {**evidence, "episodes": region_episodes,
+              "source": "forward_backward_region_material_tracks",
+              "available": bool(region_episodes)}
+    if not full_episodes and not evidence.get("reason"):
+        full["reason"] = "no_proposed_full_sole_episodes"
+    if not region_episodes and not evidence.get("reason"):
+        region["reason"] = "no_proposed_region_material_episodes"
+    return full, region
+
+
 def _corroborate_observed_full_sole_material(video_path, observations, patch_evidence):
-    """Measure only classifier-proposed full-sole windows against video texture."""
+    """Measure classifier-proposed contact windows against video texture.
+
+    Every proposed full-sole interval is submitted, including windows that were
+    already stamped ``stationary`` from the observed image ground line. Those
+    windows carry no material anchor, so the scene-registered material
+    measurement is the only independent evidence that the shoe texture really
+    stayed put. Recording it here is provenance only: it never merges two
+    windows or changes their contact identity.
+    """
     from .source_support_tracking import FOOT_MATERIAL_POLICY_VERSION, observe_foot_material_episodes
 
     video_path = Path(video_path)
@@ -1930,9 +2699,10 @@ def _corroborate_observed_full_sole_material(video_path, observations, patch_evi
     episodes = []
     for contact_index, contact in enumerate(patch_evidence.get("contacts") or []):
         if (not isinstance(contact, dict)
-                or not str(contact.get("jointName") or "").endswith("_foot")
-                or contact.get("contactState") != "full_sole"
-                or contact.get("contactMotion") == "stationary"):
+                or not str(contact.get("jointName") or "").endswith("_foot")):
+            continue
+        contact_state = str(contact.get("contactState") or "").casefold()
+        if contact_state not in REGION_MATERIAL_CONTACT_STATES:
             continue
         side = str(contact["jointName"]).split("_", 1)[0]
         if side not in {"left", "right"}:
@@ -1941,8 +2711,15 @@ def _corroborate_observed_full_sole_material(video_path, observations, patch_evi
         if end - start + 1 < 3:
             continue
         states = ((patch_evidence.get("feet") or {}).get(side) or {}).get("states")
-        if (not isinstance(states, list) or len(states) != frame_count
-                or any(str(state).casefold() != "full_sole" for state in states[start:end + 1])):
+        if not isinstance(states, list) or len(states) != frame_count:
+            continue
+        if contact_state == "full_sole":
+            windows = ([(start, end)]
+                       if all(str(state).casefold() == "full_sole"
+                              for state in states[start:end + 1]) else [])
+        else:
+            windows = _region_material_windows(start, end, states, contact_state)
+        if not windows:
             continue
         # Reuse the classifier's established material-spread tolerance:
         # max(.005 normalized image units, 15% of the observed foot ray).
@@ -1967,20 +2744,23 @@ def _corroborate_observed_full_sole_material(video_path, observations, patch_evi
             continue
         maximum_displacement = max(.005 * min(width, height), float(np.median(foot_sizes)) * .15)
         source_times = patch_evidence.get("sourceTimesSec") or []
-        if len(source_times) != frame_count:
-            start_time = end_time = None
-        else:
-            start_time, end_time = float(source_times[start]), float(source_times[end])
-        episodes.append({
-            "episodeId": f"{side}:full_sole:{contact_index}:{start}:{end}",
-            "side": side,
-            "contactState": "full_sole",
-            "startFrame": start,
-            "endFrame": end,
-            "startTimeSec": start_time,
-            "endTimeSec": end_time,
-            "maximumDisplacementPixels": maximum_displacement,
-        })
+        for window_start, window_end in windows:
+            if len(source_times) != frame_count:
+                start_time = end_time = None
+            else:
+                start_time = float(source_times[window_start])
+                end_time = float(source_times[window_end])
+            episodes.append({
+                "episodeId": (f"{side}:{contact_state}:{contact_index}:"
+                              f"{window_start}:{window_end}"),
+                "side": side,
+                "contactState": contact_state,
+                "startFrame": window_start,
+                "endFrame": window_end,
+                "startTimeSec": start_time,
+                "endTimeSec": end_time,
+                "maximumDisplacementPixels": maximum_displacement,
+            })
     if not episodes:
         return {
             "available": False,
@@ -1988,7 +2768,7 @@ def _corroborate_observed_full_sole_material(video_path, observations, patch_evi
             "source": "forward_backward_heel_toe_material_tracks",
             "sourceVideoSha256": observations.get("sourceVideoSha256"),
             "episodes": [],
-            "reason": "no_proposed_full_sole_episodes",
+            "reason": "no_proposed_material_episodes",
         }
     return observe_foot_material_episodes(
         video_path, observations, patch_evidence, episodes,

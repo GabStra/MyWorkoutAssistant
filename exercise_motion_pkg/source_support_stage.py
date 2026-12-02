@@ -140,7 +140,7 @@ def contact_timeline_repair_key(
 def refresh_cached_foot_pose_binding(
     evidence, source_video, source_pose, *, camera_normal=None, depth_alignment=None,
 ):
-    """Reassociate cached landmarks when the authoritative source pose changes."""
+    """Refresh stale classification or reassociate changed source-pose identity."""
     from . import foot_contact_observation as fco
 
     patch = (evidence or {}).get('footPatchEvidence')
@@ -242,6 +242,151 @@ def refresh_source_foot_contacts_from_dense_sole_review(
     return refreshed
 
 
+
+
+def _validated_contact_timeline(observed, *, source_video_sha256):
+    """Return the validated contact timeline carried by one observation, if any."""
+    from . import body_support_observation as bso
+
+    if not isinstance(observed, dict):
+        return None
+    timeline = observed.get("contactTimeline")
+    if not isinstance(timeline, dict):
+        return None
+    if bso.validated_body_support_contact_timeline(
+            timeline, expected_video_sha256=source_video_sha256) is None:
+        return None
+    return timeline
+
+
+def _timeline_request_identity(timeline):
+    """Identity that binds a timeline to one exact, source-pose review request."""
+    try:
+        policy_version = int(timeline.get("policyVersion"))
+    except (TypeError, ValueError):
+        policy_version = None
+    return (
+        str(timeline.get("requestSha256") or ""),
+        str(timeline.get("reviewIdentity") or ""),
+        policy_version,
+    )
+
+
+def _complete_timeline_keys(observed, *, source_video_sha256):
+    """Return verified, source-bound, complete ``contactTimeline*`` entries."""
+    from . import body_support_observation as bso
+
+    if not isinstance(observed, dict):
+        return {}
+    complete = {}
+    for key, value in observed.items():
+        if not (key.startswith("contactTimeline") and isinstance(value, dict)):
+            continue
+        if bso.body_support_contact_timeline_is_complete(
+                value, expected_video_sha256=source_video_sha256):
+            complete[key] = value
+    return complete
+
+
+def _prior_evidence_with_complete_timeline(candidates, *, source_video_sha256):
+    """Return the first prior receipt whose evidence carries a complete timeline."""
+    for candidate in candidates:
+        if not isinstance(candidate, dict):
+            continue
+        digest = str(candidate.get("sourceVideoSha256") or "")
+        if digest and digest.casefold() != source_video_sha256.casefold():
+            # A stale receipt for another cut is never a merge authority.
+            continue
+        if _complete_timeline_keys(
+                candidate.get("bodySupportObservation"),
+                source_video_sha256=source_video_sha256):
+            return candidate
+    return None
+
+
+def _merge_exact_source_support_evidence(
+    existing, incoming, *, source_video_sha256,
+):
+    """Merge refreshed evidence into a receipt without downgrading its timeline.
+
+    Incoming evidence owns every non-timeline field. The one authoritative fact
+    that survives an incomplete refresh is a verified, source-bound, *complete*
+    contact timeline. That timeline is replaced only by a complete one; an
+    incomplete refresh with the same review-request identity is merged into the
+    receipt while its complete coverage is kept. An incomplete refresh for a
+    different request identity is current evidence, so it supersedes the stale
+    complete timeline rather than being spliced into it.
+
+    Returns the evidence to persist, or ``None`` to fail closed.
+    """
+    from . import body_support_observation as bso
+
+    if not isinstance(incoming, dict):
+        return None
+    if (str(incoming.get("sourceVideoSha256") or "").casefold()
+            != source_video_sha256.casefold()):
+        # Evidence bound to a different cut must never populate this receipt.
+        return None
+    incoming_observed = incoming.get("bodySupportObservation")
+    if (isinstance(incoming_observed, dict)
+            and incoming_observed.get("sourceVideoSha256")
+            and str(incoming_observed.get("sourceVideoSha256")).casefold()
+            != source_video_sha256.casefold()):
+        # A nested observation for another cut is stale evidence, not a
+        # refresh: fail closed instead of presenting it as current.
+        return None
+
+    if not isinstance(existing, dict) or not existing:
+        return dict(incoming)
+    existing_digest = str(existing.get("sourceVideoSha256") or "")
+    if existing_digest and existing_digest.casefold() != source_video_sha256.casefold():
+        # Never merge different source fingerprints; the current evidence
+        # supersedes the stale receipt instead of being combined with it.
+        return dict(incoming)
+
+    protected = _complete_timeline_keys(
+        existing.get("bodySupportObservation"),
+        source_video_sha256=source_video_sha256)
+    if not protected:
+        return dict(incoming)
+
+    incoming_timeline = _validated_contact_timeline(
+        incoming_observed, source_video_sha256=source_video_sha256)
+    if (incoming_timeline is not None
+            and bso.body_support_contact_timeline_is_complete(
+                incoming_timeline, expected_video_sha256=source_video_sha256)):
+        # A verified complete refresh supersedes the persisted timelines.
+        return dict(incoming)
+
+    if (incoming_timeline is not None
+            and _timeline_request_identity(incoming_timeline)
+            != _timeline_request_identity(next(iter(protected.values())))):
+        # Never merge timelines from different review requests. The incoming
+        # evidence is current for its own request, so it replaces the now-stale
+        # complete timeline instead of being presented alongside it.
+        return dict(incoming)
+
+    # Same request identity (or no readable incoming timeline): keep the
+    # authoritative complete timeline while refreshing every non-timeline
+    # field. An incomplete refresh must never erase complete coverage or claim
+    # it as complete itself.
+    merged = dict(incoming)
+    if isinstance(incoming_observed, dict):
+        merged_observed = {
+            key: value for key, value in incoming_observed.items()
+            if not key.startswith("contactTimeline")
+        }
+    else:
+        merged_observed = {
+            key: value for key, value in (existing.get("bodySupportObservation") or {}).items()
+            if not key.startswith("contactTimeline")
+        }
+    merged_observed.update(protected)
+    merged_observed["sourceVideoSha256"] = source_video_sha256
+    merged["bodySupportObservation"] = merged_observed
+    return merged
+
+
 def persist_exact_source_support_evidence(
     candidate_workspace: Path,
     source_video_sha256: str,
@@ -281,11 +426,24 @@ def persist_exact_source_support_evidence(
         # different cut's metrics.
         return False
 
-    metrics["sourceFootSupportEvidence"] = support_evidence
-    if (isinstance(selected_metrics, dict)
-            and str(selected_metrics.get("sourceVideoSha256") or "").casefold()
-            == source_video_sha256.casefold()):
-        selected_metrics["sourceFootSupportEvidence"] = support_evidence
+    # Prefer a prior receipt that still carries a verified complete timeline so
+    # an incomplete refresh cannot downgrade either artifact. Fall back to the
+    # canonical validation receipt when no complete timeline exists anywhere.
+    prior_candidates = [metrics.get("sourceFootSupportEvidence")]
+    if isinstance(selected_metrics, dict):
+        prior_candidates.append(selected_metrics.get("sourceFootSupportEvidence"))
+    prior = _prior_evidence_with_complete_timeline(
+        prior_candidates, source_video_sha256=source_video_sha256)
+    if prior is None:
+        prior = prior_candidates[0]
+    merged = _merge_exact_source_support_evidence(
+        prior, support_evidence, source_video_sha256=source_video_sha256)
+    if merged is None:
+        return False
+
+    metrics["sourceFootSupportEvidence"] = merged
+    if isinstance(selected_metrics, dict):
+        selected_metrics["sourceFootSupportEvidence"] = merged
         # This artifact can outrank exact validation in the loader, so update it
         # first. A later validation-write failure still leaves one reusable,
         # exact-hash-bound copy for downstream stages.
@@ -324,6 +482,8 @@ def _persist_body_support_timeline_cache(
     if not bso.validated_body_support_contact_timeline(
             timeline, expected_video_sha256=source_video_sha256):
         return False
+    incoming_complete = bso.body_support_contact_timeline_is_complete(
+        timeline, expected_video_sha256=source_video_sha256)
 
     cache_dir = candidate_workspace / "segment_detection" / "body_support"
     base_name = f"body-support-{source_video_sha256}-v{bso.POLICY_VERSION}"
@@ -357,6 +517,18 @@ def _persist_body_support_timeline_cache(
             cached = dict(observation)
         else:
             cached = dict(cached)
+        prior_timeline = next(
+            (value for key, value in cached.items()
+             if key.startswith("contactTimeline") and isinstance(value, dict)),
+            None,
+        )
+        if (not incoming_complete
+                and bso.body_support_contact_timeline_is_complete(
+                    prior_timeline, expected_video_sha256=source_video_sha256)):
+            # A transient partial observation must never downgrade a complete
+            # persisted timeline. The producer still wrote its per-batch
+            # checkpoints, so the missing batch remains retryable.
+            continue
         for key in tuple(cached):
             if key.startswith("contactTimeline"):
                 cached.pop(key, None)
@@ -497,6 +669,122 @@ def _body_surface_review_requests(requirements, hints):
     if discovery:
         requests["discovery"] = discovery
     return requests
+
+
+def _observed_body_surface_support_identity(support, record):
+    """Return whether one caller-observed support surface names this record."""
+    contact_id = support.get("contactId")
+    if contact_id:
+        return str(contact_id) == str(record.get("contactId"))
+    region = record.get("bodyRegion") or {}
+    observations = (record.get("sourceEvidence") or {}).get("observations") or []
+    surface = observations[0].get("surfaceId") if observations else None
+    return (
+        support.get("region") == region.get("name")
+        and support.get("side") == region.get("side")
+        and support.get("surface", surface) == surface
+        and str(support.get("contactMode", record.get("contactMode")))
+        == str(record.get("contactMode"))
+    )
+
+
+def _validated_observed_body_surface_support(support):
+    """Validate one caller-measured, source-bound support surface.
+
+    The caller owns the measurement. This helper never derives a support plane
+    or footprint from the pose; it only rejects malformed or non-finite input
+    so an ambiguous source can never be promoted into support geometry. A
+    rolling surface must carry an explicit finite footprint because a migrating
+    contact is only meaningful inside a bounded support area.
+    """
+    import math
+
+    if not isinstance(support, dict):
+        raise ValueError("observed body-surface support must be an object")
+
+    def finite(value, where):
+        if (isinstance(value, bool) or not isinstance(value, (int, float))
+                or not math.isfinite(float(value))):
+            raise ValueError(f"{where} must be a finite number")
+        return float(value)
+
+    raw_normal = support.get("normal")
+    if not isinstance(raw_normal, (list, tuple)) or len(raw_normal) != 3:
+        raise ValueError("observed body-surface support normal must be three numbers")
+    normal = [finite(component, "observed support normal") for component in raw_normal]
+    length = math.sqrt(sum(component * component for component in normal))
+    if abs(length - 1.0) > 1e-6:
+        raise ValueError("observed body-surface support normal must be a unit vector")
+    offset = finite(support.get("offsetMeters"), "observed support offsetMeters")
+    contact_mode = str(support.get("contactMode") or "stationary")
+    polygon = support.get("polygonWorld")
+    if polygon is not None:
+        if not isinstance(polygon, list) or len(polygon) < 3:
+            raise ValueError("observed support polygonWorld must have at least three vertices")
+        tolerance = 1e-4 * max(1.0, abs(offset))
+        normalized_polygon = []
+        for index, vertex in enumerate(polygon):
+            if not isinstance(vertex, (list, tuple)) or len(vertex) != 3:
+                raise ValueError(f"observed support polygonWorld[{index}] must be three numbers")
+            point = [finite(component, f"observed support polygonWorld[{index}]")
+                     for component in vertex]
+            if abs(sum(n * p for n, p in zip(normal, point)) - offset) > tolerance:
+                raise ValueError("observed support polygon vertex must lie on its plane")
+            normalized_polygon.append(point)
+        polygon = normalized_polygon
+    elif contact_mode == "rolling":
+        raise ValueError("rolling observed support requires a finite polygonWorld footprint")
+    provenance = support.get("geometryProvenance")
+    if (not isinstance(provenance, dict)
+            or provenance.get("kind") not in ("inferred", "calibrated")):
+        raise ValueError(
+            "observed support geometryProvenance.kind must be inferred or calibrated")
+    uncertainty = support.get("uncertainty")
+    if not isinstance(uncertainty, dict):
+        raise ValueError("observed support requires explicit uncertainty")
+    normalized_uncertainty = {}
+    for key in ("positionMeters", "normalRadians"):
+        value = finite(uncertainty.get(key), f"observed support uncertainty {key}")
+        if value < 0:
+            raise ValueError(f"observed support uncertainty {key} must be non-negative")
+        normalized_uncertainty[key] = value
+    estimate = {"normal": normal, "offsetMeters": offset}
+    if polygon is not None:
+        estimate["polygonWorld"] = polygon
+    return {
+        "estimate": estimate,
+        "geometryProvenance": dict(provenance),
+        "uncertainty": normalized_uncertainty,
+    }
+
+
+def _attach_observed_body_surface_support(record, support):
+    """Attach a caller-observed support surface to a verified observed record.
+
+    Only the plane/footprint estimate and its provenance/uncertainty are added;
+    the fitted-mesh patch binding is produced later by the geometry consumer,
+    which is the only layer that owns the reconstructed body mesh.
+    """
+    from .body_surface_contacts import normalize_body_surface_contact
+
+    if record.get("patchBinding") is not None:
+        return record
+    return normalize_body_surface_contact({
+        **record,
+        "surfaceEstimate": support["estimate"],
+        "geometryProvenance": support["geometryProvenance"],
+        "uncertainty": support["uncertainty"],
+    })
+
+
+def _observed_body_surface_support_for(record, supports):
+    """Return the unique validated support surface naming ``record``, or None."""
+    matches = [support for support in supports or []
+               if isinstance(support, dict)
+               and _observed_body_surface_support_identity(support, record)]
+    if len(matches) > 1:
+        raise ValueError("more than one observed support surface matches one contact")
+    return _validated_observed_body_surface_support(matches[0]) if matches else None
 
 
 def _unresolved_required_legacy_requirements(requirements, contract_status):
@@ -756,6 +1044,7 @@ def observe_source_support_stage(
     write_json_fn: Callable[[Path, dict[str, Any]], None] | None = None,
     write_repair_marker: bool = True,
     force_observation: bool = False,
+    observed_body_surface_supports: Sequence[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Run the bounded exact-cut support observation/readiness chain once.
 
@@ -1033,12 +1322,15 @@ def observe_source_support_stage(
                 evidence = reclassify_source_foot_contacts_from_timeline(
                     evidence, timeline, selected_video, source_pose,
                 )
+                # Admission judges the returned derivation, not whether its
+                # receipt was written. Persistence failures remain gated below.
+                readiness = current_support_readiness()
                 if persist_evidence:
                     if persist_fn(candidate_workspace, source_digest, evidence):
                         persisted = True
-                        readiness = current_support_readiness()
                     else:
                         timeline_status = "persistence_unavailable"
+                        readiness = _downgrade_for_persistence_failure(readiness)
         except Exception as exc:
             if is_storage_failure(exc):
                 raise
@@ -1196,10 +1488,29 @@ def observe_source_support_stage(
                     discovery_unresolved = True
                 else:
                     unresolved = True
+            record_out = reviewed.get("record")
+            if (complete and isinstance(record_out, dict)
+                    and any(row.get("contactState") == "direct_contact"
+                            and row.get("visible") is True
+                            for row in ((record_out.get("sourceEvidence") or {})
+                                        .get("observations") or []))):
+                try:
+                    observed_support = _observed_body_surface_support_for(
+                        record_out, observed_body_surface_supports)
+                except ValueError:
+                    observed_support = None
+                    steps.append("generic_body_surface_support_rejected")
+                if observed_support is not None:
+                    try:
+                        record_out = _attach_observed_body_surface_support(
+                            record_out, observed_support)
+                        steps.append("generic_body_surface_support_attached")
+                    except ValueError:
+                        steps.append("generic_body_surface_support_rejected")
             review_rows.append({
                 "contactId": template["contactId"],
                 "requirement": review_request["requirement"],
-                "record": reviewed.get("record"),
+                "record": record_out,
                 "receiptPath": reviewed.get("receiptPath"),
                 "receiptSha256": reviewed.get("receiptSha256"),
                 "coverage": coverage,

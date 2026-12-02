@@ -279,7 +279,8 @@ def repair_source_cycle_drift(payload, *, boundary=None, support_aware=False):
         # offset survives instead of being overwritten by the repaired joints.
         shift = ramp[index][0] * correction
         for key in ('sourceJoints', 'cameraPlacementReferenceJoints',
-                    'controlledArticulationReferenceJoints'):
+                    'controlledArticulationReferenceJoints',
+                    'temporalReferenceJoints'):
             reference = frame.get(key)
             if isinstance(reference, dict):
                 frame[key] = _translated_reference(reference, shift)
@@ -624,6 +625,110 @@ def rank_loop_cycles(payload, *, max_candidates=5, endpoint_correction_ratio=0.,
     return accepted
 
 
+def _cycle_interval_bounds(record, original_count):
+    """Return a record's current-clip bounds, or ``None`` when unresolvable.
+
+    A record with no timing hint at all must never fall through to the legacy
+    full-range default: that would silently promote an untimed record to a
+    whole-clip contact. ``contact_frame_bounds`` already returns ``(0, -1)`` for
+    explicitly unlocatable records, so the only extra case is the absent-timing
+    fallback.
+    """
+    if not isinstance(record, dict):
+        return None
+    has_timing = (
+        ('_fitFrameBounds' in record and record.get('_fitFrameBounds') is not None)
+        or any(record.get(key) is not None
+               for key in ('startRatio', 'endRatio', 'startFrame', 'endFrame')))
+    if not has_timing:
+        return None
+    try:
+        first, last = contact_frame_bounds(record, original_count)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    if last < first:
+        return None
+    return first, last
+
+
+def _rebase_independent_foot_record(record, *, start, stop, original_count, count):
+    """Carry one side's independently observed ankle evidence onto this clip.
+
+    ``sourceFootSupportEvidence['feet'][side]`` is nested *provenance*, not a
+    flat contact. Its ``contactIntervals`` are the independently observed
+    stationary-ankle episodes that authorize the emitted ankle-height-only foot
+    rows, so deleting the record during cycle selection erases the very
+    evidence the fit validates against. Rebase the interval extent onto the
+    sliced fit clock while leaving the native source identity (sample indices,
+    absolute source times, motion classification) untouched.
+
+    Fail closed: an interval whose bounds cannot be resolved is dropped rather
+    than promoted to the whole clip, and a boundary crop smaller than two
+    frames cannot carry a stationarity measurement, so it is dropped too. When
+    any interval is dropped, a record's whole-clip ``continuousSupport`` claim
+    is withdrawn so it cannot synthesize an uncorroborated cycle-wide pin.
+    """
+    if not isinstance(record, dict):
+        return record
+    intervals = record.get('contactIntervals')
+    if not isinstance(intervals, list):
+        # Without an interval list the record can only be a whole-clip claim,
+        # which a different time window cannot inherit.
+        return {**record, 'continuousSupport': False} if record.get('continuousSupport') else record
+    rebased = []
+    dropped = False
+    for interval in intervals:
+        bounds = _cycle_interval_bounds(interval, original_count)
+        if bounds is None:
+            dropped = True
+            continue
+        first, last = bounds
+        clipped_first, clipped_last = max(first, start), min(last, stop - 1)
+        if clipped_first > clipped_last:
+            dropped = True
+            continue
+        local_first, local_last = clipped_first - start, clipped_last - start
+        cropped = (clipped_first, clipped_last) != (first, last)
+        if cropped and local_last - local_first + 1 < 2:
+            dropped = True
+            continue
+        item = {
+            **interval,
+            'startFrame': local_first,
+            'endFrame': local_last,
+            'startRatio': local_first / max(count - 1, 1),
+            'endRatio': local_last / max(count - 1, 1),
+            # Fit-clock extent for raw consumers of ``contact_frame_bounds``.
+            # Native ratios above this record are *not* rewritten elsewhere:
+            # ``_fit_patch_contact_runs`` keeps reading the flat contact's
+            # native ratios for anchor identity.
+            '_fitFrameBounds': [local_first, local_last],
+            '_fitFrameCount': count,
+        }
+        if cropped:
+            item['_cycleIntervalCropped'] = True
+            item.setdefault('_sourceIntervalFrameBounds', [int(first), int(last)])
+        rebased.append(item)
+    covered = np.zeros(count, dtype=bool)
+    stationary = np.zeros(count, dtype=bool)
+    for interval in rebased:
+        first, last = interval['_fitFrameBounds']
+        covered[first:last + 1] = True
+        if str(interval.get('contactMotion') or '').casefold() == 'stationary':
+            stationary[first:last + 1] = True
+    result = {
+        **record,
+        'contactIntervals': rebased,
+        'temporalContactCoverageRatio': float(np.mean(covered)) if count else 0.,
+        # A cycle-wide continuous-support pin survives only when the original
+        # observation proved it and every retained frame stays stationary.
+        'continuousSupport': bool(record.get('continuousSupport')) and bool(stationary.all()),
+    }
+    if dropped:
+        result['_cycleIntervalsDropped'] = True
+    return result
+
+
 def slice_loop_cycle(payload, selection, *, repair_drift=True):
     """Slice a proposal while preserving source timing and contact provenance."""
     start, stop = selection['startFrame'], selection['stopFrameExclusive']
@@ -645,28 +750,48 @@ def slice_loop_cycle(payload, selection, *, repair_drift=True):
     def clipped_contacts(records):
         contacts = []
         for contact in records:
-            # Observed foot-patch intervals stay on their native source clock.
-            # The fit view maps them onto this cycle's sourceTimeSec rows.
-            if contact.get('supportKind') == 'observed_foot_patch':
+            if isinstance(contact, dict) and contact.get('supportKind') == 'observed_foot_patch':
+                # Native ratios are not current-clip ratios (especially after
+                # a second crop). Only the source-clock mapper may localize
+                # them; do not prune or manufacture bounds from clip length.
                 contacts.append(contact)
                 continue
-            first, last = contact_frame_bounds(contact, original_count)
-            first, last = max(first, start), min(last, stop-1)
+            bounds = _cycle_interval_bounds(contact, original_count)
+            if bounds is None:
+                continue
+            first, last = max(bounds[0], start), min(bounds[1], stop-1)
             if first > last:
                 continue
-            contacts.append({**contact, 'startFrame': first-start, 'endFrame': last-start,
-                             'startRatio': (first-start)/(count-1), 'endRatio': (last-start)/(count-1)})
+            local_first, local_last = first-start, last-start
+            contacts.append({**contact, 'startFrame': local_first, 'endFrame': local_last,
+                             'startRatio': local_first/(count-1), 'endRatio': local_last/(count-1),
+                             '_fitFrameBounds': [local_first, local_last], '_fitFrameCount': count})
         return contacts
 
-    contacts = clipped_contacts(motion_support_contacts(evidence))
+    # Nested feet remain provenance and may generate legacy continuous support
+    # at consumption time. Flattening them here as well would duplicate it.
+    contacts = clipped_contacts(
+        list(evidence.get('contacts') or []) + list(evidence.get('supportContacts') or []))
     if 'footContactCandidates' in evidence:
         evidence['footContactCandidates'] = clipped_contacts(evidence['footContactCandidates'])
     # Keep footPatchEvidence native and internally aligned: states, rays,
     # heel observations, timestamps and patch contacts are one source-clock
     # record. The fit-time mapper selects the cycle rows without rewriting it.
-    # Normalize the three accepted input representations to avoid retaining
-    # unsliced duplicate contact intervals in legacy fields.
-    evidence.pop('feet', None)
+    # Normalize the two flat interval lists into ``contacts`` so legacy fields
+    # cannot retain unsliced duplicate intervals.
+    feet = evidence.get('feet')
+    if isinstance(feet, dict):
+        identity = start == 0 and stop == original_count
+        if identity:
+            # An identity slice is the same observation window: carry the
+            # record byte-for-byte rather than recomputing derived ratios.
+            evidence['feet'] = feet
+        else:
+            evidence['feet'] = {
+                side: _rebase_independent_foot_record(
+                    record, start=start, stop=stop,
+                    original_count=original_count, count=count)
+                for side, record in feet.items()}
     evidence.pop('supportContacts', None)
     evidence['contacts'] = contacts
     result['sourceFootSupportEvidence'] = evidence

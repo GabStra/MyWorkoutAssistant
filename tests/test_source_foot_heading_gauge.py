@@ -261,7 +261,8 @@ def test_hinge_rows_zero_inside_and_positive_outside_the_gate_tolerance():
     _, outside = _biased_right_rows(rig, q, geometry, bias, residual_radians=0.55)
     rows_outside = motion._source_foot_ray_fit_rows(points, outside)
     assert rows_outside.shape[0] == 5
-    expected_hinge = motion.SUPPORT_ARTICULATION_FIT_WEIGHT * (0.55 - tolerance_radians)
+    fit_limit = tolerance_radians - motion.SOURCE_FOOT_RAY_FIT_MARGIN_RADIANS
+    expected_hinge = motion.SUPPORT_ARTICULATION_FIT_WEIGHT * (0.55 - fit_limit)
     assert rows_outside[4] == pytest.approx(expected_hinge, rel=1e-6)
     assert motion._source_foot_ray_fit_evidence(points, outside)['passed'] is False
 
@@ -280,20 +281,35 @@ def test_hinge_layout_keeps_projection_rows_and_jacobian_shapes_equal():
         constraint, frame_count=len(q), joint_count=len(rig.names),
         rig=rig, coordinates=q)
     assert rows.shape[0] == jacobian.shape[0]
+    layout = motion._source_physical_foot_layout(constraint, rig, q)
+    assert layout['pattern'].shape == (rows.size - 2, q.size)
+    assert layout['hingeCount'] == 1
+    assert layout['pattern'].getrow(layout['rayCount']).nnz > 0
     # Two short left-side rows (<3) must not open a hinge side.
     assert motion._source_foot_ray_hinge_sides(rebounded) == ['right']
 
 
-def test_unstamped_material_constraint_behaves_exactly_as_before():
+def test_raw_camera_ray_side_also_gets_the_gate_matched_hinge():
+    """An un-stamped side is still measured by the same 15 degree gate.
+
+    The hinge must follow gate applicability, not gauge provenance: a side with
+    enough observed rays but no material-gauge stamp would otherwise be scored
+    against the gate while the objective could not reach it (the workchopper
+    left-foot case, where the heel is unobserved).
+    """
     from exercise_motion_pkg.rig_playback import decode_rig
     rig_data, geometry, rig, q = _material_rig_setup()
     points = decode_rig(rig_data, q)
     constraint, rebounded = _biased_right_rows(rig, q, geometry, 0.0, residual_radians=0.55)
     for row in rebounded['sourceFootRayObservations']:
         row.pop('materialGaugeBiasRadians', None)
-    assert motion._source_foot_ray_hinge_sides(rebounded) == []
+    assert motion._source_foot_ray_hinge_sides(rebounded) == ['right']
     rows = motion._source_foot_ray_fit_rows(points, rebounded)
-    assert rows.shape[0] == 4
+    assert rows.shape[0] == 5
+    expected_hinge = motion.SUPPORT_ARTICULATION_FIT_WEIGHT * (
+        0.55 - (motion._source_foot_ray_heading_tolerance_radians()
+                - motion.SOURCE_FOOT_RAY_FIT_MARGIN_RADIANS))
+    assert rows[4] == pytest.approx(expected_hinge, rel=1e-6)
     assert all(np.allclose(row['targetRay'], row['sourceRay'])
                and row['headingOffsetRadians'] == 0.
                for row in rebounded['sourceFootRayObservations'])

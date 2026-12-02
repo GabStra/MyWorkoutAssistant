@@ -16,9 +16,9 @@
 
     const wearLimbs = [
       ["left_hip", "left_knee", .27, .215, .46, 1.38, .34],
-      ["left_knee", "left_ankle", .225, .165, .44, 1.18, .46],
+      ["left_knee", "left_ankle", .225, .135, .44, 1.18, .46],
       ["right_hip", "right_knee", .27, .215, .46, 1.38, .34],
-      ["right_knee", "right_ankle", .225, .165, .44, 1.18, .46],
+      ["right_knee", "right_ankle", .225, .135, .44, 1.18, .46],
       ["left_shoulder", "left_elbow", .30, .225, .44, 1.42, .30],
       ["left_elbow", "left_wrist", .235, .175, .42, 1.16, .40],
       ["right_shoulder", "right_elbow", .30, .225, .44, 1.42, .30],
@@ -63,6 +63,20 @@
 
     function wearUnit(vector, fallback) {
       return vector.lengthSq() > 1e-8 ? vector.normalize() : fallback.clone();
+    }
+
+    const WEAR_DISPLAY_FOOT_PROFILE_VERSION = 4;
+
+    function wearDisplayFootProfileVersion(profile) {
+      // Display-only version: the stored profile still owns the physical cage
+      // (sole contact and material binding). A valid native geometry without a
+      // stored profile also renders the approved shared shell: missing width
+      // metadata is not permission to show the legacy upper. Older valid
+      // profiles render the approved shell without being migrated, while an
+      // explicitly invalid profile keeps the legacy display safely.
+      if (profile == null) return WEAR_DISPLAY_FOOT_PROFILE_VERSION;
+      if (!Number.isInteger(profile.version) || profile.version < 1) return 0;
+      return Math.max(profile.version, WEAR_DISPLAY_FOOT_PROFILE_VERSION);
     }
 
     function wearAxes(joints) {
@@ -325,6 +339,48 @@
       return { vertices: [], faces: [] };
     }
 
+    function wearPhysicalShoeMesh(ankle, foot, axes, footScale, nativeSideGeometry) {
+      // The authoritative 26-vertex / 48-triangle native cage used for
+      // material binding and sole contact. The displayed shell is a separate
+      // render surface and must never replace this topology.
+      const mesh = wearMeshData();
+      wearShoe(mesh, ankle, foot, axes, footScale, 'primary', null, null, null,
+        {forward: axes.forward.toArray(), side: axes.side.toArray()},
+        nativeSideGeometry, false, 0, true);
+      return mesh;
+    }
+
+    function wearLowestRegionSolePoint(mesh, ankle, toe, sideAxis, regionRole, normal) {
+      // Mirror native_shoe_region_candidates/native_lowest_admissible_sole_point:
+      // choose the lowest admissible sole vertex for the episode's anatomical
+      // region on the actual calibrated shoe pose. A forefoot pivot or a
+      // lateral edge keeps the sampled orientation; no fixed anchor and no
+      // flattened normal is imposed.
+      if (!mesh || !Array.isArray(mesh.vertices) || mesh.vertices.length === 0) return null;
+      if (!ankle || !toe || !sideAxis || !normal) return null;
+      const role = ['forefoot', 'heel', 'full_sole'].includes(regionRole)
+        ? regionRole : 'full_sole';
+      const bone = toe.clone().sub(ankle);
+      const boneLength = bone.length();
+      if (!(boneLength > 1e-9)) return null;
+      const forward = bone.multiplyScalar(1 / boneLength);
+      const normalLength = normal.length();
+      if (!(normalLength > 1e-9)) return null;
+      const unitNormal = normal.clone().multiplyScalar(1 / normalLength);
+      let best = null, bestDistance = Number.POSITIVE_INFINITY;
+      for (const vertex of mesh.vertices) {
+        const along = vertex.clone().sub(ankle).dot(forward);
+        if (role === 'forefoot' && along < boneLength - 1e-8) continue;
+        if (role === 'heel' && along > 1e-8) continue;
+        const distance = vertex.dot(unitNormal);
+        if (distance < bestDistance) {
+          best = vertex.clone();
+          bestDistance = distance;
+        }
+      }
+      return best;
+    }
+
     function wearVertex(mesh, point) {
       mesh.vertices.push(point);
       return mesh.vertices.length - 1;
@@ -500,16 +556,39 @@
       wearFan(mesh, top, [...upper].reverse(), fill);
     }
 
+    function wearAnkleBall(mesh, center, axes, radius, fill) {
+      // Broad facets match the body; buried polar subdivisions do not improve
+      // the exposed silhouette.
+      const sides = 10;
+      const latitudes = [[-.70710678, .70710678], [0, 1], [.70710678, .70710678]];
+      const rings = latitudes.map(([height, scale]) =>
+        wearRing(
+          mesh, center.clone().addScaledVector(axes.up, radius * height),
+          axes.side, axes.forward, radius * scale, radius * scale, sides));
+      const bottom = wearVertex(mesh, center.clone().addScaledVector(axes.up, -radius));
+      const top = wearVertex(mesh, center.clone().addScaledVector(axes.up, radius));
+      wearFan(mesh, bottom, rings[0], fill);
+      for (let index = 0; index < rings.length - 1; index += 1) {
+        wearStrip(mesh, rings[index], rings[index + 1], fill);
+      }
+      wearFan(mesh, top, [...rings[rings.length - 1]].reverse(), fill);
+    }
+
     function wearClearance(name, width) {
       if (!wearCapNames.has(name)) return 0;
       if (name.includes("hip")) return width * .12;
       if (name.includes("shoulder")) return width * .12;
-      if (name.includes("ankle")) return wearAnkleJointCapRadius(width) * .85;
+      if (name.includes("ankle")) return width * .40;
       return width * .08;
     }
 
     function wearAnkleJointCapRadius(width) {
-      return width * .44 * .90;
+      // Slightly smaller than the shin cross-section so the joint sphere nests
+      // inside the shin instead of bulging past it and stitching a zigzag seam.
+      // width is shinLength*.165; the shin half-width is shinLength*.0675 and
+      // its half-depth *.0594, so *.36 lands at ~88% of the half-width and is
+      // flush with the half-depth.
+      return width * .36;
     }
 
     function wearSegment(
@@ -556,9 +635,412 @@
       }
     }
 
-    function wearShoe(mesh, ankle, foot, axes, footScale, fill, knee = null, preferredSide = null, restPitch = null, materialOrientation = null, nativeSideGeometry = null) {
+    function wearShoeUpper(mesh, rings, side, up, halfWidth, height, footProfile = false, socketCenter = null) {
+      // Keep the four lower bevel/sole vertices of every ring authoritative.
+      // widthScale must match each ring's own sole width fraction; taper narrows
+      // the roof and rise sets its height above that ring's sole. Heel and
+      // instep carry volume so the foot meets the shin at the ankle, while the
+      // toe keeps a blunt, thicker box instead of a thin forward wedge.
+      const upperProfile = footProfile ? [
+        [.68, .70, .90],
+        [1, .75, .60],
+        [.80, .85, .25],
+      ] : [
+        [.78, .70, .95],
+        [1, .62, 1.01],
+        [.76, .94, .45],
+      ];
+      rings.forEach((ring, index) => {
+        const [widthScale, taper, rise] = upperProfile[index];
+        const soleCenter = mesh.vertices[ring[5]].clone().lerp(mesh.vertices[ring[6]], .5);
+        const width = halfWidth * widthScale;
+        const roofCenter = soleCenter.clone();
+        if (socketCenter && index < 2) {
+          roofCenter.addScaledVector(side, socketCenter.clone().sub(soleCenter).dot(side));
+        }
+        const topRight = roofCenter.clone().addScaledVector(side, width * taper)
+          .addScaledVector(up, 2 * height * rise);
+        const topLeft = roofCenter.clone().addScaledVector(side, -width * taper)
+          .addScaledVector(up, 2 * height * rise);
+        const bottomRight = soleCenter.clone().addScaledVector(side, width);
+        const bottomLeft = soleCenter.clone().addScaledVector(side, -width);
+        mesh.vertices[ring[0]] = topRight.clone().lerp(bottomRight, .30);
+        mesh.vertices[ring[1]] = topRight.clone().lerp(topLeft, .30);
+        mesh.vertices[ring[2]] = topLeft.clone().lerp(topRight, .30);
+        mesh.vertices[ring[3]] = topLeft.clone().lerp(bottomLeft, .30);
+      });
+    }
+
+
+    function wearNativeShoeUpper(mesh, rings, side, up, forward, halfWidth, widthScales, height, socketCenter) {
+      // Low-poly tapered foot crown, matching the Python/Kotlin native mesh:
+      // tall rounded heel (meeting the ankle), short instep plateau, low
+      // rounded toe. Only the upper vertices (0-3) move; the lower bevel/sole
+      // vertices (4-7) stay the authoritative contact surface. The two end
+      // crowns are inset longitudinally to match the sloped heel/toe caps.
+      const taper = [.58, .72, .40];
+      const rise = [1, .78, .26];
+      const last = rings.length - 1;
+      rings.forEach((ring, index) => {
+        const soleCenter = mesh.vertices[ring[5]].clone().lerp(mesh.vertices[ring[6]], .5);
+        const roofCenter = soleCenter.clone();
+        if (socketCenter && index < 2) {
+          roofCenter.addScaledVector(side, socketCenter.clone().sub(soleCenter).dot(side));
+        }
+        if (index === 0) roofCenter.addScaledVector(forward, height * .55);
+        else if (index === last) roofCenter.addScaledVector(forward, -height * .55);
+        const w = side.clone().multiplyScalar(halfWidth * widthScales[index]);
+        const topRight = roofCenter.clone().addScaledVector(w, taper[index])
+          .addScaledVector(up, 2 * height * rise[index]);
+        const topLeft = roofCenter.clone().addScaledVector(w, -taper[index])
+          .addScaledVector(up, 2 * height * rise[index]);
+        const bottomRight = soleCenter.clone().add(w);
+        const bottomLeft = soleCenter.clone().addScaledVector(w, -1);
+        mesh.vertices[ring[0]] = topRight.clone().lerp(bottomRight, .30);
+        mesh.vertices[ring[1]] = topRight.clone().lerp(topLeft, .30);
+        mesh.vertices[ring[2]] = topLeft.clone().lerp(topRight, .30);
+        mesh.vertices[ring[3]] = topLeft.clone().lerp(bottomLeft, .30);
+      });
+    }
+
+
+    function wearShoeCageAt(mesh, rings, fraction) {
+      // The three cage rings stay the sole/contact authority. This only samples
+      // their upper control points for the smoother visible shell.
+      const lowerRing = fraction <= .36 ? 0 : 1;
+      const upperRing = lowerRing + 1;
+      const spanStart = lowerRing === 0 ? 0 : .36;
+      const spanEnd = lowerRing === 0 ? .36 : 1;
+      const t = Math.max(0, Math.min(1, (fraction - spanStart) / (spanEnd - spanStart)));
+      return rings[lowerRing].map((index, corner) =>
+        mesh.vertices[index].clone().lerp(mesh.vertices[rings[upperRing][corner]], t)
+      );
+    }
+
+    function wearFootShell(mesh, rings, side, up, forward, halfWidth, fill, socketCenter = null, socketRadius = 0, shinAxis = null) {
+      // Render-only bare foot in the same low-poly vocabulary as the hands.
+      // The 26-vertex physical cage stays the sole/contact authority: the
+      // shell reuses the cage's lower four points of every section (bevel and
+      // ground edge), so the visible foot is one continuous faceted form from
+      // the ground to the instep instead of an upper floating on a separate
+      // sole band. Only the physical bottom quads are drawn separately by
+      // wearShoeLowerBand; the shell leaves that face open and the two meet at
+      // the exact shared ground-edge vertices (no coplanar or fighting faces).
+      //
+      // The crown above the sole is tapered per section: a low narrow heel,
+      // a wider instep/ball, and a low rounded toe. Bottom points are never
+      // moved, so the contact footprint and floor behavior are unchanged.
+      const heelSole = mesh.vertices[rings[0][5]].clone()
+        .add(mesh.vertices[rings[0][6]]).multiplyScalar(.5);
+      const toeSole = mesh.vertices[rings[2][5]].clone()
+        .add(mesh.vertices[rings[2][6]]).multiplyScalar(.5);
+      let soleForward = wearUnit(toeSole.clone().sub(heelSole), forward);
+      if (soleForward.dot(forward) < 0) soleForward.negate();
+      const soleSide = wearUnit(
+        side.clone().addScaledVector(soleForward, -side.dot(soleForward)), side
+      );
+      let soleUp = soleSide.clone().cross(soleForward);
+      if (soleUp.dot(up) < 0) soleUp.negate();
+      soleUp = wearUnit(soleUp, up);
+      // fraction along the authoritative sole, crown height above its ground
+      // plane, and crown lateral scale above the fixed sole edge.
+      const stationDefs = [
+        { fraction: 0, topAboveSole: .034, crownWidth: .80 },
+        { fraction: .20, topAboveSole: .043, crownWidth: .96 },
+        { fraction: .46, topAboveSole: .044, crownWidth: 1.10 },
+        { fraction: .70, topAboveSole: .038, crownWidth: 1.08 },
+        { fraction: .88, topAboveSole: .030, crownWidth: .90 },
+        { fraction: 1, topAboveSole: .020, crownWidth: .58 },
+      ];
+      const footRings = [];
+      for (const def of stationDefs) {
+        const cage = wearShoeCageAt(mesh, rings, def.fraction);
+        const soleCenter = cage[5].clone().add(cage[6]).multiplyScalar(.5);
+        const rightWidth = Math.max(1e-4, cage[7].clone().sub(soleCenter).dot(soleSide));
+        const leftWidth = Math.min(-1e-4, cage[4].clone().sub(soleCenter).dot(soleSide));
+        const bottomY = Math.max(0, cage[7].clone().sub(soleCenter).dot(soleUp));
+        const topY = Math.max(bottomY + .008, def.topAboveSole);
+        const span = topY - bottomY;
+        // Eight-facet hand profile above the fixed lower band. The four lower
+        // slots are the physical cage vertices themselves (left bevel, left
+        // ground, right ground, right bevel); only the crown is new.
+        const ring = [];
+        for (const [lateral, vertical] of [
+          [.99, .40], [.42, 1.0], [-.42, 1.0], [-.99, .40],
+        ]) {
+          const width = lateral >= 0 ? rightWidth : -leftWidth;
+          const heightFraction = (vertical + 1) * .5;
+          ring.push(wearVertex(mesh, soleCenter.clone()
+            .addScaledVector(soleSide, lateral * width * def.crownWidth)
+            .addScaledVector(soleUp, bottomY + span * heightFraction)));
+        }
+        ring.push(wearVertex(mesh, cage[4]), wearVertex(mesh, cage[5]), wearVertex(mesh, cage[6]), wearVertex(mesh, cage[7]));
+        footRings.push(ring);
+      }
+      for (let index = 0; index < footRings.length - 1; index += 1) {
+        const lower = footRings[index], upper = footRings[index + 1];
+        for (let corner = 0; corner < 8; corner += 1) {
+          if (corner === 5) continue; // physical bottom quads close this edge
+          const next = (corner + 1) % 8;
+          wearFace(mesh, [lower[corner], upper[corner], upper[next], lower[next]], fill);
+        }
+      }
+      const heelRing = footRings[0];
+      const heelCenter = heelRing.reduce(
+        (center, index) => center.add(mesh.vertices[index]), new THREE.Vector3()
+      ).multiplyScalar(1 / heelRing.length);
+      wearFan(mesh, wearVertex(mesh, heelCenter.clone().addScaledVector(soleForward, -.003)), heelRing, fill);
+      const toeRing = footRings[footRings.length - 1];
+      const toeCenter = toeRing.reduce(
+        (center, index) => center.add(mesh.vertices[index]), new THREE.Vector3()
+      ).multiplyScalar(1 / toeRing.length);
+      wearFan(mesh, wearVertex(mesh, toeCenter), [...toeRing].reverse(), fill);
+    }
+
+    function wearShoeLowerBand(mesh, rings, fill) {
+      // Only the physical bottom quads remain separate: the shell now carries
+      // the sole band as part of the continuous visible foot, and these quads
+      // keep the authoritative floor-contact triangles unchanged.
+      for (let index = 0; index < rings.length - 1; index += 1) {
+        wearFace(mesh, [rings[index][5], rings[index + 1][5],
+          rings[index + 1][6], rings[index][6]], fill);
+      }
+    }
+
+    function wearShoeTopBand(mesh, rings, fill) {
+      // The render shell closes the whole top with its collar lid; see
+      // wearFootShell. The physical dorsal vertices are unchanged for parity
+      // and the forefoot lid follows them, but the ankle region lid dips to
+      // expose the joint sphere band.
+    }
+
+    function wearNativeShoeV3Upper(mesh, rings, ankle, heelWorld, toeWorld,
+                                  side, up, halfWidth, height, ankleRadius = 0) {
+      // v3 visible form. Bottom vertices 5/6 keep the v2 sole contact
+      // positions exactly; the remaining six points define one flat upper
+      // plane with a sloped side to a low rounded toe in the measured sole
+      // frame. This keeps real contact and material bindings unchanged.
+      const soleVector = toeWorld.clone().sub(heelWorld);
+      const soleLength = soleVector.length();
+      const soleForward = wearUnit(soleVector, new THREE.Vector3(0, 0, 1));
+      const soleSide = wearUnit(
+        side.clone().addScaledVector(soleForward, -side.dot(soleForward)), side);
+      let soleUp = wearUnit(soleSide.clone().cross(soleForward), up);
+      if (soleUp.dot(up) < 0) soleUp.negate();
+      const ankleHeight = Math.max(0.001, ankle.clone().sub(heelWorld).dot(soleUp));
+      const ankleLateral = ankle.clone().sub(heelWorld).dot(soleSide);
+      const section = [
+        [.92, .78], [.55, .96], [-.55, .96], [-.92, .78],
+        [-1.00, .42], [-.40, 0], [.40, 0], [1.00, .42],
+      ];
+      // Stations: (longitudinal fraction, half-width scale, crown scale, top
+      // inset, welt-height scale). The welt keeps its own height scale so the
+      // low toe crown tapers without collapsing the side wall.
+      const stations = [
+        [0, .42, 1.60, .02, 1.0],
+        [.60, .95, .95, 0, 1.0],
+        [1, .74, .50, -.01, .92],
+      ];
+      const socketRadius = height * .64;
+      const socketTop = Math.max(ankleHeight * .55, ankleHeight - .50 * socketRadius);
+      const socketHalfWidth = Math.min(halfWidth, .95 * socketRadius);
+      rings.forEach((ring, ringIndex) => {
+        const [, widthScale, heightScale, topInset, weltScale] = stations[ringIndex];
+        const bottomCenter = mesh.vertices[ring[5]].clone()
+          .add(mesh.vertices[ring[6]]).multiplyScalar(.5);
+        if (ringIndex === 0) {
+          // Radius-based ankle socket. Only the non-contact crown of the heel
+          // ring moves; vertices 5/6 stay exactly on the measured sole. The
+          // crest opens below the joint equator and narrows to the joint cap
+          // width so the shared ankle sphere is buried symmetrically into the
+          // foot and the shin and reads at the sides like every other joint.
+          const socketCrest = [
+            [.86, socketTop - .10 * socketRadius],
+            [.50, socketTop],
+            [-.50, socketTop],
+            [-.86, socketTop - .10 * socketRadius],
+          ];
+          socketCrest.forEach(([lateral, height], corner) => {
+            mesh.vertices[ring[corner]] = bottomCenter.clone()
+              .addScaledVector(soleForward, soleLength * topInset)
+              .addScaledVector(soleSide, ankleLateral + lateral * socketHalfWidth)
+              .addScaledVector(soleUp, height);
+          });
+          mesh.vertices[ring[7]] = bottomCenter.clone()
+            .addScaledVector(soleSide, ankleLateral + halfWidth * widthScale)
+            .addScaledVector(soleUp, .42 * ankleHeight * weltScale);
+          mesh.vertices[ring[4]] = bottomCenter.clone()
+            .addScaledVector(soleSide, ankleLateral - halfWidth * widthScale)
+            .addScaledVector(soleUp, .42 * ankleHeight * weltScale);
+          return;
+        }
+        section.forEach(([lateral, vertical], corner) => {
+          if (corner === 5 || corner === 6) return;
+          const shift = corner < 4 ? topInset : 0;
+          const scale = corner < 4 ? heightScale : weltScale;
+          mesh.vertices[ring[corner]] = bottomCenter.clone()
+            .addScaledVector(soleForward, soleLength * shift)
+            .addScaledVector(soleSide, ankleLateral + lateral * halfWidth * widthScale)
+            .addScaledVector(soleUp, vertical * ankleHeight * scale);
+        });
+      });
+    }
+
+
+    function wearBluntShellCap(mesh, ring) {
+      // Chamfer a sampled ring inward so the drawn end is broad, not pointed.
+      const center = new THREE.Vector3();
+      ring.forEach((index) => center.add(mesh.vertices[index]));
+      center.multiplyScalar(1 / ring.length);
+      return ring.map((index, corner) => {
+        const base = corner === 5 || corner === 6
+          ? mesh.vertices[index].clone()
+          : center.clone().addScaledVector(mesh.vertices[index].clone().sub(center), .82);
+        return wearVertex(mesh, base);
+      });
+    }
+
+
+    function wearFootShellV3(mesh, rings, rearTip, toeTip, ankle, side, up, halfWidth,
+                            ankleRadius, fill, bluntCaps = false) {
+      // Render-only low-poly shell over the authoritative 26-vertex native foot
+      // cage. The physical cage keeps the sole/contact and material binding;
+      // this surface is the displayed volume only.
+      if (!bluntCaps) {
+        // Legacy v3: Catmull-Rom through the measured cage rings.
+        const fractions = [.30, .65, 1, 1.32, 1.65, 2, 2.35, 2.7, 3];
+        const catmull = (p0, p1, p2, p3, t) => {
+          const t2 = t * t;
+          const t3 = t2 * t;
+          return p1.clone().multiplyScalar(2)
+            .add(p0.clone().multiplyScalar(-1).add(p2).multiplyScalar(t))
+            .add(p0.clone().multiplyScalar(2).addScaledVector(p1, -5)
+              .addScaledVector(p2, 4).addScaledVector(p3, -1).multiplyScalar(t2))
+            .add(p0.clone().multiplyScalar(-1).addScaledVector(p1, 3)
+              .addScaledVector(p2, -3).add(p3).multiplyScalar(t3))
+            .multiplyScalar(.5);
+        };
+        const sampled = fractions.map(() => new Array(8));
+        for (let corner = 0; corner < 8; corner += 1) {
+          const track = [
+            rearTip, mesh.vertices[rings[0][corner]], mesh.vertices[rings[1][corner]],
+            mesh.vertices[rings[2][corner]], toeTip,
+          ];
+          fractions.forEach((t, ringIndex) => {
+            const i = Math.max(0, Math.min(3, Math.floor(t)));
+            const u = t - i;
+            sampled[ringIndex][corner] = catmull(
+              track[Math.max(i - 1, 0)], track[i], track[i + 1], track[Math.min(i + 2, 4)], u);
+          });
+        }
+        const solidRings = sampled.map(
+          (ring) => ring.map((point) => wearVertex(mesh, point)));
+        for (let ringIndex = 0; ringIndex < solidRings.length - 1; ringIndex += 1) {
+          wearStrip(mesh, solidRings[ringIndex], solidRings[ringIndex + 1], fill);
+        }
+        wearFan(mesh, wearVertex(mesh, rearTip.clone()), solidRings[0], fill);
+        wearFan(mesh, wearVertex(mesh, toeTip.clone()),
+          [...solidRings[solidRings.length - 1]].reverse(), fill);
+        return;
+      }
+      // v4 compact display last. The sole strip stays on the measured contact
+      // polyline (vertices 5/6 of the three cage rings), so floor contact and
+      // material binding are unchanged; the visible volume is rebuilt with a
+      // generic rounded/faceted profile: wide rounded heel, tall instep and a
+      // blunt toe. The sphere remains at the unmodified skeletal ankle; only
+      // the continuous upper envelope intersects that anchor directly.
+      const centers = rings.map((ring) => mesh.vertices[ring[5]].clone()
+        .add(mesh.vertices[ring[6]]).multiplyScalar(.5));
+      const soleVector = centers[2].clone().sub(centers[0]);
+      const soleForward = wearUnit(soleVector, new THREE.Vector3(0, 0, 1));
+      const soleSide = wearUnit(
+        side.clone().addScaledVector(soleForward, -side.dot(soleForward)), side);
+      let soleUp = wearUnit(soleSide.clone().cross(soleForward), up);
+      if (soleUp.dot(up) < 0) soleUp.negate();
+      const ankleHeight = Math.max(0.001, ankle.clone().sub(centers[0]).dot(soleUp));
+      const ankleLateral = ankle.clone().sub(centers[0]).dot(soleSide);
+      const radius = ankleRadius > 0 ? ankleRadius : halfWidth * .72;
+      const soleLength = centers[2].distanceTo(centers[0]);
+      const ankleFraction = ankle.clone().sub(centers[0]).dot(soleForward) / soleLength;
+      // Scale one outward profile rather than carving a joint depression.
+      // Broader rear arc keeps a full heel behind the unchanged ankle.
+      const crownProfile = fraction => Math.max(.08,
+        1 - .75 * ((fraction - .60) / (fraction < .60 ? .95 : .64)) ** 2);
+      const crownHeight = Math.min(Math.max(soleLength * .30, halfWidth * 1.65),
+        (ankleHeight + radius * .15) / crownProfile(ankleFraction));
+      const stations = [
+        [0, .85], [.10, .94], [.28, .97], [.48, .99],
+        [.66, 1], [.82, .96], [.94, .80], [1, .55],
+      ];
+      for (const sampleFraction of [ankleFraction, .60]) {
+        if (!(sampleFraction > 0 && sampleFraction < 1) ||
+            stations.some(s => Math.abs(s[0] - sampleFraction) <= 1e-6)) continue;
+        const below = stations.filter(s => s[0] < sampleFraction);
+        const above = stations.filter(s => s[0] > sampleFraction);
+        const lo = below.length ? below[below.length - 1] : stations[0];
+        const hi = above.length ? above[0] : stations[stations.length - 1];
+        const t = (sampleFraction - lo[0]) / (hi[0] - lo[0]);
+        const widthAt = lo[1] + t * (hi[1] - lo[1]);
+        below.push([sampleFraction, widthAt]);
+        stations.length = 0;
+        stations.push(...below, ...above);
+      }
+      // Twelve-point rounded cross-section in one consistent perimeter loop:
+      // down the left, across the fixed sole, up the right, and over a single
+      // broad top facet. Indices 5/6 are the authoritative sole contact pair.
+      const section = [
+        [-.22, 1], [-.55, .94], [-.82, .78], [-1, .50], [-.94, .20],
+        [-.45, 0], [.45, 0], [.94, .20], [1, .50], [.82, .78],
+        [.55, .94], [.22, 1],
+      ];
+      const kneel = (list, t) => {
+        const seg = t <= .6 ? 0 : 1;
+        const local = t <= .6 ? t / .6 : (t - .6) / .4;
+        return list[seg].clone().lerp(list[seg + 1], local);
+      };
+      const soleLeft = rings.map((ring) => mesh.vertices[ring[5]].clone());
+      const soleRight = rings.map((ring) => mesh.vertices[ring[6]].clone());
+      const soleFloor = Math.min(...soleLeft.map(p => p.y), ...soleRight.map(p => p.y));
+      const displayRings = stations.map(([fraction, widthScale]) => {
+        const center = kneel(centers, fraction);
+        const ankleAxis = center.clone().addScaledVector(soleSide, ankleLateral);
+        const left = kneel(soleLeft, fraction);
+        const right = kneel(soleRight, fraction);
+        const soleExtent = Math.max(...[left, right].map(point =>
+          Math.abs(point.clone().sub(ankleAxis).dot(soleSide))));
+        const width = Math.max(halfWidth * widthScale, soleExtent / .9);
+        // Continuous convex upper intersects the ankle directly: no socket.
+        const top = Math.max(.008, crownHeight * crownProfile(fraction));
+        const ring = section.map(([lateral, vertical]) => {
+          const transverse = lateral * width;
+          const height = vertical * top;
+          const point = ankleAxis.clone()
+            .addScaledVector(soleSide, transverse)
+            .addScaledVector(soleUp, Math.max(0, height));
+          // Project onto the existing horizontal sole envelope along its
+          // normal, not the shoe's up axis (which can be almost horizontal).
+          // Physical contact vertices are restored unchanged below.
+          if (soleUp.y > 1e-6) {
+            point.y = Math.max(point.y, soleFloor + .05 * radius);
+          }
+          return wearVertex(mesh, point);
+        });
+        mesh.vertices[ring[5]] = left;
+        mesh.vertices[ring[6]] = right;
+        return ring;
+      });
+      for (let index = 0; index < displayRings.length - 1; index += 1) {
+        wearStrip(mesh, displayRings[index], displayRings[index + 1], fill);
+      }
+      wearCap(mesh, displayRings[0], fill);
+      wearCap(mesh, [...displayRings[displayRings.length - 1]].reverse(), fill);
+    }
+
+    function wearShoe(mesh, ankle, foot, axes, footScale, fill, knee = null, preferredSide = null, restPitch = null, materialOrientation = null, nativeSideGeometry = null, smooth = false, ankleRadius = 0, physicalOnly = false) {
       if (!ankle || !foot) return null;
       const worldUp = new THREE.Vector3(0, 1, 0);
+      const shinAxis = knee && knee.distanceTo(ankle) > 1e-6
+        ? knee.clone().sub(ankle).normalize() : null;
       const footVector = foot.clone().sub(ankle);
       const footLength = footVector.length();
       let footForward = footLength > .0001
@@ -575,13 +1057,27 @@
         const factor = footLength / nativeSideGeometry.ankleToFootJointLengthMeters;
         const heel = nativeSideGeometry.heelFromAnkleLocalMeters.map(value => value * factor);
         const toe = nativeSideGeometry.toeFromAnkleLocalMeters.map(value => value * factor);
-        const halfWidth = Math.max(footLength * .26, footScale * .15);
+        const halfWidth = nativeSideGeometry.footProfile
+          ? .5 * nativeSideGeometry.footProfile.widthMeters * factor
+          : Math.max(footLength * .26, footScale * .15);
         const height = Math.max(footLength * .28, footScale * .15);
-        const profile = [
+        const profile = nativeSideGeometry.footProfile ? [
+          [0, -.05, .68, .55],
+          [.60, .12, 1, .72],
+          [1, -.25, .80, .35],
+        ] : [
           [0, -.05, .78, .55],
           [.36, .12, 1, .72],
           [1, -.25, .76, .35],
         ];
+        const heelWorld = ankle.clone()
+          .addScaledVector(footForward, heel[0])
+          .addScaledVector(footSide, heel[1])
+          .addScaledVector(shoeUp, heel[2]);
+        const toeWorld = ankle.clone()
+          .addScaledVector(footForward, toe[0])
+          .addScaledVector(footSide, toe[1])
+          .addScaledVector(shoeUp, toe[2]);
         const rings = profile.map(([fraction, upScale, widthScale, heightScale]) => {
           const local = heel.map((value, axis) => value * (1 - fraction) + toe[axis] * fraction);
           const center = ankle.clone()
@@ -604,11 +1100,64 @@
           }
           return ring;
         });
+        const displayProfileVersion = wearDisplayFootProfileVersion(
+          nativeSideGeometry.footProfile);
+        if (!physicalOnly && displayProfileVersion >= 3) {
+          if (nativeSideGeometry.footProfile?.version >= 3) {
+            wearNativeShoeV3Upper(mesh, rings, ankle, heelWorld, toeWorld,
+              footSide, shoeUp, halfWidth, height, ankleRadius);
+          }
+          const soleVector = toeWorld.clone().sub(heelWorld);
+          const soleForward = wearUnit(soleVector, footForward);
+          const soleSide = wearUnit(
+            footSide.clone().addScaledVector(soleForward, -footSide.dot(soleForward)), footSide);
+          let soleUp = wearUnit(soleSide.clone().cross(soleForward), shoeUp);
+          if (soleUp.dot(shoeUp) < 0) soleUp.negate();
+          const ankleHeight = Math.max(0.001, ankle.clone().sub(heelWorld).dot(soleUp));
+          const ankleLateral = ankle.clone().sub(heelWorld).dot(soleSide);
+          const rearTip = heelWorld.clone().addScaledVector(soleSide, ankleLateral)
+            .addScaledVector(soleUp, ankleHeight * .45);
+          const toeTip = toeWorld.clone().addScaledVector(soleSide, ankleLateral)
+            .addScaledVector(soleUp, ankleHeight * .11);
+          wearFootShellV3(mesh, rings, rearTip, toeTip, ankle, footSide, shoeUp,
+            halfWidth, ankleRadius, fill,
+            displayProfileVersion >= 4);
+          return;
+        }
+        let physicalRearTip, physicalToeTip;
+        if (nativeSideGeometry.footProfile?.version >= 3) {
+          // Physical v3 cage: the sole vertices 5/6 stay authoritative; the
+          // upper stations and the rounded caps follow the measured sole frame.
+          const soleVector = toeWorld.clone().sub(heelWorld);
+          const soleForward = wearUnit(soleVector, footForward);
+          const soleSide = wearUnit(
+            footSide.clone().addScaledVector(soleForward, -footSide.dot(soleForward)), footSide);
+          let soleUp = wearUnit(soleSide.clone().cross(soleForward), shoeUp);
+          if (soleUp.dot(shoeUp) < 0) soleUp.negate();
+          const ankleHeight = Math.max(0.001, ankle.clone().sub(heelWorld).dot(soleUp));
+          const ankleLateral = ankle.clone().sub(heelWorld).dot(soleSide);
+          wearNativeShoeV3Upper(mesh, rings, ankle, heelWorld, toeWorld,
+            footSide, shoeUp, halfWidth, height, ankleRadius);
+          physicalRearTip = heelWorld.clone().addScaledVector(soleSide, ankleLateral)
+            .addScaledVector(soleUp, ankleHeight * .45);
+          physicalToeTip = toeWorld.clone().addScaledVector(soleSide, ankleLateral)
+            .addScaledVector(soleUp, ankleHeight * .11);
+        } else {
+          wearNativeShoeUpper(mesh, rings, footSide, shoeUp, footForward, halfWidth,
+            profile.map(entry => entry[2]), height,
+            nativeSideGeometry.footProfile?.version >= 2 ? ankle : null);
+          const soleCenter = ring => mesh.vertices[ring[5]].clone().add(mesh.vertices[ring[6]]).multiplyScalar(.5);
+          physicalRearTip = soleCenter(rings[0]);
+          physicalToeTip = soleCenter(rings[rings.length - 1]);
+        }
+        // Native feet use this exact physical cage for material binding and
+        // sole contact. The display shell above is drawn separately and never
+        // replaces these 26 vertices / 48 triangles.
         for (let index = 0; index < rings.length - 1; index += 1) wearStrip(mesh, rings[index], rings[index + 1], fill);
-        const rearTip = wearVertex(mesh, mesh.vertices[rings[0][0]].clone().add(mesh.vertices[rings[0][4]]).multiplyScalar(.5));
-        const toeTip = wearVertex(mesh, mesh.vertices[rings[2][0]].clone().add(mesh.vertices[rings[2][4]]).multiplyScalar(.5));
+        const rearTip = wearVertex(mesh, physicalRearTip);
+        const toeTip = wearVertex(mesh, physicalToeTip);
         wearFan(mesh, rearTip, rings[0], fill);
-        wearFan(mesh, toeTip, [...rings[2]].reverse(), fill);
+        wearFan(mesh, toeTip, [...rings[rings.length - 1]].reverse(), fill);
         return;
       }
       const hasMaterialOrientation = Array.isArray(materialOrientation?.forward)
@@ -662,6 +1211,13 @@
           halfWidth * widthScale, height * heightScale, height * heightScale, null, .30, 1, false, .88
         );
       });
+      wearShoeUpper(mesh, rings, footSide, shoeUp, halfWidth, height);
+      if (smooth) {
+        wearShoeLowerBand(mesh, rings, fill);
+        wearShoeTopBand(mesh, rings, fill);
+        wearFootShell(mesh, rings, footSide, shoeUp, footForward, halfWidth, fill, ankle, ankleRadius, shinAxis);
+        return;
+      }
       for (let index = 0; index < rings.length - 1; index += 1) {
         wearStrip(mesh, rings[index], rings[index + 1], fill);
       }
@@ -674,7 +1230,15 @@
       wearFan(mesh, toeTip, [...toeRing].reverse(), fill);
     }
 
-    function wearBuildHumanoid(joints, preferredLimbSides = null, preferredBodyAxes = null, footRestPitches = {}, shoeOrientation = {}, nativeFootGeometry = activeNativeFootGeometry) {
+    function wearBuildHumanoid(joints, preferredLimbSides = null, preferredBodyAxes = null, footRestPitches = {}, shoeOrientation = {}, nativeFootGeometry = (typeof activeNativeFootGeometry === "undefined" ? null : activeNativeFootGeometry)) {
+      if (!wearStableBodyProportions) {
+        // Standalone consumers (Node anatomy tests, offline tools) may build a
+        // single frame without the preview's clip binding. Bind this frame so
+        // stable proportions and limb lengths are defined for that build.
+        const arrays = Object.fromEntries(Object.entries(joints).map(([name, value]) =>
+          [name, [value.x, value.y, value.z]]));
+        wearBindClipDimensions([{ joints: arrays }]);
+      }
       const required = [
         "pelvis", "neck", "head", "left_hip", "right_hip",
         "left_shoulder", "right_shoulder",
@@ -738,6 +1302,8 @@
       // The cap must fit inside the upper arm's smaller cross-section dimension.
       const shoulderCapRadius = side =>
         stableSegmentLength(`${side}_shoulder`, `${side}_elbow`) * .30 * .44 * .90;
+      const ankleCapRadius = side =>
+        wearAnkleJointCapRadius(stableSegmentLength(`${side}_knee`, `${side}_ankle`) * .165);
       // Keep the torso socket height independent of the visible joint cap size.
       const shoulderRadius = (stableSegmentLength("left_shoulder", "left_elbow")
         + stableSegmentLength("right_shoulder", "right_elbow")) * .5 * .30 * .44;
@@ -817,6 +1383,20 @@
         scapularBackDepth, null, .38, 1, true
       );
       chestRings.splice(2, 0, upperBackRing);
+      // Socket collar: a rounded ring on the shoulder cap's lower slope. It
+      // spreads the lateral step from the scapular contour into the pinned
+      // socket over two strips, so the upper-back/shoulder junction turns in
+      // two small steps instead of one sharp flange. The socket corners are
+      // left pinned to the actual shoulder joints (unchanged embed).
+      const socketCollarRing = upperBackRing.map((index, i) => {
+        const contour = mesh.vertices[chestRings[chestRings.length - 1][i]];
+        const mid = mesh.vertices[index].clone().lerp(contour, .5);
+        if (i !== 0 && i !== 3 && i !== 4 && i !== 7) return wearVertex(mesh, mid);
+        const side = (i === 0 || i === 7) ? "left" : "right";
+        return wearVertex(mesh, joints[`${side}_shoulder`].clone()
+          .add(mid.clone().sub(joints[`${side}_shoulder`]).setLength(shoulderCapRadius(side) * .60)));
+      });
+      chestRings.splice(chestRings.length - 1, 0, socketCollarRing);
       const upperTransitionRing = wearDirectionalRing(
         mesh, upperTransitionCenter, upperTransitionAxes.side, upperTransitionAxes.forward,
         shoulderWidth * .12, shoulderWidth * .09, shoulderWidth * .09, null, .38
@@ -880,10 +1460,11 @@
         stableSegmentLength("right_hip", "right_knee")
       ) * .27 * .46 * .90;
       const socketHalfWidth = Math.max(displayHipWidth * .50, joints.left_hip.distanceTo(joints.right_hip) * .50 + hipCapRadius * .95);
-      const pelvisTop = hipCenter.clone().lerp(waist, .52);
       const pelvisMid = hipCenter.clone().lerp(waist, .38);
       const pelvisBottom = hipCenter.clone().addScaledVector(pelvisAxes.up, -hipCapRadius * .50);
-      const pelvisJunction = pelvisTop.clone().addScaledVector(pelvisAxes.forward, pelvisWidth * .03);
+      // Bridge the pelvis to the faired waist midway between those rings so the
+      // lower-back silhouette turns smoothly instead of forming a sharp lumbar corner.
+      const pelvisJunction = pelvisMid.clone().lerp(waist, .52);
       const pelvisBackDepth = { value: 0 };
       const pelvisBottomRing = wearTorsoRing(
         mesh,
@@ -920,7 +1501,7 @@
       wearSmoothTorsoTube(mesh, [
         pelvisRings[2], pelvisRings[1], pelvisRings[0], ...chestRings,
         trapeziusRing, upperTransitionRing, neckMidRing, neckUpperRing,
-      ], primary, 8);
+      ], primary, 9);
 
       const segmentWidth = (startName, endName, scale) =>
         stableSegmentLength(startName, endName) * scale;
@@ -964,7 +1545,10 @@
           mesh, joints[startName], joints[endName], axes,
           scaledStartWidth, scaledEndWidth, depthScale, primary,
           wearClearance(startName, scaledStartWidth),
-          wearClearance(endName, scaledEndWidth),
+          // Expose the upper ankle ball, retaining 0.30r shin overlap.
+          endName.endsWith("_ankle")
+            ? ankleCapRadius(endName.split("_")[0]) * .70
+            : wearClearance(endName, scaledEndWidth),
           limbSides.get(`${startName}->${endName}`),
           muscleBulgeScale,
           muscleBulgePosition
@@ -991,10 +1575,10 @@
       addHand("right_wrist", "right_hand", "right_elbow");
       wearShoe(mesh, joints.left_ankle, joints.left_foot, axes, footScale, primary,
         joints.left_knee, limbSides.get("left_ankle->left_foot"), footRestPitches.left ?? null, shoeOrientation.left ?? null,
-        nativeFootGeometry?.sides?.left ?? null);
+        nativeFootGeometry?.sides?.left ?? null, Boolean(nativeFootGeometry?.sides?.left), ankleCapRadius("left"));
       wearShoe(mesh, joints.right_ankle, joints.right_foot, axes, footScale, primary,
         joints.right_knee, limbSides.get("right_ankle->right_foot"), footRestPitches.right ?? null, shoeOrientation.right ?? null,
-        nativeFootGeometry?.sides?.right ?? null);
+        nativeFootGeometry?.sides?.right ?? null, Boolean(nativeFootGeometry?.sides?.right), ankleCapRadius("right"));
       if (joints.left_elbow) wearSphere(mesh, joints.left_elbow, axes, Math.max(
         segmentWidth("left_shoulder", "left_elbow", .225),
         segmentWidth("left_elbow", "left_wrist", .235)
@@ -1021,14 +1605,14 @@
         segmentWidth("right_hip", "right_knee", .215),
         segmentWidth("right_knee", "right_ankle", .225)
       ) * .40, joint);
-      if (joints.left_ankle) wearSphere(
+      if (joints.left_ankle) wearAnkleBall(
         mesh,
         joints.left_ankle,
         axes,
         wearAnkleJointCapRadius(segmentWidth("left_knee", "left_ankle", .165)),
         joint
       );
-      if (joints.right_ankle) wearSphere(
+      if (joints.right_ankle) wearAnkleBall(
         mesh,
         joints.right_ankle,
         axes,

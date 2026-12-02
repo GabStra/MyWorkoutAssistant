@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 from exercise_motion_pkg.contact_interpolation import (
     native_height_material_plane_residuals,
@@ -457,6 +458,45 @@ def test_free_foot_clearance_never_lifts_contact_or_seam_frames(monkeypatch):
     assert report['liftedFrameCountBySide'] == {'left': 3, 'right': 0}
     np.testing.assert_array_equal(corrected, encoded)
 
+def test_free_foot_clearance_rejects_a_worsening_lift(monkeypatch):
+    """A lift that increases rendered sole penetration must be rejected."""
+    from exercise_motion_pkg import joint_plant_initialization as jp
+
+    count = 6
+    encoded = np.zeros((count, 3), dtype=float)
+    tracks = {
+        'version': 2,
+        'left': {
+            'active': [False] * count,
+            'directions': [[0., 0., 1.]] * count,
+            'sideAxes': [[1., 0., 0.]] * count,
+            'anchorIds': [None] * count,
+            'episodes': [],
+        },
+    }
+    cursors = np.asarray([1.5, 3.5])
+    calls = {'n': 0}
+
+    def worsening_measurement(*args, **kwargs):
+        # The pre-clearance pose penetrates 5 mm; every lifted iterate 10 mm.
+        value = -0.005 if calls['n'] == 0 else -0.010
+        calls['n'] += 1
+        return cursors, {'left': np.full(len(cursors), value)}
+
+    monkeypatch.setattr(jp, '_native_playback_sole_clearance', worsening_measurement)
+    monkeypatch.setattr(
+        jp, '_lift_free_foot_frames',
+        lambda rig, coordinates, side, lifts: np.asarray(coordinates, dtype=float) + 0.01)
+
+    corrected, report = jp._free_foot_playback_clearance(
+        None, encoded, tracks, {}, 1.0, 0.0, {}, False,
+        limit=0.002, iterations=1)
+
+    assert report['rejectedRegression'] is True
+    assert report['finalWorstPenetrationMeters'] > report['baselineWorstPenetrationMeters']
+    np.testing.assert_array_equal(corrected, encoded)
+
+
 def test_fullsole_endpoint_projection_gets_its_own_bounded_window():
     """The owning projection must not inherit an exhausted optimizer clock."""
     from exercise_motion_pkg.controlled_motion import (
@@ -584,6 +624,75 @@ def test_unresolved_height_contract_uses_the_observed_ankle_not_the_foot():
         contract['targets'][1:6, foot, 1],
         points[1:6, foot, 1],
     )
+
+
+@pytest.mark.parametrize('runs,fit_count,expected', [
+    ([[12, 56]], 61, [(12, 56)]),
+    ([[12, 20], [30, 56]], 61, [(12, 20), (30, 56)]),
+    ([], 61, []),
+    ([[12, 56]], 101, []),
+])
+def test_ankle_height_contract_consumes_fit_runs_without_retiming_source(
+        runs, fit_count, expected):
+    from copy import deepcopy
+    from exercise_motion_pkg.contact_constraints import ankle_height_only_stationary_episodes
+
+    names, points = _ankle_points(61)
+    evidence = _ankle_relative_evidence(52, 96, ankle_bounds=(12, 56))
+    contact = evidence['contacts'][0]
+    contact.update(startRatio=.52, endRatio=.96, _fitFrameRuns=runs,
+                   _fitFrameCount=fit_count, anchorGroupId='source-foot-52-96')
+    # Keep raw source-row identity even when a row expands into several runs.
+    evidence['contacts'].insert(0, {'jointName': 'unrelated'})
+    interval = evidence['feet']['left']['contactIntervals'][0]
+    interval.update(sourceStartTimeSec=52/30., sourceEndTimeSec=96/30.,
+                    anchorGroupId='source-ankle-52-96')
+    original = deepcopy(evidence)
+
+    episodes, _ = ankle_height_only_stationary_episodes(evidence, names, 61)
+    assert [(row['startFrame'], row['endFrame']) for row in episodes] == expected
+    for row in episodes:
+        assert row['sourceContactIndex'] == 1
+        assert row['ankleIntervalIndex'] == 0
+        assert row['anchorGroupId'] == 'source-foot-52-96'
+        assert row['ankleIntervalAnchorGroupId'] == 'source-ankle-52-96'
+        assert row['ankleSourceStartTimeSec'] == 52/30.
+        assert row['ankleSourceEndTimeSec'] == 96/30.
+    contract = height_only_contact_contract(points, evidence, names, floor=-.5)
+    mask = np.zeros(61, dtype=bool)
+    for first, last in expected:
+        mask[first:last + 1] = True
+    np.testing.assert_array_equal(contract['relativeMask'][:, 0], mask)
+    assert not contract['absoluteMask'][:, 1].any()
+    assert evidence == original
+
+
+def test_inferred_material_support_cannot_discharge_ankle_height_evidence():
+    names, points = _ankle_points()
+    evidence = _ankle_relative_evidence(1, 5)
+    anchor = 'inferred-qualified-stationary:left:1:5'
+    tracks = {'version': 2, 'left': {
+        'active': [False, True, True, True, True, True, False],
+        'directions': [[0., 0., 1.]] * 7,
+        'sideAxes': [[1., 0., 0.]] * 7,
+        'anchorIds': [None] + [anchor] * 5 + [None],
+        'episodes': [{
+        'anchorId': 'inferred-qualified-stationary:left:1:5',
+        'mode': 'stationary', 'startFrame': 1, 'endFrame': 5,
+        'targetWorld': [0., 0., 0.],
+        'regionRole': 'forefoot',
+        'primitiveId': 'wearShoe:left_ankle->left_foot',
+        'triangleIndex': 0, 'barycentric': [1., 0., 0.],
+        'materialOffsetLocalMeters': [0., 0., .1],
+        'referenceLengthMeters': .1,
+        'surfaceNormal': [0., 1., 0.], 'planeOffsetMeters': 0.,
+    }]}}
+    contract = height_only_contact_contract(
+        points, evidence, names, floor=-.5, native_tracks=tracks)
+    assert contract['relativeMask'][1:6, names.index('left_ankle')].all()
+    bobbing = points.copy()
+    bobbing[1:6, names.index('left_ankle'), 1] += [-.006, 0., .006, 0., 0.]
+    assert np.abs(height_only_contract_residuals(bobbing, contract)).max() > .002
 
 
 def test_unresolved_ankle_stationarity_survives_common_placement_and_toe_pitch():
@@ -789,3 +898,360 @@ def test_final_pose_contract_exposes_one_shared_episode_scalar():
             pitched, contract, heights,
             episode_ids=episode_ids, active=active),
         baseline, atol=1e-12)
+
+
+def _load_native_geometry():
+    return json.loads((Path(__file__).parent / 'fixtures'
+                       / 'native_foot_geometry_v1.json').read_text())['reference']
+
+
+def _sole_binding(geometry, ankle, foot, side_axis, role='forefoot'):
+    """Exact triangle/barycentric binding plus its compact local offset cache."""
+    from exercise_motion_pkg.native_foot_geometry import native_foot_bone_frame
+
+    triangles = shoe_triangles()
+    triangle_index = 11
+    barycentric = np.asarray([.2, .3, .5])
+    mesh = shoe_vertices(ankle, foot, side_axis, None, 1.,
+                         native_geometry=geometry['sides']['left'])
+    point = barycentric @ mesh[triangles[triangle_index]]
+    forward, lateral, up, length = native_foot_bone_frame(
+        np.asarray(ankle)[None], np.asarray(foot)[None], np.asarray(side_axis)[None])
+    reference = float(np.asarray(length).reshape(-1)[0])
+    delta = point - ankle
+    local = np.asarray([float(delta @ forward[0]), float(delta @ lateral[0]),
+                        float(delta @ up[0])])
+    return triangle_index, barycentric, local, reference
+
+
+def _rolling_track(geometry, ankle, foot, side_axis, plane, *, interval_id,
+                   role='forefoot', count=2):
+    triangle_index, barycentric, local, reference = _sole_binding(
+        geometry, ankle, foot, side_axis, role)
+    episodes = [{
+        'startFrame': index, 'endFrame': index,
+        'anchorId': f'native-material:left:{index}:{index}',
+        'regionRole': role, 'mode': 'verticalOnly',
+        'primitiveId': 'wearShoe:left_ankle->left_foot',
+        'triangleIndex': triangle_index, 'barycentric': barycentric.tolist(),
+        'materialOffsetLocalMeters': local.tolist(),
+        'referenceLengthMeters': reference,
+        'surfaceNormal': [0., 1., 0.], 'planeOffsetMeters': float(plane),
+    } for index in range(count)]
+    if interval_id is not None:
+        for episode in episodes:
+            episode['supportIntervalId'] = interval_id
+    direction = np.asarray(foot, dtype=float) - np.asarray(ankle, dtype=float)
+    direction /= np.linalg.norm(direction)
+    return {
+        'version': 2,
+        'left': {
+            'active': [True] * count,
+            'directions': [direction.tolist()] * count,
+            'sideAxes': [np.asarray(side_axis).tolist()] * count,
+            'anchorIds': [None] * count,
+            'episodes': episodes,
+        },
+    }
+
+
+def test_evidence_qualified_adjacent_singletons_measure_fractional_sole():
+    """Adjacent qualified rolling keys own the fractional sample between them."""
+    geometry = _load_native_geometry()
+    ankle = np.asarray([0., .01, 0.])
+    foot = np.asarray([.134302, .01, 0.])
+    side_axis = np.asarray([0., 0., 1.])
+    from exercise_motion_pkg.contact_interpolation import (
+        native_lowest_admissible_sole_point)
+    lowest, _ = native_lowest_admissible_sole_point(
+        ankle, foot, side_axis,
+        {'surfaceNormal': [0., 1., 0.], 'regionRole': 'forefoot'},
+        geometry['sides']['left'], 1.)
+    plane = float(lowest[1]) - .01
+    names = ['left_ankle', 'left_foot']
+    points = np.asarray([[ankle, foot]])
+    side_axes = {'left': np.asarray([side_axis])}
+
+    qualified = _rolling_track(geometry, ankle, foot, side_axis, plane,
+                               interval_id='interval-a')
+    residual, metrics = native_height_material_plane_residuals(
+        points, names, qualified, [.5], side_axes=side_axes,
+        native_geometry=geometry, foot_scale=1., return_metrics=True)
+    assert metrics['sampleCount'] == 1
+    np.testing.assert_allclose(residual[0], [0., .01, 0.], atol=1e-9)
+
+    # Same singleton endpoints without interval evidence stay unqualified; the
+    # stored keys alone must not be treated as continuous rolling support.
+    unqualified = _rolling_track(geometry, ankle, foot, side_axis, plane,
+                                 interval_id=None)
+    _, unqualified_metrics = native_height_material_plane_residuals(
+        points, names, unqualified, [.5], side_axes=side_axes,
+        native_geometry=geometry, foot_scale=1., return_metrics=True)
+    assert unqualified_metrics['sampleCount'] == 0
+
+    rig_names = ['left_hip', 'left_knee', 'left_ankle', 'left_foot']
+    rig_points = np.asarray([[np.asarray([0., .8, 0.]), np.asarray([.1, .4, 0.]),
+                              ankle, foot]])
+    offsets = np.asarray([[0., 0., 0.], [0., -.4, 0.], [0., -.4, 0.],
+                          [0., 0., .134302]])
+
+    playback, playback_metrics = native_material_playback_residuals(
+        rig_points, rig_names, offsets, qualified, [.5],
+        native_geometry=geometry, foot_scale=1.,
+        fractional_side_axes={'left': np.asarray([side_axis])},
+        return_metrics=True)
+    assert playback_metrics['sampleCount'] == 1
+    np.testing.assert_allclose(playback[0], [0., .01, 0.], atol=1e-9)
+
+    _, playback_unqualified = native_material_playback_residuals(
+        rig_points, rig_names, offsets, unqualified, [.5],
+        native_geometry=geometry, foot_scale=1.,
+        fractional_side_axes={'left': np.asarray([side_axis])},
+        return_metrics=True)
+    assert playback_unqualified['sampleCount'] == 0
+
+
+def test_sparse_unknown_and_airborne_gaps_do_not_bridge_rolling_interval():
+    from exercise_motion_pkg.contact_interpolation import (
+        _native_visible_rolling_interval_ids)
+
+    def evidence(states, mapping):
+        return {'sourceVideoSha256': 'digest', 'visibleContactSupport': {
+            'verification': {'passed': True}, 'sourceVideoSha256': 'digest',
+            'states': {'left': states}, 'fitFrameStateIndices': mapping}}
+
+    continuous = _native_visible_rolling_interval_ids(
+        evidence('GGG', [0, 1, 2]), 'left', 3)
+    assert continuous[0] == continuous[1] == continuous[2] is not None
+
+    # Two fit frames map across an observable but unknown native state: the
+    # adjacent stored keys must not be joined into one interval.
+    unknown_gap = _native_visible_rolling_interval_ids(
+        evidence('GUG', [0, 2]), 'left', 2)
+    assert unknown_gap == [None, None]
+
+    airborne_gap = _native_visible_rolling_interval_ids(
+        evidence('GAG', [0, 2]), 'left', 2)
+    assert airborne_gap == [None, None]
+
+    # A verified but non-monotonic mapping is unresolved rather than bridged.
+    non_monotonic = _native_visible_rolling_interval_ids(
+        evidence('GG', [1, 0]), 'left', 2)
+    assert non_monotonic == [None, None]
+
+
+def test_visible_contact_binder_stamps_only_continuous_visible_runs():
+    from exercise_motion_pkg.contact_interpolation import (
+        build_native_foot_contact_tracks)
+
+    geometry = _load_native_geometry()
+    names = ['left_hip', 'right_hip', 'left_knee', 'left_ankle', 'left_foot']
+    ankle = np.asarray([0., .01, 0.])
+    foot = np.asarray([.134302, .01, 0.])
+    base = np.asarray([[0., .8, 0.], [.2, .8, 0.], [.1, .4, 0.], ankle, foot])
+    points = np.tile(base, (2, 1, 1))
+    pinned = np.zeros((2, len(names)), dtype=bool)
+    pinned[:, names.index('left_foot')] = True
+    side_axes = {'left': np.tile([0., 0., 1.], (2, 1))}
+    digest = 'digest'
+
+    def visible(index):
+        return {
+            'jointName': 'left_foot', 'supportKind': 'observed_visible_contact',
+            'contactState': 'full_sole', 'contactMotion': 'rolling',
+            'surfaceKind': 'ground', 'verticalOnly': True,
+            'startFrame': index, 'endFrame': index,
+            '_fitFrameBounds': [index, index], '_fitFrameCount': 2,
+            'sourceVideoSha256': digest,
+            'visibleContactState': 'grounded_lowest_surface',
+            'visibleContactSource': 'verified_source_video_pixels',
+        }
+
+    def evidence(states, mapping):
+        return {
+            'sourceVideoSha256': digest,
+            'contacts': [visible(0), visible(1)],
+            'bodySupport': {'status': 'confirmed', 'coplanarGroups': [{
+                'joints': ['left_foot'], 'normal': [0., 1., 0.],
+                'planeOffsetMeters': 0.}]},
+            'visibleContactSupport': {
+                'verification': {'passed': True}, 'sourceVideoSha256': digest,
+                'frameCount': 2, 'states': {'left': states},
+                'fitFrameStateIndices': mapping,
+            },
+        }
+
+    continuous, _ = build_native_foot_contact_tracks(
+        {'jointNames': names}, points, pinned, side_axes,
+        evidence('GG', [0, 1]), geometry, floor=0.)
+    ids = [episode.get('supportIntervalId')
+           for episode in continuous['left']['episodes']]
+    assert ids and all(value == ids[0] and value for value in ids)
+
+    split, _ = build_native_foot_contact_tracks(
+        {'jointNames': names}, points, pinned, side_axes,
+        evidence('GAG', [0, 2]), geometry, floor=0.)
+    assert all(episode.get('supportIntervalId') is None
+               for episode in split['left']['episodes'])
+
+
+def _rolling_sampling_case(ankle, foot, side_axis):
+    geometry = _load_native_geometry()
+    from exercise_motion_pkg.contact_interpolation import (
+        native_lowest_admissible_sole_point)
+    lowest, _ = native_lowest_admissible_sole_point(
+        ankle, foot, side_axis,
+        {'surfaceNormal': [0., 1., 0.], 'regionRole': 'forefoot'},
+        geometry['sides']['left'], 1.)
+    plane = float(lowest[1]) - .01
+    track = _rolling_track(geometry, ankle, foot, side_axis, plane,
+                           interval_id='interval-a')
+    names = ['left_hip', 'left_knee', 'left_ankle', 'left_foot']
+    hip = np.asarray([0., .6, 0.])
+    knee = np.asarray([.1, .2, 0.])
+    offsets = np.asarray([[0., 0., 0.], knee - hip, np.asarray(ankle) - knee,
+                          np.asarray(foot) - np.asarray(ankle)])
+    rig = {'jointNames': names, 'coordinates': np.zeros((2, 3)),
+           'offsets': offsets, 'contactFootTracks': track}
+    points = np.asarray([[hip, knee, np.asarray(ankle), np.asarray(foot)]])
+    return geometry, rig, points, plane
+
+
+def test_toe_pivot_preserves_orientation_and_whole_sole_clearance():
+    ankle = np.asarray([0., .02, 0.])
+    foot = np.asarray([.12, -.005, 0.])  # toe pitched down
+    side_axis = np.asarray([0., 0., 1.])
+    geometry, rig, points, plane = _rolling_sampling_case(ankle, foot, side_axis)
+    from exercise_motion_pkg.contact_interpolation import sample_contact_foot_tracks
+
+    sampled, axes = sample_contact_foot_tracks(
+        rig, [.5], points, native_foot_geometry=geometry, foot_scale=1.,
+        return_side_axes=True)
+    direction = sampled[0, 3] - sampled[0, 2]
+    raw_direction = foot - ankle
+    np.testing.assert_allclose(
+        direction / np.linalg.norm(direction),
+        raw_direction / np.linalg.norm(raw_direction), atol=1e-9)
+    mesh = shoe_vertices(sampled[0, 2], sampled[0, 3], axes['left'][0], None, 1.,
+                         native_geometry=geometry['sides']['left'])
+    assert float(np.min(mesh[:, 1])) >= plane - 1e-8
+    assert abs(float(np.min(mesh[:, 1])) - plane) <= 1e-8
+    # The heel is not flattened onto the plane by a toe pivot.
+    assert float(np.max(mesh[:, 1])) > plane + .02
+
+
+def test_lateral_tilt_uses_the_lowest_sole_edge_and_clears_the_whole_shoe():
+    ankle = np.asarray([0., .02, 0.])
+    foot = np.asarray([.134302, .02, 0.])
+    side_axis = np.asarray([.35, 0., .9367])  # rolled onto one sole edge
+    geometry, rig, points, plane = _rolling_sampling_case(ankle, foot, side_axis)
+    from exercise_motion_pkg.contact_interpolation import sample_contact_foot_tracks
+
+    sampled, axes = sample_contact_foot_tracks(
+        rig, [.5], points, native_foot_geometry=geometry, foot_scale=1.,
+        return_side_axes=True)
+    mesh = shoe_vertices(sampled[0, 2], sampled[0, 3], axes['left'][0], None, 1.,
+                         native_geometry=geometry['sides']['left'])
+    assert float(np.min(mesh[:, 1])) >= plane - 1e-8
+    assert abs(float(np.min(mesh[:, 1])) - plane) <= 1e-8
+
+
+def test_rolling_interval_does_not_bridge_an_unverified_seam():
+    from exercise_motion_pkg.contact_interpolation import (
+        _native_interval_contact_mask, native_rolling_interval_continues,
+        _validated_native_side_track)
+
+    plane = {'surfaceNormal': [0., 1., 0.], 'planeOffsetMeters': 0.}
+    first = {'startFrame': 1, 'endFrame': 1, 'mode': 'verticalOnly',
+             'supportIntervalId': 'same', **plane}
+    last = {'startFrame': 0, 'endFrame': 0, 'mode': 'verticalOnly',
+            'supportIntervalId': 'same', **plane}
+    assert not native_rolling_interval_continues(first, last)
+    mask = _native_interval_contact_mask(
+        np.asarray([True]), np.asarray([True]), np.asarray([1]), np.asarray([0]),
+        {1: first, 0: last}, [None, None])
+    assert not mask[0]
+
+    adjacent = {'startFrame': 1, 'endFrame': 1, 'mode': 'verticalOnly',
+                'supportIntervalId': 'same', **plane}
+    zero = {'startFrame': 0, 'endFrame': 0, 'mode': 'verticalOnly',
+            'supportIntervalId': 'same', **plane}
+    assert native_rolling_interval_continues(zero, adjacent)
+
+    stationary = {'startFrame': 0, 'endFrame': 1, 'anchorId': 'a',
+                  'regionRole': 'full_sole', 'mode': 'stationary',
+                  'primitiveId': 'wearShoe:left_ankle->left_foot',
+                  'triangleIndex': 0, 'barycentric': [1., 0., 0.],
+                  'materialOffsetLocalMeters': [0., 0., 0.],
+                  'referenceLengthMeters': .1, 'targetWorld': [0., 0., 0.],
+                  'surfaceNormal': [0., 1., 0.], 'planeOffsetMeters': 0.,
+                  'supportIntervalId': 'not-allowed'}
+    track = {'active': [True, True], 'directions': [[0., 0., 1.]] * 2,
+             'sideAxes': [[1., 0., 0.]] * 2, 'anchorIds': ['a', 'a'],
+             'episodes': [stationary]}
+    import pytest as _pytest
+    with _pytest.raises(ValueError, match='support interval identity'):
+        _validated_native_side_track(track, 2, 'left')
+
+
+def test_production_sample_rig_owns_fractional_rolling_interval():
+    from exercise_motion_pkg.rig_playback import sample_rig
+
+    ankle = np.asarray([0., .02, 0.])
+    foot = np.asarray([.134302, .02, 0.])
+    side_axis = np.asarray([0., 0., 1.])
+    geometry, _, _, plane = _rolling_sampling_case(ankle, foot, side_axis)
+    hip = np.asarray([0., .6, 0.])
+    knee = np.asarray([.1, .2, 0.])
+    names = ['left_hip', 'left_knee', 'left_ankle', 'left_foot']
+    offsets = np.asarray([[0., 0., 0.], knee - hip, ankle - knee, foot - ankle])
+
+    def rig(interval_id):
+        return {
+            'jointNames': names, 'parents': [-1, 0, 1, 2], 'order': [0, 1, 2, 3],
+            'rotationJointNames': [], 'offsets': offsets,
+            'coordinates': np.tile(hip, (2, 1)),
+            'contactFootTracks': _rolling_track(
+                geometry, ankle, foot, side_axis, plane, interval_id=interval_id),
+            'interpolation': 'linear',
+        }
+
+    sampled = sample_rig(rig('interval-a'), [.5],
+                         native_foot_geometry=geometry, foot_scale=1.)
+    mesh = shoe_vertices(sampled[0, 2], sampled[0, 3], side_axis, None, 1.,
+                         native_geometry=geometry['sides']['left'])
+    assert float(np.min(mesh[:, 1])) == pytest.approx(plane, abs=1e-9)
+
+    unqualified = sample_rig(rig(None), [.5],
+                             native_foot_geometry=geometry, foot_scale=1.)
+    np.testing.assert_allclose(unqualified[0, 2], ankle, atol=1e-12)
+    np.testing.assert_allclose(unqualified[0, 3], foot, atol=1e-12)
+
+
+def test_optimizer_material_residuals_share_rolling_fractional_sole():
+    from exercise_motion_pkg.support_geometry import (
+        _native_foot_material_contact_residuals)
+
+    ankle = np.asarray([0., .01, 0.])
+    foot = np.asarray([.134302, .01, 0.])
+    side_axis = np.asarray([0., 0., 1.])
+    geometry, _, _, plane = _rolling_sampling_case(ankle, foot, side_axis)
+    names = ['left_ankle', 'left_foot']
+    points = np.asarray([[ankle, foot]])
+
+    def residuals(interval_id):
+        track = _rolling_track(geometry, ankle, foot, side_axis, plane,
+                               interval_id=interval_id)['left']
+        evidence = {'nativeFootGeometry': geometry, '_nativeFootScale': 1.,
+                    '_nativeFootMaterialTracks': {'version': 2, 'left': track}}
+        return _native_foot_material_contact_residuals(
+            points, names, evidence, frame_positions=np.asarray([.5]))[0]
+
+    measured = residuals('interval-a')
+    assert measured.shape[0] == 1
+    assert abs(float(measured[0, 0]) - .01) <= 1e-9
+    # The whole-shoe penetration row must not hide a lowered heel.
+    assert float(measured[0, 1]) <= 1e-9
+
+    unqualified = residuals(None)
+    assert float(np.max(np.abs(unqualified), initial=0.)) <= 1e-12

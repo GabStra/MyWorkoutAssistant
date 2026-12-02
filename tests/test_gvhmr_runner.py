@@ -27,7 +27,9 @@ def test_export_gvhmr_results_pkl_matches_reconstruction_world_schema(tmp_path: 
             "transl": torch.ones(frames, 3),
         }
     }
-    pred["smpl_params_incam"] = {"global_orient": torch.zeros(frames, 3)}
+    pred["smpl_params_incam"] = {
+        "global_orient": torch.zeros(frames, 3), "transl": torch.zeros(frames, 3)}
+    pred["K_fullimg"] = torch.eye(3).repeat(frames, 1, 1)
     results_pt = tmp_path / "hmr4d_results.pt"
     torch.save(pred, results_pt)
     output_pkl = tmp_path / "reconstruction_output.pkl"
@@ -60,7 +62,9 @@ def test_export_gvhmr_results_pkl_keep_source_betas(tmp_path: Path) -> None:
             "transl": torch.zeros(frames, 3),
         }
     }
-    pred["smpl_params_incam"] = {"global_orient": torch.zeros(frames, 3)}
+    pred["smpl_params_incam"] = {
+        "global_orient": torch.zeros(frames, 3), "transl": torch.zeros(frames, 3)}
+    pred["K_fullimg"] = torch.eye(3).repeat(frames, 1, 1)
     results_pt = tmp_path / "hmr4d_results.pt"
     torch.save(pred, results_pt)
     output_pkl = tmp_path / "reconstruction_output.pkl"

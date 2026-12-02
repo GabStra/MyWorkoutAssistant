@@ -117,6 +117,7 @@ def test_applied_full_fit_refreshes_cyclic_identity_and_preserves_cycle_lineage(
     result, _ = bake.constrain_baked_payload_to_source_articulation(
         payload,
         exercise_motion_contract=contract,
+        lineage_parent_payload=parent,
     )
 
     validate_artifact_state(result["artifactState"], movement_payload=result, source_parent_payload=parent)
@@ -125,3 +126,124 @@ def test_applied_full_fit_refreshes_cyclic_identity_and_preserves_cycle_lineage(
     assert result["artifactState"]["selectionEvidence"]["cyclicRebake"] != original_state["selectionEvidence"]["cyclicRebake"]
     assert result["frames"][1]["joints"]["pelvis"][0] == 0.0015
     assert payload["artifactState"] == original_state
+
+def test_direct_production_fit_rebinds_derived_cyclic_identity(monkeypatch):
+    """A standalone applied fit must serialize its own rebake identity.
+
+    The production bake wrapper rebinds after the fit, but replays and the
+    retained-candidate path consume ``fit_controlled_motion`` directly. The fit
+    input deliberately carries the prepared-input identity, so returning it
+    unchanged leaves the candidate's artifactState bound to different geometry
+    and immutable validation rejects the artifact it just produced.
+    """
+    from exercise_motion_pkg import bake_and_rank as bake
+    from exercise_motion_pkg import contact_constraints
+    from exercise_motion_pkg import controlled_motion, support_geometry
+    from exercise_motion_pkg.artifact_state import (
+        baked_payload_identity,
+        cycle_selection_evidence,
+        validate_artifact_state,
+    )
+
+    contract = {
+        "completionMode": "return_to_start",
+        "bilateralExecutionAuthority": "structured_definition",
+        "bilateralExecution": {"stance": "stationary_bilateral"},
+    }
+    payload = {
+        "kind": "wearPreviewSkeleton",
+        "fps": 30.0,
+        "frameCount": 4,
+        "jointNames": ["pelvis"],
+        "rootJoint": "pelvis",
+        "loop": {
+            "enabled": True,
+            "sourceStartFrame": 0,
+            "sourceEndFrame": 3,
+            "sourceStartTimeSec": 0.0,
+            "sourceEndTimeSec": 0.1,
+        },
+        "frames": [
+            {
+                "timeSec": index / 30.0,
+                "sourceTimeSec": index / 30.0,
+                "sourceFrameIndex": index,
+                "joints": {"pelvis": [0.0, 1.0, 0.0]},
+                "sourceJoints": {"pelvis": [0.0, 1.0, 0.0]},
+            }
+            for index in range(4)
+        ],
+    }
+    parent = copy.deepcopy(payload)
+    parent["loop"]["enabled"] = False
+    evidence = cycle_selection_evidence(
+        parent,
+        {
+            "type": "detected_cycle",
+            "startFrame": 0,
+            "endFrame": 3,
+            "startTimeSec": 0.0,
+            "endTimeSec": 0.1,
+            "durationSec": 0.1,
+        },
+    )
+    bake.artifact_state_for_baked_payload(
+        payload,
+        contract=contract,
+        selection_class=bake.CYCLE_SELECTION,
+        selection_evidence=evidence,
+        source_parent_payload=parent,
+    )
+    retained_evidence = copy.deepcopy(payload["artifactState"]["selectionEvidence"])
+    # The prepared fit input moves frames after the source identity was sealed.
+    payload["frames"][2]["joints"]["pelvis"][1] += 0.002
+    prepared_identity = baked_payload_identity(payload)
+    assert retained_evidence["cyclicRebake"] != prepared_identity
+
+    monkeypatch.setattr(
+        controlled_motion, "canonical_stance_compatibility",
+        lambda _value: {"required": False, "passed": True})
+    monkeypatch.setattr(controlled_motion, "source_foot_patch_pose_binding_failure",
+                        lambda _value: None)
+    monkeypatch.setattr(controlled_motion, "source_foot_patch_clock_failure",
+                        lambda _value: None)
+    monkeypatch.setattr(contact_constraints, "source_support_mapping_unresolved",
+                        lambda _value: False)
+    monkeypatch.setattr(support_geometry, "support_contact_readiness",
+                        lambda _value: {"passed": True})
+    import exercise_motion_pkg.source_observability as source_observability
+    monkeypatch.setattr(source_observability, "source_observability_review_failure",
+                        lambda _value: None)
+    monkeypatch.setattr(source_observability, "source_foot_endpoint_readiness",
+                        lambda _value: {"passed": True})
+
+    fitted_payload = copy.deepcopy(payload)
+    fitted_payload["frames"][1]["joints"]["pelvis"][1] += 0.001
+
+    def fake_fit(value, **_kwargs):
+        # The fit input still carries the sealed source identity, not its own
+        # prepared-input geometry.
+        assert value["artifactState"]["selectionEvidence"]["cyclicRebake"] == (
+            retained_evidence["cyclicRebake"])
+        return fitted_payload, {"applied": True, "checks": {"fixture": True}}
+
+    monkeypatch.setattr(controlled_motion, "_fit_controlled_motion", fake_fit)
+    result, report = controlled_motion.fit_controlled_motion(
+        payload,
+        max_evaluations=1,
+        timeout_seconds=5,
+        warm_start_candidate=copy.deepcopy(payload),
+        _root_travel_target_authority={
+            "authority": "fit_time", "targetRangeMeters": 0.1},
+    )
+
+    assert report["applied"] is True
+    assert report.get("validationOnly") is not True
+    assert report["derivedArtifactRebinding"]["sourceSelectionEvidencePreserved"] is True
+    assert result["artifactState"]["selectionEvidence"]["cyclicRebake"] == (
+        baked_payload_identity(result))
+    assert result["artifactState"]["selectionEvidence"]["cyclicRebake"] != prepared_identity
+    for key, value in retained_evidence.items():
+        if key != "cyclicRebake":
+            assert result["artifactState"]["selectionEvidence"][key] == value
+    validate_artifact_state(result["artifactState"], movement_payload=result)

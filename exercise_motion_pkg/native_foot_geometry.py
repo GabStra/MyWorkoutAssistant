@@ -25,6 +25,64 @@ SOURCE_SPAN_CALIBRATION_METHOD = "bilateral_source_span_v1"
 _SIDES = ("left", "right")
 _HEX64 = re.compile(r"[0-9a-f]{64}")
 _MIRROR_LATERAL = np.diag([1.0, -1.0, 1.0])
+FOOT_PROFILE_VERSION = 4
+_WIDTH_METHODS = {
+    "model_region_lateral_extent_v1": "model-derived",
+    "estimated_sole_span_v1": "estimated",
+}
+
+
+def _normalized_foot_profile(value):
+    """Optional profile: absent on old receipts, never inferred while reading."""
+    if not isinstance(value, dict) or type(value.get("version")) is not int or value["version"] not in (1, 2, 3, 4):
+        return None
+    method = value.get("widthMethod")
+    width = value.get("widthMeters")
+    if (method not in _WIDTH_METHODS or value.get("confidence") != _WIDTH_METHODS[method]
+            or isinstance(width, bool) or not isinstance(width, (int, float))
+            or not math.isfinite(width) or width <= 0.0):
+        return None
+    return {"version": value["version"], "widthMeters": float(width),
+            "widthMethod": method, "confidence": _WIDTH_METHODS[method]}
+
+
+def with_native_foot_profile(geometry):
+    """Explicit mutable upgrade; callers must rebind material tracks afterwards.
+
+    Old serialized geometry remains unchanged unless this producer is invoked.
+    A prior without measured lateral extents uses an explicitly estimated full
+    width of 40% of its heel-to-toe span, not 52% of the shorter joint bone.
+    Version 4 changes only the shared display shell (blunt capped ends, compact
+    heel/ankle mound); measured heel/toe contact coordinates are unchanged and
+    a rebind is a coordinate-identical identity update.
+    """
+    import copy
+
+    result = validated_native_foot_geometry(geometry)
+    if result is None:
+        return None
+    result = copy.deepcopy(result)
+    calibration = result.get("anatomyCalibration")
+    source = calibration["sourceGeometry"] if calibration else result
+    for side in _SIDES:
+        value = source["sides"][side]
+        if "footProfile" not in value:
+            span = np.linalg.norm(np.asarray(value["toeFromAnkleLocalMeters"])
+                                  - value["heelFromAnkleLocalMeters"])
+            value["footProfile"] = {
+                "version": FOOT_PROFILE_VERSION, "widthMeters": float(.4 * span),
+                "widthMethod": "estimated_sole_span_v1", "confidence": "estimated",
+            }
+        elif value["footProfile"]["version"] < FOOT_PROFILE_VERSION:
+            # Explicit upgrade: keep measured width, move to the shared v3 foot
+            # silhouette. The caller must rebind material tracks afterwards.
+            value["footProfile"] = {
+                **value["footProfile"], "version": FOOT_PROFILE_VERSION}
+    if calibration:
+        upgraded = _calibrated_sides(source["sides"])
+        for side in _SIDES:
+            result["sides"][side]["footProfile"] = upgraded[side]["footProfile"]
+    return validated_native_foot_geometry(result)
 
 
 def _is_hex64(value) -> bool:
@@ -110,6 +168,17 @@ def native_foot_geometry_from_prior(prior):
             "heelFromAnkleLocalMeters": heel.tolist(),
             "toeFromAnkleLocalMeters": toe.tolist(),
         }
+        lateral_extent = source.get("footRegionLateralExtentMeters")
+        if lateral_extent is not None:
+            extent = _finite_vector(lateral_extent, 2)
+            if extent is None or extent[1] <= extent[0]:
+                return None
+            sides[side]["footProfile"] = {
+                "version": FOOT_PROFILE_VERSION,
+                "widthMeters": float(extent[1] - extent[0]),
+                "widthMethod": "model_region_lateral_extent_v1",
+                "confidence": "model-derived",
+            }
     return {
         "version": NATIVE_FOOT_GEOMETRY_VERSION,
         "source": NATIVE_FOOT_GEOMETRY_SOURCE,
@@ -132,11 +201,17 @@ def _normalized_side(value):
             or np.linalg.norm(toe) <= 1e-9
             or np.linalg.norm(toe - heel) <= 1e-9):
         return None
-    return {
+    result = {
         "ankleToFootJointLengthMeters": length,
         "heelFromAnkleLocalMeters": heel.tolist(),
         "toeFromAnkleLocalMeters": toe.tolist(),
     }
+    if "footProfile" in value:
+        profile = _normalized_foot_profile(value["footProfile"])
+        if profile is None:
+            return None
+        result["footProfile"] = profile
+    return result
 
 
 def _calibrated_sides(sides):
@@ -157,6 +232,7 @@ def _calibrated_sides(sides):
     if (not math.isfinite(left_length) or not math.isfinite(right_length)
             or left_length <= 0.0 or right_length <= 0.0):
         return None
+    profiles = [sides[side].get("footProfile") for side in _SIDES]
     common_length = (left_length + right_length) / 2.0
     right_normalized_heel = (
         right_heel / right_length
@@ -180,6 +256,19 @@ def _calibrated_sides(sides):
             "toeFromAnkleLocalMeters": right_from_ankle_toe.tolist(),
         },
     }
+    if all(profile is not None for profile in profiles):
+        # Preserve the original bilateral measurements in sourceGeometry;
+        # mirror-normalize widths along with the existing avatar calibration.
+        width = common_length * (
+            profiles[0]["widthMeters"] / left_length
+            + profiles[1]["widthMeters"] / right_length) / 2.
+        if (profiles[0]["widthMethod"] != profiles[1]["widthMethod"]
+                or profiles[0]["version"] != profiles[1]["version"]):
+            return None
+        for side in _SIDES:
+            sides[side]["footProfile"] = {**profiles[0], "widthMeters": width}
+    elif any(profile is not None for profile in profiles):
+        return None
     normalized = {side: _normalized_side(value) for side, value in sides.items()}
     return None if any(value is None for value in normalized.values()) else normalized
 
@@ -209,6 +298,8 @@ def _validated_geometry_base(payload):
 
 def _same_side_values(actual, expected) -> bool:
     return bool(
+        actual.get("footProfile") == expected.get("footProfile")
+        and
         actual["ankleToFootJointLengthMeters"]
         == expected["ankleToFootJointLengthMeters"]
         and np.array_equal(

@@ -45,6 +45,7 @@ def _fixture():
         'frames': [
             {'timeSec': index / 30., 'sourceTimeSec': index / 30.,
              'sourceFrameIndex': index, 'inferenceFrameIndex': index,
+             'sourceJoints': dict(zip(names, point.tolist())),
              'joints': dict(zip(names, point.tolist()))}
             for index, point in enumerate(seed_points)
         ],

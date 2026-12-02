@@ -936,9 +936,15 @@ FULL_REPETITION_PHASE_COMPLETENESS_MIN_RANGE_RATIO = 0.12
 FULL_REPETITION_PHASE_COMPLETENESS_MAX_ENDPOINT_DELTA_RATIO = 0.55
 FULL_REPETITION_PHASE_COMPLETENESS_EDGE_MARGIN_RATIO = 0.12
 FULL_REPETITION_PHASE_COMPLETENESS_MIN_FRAMES = 5
-EXACT_SOURCE_PHASE_VALIDATION_POLICY_VERSION = 62
+# Canonical source landmarks now include explicit bilateral association evidence.
+EXACT_SOURCE_PHASE_VALIDATION_POLICY_VERSION = 63
+# Endpoint labels/return-consistency are derived evidence, separate from the
+# source-phase clock. Bump when their producer semantics change so a stored
+# validation computed by older endpoint logic is recomputed from the exact
+# retained pose instead of being trusted or accepted.
+SOURCE_POSE_ENDPOINT_EVIDENCE_POLICY_VERSION = 2
 EXACT_SOURCE_POSE_MEASUREMENT_SCHEMA_VERSION = 1
-EXACT_SOURCE_POSE_MEASUREMENT_POLICY_VERSION = 1
+EXACT_SOURCE_POSE_MEASUREMENT_POLICY_VERSION = 3
 EXACT_SOURCE_POSE_MEASUREMENT_SAMPLING_POLICY_VERSION = 3
 SOURCE_ENDPOINT_RETURN_HAND_HEIGHT_DELTA_RATIO_MAX = 0.20
 SOURCE_ENDPOINT_RETURN_ROOT_DISPLACEMENT_RATIO_MAX = 0.065
@@ -2283,14 +2289,30 @@ def source_pose_prefilter_payload_from_pose_measurement(
         return None
     derived_joint_names = {"pelvis", "hips", "shoulders"}
     samples: list[dict[str, Any]] = []
+    independent_events = (pose_payload.get("sourcePoseEvidenceAudit") or {}).get("events") or []
     for frame in frames:
         if not isinstance(frame, dict):
             continue
         time_seconds = parse_optional_float(frame.get("sourceTimeSec"))
-        joints = frame.get("joints")
+        # Re-project raw observations, not the previously inferred association.
+        # A later independent audit still owns its recovered/withheld landmarks.
+        protected = {name for event in independent_events
+                     if event.get("sourceTimeSec") == time_seconds
+                     for name in event.get("joints", [])}
+        joints = dict(frame.get("detectorJoints", frame.get("joints")) or {})
+        canonical = frame.get("joints") or {}
+        for name in protected:
+            if name in canonical:
+                joints[name] = canonical[name]
+            else:
+                joints.pop(name, None)
         if time_seconds is None or not isinstance(joints, dict) or not joints:
             continue
-        confidence = frame.get("jointConfidence")
+        confidence = dict(frame.get("detectorJointConfidence", frame.get("jointConfidence")) or {})
+        for name in protected:
+            confidence.pop(name, None)
+            if name in (frame.get("jointConfidence") or {}):
+                confidence[name] = frame["jointConfidence"][name]
         confidence = confidence if isinstance(confidence, dict) else {}
         keypoints: dict[str, list[float]] = {}
         for name, point in joints.items():
@@ -2332,6 +2354,7 @@ def source_pose_prefilter_payload_from_pose_measurement(
             "videoSha256": str(measurement.get("sourceVideoSha256") or "").casefold(),
             "measurementPolicyVersion": measurement.get("measurementPolicyVersion"),
             "timeOffsetSeconds": float(time_offset_seconds),
+            "independentEvidenceAudit": pose_payload.get("sourcePoseEvidenceAudit"),
         },
     }
 
@@ -14760,6 +14783,243 @@ def source_pose_joint_angle_2d(
     return math.degrees(math.acos(cosine))
 
 
+TORSO_HORIZONTAL_VERTICAL_FRACTION_MAX = 0.42
+TORSO_HINGED_DX_DY_RATIO_MIN = 0.48
+STANCE_SPLIT_RATIO_MIN = 2.6
+STANCE_WIDE_RATIO_MIN = 1.65
+STANCE_SHOULDER_WIDTH_RATIO_MIN = 0.65
+KNEE_EXTENDED_DEGREES_MIN = 155.0
+KNEE_DEEP_FLEXION_DEGREES_MAX = 105.0
+
+
+def source_pose_torso_orientation(vertical_fraction: float, hinge_ratio: float) -> str:
+    """Classify torso orientation from continuous geometry.
+
+    ``hinge_ratio`` is ``dx/dy``.  A pose close to the hinge threshold is not a
+    reliable categorical label on its own, so callers keep the continuous
+    values alongside the label (see ``source_pose_endpoint_features``).
+    """
+
+    if vertical_fraction < TORSO_HORIZONTAL_VERTICAL_FRACTION_MAX:
+        return "horizontal"
+    if hinge_ratio >= TORSO_HINGED_DX_DY_RATIO_MIN:
+        return "hinged"
+    return "upright"
+
+
+def source_pose_knee_state(knee_angle: float | None) -> str:
+    if knee_angle is None:
+        return "unknown"
+    if knee_angle >= KNEE_EXTENDED_DEGREES_MIN:
+        return "extended"
+    if knee_angle <= KNEE_DEEP_FLEXION_DEGREES_MAX:
+        return "deep_flexion"
+    return "flexed"
+
+
+def source_pose_stance_label(stance_ratio: float | None) -> str:
+    if stance_ratio is None:
+        return "unknown"
+    if stance_ratio >= STANCE_SPLIT_RATIO_MIN:
+        return "split"
+    if stance_ratio >= STANCE_WIDE_RATIO_MIN:
+        return "wide"
+    if stance_ratio >= STANCE_SHOULDER_WIDTH_RATIO_MIN:
+        return "shoulder_width"
+    return "narrow"
+
+
+def source_pose_hand_height_label(
+    *,
+    wrist_y: float | None,
+    nose_y: float,
+    hip_y: float,
+    body_span: float,
+) -> str:
+    if wrist_y is None:
+        return "unknown"
+    if wrist_y < nose_y + body_span * 0.02:
+        return "above_head"
+    if wrist_y < hip_y - body_span * 0.10:
+        return "shoulder_chest"
+    if wrist_y <= hip_y + body_span * 0.10:
+        return "hip"
+    return "below_hips"
+
+
+def source_pose_standing_posture(
+    joints: dict[str, Any],
+    *,
+    knee_angles: list[float],
+    torso_orientation: str,
+    body_span: float,
+    hip_y: float,
+    lower_y: float,
+) -> bool:
+    downward_thighs = all(
+        joints.get(f"{side}_hip") is not None
+        and joints.get(f"{side}_knee") is not None
+        and joints[f"{side}_knee"][1] - joints[f"{side}_hip"][1] > body_span * 0.10
+        and joints[f"{side}_knee"][1] - joints[f"{side}_hip"][1] >= 0.70 * math.hypot(
+            joints[f"{side}_knee"][0] - joints[f"{side}_hip"][0],
+            joints[f"{side}_knee"][1] - joints[f"{side}_hip"][1],
+        )
+        for side in ("left", "right")
+    )
+    return bool(
+        len(knee_angles) == 2
+        and all(angle >= KNEE_EXTENDED_DEGREES_MIN for angle in knee_angles)
+        and downward_thighs
+        and torso_orientation != "horizontal"
+        and lower_y > hip_y + body_span * 0.20
+    )
+
+
+def _source_pose_measurement_summary(values: list[float]) -> dict[str, Any] | None:
+    finite = [
+        float(value)
+        for value in values
+        if value is not None and math.isfinite(float(value))
+    ]
+    if not finite:
+        return None
+    return {
+        "samples": [round(value, 6) for value in finite],
+        "median": round(statistics.median(finite), 6),
+        "min": round(min(finite), 6),
+        "max": round(max(finite), 6),
+    }
+
+
+def source_pose_endpoint_sample_geometry(
+    frames: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Measure every boundary sample so labels carry their own spread.
+
+    Endpoint labels are derived from medians of a short boundary window.  A
+    label can therefore flip when the window changes even though the movement
+    is continuous.  Keeping per-sample geometry lets consumers distinguish a
+    near-boundary label from a genuinely different pose instead of comparing
+    two categorical strings that hide that uncertainty.
+    """
+
+    rows: list[dict[str, Any]] = []
+    for frame in frames:
+        joints = frame.get("joints") if isinstance(frame, dict) else None
+        if not isinstance(joints, dict):
+            continue
+        shoulder = joints.get("shoulders") or source_pose_midpoint3(
+            joints.get("left_shoulder"), joints.get("right_shoulder")
+        )
+        hip = joints.get("pelvis") or source_pose_midpoint3(
+            joints.get("left_hip"), joints.get("right_hip")
+        )
+        if shoulder is None or hip is None:
+            continue
+        wrists = [
+            point
+            for name in ("left_wrist", "right_wrist")
+            if is_point3(point := joints.get(name))
+        ]
+        ankles = [
+            point
+            for name in ("left_ankle", "right_ankle")
+            if is_point3(point := joints.get(name))
+        ]
+        nose = joints.get("nose")
+        lower_y = max((float(point[1]) for point in ankles), default=float(hip[1]))
+        upper_y = float(nose[1]) if is_point3(nose) else float(shoulder[1])
+        body_span = max(1e-6, lower_y - upper_y)
+        torso_dx = abs(float(shoulder[0]) - float(hip[0]))
+        torso_dy = abs(float(shoulder[1]) - float(hip[1]))
+        torso_length = max(1e-6, math.hypot(torso_dx, torso_dy))
+        vertical_fraction = torso_dy / torso_length
+        hinge_ratio = torso_dx / max(torso_dy, 1e-6)
+        wrist_y = (
+            statistics.median(float(point[1]) for point in wrists)
+            if wrists
+            else None
+        )
+        nose_y = (
+            float(nose[1]) if is_point3(nose) else float(shoulder[1]) - body_span * 0.12
+        )
+        knee_angles = [
+            angle
+            for angle in (
+                source_pose_joint_angle_2d(
+                    joints.get("left_hip"), joints.get("left_knee"), joints.get("left_ankle")
+                ),
+                source_pose_joint_angle_2d(
+                    joints.get("right_hip"), joints.get("right_knee"), joints.get("right_ankle")
+                ),
+            )
+            if angle is not None
+        ]
+        knee_angle = statistics.median(knee_angles) if knee_angles else None
+        left_shoulder = joints.get("left_shoulder")
+        right_shoulder = joints.get("right_shoulder")
+        shoulder_width = (
+            abs(float(left_shoulder[0]) - float(right_shoulder[0]))
+            if is_point3(left_shoulder) and is_point3(right_shoulder)
+            else 0.0
+        )
+        stance_ratio = (
+            abs(float(ankles[0][0]) - float(ankles[1][0])) / shoulder_width
+            if len(ankles) == 2 and shoulder_width >= body_span * 0.04
+            else None
+        )
+        torso_orientation = source_pose_torso_orientation(
+            vertical_fraction, hinge_ratio
+        )
+        labels = {
+            "torsoOrientation": torso_orientation,
+            "handHeight": source_pose_hand_height_label(
+                wrist_y=wrist_y,
+                nose_y=nose_y,
+                hip_y=float(hip[1]),
+                body_span=body_span,
+            ),
+            "kneeState": source_pose_knee_state(knee_angle),
+            "stance": source_pose_stance_label(stance_ratio),
+            "supportMode": (
+                "standing"
+                if source_pose_standing_posture(
+                    joints,
+                    knee_angles=knee_angles,
+                    torso_orientation=torso_orientation,
+                    body_span=body_span,
+                    hip_y=float(hip[1]),
+                    lower_y=lower_y,
+                )
+                else "unknown"
+            ),
+        }
+        rows.append(
+            {
+                "bodySpan": body_span,
+                "sourceTimeSec": parse_optional_float(frame.get("sourceTimeSec")),
+                "torsoVerticalFraction": vertical_fraction,
+                "torsoHingeRatio": hinge_ratio,
+                "torsoAxisAngleDegrees": (
+                    math.degrees(math.atan2(torso_dx, torso_dy))
+                    if torso_dy > 1e-9
+                    else 90.0
+                ),
+                "handHeightRatio": (
+                    (wrist_y - float(hip[1])) / body_span
+                    if wrist_y is not None
+                    else None
+                ),
+                "kneeAngleDegrees": knee_angle,
+                "stanceToShoulderWidthRatio": stance_ratio,
+                "pelvisX": float(hip[0]),
+                "pelvisY": float(hip[1]),
+                "labels": labels,
+            }
+        )
+    return rows
+
+
 def source_pose_endpoint_features(frames: list[dict[str, Any]]) -> dict[str, Any]:
     if not frames:
         return {"available": False, "reason": "source_pose_endpoint_frames_missing"}
@@ -14791,29 +15051,23 @@ def source_pose_endpoint_features(frames: list[dict[str, Any]]) -> dict[str, Any
     upper_y = joints["nose"][1] if joints["nose"] is not None else shoulder[1]
     body_span = max(1e-6, lower_y - upper_y)
 
-    hand_height = "unknown"
-    if wrists:
-        wrist_y = statistics.median(point[1] for point in wrists)
-        nose_y = joints["nose"][1] if joints["nose"] is not None else shoulder[1] - body_span * 0.12
-        if wrist_y < nose_y + body_span * 0.02:
-            hand_height = "above_head"
-        elif wrist_y < hip[1] - body_span * 0.10:
-            hand_height = "shoulder_chest"
-        elif wrist_y <= hip[1] + body_span * 0.10:
-            hand_height = "hip"
-        else:
-            hand_height = "below_hips"
+    wrist_y: float | None = (
+        statistics.median(point[1] for point in wrists) if wrists else None
+    )
+    nose_y = joints["nose"][1] if joints["nose"] is not None else shoulder[1] - body_span * 0.12
+    hand_height = source_pose_hand_height_label(
+        wrist_y=wrist_y,
+        nose_y=nose_y,
+        hip_y=hip[1],
+        body_span=body_span,
+    )
 
     torso_dx = abs(shoulder[0] - hip[0])
     torso_dy = abs(shoulder[1] - hip[1])
     torso_length = max(1e-6, math.hypot(torso_dx, torso_dy))
     vertical_fraction = torso_dy / torso_length
-    if vertical_fraction < 0.42:
-        torso_orientation = "horizontal"
-    elif torso_dx / max(torso_dy, 1e-6) >= 0.48:
-        torso_orientation = "hinged"
-    else:
-        torso_orientation = "upright"
+    hinge_ratio = torso_dx / max(torso_dy, 1e-6)
+    torso_orientation = source_pose_torso_orientation(vertical_fraction, hinge_ratio)
 
     knee_angles = [
         angle
@@ -14824,33 +15078,18 @@ def source_pose_endpoint_features(frames: list[dict[str, Any]]) -> dict[str, Any
         if angle is not None
     ]
     knee_angle = statistics.median(knee_angles) if knee_angles else None
-    if knee_angle is None:
-        knee_state = "unknown"
-    elif knee_angle >= 155.0:
-        knee_state = "extended"
-    elif knee_angle <= 105.0:
-        knee_state = "deep_flexion"
-    else:
-        knee_state = "flexed"
+    knee_state = source_pose_knee_state(knee_angle)
 
-    stance = "unknown"
     shoulder_width = (
         abs(joints["left_shoulder"][0] - joints["right_shoulder"][0])
         if joints["left_shoulder"] is not None and joints["right_shoulder"] is not None
         else 0.0
     )
     if len(ankles) == 2 and shoulder_width >= body_span * 0.04:
-        stance_ratio = abs(ankles[0][0] - ankles[1][0]) / shoulder_width
-        if stance_ratio >= 2.6:
-            stance = "split"
-        elif stance_ratio >= 1.65:
-            stance = "wide"
-        elif stance_ratio >= 0.65:
-            stance = "shoulder_width"
-        else:
-            stance = "narrow"
+        stance_ratio: float | None = abs(ankles[0][0] - ankles[1][0]) / shoulder_width
     else:
         stance_ratio = None
+    stance = source_pose_stance_label(stance_ratio)
 
     boundary_support_motion = source_pose_endpoint_support_motion(
         frames,
@@ -14861,20 +15100,13 @@ def source_pose_endpoint_features(frames: list[dict[str, Any]]) -> dict[str, Any
     # disambiguate it later. Require two straight, downward-extending thighs
     # for a standing posture; bent, foreshortened or hidden legs remain unknown
     # rather than manufacturing an explicit conflict with seated source review.
-    downward_thighs = all(
-        joints[f"{side}_hip"] is not None
-        and joints[f"{side}_knee"] is not None
-        and joints[f"{side}_knee"][1] - joints[f"{side}_hip"][1] > body_span * 0.10
-        and joints[f"{side}_knee"][1] - joints[f"{side}_hip"][1] >= 0.70 * math.hypot(
-            joints[f"{side}_knee"][0] - joints[f"{side}_hip"][0],
-            joints[f"{side}_knee"][1] - joints[f"{side}_hip"][1],
-        )
-        for side in ("left", "right")
-    )
-    standing_posture = (
-        len(knee_angles) == 2 and all(angle >= 155.0 for angle in knee_angles)
-        and downward_thighs and torso_orientation != "horizontal"
-        and lower_y > hip[1] + body_span * 0.20
+    standing_posture = source_pose_standing_posture(
+        joints,
+        knee_angles=knee_angles,
+        torso_orientation=torso_orientation,
+        body_span=body_span,
+        hip_y=hip[1],
+        lower_y=lower_y,
     )
     support_mode = "standing" if standing_posture else "unknown"
     if boundary_support_motion.get("commonBodyTranslation") is True:
@@ -14883,6 +15115,18 @@ def source_pose_endpoint_features(frames: list[dict[str, Any]]) -> dict[str, Any
         # Preserve the anatomical posture classification unless contact/depth
         # evidence exists elsewhere; this signal remains diagnostic below.
         boundary_support_motion["supportInference"] = "ambiguous_2d_translation"
+
+    sample_rows = source_pose_endpoint_sample_geometry(frames)
+    label_fields = ("supportMode", "handHeight", "torsoOrientation", "kneeState", "stance")
+    label_samples = {
+        field: [str(row["labels"].get(field) or "unknown") for row in sample_rows]
+        for field in label_fields
+    }
+    ambiguous_labels = sorted(
+        field
+        for field, values in label_samples.items()
+        if len({value for value in values if value not in {"unknown", "any"}}) > 1
+    )
     return {
         "available": True,
         "sampleCount": len(frames),
@@ -14895,6 +15139,43 @@ def source_pose_endpoint_features(frames: list[dict[str, Any]]) -> dict[str, Any
         "bodySpan": round(body_span, 6),
         "stanceToShoulderWidthRatio": round(stance_ratio, 4) if stance_ratio is not None else None,
         "medianJointPositions": {name: point for name, point in joints.items() if point is not None},
+        "sampleGeometry": {
+            "sampleCount": len(sample_rows),
+            "torsoVerticalFraction": _source_pose_measurement_summary(
+                [row["torsoVerticalFraction"] for row in sample_rows]
+            ),
+            "torsoHingeRatio": _source_pose_measurement_summary(
+                [row["torsoHingeRatio"] for row in sample_rows]
+            ),
+            "torsoAxisAngleDegrees": _source_pose_measurement_summary(
+                [row["torsoAxisAngleDegrees"] for row in sample_rows]
+            ),
+            "handHeightRatio": _source_pose_measurement_summary(
+                [row["handHeightRatio"] for row in sample_rows]
+            ),
+            "kneeAngleDegrees": _source_pose_measurement_summary(
+                [row["kneeAngleDegrees"] for row in sample_rows]
+            ),
+            "stanceToShoulderWidthRatio": _source_pose_measurement_summary(
+                [row["stanceToShoulderWidthRatio"] for row in sample_rows]
+            ),
+            "pelvisX": _source_pose_measurement_summary(
+                [row["pelvisX"] for row in sample_rows]
+            ),
+            "pelvisY": _source_pose_measurement_summary(
+                [row["pelvisY"] for row in sample_rows]
+            ),
+            "bodySpan": _source_pose_measurement_summary(
+                [row["bodySpan"] for row in sample_rows]
+            ),
+        },
+        "labelSamples": label_samples,
+        "ambiguousLabels": ambiguous_labels,
+        # The boundary-most samples anchor the endpoint to the actual cut.
+        # Window medians describe an interior pose; these rows let a consumer
+        # compare the two sides of the loop seam without that time shift.
+        "firstSampleGeometry": sample_rows[0] if sample_rows else None,
+        "lastSampleGeometry": sample_rows[-1] if sample_rows else None,
     }
 
 
@@ -15043,6 +15324,94 @@ def source_pose_dynamic_support_evidence(
     }
 
 
+def _source_pose_endpoint_window_seconds(frames: list[dict[str, Any]]) -> float:
+    """Wall-clock span covered by the samples used for one endpoint estimate."""
+
+    times: list[float] = []
+    for frame in frames:
+        if not isinstance(frame, dict):
+            continue
+        parsed = parse_optional_float(frame.get("sourceTimeSec", frame.get("timeSec")))
+        if parsed is not None:
+            times.append(parsed)
+    if len(times) < 2:
+        return 0.0
+    return max(times) - min(times)
+
+
+def source_pose_payload_planar_projection(
+    source_pose_payload: dict[str, Any],
+) -> dict[str, Any]:
+    """State whether the pose clock carries only a planar image projection.
+
+    ``normalized_image_xy`` joints keep z at zero, so a projected shoulder-over-
+    hip dx/dy change can come from a 3-D torso hinge, from torso twist about the
+    vertical axis, or from depth motion.  Consumers must not turn the resulting
+    categorical label into hard 3-D authority.
+    """
+
+    pose_space = str(source_pose_payload.get("coordinateSpace") or "").strip()
+    planar = pose_space.casefold() == "normalized_image_xy"
+    if planar:
+        for frame in source_pose_payload.get("frames") or []:
+            joints = frame.get("joints") if isinstance(frame, dict) else None
+            if not isinstance(joints, dict):
+                continue
+            for point in joints.values():
+                if is_point3(point) and abs(float(point[2])) > 1e-6:
+                    planar = False
+                    break
+            if not planar:
+                break
+    return {
+        "poseSpace": pose_space or None,
+        "planarProjection": planar,
+    }
+
+
+def source_pose_torso_projection_evidence(
+    start: dict[str, Any] | None,
+    end: dict[str, Any] | None,
+) -> dict[str, Any] | None:
+    """Expose continuous boundary-anchor torso geometry and its 3-D limits."""
+
+    if not isinstance(start, dict) or not isinstance(end, dict):
+        return None
+    start_anchor = start.get("boundaryAnchorSample") or start.get("firstSampleGeometry")
+    end_anchor = end.get("boundaryAnchorSample") or end.get("lastSampleGeometry")
+    if not isinstance(start_anchor, dict) or not isinstance(end_anchor, dict):
+        return None
+    start_axis = parse_optional_float(start_anchor.get("torsoAxisAngleDegrees"))
+    end_axis = parse_optional_float(end_anchor.get("torsoAxisAngleDegrees"))
+    if start_axis is None or end_axis is None:
+        return None
+    threshold_axis = math.degrees(math.atan(TORSO_HINGED_DX_DY_RATIO_MIN))
+    start_vertical = parse_optional_float(start_anchor.get("torsoVerticalFraction"))
+    end_vertical = parse_optional_float(end_anchor.get("torsoVerticalFraction"))
+    planar = start.get("planarProjection") is True and end.get("planarProjection") is True
+    horizontal_endpoint = bool(
+        (start_vertical is not None and start_vertical < TORSO_HORIZONTAL_VERTICAL_FRACTION_MAX)
+        or (end_vertical is not None and end_vertical < TORSO_HORIZONTAL_VERTICAL_FRACTION_MAX)
+    )
+    return {
+        "planarProjection": planar,
+        "hingeThresholdAxisDegrees": round(threshold_axis, 3),
+        "startAnchorAxisDegrees": round(start_axis, 3),
+        "endAnchorAxisDegrees": round(end_axis, 3),
+        "axisDeltaDegrees": round(abs(start_axis - end_axis), 3),
+        "startAnchorClassificationMarginDegrees": round(abs(start_axis - threshold_axis), 3),
+        "endAnchorClassificationMarginDegrees": round(abs(end_axis - threshold_axis), 3),
+        "startAnchorTorsoVerticalFraction": start_vertical,
+        "endAnchorTorsoVerticalFraction": end_vertical,
+        # A planar projection cannot separate a 3-D hinge from torso twist or
+        # depth motion. Keep the label diagnostic unless a horizontal pose
+        # makes the projected difference unambiguous.
+        "hardThreeDimensionalClassificationSupported": bool(
+            not planar or horizontal_endpoint
+        ),
+    }
+
+
 def source_pose_endpoint_feature_summary(source_pose_payload: dict[str, Any]) -> dict[str, Any]:
     frames_value = source_pose_payload.get("frames")
     frames = [frame for frame in frames_value if isinstance(frame, dict)] if isinstance(frames_value, list) else []
@@ -15051,8 +15420,10 @@ def source_pose_endpoint_feature_summary(source_pose_payload: dict[str, Any]) ->
     # Endpoint evidence must describe the boundary pose, not the final quarter
     # of a short repetition while the athlete is still moving toward it.
     endpoint_count = min(6, max(3, int(math.ceil(len(frames) * 0.10))))
-    start_features = source_pose_endpoint_features(frames[:endpoint_count])
-    end_features = source_pose_endpoint_features(frames[-endpoint_count:])
+    start_frames = frames[:endpoint_count]
+    end_frames = frames[-endpoint_count:]
+    start_features = source_pose_endpoint_features(start_frames)
+    end_features = source_pose_endpoint_features(end_frames)
     dynamic_support = source_pose_dynamic_support_evidence(
         frames,
         start_features=start_features,
@@ -15061,11 +15432,36 @@ def source_pose_endpoint_feature_summary(source_pose_payload: dict[str, Any]) ->
     if dynamic_support.get("inferredSupportMode") == "seated":
         start_features["supportMode"] = "seated"
         end_features["supportMode"] = "seated"
+    start_window_seconds = _source_pose_endpoint_window_seconds(start_frames)
+    end_window_seconds = _source_pose_endpoint_window_seconds(end_frames)
+    sample_boundary_tolerance_seconds = parse_optional_float(
+        source_pose_payload.get("sourcePoseSampleBoundaryToleranceSeconds")
+    )
+    projection = source_pose_payload_planar_projection(source_pose_payload)
     return {
         "available": True,
         "endpointSampleCount": endpoint_count,
-        "start": start_features,
-        "end": end_features,
+        "start": {
+            **start_features,
+            **projection,
+            "boundaryAnchorSample": start_features.get("firstSampleGeometry"),
+            "boundaryTimeWindowSeconds": round(start_window_seconds, 6),
+            "boundaryTimeUncertaintySeconds": round(start_window_seconds / 2.0, 6),
+        },
+        "end": {
+            **end_features,
+            **projection,
+            "boundaryAnchorSample": end_features.get("lastSampleGeometry"),
+            "boundaryTimeWindowSeconds": round(end_window_seconds, 6),
+            "boundaryTimeUncertaintySeconds": round(end_window_seconds / 2.0, 6),
+        },
+        "sampleBoundaryToleranceSeconds": sample_boundary_tolerance_seconds,
+        "sourcePoseSampleIntervalSeconds": parse_optional_float(
+            source_pose_payload.get("sourcePoseSampleIntervalSeconds")
+        ),
+        "sourceVideoSha256": source_pose_payload.get("sourceVideoSha256"),
+        "sourcePoseCoordinateSpace": projection["poseSpace"],
+        "planarProjection": projection["planarProjection"],
         "dynamicSupportEvidence": dynamic_support,
     }
 
@@ -15097,10 +15493,147 @@ def source_pose_constraint_compatibility(expected: str, observed: str, *, field:
     return observed in compatible.get(field, {}).get(expected, {expected})
 
 
+def source_pose_endpoint_known_label_samples(
+    endpoint: dict[str, Any] | None,
+    field: str,
+) -> list[str]:
+    """Per-sample categorical labels recorded for one endpoint, if present."""
+
+    samples = endpoint.get("labelSamples") if isinstance(endpoint, dict) else None
+    values = samples.get(field) if isinstance(samples, dict) else None
+    if not isinstance(values, list):
+        return []
+    return [str(value) for value in values if str(value) not in {"unknown", "any"}]
+
+
+def source_pose_endpoint_sampling_ambiguity(
+    start: dict[str, Any],
+    end: dict[str, Any],
+    field: str,
+) -> dict[str, Any] | None:
+    """Return evidence when two endpoints share a label only by sampling choice.
+
+    A shared per-sample label means the same boundary can be described by the
+    same category depending on which frame is retained.  That is continuity
+    across the label boundary, not a demonstrated pose change.
+    """
+
+    start_labels = source_pose_endpoint_known_label_samples(start, field)
+    end_labels = source_pose_endpoint_known_label_samples(end, field)
+    if not start_labels or not end_labels:
+        return None
+    common_labels = sorted(set(start_labels) & set(end_labels))
+    if not common_labels:
+        return None
+    return {
+        "observedStartLabels": sorted(set(start_labels)),
+        "observedEndLabels": sorted(set(end_labels)),
+        "commonLabels": common_labels,
+    }
+
+
+def source_pose_endpoint_label_sampling_ambiguity(
+    endpoint: dict[str, Any] | None,
+    field: str,
+    expected_value: str,
+) -> dict[str, Any] | None:
+    """Return evidence when one endpoint label flips within its own samples."""
+
+    labels = source_pose_endpoint_known_label_samples(endpoint, field)
+    distinct = sorted(set(labels))
+    if len(distinct) < 2:
+        return None
+    if expected_value in distinct:
+        compatible_labels = [expected_value]
+    else:
+        compatible_labels = [
+            label
+            for label in distinct
+            if source_pose_constraint_compatibility(expected_value, label, field=field)
+        ]
+    if not compatible_labels:
+        return None
+    return {
+        "observedLabels": distinct,
+        "compatibleLabels": compatible_labels,
+        "expected": expected_value,
+    }
+
+
+def source_pose_endpoint_geometry_values(
+    endpoint: dict[str, Any] | None,
+    field: str,
+) -> list[float]:
+    geometry = endpoint.get("sampleGeometry") if isinstance(endpoint, dict) else None
+    summary = geometry.get(field) if isinstance(geometry, dict) else None
+    samples = summary.get("samples") if isinstance(summary, dict) else None
+    if not isinstance(samples, list):
+        return []
+    values: list[float] = []
+    for value in samples:
+        try:
+            values.append(float(value))
+        except (TypeError, ValueError):
+            continue
+    return values
+
+
+def source_pose_endpoint_root_displacement_uncertainty(
+    start: dict[str, Any],
+    end: dict[str, Any],
+) -> dict[str, dict[str, float]] | None:
+    """Plausible displacement range implied by the endpoint sample spreads."""
+
+    start_x = source_pose_endpoint_geometry_values(start, "pelvisX")
+    start_y = source_pose_endpoint_geometry_values(start, "pelvisY")
+    start_span = source_pose_endpoint_geometry_values(start, "bodySpan")
+    end_x = source_pose_endpoint_geometry_values(end, "pelvisX")
+    end_y = source_pose_endpoint_geometry_values(end, "pelvisY")
+    end_span = source_pose_endpoint_geometry_values(end, "bodySpan")
+    if not (
+        start_x
+        and start_y
+        and start_span
+        and end_x
+        and end_y
+        and end_span
+    ):
+        return None
+    if not (
+        len(start_x) == len(start_y) == len(start_span)
+        and len(end_x) == len(end_y) == len(end_span)
+    ):
+        return None
+    horizontal: list[float] = []
+    vertical: list[float] = []
+    for start_index, start_x_value in enumerate(start_x):
+        for end_index, end_x_value in enumerate(end_x):
+            body_span = statistics.median(
+                (start_span[start_index], end_span[end_index])
+            )
+            if body_span <= 1e-6:
+                continue
+            horizontal.append(abs(start_x_value - end_x_value) / body_span)
+            vertical.append(
+                abs(start_y[start_index] - end_y[end_index]) / body_span
+            )
+    if not horizontal or not vertical:
+        return None
+    return {
+        "horizontal": {"min": min(horizontal), "max": max(horizontal)},
+        "vertical": {"min": min(vertical), "max": max(vertical)},
+    }
+
+
 def source_pose_return_endpoint_consistency(
     endpoint_features: dict[str, Any] | None,
 ) -> dict[str, Any]:
-    """Compare source endpoints without trusting generated absolute pose labels."""
+    """Compare source endpoints without trusting generated absolute pose labels.
+
+    Endpoint features now also retain per-sample geometry and label samples so
+    the comparison can separate a label that is stable within sampling
+    uncertainty from a genuinely different endpoint pose.
+    """
 
     if not isinstance(endpoint_features, dict) or not endpoint_features.get("available"):
         return {"available": False, "passed": False, "comparisons": []}
@@ -15110,11 +15643,17 @@ def source_pose_return_endpoint_consistency(
         return {"available": False, "passed": False, "comparisons": []}
 
     comparisons: list[dict[str, Any]] = []
+    sampling_ambiguous_fields: list[str] = []
     for field in ("supportMode", "handHeight", "torsoOrientation", "kneeState", "stance"):
         start_value = str(start.get(field) or "unknown")
         end_value = str(end.get(field) or "unknown")
         if "unknown" in {start_value, end_value}:
             continue
+        sampling_ambiguity = (
+            source_pose_endpoint_sampling_ambiguity(start, end, field)
+            if start_value != end_value
+            else None
+        )
         continuous_delta: float | None = None
         if field == "handHeight":
             start_ratio = source_pose_endpoint_hand_height_ratio(start)
@@ -15122,7 +15661,8 @@ def source_pose_return_endpoint_consistency(
             if start_ratio is not None and end_ratio is not None:
                 continuous_delta = abs(end_ratio - start_ratio)
         compatible = (
-            start_value == end_value
+            sampling_ambiguity is not None
+            or start_value == end_value
             or (
                 field == "handHeight"
                 and continuous_delta is not None
@@ -15153,30 +15693,66 @@ def source_pose_return_endpoint_consistency(
             "end": end_value,
             "passed": compatible,
         }
+        if sampling_ambiguity is not None:
+            comparison["samplingAmbiguous"] = True
+            comparison.update(sampling_ambiguity)
+            sampling_ambiguous_fields.append(field)
         if continuous_delta is not None:
             comparison["normalizedDelta"] = round(continuous_delta, 6)
             comparison["maxNormalizedDelta"] = (
                 SOURCE_ENDPOINT_RETURN_HAND_HEIGHT_DELTA_RATIO_MAX
             )
+        if field == "torsoOrientation":
+            torso_projection = source_pose_torso_projection_evidence(start, end)
+            if torso_projection is not None:
+                comparison["torsoProjectionEvidence"] = torso_projection
         comparisons.append(comparison)
     root_displacement_ratios = source_pose_endpoint_root_displacement_ratios(
         start,
         end,
     )
+    root_displacement_uncertainty = source_pose_endpoint_root_displacement_uncertainty(
+        start,
+        end,
+    )
     if root_displacement_ratios is not None:
-        for field, displacement in zip(
-            ("rootHorizontalPosition", "rootVerticalPosition"), root_displacement_ratios,
+        for field, displacement, uncertainty_key in zip(
+            ("rootHorizontalPosition", "rootVerticalPosition"),
+            root_displacement_ratios,
+            ("horizontal", "vertical"),
         ):
-            comparisons.append(
-                {
-                    "field": field,
-                    "start": "source_start_root",
-                    "end": "source_end_root",
-                    "passed": displacement <= SOURCE_ENDPOINT_RETURN_ROOT_DISPLACEMENT_RATIO_MAX,
-                    "normalizedDelta": round(displacement, 6),
-                    "maxNormalizedDelta": SOURCE_ENDPOINT_RETURN_ROOT_DISPLACEMENT_RATIO_MAX,
-                }
+            interval = (
+                root_displacement_uncertainty.get(uncertainty_key)
+                if isinstance(root_displacement_uncertainty, dict)
+                else None
             )
+            if interval is not None:
+                # Only a range entirely beyond the limit proves displacement.
+                passed = interval["min"] <= SOURCE_ENDPOINT_RETURN_ROOT_DISPLACEMENT_RATIO_MAX
+                sampling_ambiguous = bool(
+                    passed
+                    and interval["max"] > SOURCE_ENDPOINT_RETURN_ROOT_DISPLACEMENT_RATIO_MAX
+                )
+            else:
+                passed = displacement <= SOURCE_ENDPOINT_RETURN_ROOT_DISPLACEMENT_RATIO_MAX
+                sampling_ambiguous = False
+            comparison = {
+                "field": field,
+                "start": "source_start_root",
+                "end": "source_end_root",
+                "passed": passed,
+                "normalizedDelta": round(displacement, 6),
+                "maxNormalizedDelta": SOURCE_ENDPOINT_RETURN_ROOT_DISPLACEMENT_RATIO_MAX,
+            }
+            if interval is not None:
+                comparison["normalizedDeltaRange"] = [
+                    round(interval["min"], 6),
+                    round(interval["max"], 6),
+                ]
+            if sampling_ambiguous:
+                comparison["samplingAmbiguous"] = True
+                sampling_ambiguous_fields.append(field)
+            comparisons.append(comparison)
     return {
         "available": bool(comparisons),
         "passed": bool(comparisons) and all(item["passed"] for item in comparisons),
@@ -15191,6 +15767,7 @@ def source_pose_return_endpoint_consistency(
             for item in comparisons
             if not item["passed"]
         ],
+        "samplingAmbiguousFields": sorted(set(sampling_ambiguous_fields)),
     }
 
 
@@ -15425,6 +16002,7 @@ def validate_source_pose_endpoints_against_contract(
         return {"available": False, "passed": True, "skippedReason": "exercise_motion_contract_unavailable"}
     mismatches: list[dict[str, Any]] = []
     blocking_mismatches: list[dict[str, Any]] = []
+    sampling_ambiguous_comparisons: list[dict[str, Any]] = []
     comparisons: list[dict[str, str]] = []
     completion_mode = contract_completion_mode(contract)
     start_constraints = contract.get("startPoseConstraints")
@@ -15457,6 +16035,16 @@ def validate_source_pose_endpoints_against_contract(
             expected_value = explicit_value or str(expected.get(field) or "any")
             observed_value = str(observed.get(field) or "unknown")
             passed = source_pose_constraint_compatibility(expected_value, observed_value, field=field)
+            sampling_ambiguity: dict[str, Any] | None = None
+            if not passed:
+                # The point label can be one of several labels the boundary
+                # window actually supports. Do not turn that sampling choice
+                # into a hard contradiction with the contract.
+                sampling_ambiguity = source_pose_endpoint_label_sampling_ambiguity(
+                    observed, field, expected_value
+                )
+                if sampling_ambiguity is not None:
+                    passed = True
             comparison: dict[str, Any] = {
                 "endpoint": endpoint,
                 "field": field,
@@ -15464,6 +16052,10 @@ def validate_source_pose_endpoints_against_contract(
                 "observed": observed_value,
                 "passed": passed,
             }
+            if sampling_ambiguity is not None:
+                comparison["samplingAmbiguous"] = True
+                comparison.update(sampling_ambiguity)
+                sampling_ambiguous_comparisons.append(comparison)
             comparisons.append(comparison)
             if not passed:
                 mismatches.append(comparison)
@@ -15598,21 +16190,38 @@ def validate_source_pose_endpoints_against_contract(
         ))
     )
     for row in comparisons:
-        definition_return = (
-            row.get("field") == "returnEndpointConsistency"
-            and defined_return_geometry_mismatch
-        )
+        if row.get("field") == "returnEndpointConsistency":
+            # This row compares the retained source pose with itself. A
+            # sampling-stable posture contradiction is genuine source evidence,
+            # not a generated absolute-pose expectation, so a generated
+            # contract must not downgrade it to advisory. Continuous root
+            # displacement keeps its measured sampling-range uncertainty and
+            # the existing generated-contract advisory semantics.
+            definition_return = defined_return_geometry_mismatch
+            inconsistent_fields = {
+                str(field) for field in row.get("inconsistentFields") or []
+            }
+            root_displacement_only = bool(inconsistent_fields) and (
+                inconsistent_fields
+                <= {"rootHorizontalPosition", "rootVerticalPosition"}
+            )
+            if definition_return:
+                row["requirementOrigin"] = "exercise_definition"
+                row["definitionField"] = "completionMode"
+            elif root_displacement_only:
+                row["requirementOrigin"] = "generated_expectation"
+            else:
+                row["requirementOrigin"] = "source_endpoint_consistency"
+            continue
         row["requirementOrigin"] = (
             "exercise_definition"
-            if definition_return or endpoint_requirement(
+            if endpoint_requirement(
                 explicit,
                 str(row.get("endpoint") or ""),
                 str(row.get("field") or ""),
             ) is not None
             else "generated_expectation"
         )
-        if definition_return:
-            row["definitionField"] = "completionMode"
     generated_expectation_mismatches = [
         mismatch
         for mismatch in blocking_mismatches
@@ -15638,6 +16247,7 @@ def validate_source_pose_endpoints_against_contract(
             explicit_value is not None
             and row.get("observed") not in {None, "unknown", "any"}
             and row.get("observed") != explicit_value
+            and row.get("samplingAmbiguous") is not True
         ):
             signature = (row.get("endpoint"), row.get("field"))
             if signature not in blocking_signatures:
@@ -15663,6 +16273,7 @@ def validate_source_pose_endpoints_against_contract(
             return_cycle_contract_reconciliation_allowed
         ),
         "contractMismatchesDowngradedByReturnCycle": downgraded_mismatches,
+        "samplingAmbiguousMismatches": sampling_ambiguous_comparisons,
     }
 
 
@@ -15768,6 +16379,13 @@ def load_exact_source_pose_measurement(
         return None
     if str(payload.get("sourceVideoSha256") or "").casefold() != identity["videoSha256"]:
         return None
+    identity_review = payload.get("personIdentityReview")
+    if isinstance(identity_review, dict) and identity_review.get("excludedDetectionCount") != 0:
+        # Corrected counts are conditional on live source/detector/image/review
+        # bindings, not raw detector measurements. This cache reader cannot
+        # revalidate that chain. Re-enter the owning prefilter, which validates
+        # the retained visual receipt without another vision-model call.
+        return None
     pose = payload.get("sourcePosePayload")
     if (
         not isinstance(pose, dict)
@@ -15811,6 +16429,9 @@ def exact_source_pose_measurement_from_prefilter(
         "measurementIdentity": identity,
         "sourceVideoSha256": identity["videoSha256"],
         "sourcePosePayload": source_pose_payload,
+        # Keep the actual adjudication, including raw detections, for audit.
+        # Policy v2 invalidates older caches that silently dropped this field.
+        "personIdentityReview": pose_prefilter.get("personIdentityReview"),
         "poseSampleCount": pose_sample_count,
         "modelProvenance": {
             "model": policy["model"],
@@ -21102,7 +21723,10 @@ def compute_kinematic_plausibility_metrics_from_payload(
     bone_length = compute_bone_length_instability_metrics(joint_tracks, body_height=body_height)
     from .temporal_quality import rendered_bone_roll_metrics, introduced_joint_spikes, body_orientation_noise_from_payload
     temporal_payload = {**payload, "frames": frames}
-    bone_roll = rendered_bone_roll_metrics(temporal_payload)
+    # An explicit source/review-window override is a different observation
+    # clock, not the full published rig. Only final-artifact audits resolve FK.
+    bone_roll = rendered_bone_roll_metrics(
+        temporal_payload, use_fixed_rig=frames_override is None)
     introduced_spikes = introduced_joint_spikes(temporal_payload)
     body_rotation_noise = body_orientation_noise_from_payload(temporal_payload)
     from .motion_placement import root_motion_quality_from_payload
@@ -29074,6 +29698,15 @@ def pre_reconstruction_source_interval_authority(
     if isinstance(exact_validation, dict):
         nested_metrics = exact_validation.get("metrics")
         exact_metrics = nested_metrics if isinstance(nested_metrics, dict) else exact_validation
+    if isinstance(exact_metrics, dict):
+        refreshed_metrics = refresh_source_pose_endpoint_validation(
+            exact_metrics,
+            exercise_motion_contract=exercise_motion_contract,
+            candidate_workspace=candidate_workspace,
+        )
+        if refreshed_metrics is not None:
+            exact_metrics = refreshed_metrics
+        # No usable pose means no recomputation; preserve the stored decision.
     exact_validation_passed = bool(
         isinstance(exact_metrics, dict)
         and exact_source_validation_effectively_passed(exact_metrics)
@@ -29159,6 +29792,585 @@ def pre_reconstruction_source_interval_authority(
         "selectedDurationSeconds": end_seconds - start_seconds,
         "phaseValidationReason": exact_metrics.get("reason"),
         "movementInstance": movement_instance,
+    }
+
+
+RETAINED_SOURCE_MAPPING_IDENTITY_KEYS = (
+    "selectedSegmentSha256",
+    "parentSourceSha256",
+    "selectedFrameClockReceiptSha256",
+    "sourcePosePayloadSha256",
+)
+
+
+def _retained_source_mapping(
+    payload: dict[str, Any],
+) -> tuple[dict[str, Any] | None, str | None]:
+    """Return the payload's verified selected-segment mapping, or a fail-closed reason."""
+    camera_reference = payload.get("sourcePoseCameraReference")
+    if not isinstance(camera_reference, dict):
+        return None, "retained_source_camera_reference_missing"
+    camera = camera_reference.get("camera")
+    mapping = camera_reference.get("sourceTimelineMapping")
+    if not isinstance(camera, dict) or not isinstance(mapping, dict):
+        return None, "retained_source_timeline_mapping_missing"
+    frames = payload.get("frames")
+    frame_count = len(frames) if isinstance(frames, list) else 0
+    if (
+        mapping.get("schemaVersion") != 1
+        or mapping.get("verified") is not True
+        or mapping.get("mappingKind") != "selected_segment_to_parent_source"
+    ):
+        return None, "retained_source_timeline_mapping_unverified"
+    if (
+        type(mapping.get("selectedFrameCount")) is not int
+        or mapping["selectedFrameCount"] != frame_count
+    ):
+        return None, "retained_source_frame_count_mismatch"
+    lineage = mapping.get("selectedFrameLineage")
+    if not isinstance(lineage, list) or len(lineage) != frame_count:
+        return None, "retained_source_frame_lineage_mismatch"
+    if camera.get("available") is not True:
+        return None, "retained_source_camera_reference_unavailable"
+    identity = camera.get("sourceTimelineMappingIdentity")
+    if not isinstance(identity, dict):
+        return None, "retained_source_mapping_identity_missing"
+    for key in RETAINED_SOURCE_MAPPING_IDENTITY_KEYS:
+        value = mapping.get(key)
+        if (
+            not isinstance(value, str)
+            or len(value) != 64
+            or identity.get(key) != value
+        ):
+            return None, "retained_source_mapping_identity_mismatch"
+    return mapping, None
+
+
+def _retained_source_clock(
+    mapping: dict[str, Any],
+) -> tuple[Path | None, dict[str, Any] | None, str | None]:
+    """Re-read the retained selected-segment clock and verify its exact bytes."""
+    path_value = mapping.get("selectedFrameClockReceiptPath")
+    if not isinstance(path_value, str) or not path_value.strip():
+        return None, None, "retained_source_clock_path_missing"
+    path = Path(path_value).expanduser()
+    try:
+        raw = path.read_bytes()
+        clock = json.loads(raw)
+    except (OSError, json.JSONDecodeError):
+        return None, None, "retained_source_clock_unreadable"
+    if not isinstance(clock, dict):
+        return None, None, "retained_source_clock_invalid"
+    if hashlib.sha256(raw).hexdigest().casefold() != str(
+        mapping.get("selectedFrameClockReceiptSha256") or ""
+    ).casefold():
+        return None, None, "retained_source_clock_hash_mismatch"
+    selected_sha = str(mapping.get("selectedSegmentSha256") or "").casefold()
+    if str(clock.get("outputVideoSha256") or "").casefold() != selected_sha:
+        return None, None, "retained_source_clock_names_different_segment"
+    if clock.get("outputFrameCount") != mapping.get("selectedFrameCount"):
+        return None, None, "retained_source_clock_frame_count_mismatch"
+    return path, clock, None
+
+
+def _retained_source_exact_validation(
+    mapping: dict[str, Any],
+    clock_path: Path,
+) -> tuple[dict[str, Any] | None, str | None]:
+    """Load the exact source-phase validation retained beside the selected clock.
+
+    The materialized candidate directory owns the full validation file. Only when
+    that file is absent does the selection receipt's embedded summary stand in,
+    and then its bytes are authenticated against the same receipt.
+    """
+    candidate_path = clock_path.parent / "exact_source_phase_validation.json"
+    if candidate_path.is_file():
+        try:
+            raw = candidate_path.read_bytes()
+            value = json.loads(raw)
+        except (OSError, json.JSONDecodeError):
+            return None, "retained_source_exact_validation_unreadable"
+        metrics = value.get("metrics") if isinstance(value, dict) else None
+        metrics = metrics if isinstance(metrics, dict) else value
+        if not isinstance(metrics, dict):
+            return None, "retained_source_exact_validation_invalid"
+        return {
+            "source": "standalone_file",
+            "path": candidate_path,
+            "sha256": hashlib.sha256(raw).hexdigest(),
+            "metrics": metrics,
+        }, None
+
+    selection_value = mapping.get("selectionReceiptPath")
+    if not isinstance(selection_value, str) or not selection_value.strip():
+        return None, "retained_source_exact_validation_missing"
+    selection_path = Path(selection_value).expanduser()
+    try:
+        raw = selection_path.read_bytes()
+        selection = json.loads(raw)
+    except (OSError, json.JSONDecodeError):
+        return None, "retained_source_selection_receipt_unreadable"
+    expected_selection_sha = mapping.get("selectionReceiptSha256")
+    if (
+        isinstance(expected_selection_sha, str)
+        and hashlib.sha256(raw).hexdigest().casefold()
+        != expected_selection_sha.casefold()
+    ):
+        return None, "retained_source_selection_receipt_hash_mismatch"
+    embedded = selection.get("exactSourcePhaseValidation") if isinstance(selection, dict) else None
+    if isinstance(embedded, dict):
+        metrics = embedded.get("metrics") if isinstance(embedded.get("metrics"), dict) else embedded
+        return {
+            "source": "segment_selection_embedded",
+            "path": selection_path,
+            "sha256": hashlib.sha256(raw).hexdigest(),
+            "metrics": metrics,
+        }, None
+    return None, "retained_source_exact_validation_missing"
+
+
+def _retained_source_pose_reference(
+    mapping: dict[str, Any],
+    exact: dict[str, Any],
+) -> tuple[dict[str, Any] | None, str | None]:
+    """Re-read the exact source pose and verify every retained identity binding."""
+    metrics = exact["metrics"]
+    path_value = mapping.get("sourcePoseReferencePath") or metrics.get("sourcePoseReferencePath")
+    if not isinstance(path_value, str) or not path_value.strip():
+        return None, "retained_source_pose_reference_path_missing"
+    path = Path(path_value).expanduser()
+    try:
+        raw = path.read_bytes()
+        wrapper = json.loads(raw)
+    except (OSError, json.JSONDecodeError):
+        return None, "retained_source_pose_reference_unreadable"
+    expected_file_sha = (
+        mapping.get("sourcePoseReferenceSha256")
+        or metrics.get("sourcePoseReferenceSha256")
+    )
+    if (
+        isinstance(expected_file_sha, str)
+        and hashlib.sha256(raw).hexdigest().casefold() != expected_file_sha.casefold()
+    ):
+        return None, "retained_source_pose_reference_hash_mismatch"
+    pose = wrapper.get("pose") if isinstance(wrapper, dict) else None
+    if not isinstance(pose, dict) or not isinstance(pose.get("frames"), list) or not pose["frames"]:
+        return None, "retained_source_pose_reference_invalid"
+    canonical_sha = hashlib.sha256(
+        json.dumps(pose, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    ).hexdigest()
+    expected_payload_sha = mapping.get("sourcePosePayloadSha256")
+    if isinstance(expected_payload_sha, str) and canonical_sha != expected_payload_sha:
+        return None, "retained_source_pose_payload_hash_mismatch"
+    video_sha = wrapper.get("sourceVideoSha256") if isinstance(wrapper, dict) else None
+    if (
+        isinstance(video_sha, str)
+        and video_sha.casefold() != str(mapping.get("selectedSegmentSha256") or "").casefold()
+    ):
+        return None, "retained_source_pose_reference_names_different_segment"
+    pose = copy.deepcopy(pose)
+    pose["sourceVideoSha256"] = video_sha or mapping.get("selectedSegmentSha256")
+    return pose, None
+
+
+def source_pose_endpoint_evidence_policy_version(metrics: dict[str, Any] | None) -> int | None:
+    return parse_optional_int(
+        metrics.get("sourcePoseEndpointEvidencePolicyVersion")
+        if isinstance(metrics, dict)
+        else None
+    )
+
+
+def _verified_source_pose_for_endpoint_refresh(
+    metrics: dict[str, Any],
+    *,
+    candidate_workspace: Path | None = None,
+) -> tuple[dict[str, Any] | None, str | None]:
+    """Load the exact pose reference bound to a stored validation receipt."""
+
+    path_value = metrics.get("sourcePoseReferencePath")
+    path = Path(str(path_value)).expanduser() if path_value else None
+    if (path is None or not path.is_file()) and candidate_workspace is not None:
+        fallback = candidate_workspace / "segment_detection" / "exact_source_pose_reference.json"
+        if fallback.is_file():
+            path = fallback
+    if path is None or not path.is_file():
+        return None, "source_pose_reference_missing"
+    try:
+        raw = path.read_bytes()
+    except OSError:
+        return None, "source_pose_reference_unreadable"
+    expected_sha = metrics.get("sourcePoseReferenceSha256")
+    if not isinstance(expected_sha, str) or not expected_sha.strip():
+        return None, "source_pose_reference_hash_missing"
+    if hashlib.sha256(raw).hexdigest().casefold() != expected_sha.casefold():
+        return None, "source_pose_reference_hash_mismatch"
+    try:
+        wrapper = loads_reconstruction_metadata(raw.decode("utf-8"))
+    except (UnicodeDecodeError, ValueError):
+        return None, "source_pose_reference_invalid"
+    pose = wrapper.get("pose") if isinstance(wrapper, dict) else None
+    if (
+        not isinstance(pose, dict)
+        or not isinstance(pose.get("frames"), list)
+        or not pose["frames"]
+    ):
+        return None, "source_pose_reference_invalid"
+    video_sha = wrapper.get("sourceVideoSha256")
+    metrics_sha = metrics.get("sourceVideoSha256")
+    if not isinstance(video_sha, str) or not video_sha.strip():
+        return None, "source_pose_reference_video_hash_missing"
+    if not isinstance(metrics_sha, str) or not metrics_sha.strip():
+        return None, "source_pose_reference_metrics_video_hash_missing"
+    if video_sha.casefold() != metrics_sha.casefold():
+        return None, "source_pose_reference_names_different_video"
+    return pose, None
+
+
+def refresh_source_pose_endpoint_validation(
+    metrics: dict[str, Any] | None,
+    *,
+    exercise_motion_contract: dict[str, Any] | None,
+    candidate_workspace: Path | None = None,
+    source_pose: dict[str, Any] | None = None,
+) -> dict[str, Any] | None:
+    """Recompute endpoint validation that predates the current producer.
+
+    The source-phase clock and the endpoint labels have independent producer
+    versions. A receipt computed with older label semantics must not be trusted
+    as-is, but its exact pose reference is still the source evidence. Recompute
+    the derived endpoint comparison from that verified pose and record the
+    provenance; never rewrite the retained receipt in place.
+    """
+
+    if not isinstance(metrics, dict):
+        return None
+    if (
+        source_pose_endpoint_evidence_policy_version(metrics)
+        == SOURCE_POSE_ENDPOINT_EVIDENCE_POLICY_VERSION
+    ):
+        return metrics
+    if not isinstance(exercise_motion_contract, dict):
+        return None
+    pose = source_pose
+    if pose is None:
+        pose, _reason = _verified_source_pose_for_endpoint_refresh(
+            metrics, candidate_workspace=candidate_workspace
+        )
+    if pose is None:
+        return None
+    endpoint_features = source_pose_endpoint_feature_summary(pose)
+    if (
+        not isinstance(endpoint_features, dict)
+        or endpoint_features.get("available") is not True
+    ):
+        # The retained pose cannot describe endpoints (for example a summary
+        # receipt with only a root joint). Never replace a stored validation
+        # with an "unavailable" one that would silently pass.
+        return None
+    validation = validate_source_pose_endpoints_against_contract(
+        endpoint_features,
+        exercise_motion_contract,
+        phase_metrics=metrics,
+    )
+    if not isinstance(validation, dict) or validation.get("available") is not True:
+        return None
+    refreshed = dict(metrics)
+    refreshed["sourcePoseEndpointFeatures"] = endpoint_features
+    refreshed["sourcePoseEndpointContractValidation"] = validation
+    refreshed["sourcePoseEndpointEvidencePolicyVersion"] = (
+        SOURCE_POSE_ENDPOINT_EVIDENCE_POLICY_VERSION
+    )
+    refreshed["sourcePoseEndpointContractValidationProvenance"] = (
+        "recomputed_from_exact_retained_pose"
+    )
+    return refreshed
+
+
+def retained_source_cycle_authority(
+    payload: dict[str, Any],
+    *,
+    exercise_motion_contract: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Reconstruct pre-reconstruction interval authority from authenticated retained evidence.
+
+    The payload's verified ``sourceTimelineMapping`` names the selected-segment
+    clock, exact source pose, and (when retained) the materialization selection
+    receipt produced by the source pipeline. This producer re-reads and hashes
+    each artifact before issuing authority; it never synthesizes a receipt and
+    never weakens the exact source-phase or endpoint-contract gates.
+    """
+    mapping, reason = _retained_source_mapping(payload)
+    if mapping is None:
+        return {"authoritative": False, "reason": reason}
+    clock_path, clock, reason = _retained_source_clock(mapping)
+    if clock is None:
+        return {"authoritative": False, "reason": reason}
+    exact, reason = _retained_source_exact_validation(mapping, clock_path)
+    if exact is None:
+        return {"authoritative": False, "reason": reason}
+    metrics = exact["metrics"]
+    selected_sha = str(mapping.get("selectedSegmentSha256") or "")
+    if str(metrics.get("sourceVideoSha256") or "").casefold() != selected_sha.casefold():
+        return {"authoritative": False, "reason": "retained_source_exact_validation_video_mismatch"}
+    if (
+        parse_optional_int(metrics.get("validationPolicyVersion"))
+        != EXACT_SOURCE_PHASE_VALIDATION_POLICY_VERSION
+    ):
+        return {"authoritative": False, "reason": "retained_source_exact_validation_policy_stale"}
+    if not isinstance(exercise_motion_contract, dict):
+        return {"authoritative": False, "reason": "retained_source_contract_unavailable"}
+    if contract_completion_mode(exercise_motion_contract) != "return_to_start":
+        return {"authoritative": False, "reason": "retained_source_not_return_cycle_contract"}
+    requires_return = observable_motion_spec_requires_return(exercise_motion_contract)
+    source_pose = None
+    if (
+        source_pose_endpoint_evidence_policy_version(metrics)
+        != SOURCE_POSE_ENDPOINT_EVIDENCE_POLICY_VERSION
+    ):
+        # The stored endpoint labels are stale, so the authenticated exact pose
+        # is the only admissible endpoint evidence. If its identity cannot be
+        # re-verified, reject instead of falling back to the weaker
+        # metrics-only loader.
+        source_pose, pose_reason = _retained_source_pose_reference(mapping, exact)
+        if source_pose is None:
+            return {"authoritative": False, "reason": pose_reason}
+    refreshed_metrics = refresh_source_pose_endpoint_validation(
+        metrics,
+        exercise_motion_contract=exercise_motion_contract,
+        source_pose=source_pose,
+    )
+    if refreshed_metrics is not None:
+        metrics = refreshed_metrics
+    # If the retained pose cannot describe endpoints, the stored validation is
+    # the only endpoint evidence. Keep it unchanged: a stored failure stays a
+    # rejection, and a stored pass remains exactly as authoritative as before.
+    phase_passed = exact_source_validation_effectively_passed(metrics) and (
+        not requires_return or metrics.get("required") is True
+    )
+    if not phase_passed:
+        return {
+            "authoritative": False,
+            "reason": "retained_source_exact_validation_not_passed",
+            "rejectionReasons": exact_source_phase_validation_rejection_reasons(metrics),
+        }
+    selected_path = Path(
+        str(metrics.get("sourceVideoPath") or mapping.get("selectedSegmentPath") or "")
+    ).expanduser()
+    try:
+        selected_path_sha = file_sha256(selected_path)
+    except OSError:
+        return {"authoritative": False, "reason": "retained_source_selected_segment_missing"}
+    if selected_path_sha.casefold() != selected_sha.casefold():
+        return {"authoritative": False, "reason": "retained_source_selected_segment_changed"}
+    start_seconds = parse_optional_float(clock.get("cropStartSeconds"))
+    end_seconds = parse_optional_float(clock.get("cropEndSeconds"))
+    if (
+        start_seconds is None
+        or end_seconds is None
+        or end_seconds <= start_seconds
+    ):
+        return {"authoritative": False, "reason": "retained_source_selected_interval_unusable"}
+
+    workspace = None
+    selection_value = mapping.get("selectionReceiptPath")
+    if isinstance(selection_value, str) and selection_value.strip():
+        selection_path = Path(selection_value).expanduser()
+        if selection_path.name == "segment_selection.json" and selection_path.parent.name == "segment_detection":
+            workspace = selection_path.parent.parent
+    if workspace is None:
+        pose_path_value = mapping.get("sourcePoseReferencePath") or metrics.get("sourcePoseReferencePath")
+        if isinstance(pose_path_value, str) and pose_path_value.strip():
+            pose_path = Path(pose_path_value).expanduser()
+            if pose_path.parent.name == "segment_detection":
+                workspace = pose_path.parent.parent
+    movement_instance = (
+        exact_source_pose_first_movement_instance(
+            candidate_workspace=workspace,
+            completion_mode=contract_completion_mode(exercise_motion_contract),
+            exercise_motion_contract=exercise_motion_contract,
+        )
+        if workspace is not None
+        else {"available": False, "reason": "retained_source_workspace_missing"}
+    )
+    if (
+        movement_instance.get("available") is not True
+        or movement_instance.get("trimmed") is not False
+    ):
+        return {
+            "authoritative": False,
+            "reason": "retained_source_movement_instance_unavailable",
+            "movementInstance": movement_instance,
+        }
+
+    return {
+        "authoritative": True,
+        "reason": "exact_pre_reconstruction_return_cycle_validated",
+        "exactValidationSource": exact["source"],
+        "selectedSegmentPath": str(selected_path.resolve()),
+        "selectedSegmentSha256": selected_sha,
+        "selectedStartSeconds": start_seconds,
+        "selectedEndSeconds": end_seconds,
+        "selectedDurationSeconds": end_seconds - start_seconds,
+        "phaseValidationReason": metrics.get("reason"),
+        "endpointValidationProvenance": metrics.get(
+            "sourcePoseEndpointContractValidationProvenance"
+        ) or "stored_current_producer",
+        "sourcePoseEndpointEvidencePolicyVersion": source_pose_endpoint_evidence_policy_version(
+            metrics
+        ),
+        "movementInstance": movement_instance,
+        "retainedEvidence": {
+            "schemaVersion": 1,
+            "producer": "retained_source_cycle_authority",
+            "clockReceiptPath": str(clock_path.resolve()),
+            "clockReceiptSha256": hashlib.sha256(clock_path.read_bytes()).hexdigest(),
+            "exactValidationPath": str(exact["path"].resolve()),
+            "exactValidationSha256": exact["sha256"],
+            "exactValidationSource": exact["source"],
+        },
+    }
+
+
+def retained_source_cycle_interval(payload: dict[str, Any]) -> dict[str, Any] | None:
+    """Return the payload's declared source cycle as an artifact-state interval."""
+    frames = payload.get("frames")
+    loop = payload.get("loop")
+    if (
+        not isinstance(frames, list)
+        or not frames
+        or not isinstance(loop, dict)
+        or loop.get("enabled") is not True
+    ):
+        return None
+    first = next((frame for frame in frames if isinstance(frame, dict)), None)
+    last = next((frame for frame in reversed(frames) if isinstance(frame, dict)), None)
+    if first is None or last is None:
+        return None
+    start_frame = loop.get("sourceStartFrame")
+    end_frame = loop.get("sourceEndFrame")
+    first_index = first.get("sourceFrameIndex")
+    last_index = last.get("sourceFrameIndex")
+    if type(start_frame) is not int or type(end_frame) is not int:
+        start_frame, end_frame = first_index, last_index
+    if (
+        type(start_frame) is not int
+        or type(end_frame) is not int
+        or start_frame < 0
+        or end_frame <= start_frame
+    ):
+        return None
+    if type(first_index) is int and first_index != start_frame:
+        return None
+    if type(last_index) is int and last_index != end_frame:
+        return None
+    start_time = parse_optional_float(loop.get("sourceStartTimeSec"))
+    end_time = parse_optional_float(loop.get("sourceEndTimeSec"))
+    if start_time is None:
+        start_time = parse_optional_float(first.get("sourceTimeSec"))
+    if end_time is None:
+        end_time = parse_optional_float(last.get("sourceTimeSec"))
+    if start_time is None or end_time is None or end_time <= start_time:
+        return None
+    return {
+        "type": "source_cycle",
+        "startFrame": start_frame,
+        "endFrame": end_frame,
+        "startTimeSec": start_time,
+        "endTimeSec": end_time,
+        "durationSec": end_time - start_time,
+    }
+
+
+def prepare_retained_source_cycle_context(
+    payload: dict[str, Any],
+    *,
+    exercise_motion_contract: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Prepare authenticated source-cycle context that a retained bake lost.
+
+    A retained payload can still carry a verified source timeline mapping while
+    omitting the source pose, interval authority, selected-cycle artifact state
+    and phase preflight that the fit boundary consumes. This producer rebuilds
+    exactly those from the artifacts named by that mapping. Missing, stale or
+    mismatched evidence fails closed; no receipt is fabricated and the output
+    interval is derived only from the payload's declared source bounds.
+    """
+    report: dict[str, Any] = {
+        "schemaVersion": 1,
+        "producer": "retained_source_cycle_context",
+        "status": "unavailable",
+    }
+    mapping, reason = _retained_source_mapping(payload)
+    if mapping is None:
+        report["reason"] = reason
+        return {"report": report}
+    clock_path, clock, reason = _retained_source_clock(mapping)
+    if clock is None:
+        report["reason"] = reason
+        return {"report": report}
+    exact, reason = _retained_source_exact_validation(mapping, clock_path)
+    if exact is None:
+        report["reason"] = reason
+        return {"report": report}
+    source_pose, reason = _retained_source_pose_reference(mapping, exact)
+    if source_pose is None:
+        report["reason"] = reason
+        return {"report": report}
+
+    contract = (
+        exercise_motion_contract
+        if isinstance(exercise_motion_contract, dict)
+        else payload.get("exerciseMotionContract")
+    )
+    authority = retained_source_cycle_authority(
+        payload, exercise_motion_contract=contract if isinstance(contract, dict) else None)
+    interval = retained_source_cycle_interval(payload)
+    artifact_state = None
+    if interval is not None and isinstance(contract, dict):
+        working = copy.deepcopy(payload)
+        working["sourcePoseReference"] = copy.deepcopy(source_pose)
+        working["exerciseMotionContract"] = copy.deepcopy(contract)
+        try:
+            evidence = cycle_selection_evidence(working, interval)
+            artifact_state = artifact_state_for_baked_payload(
+                working,
+                contract=contract,
+                selection_class=CYCLE_SELECTION,
+                selection_evidence=evidence,
+                source_parent_payload=copy.deepcopy(working),
+            )
+        except (TypeError, ValueError, KeyError) as error:
+            report["artifactStateError"] = f"{type(error).__name__}: {error}"
+
+    report.update({
+        "status": "prepared",
+        "sourcePoseFrameCount": len(source_pose.get("frames") or []),
+        "cycleSelection": copy.deepcopy(interval),
+        "artifactStatePrepared": isinstance(artifact_state, dict),
+        "authority": {
+            key: copy.deepcopy(authority.get(key))
+            for key in (
+                "authoritative",
+                "reason",
+                "rejectionReasons",
+                "endpointValidationProvenance",
+                "sourcePoseEndpointEvidencePolicyVersion",
+            )
+            if key in authority
+        },
+        "provenance": {
+            "clockReceiptPath": str(clock_path.resolve()),
+            "exactValidationPath": str(exact["path"].resolve()),
+            "exactValidationSource": exact["source"],
+        },
+    })
+    return {
+        "sourcePoseReference": source_pose,
+        "sourceIntervalAuthority": authority,
+        "cycleSelection": interval,
+        "artifactState": artifact_state,
+        "report": report,
     }
 
 
@@ -30271,6 +31483,25 @@ def materialize_retained_source_interval(
     # Review boundaries belong to the reviewed video's clock, not always the original.
     if reviewed_video_sha == source_video_sha:
         selected_span = selection.get("selectedSpanInOriginalSource") or selection.get("selectedSpan")
+    elif reviewed_video_sha == selected_sha:
+        # A reviewer may inspect the entire prepared cut rather than its
+        # materialization parent. Prove that relationship through the clock;
+        # equal-looking durations or a manifest path are not exposure evidence.
+        from .source_frame_clock import load_verified_source_frame_clock, source_frame_clock_path_for_video
+        reviewed_clock = load_verified_source_frame_clock(
+            source_frame_clock_path_for_video(reviewed_video_path),
+            expected_video_path=reviewed_video_path,
+        )
+        require(reviewed_clock.get("sourceVideoSha256") == parent_sha,
+                "reviewed cut clock names another materialization parent")
+        selected_span = selection.get("selectedSpan")
+        require(isinstance(selected_span, dict), "reviewed exact-cut boundaries are missing")
+        reviewed_duration = float(reviewed_clock["outputFrameCount"]) / float(reviewed_clock["outputFps"])
+        require(
+            abs(float(selected_span.get("startSeconds", -1.0))) <= 0.001
+            and abs(float(selected_span.get("endSeconds", -1.0)) - reviewed_duration) <= 0.001,
+            "exact-cut review does not cover the complete prepared interval",
+        )
     else:
         require(reviewed_video_sha == parent_sha, "review video is not the selected segment parent")
         selected_span = selection.get("selectedSpan")
@@ -34115,6 +35346,9 @@ def validate_exact_pre_reconstruction_source_video(
         exercise_motion_contract,
         phase_metrics=metrics,
     )
+    metrics["sourcePoseEndpointEvidencePolicyVersion"] = (
+        SOURCE_POSE_ENDPOINT_EVIDENCE_POLICY_VERSION
+    )
     if isinstance(source_pose_reference, dict):
         source_pose_reference_path = cache_path.with_name("exact_source_pose_reference.json")
         # The shared-cache layout redirects cache_path into a per-key
@@ -34156,6 +35390,9 @@ def exact_source_phase_validation_cache_key(
     payload = {
         "schemaVersion": 6,
         "validationPolicyVersion": EXACT_SOURCE_PHASE_VALIDATION_POLICY_VERSION,
+        "sourcePoseEndpointEvidencePolicyVersion": (
+            SOURCE_POSE_ENDPOINT_EVIDENCE_POLICY_VERSION
+        ),
         "phaseSignalResolution": "contract_region_clip_noise_separation_v2",
         "posePrefilter": {
             "personCountPolicyVersion": POSE_PERSON_COUNT_POLICY_VERSION,
@@ -35013,12 +36250,21 @@ def materialize_source_video_interval(
         output_path.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source_path, output_path)
         metadata = read_basic_video_metadata(source_path)
-        write_materialized_source_interval_clock(
-            source_path=source_path,
-            output_path=output_path,
-            start_seconds=0.0,
-            end_seconds=metadata.duration_seconds,
+        # A byte copy must retain the existing exposure receipt authority.
+        # Rebuilding/composing an identity cut changes its receipt semantics
+        # and disconnects already-bound source observations from their clock.
+        copied_clock = rebind_existing_source_frame_clock_for_video_copy(
+            source_video_path=source_path,
+            output_video_path=output_path,
+            transform="source_copy_full_range",
         )
+        if copied_clock is None:
+            write_materialized_source_interval_clock(
+                source_path=source_path,
+                output_path=output_path,
+                start_seconds=0.0,
+                end_seconds=metadata.duration_seconds,
+            )
         return "source_copy_full_range"
     trim_video(
         source_path=source_path,
@@ -35910,6 +37156,76 @@ def constrain_baked_payload_to_source_articulation(
         # separate sourcePoseCameraReference wrapper.
         payload = copy.deepcopy(payload)
         payload["sourcePoseReference"] = copy.deepcopy(source_pose_reference)
+    if (
+        use_controlled_motion_fit
+        and validation_candidate is None
+        and isinstance(payload.get("sourcePoseCameraReference"), dict)
+        and (
+            source_pose_reference is None
+            or source_interval_authority is None
+            or not isinstance(payload.get("artifactState"), dict)
+        )
+    ):
+        # A retained bake may carry only the verified source timeline mapping.
+        # Rebuild its authenticated source pose, interval authority, selected
+        # cycle and artifact state before the existing fit preparation reads
+        # them; never invent a receipt or bypass a source validation gate.
+        retained_source_context = prepare_retained_source_cycle_context(
+            payload, exercise_motion_contract=exercise_motion_contract)
+        retained_source_pose = retained_source_context.get("sourcePoseReference")
+        if (
+            isinstance(retained_source_pose, dict)
+            and not (
+                isinstance(source_pose_reference, dict)
+                and isinstance(source_pose_reference.get("frames"), list)
+            )
+        ):
+            source_pose_reference = retained_source_pose
+            payload = copy.deepcopy(payload)
+            payload["sourcePoseReference"] = copy.deepcopy(retained_source_pose)
+        retained_authority = retained_source_context.get("sourceIntervalAuthority")
+        if isinstance(retained_authority, dict):
+            if source_interval_authority is None:
+                source_interval_authority = retained_authority
+            if (
+                retained_authority.get("authoritative") is not True
+                and not isinstance(
+                    payload.get("preReconstructionSourceIntervalAuthority"), dict)
+            ):
+                # Keep the real evaluation visible: the retained evidence was
+                # authenticated but a source gate rejected it, so this must not
+                # be mistaken for a missing check.
+                payload = copy.deepcopy(payload)
+                payload["preReconstructionSourceIntervalAuthority"] = (
+                    copy.deepcopy(retained_authority))
+        retained_artifact_state = retained_source_context.get("artifactState")
+        existing_artifact_state = payload.get("artifactState")
+        existing_cycle_selection = (
+            isinstance(existing_artifact_state, dict)
+            and isinstance(
+                (existing_artifact_state.get("selectionEvidence") or {}).get(
+                    "cycleSelection"),
+                dict,
+            )
+        ) or isinstance(payload.get("loopCycleSelection"), dict)
+        if isinstance(retained_artifact_state, dict) and not existing_cycle_selection:
+            payload = copy.deepcopy(payload)
+            prepared_state = copy.deepcopy(retained_artifact_state)
+            if (
+                isinstance(existing_artifact_state, dict)
+                and isinstance(existing_artifact_state.get("selectionEvidence"), dict)
+            ):
+                conditioning = existing_artifact_state["selectionEvidence"].get(
+                    "controlledMotionFitInputConditioning")
+                if conditioning is not None:
+                    prepared_state.setdefault("selectionEvidence", {})[
+                        "controlledMotionFitInputConditioning"] = copy.deepcopy(
+                        conditioning)
+            payload["artifactState"] = prepared_state
+        retained_source_report = retained_source_context.get("report")
+        if isinstance(retained_source_report, dict):
+            payload = copy.deepcopy(payload)
+            payload["retainedSourceCyclePreparation"] = copy.deepcopy(retained_source_report)
     fit_input_lineage_state = None
     fit_input_source_identity = None
     fit_input_source_pose_digest = None
@@ -36524,6 +37840,11 @@ def constrain_baked_payload_to_source_articulation(
         # evidence. Do not run a second sequence repair after its strict gates:
         # that repair has a different constraint set and could mutate contacts
         # or articulation without re-running the fit's acceptance checks.
+        # The explicit sole-roll correction is a foot-roll-only boundary edit
+        # and is only reachable when the payload carries a source-bound
+        # authorization record; it remains fail-closed otherwise.
+        result, sole_roll_report = _apply_source_sole_roll_at_production_boundary(result)
+        metadata["sourceSoleRollAlignment"] = _source_sole_roll_metadata(sole_roll_report)
         return result, metadata
     constrained_clip, post_ik_spike_metadata = suppress_post_ik_anatomical_spikes(
         constrained_clip
@@ -36585,6 +37906,7 @@ def constrain_baked_payload_to_source_articulation(
         source_clip, constrained_clip, phase_tolerance_degrees=10.0
     )
     metadata["finalPass"] = final_articulation
+    pre_edit_frames = copy.deepcopy(payload["frames"])
     previous_orientation_frames = [
         {"joints": {name: list(point) for name, point in pair[2].joints.items()}}
         for pair in frame_pairs
@@ -36606,9 +37928,74 @@ def constrain_baked_payload_to_source_articulation(
     from .temporal_quality import refresh_motion_bounds, transport_corrected_bone_sides
     transport_corrected_bone_sides(previous_orientation_frames, payload)
     refresh_motion_bounds(payload)
+    # A serialized fixed rig is the renderer's articulation authority. Commit
+    # this post-bake keyframe edit only when the rig can be resynchronized to
+    # reproduce it; otherwise revert the edit instead of shipping keyframes the
+    # rendered rig can never match (which would also strand downstream pose/rig
+    # consumers such as the source-bound sole-roll boundary).
+    pose_rig_sync = _commit_or_revert_post_bake_frame_edit(payload, pre_edit_frames)
+    payload["postBakePoseRigSync"] = pose_rig_sync
+    if not pose_rig_sync.get("applied"):
+        payload["frames"] = pre_edit_frames
+        refresh_motion_bounds(payload)
+    # Source-supported lateral root conditioning must run before the generic
+    # stabilizer/cleanup.  The stabilizer already low-passes the root but its
+    # whole-feature projection distorts planted ankles and fails closed; the
+    # cleanup then edits arms asymmetrically.  This shared stage corrects only
+    # the unsupported lateral root excursion and proves the support foot, rig
+    # and canonical leg mirror are preserved.
+    from .source_root_correction import apply_source_supported_lateral_root_correction
+    payload, source_root_report = apply_source_supported_lateral_root_correction(payload)
+    metadata["sourceSupportedLateralRootCorrection"] = {
+        key: source_root_report.get(key)
+        for key in ("applied", "reason", "strategy", "fitRangeMeters",
+                    "sourceRangeMeters", "correctionRangeMeters",
+                    "plantedFramesBySide", "mirroredFreeLeg",
+                    "fixedRigReproductionErrorMeters", "densePlaybackErrorMeters",
+                    "supportStationarity", "seamProxy")
+    }
     from .sequence_stabilization import stabilize_exported_sequence
+    rigged = isinstance(payload.get("fixedRig"), dict)
     payload, sequence_report = stabilize_exported_sequence(payload)
     payload["sequenceStabilization"] = sequence_report
+    # Source-faithful whole-body cleanup runs at the normal production boundary
+    # only after every upstream frame editor has settled. It re-derives the
+    # serialized fixedRig through the existing resync owner and fails closed
+    # (returning the untouched payload) if the rig, the source articulation
+    # envelope or the source/contact/material authority cannot be proven. A
+    # rigged payload whose stabilization actually applied is already the
+    # renderer authority and is not resynced by that stage, so cleanup is
+    # skipped rather than compounding a mismatch it did not create.
+    if not (rigged and bool(sequence_report.get("applied"))):
+        from .source_motion_cleanup import integrate_source_motion_cleanup
+        cleaned, cleanup_report = integrate_source_motion_cleanup(payload)
+        if cleanup_report.get("applied"):
+            # The diagnostic cleanup edits arms per joint, so its min-twist
+            # re-encode can break a declared mirrored-arm canonical pose even
+            # when the input was exact.  Fail closed on that regression and
+            # retain the source-corrected payload instead of shipping an
+            # invalid canonical execution.  This applies whenever the cleanup
+            # is accepted, not only when the lateral root stage also applied.
+            from .rig_playback import mirrored_arm_policy_evidence
+            arms = mirrored_arm_policy_evidence(cleaned)
+            if arms.get("required") and not arms.get("passed"):
+                cleanup_report["applied"] = False
+                cleanup_report["reason"] = "canonical_execution_regression"
+                cleanup_report["canonicalArms"] = arms
+            else:
+                payload = cleaned
+        else:
+            payload = cleaned
+        metadata["sourceMotionCleanup"] = {
+            "applied": bool(cleanup_report.get("applied")),
+            "reason": cleanup_report.get("reason"),
+        }
+    # A single grounded point does not establish a flat sole during a pivot.
+    # The stage stays fail-closed unless the payload carries an explicit,
+    # source-bound user authorization record; it never infers authority from a
+    # grounded vertex, mirror symmetry or an exercise name.
+    payload, sole_roll_report = _apply_source_sole_roll_at_production_boundary(payload)
+    metadata["sourceSoleRollAlignment"] = _source_sole_roll_metadata(sole_roll_report)
     return payload, metadata
 
 
@@ -41737,6 +43124,213 @@ def _solve_yaw_translation_track(
     return yaws, translations, pivot
 
 
+_SOURCE_SOLE_ROLL_METADATA_KEYS = (
+    "applied", "reason", "strategy", "supportAuthority", "observedStates",
+    "authorizedSides", "sourceVideoSha256", "sides", "maxBankAfterDegrees",
+    "maxSupportedSoleLiftMeters", "maxFloorPenetrationMeters",
+    "fixedRigReproductionErrorMeters", "inputFixedRigReproductionErrorMeters",
+    "frameRigReconciliation",
+)
+
+
+def _source_sole_roll_metadata(report: dict[str, Any]) -> dict[str, Any]:
+    """Bounded receipt for the sole-roll boundary stage."""
+    return {key: report.get(key) for key in _SOURCE_SOLE_ROLL_METADATA_KEYS
+            if key in report}
+
+
+_SOURCE_SOLE_ROLL_CONSISTENT_TOLERANCE_METERS = 1e-4
+_SOURCE_SOLE_ROLL_RECONCILE_LIMIT_METERS = 5e-3
+
+
+def _commit_or_revert_post_bake_frame_edit(
+    payload: dict[str, Any], pre_edit_frames: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Transactionally commit a post-bake keyframe edit to the serialized rig.
+
+    The non-fit production path recomputes articulation/heading/contact on the
+    keyframes. When a ``fixedRig`` ships, the renderer samples that rig, so an
+    edit that the rig cannot reproduce is invisible at best and strands later
+    pose/rig consumers (the source-bound sole-roll boundary) at worst.
+
+    The edit is committed only when the rig can be re-derived (all axial bones +
+    root translation) to reproduce it within ``1e-4 m``. Otherwise the caller
+    reverts to ``pre_edit_frames`` so the payload never diverges from its render
+    authority. A rig that was already stale on input is reported and never
+    silently rewritten.
+    """
+    rig = payload.get("fixedRig")
+    if not isinstance(rig, dict):
+        return {"applied": True, "reason": "no_serialized_fixed_rig"}
+    before = _fixed_rig_reproduction_error(payload, pre_edit_frames)
+    receipt: dict[str, Any] = {
+        "inputReproductionErrorMeters": (
+            float(before) if math.isfinite(before) else None),
+        "inputAlreadyStale": bool(
+            not math.isfinite(before)
+            or before > _SOURCE_SOLE_ROLL_CONSISTENT_TOLERANCE_METERS),
+    }
+    if receipt["inputAlreadyStale"]:
+        receipt.update({"applied": False,
+                        "reason": "pre_existing_stale_fixed_rig"})
+        return receipt
+    try:
+        candidate = copy.deepcopy(payload)
+        consistent = _resync_fixed_rig_with_corrected_frames(
+            candidate, candidate["frames"], None, force_reencode=True,
+            reencode_all_bones=True,
+            tolerance_meters=_SOURCE_SOLE_ROLL_CONSISTENT_TOLERANCE_METERS)
+        residual = _fixed_rig_reproduction_error(candidate, candidate["frames"])
+    except Exception as exc:  # pragma: no cover - defensive fail-closed
+        receipt.update({"applied": False, "reason": "pose_rig_resync_failed",
+                        "error": f"{type(exc).__name__}: {exc}"})
+        return receipt
+    receipt["residualReproductionErrorMeters"] = (
+        float(residual) if math.isfinite(residual) else None)
+    if (consistent and math.isfinite(residual)
+            and residual <= _SOURCE_SOLE_ROLL_CONSISTENT_TOLERANCE_METERS):
+        payload["fixedRig"] = candidate["fixedRig"]
+        receipt.update({"applied": True, "reason": "pose_rig_resynced"})
+    else:
+        receipt.update({"applied": False,
+                        "reason": "edit_not_representable_on_fixed_rig"})
+    return receipt
+
+
+def _reconcile_keyframes_to_fixed_rig(
+    payload: dict[str, Any],
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Rebuild the keyframe view from the serialized rig (render authority).
+
+    Only the authorized sole-roll boundary uses this, and only when the current
+    invocation recorded (``postBakePoseRigSync``) that its post-bake edit saw a
+    consistent rig. That receipt distinguishes a small residual left by a
+    legitimate keyframe editor (which the rig cannot reproduce exactly because
+    fixed sockets carry a tiny pelvis rotation) from a corrupt input rig, which
+    is rejected untouched. The reconciliation is verified to reproduce the rig
+    exactly; it never moves the rig, skeleton lengths, foot materials or contact,
+    and it leaves ``sourceJoints`` untouched.
+    """
+    receipt: dict[str, Any] = {"attempted": False}
+    rig = payload.get("fixedRig")
+    frames = payload.get("frames") or []
+    if not isinstance(rig, dict) or not frames:
+        return payload, receipt
+    residual = _fixed_rig_reproduction_error(payload, frames)
+    if math.isfinite(residual) and residual <= _SOURCE_SOLE_ROLL_CONSISTENT_TOLERANCE_METERS:
+        return payload, receipt
+    sync = payload.get("postBakePoseRigSync")
+    if not isinstance(sync, dict) or sync.get("inputAlreadyStale"):
+        return payload, receipt
+    receipt["attempted"] = True
+    receipt["inputReproductionErrorMeters"] = (
+        float(residual) if math.isfinite(residual) else None)
+    if (not math.isfinite(residual)
+            or residual > _SOURCE_SOLE_ROLL_RECONCILE_LIMIT_METERS):
+        receipt.update({"applied": False,
+                        "reason": "fixed_rig_reconciliation_out_of_bounds"})
+        return payload, receipt
+    try:
+        import numpy as np
+        from .rig_playback import sample_rig, _native_sampling_rig
+        from .native_material_frames import material_axes
+
+        names = list(rig["jointNames"])
+        count = len(frames)
+        sampled = np.asarray(
+            sample_rig(_native_sampling_rig(payload),
+                       np.arange(count, dtype=float)),
+            dtype=float)
+        axes = material_axes(rig, np.arange(count))
+        if axes is None or any(side not in axes for side in ("left", "right")):
+            raise ValueError("material axes unavailable")
+        work = copy.deepcopy(payload)
+        for index, frame in enumerate(work["frames"]):
+            joints = frame.get("joints")
+            if not isinstance(joints, dict):
+                raise ValueError("joints unavailable")
+            for slot, name in enumerate(names):
+                joints[name] = sampled[index, slot].tolist()
+            orientation = frame.get("shoeOrientation")
+            if not isinstance(orientation, dict):
+                orientation = {}
+            bone_sides = frame.get("boneSides")
+            if not isinstance(bone_sides, dict):
+                bone_sides = {}
+            for side in ("left", "right"):
+                forward = (np.asarray(joints[f"{side}_foot"], dtype=float)
+                           - np.asarray(joints[f"{side}_ankle"], dtype=float))
+                length = float(np.linalg.norm(forward))
+                if length <= 1e-9:
+                    raise ValueError("degenerate foot bone")
+                forward = forward / length
+                axis = np.asarray(axes[side][index], dtype=float)
+                orientation[side] = {"forward": forward.tolist(),
+                                     "side": axis.tolist()}
+                key = f"{side}_ankle->{side}_foot"
+                if key in bone_sides:
+                    bone_sides[key] = axis.tolist()
+            frame["shoeOrientation"] = orientation
+            frame["boneSides"] = bone_sides
+        after = _fixed_rig_reproduction_error(work, work["frames"])
+    except Exception as exc:  # pragma: no cover - defensive fail-closed
+        receipt.update({"applied": False,
+                        "reason": "fixed_rig_reconciliation_failed",
+                        "error": f"{type(exc).__name__}: {exc}"})
+        return payload, receipt
+    receipt["residualReproductionErrorMeters"] = (
+        float(after) if math.isfinite(after) else None)
+    if not math.isfinite(after) or after > 1e-6:
+        receipt.update({"applied": False,
+                        "reason": "fixed_rig_reconciliation_unverified"})
+        return payload, receipt
+    receipt.update({"applied": True,
+                    "reason": "keyframes_reconciled_to_fixed_rig",
+                    "reconciledFrames": count})
+    return work, receipt
+
+
+def _apply_source_sole_roll_at_production_boundary(
+    payload: dict[str, Any],
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Apply the sole-roll stage only under explicit source-bound authority.
+
+    The automatic evidence path cannot prove a monocular sole roll, so this
+    boundary deliberately returns a fail-closed receipt when no authorization
+    record is present. Corrected geometry is never inferred from a single
+    grounded vertex, canonical mirror symmetry or an exercise name.
+
+    Before the authorized edit the keyframe view is reconciled to the serialized
+    rig when (and only when) this invocation's post-bake editor recorded that it
+    started from a consistent rig. The rig remains the render authority; the
+    correction then applies on a pose/rig-consistent payload and still verifies
+    its own resynchronization.
+    """
+    from .source_sole_roll import (
+        apply_source_supported_sole_roll_alignment,
+    )
+    if not isinstance(payload.get("sourceSoleRollCorrection"), dict):
+        return payload, {
+            "stage": "source_supported_sole_roll_alignment",
+            "applied": False,
+            "reason": "explicit_source_authorization_required",
+        }
+    reconciled, reconcile_report = _reconcile_keyframes_to_fixed_rig(payload)
+    if reconcile_report.get("attempted") and not reconcile_report.get("applied"):
+        return payload, {
+            "stage": "source_supported_sole_roll_alignment",
+            "applied": False,
+            "reason": (reconcile_report.get("reason")
+                       or "fixed_rig_reconciliation_failed"),
+            "frameRigReconciliation": reconcile_report,
+        }
+    target = reconciled if reconcile_report.get("applied") else payload
+    result, report = apply_source_supported_sole_roll_alignment(target)
+    if reconcile_report.get("attempted"):
+        report["frameRigReconciliation"] = reconcile_report
+    return result, report
+
+
 def _fixed_rig_reproduction_error(
     payload: dict[str, Any], frames: list[dict[str, Any]],
 ) -> float:
@@ -41767,18 +43361,128 @@ def _fixed_rig_reproduction_error(
     return float(np.max(np.abs(sampled - expected), initial=0.0))
 
 
+def _material_local_side_axes(
+    rig: dict[str, Any], side_key: str, count: int,
+) -> "Any | None":
+    """Per-frame local side axis that ``material_axes`` transports for a foot.
+
+    ``native_material_frames.material_axes`` expresses the immutable reference
+    material side in the *reference* foot frame, then transports it by the
+    current foot world rotation. Reproducing that local axis here lets the
+    encoder choose the full foot roll instead of discarding it. Stationary
+    episodes override the local axis with their frozen value, exactly as the
+    sampler does. Returns ``None`` when the binding is absent or malformed so
+    callers fall back to the minimum-twist encoding.
+    """
+    import numpy as np
+
+    binding = rig.get("materialFrames")
+    if not isinstance(binding, dict) or binding.get("version") != 1:
+        return None
+    reference_sides = binding.get("referenceBoneSides")
+    reference = binding.get("referenceCoordinates")
+    if (not isinstance(reference_sides, dict) or side_key not in reference_sides
+            or reference is None):
+        return None
+    try:
+        from .native_material_frames import world_rotations
+
+        reference = np.asarray(reference, dtype=float)
+        sampled = np.asarray(reference_sides[side_key], dtype=float)
+        if reference.shape[0] != count or sampled.shape != (count, 3):
+            return None
+        foot = list(rig["jointNames"]).index(side_key.split("->")[1])
+        reference_world = world_rotations(rig, reference)[foot]
+        local = np.einsum("fji,fj->fi", reference_world, sampled)
+    except (KeyError, ValueError, IndexError, TypeError):
+        return None
+    for episode in (binding.get("stationaryLocalBindings") or {}).get(side_key, []):
+        axis = np.asarray(episode.get("localSideAxis"), dtype=float)
+        start, end = int(episode["startFrame"]), int(episode["endFrame"])
+        for index in episode.get("activeFrames") or []:
+            if start <= index <= end:
+                local[index] = axis
+    return local
+
+
+def _material_side_targets(
+    side_key: str, frames: list[dict[str, Any]], local: "Any", stored_world: "Any",
+) -> "Any | None":
+    """World-space foot material side targets for roll-preserving re-encoding.
+
+    Prefers the serialized ``shoeOrientation`` proof shipped with the frame.
+    When that is absent, transports the immutable reference material axis by the
+    stored foot world rotation (what ``material_axes`` produced before this
+    re-encode), so the verified original roll is preserved either way.
+    """
+    import numpy as np
+
+    count = len(frames)
+    side = side_key.split("_")[0]
+    try:
+        targets = np.asarray(
+            [frame["shoeOrientation"][side]["side"] for frame in frames], dtype=float)
+        if targets.shape != (count, 3):
+            targets = None
+    except (KeyError, TypeError, IndexError):
+        targets = None
+    if targets is None:
+        if stored_world is None:
+            return None
+        bone = np.array([0.0, 1.0, 0.0])
+        projected = local - bone * np.sum(local * bone, axis=1, keepdims=True)
+        length = np.linalg.norm(projected, axis=1)
+        if np.any(length < 1e-9):
+            return None
+        targets = np.einsum("fij,fj->fi", stored_world, projected / length[:, None])
+    return targets
+
+
+def _material_roll_rotation(
+    directions: "Any", local: "Any", targets: "Any",
+) -> "Any | None":
+    """Full rotation mapping bone ``+y``->direction and local side->target side.
+
+    Both orthonormal frames are built directly from the observed pairs, so the
+    result is a proper rotation with no minimum-twist ambiguity (and therefore
+    no discarded roll). A degenerate pair returns ``None`` for a fallback.
+    """
+    import numpy as np
+    from scipy.spatial.transform import Rotation
+
+    bone = np.array([0.0, 1.0, 0.0])
+    local = local - bone * np.sum(local * bone, axis=1, keepdims=True)
+    local_length = np.linalg.norm(local, axis=1)
+    targets = targets - directions * np.sum(targets * directions, axis=1, keepdims=True)
+    target_length = np.linalg.norm(targets, axis=1)
+    if np.any(local_length < 1e-9) or np.any(target_length < 1e-9):
+        return None
+    local = local / local_length[:, None]
+    targets = targets / target_length[:, None]
+    bone_axis = np.broadcast_to(bone, directions.shape)
+    local_basis = np.stack([bone_axis, local, np.cross(bone_axis, local)], axis=2)
+    target_basis = np.stack([directions, targets, np.cross(directions, targets)], axis=2)
+    matrices = np.einsum("fij,fkj->fik", target_basis, local_basis)
+    return Rotation.from_matrix(matrices)
+
+
 def _encode_rotation_joints_from_frames(
     rig: dict[str, Any], coordinates: "Any", frames: list[dict[str, Any]],
+    *, bone_names: "set[str] | None" = None, all_bones: bool = False,
 ) -> None:
     """Re-derive local rotations so FK reproduces the corrected joints.
 
     A non-rigid correction (swing-clearance leg solve, spine axis clamp) moves
     joints without a rigid body shift, so only updating the root translation
     leaves stale rotations and the rig would no longer reproduce the shipped
-    keyframes. A bone whose offset is ``[0, length, 0]`` is oriented by the
-    (minimum-twist) rotation taking +y to the target bone direction expressed in
-    the parent frame. Fixed socket joints (hip/collar) and the root keep their
-    stored orientation.
+    keyframes. A bone whose offset is ``[0, length, 0]`` is oriented by a
+    rotation taking +y to the target bone direction expressed in the parent
+    frame. Foot bones additionally keep their full material roll: the rotation
+    is constrained by the serialized ``shoeOrientation`` side axis (or the
+    stored foot material axis when that proof is absent) instead of collapsing
+    to the minimum-twist frame, whose discarded roll tilts the physical sole
+    cage through the floor. Fixed socket joints (hip/collar) and the root keep
+    their stored orientation.
     """
     import numpy as np
     from scipy.spatial.transform import Rotation
@@ -41799,12 +43503,30 @@ def _encode_rotation_joints_from_frames(
                  .as_matrix() if joint in slot_of else identity)
         parent = parents[joint]
         world[joint] = local if parent < 0 else world[parent] @ local
-    encoded_names = {
-        "left_knee", "left_ankle", "left_foot",
-        "right_knee", "right_ankle", "right_foot",
-    }
+    if bone_names is not None:
+        encoded_names: "set[str] | None" = set(bone_names)
+    elif all_bones:
+        # Every axial (offset ``+y``) bone can be re-derived the same way. The
+        # offset/rotation-slot guards below still exclude the fixed hip/collar
+        # sockets and the root, which keep their stored orientation.
+        encoded_names = None
+    else:
+        encoded_names = {
+            "left_knee", "left_ankle", "left_foot",
+            "right_knee", "right_ankle", "right_foot",
+        }
+    # Foot bones carry an immutable material side binding; re-deriving them with
+    # a bare minimum-twist frame would lose the observed roll.
+    binding = rig.get("materialFrames")
+    material_children: dict[str, str] = {}
+    if isinstance(binding, dict) and binding.get("version") == 1:
+        material_children = {
+            key.split("->")[1]: key
+            for key in (binding.get("referenceBoneSides") or {})
+            if isinstance(key, str) and "->" in key
+        }
     for joint in order:
-        if names[joint] not in encoded_names:
+        if encoded_names is not None and names[joint] not in encoded_names:
             continue
         if joint not in slot_of:
             continue
@@ -41824,6 +43546,24 @@ def _encode_rotation_joints_from_frames(
         # Express the world-space bone vector in the parent frame.
         local_delta = np.einsum("fik,fi->fk", world[parent], delta_world)
         rotation = transported_bone_rotations(local_delta)
+        material_key = material_children.get(names[joint])
+        if material_key is not None:
+            directions = delta_world / np.maximum(
+                np.linalg.norm(delta_world, axis=1, keepdims=True), 1e-12)
+            local_axes = _material_local_side_axes(rig, material_key, count)
+            if local_axes is not None:
+                targets = _material_side_targets(
+                    material_key, frames, local_axes, world[joint])
+                if targets is not None:
+                    world_roll = _material_roll_rotation(
+                        directions, local_axes, targets)
+                    if world_roll is not None:
+                        # The roll is reconstructed in world space; express it
+                        # in the parent frame like the minimum-twist rotation so
+                        # ``world[parent] @ local`` reproduces it downstream.
+                        local_matrix = np.einsum(
+                            "fji,fjk->fik", world[parent], world_roll.as_matrix())
+                        rotation = Rotation.from_matrix(local_matrix)
         coordinates[:, slot_of[joint]:slot_of[joint] + 3] = rotation.as_rotvec()
         world[joint] = world[parent] @ rotation.as_matrix()
 
@@ -41831,12 +43571,18 @@ def _encode_rotation_joints_from_frames(
 def _resync_fixed_rig_with_corrected_frames(
     payload: dict[str, Any], frames: list[dict[str, Any]],
     yaws: list[float] | None, *, baseline_error: float = 0.0,
+    reencode_all_bones: bool = False, reencode_bones: "set[str] | None" = None,
+    force_reencode: bool = False, tolerance_meters: float | None = None,
 ) -> bool:
     """Synchronize ``payload['fixedRig']`` with the corrected keyframe joints.
 
-    Updates the root translation (and world yaw), refreshes the leg-chain
-    rotations, keeps native contact-track directions consistent, and verifies
-    the result with the exact sampling view the renderer validates against.
+    Updates the root translation (and world yaw), refreshes the corrected bone
+    rotations (leg chain only by default; ``reencode_bones``/``reencode_all_bones``
+    let a caller re-derive exactly the bones a non-leg edit moved), keeps native
+    contact-track directions consistent, and verifies the result with the exact
+    sampling view the renderer validates against. ``force_reencode`` bypasses the
+    "root shift already reproduces" shortcut and ``tolerance_meters`` overrides
+    the reproduction tolerance (used by fail-closed callers).
     """
     import numpy as np
     from scipy.spatial.transform import Rotation
@@ -41871,11 +43617,15 @@ def _resync_fixed_rig_with_corrected_frames(
     # A rigid (or per-frame whole-body) shift is fully representable by the root
     # track, so prefer the stored leg rotations unchanged and only re-derive them
     # when a non-rigid limb edit actually broke reproduction.
-    tolerance = max(float(baseline_error), 1e-6) + 1e-6
-    if _fixed_rig_reproduction_error(payload, frames) <= tolerance:
+    tolerance = (float(tolerance_meters) if tolerance_meters is not None
+                 else max(float(baseline_error), 1e-6) + 1e-6)
+    if not force_reencode and _fixed_rig_reproduction_error(payload, frames) <= tolerance:
         return True
     coordinates = np.asarray(rig["coordinates"], dtype=float).copy()
-    _encode_rotation_joints_from_frames(rig, coordinates, frames)
+    _encode_rotation_joints_from_frames(
+        rig, coordinates, frames,
+        bone_names=reencode_bones, all_bones=reencode_all_bones,
+    )
     rig["coordinates"] = coordinates.tolist()
     return _fixed_rig_reproduction_error(payload, frames) <= tolerance
 
@@ -49301,6 +51051,12 @@ def source_pose_skeleton_payload_for_window(
     if not frames:
         return None
     frames.sort(key=lambda frame: float(frame.get("sourceTimeSec", 0.0)))
+    # Association is an inference over source detections, never observed contact.
+    # Keep raw coordinates/confidences alongside the canonical consumer view.
+    from .source_pose_association import associate_source_pose_frames
+    if pose_payload.get("dominantPoseSampleCoordinateSpace", "normalized_image_xy") == "normalized_image_xy":
+        frames = associate_source_pose_frames(frames)
+    joint_names = {name for frame in frames for name in frame["joints"]}
     return {
         "jointNames": sorted(joint_names),
         "rootJoint": "pelvis",
@@ -49312,6 +51068,8 @@ def source_pose_skeleton_payload_for_window(
         "sourcePoseSampleBoundaryToleranceSeconds": boundary_tolerance_seconds,
         "sourcePoseSampleBoundaryToleranceSource": boundary_tolerance_source,
         "sourcePoseSampleIntervalSeconds": actual_sample_interval_seconds,
+        **({"sourcePoseMeasurementEvidence": pose_payload["sourcePoseMeasurementEvidence"]}
+           if "sourcePoseMeasurementEvidence" in pose_payload else {}),
     }
 
 

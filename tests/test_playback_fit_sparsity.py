@@ -214,7 +214,10 @@ def test_playback_deadline_retains_progress_only_when_contact_gates_pass(monkeyp
     fitted = motion._trf_playback_run_coupled(
         coordinates, range(7), rig, pinned, points, [], deadline=1.)
     error = motion._playback_contact_sample_error(fitted, rig, pinned, points)
-    if remaining_error < motion.PLAYBACK_CONTACT_LIMIT_METERS:
+    # Retaining an interrupted iterate is guarded by the stored keyframe contact
+    # gate as well as the interpolated playback gate; an iterate that only meets
+    # the looser playback limit must be discarded.
+    if remaining_error < motion.KEYFRAME_CONTACT_LIMIT_METERS:
         assert error == pytest.approx(remaining_error, abs=1e-8)
     else:
         np.testing.assert_array_equal(fitted, coordinates)
@@ -234,23 +237,30 @@ def test_cycle_support_cache_cannot_replace_selected_interval_articulation(monke
                    'coplanarGroups': [{'joints': ['left_foot', 'right_foot'], 'normal': [0., 1., 0.]}]}}}
     prior_rig = motion.FixedRig(np.tile(points[:1], (prior_frame_count, 1, 1)), names)
     prior_rig.initial[:, prior_rig.slots[names.index('left_shoulder')]] += .7
-    captured = []
-
-    class ReachedSupportProjection(Exception):
-        pass
-
-    def capture(coordinates, rig, *args, **kwargs):
-        decoded = rig.decode(coordinates)
-        captured.append(decoded - decoded[:, rig.root:rig.root + 1])
-        raise ReachedSupportProjection
-
     monkeypatch.setattr(support_geometry, 'calibrate_support_pose',
                         lambda rig, points, evidence, **kwargs: (np.median(points, axis=0), {'passed': True}))
-    monkeypatch.setattr(motion, 'project_contact_root_translation', capture)
+    monkeypatch.setattr(support_geometry, 'validate_static_support_pose',
+                        lambda *_a, **_k: {'passed': True})
+    monkeypatch.setattr(motion, 'source_support_authority',
+                        lambda *_a, **_k: {
+                            'required': True, 'status': 'verified', 'passed': True,
+                            'reason': None, 'unresolvedReasons': [],
+                            'observedContactCount': 1, 'observedSupportContactCount': 1,
+                            'observedGroundAnchorSampleCount': 1,
+                            'observedSupportAnchorSampleCount': 1,
+                            'bodySupportConfirmed': True,
+                            'sourceCameraAuthority': 'retained_source_correction_camera',
+                        })
+    outputs = []
     for cache in (None, {'supportInitializedCoordinates': prior_rig.initial}):
-        with pytest.raises(ReachedSupportProjection):
-            motion._fit_controlled_motion(payload, timeout_seconds=10., shared_support=cache)
-    np.testing.assert_allclose(captured[0], captured[1], atol=1e-10)
+        result, report = motion._fit_controlled_motion(
+            payload, timeout_seconds=10., shared_support=cache)
+        assert report.get('applied'), report
+        outputs.append(np.asarray(result['fixedRig']['coordinates'], dtype=float))
+    # A cached prior-cycle support pose may not replace the selected interval's
+    # articulation: both routes must produce the same fitted coordinates.
+    np.testing.assert_allclose(outputs[0], outputs[1], atol=1e-10)
+    assert not np.allclose(outputs[1], prior_rig.initial[:len(outputs[1])], atol=1e-6)
 
 
 def test_support_initialization_timeout_retains_best_evaluated_pose(monkeypatch):
@@ -327,6 +337,19 @@ def test_export_contacts_use_registered_motion_without_replacing_camera_source(m
     monkeypatch.setattr(rig_playback, 'validate_rig_playback', check_export)
     monkeypatch.setattr(scene_placement, 'normalize_scene_placement', lambda candidate: candidate)
     monkeypatch.setattr(motion, '_align_shared_contact_anchors_to_source_projection', relocate_anchors)
+    # The fitter converts validator exceptions into failed-playback evidence to
+    # keep a solved candidate; re-raise here so this export assertion stops at
+    # the first validation boundary instead of continuing to refine.
+    monkeypatch.setattr(motion, 'playback_validation_exception',
+                        lambda exc: (_ for _ in ()).throw(exc))
+    # This test owns the contact-export/camera separation, not support-authority
+    # derivation; the minimal payload has no retained camera frame to verify.
+    monkeypatch.setattr(motion, 'source_support_authority', lambda *_a, **_k: {
+        'required': True, 'status': 'verified', 'passed': True, 'reason': None,
+        'unresolvedReasons': [], 'observedContactCount': 1,
+        'observedSupportContactCount': 1, 'observedGroundAnchorSampleCount': 1,
+        'observedSupportAnchorSampleCount': 1, 'bodySupportConfirmed': True,
+        'sourceCameraAuthority': 'retained_source_correction_camera'})
     with pytest.raises(ReachedPlayback):
         motion._fit_controlled_motion_impl(payload, max_evaluations=1, timeout_seconds=30.)
 
@@ -369,7 +392,8 @@ def test_source_anchor_adjustment_preserves_pinned_rigid_segment(shared_group):
                       {'sharedAnchorGroup': 'ankle', 'jointIndex': 0,
                        'leftFrame': 0, 'rightFrame': 0, 'alpha': 0.,
                        'confidenceWeight': 1., 'sourcePoint': np.array([.5, 0.])}]}
-    rig = SimpleNamespace(parents=[-1, 0], offsets=np.array([[0., 0., 0.], [0., 0., .1]]))
+    rig = SimpleNamespace(parents=[-1, 0], offsets=np.array([[0., 0., 0.], [0., 0., .1]]),
+                          names=['ankle', 'toe'])
     corrected, report = motion._align_shared_contact_anchors_to_source_projection(
         constraint, pinned, targets, rig=rig)
     np.testing.assert_allclose(np.linalg.norm(corrected[:, 1]-corrected[:, 0], axis=-1), .1)

@@ -329,6 +329,45 @@ def test_foot_material_tracks_are_exact_window_and_fail_closed(tmp_path, monkeyp
     assert camera_heel['reference'] == 'registered_scene'
     assert camera_heel['maximumRawDisplacementPixels'] > episode['maximumDisplacementPixels']
 
+    # Region pivots must use the same scene registration as full-sole tracks.
+    # The shoe is stationary in the scene but travels five image pixels here.
+    for contact_state, part in [('toe_only', 'toe'), ('heel_only', 'heel')]:
+        registered_region = observe_foot_material_episodes(
+            camera_video, camera_observations, {**patch, 'sourceVideoSha256': camera_digest},
+            [{**episode, 'contactState': contact_state}], cache_dir=tmp_path/'cache'
+        )['episodes'][0]
+        assert registered_region['passed'] is True
+        assert registered_region[part]['minimumFeatureMaximumDisplacementPixels'] < 2.
+
+    # Conversely, camera motion can cancel genuine shoe travel in image space.
+    # Scene registration must not turn that screen-stationary patch into a pin.
+    counterpan_video = tmp_path / 'counterpanned-shoe.avi'
+    writer = cv2.VideoWriter(str(counterpan_video), cv2.VideoWriter_fourcc(*'MJPG'),
+                             fps, (width, height))
+    assert writer.isOpened()
+    for index, image in enumerate(rendered_frames):
+        transform = np.asarray([[1., 0., -index], [0., 1., 0.]])
+        writer.write(cv2.warpAffine(image, transform, (width, height),
+                                   borderMode=cv2.BORDER_REFLECT))
+    writer.release()
+    counterpan_digest = hashlib.sha256(counterpan_video.read_bytes()).hexdigest()
+    counterpan_observations = {
+        **observations, 'sourceVideoSha256': counterpan_digest,
+        'frames': [{**frame, 'joints': {
+            name: {**point, 'image': [point['image'][0] - index / width, point['image'][1]]}
+            for name, point in frame['joints'].items()
+        }} for index, frame in enumerate(observation_frames)],
+    }
+    counterpanned_region = observe_foot_material_episodes(
+        counterpan_video, counterpan_observations,
+        {**patch, 'sourceVideoSha256': counterpan_digest},
+        [{**episode, 'contactState': 'toe_only', 'startFrame': 8, 'endFrame': 13,
+          'startTimeSec': origin + .8, 'endTimeSec': origin + 1.3}],
+        cache_dir=tmp_path/'cache')['episodes'][0]
+    assert counterpanned_region['toe']['maximumRawDisplacementPixels'] < 2.
+    assert counterpanned_region['status'] == 'failed'
+    assert counterpanned_region['regionStationary'] is False
+
     from exercise_motion_pkg import camera_stability
     background_transform = camera_stability.estimate_background_camera_transform
     registration_calls = 0
@@ -416,3 +455,33 @@ def test_foot_material_tracks_are_exact_window_and_fail_closed(tmp_path, monkeyp
     not_applicable = observe_foot_material_episodes(
         video, observations, airborne, [episode], cache_dir=tmp_path/'cache')
     assert not_applicable['episodes'][0]['status'] == 'not_applicable'
+
+    # A rolling/pivoting contact names only one ground-facing region. The toe
+    # material can stay planted while the heel lifts, so a toe-only proposal is
+    # measured on the toe patch alone and is not rejected for lacking full-sole
+    # coverage or a stable heading.
+    toe_region = observe_foot_material_episodes(
+        video, observations, patch,
+        [{**episode, 'episodeId': 'toe-region', 'contactState': 'toe_only'}],
+        cache_dir=tmp_path/'cache')
+    region = toe_region['episodes'][0]
+    assert region['regionRole'] == 'forefoot'
+    assert region['status'] == 'verified' and region['passed'] is True
+    assert region['regionStationary'] is True
+    assert region['toe'] is not None and region['heel'] is None
+    trajectory = region['regionMotionTrajectory']
+    assert trajectory['reference'] == 'registered_scene'
+    assert trajectory['worldXyzObserved'] is False
+    assert trajectory['meshPointCorrespondenceObserved'] is False
+    assert len(trajectory['positionsPixels']) == region['endFrame'] - region['startFrame'] + 1
+    assert all(value > 0. for value in trajectory['uncertaintyRadiusPixels'])
+    moving_region = observe_foot_material_episodes(
+        video, observations, patch,
+        [{**episode, 'episodeId': 'toe-moving', 'contactState': 'toe_only',
+          'startFrame': 8, 'endFrame': 13,
+          'startTimeSec': origin + .8, 'endTimeSec': origin + 1.3}],
+        cache_dir=tmp_path/'cache')
+    assert moving_region['episodes'][0]['regionRole'] == 'forefoot'
+    assert moving_region['episodes'][0]['passed'] is not True
+    # A rejected stationary hypothesis must not erase the measured movement.
+    assert moving_region['episodes'][0]['regionMotionTrajectory'] is not None

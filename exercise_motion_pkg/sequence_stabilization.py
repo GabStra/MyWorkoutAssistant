@@ -523,11 +523,35 @@ def stabilize_exported_sequence(payload, *, max_evaluations=35, timeout_seconds=
     protected = span > np.deg2rad(5.)
     protected[0] = span[0] > .03
     range_preserved = bool(np.all(final_span[protected] >= .95*span[protected]))
+    # A range gate alone cannot see a trajectory that keeps its endpoints but
+    # loses its speed: the fixed animation band-pass can halve a genuine fast
+    # step that both the input and the source reference actually show. Refuse
+    # that candidate instead of freezing valid motion. Mirrors the cleanup
+    # speed floor (>=90% of the smaller of input/reference peak) so a real swing
+    # is never accepted as "stabilized" once it has been smoothed away.
+    input_peak = np.linalg.norm(np.diff(points, axis=0), axis=-1).max(axis=0) if len(points) > 1 else np.zeros(len(names))
+    reference_peak = np.linalg.norm(np.diff(reference, axis=0), axis=-1).max(axis=0) if len(reference) > 1 else np.zeros(len(names))
+    final_peak = np.linalg.norm(np.diff(result, axis=0), axis=-1).max(axis=0) if len(result) > 1 else np.zeros(len(names))
+    # Without an independent source (reference == input, e.g. a synthetic
+    # fixture) a peak dip is indistinguishable from denoising a spike, so the
+    # freeze guard cannot make a claim and is not enforced.
+    independent_reference = not np.allclose(reference, points, atol=1e-9)
+    speed_failures = []
+    for index, name in enumerate(names):
+        if not independent_reference or bool(np.all(pinned[:, index])):
+            continue  # no ground truth, or a fully planted joint is meant to be still
+        baseline = min(float(input_peak[index]), float(reference_peak[index]))
+        if baseline > 0.005 and float(final_peak[index]) < 0.90 * baseline - 1e-9:
+            speed_failures.append({"joint": name,
+                                   "inputPeak": float(input_peak[index]),
+                                   "referencePeak": float(reference_peak[index]),
+                                   "finalPeak": float(final_peak[index])})
+    speed_preserved = not speed_failures
     floor = payload.get('renderFloorY')
     floor_ok = floor is None or result[:, :, 1].min() >= min(float(floor)-.002, points[:, :, 1].min()-.0001)
     from .rig_playback import PLAYBACK_FLOOR_LIMIT_METERS
     accepted = (physical_ok and length_error <= .002 and range_preserved and floor_ok
-                and vertical_error <= PLAYBACK_FLOOR_LIMIT_METERS)
+                and speed_preserved and vertical_error <= PLAYBACK_FLOOR_LIMIT_METERS)
     proposed_denoised, _ = denoise_features(result, fps)
     original_denoised, _ = denoise_features(points, fps)
     noise_before = float(np.sqrt(np.mean(((original_denoised-points)/scale)**2)))
@@ -536,6 +560,7 @@ def stabilize_exported_sequence(payload, *, max_evaluations=35, timeout_seconds=
     accepted = accepted and noise_improved
     report.update({'applied': bool(accepted), 'reason': 'validated_sequence_stabilization' if accepted else 'projection_failed_preservation_checks',
                     'maximumBoneLengthErrorMeters': length_error, 'rangePreserved': range_preserved,
+                    'speedPreserved': speed_preserved, 'speedPreservationFailures': speed_failures,
                     'maximumHeightOnlyContactErrorMeters': vertical_error,
                    'maximumAbsoluteHeightOnlyContactErrorMeters': absolute_height_error,
                    'maximumRelativeAnkleEpisodeErrorMeters': relative_height_error,

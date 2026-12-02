@@ -11,6 +11,77 @@ from exercise_motion_pkg.reconstruction_results import load_reconstruction_resul
 NATIVE_FOOT_SIDE_AXIS_PROVENANCE = "gvhmr_ankle_global_smpl_rotation"
 
 
+def propose_diagnostic_support_heights(
+    clip: MotionClip, *, reference_side: str, relative_ankle_heights, provenance: dict,
+) -> MotionClip:
+    """Opt-in Y-up reconstruction proposal, never a support/acceptance receipt.
+
+    A caller-reviewed stationary reference ankle removes common translation
+    drift. Explicit per-frame relative heights constrain the other leg through
+    the existing length-preserving IK, retaining its reconstructed foot pitch.
+    Heights and stationarity are *inferences*: no observed contact is created.
+    The unchanged reconstruction remains the source reference.
+    """
+    from copy import deepcopy
+    from dataclasses import replace
+    import numpy as np
+    from .source_grounded_support import realize_leg_grounding
+
+    if reference_side not in ("left", "right") or not provenance:
+        raise ValueError("An explicit reference side and inference provenance are required.")
+    if not clip.frames or clip.source.get("coordinateSpace") != "world":
+        raise ValueError("Support-height proposal requires a nonempty world-space clip.")
+    names = list(clip.joint_names)
+    points = np.asarray([[f.joints[n] for n in names] for f in clip.frames], dtype=float)
+    target = np.asarray(relative_ankle_heights, dtype=float)
+    if target.shape != (len(points),) or not np.isfinite(target).all() or not np.isfinite(points).all():
+        raise ValueError("Support heights must be finite and cover every source frame.")
+    if np.median(points[:, names.index("head"), 1] - points[:, names.index("pelvis"), 1]) <= 0:
+        raise ValueError("Support-height proposal requires Y-up coordinates.")
+    reference = names.index(f"{reference_side}_ankle")
+    other_side = "right" if reference_side == "left" else "left"
+    other = names.index(f"{other_side}_ankle")
+    anchor = np.median(points[:, reference], axis=0)
+    root_offsets = anchor - points[:, reference]
+    proposed = points + root_offsets[:, None, :]
+    delta = proposed[:, other, 1] - (anchor[1] + target)
+    corrected, reachable = realize_leg_grounding(proposed, names, other_side, delta)
+    # The existing helper tests upper reach. Also reject inner-radius clamping,
+    # or any numerical distortion, instead of silently publishing a broken leg.
+    bone_error = 0.0
+    for parent, child in (("hip", "knee"), ("knee", "ankle"), ("ankle", "foot")):
+        a, b = (names.index(f"{other_side}_{part}") for part in (parent, child))
+        bone_error = max(bone_error, float(np.max(np.abs(
+            np.linalg.norm(corrected[:, a] - corrected[:, b], axis=1)
+            - np.linalg.norm(points[:, a] - points[:, b], axis=1)))))
+    target_error = float(np.max(np.abs(corrected[:, other, 1] - anchor[1] - target)))
+    if not reachable.all() or bone_error > 0.002 or target_error > 0.002:
+        raise ValueError("Inferred support heights are not reachable without bone distortion.")
+    result = deepcopy(clip)
+    result.frames[:] = [
+        replace(frame, joints={name: tuple(float(v) for v in row[i]) for i, name in enumerate(names)})
+        for frame, row in zip(result.frames, corrected)
+    ]
+    result.metadata["diagnostic"] = {
+        **result.metadata.get("diagnostic", {}),
+        "accepted": False, "fitted": False, "contactAuthority": False,
+    }
+    result.metadata["diagnosticSupportHeightProposal"] = {
+        "policy": "explicit_inferred_support_height_v1",
+        "provenance": deepcopy(provenance),
+        "referenceSide": reference_side,
+        "referenceAnkleAnchor": anchor.tolist(),
+        "relativeAnkleHeights": target.tolist(),
+        "rootOffsets": root_offsets.tolist(),
+        "maxBoneLengthErrorMetres": bone_error,
+        "maxTargetErrorMetres": target_error,
+        "sourceTimingUnchanged": True,
+        "seamClosureApplied": False,
+        "contactAuthority": False,
+    }
+    return result
+
+
 def convert_reconstruction_results_to_motion_clip(
     *,
     reconstruction_results_pkl: Path,
@@ -101,6 +172,10 @@ def convert_reconstruction_results_to_motion_clip(
         from .source_frame_clock import source_references_for_frame_ids
 
         source_references = source_references_for_frame_ids(source_frame_clock, normalized_frame_ids)
+    camera_trajectory = reconstruction_camera_trajectory(
+        payload, pose, coordinate_space, normalized_frame_ids, source_references,
+        source_frame_clock, output_rotation_degrees,
+    )
     frames: list[MotionFrame] = []
     for index, joint_row in enumerate(joints):
         frame_joints = {
@@ -147,6 +222,7 @@ def convert_reconstruction_results_to_motion_clip(
                 "sourceFps": fps,
                 **({"footMarkerPrior": foot_marker_prior} if foot_marker_prior else {}),
                 **({"cameraRegistration": camera_registration} if camera_registration is not None else {}),
+                **({"cameraTrajectory": camera_trajectory} if camera_trajectory is not None else {}),
                 **({"sourceFrameClock": {
                     "sourceVideoPath": source_frame_clock.get("sourceVideoPath"),
                     "sourceVideoSha256": source_frame_clock.get("sourceVideoSha256"),
@@ -274,6 +350,9 @@ def _named_foot_marker_prior(model, betas, reconstruction_path, model_root, cloc
         toes = [int(vertex_ids['smplh'][prefix + name]) for name in ('BigToe', 'SmallToe')]
         toe = vertices[toes].mean(axis=0)
         region = vertices[np.isin(owners, [ankle, foot])] - joints[ankle]
+        # Measure in the same ankle-foot bone frame used by both mesh consumers.
+        # Model-axis AABB widths cannot be rotated into exact lateral extents.
+        lateral_region = region @ basis[:, 1]
         sides[side] = {
             'heelVertex': heel, 'toeVertices': toes,
             'ankleToFootJointLengthMeters': bone_length,
@@ -282,6 +361,8 @@ def _named_foot_marker_prior(model, betas, reconstruction_path, model_root, cloc
             'modelFootFrame': basis.tolist(),
             'regionMinimumModelMeters': region.min(axis=0).tolist(),
             'regionMaximumModelMeters': region.max(axis=0).tolist(),
+            'footRegionLateralExtentMeters': [
+                float(lateral_region.min()), float(lateral_region.max())],
         }
     return {
         'source': 'named_smpl_rest_heel_and_toe_vertices', 'modelType': 'smpl',
@@ -291,6 +372,75 @@ def _named_foot_marker_prior(model, betas, reconstruction_path, model_root, cloc
         'sourceVideoSha256': clock.get('sourceVideoSha256'),
         'modelInputVideoSha256': clock.get('outputVideoSha256'),
         'sides': sides,
+    }
+
+
+def reconstruction_camera_trajectory(
+    payload, pose, coordinate_space, frame_ids, source_references=None,
+    source_frame_clock=None, output_rotation_degrees=0.0,
+):
+    """Retain model-domain camera evidence without promoting it to calibration.
+
+    The world/camera root rotations define R, but root translations alone do
+    not define t: SMPL rotates about its shape-dependent rest pelvis. Exporting
+    neutral SMPL also changes that pivot from GVHMR's original SMPL-X domain.
+    Consumers must calibrate against source observations before using this as
+    a camera for the converted body, or for physical support inference.
+    """
+    import numpy as np
+    from scipy.spatial.transform import Rotation
+
+    evidence = payload.get("camera_trajectory")
+    if evidence is None or coordinate_space != "world":
+        return None
+    if evidence.get("schemaVersion") != 1 or evidence.get("inferenceFrameIds") != frame_ids:
+        raise ValueError("Camera trajectory schema or inference frame identity mismatch.")
+    if evidence.get("translationConvention") != "smpl_root_parameter_not_camera_extrinsic":
+        raise ValueError("Camera trajectory translation convention is unsupported.")
+    count = len(frame_ids)
+    arrays = {}
+    for key, value, shape in (
+        ("worldRootAxisAngle", np.asarray(pose)[:, :3], (count, 3)),
+        ("cameraRootAxisAngle", payload.get("camera_global_orient"), (count, 3)),
+        ("translationInWorld", payload.get("trans_world"), (count, 3)),
+        ("translationInCamera", evidence.get("translationInCamera"), (count, 3)),
+        ("intrinsicsFullImage", evidence.get("intrinsicsFullImage"), (count, 3, 3)),
+    ):
+        array = np.asarray(value, dtype=float)
+        if array.shape != shape or not np.isfinite(array).all():
+            raise ValueError(f"Camera trajectory {key} must be finite with shape {shape}.")
+        arrays[key] = array
+    if source_references is not None and len(source_references) != count:
+        raise ValueError("Camera trajectory source clock length mismatch.")
+    rotations = (
+        Rotation.from_rotvec(arrays["cameraRootAxisAngle"]).as_matrix()
+        @ Rotation.from_rotvec(arrays["worldRootAxisAngle"]).as_matrix().transpose(0, 2, 1)
+    )
+    clock = source_frame_clock or {}
+    return {
+        "schemaVersion": 1,
+        "authority": "uncalibrated_reconstruction_evidence",
+        "coordinateSpace": "original_reconstruction_world_before_output_rotation",
+        "outputRotationDegrees": float(output_rotation_degrees),
+        "coordinateConvention": evidence["coordinateConvention"],
+        "translationConvention": evidence["translationConvention"],
+        "intrinsicsDomain": evidence["intrinsicsDomain"],
+        "sourceBodyModel": evidence["sourceBodyModel"],
+        "convertedBetasSource": payload.get("betasSource"),
+        "sourceBetas": np.asarray(evidence["sourceBetas"]).tolist(),
+        "rawResultsSha256": evidence["rawResultsSha256"],
+        "sourceVideoSha256": clock.get("sourceVideoSha256"),
+        "modelInputVideoSha256": clock.get("outputVideoSha256"),
+        "sourceClockBound": source_references is not None,
+        "frames": [
+            {
+                "inferenceFrameIndex": frame_id,
+                **(source_references[index] if source_references is not None else {}),
+                "rotationWorldToCamera": rotations[index].tolist(),
+                **{key: value[index].tolist() for key, value in arrays.items()},
+            }
+            for index, frame_id in enumerate(frame_ids)
+        ],
     }
 
 

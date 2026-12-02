@@ -17,13 +17,32 @@ def world_rotations(rig, coordinates):
     return result
 
 
+_VALIDATED_MATERIAL_FRAMES = {}
+
+
 def validate_material_frames(rig):
+    """Return the immutable binding, validating each calibration once.
+
+    Validation is a pure function of the versioned binding, the rig structure
+    and the current clock length, but every material sample re-derived the full
+    reference world rotations. During a sparse Jacobian that redundant work ran
+    thousands of times. The cache holds strong references to the exact objects
+    it validated, so an identity match cannot be a recycled ``id``.
+    """
     if 'materialFrames' not in rig:
         return None
     binding = rig['materialFrames']
     if not isinstance(binding, dict) or type(binding.get('version')) is not int or binding.get('version') != 1:
         raise ValueError('unsupported native materialFrames version')
     current = np.asarray(rig['coordinates'], dtype=float)
+    names = rig.get('jointNames')
+    offsets = rig.get('offsets')
+    reference = binding.get('referenceCoordinates')
+    key = (id(binding), current.shape)
+    cached = _VALIDATED_MATERIAL_FRAMES.get(key)
+    if (cached is not None and cached[0] is binding and cached[1] is names
+            and cached[2] is offsets and cached[3] is reference):
+        return binding
     reference = np.asarray(binding.get('referenceCoordinates'), dtype=float)
     if reference.shape != current.shape or reference.ndim != 2 or not np.isfinite(reference).all():
         raise ValueError('materialFrames referenceCoordinates must match the complete rig clock')
@@ -71,6 +90,9 @@ def validate_material_frames(rig):
             if np.linalg.norm(axis-direction*np.dot(axis,direction)) < 1e-8:
                 raise ValueError('materialFrames stationary local side is degenerate')
             occupied.update(frames)
+    if len(_VALIDATED_MATERIAL_FRAMES) >= 8:
+        _VALIDATED_MATERIAL_FRAMES.clear()
+    _VALIDATED_MATERIAL_FRAMES[key] = (binding, names, offsets, reference)
     return binding
 
 

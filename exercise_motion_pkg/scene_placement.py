@@ -101,7 +101,7 @@ def normalize_scene_placement(payload, *, placement_override=None):
             normal = np.asarray(group['normal'], dtype=float)
             group['planeOffsetMeters'] -= float(np.dot(normal/np.linalg.norm(normal), origin))
     for frame in result['frames']:
-        for key in ('joints', 'sourceJoints', 'cameraPlacementReferenceJoints', 'controlledSourceJoints', 'controlledArticulationReferenceJoints', 'correctedAnatomicalReferenceJoints', 'supportCorrectedReferenceJoints', 'supportContactReferenceJoints', 'supportAlignmentReferenceJoints'):
+        for key in ('joints', 'sourceJoints', 'cameraPlacementReferenceJoints', 'controlledSourceJoints', 'controlledArticulationReferenceJoints', 'correctedAnatomicalReferenceJoints', 'supportCorrectedReferenceJoints', 'supportContactReferenceJoints', 'supportAlignmentReferenceJoints', 'temporalReferenceJoints'):
             for name, value in frame.get(key, {}).items():
                 frame[key][name] = (rotation.apply(value) - origin).tolist()
         for name, value in frame.get('boneSides', {}).items():

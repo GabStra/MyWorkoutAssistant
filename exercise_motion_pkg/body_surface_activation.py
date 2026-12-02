@@ -13,6 +13,7 @@ import json
 
 from .body_support_observation import (
     _nonfoot_support_receipts, _verified_source_pose_track_proof,
+    body_support_contact_timeline_completeness,
     stationary_source_track, validated_body_support_answer,
     validated_body_support_contact_timeline,
 )
@@ -57,6 +58,14 @@ def _track_proof_sha256(proof, pose, joint_name, start, end, sample_ids):
 
 
 def _interval_has_no_release(observed, joint_name, start, end):
+    coverage = body_support_contact_timeline_completeness(observed)
+    # Two boundary receipts plus a stationary track infer the frames between
+    # them. A timeline that declares missing samples cannot prove there is no
+    # release inside that interval, and an unreadable timeline proves nothing.
+    # Legacy timelines without coverage metadata keep their historical reading;
+    # only declared-partial or invalid evidence is refused here.
+    if coverage is None or (coverage["declared"] and coverage["complete"] is not True):
+        return False
     return not any(
         row.get("jointName") == joint_name and type(row.get("sourcePoseFrameIndex")) is int
         and start <= row["sourcePoseFrameIndex"] <= end

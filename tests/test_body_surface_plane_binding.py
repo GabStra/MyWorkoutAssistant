@@ -146,9 +146,6 @@ def test_binding_fails_closed_for_unverified_or_unsupported_inputs():
             frame_map={0: 0})
     with pytest.raises(ValueError):
         bind_body_surface_contact_to_plane(
-            _record(mode="rolling"), meshes, "wearSphere:left_knee", estimate)
-    with pytest.raises(ValueError):
-        bind_body_surface_contact_to_plane(
             _record(), meshes, "wearSphere:left_knee", estimate,
             geometry_provenance={"kind": "observed"})
 
@@ -191,3 +188,26 @@ def test_native_forefoot_region_clips_triangle_at_ball_before_binding_material_p
         vertices, triangles, forefoot, np.asarray([0, 1]), [0., 1., 0.], .01)
     assert binding['triangleIndex'] == 0
     assert sum(binding['barycentric']) == pytest.approx(1.)
+
+
+def test_binding_accepts_rolling_contact_on_finite_support_polygon():
+    names, points = _three_frame_poses()
+    meshes = body_surface_primitive_meshes(points, names)
+    mesh = meshes["wearSphere:left_knee"]
+    normal, offset, polygon = _provided_plane(mesh["vertices"], (0.25, 0.92, 0.30))
+    estimate = {"normal": normal.tolist(), "offsetMeters": offset,
+                "polygonWorld": polygon.tolist()}
+
+    bound = bind_body_surface_contact_to_plane(
+        _record(mode="rolling"), meshes, "wearSphere:left_knee", estimate,
+        frame_map={0: 0, 1: 1, 2: 2},
+    )
+
+    assert bound["contactMode"] == "rolling"
+    np.testing.assert_allclose(bound["surfaceEstimate"]["polygonWorld"], polygon)
+    assert bound["patchBinding"]["primitiveId"] == "wearSphere:left_knee"
+    # The representative rolling point is admissible on at least one bound
+    # frame; unlike a stationary pin it need not stay inside every frame.
+    sampled = evaluate_contact_patch(meshes, bound["patchBinding"])
+    assert sampled.shape == (3, 1, 3)
+    assert np.isfinite(sampled).all()

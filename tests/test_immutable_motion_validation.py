@@ -589,3 +589,119 @@ def test_immutable_basis_rebinding_preserves_source_bone_lengths(stretch):
                                    np.linalg.norm(offsets, axis=1), atol=1e-12)
         np.testing.assert_array_equal(rig.offsets, candidate['fixedRig']['offsets'])
     np.testing.assert_array_equal(source['fixedRig']['offsets'], offsets)
+
+def _temporal_reference_candidate(names, temporal, *, conditioned=None,
+                                  source=None, placement=None,
+                                  include_temporal=True, include_source=True):
+    import copy as _copy
+    from scipy.spatial.transform import Rotation
+
+    def place(values):
+        if placement is None:
+            return values
+        rotation = Rotation.from_rotvec(placement['rotationVector'])
+        return (rotation.apply(np.asarray(values).reshape(-1, 3))
+                - np.asarray(placement['originAfterRotation'])).reshape(np.shape(values))
+
+    conditioned = temporal if conditioned is None else conditioned
+    source = temporal if source is None else source
+    frames = []
+    for index in range(len(temporal)):
+        frame = {'joints': dict(zip(names, place(temporal[index]).tolist())),
+                 'controlledArticulationReferenceJoints': dict(zip(
+                     names, place(conditioned[index]).tolist()))}
+        if include_source:
+            frame['sourceJoints'] = dict(zip(names, place(source[index]).tolist()))
+        if include_temporal:
+            frame['temporalReferenceJoints'] = dict(zip(
+                names, place(temporal[index]).tolist()))
+        frames.append(frame)
+    candidate = {'jointNames': list(names), 'frames': frames}
+    if placement is not None:
+        candidate['scenePlacement'] = _copy.deepcopy(placement)
+    return candidate
+
+
+def _temporal_motion(names, count=9):
+    phase = np.arange(count) * (np.pi / 4.)
+    points = np.zeros((count, len(names), 3))
+    for column in range(len(names)):
+        points[:, column, 1] = .3 * np.sin(phase + column * .01)
+        points[:, column, 0] = .02 * np.cos(phase + column * .01)
+    return points
+
+
+def test_immutable_temporal_reference_prefers_persisted_field_and_unplaces():
+    from scipy.spatial.transform import Rotation
+    from exercise_motion_pkg import controlled_motion as motion
+
+    names = ['pelvis', 'left_ankle', 'left_foot', 'right_ankle', 'right_foot']
+    temporal = _temporal_motion(names)
+    conditioned = temporal.copy()
+    conditioned[:, names.index('left_foot'), 1] += np.linspace(0., .08, len(temporal))
+    placement = {'version': 1,
+                 'rotationVector': Rotation.from_rotvec([.01, -.02, .005]).as_rotvec().tolist(),
+                 'originAfterRotation': [.02, -.7, .01]}
+    candidate = _temporal_reference_candidate(
+        names, temporal, conditioned=conditioned, placement=placement)
+
+    restored, provenance = motion._immutable_candidate_temporal_reference(
+        candidate, names, len(temporal))
+
+    assert provenance == 'persisted_candidate_temporal_reference'
+    np.testing.assert_allclose(restored, temporal, rtol=0., atol=1e-12)
+
+
+def test_legacy_temporal_reference_uses_source_observation_not_conditioned_articulation():
+    from exercise_motion_pkg import controlled_motion as motion
+
+    names = ['pelvis', 'left_ankle', 'left_foot', 'right_ankle', 'right_foot']
+    temporal = _temporal_motion(names)
+    conditioned = temporal.copy()
+    conditioned[:, names.index('left_foot'), 1] += np.linspace(0., .08, len(temporal))
+    candidate = _temporal_reference_candidate(
+        names, temporal, conditioned=conditioned, include_temporal=False)
+
+    restored, provenance = motion._immutable_candidate_temporal_reference(
+        candidate, names, len(temporal))
+
+    assert provenance == 'legacy_source_observed_temporal_reference'
+    np.testing.assert_allclose(restored, temporal, rtol=0., atol=1e-12)
+    # The support-conditioned articulation change must not become temporal authority.
+    assert np.max(np.abs(
+        motion.relative_acceleration_limits(restored, names, 30.)
+        - motion.relative_acceleration_limits(temporal, names, 30.))) == 0.
+
+
+def test_temporal_reference_fails_closed_without_source_authority():
+    from exercise_motion_pkg import controlled_motion as motion
+
+    names = ['pelvis', 'left_ankle', 'left_foot', 'right_ankle', 'right_foot']
+    temporal = _temporal_motion(names)
+    candidate = _temporal_reference_candidate(
+        names, temporal, include_temporal=False, include_source=False)
+
+    with pytest.raises(ValueError, match='no source-authoritative temporal reference'):
+        motion._immutable_candidate_temporal_reference(candidate, names, len(temporal))
+
+
+def test_replay_temporal_limits_ignore_support_conditioned_articulation():
+    from exercise_motion_pkg import controlled_motion as motion
+
+    names = ['pelvis', 'left_ankle', 'left_foot', 'right_ankle', 'right_foot']
+    temporal = _temporal_motion(names, count=13)
+    conditioned = temporal.copy()
+    conditioned[:, names.index('left_foot'), 1] += .05 * np.cos(
+        np.arange(len(temporal)) * np.pi / 2.)
+    candidate = _temporal_reference_candidate(
+        names, temporal, conditioned=conditioned, include_temporal=False)
+
+    source_limits = motion.relative_acceleration_limits(temporal, names, 30.)
+    conditioned_limits = motion.relative_acceleration_limits(conditioned, names, 30.)
+    assert np.max(conditioned_limits / np.maximum(source_limits, 1e-12)) > 1.2
+
+    restored, provenance = motion._immutable_candidate_temporal_reference(
+        candidate, names, len(temporal))
+    assert provenance == 'legacy_source_observed_temporal_reference'
+    replay_limits = motion.relative_acceleration_limits(restored, names, 30.)
+    np.testing.assert_allclose(replay_limits, source_limits, rtol=0., atol=1e-15)

@@ -101,6 +101,10 @@ def _body_surface_contact_records(payload, source_evidence):
     raw_records = support.get('bodySurfaceContacts')
     errors = []
     required_review_ids = _required_body_surface_direct_contact_ids(source_evidence)
+    frame_positions = source_evidence.get('_fitFrameStateIndices')
+    if not (isinstance(frame_positions, list)
+            and len(frame_positions) == len(payload.get('frames') or [])):
+        frame_positions = None
     if raw_records is None:
         raw_records = []
     if not isinstance(raw_records, list):
@@ -216,6 +220,19 @@ def _body_surface_contact_records(payload, source_evidence):
         except (OSError, TypeError, KeyError, ValueError, json.JSONDecodeError) as exc:
             errors.append(f'body_surface_contact_record_{index}_receipt_invalid:{exc}')
             continue
+
+        # A caller-observed support surface is resolved onto the fitted native
+        # mesh here, where the reconstructed body material actually exists.
+        if (record.get('patchBinding') is None
+                and isinstance(record.get('surfaceEstimate'), dict)):
+            try:
+                record = _bind_body_surface_contact_for_payload(
+                    payload, record, frame_positions=frame_positions)
+                has_geometry_binding_record = True
+            except (KeyError, TypeError, ValueError, IndexError) as exc:
+                errors.append(
+                    f'body_surface_contact_record_{index}_binding_unavailable:{exc}')
+                continue
 
         # Contact geometry is expressed in source anatomical labels. Match the
         # reviewed identity first, then map side-qualified primitive IDs into
@@ -453,6 +470,49 @@ def support_contact_readiness(payload, *, evidence=None, source_pose=None, sourc
     timeline_rows = timeline_rows if isinstance(timeline_rows, list) else []
     supported = set()
     regional_foot_sides = set()
+    # A verified per-frame visible sole review is direct source evidence that
+    # the foot was on the ground in those frames. It proves presence and floor
+    # height only (no stationarity), so it satisfies the continuous-ground
+    # source gate for its qualified frames without inventing a stationary
+    # plant. Explicit stationary contracts still require their own coverage.
+    visible_support = evidence.get('visibleContactSupport') or {}
+    visible_states = visible_support.get('states') or {}
+    visible_support_sides = {}
+    visible_digest = str(visible_support.get('sourceVideoSha256') or '').casefold()
+    observed_digest_for_visible = str(observed.get('sourceVideoSha256') or '').casefold()
+    if (visible_digest and visible_digest == observed_digest_for_visible
+            and (visible_support.get('verification') or {}).get('passed') is True):
+        frame_count = len(payload.get('frames') or [])
+        fit_indices = visible_support.get('fitFrameStateIndices')
+        for side in ('left', 'right'):
+            states = visible_states.get(side)
+            if not isinstance(states, str) or not states:
+                continue
+            if (isinstance(fit_indices, (list, tuple))
+                    and frame_count and len(fit_indices) == frame_count):
+                qualified = []
+                for index, native_index in enumerate(fit_indices):
+                    try:
+                        native_index = int(native_index)
+                    except (TypeError, ValueError, OverflowError):
+                        continue
+                    if (0 <= native_index < len(states)
+                            and states[native_index] in {'G', 'T'}):
+                        qualified.append(index)
+            elif not frame_count or len(states) == frame_count:
+                qualified = [index for index, state in enumerate(states)
+                             if state in {'G', 'T'}]
+            else:
+                continue
+            if qualified:
+                # Qualified visible frames prove presence at those frames, not
+                # whole-interval or whole-cycle support. Readiness below decides
+                # whether that is enough for this side's actual requirement.
+                visible_support_sides[side] = {
+                    'qualifiedFrames': qualified,
+                    'unqualifiedFrames': [index for index in range(len(states))
+                                          if index not in set(qualified)],
+                }
     if source_pose is not None:
         from .body_support_observation import _has_timed_regional_direct_contact
         pose = source_pose.get('pose') if isinstance(source_pose.get('pose'), dict) else source_pose
@@ -580,6 +640,35 @@ def support_contact_readiness(payload, *, evidence=None, source_pose=None, sourc
                         and row.get('surface') == 'raised_surface' and row.get('visible') is True}),
                     'jointAnchorsCreated': False,
                 }
+                continue
+            visible_side = visible_support_sides.get(side)
+            if visible_side is not None:
+                qualified = visible_side['qualifiedFrames']
+                whole_cycle = (len(qualified) == count
+                               and not visible_side['unqualifiedFrames'])
+                coverage[side] = {
+                    'coveredFrames': len(qualified),
+                    'requiredFrames': count,
+                    'coverageDomain': 'verified_visible_contact_frames',
+                    'evidenceKind': 'verified_source_video_visible_sole',
+                    'qualifiedFrames': qualified,
+                    'unqualifiedFrames': visible_side['unqualifiedFrames'],
+                    'stationarityClaimed': False,
+                    'jointAnchorsCreated': False,
+                    'intervalCoverageProven': False,
+                    'wholeCycleCoverageProven': whole_cycle,
+                }
+                # Only an explicit stationary plant or a patch-proven
+                # uninterrupted full-cycle sole contract needs whole-cycle
+                # visible coverage. A coarse model answer such as
+                # "footContactContinuity: continuous" is an observation label,
+                # not per-frame source proof; letting it override the verified
+                # pixel review would force contact on unresolved frames and
+                # contradict the review's own unknown/airborne states.
+                requires_complete = (
+                    side in stationary_required_sides or side in full_cycle_sides)
+                if not requires_complete or whole_cycle:
+                    supported.add(side)
                 continue
             active = (pinned[:, names.index(f'{side}_ankle')]
                       | pinned[:, names.index(f'{side}_foot')])
@@ -1027,6 +1116,105 @@ def _body_surface_contact_frame_map(record, count, frame_positions=None):
     return active, None
 
 
+def _body_surface_contact_fit_points(payload):
+    """Return fitted world points and names for native body-surface meshes."""
+    names = list(payload.get("jointNames") or [])
+    frames = payload.get("frames") or []
+    if not names or not frames:
+        raise ValueError("body_surface_contact_fit_skeleton_unavailable")
+    points = []
+    for frame in frames:
+        joints = frame.get("joints") if isinstance(frame, dict) else None
+        if not isinstance(joints, dict) or any(name not in joints for name in names):
+            raise ValueError("body_surface_contact_fit_skeleton_unavailable")
+        points.append([joints[name] for name in names])
+    points = np.asarray(points, dtype=float)
+    if (points.ndim != 3 or points.shape[2] != 3 or not np.isfinite(points).all()):
+        raise ValueError("body_surface_contact_fit_skeleton_unavailable")
+    return points, names
+
+
+def _body_surface_contact_primitive_id(meshes, body_region):
+    """Map a source anatomical region to its native body-material primitive.
+
+    The mapping only uses anatomy, never an exercise name. Center regions that
+    share the native torso shell point at that shell so the binder selects the
+    actual support-facing material triangle.
+    """
+    name = str((body_region or {}).get("name") or "")
+    side = str((body_region or {}).get("side") or "")
+    if not name:
+        raise ValueError("body_surface_contact_region_unavailable")
+    fixed = {"upper_back": "wearTorsoShell:body", "pelvis": "wearTorsoShell:body",
+             "head": "wearHeadMaterial:head"}
+    if name in fixed and fixed[name] in meshes:
+        return fixed[name]
+    if side in {"left", "right"}:
+        key = f"wearSphere:{side}_{name}"
+        if key in meshes:
+            return key
+    matches = [key for key in meshes
+               if key.startswith("wearSphere:") and key.rsplit(":", 1)[-1].endswith(f"_{name}")]
+    if len(matches) == 1:
+        return matches[0]
+    raise ValueError(f"body_surface_contact_primitive_unavailable:{name}")
+
+
+def _body_surface_contact_source_to_fit_map(record, count, frame_positions=None):
+    """Map each active source pose frame onto the fitted-frame index."""
+    positions = (np.arange(count, dtype=float) if frame_positions is None
+                 else np.asarray(frame_positions, dtype=float))
+    if positions.shape != (count,) or not np.isfinite(positions).all():
+        raise ValueError("body_surface_contact_fit_clock_invalid")
+    mapping = {}
+    for row in (record.get("sourceEvidence") or {}).get("observations") or []:
+        if row.get("contactState") != "direct_contact" or row.get("visible") is not True:
+            continue
+        source_index = row.get("sourcePoseFrameIndex")
+        if isinstance(source_index, bool) or not isinstance(source_index, int):
+            raise ValueError("body_surface_contact_source_frame_index_invalid")
+        matches = np.flatnonzero(np.abs(positions - source_index) <= 1e-6)
+        if not matches.size:
+            raise ValueError("body_surface_contact_source_frame_unmapped")
+        for match in matches:
+            mapping[source_index] = int(match)
+    return mapping
+
+
+def _bind_body_surface_contact_for_payload(payload, record, *, frame_positions=None):
+    """Production caller: bind an observed support plane to the fitted mesh.
+
+    The record must already carry a caller-observed ``surfaceEstimate`` and
+    ``geometryProvenance``. This layer owns the reconstructed body mesh, so it
+    is the only place a patch binding can be resolved; it never invents a plane
+    or contact.
+    """
+    from .body_surface_geometry import (
+        bind_body_surface_contact_to_plane,
+        body_surface_primitive_meshes,
+    )
+
+    if record.get("patchBinding") is not None:
+        return record
+    estimate = record.get("surfaceEstimate")
+    if not isinstance(estimate, dict):
+        raise ValueError("body_surface_contact_surface_estimate_missing")
+    points, names = _body_surface_contact_fit_points(payload)
+    binding = {}
+    native_foot_geometry = payload.get("nativeFootGeometry")
+    if native_foot_geometry is not None:
+        binding["nativeFootGeometry"] = native_foot_geometry
+    meshes = body_surface_primitive_meshes(points, names, binding=binding)
+    frame_map = _body_surface_contact_source_to_fit_map(
+        record, len(points), frame_positions)
+    primitive_id = _body_surface_contact_primitive_id(meshes, record.get("bodyRegion"))
+    return bind_body_surface_contact_to_plane(
+        record, meshes, primitive_id, estimate,
+        frame_map=frame_map,
+        geometry_provenance=record.get("geometryProvenance"),
+    )
+
+
 def _body_surface_penetration(primitive, normal, offset, polygon):
     """Whole-native penetration below a support; positive gap is allowed."""
     from .body_surface_geometry import native_min_signed_distance
@@ -1075,14 +1263,25 @@ def _body_surface_contact_residuals(points, names, evidence, *, frame_positions=
             offset = float(estimate['offsetMeters'])
             primitive = meshes[record['patchBinding']['primitiveId']]
             if mode == 'rolling':
-                if estimate.get('polygonWorld'):
-                    raise ValueError('body_surface_contact_finite_polygon_rolling_unsupported')
-                vertex_distances = np.einsum(
-                    'fvc,c->fv', primitive['vertices'], normal) - offset
-                # Signed minimum over the complete bound mesh gives both the
-                # contact gap (>0) and deepest penetration (<0), while allowing
-                # the supporting material point to migrate during rolling.
-                minimum_distance = np.min(vertex_distances, axis=1)
+                polygon_world = estimate.get('polygonWorld')
+                if polygon_world is not None:
+                    # A finite support footprint confines the admissible
+                    # contact to material over the bench. Clipping each native
+                    # triangle to the polygon ignores legitimate overhang past
+                    # the edge, and an active frame whose material misses the
+                    # footprint yields +inf (a hard, non-finite failure).
+                    from .body_surface_geometry import native_min_signed_distance
+                    minimum_distance = native_min_signed_distance(
+                        primitive['vertices'], primitive['triangles'],
+                        normal, offset, np.asarray(polygon_world, dtype=float))
+                else:
+                    vertex_distances = np.einsum(
+                        'fvc,c->fv', primitive['vertices'], normal) - offset
+                    # Signed minimum over the complete bound mesh gives both the
+                    # contact gap (>0) and deepest penetration (<0), while
+                    # allowing the supporting material point to migrate during
+                    # rolling.
+                    minimum_distance = np.min(vertex_distances, axis=1)
                 residual = np.where(active[:, None], minimum_distance[:, None], 0.)
             elif mode == 'sliding':
                 penetration = _body_surface_penetration(
@@ -1213,6 +1412,11 @@ def _native_foot_material_contact_residuals(points, names, evidence, *, frame_po
         else:
             axis_rows = side_axes
         axes_at_positions[side] = axis_rows
+        from .contact_interpolation import (_native_episode_by_frame,
+                                            _native_lowest_admissible_sole_points,
+                                            is_native_rolling_interval_episode,
+                                            native_rolling_interval_continues)
+        episode_by_frame = _native_episode_by_frame(track)
         for episode in track.get('episodes') or []:
             try:
                 normal = np.asarray(episode['surfaceNormal'], dtype=float)
@@ -1228,8 +1432,20 @@ def _native_foot_material_contact_residuals(points, names, evidence, *, frame_po
                 errors.append(f'native_foot_material_{side}_binding_unavailable:{exc}')
                 columns.append(np.full((len(points), 1), 2. * TOLERANCE_METERS))
                 continue
-            active = (positions >= int(episode['startFrame']) - 1e-9) & (
-                positions <= int(episode['endFrame']) + 1e-9)
+            rolling = is_native_rolling_interval_episode(episode)
+            if rolling:
+                next_episode = episode_by_frame.get(int(episode['endFrame']) + 1)
+                if native_rolling_interval_continues(episode, next_episode):
+                    # Fractional samples belong to this rolling interval until
+                    # the next qualified key; the next key owns itself.
+                    active = ((positions >= int(episode['startFrame']) - 1e-9)
+                              & (positions < int(next_episode['startFrame']) - 1e-9))
+                else:
+                    active = ((positions >= int(episode['startFrame']) - 1e-9)
+                              & (positions <= int(episode['endFrame']) + 1e-9))
+            else:
+                active = (positions >= int(episode['startFrame']) - 1e-9) & (
+                    positions <= int(episode['endFrame']) + 1e-9)
             ankle, foot = points[:, ankle_i], points[:, foot_i]
             vector = foot - ankle
             lengths = np.linalg.norm(vector, axis=1)
@@ -1248,18 +1464,39 @@ def _native_foot_material_contact_residuals(points, names, evidence, *, frame_po
             shoes = shoe_vertices(
                 ankle, foot, lateral, None, scale,
                 native_geometry=native['sides'][side])
-            from .body_surface_geometry import evaluate_contact_patch
-            primitive_id = episode['primitiveId']
-            material = evaluate_contact_patch(
-                {primitive_id: {'vertices': shoes, 'triangles': triangles}},
-                {'primitiveId': primitive_id,
-                 'points': [{'triangleIndex': triangle_index,
-                             'barycentric': bary.tolist()}]})[:, 0]
-            if episode.get('mode') == 'verticalOnly':
-                contact_error = (material @ normal - plane_offset)[:, None]
+            if rolling:
+                # Evaluate the moving lowest admissible sole point only at the
+                # samples this interval owns; the fixed barycentric point stays
+                # as the episode's own stored identity. Reuse the shoe vertices
+                # already built for this side instead of rebuilding one shoe per
+                # active sample, while keeping the same region clipping,
+                # triangle/corner order and first-tie selection.
+                lowest = np.zeros((len(points), 3), dtype=float)
+                active_indices = np.flatnonzero(active)
+                if active_indices.size:
+                    role = str(episode.get('regionRole') or 'full_sole')
+                    lowest[active_indices], _ = _native_lowest_admissible_sole_points(
+                        ankle[active_indices], foot[active_indices],
+                        lateral[active_indices],
+                        np.broadcast_to(normal, (active_indices.size, 3)),
+                        [role] * active_indices.size,
+                        native['sides'][side], scale,
+                        mesh=shoes[active_indices])
+                contact_error = np.where(
+                    active[:, None], (lowest @ normal - plane_offset)[:, None], 0.)
             else:
-                target = np.asarray(episode['targetWorld'], dtype=float)
-                contact_error = material - target
+                from .body_surface_geometry import evaluate_contact_patch
+                primitive_id = episode['primitiveId']
+                material = evaluate_contact_patch(
+                    {primitive_id: {'vertices': shoes, 'triangles': triangles}},
+                    {'primitiveId': primitive_id,
+                     'points': [{'triangleIndex': triangle_index,
+                                 'barycentric': bary.tolist()}]})[:, 0]
+                if episode.get('mode') == 'verticalOnly':
+                    contact_error = (material @ normal - plane_offset)[:, None]
+                else:
+                    target = np.asarray(episode['targetWorld'], dtype=float)
+                    contact_error = material - target
             penetration = np.minimum(np.min(shoes @ normal - plane_offset, axis=1), 0.)[:, None]
             residual_parts = [contact_error, penetration]
             if episode.get('regionRole') == 'full_sole':
@@ -1267,9 +1504,15 @@ def _native_foot_material_contact_residuals(points, names, evidence, *, frame_po
                 # 5/6 in each ring are the heel, midfoot, and forefoot sole edge
                 # samples; constrain those actual mesh points to the observed
                 # plane so a fixed barycentric anchor cannot hide a lifted heel.
-                sole_vertices = shoes[:, _NATIVE_SHOE_SOLE_RING_VERTICES]
-                residual_parts.append(
-                    np.einsum('fvc,c->fv', sole_vertices, normal) - plane_offset)
+                # A rolling interval must not flatten its changing sole, but the
+                # column shape is kept stable with an inactive zero block.
+                if rolling:
+                    residual_parts.append(np.zeros(
+                        (len(points), len(_NATIVE_SHOE_SOLE_RING_VERTICES))))
+                else:
+                    sole_vertices = shoes[:, _NATIVE_SHOE_SOLE_RING_VERTICES]
+                    residual_parts.append(
+                        np.einsum('fvc,c->fv', sole_vertices, normal) - plane_offset)
             residual = np.concatenate(residual_parts, axis=1)
             columns.append(np.where(active[:, None], residual, 0.))
     if evidence.get('_nativeFootMirrorRequired') is True and all(
@@ -3081,6 +3324,9 @@ def initialize_supported_motion(rig, original, evidence, pose, calibration, dead
                     rig, values.reshape(count, rig.width), guard_reference,
                     getattr(rig, 'source_direction_authority', None), jacobian=True))
             return vstack(rows, format='csr')
+        tail_jacobian.row_count = (
+            sum(int(tail.shape[0]) for tail in tails)
+            + (4 if guard_reference is not None else 0))
         solver_options['tail_jacobian'] = tail_jacobian
         solver_options['local_residual'] = local_residual
     if pattern.shape != (residual(rig.initial.ravel()).size, rig.initial.size):

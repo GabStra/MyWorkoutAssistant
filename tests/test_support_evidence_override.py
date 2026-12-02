@@ -30,7 +30,10 @@ def test_support_validator_uses_explicit_native_tracks_and_keeps_default(monkeyp
         "exercise_motion_pkg.material_region_support.native_region_geometry",
         lambda *args, **kwargs: {"required": False, "passed": True},
     )
-    monkeypatch.setattr(support_geometry, "support_evidence", lambda _payload: stale)
+    monkeypatch.setattr(
+        support_geometry, "support_evidence",
+        lambda _payload, **_kwargs: stale,
+    )
     monkeypatch.setattr(
         "exercise_motion_pkg.body_support_observation.materialize_stationary_sole_support",
         lambda _payload: {},
@@ -53,7 +56,10 @@ def test_support_validator_uses_explicit_native_tracks_and_keeps_default(monkeyp
         support_geometry, "full_sole_contact_masks",
         lambda _evidence, _names, count, **kwargs: np.zeros((count, 1), dtype=bool),
     )
-    monkeypatch.setattr(support_geometry, "_missing_material_sole_pitch_sides", lambda _evidence: set())
+    monkeypatch.setattr(
+        support_geometry, "_missing_material_sole_pitch_sides",
+        lambda *args, **kwargs: set(),
+    )
 
     def capture_geometry_errors(_points, _names, evidence, **kwargs):
         seen.append(evidence["_nativeFootMaterialTracks"])

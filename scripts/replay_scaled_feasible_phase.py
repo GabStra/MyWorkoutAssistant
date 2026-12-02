@@ -72,7 +72,7 @@ MODES = ('preflight', 'certificate-only', 'run', 'evaluate-saved',
          'target-separation-certificate', 'direct-target-feasibility',
          'refresh-event-local-model', 'audit-exact-trials',
          'sequential-local-model', 'contract-sequential-domain',
-         'continue-sequential-local')
+         'continue-sequential-local', 'direct-policy-comparison')
 EVENT_RESTORATION_CERTIFICATE = 'event-restoration-certificate'
 JOINT_CLOSURE_CERTIFICATE = 'joint-closure-certificate'
 # The joint-closure optimizer is bounded principally by the wall deadline in
@@ -1501,7 +1501,8 @@ def _certificate_only(args, inputs, report, boundary) -> dict:
         z, model, radius=radius,
         baseline_cost=0.5 * float(inputs['baselineResidual']
                                   @ inputs['baselineResidual']),
-        jacobian=inputs['jacobian'], residual=inputs['baselineResidual'])
+        jacobian=inputs['jacobian'], residual=inputs['baselineResidual'],
+        heading_mode='final')
     ready = bool(len(compared) == 118 and not agreement_failures
                  and not feasibility_failures
                  and derivative_matched
@@ -1905,8 +1906,14 @@ def benchmark_retained_residual_refresh(inputs, accepted_directory, output):
     return receipt
 
 
-def _capture_context(inputs: dict, timeout_seconds: float, *, retain_validation=False):
+def _capture_context(inputs: dict, timeout_seconds: float, *, retain_validation=False,
+                     numerical_deadline=None, origin_coordinates=None):
     sink = {'retainValidation': True} if retain_validation else {}
+    if numerical_deadline is None:
+        numerical_deadline = time.perf_counter() + float(timeout_seconds)
+    sink['numericalDeadline'] = cm.reduced_probe_deadline(
+        numerical_deadline, numerical_deadline)
+    timeout_seconds = min(float(timeout_seconds), numerical_deadline - time.perf_counter())
     error = None
     try:
         with cm.capture_reduced_coupled_probe(sink):
@@ -1919,21 +1926,38 @@ def _capture_context(inputs: dict, timeout_seconds: float, *, retain_validation=
         error = None
     except Exception as failure:
         error = '%s: %s' % (type(failure).__name__, failure)
-    if 'rig' not in sink or (retain_validation and 'validateCandidate' not in sink):
+    if error is not None or 'rig' not in sink or (retain_validation and 'validateCandidate' not in sink):
         raise RuntimeError('cached capture did not populate the probe sink'
                            + ('' if error is None else ': ' + error))
+    if sink.get('activeNumericalDeadline') != numerical_deadline:
+        raise ReplayError('residual owner did not accept the absolute numerical deadline')
     rig = sink['rig']
     names = list(rig.names)
     count = int(sink['frameCount'])
     width = int(sink['coordinateWidth'])
     q0 = np.asarray(sink['baselineCoordinates'], dtype=float).reshape(-1).copy()
+    execution = cm.ReducedExecutionContext(
+        q0 if origin_coordinates is None else origin_coordinates,
+        sink['eventContext'], source_identity=inputs['solverInputSha256'],
+        configuration={'coordinateWidth': width, 'frameCount': count,
+                       'basisSha256': inputs['basisSha256'], 'radius': inputs['radius'],
+                       'modelSha256': inputs['modelSha256'],
+                       'jacobianSha256': inputs['jacobianSha256']},
+        deadline=numerical_deadline, mode='live')
     base_residual = np.asarray(sink['residual'](q0), dtype=float).reshape(-1)
     baseline_cost = 0.5 * float(base_residual @ base_residual)
     return {
         'sink': sink, 'rig': rig, 'names': names, 'count': count,
         'width': width, 'q0': q0, 'baseResidual': base_residual,
-        'baselineCost': baseline_cost,
+        'baselineCost': baseline_cost, 'executionContext': execution,
     }
+
+
+def _context_remaining_seconds(context):
+    deadline = context['sink'].get('activeNumericalDeadline')
+    if deadline is None or deadline <= time.perf_counter():
+        raise ReplayError('actual validation requires the active execution deadline')
+    return deadline - time.perf_counter()
 
 
 def _independent_phase1_rows(program, model, base_residual, jacobian,
@@ -2078,9 +2102,7 @@ def _verify_saved_agreement(inputs, program, z, h, *, t=None,
                 old_cap = original['radiusMeters']
                 allowance = cm.REDUCED_COUPLED_EVENT_NO_GROWTH_TOLERANCE * max(1., violation['value'])
                 limit = min(old_cap, actual_cap)
-                acceptance_cap = min(
-                    old_cap + cm.reduced_primal_row_tolerance(old_cap),
-                    actual_cap + floor * allowance)
+                acceptance_cap = actual_cap + floor * allowance
                 if inputs['model'].get('sequentialAcceptance'):
                     incumbent = program.exact_events.samples(np.zeros_like(z))
                     inc_sample = incumbent['samples'][(joint, int(index))]
@@ -2161,20 +2183,19 @@ def _load_bound_baseline_validation(inputs):
     from exercise_motion_pkg.sequence_stabilization import pose_digest
 
     digest = pose_digest(inputs['candidate']['candidatePayload'])
-    directory = Path(inputs['candidatePath']).resolve().parent
-    for path in sorted(directory.glob('*.json')):
-        try:
-            document = json.loads(path.read_text(encoding='utf-8'))
-        except (OSError, json.JSONDecodeError):
-            continue
-        if not isinstance(document, dict):
-            continue
-        checks = document.get('checks')
-        if (isinstance(checks, dict) and len(checks) == 25
-                and document.get('outputPoseDigest') == digest):
-            return {'path': str(path), 'sha256': file_sha256(path),
-                    'checks': dict(checks), 'report': document}
-    return None
+    binding = (inputs['candidate'].get('provenance') or {}).get('baselineValidation')
+    if binding is None:
+        return None  # Legacy producers must measure, not discover authority by directory scan.
+    path = _resolve(binding['path'])
+    if file_sha256(path) != binding['sha256']:
+        raise ReplayError('baseline validation receipt hash differs')
+    document = _load_json(path, 'bound baseline validation')
+    checks = document.get('checks')
+    if (not isinstance(checks, dict) or len(checks) != 25
+            or document.get('outputPoseDigest') != digest):
+        raise ReplayError('baseline validation does not bind the exact parent pose')
+    return {'path': str(path), 'sha256': binding['sha256'],
+            'checks': dict(checks), 'report': document}
 
 
 def _serialize_saved_candidate(inputs, context, q_new) -> tuple[dict, dict]:
@@ -2185,9 +2206,6 @@ def _serialize_saved_candidate(inputs, context, q_new) -> tuple[dict, dict]:
     shoe_orientation_tracks and refresh_motion_bounds. The captured rig, frame
     clock, material frames and source references are never rebuilt.
     """
-    from exercise_motion_pkg.heel_contacts import resolved_foot_side_axes
-    from exercise_motion_pkg.foot_geometry import shoe_orientation_tracks
-
     rig = context['rig']
     names = list(rig.names)
     count = int(context['count'])
@@ -2206,35 +2224,10 @@ def _serialize_saved_candidate(inputs, context, q_new) -> tuple[dict, dict]:
             raise ReplayError(
                 'parent frame %d joints do not match the captured rig names'
                 % index)
-    points = np.asarray(rig.decode(q_new.reshape(count, width)), dtype=float)
-    if points.shape != (count, len(names), 3):
-        raise ReplayError(
-            'decoded point shape %s is not the captured rig clock' % (points.shape,))
-    candidate = copy.deepcopy(base)
-    candidate['fixedRig']['coordinates'] = q_new.reshape(count, width).tolist()
-    for frame, row in zip(candidate['frames'], points):
-        frame['joints'] = {name: row[index].tolist()
-                           for index, name in enumerate(names)}
-    cm.transport_corrected_bone_sides(base['frames'], candidate)
-    axes = resolved_foot_side_axes(points, names, candidate['frames'])
-    tracks = candidate['fixedRig'].get('contactFootTracks')
-    if not isinstance(tracks, dict) or not {'left', 'right'}.issubset(tracks):
-        raise ReplayError(
-            'parent candidate has no left/right lateral foot axis binding')
-    for side in ('left', 'right'):
-        vector = np.asarray(axes.get(side), dtype=float)
-        if vector.shape != (count, 3) or not np.all(np.isfinite(vector)):
-            raise ReplayError('resolved %s foot side axis is invalid' % side)
-        tracks[side]['sideAxes'] = vector.tolist()
-    shoe_tracks = shoe_orientation_tracks(candidate, points)
-    if shoe_tracks:
-        for frame_index, frame in enumerate(candidate['frames']):
-            frame['shoeOrientation'] = {
-                side: {'forward': values['forward'][frame_index].tolist(),
-                       'side': values['side'][frame_index].tolist()}
-                for side, values in shoe_tracks.items()}
-    cm.refresh_motion_bounds(candidate)
-    derived_artifact = cm.bind_derived_fit_artifact_state(base, candidate)
+    candidate, derived_artifact = cm.serialize_coordinates_to_candidate(base, q_new, rig)
+    points = np.asarray([[frame['joints'][name] for name in names]
+                         for frame in candidate['frames']], dtype=float)
+    tracks = candidate['fixedRig']['contactFootTracks']
     base_material = (base['fixedRig'].get('materialFrames') or {})
     material = (candidate['fixedRig'].get('materialFrames') or {})
     evidence = {
@@ -2277,17 +2270,15 @@ def _serialize_saved_candidate(inputs, context, q_new) -> tuple[dict, dict]:
             'frameJointNamesMatchRig': all(
                 set(frame['joints']) == set(names)
                 for frame in candidate['frames']),
-            'shoeOrientationSource': ('recomputed' if shoe_tracks
-                                       else 'preserved_parent_frames'),
+            'shoeOrientationSource': 'shared_production_owner',
             'shoeOrientationFrameCount': sum(
                 1 for frame in candidate['frames']
                 if isinstance(frame.get('shoeOrientation'), dict)
                 and {'left', 'right'}.issubset(frame['shoeOrientation'])),
-            'shoeOrientationPreserved': (
-                shoe_tracks or all(
+            'shoeOrientationPreserved': all(
                     frame.get('shoeOrientation')
                     == base['frames'][index].get('shoeOrientation')
-                    for index, frame in enumerate(candidate['frames']))),
+                    for index, frame in enumerate(candidate['frames'])),
             'sideAxes': {
                 side: {'shape': list(np.asarray(tracks[side]['sideAxes']).shape),
                        'sha256': sha256_array(tracks[side]['sideAxes'])}
@@ -2456,6 +2447,19 @@ def _evaluate_saved(args, inputs, report, boundary, *, context=None,
     if step.get('vectorErrorEvidenceSha256') != (
             report.get('vectorErrorReserve') or {}).get('evidenceSha256'):
         raise ReplayError('saved point vector reserve evidence differs or is missing')
+    requested_phase = getattr(args, 'phase', None)
+    requested_phase = {
+        PHASE1_CONTINUATION: 'phase1_heading', FINAL_ACCEPTANCE: 'phase1_heading',
+        PHASE_EVENT_RESTORATION: cm.REDUCED_COUPLED_EVENT_RESTORATION,
+        PHASE_JOINT_CLOSURE: cm.REDUCED_COUPLED_JOINT_CLOSURE,
+    }.get(requested_phase, requested_phase)
+    saved_phase = step.get('phase')
+    if requested_phase is not None and saved_phase is not None and requested_phase != saved_phase:
+        raise ReplayError('requested phase differs from saved point phase')
+    if saved_phase is None:
+        if requested_phase is None:
+            raise ReplayError('saved point without phase requires explicit --phase')
+        step = dict(step, phase=requested_phase)
     joint = step.get('phase') == cm.REDUCED_COUPLED_JOINT_CLOSURE
     restoration = bool(
         joint
@@ -2556,7 +2560,7 @@ def _evaluate_saved(args, inputs, report, boundary, *, context=None,
         z, inputs['model'], radius=program.radius,
         baseline_cost=model_anchor_cost,
         jacobian=inputs['jacobian'], residual=inputs['baselineResidual'],
-        anchor_z=(anchor_z if restoration else None))
+        anchor_z=(anchor_z if restoration else None), heading_mode='final')
     report['modelPointAgreement']['finalStrictModelGate'] = {
         'passed': bool(final_gate.get('passed')),
         'failedRows': [row for row in final_gate.get('rows') or []
@@ -2722,7 +2726,7 @@ def _evaluate_saved(args, inputs, report, boundary, *, context=None,
         _, baseline_report = cm.validate_retained_rejected_candidate(
             {'candidatePayload': baseline_payload,
              'report': original_capture['report']},
-            inputs['solverInput'], timeout_seconds=360.)
+            inputs['solverInput'], timeout_seconds=_context_remaining_seconds(context))
         report['counters']['full25Validations'] += 1
         baseline_checks = dict(baseline_report.get('checks') or {})
         baseline_source = 'live_recovered_anchor'
@@ -2746,7 +2750,7 @@ def _evaluate_saved(args, inputs, report, boundary, *, context=None,
             _, baseline_report = cm.validate_retained_rejected_candidate(
                 {'candidatePayload': copy.deepcopy(base_payload),
                  'report': original_capture['report']},
-                inputs['solverInput'], timeout_seconds=360.)
+                inputs['solverInput'], timeout_seconds=_context_remaining_seconds(context))
             report['counters']['full25Validations'] += 1
             baseline_checks = dict(baseline_report.get('checks') or {})
             baseline_source = 'live_validation'
@@ -2757,7 +2761,7 @@ def _evaluate_saved(args, inputs, report, boundary, *, context=None,
     validated, final_report = cm.validate_retained_rejected_candidate(
         {'candidatePayload': candidate_payload,
          'report': original_capture['report']},
-        inputs['solverInput'], timeout_seconds=360.)
+        inputs['solverInput'], timeout_seconds=_context_remaining_seconds(context))
     report['counters']['full25Validations'] += 1
     if exact_events is not None:
         _write_new_json(Path(args.output_dir) / 'immutable25-report.json',
@@ -3636,7 +3640,8 @@ def _run_execution(args, inputs, report, boundary):
         'deadlineMonotonic': deadline,
     }
     try:
-        context = _capture_context(inputs, DEFAULT_CAPTURE_TIMEOUT_SECONDS)
+        context = _capture_context(inputs, deadline - time.perf_counter(),
+                                   numerical_deadline=deadline)
     except Exception as error:
         report['status'] = 'capture_failed'
         report['failures'].append('%s: %s' % (type(error).__name__, error))
@@ -3775,7 +3780,7 @@ def _run_execution(args, inputs, report, boundary):
 
     final_gate = cm.reduced_feasibility_model_constraint_check(
         z, model, radius=radius, baseline_cost=baseline_cost,
-        jacobian=jacobian, residual=base_residual)
+        jacobian=jacobian, residual=base_residual, heading_mode='final')
     report['finalAcceptance'] = {
         'status': ('passed_final_gate' if final_gate.get('passed')
                    else 'rejected_final_strict_gate'),
@@ -4316,7 +4321,7 @@ def _target_separation_certificate(args, inputs, report):
     }
     return report
 
-def _prepare_exact_events(args, inputs, report, anchor):
+def _prepare_exact_events(args, inputs, report, anchor, *, deadline):
     """One context capture; compare both saved physical probes and run03."""
     if args.vector_error_evidence or not args.minimize_rho:
         raise ReplayError('exact events require common-rho mode without reserves')
@@ -4336,7 +4341,8 @@ def _prepare_exact_events(args, inputs, report, anchor):
                 or not np.array_equal(step['restorationAnchorZ'], anchor)):
             raise ReplayError('saved physical evidence lineage mismatch')
         evidence.append((step, actual))
-    context = _capture_context(inputs, DEFAULT_CAPTURE_TIMEOUT_SECONDS)
+    context = _capture_context(inputs, deadline - time.perf_counter(),
+                               numerical_deadline=deadline)
     report['counters']['captures'] += 1
     if (not np.array_equal(context['baseResidual'], inputs['baselineResidual'])
             or any(actual['coordinateApplication']['q0Sha256']
@@ -4492,10 +4498,12 @@ def _direct_target_feasibility(args, inputs, report):
         x0 = _admitted_warm_start(
             saved, _load_json(Path(args.expansion_actual_report), 'admission'),
             step_path, inputs['radius'])
+    started = time.perf_counter()
+    deadline = started + float(args.deadline_seconds)
     context = exact_events = baseline_report = None
     if getattr(args, 'exact_events', False):
         context, exact_events, baseline_report = _prepare_exact_events(
-            args, inputs, report, anchor)
+            args, inputs, report, anchor, deadline=deadline)
         # A rejected saved point is validation evidence, never the incumbent.
         if not warm:
             x0 = np.r_[anchor / inputs['radius'], 1.]
@@ -4538,18 +4546,25 @@ def _direct_target_feasibility(args, inputs, report):
         return np.r_[program.values(x),
                      [row.value(x) for row in incumbent_rows]]
     # Existing positive row scaling is retained, including the cost curvature.
-    started = time.perf_counter()
-    deadline = started + float(args.deadline_seconds)
     if exact_events is not None:
         exact_events.deadline = deadline
     v0 = guarded_values(x0)
-    initial = np.r_[x0, max(0., -float(v0.min())) + 1e-8]
+    restoration_rows = [*program.rows, *incumbent_rows]
+    failed_identities = {
+        (str(row.identity['joint']), int(row.identity['metricSampleIndex']))
+        for index, row in enumerate(restoration_rows)
+        if row.restoration_role is cm.RestorationRowRole.TARGET
+        and v0[index] < 0. and 'joint' in row.identity}
+    layout = cm.restoration_row_layout(restoration_rows, v0, failed_identities)
+    initial = np.r_[x0, max(0., -float(
+        cm.restoration_constraint_values(layout, v0, 0.).min())) + 1e-8]
     if minimize_rho:
         initial[-1] = 0.
     best = initial.copy()
     best_violation = max(0., -float(v0.min()))
     best_rho = float(x0[program.rho_index]) if warm else float('inf')
     trace = []
+    checkpoints = {}
 
     class Finished(Exception):
         pass
@@ -4571,20 +4586,32 @@ def _direct_target_feasibility(args, inputs, report):
         feasible = feasible and all(row.value(w[:-1]) >= 0.
                                     for row in incumbent_rows)
         rho = float(w[program.rho_index])
-        if (not minimize_rho and violation < best_violation) or (
-                minimize_rho and feasible and rho < best_rho):
+        selected = ((not minimize_rho and violation < best_violation)
+                    or (minimize_rho and feasible and rho < best_rho))
+        if selected or not feasible:
+            checkpoint = {
+                'scaledCoefficients': w[:-1].tolist(),
+                'exactCoordinates': (None if context is None else
+                    (context['q0'] + inputs['basis'] @ (
+                        inputs['radius'] * w[:program.column_count])).tolist()),
+                'sourceInputSha256': inputs['solverInputSha256'],
+                'certificate': agreement_at_point,
+                'exactVectors': (None if exact_events is None else
+                    exact_events.samples(
+                        inputs['radius'] * w[:program.column_count])['raw'])}
+        if selected:
             best, best_violation = w.copy(), violation
             best_rho = rho
+            checkpoints['selected'] = checkpoint
+        if not feasible:
+            checkpoints['failure'] = checkpoint
         if minimize_rho:
             trace.append({'seconds': time.perf_counter() - started,
-                          'scaledCoefficients': w[:-1].tolist(),
+                          'scaledCoefficientNorm': float(np.linalg.norm(w[:-1])),
                           'rho': rho, 'violation': violation,
                           'feasible': feasible,
-                          'authoritativeRows': agreement_at_point['rows'],
-                          'exactVectors': (None if exact_events is None else
-                              exact_events.samples(
-                                  inputs['radius'] * w[:program.column_count])['raw'])})
-        return values + w[-1]
+                          'rowsAgree': agreement_at_point['allRowsAgreeWithIndependentZSpace']})
+        return cm.restoration_constraint_values(layout, values, w[-1])
 
     def constraint_jacobian(w):
         if time.perf_counter() >= deadline:
@@ -4592,7 +4619,7 @@ def _direct_target_feasibility(args, inputs, report):
         jac = program.jacobian(w[:-1])
         if incumbent_rows:
             jac = np.vstack((jac, [row.gradient(w[:-1]) for row in incumbent_rows]))
-        return np.column_stack((jac, np.ones(len(jac))))
+        return cm.restoration_constraint_jacobian(layout, jac)
 
     def callback(w):
         trace.append({'seconds': time.perf_counter() - started,
@@ -4691,6 +4718,7 @@ def _direct_target_feasibility(args, inputs, report):
         step['exactEventConstraints'] = True
     _write_new_json(Path(args.output_dir) / 'joint-closure-step.json', step)
     _write_new_json(Path(args.output_dir) / 'trace.json', trace)
+    _write_new_json(Path(args.output_dir) / 'trial-checkpoints.json', checkpoints)
     report['directTarget'] = {
         'passed': passed, 'target': target, 'seconds': elapsed,
         'termination': termination, 'bestActualNormalizedViolation': best_violation,
@@ -4792,19 +4820,152 @@ def _load_saved_exact_events(step_path, inputs):
             or rig.parents != binding['parents']
             or sha256_array(fixture['basis']) != inputs['basisSha256']):
         raise ReplayError('frozen FK or basis binding mismatch')
+    execution = cm.ReducedExecutionContext(
+        fixture['q0'], fixture['eventContext'],
+        source_identity=inputs['solverInputSha256'],
+        configuration={'coordinateWidth': rig.width,
+                       'frameCount': len(artifact['coordinates']),
+                       'basisSha256': inputs['basisSha256'],
+                       'radius': fixture['producer']['radius'],
+                       'modelSha256': inputs['modelSha256'],
+                       'jacobianSha256': inputs['jacobianSha256']},
+        deadline=None, mode='frozen')
+    reference = execution.event_context
     def exact(q, positions=None):
         return cm.exact_intra_clip_signed_vectors(
-            rig, q, fixture['eventContext'], positions)
+            rig, q, reference, positions)
     exact.directional_batch = lambda q, positions: cm.exact_intra_clip_directional_vectors(
-        rig, q, fixture['eventContext'], positions)
+        rig, q, reference, positions)
     provider = cm.ExactEventVectors(
-        inputs['model'], event_signed_vectors=exact, q0=fixture['q0'],
+        inputs['model'], event_signed_vectors=exact, q0=execution.coordinates,
         basis=fixture['basis'], step=1e-6)
+    provider.frozen_rig = rig
+    provider.execution_context = execution
     probe = provider.samples(fixture['probeZ'])['raw']
     if _canonical_sha256(probe) != _canonical_sha256(
             readiness['independentProductionVectors']):
         raise ReplayError('frozen production replay differs from captured nonzero point')
     return provider, fixture
+
+
+def _accepted_checkpoint(directory, inputs, *, complete=False, configuration=None):
+    """Publish a manifest last; an interrupted refresh never looks reusable."""
+    directory = Path(directory)
+    candidate = _load_json(directory / 'validated-candidate.json', 'accepted candidate')
+    measured = _load_json(directory / 'immutable25-report.json', 'accepted report')
+    q = np.asarray(candidate['fixedRig']['coordinates'], dtype=float).reshape(-1)
+    if (not np.all(np.isfinite(q))
+            or measured.get('outputPoseDigest') != pose_digest(candidate)
+            or measured.get('immutableCandidateUnchanged') is not True
+            or measured.get('fitSourceEvidenceDigest')
+            != cm.controlled_motion_fit_source_evidence_digest(candidate)):
+        raise ReplayError('checkpoint pose/report identity mismatch')
+    if not configuration or 'eventContext' not in configuration:
+        raise ReplayError('checkpoint requires the complete execution configuration')
+    execution = cm.ReducedExecutionContext(
+        q, configuration['eventContext'], source_identity=inputs['solverInputSha256'],
+        configuration={**configuration,
+                       'coordinateWidth': len(candidate['fixedRig']['coordinates'][0]),
+                       'frameCount': len(candidate['frames'])},
+        deadline=None, mode='frozen')
+    paths = ['validated-candidate.json', 'immutable25-report.json',
+             'selected-candidate.json', 'actual-candidate-guards.json']
+    if complete:
+        model = _load_json(directory / 'refreshed-model.json', 'checkpoint model')
+        with np.load(directory / 'refreshed-operators.npz') as operators:
+            if (not np.array_equal(operators['origin'], q)
+                    or not np.array_equal(operators['basis'], inputs['basis'])
+                    or operators['jacobian'].shape != (
+                        operators['residual'].size, inputs['basis'].shape[1])
+                    or not np.all(np.isfinite(operators['residual']))
+                    or not np.all(np.isfinite(operators['jacobian']))
+                    or model['sequentialDomain']['originCoordinatesSha256'] != sha256_array(q)):
+                raise ReplayError('checkpoint model/operators do not bind exact accepted coordinates')
+        paths += ['refreshed-model.json', 'refreshed-operators.npz']
+    receipt = {
+        'complete': complete, 'modelState': 'complete' if complete else 'incomplete',
+        'poseDigest': pose_digest(candidate), 'coordinatesSha256': sha256_array(q),
+        'sourceInputSha256': inputs['solverInputSha256'],
+        'sourceEvidenceDigest': cm.controlled_motion_fit_source_evidence_digest(candidate),
+        'configuration': configuration,
+        'executionContext': execution.snapshot,
+        'files': {name: file_sha256(directory / name) for name in paths},
+    }
+    _write_new_json(directory / ('checkpoint-complete.json' if complete
+                                 else 'checkpoint-incomplete.json'), receipt)
+    return receipt
+
+
+def _verify_accepted_checkpoint(directory, inputs):
+    directory = Path(directory)
+    receipt = _load_json(directory / 'checkpoint-complete.json', 'complete accepted checkpoint')
+    required_files = {'validated-candidate.json', 'immutable25-report.json',
+                      'selected-candidate.json', 'actual-candidate-guards.json',
+                      'refreshed-model.json', 'refreshed-operators.npz'}
+    if (receipt.get('complete') is not True
+            or receipt.get('modelState') != 'complete'
+            or set(receipt.get('files') or {}) != required_files
+            or receipt.get('sourceInputSha256') != inputs['solverInputSha256']):
+        raise ReplayError('checkpoint is incomplete or source mismatched')
+    for name, digest in receipt['files'].items():
+        if file_sha256(directory / name) != digest:
+            raise ReplayError('checkpoint artifact changed: ' + name)
+    candidate = _load_json(directory / 'validated-candidate.json', 'checkpoint candidate')
+    q = np.asarray(candidate['fixedRig']['coordinates'], dtype=float).reshape(-1)
+    state = receipt['executionContext']
+    execution = cm.ReducedExecutionContext(
+        q, state['eventContext'], source_identity=state['sourceIdentity'],
+        configuration=state['configuration'], deadline=None, mode='frozen')
+    if (receipt.get('poseDigest') != pose_digest(candidate)
+            or receipt.get('coordinatesSha256') != sha256_array(q)
+            or receipt.get('sourceEvidenceDigest')
+            != cm.controlled_motion_fit_source_evidence_digest(candidate)
+            or execution.snapshot['sourceIdentity'] != inputs['solverInputSha256']
+            or execution.snapshot['configuration']['basisSha256'] != sha256_array(inputs['basis'])):
+        raise ReplayError('checkpoint identity differs from accepted candidate')
+    return receipt
+
+
+def _verify_retained_origin_identity(inputs, step_path, candidate, origin,
+                                    original_q0, basis, expansion):
+    """Check the real serialization boundary before acquiring a live context."""
+    provider, _ = _load_saved_exact_events(step_path, inputs)
+    context = {'rig': provider.frozen_rig, 'count': len(candidate['frames']),
+               'width': provider.frozen_rig.width}
+    serialized, _ = _serialize_saved_candidate(inputs, context, origin)
+    if pose_digest(serialized) != pose_digest(candidate):
+        raise ReplayError('exact retained origin does not serialize to accepted identity')
+    reconstructed = original_q0 + basis @ expansion
+    np.testing.assert_allclose(origin, reconstructed, rtol=0., atol=1e-14)
+    return {'acceptedPoseDigest': pose_digest(candidate),
+            'serializedPoseDigest': pose_digest(serialized),
+            'exactOriginSha256': sha256_array(origin),
+            'algebraOriginSha256': sha256_array(reconstructed),
+            'roundtripMaximumError': float(np.max(np.abs(origin - reconstructed))),
+            'changedCoordinates': int(np.count_nonzero(origin != reconstructed))}
+
+
+def _load_exact_origin_refresh(directory, inputs, origin, original_q0, expansion):
+    """Fail on missing/stale bindings before the replacement capture."""
+    directory = Path(directory)
+    old_context = _load_json(directory / 'context.json', 'refresh context')
+    model = _load_json(directory / 'origin-model.json', 'complete refresh')
+    with np.load(directory / 'origin-operators.npz') as operators:
+        if (sha256_array(operators['origin']) != old_context['originSha256']
+                or not np.array_equal(operators['q0'], original_q0)
+                or not np.array_equal(operators['basis'], inputs['basis'])
+                or old_context['source']['solverInput']['sha256'] != inputs['solverInputSha256']
+                or not np.array_equal(model['sequentialDomain']['originOriginalZ'], expansion)):
+            raise ReplayError('completed refresh provenance mismatch')
+        np.testing.assert_allclose(origin, operators['origin'], rtol=0., atol=1e-14)
+        numerical_origin = operators['origin'].copy()
+    exact_path = directory.parent / 'scalar-operators.npz'
+    with np.load(exact_path) as exact:
+        if (not np.array_equal(exact['origin'], origin)
+                or not np.array_equal(exact['basis'], inputs['basis'])):
+            raise ReplayError('correctness operators do not bind exact accepted origin')
+        residual, jacobian = exact['residual'].copy(), exact['jacobian'].copy()
+    return model, residual, jacobian, numerical_origin, exact_path
 
 
 def _audit_exact_trials(args, inputs, report):
@@ -4814,6 +4975,9 @@ def _audit_exact_trials(args, inputs, report):
     provider, fixture = _load_saved_exact_events(args.saved_step, inputs)
     artifact = fixture['fixedRig']
     trace = _load_json(directory / 'trace.json', 'trace')
+    checkpoint_path = directory / 'trial-checkpoints.json'
+    if checkpoint_path.exists():
+        trace = list(_load_json(checkpoint_path, 'complete trial checkpoints').values())
     saved = _load_json(Path(args.saved_step), 'saved step')
     anchor = np.asarray(fixture['anchorZ'])
     baseline_heading = cm.reduced_coupled_joint_closure_metrics(
@@ -4918,7 +5082,11 @@ def _continue_sequential_local(args, inputs, report):
         if file_sha256(directory / name) != digest:
             raise ReplayError('refreshed artifact hash mismatch: ' + name)
     radius = float(args.local_radius)
-    contraction = _contract_sequential_domain(retained, radius)
+    fresh_continuation = bool(getattr(args, 'fresh_continuation', False))
+    # Historical probes certify their historical domain, not the new origin.
+    # Fresh-origin probes below must independently certify the requested radius.
+    retained_radius = .0075 if fresh_continuation else radius
+    contraction = _contract_sequential_domain(retained, retained_radius)
     if not (contraction['boundaryProbePasses']
             and contraction['allAvailableInDomainNonEventRowsPass']):
         raise ReplayError('retained in-domain probes do not support contraction')
@@ -4941,8 +5109,8 @@ def _continue_sequential_local(args, inputs, report):
     r = np.load(directory / 'residual.npy')
     J = np.load(directory / 'residual-jacobian.npy')
     fresh = _load_json(directory / 'model-complete.json', 'fresh nonexact model')
-    fresh = cm.contract_reduced_sequential_model(fresh, radius)
-    contraction = _contract_sequential_domain(retained, radius, model=fresh)
+    fresh = cm.contract_reduced_sequential_model(fresh, retained_radius)
+    contraction = _contract_sequential_domain(retained, retained_radius, model=fresh)
     _write_new_json(output / 'contracted-domain.json', contraction)
     if not contraction['allAvailableInDomainNonEventRowsPass']:
         report['status'] = 'sequential_contracted_probe_disagreement'
@@ -4951,6 +5119,8 @@ def _continue_sequential_local(args, inputs, report):
     resumed = None
     previous_seconds = 0.
     previous_updates = 0
+    fresh_continuation = bool(getattr(args, 'fresh_continuation', False))
+    update_limit = 12 if fresh_continuation else 8
     if args.resume_continuation:
         resume_path = Path(args.resume_continuation)
         resumed = _load_json(resume_path, 'accepted continuation')
@@ -4966,13 +5136,16 @@ def _continue_sequential_local(args, inputs, report):
             resumed = _load_json(parent_path, 'preserved readiness parent')
             if int(resumed['acceptedSteps']) != previous_updates:
                 raise ReplayError('readiness receipt changed accepted update count')
-        if (not 0 < previous_updates < 8 or not 0 < previous_seconds < args.deadline_seconds
+        if ((not fresh_continuation and
+             (not 0 < previous_updates < 8 or not 0 < previous_seconds < args.deadline_seconds))
                 or resumed['physicalResult']['sourceSha256'] != inputs['solverInputSha256']
                 or resumed['physicalResult']['lostPasses']
                 or not resumed['physicalResult']['immutableCandidateUnchanged']
                 or not resumed['steps'][-1]['preserved']):
             raise ReplayError('resume requires a source-bound preserved accepted point and remaining budget')
         resume_step = Path(resumed['steps'][-1]['directory'])
+        if not fresh_continuation:
+            _verify_accepted_checkpoint(resume_step, inputs)
         resume_selected = _load_json(resume_step / 'selected-candidate.json', 'accepted pose')
         resume_guards = _load_json(resume_step / 'actual-candidate-guards.json', 'accepted actual guards')
         resume_validation = _load_json(resume_step / 'immutable25-report.json', 'accepted checks')
@@ -4980,37 +5153,92 @@ def _continue_sequential_local(args, inputs, report):
                 or resume_validation['outputPoseDigest'] != pose_digest(resume_selected['candidatePayload'])
                 or not resume_validation['immutableCandidateUnchanged']):
             raise ReplayError('resume accepted pose/check binding failed')
-        with np.load(resume_step / 'refreshed-operators.npz') as operators:
-            if (not np.array_equal(operators['q0'], original_q0)
-                    or not np.array_equal(operators['basis'], inputs['basis'])):
-                raise ReplayError('resume source/basis changed')
-            origin = np.asarray(
-                resume_selected['candidatePayload']['fixedRig']['coordinates']).reshape(-1)
-            if not np.allclose(origin, operators['origin'], rtol=0., atol=1e-14):
-                raise ReplayError('saved refreshed origin differs from accepted pose')
-            r, J = operators['residual'].copy(), operators['jacobian'].copy()
+        origin = np.asarray(
+            resume_selected['candidatePayload']['fixedRig']['coordinates']).reshape(-1)
+        if not fresh_continuation:
+            with np.load(resume_step / 'refreshed-operators.npz') as operators:
+                if (not np.array_equal(operators['q0'], original_q0)
+                        or not np.array_equal(operators['basis'], inputs['basis'])):
+                    raise ReplayError('resume source/basis changed')
+                if not np.array_equal(origin, operators['origin']):
+                    raise ReplayError('saved refreshed origin differs from accepted pose')
+                r, J = operators['residual'].copy(), operators['jacobian'].copy()
         expansion = np.asarray(resume_selected['totalOriginalZ'])
-        fresh = cm.bind_sequential_physical_limits(
-            _load_json(resume_step / 'refreshed-model.json', 'saved refreshed model'), fresh)
+        if not fresh_continuation:
+            fresh = cm.bind_sequential_physical_limits(
+                _load_json(resume_step / 'refreshed-model.json', 'saved refreshed model'), fresh)
         report['resumedFrom'] = {'path': str(resume_path), 'sha256': file_sha256(resume_path),
                                  'previousSeconds': previous_seconds,
                                  'previousAcceptedSteps': previous_updates,
-                                 'savedModelReused': True, 'savedJacobianReused': True}
+                                 'savedModelReused': not fresh_continuation,
+                                 'savedJacobianReused': not fresh_continuation}
         for key in ('steps', 'physicalResult', 'lastAcceptedCandidate', 'lastAcceptedReport'):
             if key in resumed:
                 report[key] = copy.deepcopy(resumed[key])
-        _write_new_json(output / 'resumed-model.json', fresh)
+        if fresh_continuation:
+            previous_seconds, previous_updates = 0., 0
+            report['steps'] = []
+            _write_new_json(output / 'origin-identity-preflight.json',
+                           _verify_retained_origin_identity(
+                               inputs, step_path, resume_selected['candidatePayload'],
+                               origin, original_q0, inputs['basis'], expansion))
+            reuse_directory = getattr(args, 'reuse_origin_refresh', None)
+            if reuse_directory:
+                reuse_directory = Path(reuse_directory)
+                reuse_report = _load_json(reuse_directory / 'run-report.json', 'spent budget')
+                previous_seconds = float(reuse_report['numericalSeconds'])
+                if not 0. < previous_seconds < args.deadline_seconds:
+                    raise ReplayError('no authorized numerical budget remains')
+                reused_refresh = _load_exact_origin_refresh(
+                    reuse_directory, inputs, origin, original_q0, expansion)
+        else:
+            _write_new_json(output / 'resumed-model.json', fresh)
     numerical_started = time.perf_counter()
     report['numericalClock'] = {'started': numerical_started, 'priorSeconds': previous_seconds}
     report['acceptedSteps'] = previous_updates
     deadline = numerical_started + float(args.deadline_seconds) - previous_seconds
-    context = _capture_context(inputs, DEFAULT_CAPTURE_TIMEOUT_SECONDS,
-                               retain_validation=True)
+    context = _capture_context(inputs, deadline - time.perf_counter(),
+                               retain_validation=True, numerical_deadline=deadline,
+                               origin_coordinates=origin)
+    origin = context['executionContext'].coordinates
     report['counters']['captures'] = 1
     sink = context['sink']
     if (not np.array_equal(context['q0'], original_q0)
             or not np.array_equal(context['baseResidual'], inputs['baselineResidual'])):
         raise ReplayError('recovered context changed original source/residual')
+    refresh_seconds = 0.
+    if fresh_continuation:
+        refresh_started = time.perf_counter()
+        if reuse_directory:
+            # The independent correctness pass already computed all columns at
+            # the exact accepted coordinates. Reuse those exact-bound operators,
+            # not the ulp-shifted derivative (which is measurably different).
+            fresh, r, J, numerical_model_origin, exact_path = reused_refresh
+            np.testing.assert_allclose(sink['residual'](origin), r, rtol=0., atol=1e-10)
+            refresh_seconds = float(reuse_report['initialRefreshSeconds'])
+            _write_new_json(output / 'refresh-reuse-lineage.json', {
+                'modelPath': str(reuse_directory / 'origin-model.json'),
+                'modelSha256': file_sha256(reuse_directory / 'origin-model.json'),
+                'modelNumericalOriginSha256': sha256_array(numerical_model_origin),
+                'exactOriginSha256': sha256_array(origin),
+                'operatorPath': str(exact_path), 'operatorSha256': file_sha256(exact_path),
+                'modelOriginDifferenceMaximum': float(np.max(np.abs(origin - numerical_model_origin))),
+                'policy': 'unchanged empirical model; exact-origin scalar residual/J; mandatory zero-point model-agreement check',
+                'priorNumericalSeconds': previous_seconds})
+        else:
+            fresh, refreshed_origin, r, J = cm.reduced_sequential_local_model(
+                fresh, model_factory=sink['feasibilityModelFactory'],
+                residual=sink['residual'], q0=original_q0, basis=inputs['basis'],
+                expansion_z=expansion, radius=radius, deadline=deadline,
+                origin_coordinates=origin)
+            np.testing.assert_array_equal(origin, refreshed_origin)
+            refresh_seconds = time.perf_counter() - refresh_started
+        report['initialRefreshSeconds'] = refresh_seconds
+        report['counters']['modelBuilds'] += int(not reuse_directory)
+        report['counters']['jacobianAcquisitions'] += int(not reuse_directory)
+        np.savez(output / 'origin-operators.npz', q0=original_q0, origin=origin,
+                 basis=inputs['basis'], residual=r, jacobian=J)
+        _write_new_json(output / 'origin-model.json', fresh)
     context['physicalAnchorCoordinates'] = original_q0 + inputs['basis'] @ np.asarray(saved['coefficients'])
     anchor = anchor_original - expansion
     original_provider, frozen_fixture = _load_saved_exact_events(step_path, inputs)
@@ -5098,6 +5326,9 @@ def _continue_sequential_local(args, inputs, report):
             # This empirical reserve is a trust signal, not a physical gate.
             # Every retained proposal is still measured by the immutable owner.
             recovered_probes[-1]['modelAgreementWithinReserve'] = local_agreement['passed']
+            if (fresh_continuation and reuse_directory and np.linalg.norm(delta) == 0
+                    and not local_agreement['passed']):
+                raise ReplayError('reused numerical model fails exact-origin agreement')
     _write_new_json(output / 'actual-probes.json', {
         'probes': recovered_probes,
         'costErrorContract': 'error must not reverse cost-row classification at tested nonzero point; zero reproduces actual admitted cost',
@@ -5129,6 +5360,12 @@ def _continue_sequential_local(args, inputs, report):
     required_checks.update(key for key, value in actual['immutable25']['baseline']['checks'].items()
                            if value is True)
     validation_cache = {}
+    if fresh_continuation:
+        key = (pose_digest(incumbent_payload),
+               cm.controlled_motion_fit_source_evidence_digest(incumbent_payload),
+               inputs['solverInputSha256'])
+        validation_cache[key] = (copy.deepcopy(incumbent_payload),
+                                 copy.deepcopy(incumbent_report))
 
     def immutable_measure(candidate):
         key = (pose_digest(candidate),
@@ -5281,19 +5518,25 @@ def _continue_sequential_local(args, inputs, report):
     # Recenter only after actual preservation in this one live context.
     # No re-entry, source reconstruction, enlarged ball, or reset wall budget.
     accepted_steps = previous_updates
-    report['steps'] = copy.deepcopy(resumed['steps']) if resumed else []
+    report['steps'] = copy.deepcopy(resumed['steps']) if resumed and not fresh_continuation else []
     report['status'] = 'sequential_no_useful_gain'
     initial_fresh = copy.deepcopy(fresh)
     pending_directory = Path(args.pending_proposal) if args.pending_proposal else None
     if pending_directory is not None and resumed is None:
         raise ReplayError('a pending proposal requires its accepted continuation')
     try:
-        for index in range(previous_updates, 8):
+        agreeing_steps = 0
+        for index in range(previous_updates, update_limit):
+            if fresh_continuation and refresh_seconds:
+                # Reserve measured refresh time and validation/serialization
+                # before starting the next solve; keep the prior complete model.
+                provider.deadline = deadline - 1.25 * refresh_seconds - 15.
             provider.check_deadline()
             step_output = output / ('step-%02d' % (index + 1))
             step_output.mkdir()
             best = x0.copy()
             trace = []
+            checkpoints = {}
 
             def values(x):
                 nonlocal best
@@ -5305,10 +5548,17 @@ def _continue_sequential_local(args, inputs, report):
                             and all(lo <= v <= hi for v, (lo, hi) in zip(x, program.bounds())))
                 if feasible and x[-1] < best[-1]:
                     best = np.asarray(x).copy()
+                    checkpoints['best'] = {
+                        'scaledLocalCoefficients': best.tolist(),
+                        'certificate': check, 'domain': domain,
+                        'exactVectors': provider.samples(radius * x[:-1])['raw']}
+                if not feasible:
+                    checkpoints['failure'] = {
+                        'scaledLocalCoefficients': np.asarray(x).tolist(),
+                        'certificate': check, 'domain': domain,
+                        'exactVectors': provider.samples(radius * x[:-1])['raw']}
                 trace.append({'seconds': time.perf_counter() - numerical_started,
-                              'scaledLocalCoefficients': np.asarray(x).tolist(),
-                              'feasible': feasible, 'certificate': check, 'domain': domain,
-                              'exactVectors': provider.samples(radius * x[:-1])['raw']})
+                              **_compact_trial_trace(x, feasible, check, domain)})
                 return program.values(x)
 
             _write_new_json(step_output / 'origin.json', {
@@ -5343,8 +5593,10 @@ def _continue_sequential_local(args, inputs, report):
                                    'success': bool(result.success)}
             finally:
                 _write_new_json(step_output / 'trace.json', trace)
+                _write_new_json(step_output / 'trial-checkpoints.json', checkpoints)
                 _write_new_json(step_output / 'exact-stats.json', dict(provider.stats))
-            if x0[-1] - best[-1] <= cm.REDUCED_COUPLED_FEASIBILITY_FTOL:
+                provider.deadline = deadline
+            if np.array_equal(best[:-1], x0[:-1]):
                 report['status'] = 'sequential_actual_stagnation'
                 break
             delta = radius * best[:-1]
@@ -5390,6 +5642,14 @@ def _continue_sequential_local(args, inputs, report):
             report['acceptedSteps'] = accepted_steps
             report['lastAcceptedCandidate'] = str(step_output / 'validated-candidate.json')
             report['lastAcceptedReport'] = str(step_output / 'immutable25-report.json')
+            checkpoint_configuration = {
+                'radius': radius, 'phase': cm.REDUCED_COUPLED_JOINT_CLOSURE,
+                'deadlineMonotonic': deadline,
+                'eventContext': sink['eventContext'],
+                'basisSha256': inputs['basisSha256'],
+            }
+            _accepted_checkpoint(step_output, inputs,
+                                 configuration=checkpoint_configuration)
             if report['physicalResult']['admitted']:
                 # This exact selected point already owns the final25 receipt.
                 report['finalReport'] = str(step_output / 'immutable25-report.json')
@@ -5416,8 +5676,19 @@ def _continue_sequential_local(args, inputs, report):
                 report['steps'][-1]['trustContraction'] = {
                     'before': previous_radius, 'after': radius,
                     'reason': 'empirical approximation reserve exceeded; actual23 preserved'}
-            if index == 7:
-                report['status'] = 'sequential_accepted_update_limit'
+                agreeing_steps = 0
+            else:
+                agreeing_steps += 1
+                if fresh_continuation and agreeing_steps >= 2 and radius < .0075:
+                    previous_radius = radius
+                    radius = min(.0075, 2. * radius)
+                    agreeing_steps = 0
+                    report['steps'][-1]['trustRecovery'] = {
+                        'before': previous_radius, 'after': radius,
+                        'policy': 'two consecutive actual-preserved model-agreeing steps; factor two; cap .0075'}
+            remaining = deadline - time.perf_counter()
+            if refresh_seconds and remaining < 1.25 * refresh_seconds + 10.:
+                report['status'] = 'sequential_checkpoint_budget_stop'
                 break
             provider.check_deadline()
             refresh_started = time.perf_counter()
@@ -5427,20 +5698,28 @@ def _continue_sequential_local(args, inputs, report):
                 fresh, refreshed_origin, r, J = cm.reduced_sequential_local_model(
                     initial_fresh, model_factory=sink['feasibilityModelFactory'],
                     residual=sink['residual'], q0=original_q0, basis=inputs['basis'],
-                    expansion_z=expansion, radius=radius, deadline=deadline)
+                    expansion_z=expansion, radius=radius, deadline=deadline,
+                    origin_coordinates=origin)
                 refresh_attempt['completed'] = True
             finally:
                 refresh_attempt['seconds'] = time.perf_counter() - refresh_started
+                refresh_seconds = max(refresh_seconds, refresh_attempt['seconds'])
             report['counters']['modelBuilds'] += 1
             report['counters']['jacobianAcquisitions'] += 1
             # Same coordinate expression as the source model; roundoff only.
-            if not np.allclose(refreshed_origin, origin, rtol=0., atol=1e-14):
+            if not np.array_equal(refreshed_origin, origin):
                 raise ReplayError('recenter changed physical coordinate identity')
             origin = refreshed_origin
             np.savez(step_output / 'refreshed-operators.npz',
                      q0=original_q0, origin=origin, basis=inputs['basis'], residual=r, jacobian=J)
             _write_new_json(step_output / 'refreshed-model.json', fresh)
+            _accepted_checkpoint(step_output, inputs, complete=True,
+                                 configuration=checkpoint_configuration)
+            report['lastCompleteCheckpoint'] = str(step_output / 'checkpoint-complete.json')
             report['steps'][-1]['refreshSeconds'] = time.perf_counter() - refresh_started
+            if index == update_limit - 1:
+                report['status'] = 'sequential_accepted_update_limit'
+                break
             provider = cm.ExactEventVectors(
                 inputs['model'], event_signed_vectors=sink['eventSignedVectors'],
                 q0=origin, basis=inputs['basis'])
@@ -5480,6 +5759,837 @@ def _continue_sequential_local(args, inputs, report):
         'captures': 1, 'releasedAfter': report['status'],
         'exactEventStats': dict(provider.stats)}
     return report
+
+
+def _direct_policy_program(fresh, original, provider, anchor, acceptance,
+                           radius, residual, jacobian, h_seed, failed,
+                           *, redistribute):
+    """Bind the exact provider at the actual downstream program boundary."""
+    model = cm.bind_sequential_exact_events(fresh, original, provider, anchor, acceptance)
+    program = cm.ReducedCoupledScaledFeasibilityProgram.nonlinear_program(
+        model, radius=radius, residual=residual, jacobian=jacobian,
+        phase=cm.REDUCED_COUPLED_JOINT_CLOSURE, exact_events=provider,
+        restoration_anchor_z=anchor, restoration_h_seed=h_seed)
+    rows = program.direct_policy_rows(failed, redistribute_failed=redistribute)
+    left_limit = 15. if redistribute else acceptance['leftHeadingDegrees']
+    return program, rows, left_limit
+
+
+def _direct_policy_trial(program, rows, left_limit, provider, origin, basis,
+                         y, sink, failed):
+    """Shared live/frozen value boundary; no affine physical row substitution."""
+    provider.check_deadline()
+    q = origin + basis @ (program.radius * y)
+    quantities = sink['localQuantities'](q)
+    residual = np.asarray(sink['residual'](q)).reshape(-1)
+    values = program.nonlinear_values(
+        np.r_[y, 0.], rows, quantities, residual, left_heading_limit=left_limit)
+    if not np.all(np.isfinite(values)):
+        raise ReplayError('nonfinite actual nonlinear constraint values')
+    domain = provider.separate_domain(program.radius * y, failed)
+    return {'y': y.copy(), 'q': q, 'quantities': quantities,
+            'residual': residual, 'values': values, 'domain': domain}
+
+
+def _surface_restoration_origin(path, incumbent, q0, basis):
+    """Bind an unpromoted, immutable all-but-playback candidate to its source."""
+    path = Path(path)
+    candidate = _load_json(path, 'provisional surface origin')
+    measured = _load_json(path.parent / 'immutable25-report.json', 'provisional actual25')
+    proof = _load_json(path.parent / 'best-proof.json', 'provisional actual constraints')
+    if (pose_digest(candidate) != measured['outputPoseDigest']
+            or any(v is not True for k, v in measured['checks'].items() if k != 'playback')
+            or measured['checks'].get('playback') is not False
+            or proof['domain']['severeIdentities']
+            or any(v > 15. for v in proof['quantities']['heading'].values())
+            or cm.controlled_motion_fit_source_evidence_digest(candidate)
+            != cm.controlled_motion_fit_source_evidence_digest(incumbent)):
+        raise ReplayError('surface origin is not the exact source-bound provisional24')
+    with np.load(path.parent / 'best.npz') as archive:
+        q, expansion = archive['q'].copy(), archive['totalOriginalZ'].copy()
+    np.testing.assert_array_equal(q, np.asarray(candidate['fixedRig']['coordinates']).reshape(-1))
+    np.testing.assert_allclose(q0 + basis @ expansion, q, rtol=0., atol=1e-14)
+    return candidate, measured, q, expansion
+
+
+def _nonlinear_closure(args, inputs, report, context, summary, checks, fresh,
+                       origin, basis, r, J, expansion, anchor, acceptance,
+                       saved, failed, deadline):
+    """Closure-sized actual feasibility; no monotonic composite-cost proxy.
+
+    Keep actual contact/temporal limits, heading, height and all detector
+    identities. Only the initially failing targets own artificial slack.
+    Original25 and immutable source ownership remain the final authority.
+    """
+    from scipy.optimize import minimize
+
+    output = Path(args.output_dir) / 'closure'
+    output.mkdir()
+    sink = context['sink']
+    surface_path = getattr(args, 'surface_restoration', None)
+    surfaces = None
+    if surface_path:
+        provisional = _load_json(Path(surface_path), 'unpromoted surface restoration origin')
+        np.testing.assert_array_equal(
+            origin, np.asarray(provisional['fixedRig']['coordinates']).reshape(-1))
+        surfaces = cm.ProductionSurfaceConstraints(provisional)
+        _write_new_json(output / 'provisional-origin.json', dict(
+            path=str(surface_path), sha256=file_sha256(Path(surface_path)),
+            poseDigest=pose_digest(provisional), accepted=False,
+            policy='restore surface feasibility; all existing heading/event/physical rows hard'))
+    radius = args.local_radius
+    zero = np.zeros(basis.shape[1])
+    provider = cm.ExactEventVectors(
+        inputs['model'], event_signed_vectors=sink['eventSignedVectors'],
+        q0=origin, basis=basis)
+    provider.deadline = deadline - 15.
+    sink['setNumericalDeadline'](deadline - 15.)
+    provider.cover_production_domain()
+    program, all_rows, _ = _direct_policy_program(
+        fresh, inputs['model'], provider, anchor, acceptance, radius, r, J,
+        saved['restorationHSeedDegrees'], failed, redistribute=True)
+    rows = [row for row in all_rows if row.family in (
+        'contact', 'temporal', 'height', 'heading_left', 'heading_right_closure')]
+    # Empirical affine-model reserves are not physical caps. Actual values are
+    # evaluated at every trial, so use the owning producer's physical limits.
+    for row in rows:
+        if row.family in ('contact', 'temporal'):
+            row.denominator = row.extra['physicalLimit'] ** 2 * (
+                row.extra.get('sampleCount', 1) if row.family == 'temporal' else 1)
+    ids = [row.row_id for row in rows] + [
+        'detector:%s:%s' % (p['joint'], p['metricSampleIndex']) for p in provider.positions]
+    failed_set = set(map(tuple, failed))
+    elastic = np.asarray([row.family == 'heading_right_closure' for row in rows] + [
+        (p['joint'], p['metricSampleIndex']) in failed_set for p in provider.positions])
+    if surfaces is not None:
+        ids.extend(surfaces.ids)
+        elastic = np.zeros(len(ids), dtype=bool)
+    cache, trace, derivative_cache = {}, [], {}
+    best, best_score, last = None, float('inf'), None
+    started = time.perf_counter()
+
+    def scalar(y, quantities):
+        return program.nonlinear_values(np.r_[y, 0.], rows, quantities, r,
+                                        left_heading_limit=15.)
+
+    def evaluate(y):
+        nonlocal best, best_score, last
+        provider.check_deadline()
+        key = np.asarray(y).tobytes()
+        if key in cache:
+            return cache[key]
+        q = origin.copy() if not np.any(y) else origin + basis @ (radius * y)
+        quantities = sink['localQuantities'](q)
+        events = provider.closure_constraints(radius * y)
+        values = np.r_[scalar(y, quantities), events,
+                       surfaces(q) if surfaces is not None else np.empty(0)]
+        domain = provider.separate_domain(radius * y, failed)
+        if not domain['detectorEquivalent'] or not np.all(np.isfinite(values)):
+            raise ReplayError('nonlinear full-domain detector equivalence failed')
+        if not np.array_equal(events < 0., np.asarray([
+                (p['joint'], p['metricSampleIndex']) in set(map(tuple, domain['severeIdentities']))
+                for p in provider.positions])):
+            raise ReplayError('closure union disagrees with production detector')
+        entry = dict(y=y.copy(), q=q, quantities=quantities, values=values, domain=domain)
+        cache.clear()
+        cache[key] = entry
+        last = entry
+        hard = max(0., -float(np.min(values[~elastic])))
+        deficit = max(0., -float(np.min(values)))
+        if hard <= 1e-9 and domain['passed'] and np.linalg.norm(y) <= 1. + 1e-9:
+            if deficit < best_score:
+                best, best_score = entry, deficit
+        trace.append(dict(seconds=time.perf_counter() - started, hardViolation=hard,
+                          deficit=deficit, norm=float(np.linalg.norm(y)),
+                          heading=quantities['heading'], events=len(domain['severeIdentities']),
+                          newEvents=len(domain['newIdentities'])))
+        return entry
+
+    initial = evaluate(zero)
+    if surfaces is not None:
+        # Phase I may restore only surfaces already violated at this diagnostic
+        # origin. Contact, heading and clear event rows never borrow that slack.
+        elastic[-len(surfaces.ids):] = initial['values'][-len(surfaces.ids):] < 0.
+        best, best_score = None, float('inf')
+        cache.clear()
+        initial = evaluate(zero)
+    scales = np.where(elastic, np.maximum(-initial['values'], 1e-8), 1.)
+
+    # Strict production predicates need a numerical interior, not a tolerance
+    # that admits a slightly negative event margin. This is a solver roundoff
+    # reserve; the physical caps and the final detector are unchanged.
+    interior = 100. * np.sqrt(np.finfo(float).eps)
+
+    def values(w):
+        return evaluate(w[:-1])['values'] / scales - interior + w[-1] * elastic
+
+    def derivative(w):
+        y = w[:-1]
+        key = np.asarray(y).tobytes()
+        if key in derivative_cache:
+            return derivative_cache[key].copy()
+        entry = evaluate(y)
+        step = cm.REDUCED_ACTUAL_CONSTRAINT_DERIVATIVE_STEP
+        matrix = np.empty((len(rows), len(y)))
+        for column in range(len(y)):
+            provider.check_deadline()
+            offset = step * basis[:, column]
+            plus = sink['localQuantities'](entry['q'] + offset)
+            minus = sink['localQuantities'](entry['q'] - offset)
+            matrix[:, column] = radius * (scalar(y, plus) - scalar(y, minus)) / (2. * step)
+        _, event_matrix = provider.closure_constraints(radius * y, derivative=True)
+        matrix = np.vstack((matrix, radius * event_matrix))
+        if surfaces is not None:
+            _, surface_matrix = cm.residual_directional_jacobian(
+                surfaces, entry['q'], basis,
+                step=cm.REDUCED_ACTUAL_CONSTRAINT_DERIVATIVE_STEP,
+                deadline=provider.deadline)
+            matrix = np.vstack((matrix, radius * surface_matrix))
+        np.savez(output / 'latest-derivatives.npz', q=entry['q'], y=y,
+                 values=entry['values'], constraintJacobian=matrix)
+        report['counters']['jacobianAcquisitions'] += 1
+        result = np.column_stack((matrix / scales[:, None], elastic))
+        derivative_cache.clear()
+        derivative_cache[key] = result
+        return result.copy()
+
+    _write_new_json(output / 'policy.json', dict(
+        rows=ids, elastic=elastic.tolist(), scales=scales.tolist(), radius=radius,
+        physicalRows=[dict(id=row.row_id, denominator=getattr(row, 'denominator', None),
+                           extra=row.extra) for row in rows],
+        removedSearchProxies=['monotonic composite cost', 'fixed event gate state',
+                              'empirical affine-model reserves', 'left heading monotonicity',
+                              'individual already-failed event monotonicity'],
+        preserved='original25, actual physical limits, source, complete no-new event domain',
+        target='all580 detector margins nonnegative and both headings <=15',
+        source=_identity_report(inputs), originSha256=sha256_array(origin)))
+    seed = zero
+    if args.closure_start:
+        seed_path = Path(args.closure_start)
+        with np.load(seed_path) as archive:
+            seed = archive['y'].copy()
+            np.testing.assert_array_equal(origin + basis @ (radius * seed), archive['q'])
+        bound = _load_json(seed_path.parent / 'validated-candidate.json', 'rejected closure candidate')
+        np.testing.assert_array_equal(
+            origin + basis @ (radius * seed),
+            np.asarray(bound['fixedRig']['coordinates']).reshape(-1))
+        _write_new_json(output / 'seed-binding.json', dict(
+            path=str(seed_path), sha256=file_sha256(seed_path),
+            candidateSha256=file_sha256(seed_path.parent / 'validated-candidate.json'),
+            accepted=False, reason='corrected nonzero boundary replay; not an accepted incumbent'))
+    seed_entry = evaluate(seed)
+    if args.closure_start:
+        measured_seed = _load_json(
+            Path(args.closure_start).parent / 'immutable25-report.json', 'rejected actual25')
+        actual_stationary = max(np.linalg.norm(item['vector'])
+                                for item in seed_entry['quantities']['contact']
+                                if item['identity']['mode'] == 'stationary')
+        validator_stationary = measured_seed['contactConstraintEvidence'][
+            'nativeMaterialProof']['raw']['metrics']['keyframeStationaryMaximumErrorMeters']
+        same_pose = measured_seed['outputPoseDigest'] == pose_digest(bound)
+        agreement = bool(same_pose and abs(actual_stationary - validator_stationary) < 1e-12)
+        _write_new_json(output / 'nonzero-contact-validator-agreement.json', dict(
+            passed=agreement, samePose=same_pose, poseDigest=pose_digest(bound),
+            callbackMeters=float(actual_stationary), validatorMeters=validator_stationary,
+            limitMeters=cm.KEYFRAME_CONTACT_LIMIT_METERS,
+            clock='raw keyframe', units='meters', aggregation='maximum stationary vector norm',
+            contacts=seed_entry['quantities']['contact']))
+        if not agreement:
+            raise ReplayError('corrected nonzero material callback differs from same-candidate validator')
+    seed_values = seed_entry['values'] / scales
+    w0 = np.r_[seed, (max(0., -float(np.min(seed_values[elastic]))) + interior
+                     if np.any(elastic) else 0.)]
+    jac0 = derivative(w0)
+    direction = np.arange(1., len(zero) + 1.)
+    direction[::2] *= -1.
+    direction /= np.linalg.norm(direction)
+    epsilon = 1e-6
+    numerical = (values(w0 + np.r_[epsilon * direction, 0.])
+                 - values(w0 - np.r_[epsilon * direction, 0.])) / (2. * epsilon)
+    predicted = jac0[:, :-1] @ direction
+    allowed = 1e-4 + 2e-3 * np.maximum(np.abs(numerical), np.abs(predicted))
+    ready = bool(np.all(np.abs(numerical - predicted) <= allowed))
+    _write_new_json(output / 'readiness.json', dict(
+        passed=ready, maxRatio=float(np.max(np.abs(numerical - predicted) / allowed)),
+        fullDomain=provider.stats['domainIdentities'],
+        derivativeStep=cm.REDUCED_ACTUAL_CONSTRAINT_DERIVATIVE_STEP,
+        directionalStep=epsilon, direction=direction.tolist(),
+        rows=[dict(id=identity, predicted=float(p), actual=float(a),
+                   scale=float(scale), allowed=float(tolerance),
+                   ratio=float(abs(a-p)/tolerance))
+              for identity, p, a, scale, tolerance in
+              zip(ids, predicted, numerical, scales, allowed)]))
+    if not ready:
+        raise ReplayError('closure actual directional readiness failed')
+    report['counters']['optimizerCalls'] += 1
+    termination = {}
+    try:
+        result = minimize(
+            lambda w: float(w[-1]),
+            w0, jac=lambda w: np.r_[zero, 1.],
+            method='SLSQP', bounds=[(-1., 1.)] * len(zero) + [(0., None)],
+            constraints=[{'type': 'ineq', 'fun': values, 'jac': derivative},
+                         {'type': 'ineq', 'fun': lambda w: 1. - w[:-1] @ w[:-1],
+                          'jac': lambda w: np.r_[-2. * w[:-1], 0.]}],
+            options={'maxiter': 100, 'ftol': 1e-10})
+        termination = dict(success=bool(result.success), message=str(result.message),
+                           iterations=int(result.nit))
+        evaluate(result.x[:-1])
+    except TimeoutError as error:
+        termination = dict(success=False, message=str(error))
+    finally:
+        provider.deadline = None
+        sink['setNumericalDeadline'](deadline)
+        _write_new_json(output / 'trace.json', trace)
+        for label, entry in (('last', last), ('best', best)):
+            if entry is not None:
+                np.savez(output / (label + '.npz'), q=entry['q'], y=entry['y'],
+                         values=entry['values'], totalOriginalZ=expansion + radius * entry['y'])
+                _write_new_json(output / (label + '-proof.json'), dict(
+                    quantities=entry['quantities'], domain=entry['domain'],
+                    surfaces=surfaces(entry['q'], evidence=True)[1]
+                    if surfaces is not None else None,
+                    vectors=provider.samples(radius * entry['y'])['raw']))
+    if best is None:
+        report.update(status='direct_policy_no_hard_feasible_candidate',
+                      termination=termination, retainedIncumbent=summary['candidate'],
+                      executionPurpose='closure_sized_actual_detector_union')
+        return report
+    selected = best
+    candidate, serialization = _serialize_saved_candidate(inputs, context, selected['q'])
+    residual = np.asarray(sink['residual'](selected['q']))
+    np.save(output / 'selected-residual.npy', residual)
+    _write_new_json(output / 'selected-candidate.json', dict(
+        candidatePayload=candidate, serialization=serialization))
+    report['counters']['full25Validations'] += 1
+    try:
+        validated, measured = sink['validateCandidate'](candidate, deadline=deadline)
+    finally:
+        attempt = sink.get('lastValidationAttempt')
+        if attempt is not None:
+            _write_new_json(output / 'validation-attempt.json', attempt)
+    _write_new_json(output / 'validated-candidate.json', validated)
+    _write_new_json(output / 'immutable25-report.json', measured)
+    preservation = _sequential_actual_preservation(
+        candidate, validated, measured, {k for k, v in checks['checks'].items() if v is True},
+        actual_guards_passed=bool(np.min(selected['values']) >= -1e-9))
+    closed = bool(preservation['passed'] and all(v is True for v in measured['checks'].values())
+                  and not selected['domain']['severeIdentities']
+                  and all(v <= 15. for v in selected['quantities']['heading'].values()))
+    if surfaces is not None:
+        surface_evidence = surfaces(selected['q'], evidence=True)[1]
+        actual_shoes = measured['playback']['materialShoes']
+        surface_agreement = all(
+            abs(surface_evidence['shoes'].get(key, 0.) - actual_shoes.get(key, 0.)) <= 1e-12
+            for key in ('maximumSurfacePenetrationMeters', 'maximumFullSoleContactErrorMeters',
+                        'maximumSupportSurfaceContactErrorMeters'))
+        report['surfaceValidatorAgreement'] = dict(
+            passed=surface_agreement, callback=surface_evidence, validator=actual_shoes)
+        closed = closed and surface_agreement
+    report.update(status='direct_policy_closed' if closed else 'direct_policy_no_closure',
+                  termination=termination, physicalResult=preservation,
+                  selectedHeading=selected['quantities']['heading'],
+                  selectedEvents=len(selected['domain']['severeIdentities']),
+                  selectedCost=.5 * float(residual @ residual),
+                  retainedIncumbent=summary['candidate'],
+                  executionPurpose='closure_sized_actual_detector_union',
+                  contextLifecycle={'captures': 1, 'releasedAfter': 'final_actual25'})
+    return report
+
+
+def _direct_policy_comparison(args, inputs, report):
+    """One frozen context, two independent direct rho=0 feasibility attempts."""
+    from scipy.optimize import minimize
+
+    output = Path(args.output_dir)
+    output.mkdir(parents=True, exist_ok=True)
+    summary_path = Path(args.comparison_summary)
+    summary = _load_json(summary_path, 'accepted complete summary')
+    for key in ('candidate', 'cachedAll25', 'completeModel', 'completeOperators'):
+        path = Path(summary[key])
+        if file_sha256(path) != summary['fileSha256'][str(path)]:
+            raise ReplayError('accepted artifact hash mismatch: ' + key)
+    incumbent = _load_json(Path(summary['candidate']), 'accepted candidate')
+    checks = _load_json(Path(summary['cachedAll25']), 'accepted checks')
+    fresh = _load_json(Path(summary['completeModel']), 'accepted model')
+    directory = Path(summary['candidate']).parent
+    selected = _load_json(directory / 'selected-candidate.json', 'accepted coordinates')
+    selected_step = _load_json(directory / 'selected-step.json', 'accepted step')
+    with np.load(summary['completeOperators']) as archive:
+        # NPZ reads already own their arrays; copying doubles the peak storage
+        # of the retained full residual Jacobian before capture.
+        q0, origin, basis, r, J = (archive[k] for k in
+                                  ('q0', 'origin', 'basis', 'residual', 'jacobian'))
+    np.testing.assert_array_equal(basis, inputs['basis'])
+    np.testing.assert_array_equal(
+        origin, np.asarray(incumbent['fixedRig']['coordinates']).reshape(-1))
+    if (pose_digest(incumbent) != summary['poseDigest']
+            or checks['outputPoseDigest'] != summary['poseDigest']
+            or checks['immutableCandidateUnchanged'] is not True
+            or fresh['sequentialDomain']['originCoordinatesSha256'] != sha256_array(origin)):
+        raise ReplayError('accepted exact pose/model/report binding mismatch')
+    expansion = np.asarray(selected['totalOriginalZ'])
+    anchor = np.asarray(selected_step['acceptanceAnchorOriginalZ']) - expansion
+    saved_path, saved = _load_saved_step(args)
+    frozen, fixture = _load_saved_exact_events(saved_path, inputs)
+    _write_new_json(output / 'retained-origin-proof.json',
+                    _verify_retained_origin_identity(
+                        inputs, saved_path, incumbent, origin, q0, basis, expansion))
+    closure = bool(getattr(args, 'nonlinear_closure', False))
+    corrected = bool(args.hard_restoration)
+    if closure:
+        if corrected or not 0 < args.local_radius <= 1. or not 0 < args.deadline_seconds <= 600:
+            raise ReplayError('closure requires its own <=600s budget and explicit radius <=1')
+    elif args.local_radius != .03 or not 0 < args.deadline_seconds <= (900 if corrected else 480):
+        raise ReplayError('invalid authorized nonlinear domain or numerical budget')
+    readiness_trial = None
+    if corrected:
+        if args.prior_comparison_report or args.finish_arm_b or not args.readiness_trial:
+            raise ReplayError('corrected restoration requires its own budget and saved nonzero readiness trial')
+        readiness_trial = Path(args.readiness_trial)
+        with np.load(readiness_trial / 'latest-complete-derivatives.npz') as artifact:
+            retained_derivative = {key: artifact[key].copy() for key in artifact.files}
+        retained_row_policy = _load_json(readiness_trial / 'row-policy.json', 'nonzero derivative row policy')
+        if retained_row_policy['originSha256'] != sha256_array(origin):
+            raise ReplayError('nonzero derivative has another coordinate origin')
+    prior_seconds = 0.
+    previous_arms = []
+    safeguarded = bool(getattr(args, 'feasible_backtracking', False))
+    if safeguarded and (not corrected or args.deadline_seconds > 240.):
+        raise ReplayError('feasible backtracking requires corrected roles and at most 240 seconds')
+    arm_budget = 120. if safeguarded else 720. if corrected else 180.
+    if args.prior_comparison_report:
+        prior = _load_json(Path(args.prior_comparison_report), 'spent comparison budget')
+        if args.finish_arm_b:
+            previous_arms = prior.get('arms', [])
+            if (prior['counters']['optimizerCalls'] != 1
+                    or len(previous_arms) != 1 or previous_arms[0]['label'] != 'A'):
+                raise ReplayError('finish B requires exactly one completed A, no B optimizer')
+            previous_trace = _load_json(
+                Path(args.prior_comparison_report).parent / 'A' / 'trace.json', 'A timing')
+            # Old receipt measured from arm setup, not minimize entry. Subtract
+            # the first value callback, and explicitly retain this timing gap.
+            arm_budget = min(180., previous_arms[0]['optimizerSeconds']
+                             - previous_trace[0]['seconds'])
+            report['matchingLimitation'] = (
+                'A lacked an exact minimize-entry timestamp; B uses A first-value-to-result '
+                'exposure proxy, not an exact causal runtime match. Exploratory comparison.')
+        elif prior['counters']['optimizerCalls'] != 0 or prior['counters']['captures'] != 1:
+            raise ReplayError('replacement only allowed for pre-optimizer capture failure')
+        prior_seconds = float(prior['numericalSeconds'])
+        report['priorComparison'] = {
+            'path': args.prior_comparison_report,
+            'sha256': file_sha256(Path(args.prior_comparison_report))}
+    if closure and args.closure_start:
+        prior_path = Path(args.closure_start).parent.parent / 'run-report.json'
+        prior = _load_json(prior_path, 'first closure experiment')
+        if prior.get('executionPurpose') != 'closure_sized_actual_detector_union':
+            raise ReplayError('closure seed must belong to the first bounded experiment')
+        prior_seconds = float(prior['numericalSeconds'])
+        report['priorExperiment'] = dict(path=str(prior_path), sha256=file_sha256(prior_path))
+    started = time.perf_counter()
+    deadline = started + args.deadline_seconds - prior_seconds
+    report['numericalClock'] = {'started': started, 'priorSeconds': prior_seconds}
+    context = _capture_context(inputs, deadline - time.perf_counter(),
+                               retain_validation=True, numerical_deadline=deadline,
+                               origin_coordinates=origin)
+    origin = context['executionContext'].coordinates
+    report['counters']['captures'] = 1
+    sink = context['sink']
+    if sink.get('activeNumericalDeadline') != deadline:
+        raise ReplayError('residual owner did not accept the absolute numerical deadline')
+    np.testing.assert_array_equal(q0, context['q0'])
+    np.testing.assert_array_equal(inputs['baselineResidual'], context['baseResidual'])
+    np.testing.assert_allclose(sink['residual'](origin), r, rtol=0., atol=1e-10)
+    if _canonical_sha256(sink['eventContext']) != _canonical_sha256(fixture['eventContext']):
+        raise ReplayError('live source/reference/calibration/clock differs')
+    radius = args.local_radius
+    zero = np.zeros(basis.shape[1])
+    baseline_quantities = sink['localQuantities'](origin)
+    cost_limit = float(summary['fullCost'])
+    if abs(.5 * float(r @ r) - cost_limit) > 1e-9:
+        raise ReplayError('actual cost origin mismatch')
+    # Discover failed identities from the actual production receipt, not model
+    # row names or a fixed count. The complete clear domain remains protected.
+    probe = cm.ExactEventVectors(inputs['model'], event_signed_vectors=sink['eventSignedVectors'],
+                                q0=origin, basis=basis)
+    probe.cover_production_domain()
+    failed = probe.separate_domain(zero, set())['severeIdentities']
+    frozen_actual = frozen.call(origin, probe.positions)
+    live_actual = probe.samples(zero)['raw']
+    if _canonical_sha256(frozen_actual) != _canonical_sha256(live_actual):
+        raise ReplayError('real retained fixture/live full-domain equality failed')
+    _write_new_json(output / 'fixture-equality.json', {
+        'passed': True, 'fullDomainSha256': _canonical_sha256(live_actual),
+        'failedIdentities': failed, 'sourceSha256': inputs['solverInputSha256']})
+    _write_new_json(output / 'exact-replay-fixture.json', {
+        **fixture, 'q0': origin.tolist(), 'originalQ0': q0.tolist(),
+        'positions': probe.positions, 'modelOriginOriginalZ': expansion.tolist(),
+        'eventContext': sink['eventContext']})
+    np.savez(output / 'origin-operators.npz', q0=q0, origin=origin, basis=basis,
+             residual=r, jacobian=J, expansion=expansion)
+    _write_new_json(output / 'origin-model.json', fresh)
+    _write_new_json(output / 'context.json', {
+        'source': _identity_report(inputs), 'summary': str(summary_path),
+        'summarySha256': file_sha256(summary_path), 'poseDigest': summary['poseDigest'],
+        'sourceEvidenceDigest': cm.controlled_motion_fit_source_evidence_digest(incumbent),
+        'baselineQuantities': baseline_quantities, 'costCeiling': cost_limit,
+        'radius': radius, 'targetRho': 0., 'armSeconds': arm_budget,
+        'overallDeadline': deadline, 'residualOwnerDeadline': sink['activeNumericalDeadline'],
+        'priorNumericalSeconds': prior_seconds,
+        'policy': 'only producer-declared actual unclosed target rows are elastic; all physical/cost/clear-domain/remaining preservation rows hard; left<=15',
+        'derivatives': 'exact retained-origin derivatives, then actual central differences; no affine feasibility certificate outside old ball'})
+    plan = ((('corrected', True),) if corrected else
+            (('B', True),) if args.finish_arm_b else (('A', False), ('B', True)))
+    if not closure and deadline - time.perf_counter() < len(plan) * arm_budget + 10.:
+        raise ReplayError('insufficient remaining budget for planned attempts and final screens')
+    acceptance = {
+        'leftHeadingDegrees': baseline_quantities['heading']['left'],
+        'rightHeadingDegrees': baseline_quantities['heading']['right'],
+        'headingDeficitDegrees': saved['closureDeficits']['headingDegrees'],
+        'eventDeficit': saved['closureDeficits']['event'],
+        'originalH0': cm._reduced_phase1_heading_state(inputs['model'])['h0Degrees'],
+        'fullCost': cost_limit}
+    if closure:
+        if getattr(args, 'surface_restoration', None):
+            if args.closure_start or args.deadline_seconds > 600.:
+                raise ReplayError('surface restoration requires its own <=600s budget and provisional origin')
+            provisional, checks, origin, expansion = _surface_restoration_origin(
+                args.surface_restoration, incumbent, q0, basis)
+            anchor = np.asarray(selected_step['acceptanceAnchorOriginalZ']) - expansion
+            r = np.asarray(sink['residual'](origin))
+            report['provisionalOrigin'] = dict(
+                path=args.surface_restoration, poseDigest=pose_digest(provisional),
+                accepted=False, completeModelJacobian=False)
+        return _nonlinear_closure(
+            args, inputs, report, context, summary, checks, fresh, origin, basis,
+            r, J, expansion, anchor, acceptance, saved, failed, deadline)
+    report['arms'] = copy.deepcopy(previous_arms)
+    for label, redistribute in plan:
+        arm_output = output / label
+        arm_output.mkdir()
+        arm_started = time.perf_counter()
+        arm_deadline = deadline
+        provider = cm.ExactEventVectors(
+            inputs['model'], event_signed_vectors=sink['eventSignedVectors'],
+            q0=origin, basis=basis)
+        provider.deadline = arm_deadline
+        provider.cover_production_domain()
+        program, rows, left_limit = _direct_policy_program(
+            fresh, inputs['model'], provider, anchor, acceptance, radius, r, J,
+            saved['restorationHSeedDegrees'], failed, redistribute=redistribute)
+        _write_new_json(arm_output / 'model.json', program.model)
+        _write_new_json(arm_output / 'row-policy.json', {
+            'rows': [row.row_id for row in rows], 'leftLimit': left_limit,
+            'failedIdentities': failed, 'costCeiling': cost_limit,
+            'targetRho': 0., 'originSha256': sha256_array(origin)})
+        cache = {}
+        trace = []
+        best = None
+        best_violation = float('inf')
+        derivatives = 0
+        layout = None
+        first_trial_written = False
+        first_derivative_written = False
+
+        def evaluate(y):
+            nonlocal best, best_violation
+            provider.check_deadline()
+            key = np.asarray(y).tobytes()
+            if key not in cache:
+                entry = _direct_policy_trial(
+                    program, rows, left_limit, provider, origin, basis, y, sink, failed)
+                quantities, residual, values, domain = (
+                    entry[k] for k in ('quantities', 'residual', 'values', 'domain'))
+                if safeguarded:
+                    trial_number = len(trace)
+                    np.savez(arm_output / ('trial-%03d.npz' % trial_number),
+                             q=entry['q'], y=y, residual=residual, values=values)
+                    _write_new_json(arm_output / ('trial-%03d-proof.json' % trial_number), {
+                        'quantities': quantities, 'domain': domain,
+                        'exactVectors': provider.samples(radius * y)['raw']})
+                # Keep one callback cache and one complete best point, not
+                # hundreds of full residuals/certificates.
+                cache.clear()
+                cache[key] = entry
+                normalized = (values if layout is None else
+                              cm.restoration_constraint_values(layout, values, 0.))
+                violation = max(0., -float(np.min(normalized)))
+                hard_pass = (layout is None or bool(np.all(
+                    normalized[~layout['elastic']] >= -cm.REDUCED_PRIMAL_ROW_ABSOLUTE_FLOOR)))
+                in_ball = np.linalg.norm(y) <= 1. + 1e-10
+                if (in_ball and domain['passed'] and hard_pass
+                        and .5 * float(residual @ residual) <= cost_limit
+                        and violation < best_violation):
+                    best, best_violation = entry, violation
+                trace.append({
+                    'seconds': time.perf_counter() - arm_started,
+                    'maximumViolation': violation, 'scaledNorm': float(np.linalg.norm(y)),
+                    'rightHeading': quantities['heading']['right'],
+                    'leftHeading': quantities['heading']['left'],
+                    'cost': .5 * float(residual @ residual),
+                    'hardFeasible': hard_pass,
+                    'newIdentityCount': len(domain['newIdentities']),
+                    'introducedEventCount': len(domain['severeIdentities'])})
+            return cache[key]
+
+        def constraints(w):
+            nonlocal first_trial_written
+            entry = evaluate(w[:-1])
+            values = cm.restoration_constraint_values(layout, entry['values'], w[-1])
+            trace[-1].update(
+                artificialSlack=float(w[-1]),
+                solverConstraintViolation=max(0., -float(np.min(values))))
+            if not first_trial_written and np.linalg.norm(w[:-1]) > 0.:
+                first_trial_written = True
+                np.savez(arm_output / 'first-trial.npz', q=entry['q'], w=w,
+                         residual=entry['residual'], actualValues=entry['values'],
+                         solverValues=values)
+                _write_new_json(arm_output / 'first-trial-proof.json', {
+                    'quantities': entry['quantities'], 'domain': entry['domain'],
+                    'exactVectors': provider.samples(radius * w[:-1])['raw']})
+            return values
+
+        def derivative(w):
+            nonlocal derivatives, first_derivative_written
+            provider.check_deadline()
+            y = w[:-1]
+            entry = evaluate(y)
+            x = np.r_[y, 0.]
+            # Exact event gradients share their existing batched FK cache.
+            matrix = np.asarray([row.gradient(x)[:-1] for row in rows])
+            non_event = [i for i, row in enumerate(rows) if row.family in (
+                'contact', 'temporal', 'heading_left', 'heading_right_elastic',
+                'heading_right_closure', 'height', 'cost_finite_quadratic')]
+            if np.linalg.norm(y) != 0.:
+                # Complete actual scalar-row central differences. Full residual
+                # probes use the already validated bounded batch implementation.
+                residual, jac = cm.residual_directional_jacobian(
+                    sink['residual'], entry['q'], basis,
+                    step=cm.REDUCED_COUPLED_FEASIBILITY_MODEL_STEP, deadline=arm_deadline - 3.)
+                step = cm.REDUCED_ACTUAL_CONSTRAINT_DERIVATIVE_STEP
+                scalar_rows = [rows[i] for i in non_event
+                               if rows[i].family != 'cost_finite_quadratic']
+                scalar_indices = [i for i in non_event
+                                  if rows[i].family != 'cost_finite_quadratic']
+                for column in range(len(y)):
+                    provider.check_deadline()
+                    plus = sink['localQuantities'](entry['q'] + step * basis[:, column])
+                    minus = sink['localQuantities'](entry['q'] - step * basis[:, column])
+                    vp = program.nonlinear_values(x, scalar_rows, plus, residual,
+                                                   left_heading_limit=left_limit)
+                    vm = program.nonlinear_values(x, scalar_rows, minus, residual,
+                                                   left_heading_limit=left_limit)
+                    matrix[scalar_indices, column] = radius * (vp - vm) / (2. * step)
+                for i in non_event:
+                    if rows[i].family == 'cost_finite_quadratic':
+                        matrix[i] = -radius * (residual @ jac) / cost_limit
+                derivatives += 1
+                report['counters']['jacobianAcquisitions'] += 1
+                np.savez(arm_output / 'latest-complete-derivatives.npz',
+                         q=entry['q'], y=y, residual=residual, jacobian=jac,
+                         constraintJacobian=matrix)
+                if not first_derivative_written:
+                    first_derivative_written = True
+                    np.savez(arm_output / 'first-nonzero-derivatives.npz',
+                             q=entry['q'], y=y, residual=residual, jacobian=jac,
+                             constraintJacobian=matrix)
+            return cm.restoration_constraint_jacobian(layout, matrix)
+
+        initial = evaluate(zero)
+        layout = cm.restoration_row_layout(rows, initial['values'], failed)
+        best_violation = max(0., -float(np.min(
+            cm.restoration_constraint_values(layout, initial['values'], 0.))))
+        _write_new_json(arm_output / 'restoration-layout.json', {
+            'rows': [{'id': row.row_id, 'producerRole': row.restoration_role.value,
+                      'elastic': bool(layout['elastic'][i]),
+                      'scale': float(layout['scales'][i]),
+                      'tolerance': float(layout['tolerance'][i])}
+                     for i, row in enumerate(rows)],
+            'baselineHardFeasible': bool(np.all(
+                (initial['values'] + layout['tolerance'])[~layout['elastic']]
+                >= -cm.REDUCED_PRIMAL_ROW_ABSOLUTE_FLOOR))})
+        if corrected:
+            if retained_row_policy['rows'] != [row.row_id for row in rows]:
+                raise ReplayError('saved current-point Jacobian row ownership differs')
+            np.testing.assert_array_equal(
+                origin + basis @ (radius * retained_derivative['y']), retained_derivative['q'])
+            readiness = []
+            direction = np.arange(1., len(zero) + 1.)
+            direction[::2] *= -1.
+            direction /= np.linalg.norm(direction)
+            step = 1e-5
+            for label_point, y, matrix in (
+                    ('origin', zero, derivative(np.r_[zero, 1.])),
+                    ('retained_nonzero', retained_derivative['y'],
+                     cm.restoration_constraint_jacobian(
+                         layout, retained_derivative['constraintJacobian']))):
+                values = []
+                for sign in (1., -1.):
+                    point = _direct_policy_trial(
+                        program, rows, left_limit, provider, origin, basis,
+                        y + sign * step * direction, sink, failed)
+                    values.append(cm.restoration_constraint_values(layout, point['values'], 1.))
+                numerical = (values[0] - values[1]) / (2. * step)
+                predicted = matrix[:, :-1] @ direction
+                error = np.abs(numerical - predicted)
+                allowed = 1e-5 + 1e-3 * np.maximum(np.abs(numerical), np.abs(predicted))
+                readiness.append({
+                    'point': label_point, 'passed': bool(np.all(error <= allowed)),
+                    'maxAbsoluteError': float(np.max(error)),
+                    'worstRatio': float(np.max(error / allowed)),
+                    'slackColumnExact': bool(np.array_equal(matrix[:, -1], layout['elastic']))})
+            _write_new_json(arm_output / 'actual-derivative-readiness.json', readiness)
+            if not all(row['passed'] and row['slackColumnExact'] for row in readiness):
+                raise ReplayError('current-point nonlinear derivative readiness failed')
+        w0 = np.r_[zero, best_violation + 1e-8]
+        gradient = np.r_[zero, 1.]
+        optimizer_started = time.perf_counter()
+        arm_deadline = min(optimizer_started + arm_budget, deadline - 5.)
+        provider.deadline = arm_deadline
+        sink['setNumericalDeadline'](arm_deadline)
+        _write_new_json(arm_output / 'deadlines.json', {
+            'overall': deadline, 'activeArm': arm_deadline,
+            'residualOwner': sink['activeNumericalDeadline'],
+            'optimizerStarted': optimizer_started, 'exposureCapSeconds': arm_budget,
+            'priorNumericalSeconds': prior_seconds})
+        if safeguarded:
+            report['counters']['feasibleLineSearches'] = 1
+        else:
+            report['counters']['optimizerCalls'] += 1
+        termination = {}
+        try:
+            if safeguarded:
+                with np.load(readiness_trial / 'first-trial.npz') as artifact:
+                    proposal = artifact['w'][:-1].copy()
+                    retained_values = artifact['actualValues'].copy()
+                    retained_q = artifact['q'].copy()
+                replay = evaluate(proposal)
+                np.testing.assert_array_equal(replay['q'], retained_q)
+                np.testing.assert_allclose(replay['values'], retained_values, rtol=0., atol=1e-12)
+                origin_matrix = derivative(np.r_[zero, 1.])[:, :-1]
+                initial_values = cm.restoration_constraint_values(layout, initial['values'], 0.)
+                actual_values = cm.restoration_constraint_values(layout, replay['values'], 0.)
+                linear_values = initial_values + origin_matrix @ proposal
+                hard = ~layout['elastic']
+                _write_new_json(arm_output / 'causal-mechanism.json', {
+                    'actualCallbackReplayPassed': True,
+                    'derivativeReadiness': readiness,
+                    'proposalSource': str(readiness_trial / 'first-trial.npz'),
+                    'proposalSourceSha256': file_sha256(readiness_trial / 'first-trial.npz'),
+                    'hardFailures': [
+                        {'id': rows[i].row_id, 'origin': float(initial_values[i]),
+                         'linear': float(linear_values[i]), 'actual': float(actual_values[i])}
+                        for i in range(len(rows)) if hard[i] and actual_values[i] < -1e-10],
+                    'decision': 'test bounded actual-feasibility backtracking; no infeasibility claim'})
+                np.savez(arm_output / 'origin-constraint-derivatives.npz',
+                         q=origin, constraintJacobian=origin_matrix,
+                         values=initial_values, proposal=proposal)
+                point, backtrack_trace = cm.backtrack_hard_feasible_progress(
+                    proposal, evaluate, layout)
+                _write_new_json(arm_output / 'backtracking-trace.json', backtrack_trace)
+                termination = {'success': point is not None,
+                               'message': 'actual hard-feasible line search',
+                               'iterations': len(backtrack_trace)}
+            else:
+                result = minimize(
+                    lambda w: float(w[-1]), w0, jac=lambda w: gradient,
+                    method='SLSQP', bounds=[(-1., 1.)] * len(zero) + [(0., None)],
+                    constraints=[
+                        {'type': 'ineq', 'fun': constraints, 'jac': derivative},
+                        {'type': 'ineq', 'fun': lambda w: 1. - float(w[:-1] @ w[:-1]),
+                         'jac': lambda w: np.r_[-2. * w[:-1], 0.]}],
+                    options={'maxiter': JOINT_CLOSURE_MAX_ITERATION_SAFETY_CAP, 'ftol': 1e-10})
+                termination = {'success': bool(result.success), 'message': str(result.message),
+                               'iterations': int(result.nit)}
+        except TimeoutError as error:
+            termination = {'success': False, 'message': str(error)}
+        finally:
+            optimizer_ended = time.perf_counter()
+            provider.deadline = None
+            sink['setNumericalDeadline'](deadline)
+            _write_new_json(arm_output / 'trace.json', trace)
+            if cache:
+                last = next(iter(cache.values()))
+                np.savez(arm_output / 'last-trial.npz', q=last['q'], y=last['y'],
+                         residual=last['residual'], values=last['values'])
+                _write_new_json(arm_output / 'last-trial-proof.json', {
+                    'domain': last['domain'], 'quantities': last['quantities'],
+                    'rows': [row.row_id for row in rows],
+                    'exactVectors': provider.samples(radius * last['y'])['raw']})
+        arm = {'label': label, 'termination': termination,
+               'optimizerSeconds': time.perf_counter() - arm_started,
+               'optimizerExposureSeconds': optimizer_ended - optimizer_started,
+               'optimizerStarted': optimizer_started, 'optimizerEnded': optimizer_ended,
+               'exposureCapSeconds': arm_budget,
+               'completeRelinearizations': derivatives, 'closed': False}
+        if best is not None:
+            q = best['q']
+            candidate, serialization = _serialize_saved_candidate(inputs, context, q)
+            _write_new_json(arm_output / 'selected-candidate.json', {
+                'candidatePayload': candidate, 'serialization': serialization,
+                'localDelta': (radius * best['y']).tolist(),
+                'totalOriginalZ': (expansion + radius * best['y']).tolist()})
+            np.save(arm_output / 'selected-actual-residual.npy', best['residual'])
+            agreement = _sequential_actual_model_agreement(
+                fresh, best['quantities'], radius * best['y'], r, J, best['residual'], cost_limit)
+            _write_new_json(arm_output / 'actual-model-agreement.json', agreement)
+            # Final exact screen is independent of the optimizer's artificial
+            # slack and status; no partial-rho point is admitted.
+            heading = best['quantities']['heading']
+            domain = best['domain']
+            screen = bool(best_violation <= 1e-10 and domain['passed']
+                          and not domain['severeIdentities']
+                          and all(value <= 15. for value in heading.values())
+                          and .5 * float(best['residual'] @ best['residual']) <= cost_limit)
+            arm.update(maximumViolation=best_violation, heading=heading,
+                       introducedEvents=len(domain['severeIdentities']),
+                       cost=.5 * float(best['residual'] @ best['residual']),
+                       targetScreen=screen, actual23='not validated: target screen failed')
+            _write_new_json(arm_output / 'selected-proof.json', {
+                'rows': [{'id': row.row_id, 'family': row.family, 'value': float(value)}
+                         for row, value in zip(rows, best['values'])],
+                'domain': domain, 'quantities': best['quantities'],
+                'exactVectors': provider.samples(radius * best['y'])['raw'],
+                'targetScreen': screen})
+            if screen or (corrected and best_violation < 1. - 1e-6):
+                report['counters']['full25Validations'] += 1
+                validated, measured = sink['validateCandidate'](candidate, deadline=deadline)
+                _write_new_json(arm_output / 'immutable25-report.json', measured)
+                _write_new_json(arm_output / 'validated-candidate.json', validated)
+                preservation = _sequential_actual_preservation(
+                    candidate, validated, measured,
+                    {k for k, v in checks['checks'].items() if v is True},
+                    actual_guards_passed=True)
+                arm['actual23'] = preservation
+                arm['closed'] = bool(screen and preservation['passed']
+                                     and all(v is True for v in measured['checks'].values()))
+        arm['seconds'] = time.perf_counter() - arm_started
+        arm['exactEventStats'] = dict(provider.stats)
+        _write_new_json(arm_output / 'result.json', arm)
+        report['arms'].append(arm)
+    report['status'] = ('direct_policy_closed' if any(a['closed'] for a in report['arms'])
+                        else 'direct_policy_no_closure')
+    report['executionPurpose'] = (
+        'actual_hard_feasible_backtracking' if safeguarded else
+        'corrected_hard_preservation_restoration' if corrected else
+        'direct_policy_comparison')
+    report['retainedIncumbent'] = summary['candidate']
+    report['contextLifecycle'] = {'captures': 1, 'releasedAfter': report['status']}
+    return report
+
+
+def _compact_trial_trace(x, feasible, certificate, domain):
+    """Scalar telemetry only; complete evidence belongs to bounded checkpoints."""
+    return {
+        'rho': float(x[-1]),
+        'scaledCoefficientNorm': float(np.linalg.norm(x[:-1])),
+        'feasible': bool(feasible),
+        'rowsAgree': bool(certificate['allRowsAgreeWithIndependentZSpace']),
+        'rowsFeasible': bool(certificate['allRowsFeasibleAtSavedPoint']),
+        'domainPassed': bool(domain['passed']),
+        'newIdentityCount': len(domain['newIdentities']),
+    }
 
 
 def _sequential_actual_model_agreement(model, values, delta, r, J, actual_residual, cost_limit):
@@ -5525,10 +6635,14 @@ def _sequential_actual_preservation(candidate, validated, measured, required_che
         measured.get('immutableCandidateUnchanged') is True
         and pose_digest(validated) == pose_digest(candidate)
         and measured.get('outputPoseDigest') == pose_digest(candidate)
+        and measured.get('fitSourceEvidenceDigest')
+        == cm.controlled_motion_fit_source_evidence_digest(candidate)
         and cm.controlled_motion_fit_source_evidence_digest(validated)
         == cm.controlled_motion_fit_source_evidence_digest(candidate))
-    return {'passed': bool(actual_guards_passed and len(checks) == 25
-                           and not lost and unchanged),
+    preserved = bool(actual_guards_passed and len(checks) == 25
+                     and not lost and unchanged)
+    return {'passed': preserved,
+            'promotable': bool(preserved and all(value is True for value in checks.values())),
             'lostPasses': lost, 'immutableCandidateUnchanged': unchanged,
             'actualGuardsPassed': bool(actual_guards_passed)}
 
@@ -5536,8 +6650,11 @@ def _sequential_actual_preservation(candidate, validated, measured, required_che
 def _sequential_actual_progress(before_heading, after_heading, events):
     """An already-closed target need not improve below its physical limit."""
     tolerance = cm.REDUCED_COUPLED_EVENT_NO_GROWTH_TOLERANCE
-    heading_deficit_before = max(0., before_heading['right'] - 15.)
-    heading_deficit_after = max(0., after_heading['right'] - 15.)
+    limit = cm.REDUCED_COUPLED_PHASE1_HEADING_REFERENCE_DEGREES
+    heading_deficit_before = sum(max(0., before_heading[side] - limit)
+                                 for side in ('left', 'right'))
+    heading_deficit_after = sum(max(0., after_heading[side] - limit)
+                                for side in ('left', 'right'))
     return bool(
         all(after_heading[side] <= before_heading[side] + tolerance
             for side in ('left', 'right'))
@@ -5585,7 +6702,7 @@ def _evaluate_sequential_candidate(inputs, context, actual, origin, q_new,
         original = _load_original_generation_capture(inputs)
         validated, final_report = cm.validate_retained_rejected_candidate(
             {'candidatePayload': candidate, 'report': original['report']},
-            inputs['solverInput'], timeout_seconds=360.)
+            inputs['solverInput'], timeout_seconds=_context_remaining_seconds(context))
         report['counters']['full25Validations'] += 1
     else:
         validated, final_report = immutable_measure(candidate)
@@ -5604,10 +6721,7 @@ def _evaluate_sequential_candidate(inputs, context, actual, origin, q_new,
         actual_guards_passed=physical_guards['passed'])
     lost = preservation['lostPasses']
     unchanged = preservation['immutableCandidateUnchanged']
-    admitted = bool(len(checks) == 25 and all(value is True for value in checks.values())
-                    and not lost and unchanged
-                    and all(heading[side] <= 15. for side in ('left', 'right'))
-                    and not sink['intraEvents'](q_new))
+    admitted = preservation['promotable']
     report['physicalResult'] = {
         'counts': _check_counts(final_report), 'lostPasses': lost,
         'immutableCandidateUnchanged': unchanged, 'admitted': admitted,
@@ -5923,6 +7037,20 @@ def _execute(args) -> tuple[dict, int]:
         _write_report(Path(args.output_dir), report)
         return report, 2
 
+    if args.mode == 'direct-policy-comparison':
+        try:
+            report = _direct_policy_comparison(args, inputs, report)
+        except Exception as error:
+            report['status'] = 'direct_policy_technical_gap'
+            report['failures'].append('%s: %s' % (type(error).__name__, error))
+            report['traceback'] = traceback.format_exc()
+        finally:
+            clock = report.get('numericalClock')
+            if clock:
+                report['numericalSeconds'] = (
+                    clock['priorSeconds'] + time.perf_counter() - clock['started'])
+        _write_report(Path(args.output_dir), report)
+        return report, 0 if report['status'] == 'direct_policy_closed' else 2
     if args.mode == 'continue-sequential-local':
         try:
             report = _continue_sequential_local(args, inputs, report)
@@ -6157,6 +7285,28 @@ def build_parser() -> argparse.ArgumentParser:
                              'happens by default')
     parser.add_argument('--resume-continuation',
                         help='preserved continuation run-report; consumes remaining original budget')
+    parser.add_argument('--comparison-summary',
+                        help='hash-bound complete accepted pose/model/operator final-summary.json')
+    parser.add_argument('--prior-comparison-report',
+                        help='explicitly authorized replacement: charge prior pre-optimizer capture time')
+    parser.add_argument('--finish-arm-b', action='store_true',
+                        help='explicit authorized recovery: preserve prior A and execute only unspent B')
+    parser.add_argument('--feasible-backtracking', action='store_true',
+                        help='one <=240s actual-feasibility line search of the retained first proposal')
+    parser.add_argument('--nonlinear-closure', action='store_true',
+                        help='authorized <=600s actual physical/detector-union closure solve')
+    parser.add_argument('--closure-start',
+                        help='one corrected second experiment from retained rejected best.npz; charges first run')
+    parser.add_argument('--surface-restoration',
+                        help='unpromoted exact origin payload; hard production surface rows and all prior physical/event/heading rows')
+    parser.add_argument('--hard-restoration', action='store_true',
+                        help='one explicitly authorized corrected hard-preservation restoration, <=900s')
+    parser.add_argument('--readiness-trial',
+                        help='retained nonzero actual trial with complete current-point derivatives')
+    parser.add_argument('--fresh-continuation', action='store_true',
+                        help='explicitly authorized new <=600s/12-update run; refresh actual accepted origin, never reuse stale J')
+    parser.add_argument('--reuse-origin-refresh',
+                        help='authorized replacement context: completed refresh directory; charge its spent numerical budget')
     parser.add_argument('--pending-proposal',
                         help='certified unaccepted step directory to measure without another optimizer')
     parser.add_argument('--phase', choices=(PHASE1_CONTINUATION,

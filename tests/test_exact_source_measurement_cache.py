@@ -277,3 +277,54 @@ def test_cache_identity_changes_when_model_bytes_change(
     assert identity_before["posePrefilter"]["modelArtifactSha256"] != identity_after["posePrefilter"]["modelArtifactSha256"]
     measure()
     assert len(yolo_calls) == 2
+
+
+def test_review_corrected_counts_preserve_audit_but_reenter_prefilter(tmp_path, monkeypatch):
+    video = tmp_path / "selected.mp4"
+    video.write_bytes(b"same exact source bytes")
+    model = tmp_path / "detector.pt"
+    calls, phases = [], []
+    payload = _pose_prefilter_payload()
+    audit = {"status": "reviewed", "excludedDetectionCount": 6,
+             "bindingSha256": "source-detector-detections-binding",
+             "rawSamples": [{"detections": ["human", "dummy"]}],
+             "receipt": {"runtimeModel": "reviewer", "manifestSha256": "manifest"}}
+    payload["personIdentityReview"] = audit
+    _install_fakes(monkeypatch, model_path=model, yolo_calls=calls,
+                   phase_calls=phases, payload=payload)
+    directory = tmp_path / "cache"
+    kwargs = dict(source_video_path=video, exercise_name="exercise",
+                  ranking_payload={"exerciseMotionContract": {"observableMotionSpec": {}}},
+                  pose_measurement_cache_dir=directory)
+    bake.source_video_phase_completeness_metrics(**kwargs)
+    saved = json.loads(_measurement_files(directory)[0].read_text())
+    assert saved["personIdentityReview"] == audit
+    # Receipt revocation must not leave the previously corrected counts active.
+    payload["personIdentityReview"] = {"status": "awaiting_visual_review",
+                                      "excludedDetectionCount": 0}
+    payload.update(maxSignificantPersonCount=2, multiPersonRatio=1.0, singlePersonRatio=0.0)
+    with pytest.raises(bake.SourceCandidateRejected, match="multiple people"):
+        bake.source_video_phase_completeness_metrics(**kwargs)
+    assert len(calls) == 2
+    assert len(phases) == 1
+
+
+@pytest.mark.parametrize("old_policy", [1, 2])
+def test_legacy_measurement_without_identity_audit_is_not_reused(tmp_path, monkeypatch, old_policy):
+    video = tmp_path / "selected.mp4"
+    video.write_bytes(b"same exact source bytes")
+    model = tmp_path / "detector.pt"
+    calls, phases = [], []
+    _install_fakes(monkeypatch, model_path=model, yolo_calls=calls, phase_calls=phases)
+    identity = bake.exact_source_pose_measurement_identity(
+        source_video_path=video, duration_seconds=8.0)
+    saved = bake.exact_source_pose_measurement_from_prefilter(
+        pose_prefilter=_pose_prefilter_payload(),
+        source_pose_payload={"frames": [{"sourceTimeSec": 0.0}]}, identity=identity)
+    if old_policy == 1:
+        saved.pop("personIdentityReview")
+    saved["measurementPolicyVersion"] = old_policy
+    path = tmp_path / "legacy.json"
+    path.write_text(json.dumps(saved))
+    assert bake.load_exact_source_pose_measurement(
+        measurement_path=path, identity=identity) is None

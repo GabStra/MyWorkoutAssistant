@@ -13,6 +13,7 @@ the default export (poses are unchanged, only the shape basis).
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 from time import perf_counter
@@ -55,6 +56,32 @@ def export_gvhmr_results_pkl(results_pt: Path, output_pkl: Path, *, keep_source_
         "frame_ids": frame_ids,
         "betasSource": betas_source,
         "camera_global_orient": camera_global_orient.numpy(),
+    }
+    # These are SMPL root translations, NOT world-to-camera extrinsics.
+    # Keep the original shape domain even when exporting neutral SMPL betas.
+    camera_translation = pred["smpl_params_incam"]["transl"]
+    intrinsics = pred["K_fullimg"]
+    for name, value, shape in (
+        ("camera_translation", camera_translation, (frame_count, 3)),
+        ("K_fullimg", intrinsics, (frame_count, 3, 3)),
+    ):
+        if tuple(value.shape) != shape or not torch.isfinite(value).all():
+            raise ValueError(f"GVHMR {name} must be finite with shape {shape}.")
+    digest = hashlib.sha256()
+    with results_pt.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    payload["camera_trajectory"] = {
+        "schemaVersion": 1,
+        "rawResultsSha256": digest.hexdigest(),
+        "inferenceFrameIds": frame_ids,
+        "translationInCamera": camera_translation.numpy(),
+        "intrinsicsFullImage": intrinsics.numpy(),
+        "sourceBetas": params["betas"].numpy(),
+        "coordinateConvention": "gvhmr_global_y_up_to_opencv_camera",
+        "translationConvention": "smpl_root_parameter_not_camera_extrinsic",
+        "intrinsicsDomain": "model_input_full_image_pixels",
+        "sourceBodyModel": "gvhmr_smplx",
     }
     output_pkl.parent.mkdir(parents=True, exist_ok=True)
     joblib.dump({0: payload}, output_pkl)

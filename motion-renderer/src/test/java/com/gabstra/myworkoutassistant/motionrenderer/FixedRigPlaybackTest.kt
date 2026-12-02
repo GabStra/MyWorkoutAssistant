@@ -13,6 +13,32 @@ import kotlin.math.hypot
 
 class FixedRigPlaybackTest {
     @Test
+    fun retainedProductionRollingContactMatchesPythonAtKeysFractionsAndSeam() {
+        val data = JsonParser.parseString(checkNotNull(javaClass.classLoader?.getResource(
+            "fixed-rig-rolling-contact-parity.json")).readText()).asJsonObject
+        val rig = FixedRigPlayback.parse(
+            data.getAsJsonObject("rig"),
+            data.get("frameCount").asInt,
+            checkNotNull(parseNativeFootGeometry(data)),
+        )
+        val joints = data.getAsJsonArray("joints").map { it.asString }
+        data.getAsJsonArray("cursors").forEachIndexed { sampleIndex, cursor ->
+            // These production-Python expectations include the last-to-first seam
+            // and were sampled cyclically. Wrap also changes endpoint Hermite
+            // tangents, so clamped sampling differs even at cursor 0.125.
+            val pose = rig.samplePose(cursor.asDouble, wrap = true)
+            val expected = data.getAsJsonArray("expected")[sampleIndex].asJsonArray
+            joints.forEachIndexed { jointIndex, joint ->
+                val actual = checkNotNull(pose.joints[joint])
+                (0..2).forEach { axis ->
+                    assertEquals("$joint axis $axis at cursor ${cursor.asDouble}",
+                        expected[jointIndex].asJsonArray[axis].asDouble, actual[axis], 5e-7)
+                }
+            }
+        }
+    }
+
+    @Test
     fun continuousVelocityPlaybackMatchesPythonAcrossFrameBoundariesAndSeam() {
         val data = JsonParser.parseString(checkNotNull(javaClass.classLoader?.getResource(
             "fixed-rig-continuous-parity.json")).readText()).asJsonObject
@@ -300,6 +326,135 @@ class FixedRigPlaybackTest {
         offset[0] = com.google.gson.JsonPrimitive(offset[0].asDouble + .01)
         rig.add("contactFootTracks", track)
         parseNativeRig(rig)
+    }
+
+    @Test
+    fun nativeMaterialContactAcceptsRetainedProfileV2WidthBinding() {
+        val binding = JsonParser.parseString(checkNotNull(javaClass.classLoader?.getResource(
+            "native_foot_profile_v2_binding.json")).readText()).asJsonObject
+        val sample = binding.getAsJsonObject("sample")
+        fun row(name: String) = sample.getAsJsonArray(name).map { it.asDouble }.toDoubleArray()
+        val direction = row("direction")
+        val sideAxis = row("sideAxis")
+        val anchor = "production-profile-v2-right"
+        val episode = JsonObject().apply {
+            addProperty("startFrame", 0)
+            addProperty("endFrame", 1)
+            addProperty("anchorId", anchor)
+            addProperty("regionRole", "forefoot")
+            addProperty("mode", "stationary")
+            addProperty("primitiveId", "wearShoe:right_ankle->right_foot")
+            addProperty("triangleIndex", sample.get("triangleIndex").asInt)
+            add("barycentric", sample.getAsJsonArray("barycentric").deepCopy())
+            add("materialOffsetLocalMeters", sample.getAsJsonArray("materialOffsetLocalMeters").deepCopy())
+            addProperty("referenceLengthMeters", sample.get("referenceLengthMeters").asDouble)
+            add("targetWorld", vector(doubleArrayOf(0.0, 0.0, 0.0)))
+        }
+        val track = JsonObject().apply {
+            addProperty("version", 2)
+            add("right", JsonObject().apply {
+                add("active", JsonArray().also { active -> active.add(true); active.add(true) })
+                add("anchorIds", JsonArray().also { anchors -> anchors.add(anchor); anchors.add(anchor) })
+                add("directions", vectorRows(listOf(direction, direction)))
+                add("sideAxes", vectorRows(listOf(sideAxis, sideAxis)))
+                add("episodes", JsonArray().also { episodes -> episodes.add(episode) })
+            })
+        }
+        val rigData = fixture().getAsJsonObject("rig").deepCopy()
+        rigData.add("contactFootTracks", track)
+        FixedRigPlayback.parse(
+            rigData, 2, checkNotNull(parseNativeFootGeometry(binding)),
+        )
+    }
+
+    @Test
+    fun nativeContactSideAxisTiltedTowardStoredDirectionProjectsOntoTheSameMaterialFrame() {
+        val native = nativeContactFixture()
+        // The shared fixture stores targetWorld in its own ankle-at-origin material
+        // sample frame (sample.expected.stationaryAnkle is the origin). Translate it
+        // onto this rig's canonical mid-frame ankle so the stationary episode is
+        // kinematically reachable before the side-axis hint is tilted.
+        val track = native.getAsJsonObject("track").deepCopy()
+        val rawAnkle = checkNotNull(
+            FixedRigPlayback.parse(fixture().getAsJsonObject("rig").deepCopy(), 2)
+                .samplePose(.5, wrap = false).joints["left_ankle"],
+        )
+        val episode = track.getAsJsonObject("left").getAsJsonArray("episodes")[0].asJsonObject
+        val sampledTarget = episode.getAsJsonArray("targetWorld").map { it.asDouble }.toDoubleArray()
+        episode.add("targetWorld", vector(DoubleArray(3) { rawAnkle[it] + sampledTarget[it] }))
+
+        val baselineData = fixture().getAsJsonObject("rig").deepCopy()
+        baselineData.add("contactFootTracks", track.deepCopy())
+        val baseline = parseNativeRig(baselineData)
+
+        val tiltedData = fixture().getAsJsonObject("rig").deepCopy()
+        val tiltedTrack = track.deepCopy()
+        val left = tiltedTrack.getAsJsonObject("left")
+        val directions = left.getAsJsonArray("directions")
+        val axes = left.getAsJsonArray("sideAxes")
+        val tilt = 0.25
+        for (frame in 0 until axes.size()) {
+            val direction = directions[frame].asJsonArray.map { it.asDouble }.toDoubleArray()
+            val axis = axes[frame].asJsonArray.map { it.asDouble }.toDoubleArray()
+            // A unit-magnitude tilt toward the stored direction leaves the projected
+            // material lateral unchanged: the same representable stale pair the
+            // shared producer serializes and the preview/JS renderers project.
+            val tilted = DoubleArray(3) { cos(tilt) * axis[it] + sin(tilt) * direction[it] }
+            assertEquals(1.0, distance(doubleArrayOf(0.0, 0.0, 0.0), tilted), 1e-12)
+            assertTrue("probe must violate the old strict perpendicular gate",
+                kotlin.math.abs(dotForTest(tilted, direction)) > 1e-4)
+            axes.set(frame, vector(tilted))
+        }
+        tiltedData.add("contactFootTracks", tiltedTrack)
+        val tilted = parseNativeRig(tiltedData)
+
+        for (cursor in listOf(0.0, .5)) {
+            val expectedPose = baseline.samplePose(cursor, wrap = false)
+            val actualPose = tilted.samplePose(cursor, wrap = false)
+            for (joint in actualPose.joints.keys) for (axis in 0..2) {
+                assertEquals("joint $joint at cursor $cursor", expectedPose.joints[joint]!![axis],
+                    actualPose.joints[joint]!![axis], 1e-10)
+            }
+            val expectedAxis = checkNotNull(expectedPose.contactSideAxes["left_ankle->left_foot"])
+            val actualAxis = checkNotNull(actualPose.contactSideAxes["left_ankle->left_foot"])
+            for (axis in 0..2) assertEquals("side axis at cursor $cursor", expectedAxis[axis], actualAxis[axis], 1e-10)
+        }
+    }
+
+    @Test
+    fun nativeMaterialContactRejectsSideAxisCollinearWithStoredDirection() {
+        val rig = fixture().getAsJsonObject("rig")
+        val track = nativeContactFixture().getAsJsonObject("track").deepCopy()
+        val left = track.getAsJsonObject("left")
+        val direction = left.getAsJsonArray("directions")[0].asJsonArray.map { it.asDouble }.toDoubleArray()
+        left.getAsJsonArray("sideAxes").set(0, vector(direction))
+        rig.add("contactFootTracks", track)
+        val failure = try {
+            parseNativeRig(rig)
+            null
+        } catch (error: IllegalArgumentException) {
+            error
+        }
+        assertTrue("collinear side axis must fail closed, got ${failure?.message}",
+            failure?.message?.contains("collinear") == true)
+    }
+
+    @Test
+    fun nativeMaterialContactStillRejectsNonUnitSideAxis() {
+        val rig = fixture().getAsJsonObject("rig")
+        val track = nativeContactFixture().getAsJsonObject("track").deepCopy()
+        val left = track.getAsJsonObject("left")
+        val axis = left.getAsJsonArray("sideAxes")[0].asJsonArray.map { it.asDouble }.toDoubleArray()
+        left.getAsJsonArray("sideAxes").set(0, vector(DoubleArray(3) { axis[it] * 2.0 }))
+        rig.add("contactFootTracks", track)
+        val failure = try {
+            parseNativeRig(rig)
+            null
+        } catch (error: IllegalArgumentException) {
+            error
+        }
+        assertTrue("non-unit side axis must fail closed, got ${failure?.message}",
+            failure?.message?.contains("normalized") == true)
     }
 
     private fun nativeContactFixture() = JsonParser.parseString(

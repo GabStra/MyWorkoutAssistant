@@ -94,3 +94,151 @@ console.log(JSON.stringify({travel,stationary:{size:bakedWearGrid.scale.size,div
     value = json.loads(subprocess.check_output([node, str(script)], text=True, timeout=15))
     assert value['travel'] == {'x': 3, 'z': 1, 'size': 17.5, 'divisions': 70}
     assert value['stationary'] == {'size': 1.25, 'divisions': 5}
+
+
+def test_contact_side_axes_project_onto_stored_direction(tmp_path):
+    """Serialized side hints must follow the material forward authority.
+
+    A fit that refreshes the authored side axis without re-writing the stored
+    direction leaves a small but real off-perpendicular pair. The production
+    parser must project it exactly as the shared native frame does (and as
+    wear_exact_mesh.js already does) instead of rejecting a renderable track.
+    """
+    node = shutil.which('node')
+    asset = ROOT / 'build/exercise_motion/web-assets/three.module.0.169.0.js'
+    if not node or not asset.exists():
+        pytest.skip('Requires Node and the locally cached Three.js asset')
+    shutil.copyfile(asset, tmp_path / 'three.mjs')
+    source = (ROOT / 'exercise_motion_pkg/preview.py').read_text(encoding='utf-8')
+    start = source.index('            const sideAxes = source.sideAxes.map((row, frame) => {{')
+    end = source.index('            }});', start) + len('            }});')
+    block = source[start:end].replace('{{', '{').replace('}}', '}')
+    directions = [[0.0, 0.0, 1.0], [0.2873478855663454, 0.0, 0.9578262852211513]]
+    side_axes = [[1.0, 0.0, 0.0], [1.0, 0.0, 0.0]]
+    script = tmp_path / 'contact-side-axes.mjs'
+    script.write_text("""
+import * as THREE from './three.mjs';
+import {readFileSync} from 'node:fs';
+const input = JSON.parse(readFileSync(0, 'utf8'));
+const directions = input.directions;
+const source = {sideAxes: input.sideAxes};
+const side = 'left';
+""" + block + """
+console.log(JSON.stringify(sideAxes));
+""", encoding='utf-8')
+    result = json.loads(subprocess.run(
+        [node, str(script)], input=json.dumps({'directions': directions, 'sideAxes': side_axes}),
+        capture_output=True, text=True, timeout=30, check=True).stdout)
+
+    from exercise_motion_pkg.native_foot_geometry import native_foot_bone_frame
+    forward = np.asarray(directions, dtype=float)
+    _, expected, _, _ = native_foot_bone_frame(np.zeros_like(forward), forward, np.asarray(side_axes))
+    actual = np.asarray(result, dtype=float)
+    np.testing.assert_allclose(actual, expected, atol=1e-12)
+    np.testing.assert_allclose(np.linalg.norm(actual, axis=1), 1.0, atol=1e-12)
+    np.testing.assert_allclose(np.sum(actual * forward, axis=1), 0.0, atol=1e-12)
+
+
+
+def test_browser_rolling_sole_branch_matches_python_toe_and_lateral_cases(tmp_path):
+    """The browser must pick the same lowest admissible sole point Python owns.
+
+    The production preview has its own JS shoe mesh, so a rolling interval that
+    keeps a fixed material point (or flattens the sole) would render a different
+    support pose than the optimizer/validation residuals. Compare the exact
+    qualified fractional toe-pivot and lateral-tilt cases, and require the
+    physical 26-vertex / 48-triangle cage even when the display shell is v4.
+    """
+    node = shutil.which('node')
+    asset = ROOT / 'build/exercise_motion/web-assets/three.module.0.169.0.js'
+    if not node or not asset.exists():
+        pytest.skip('Requires Node and the locally cached Three.js asset')
+    shutil.copyfile(asset, tmp_path / 'three.mjs')
+    source = (ROOT / 'exercise_motion_pkg/wear_exact_mesh.js').read_text()
+    fixture = json.loads(
+        (ROOT / 'tests/fixtures/native_foot_geometry_v1.json').read_text())['reference']
+    v1_geometry = fixture['sides']['left']
+    v2_geometry = json.loads(json.dumps(v1_geometry))
+    v2_geometry['footProfile'] = {
+        'version': 2, 'widthMeters': .11,
+        'widthMethod': 'model_region_lateral_extent_v1',
+        'confidence': 'model-derived',
+    }
+    poses = [
+        {'name': 'toe_pivot',
+         'ankle': [0., .02, 0.], 'toe': [.12, -.005, 0.],
+         'sideAxis': [0., 0., 1.], 'regionRole': 'forefoot', 'normal': [0., 1., 0.]},
+        {'name': 'lateral_tilt',
+         'ankle': [0., .02, 0.], 'toe': [.134302, .02, 0.],
+         'sideAxis': [.35, 0., .9367], 'regionRole': 'forefoot', 'normal': [0., 1., 0.]},
+    ]
+    cases = [
+        {**pose, 'geometry': geometry, 'geometryName': name}
+        for name, geometry in (('v1', v1_geometry), ('v2', v2_geometry))
+        for pose in poses
+    ]
+    script = tmp_path / 'lowest_sole.mjs'
+    script.write_text("""
+import * as THREE from './three.mjs';
+import {readFileSync} from 'node:fs';
+const scene = new THREE.Scene();
+let activeRenderFrame = null, fixedRoot = false;
+const getFrameTranslation = () => null;
+const toWorldPoint = point => new THREE.Vector3(...point);
+let playbackState = {frames: [], loopable: false};
+""" + source + """
+const payload = JSON.parse(readFileSync(0, 'utf8'));
+const result = payload.cases.map(item => {
+  const ankle = new THREE.Vector3(...item.ankle);
+  const toe = new THREE.Vector3(...item.toe);
+  const side = new THREE.Vector3(...item.sideAxis);
+  const normal = new THREE.Vector3(...item.normal);
+  const bone = toe.clone().sub(ankle);
+  const forward = bone.clone().normalize();
+  const up = new THREE.Vector3().crossVectors(side.clone().addScaledVector(
+    forward, -side.dot(forward)).normalize(), forward).normalize();
+  const mesh = wearPhysicalShoeMesh(
+    ankle, toe, {forward, side, up}, 1., item.geometry);
+  const lowest = wearLowestRegionSolePoint(
+    mesh, ankle, toe, side, item.regionRole, normal);
+  const display = wearMeshData();
+  wearShoe(display, ankle, toe, {forward, side, up}, 1.,
+    'primary', null, null, null,
+    {forward: forward.toArray(), side: side.toArray()}, item.geometry);
+  const triangles = m => m.faces.reduce(
+    (sum, face) => sum + (face.indices.length === 4 ? 2 : 1), 0);
+  return {
+    point: lowest ? lowest.toArray() : null,
+    triangleCount: triangles(mesh),
+    vertexCount: mesh.vertices.length,
+    displayTriangleCount: triangles(display),
+  };
+});
+console.log(JSON.stringify(result));
+""", encoding='utf-8')
+    result = json.loads(subprocess.run(
+        [node, str(script)], input=json.dumps({'cases': cases}),
+        capture_output=True, text=True, timeout=30, check=True).stdout)
+
+    from exercise_motion_pkg.contact_interpolation import (
+        native_lowest_admissible_sole_point)
+
+    for case, browser in zip(cases, result):
+        assert browser['triangleCount'] == 48, case['geometryName']
+        assert browser['vertexCount'] == 26, case['geometryName']
+        if case['geometryName'] == 'v2':
+            # The agreed v4 display shell stays separate from the physical cage.
+            assert browser['displayTriangleCount'] > browser['triangleCount']
+        else:
+            assert browser['displayTriangleCount'] == browser['triangleCount']
+        expected, normal = native_lowest_admissible_sole_point(
+            np.asarray(case['ankle'], dtype=float),
+            np.asarray(case['toe'], dtype=float),
+            np.asarray(case['sideAxis'], dtype=float),
+            {'surfaceNormal': case['normal'], 'regionRole': case['regionRole']},
+            case['geometry'], 1.)
+        np.testing.assert_allclose(browser['point'], expected, atol=1e-9,
+                                   err_msg=case['name'] + ' ' + case['geometryName'])
+        np.testing.assert_allclose(
+            float(np.dot(browser['point'], normal)), float(np.dot(expected, normal)),
+            atol=1e-9, err_msg=case['name'] + ' ' + case['geometryName'])

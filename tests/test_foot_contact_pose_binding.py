@@ -63,6 +63,61 @@ def test_classifier_persists_recomputable_pose_binding_receipts():
     assert foot.foot_patch_pose_binding_failure(patch, pose) is None
 
 
+def test_stale_classification_preserves_identity_but_not_consumer_readiness():
+    pose = _source_pose()
+    patch = foot.classify_foot_contacts(
+        _observations('a' * 64), {'contacts': [], 'sourceVideoSha256': 'a' * 64}, pose,
+    )
+    patch['policyVersion'] = foot.POLICY_VERSION - 1
+    assert foot.foot_patch_source_pose_identity_failure(patch, pose) is None
+    assert foot.foot_patch_classification_policy_stale(patch)
+    assert foot.foot_patch_pose_binding_failure(patch, pose) == 'foot_patch_classification_stale'
+    # Staleness must not mask a genuinely mismatched source identity.
+    patch['sourcePosePayloadSha256'] = 'wrong'
+    assert foot.foot_patch_pose_binding_failure(patch, pose) == 'foot_patch_source_pose_digest_mismatch'
+
+
+def test_stale_classification_blocks_fit_and_refreshes_only_from_cached_landmarks(monkeypatch, tmp_path):
+    from exercise_motion_pkg import controlled_motion as motion, fit_runtime, source_observability
+    from exercise_motion_pkg.source_support_stage import refresh_cached_foot_pose_binding
+
+    pose = _source_pose()
+    observations = _observations('a' * 64)
+    evidence = {'contacts': [], 'sourceVideoSha256': 'a' * 64}
+    patch = foot.classify_foot_contacts(observations, evidence, pose)
+    current_patch = copy.deepcopy(patch)
+    patch['policyVersion'] = foot.POLICY_VERSION - 1
+    evidence['footPatchEvidence'] = patch
+    payload = {'sourceFootSupportEvidence': evidence, 'sourcePoseReference': pose}
+    original = copy.deepcopy(payload)
+
+    def unexpected_slot(**kwargs):
+        raise AssertionError('stale classification reached numerical fitter')
+
+    monkeypatch.setattr(fit_runtime, 'cpu_fit_slot', unexpected_slot)
+    # This one-frame fixture tests classification readiness, not endpoint coverage.
+    monkeypatch.setattr(source_observability, 'source_foot_endpoint_readiness',
+                        lambda evidence: {'passed': True})
+    result, report = motion.fit_controlled_motion(payload)
+    assert report['reason'] == 'source_foot_patch_classification_stale'
+    assert report['applied'] is False
+    assert 'sourceFootPoseBinding' not in report
+    assert result == payload == original
+
+    monkeypatch.setattr(foot, 'load_cached_foot_landmarks', lambda path: None)
+    result, status = refresh_cached_foot_pose_binding(evidence, tmp_path / 'source.mp4', pose)
+    assert result is evidence
+    assert status == {'refreshed': False, 'reason': 'raw_landmark_cache_unavailable'}
+
+    monkeypatch.setattr(foot, 'load_cached_foot_landmarks', lambda path: observations)
+    replacement = {**evidence, 'footPatchEvidence': current_patch}
+    monkeypatch.setattr(foot, 'add_observed_foot_contacts', lambda *args, **kwargs: replacement)
+    result, status = refresh_cached_foot_pose_binding(evidence, tmp_path / 'source.mp4', pose)
+    assert result is replacement
+    assert status['refreshed'] is True
+    assert payload == original
+
+
 def test_pose_binding_rejects_stale_pose_and_ray_receipts_but_not_native_contacts():
     video_sha = 'b' * 64
     pose = _source_pose()

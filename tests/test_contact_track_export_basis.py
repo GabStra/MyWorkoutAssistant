@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 
 from exercise_motion_pkg.contact_interpolation import refresh_contact_foot_tracks
+from exercise_motion_pkg.contact_interpolation import refresh_native_contact_side_axes
 
 
 def _native_track(count=2):
@@ -68,3 +69,52 @@ def test_native_track_refresh_fails_closed_for_collinear_current_side_axis():
             _native_track(),
             side_axes={"left": np.tile([0.0, 0.0, 1.0], (2, 1))},
         )
+
+
+def test_side_refresh_preserves_forward_authority_and_material_identity():
+    tracks = _native_track()
+    original = copy.deepcopy(tracks)
+    hints = np.array([[1., 0., .2], [1., .3, -.4]])
+    refreshed = refresh_native_contact_side_axes(tracks, {"left": hints})
+    axes = np.asarray(refreshed["left"].pop("sideAxes"))
+    expected_contract = copy.deepcopy(original["left"])
+    expected_contract.pop("sideAxes")
+    assert refreshed["left"] == expected_contract
+    assert tracks == original
+    np.testing.assert_array_equal(hints, [[1., 0., .2], [1., .3, -.4]])
+    np.testing.assert_allclose(np.linalg.norm(axes, axis=1), 1., atol=1e-12)
+    np.testing.assert_allclose(axes[:, 2], 0., atol=1e-12)
+    with pytest.raises(ValueError, match="collinear"):
+        refresh_native_contact_side_axes(
+            tracks, {"left": np.tile([0., 0., 1.], (2, 1))})
+
+
+def test_retained_coordinate_serializer_preserves_contact_forward_authority():
+    """Actual failing candidate, not a synthetic approximation of its axes."""
+    import json
+    from pathlib import Path
+    from types import SimpleNamespace
+    from exercise_motion_pkg.controlled_motion import serialize_coordinates_to_candidate
+    from exercise_motion_pkg.rig_playback import decode_rig
+
+    path = (Path(__file__).resolve().parents[1] /
+            ".scratch/workflow-execution-fix/coupled-surface-closure/"
+            "validation-recovery/validated-candidate.json")
+    if not path.is_file():
+        pytest.skip("retained production failure artifact unavailable")
+    original = json.loads(path.read_text())
+    fixed = original["fixedRig"]
+    rig = SimpleNamespace(names=fixed["jointNames"], width=len(fixed["coordinates"][0]),
+                          decode=lambda q: decode_rig(fixed, q))
+    candidate, _ = serialize_coordinates_to_candidate(original, fixed["coordinates"], rig)
+    assert candidate["fixedRig"]["coordinates"] == fixed["coordinates"]
+    assert candidate["fixedRig"]["materialFrames"] == fixed["materialFrames"]
+    for side in ("left", "right"):
+        before = fixed["contactFootTracks"][side]
+        after = candidate["fixedRig"]["contactFootTracks"][side]
+        d = np.asarray(before["directions"])
+        assert np.max(abs(np.sum(np.asarray(before["sideAxes"])*d, axis=1))) > .01
+        np.testing.assert_allclose(np.sum(np.asarray(after["sideAxes"])*d, axis=1),
+                                   0., atol=1e-12)
+        assert {k: v for k, v in before.items() if k != "sideAxes"} == {
+            k: v for k, v in after.items() if k != "sideAxes"}

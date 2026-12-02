@@ -442,9 +442,17 @@ def torso_directions(points, names):
     return directions/np.maximum(np.linalg.norm(directions, axis=-1, keepdims=True), 1e-9)
 
 
-def repair_residuals(points, names, span_targets=None, *, reference=None, head_reference=None):
+def repair_residuals(points, names, span_targets=None, *, reference=None, head_reference=None,
+                     margin=0.):
+    """Compose the anatomy repair rows, optionally softening the fit hinges.
+
+    ``margin`` is forwarded only to :func:`anatomical_structure_residuals` and
+    defaults to ``0.`` so validation and repair acceptance keep the exact
+    original sharp threshold. Fitting passes ``ANATOMY_FIT_MARGIN`` so the
+    active-set hinge boundary has a continuous derivative.
+    """
     structure, labels = anatomical_structure_residuals(
-        points, names, reference=reference)
+        points, names, reference=reference, margin=margin)
     rows = [structure]
     from .temporal_quality import body_local_head_direction
     head_source = reference if head_reference is None else head_reference

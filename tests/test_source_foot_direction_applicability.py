@@ -77,11 +77,45 @@ def test_explicit_heel_observation_without_samples_fails_closed():
     assert set(gated['missingSides']) == {'left', 'right'}
 
 
-def test_validated_support_orientation_guard_fails_closed():
+def test_validated_support_orientation_guard_without_measured_direction_is_not_an_obligation():
+    # A support owner can require the articulation guard while the source
+    # affirmatively reports ``heel_unobserved`` and only camera rays. That
+    # provenance does not observe a 3D heel direction: pitch is unobserved and
+    # the camera ray keeps its own heading gate. The guard must not turn the
+    # missing, unobservable 3D pitch sample into an obligation that would force
+    # invented evidence or a guaranteed failure.
     applicability = motion._source_foot_direction_applicability(
         {'available': True,
          'sourceFootPitchReferenceSourceByMotionSide': {
-             'left': 'heel_unobserved', 'right': 'heel_unobserved'}},
+             'left': 'heel_unobserved', 'right': 'heel_unobserved'},
+         'sourceFootHeelUnresolvedToeOnlyObservationCountByMotionSide': {
+             'left': 13, 'right': 39},
+         'sourceFootRayObservations': [
+             {'motionSide': 'left', 'sourceSide': 'left'},
+             {'motionSide': 'right', 'sourceSide': 'right'}]},
+        direction_guard_required=True,
+        expected_authority_samples_by_side={'left': 0, 'right': 0})
+    assert applicability['status'] == 'not_applicable'
+    assert applicability['applicable'] is False
+    for side in ('left', 'right'):
+        assert applicability['bySide'][side]['obligations'] == []
+
+    gated = motion._apply_source_foot_direction_gate(
+        _evidence(), applicable=applicability)
+    assert gated['gateApplicable'] is False
+    assert gated['passed'] is True
+    assert gated['measured'] is False
+    assert gated['reason'] == (
+        'heel_unobserved_toe_or_height_only_no_direction_obligation')
+
+
+def test_validated_support_orientation_guard_still_owes_observed_direction():
+    # A genuinely observed heel/image obligation is measurable; losing its
+    # samples must still fail closed even when the guard is required.
+    applicability = motion._source_foot_direction_applicability(
+        {'available': True,
+         'sourceFootHeelImageObservations': [
+             {'motionSide': 'left'}, {'motionSide': 'right'}]},
         direction_guard_required=True,
         expected_authority_samples_by_side={'left': 0, 'right': 0})
     assert applicability['status'] == 'applicable'
@@ -90,6 +124,26 @@ def test_validated_support_orientation_guard_fails_closed():
         _evidence(), applicable=applicability)
     assert gated['passed'] is False
     assert gated['reason'] == 'source_foot_direction_authority_unavailable'
+
+
+def test_guard_without_source_heading_provenance_owes_no_direction():
+    # A pinned/full_sole contact can require the articulation guard while
+    # carrying no heel-to-toe heading evidence at all (synthetic or height-only
+    # support). Contact ownership is not a direction obligation, so this must
+    # stay not_applicable instead of failing closed on an unmeasurable gate.
+    applicability = motion._source_foot_direction_applicability(
+        {'available': True}, direction_guard_required=True,
+        expected_authority_samples_by_side={'left': 0, 'right': 0})
+    assert applicability['status'] == 'not_applicable'
+    assert applicability['applicable'] is False
+    assert applicability['bySide']['left']['obligations'] == []
+    assert applicability['bySide']['right']['obligations'] == []
+
+    gated = motion._apply_source_foot_direction_gate(
+        _evidence(), applicable=applicability)
+    assert gated['gateApplicable'] is False
+    assert gated['passed'] is True
+    assert gated['measured'] is False
 
 
 def test_unknown_provenance_is_unresolved_not_exempted():

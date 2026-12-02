@@ -511,8 +511,12 @@ def test_supported_fit_anatomy_gate_keeps_source_bounds_independent_of_spatial_r
     selected_support_reference = fit_anatomy_constraint_reference(source_reference)
     supported_residuals = fit_anatomy_structure_residuals(
         fitted_points, names, selected_support_reference)
+    # The fit objective always carries ANATOMY_FIT_MARGIN so its active-set
+    # hinge boundary is differentiable; validation stays at the sharp
+    # margin=0 threshold (below).
     expected_residuals, labels = repair_residuals(
-        fitted_points, names, reference=selected_support_reference)
+        fitted_points, names, reference=selected_support_reference,
+        margin=ANATOMY_FIT_MARGIN)
     bend_index = labels.index('anatomy_torso_bend:shoulders')
     # Ask the same hard validator used by both fit completion and materialization.
     source_gate = validate_physical_motion(

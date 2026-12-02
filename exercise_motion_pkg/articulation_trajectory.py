@@ -25,6 +25,13 @@ def _natural_jacobian_column_groups(pattern) -> np.ndarray:
     return group_columns(pattern, order=np.arange(pattern.shape[1]))
 
 
+# Soft source-relative cycle boundary. The seam displacement residual keeps the
+# fitted last->first difference at the source's observed endpoint difference
+# (never zero) and the curvature term bounds the seam against both neighbours.
+CYCLE_SEAM_WEIGHT = 14.0
+CYCLE_SEAM_CURVATURE_WEIGHT = 1.0
+
+
 def fit_pose_and_temporal_trajectories(
     source: MotionClip,
     proposal: MotionClip,
@@ -42,6 +49,7 @@ def fit_pose_and_temporal_trajectories(
     lsmr_max_iterations: int = 100,
     lsmr_tolerance: float | None = None,
     x_scale: str | float = 1.0,
+    cycle_period_seconds: float | None = None,
 ) -> tuple[MotionClip, dict[str, object]]:
     """Fit observed pose targets and temporal limits in one rigid-chain solve.
 
@@ -49,9 +57,16 @@ def fit_pose_and_temporal_trajectories(
     Unrelated joints stay fixed. Rotating each original bone
     preserves its length exactly; no joint-angle acceptance rule is used here.
     Missing observations have zero target weight, not a target of zero correction.
+
+    When ``cycle_period_seconds`` names a verified repetition period, the final
+    sample is treated as adjacent to the first (the last->first interval is a
+    real sampling interval). A soft boundary term then fits that wrap interval
+    and its neighbouring curvature to the source target's own endpoint
+    difference, so a genuine non-zero source endpoint is reproduced instead of
+    flattened to identity.
     """
     from scipy.optimize import least_squares
-    from scipy.sparse import diags, kron, vstack, eye
+    from scipy.sparse import diags, kron, vstack, eye, csr_matrix
 
     started = monotonic()
     edges = list(dict.fromkeys(edge for chain in chains for edge in zip(chain, chain[1:])))
@@ -96,6 +111,18 @@ def fit_pose_and_temporal_trajectories(
     bones = np.stack([original[:, indices[child]] - original[:, indices[parent]] for parent, child in edges], axis=1)
     reference_root = original[:, root:root + 1] if fit_root_translation else None
     relative = original[:, moved] - (reference_root if reference_root is not None else original[:, root:root + 1])
+    # Opt-in source-relative cycle boundary. A verified repetition contributes the
+    # last->first sampling interval; the source target's own endpoint difference
+    # is the reference, so the boundary is fitted, never forced to identity.
+    cycle_seam_dt = None
+    if cycle_period_seconds is not None:
+        try:
+            period = float(cycle_period_seconds)
+        except (TypeError, ValueError):
+            period = float('nan')
+        seam_dt = period - (times[-1] - times[0])
+        if np.isfinite(period) and seam_dt > 1e-6 and count >= 4:
+            cycle_seam_dt = seam_dt
 
     def derivatives(points):
         velocity = np.diff(points, axis=0) / dt[:, None, None]
@@ -173,7 +200,8 @@ def fit_pose_and_temporal_trajectories(
     labels += ((['rigidPair'] if pair else [])
                + (['rigidPairOrientation', 'rigidPairCenter'] if pair_reference else [])
                + ['coreDistance'] * len(distance_pairs)
-               + ['projectedDirection'] * len(observed_segments))
+               + ['projectedDirection'] * len(observed_segments)
+               + (['cycleSeam', 'cycleSeamCurvature'] if cycle_seam_dt is not None else []))
 
     def terms_for_blocks(blocks):
         terms = {}
@@ -223,6 +251,23 @@ def fit_pose_and_temporal_trajectories(
             vector = points[:, b, :2] - points[:, a, :2]
             unit = vector / np.maximum(_norm(vector)[:, None], 1e-12)
             blocks.append(((unit - direction) * evidence[:, None] / .2).ravel())
+        if cycle_seam_dt is not None:
+            # Source-relative cycle boundary. The seam interval is the real
+            # last->first sample pair, so its camera-plane displacement must
+            # match the source's observed endpoint difference, never zero.
+            # Only joints with endpoint evidence are constrained; unobserved
+            # joints keep following their bones. Adjacent interval velocities
+            # bound the seam curvature against both neighbours.
+            evidence = np.sqrt(np.minimum(weights[0], weights[-1]))[:, None]
+            current = points[:, moved]
+            desired = target[:, moved]
+            seam = (current[0] - current[-1]) - (desired[0] - desired[-1])
+            incoming = ((current[-1] - current[-2]) - (desired[-1] - desired[-2])) / dt[-1]
+            outgoing = ((current[1] - current[0]) - (desired[1] - desired[0])) / dt[0]
+            fps_estimate = float(np.mean(1. / dt))
+            blocks.append((CYCLE_SEAM_WEIGHT * seam / pose_scale * evidence).ravel())
+            blocks.append((CYCLE_SEAM_CURVATURE_WEIGHT * (outgoing - incoming)
+                           / (pose_scale * fps_estimate) * evidence).ravel())
         result = np.concatenate(blocks)
         cost = float(result @ result)
         if not initial_terms:
@@ -275,6 +320,17 @@ def fit_pose_and_temporal_trajectories(
     for a, b, _, _ in observed_segments:
         mask = np.maximum(joint_dependency(names[a]), joint_dependency(names[b]))
         patterns.append(dependency(0, np.tile(mask, (2, 1))))
+    if cycle_seam_dt is not None:
+        # Sparse wrap dependencies: seam rows couple the first and last frames
+        # (and their immediate neighbours) instead of the banded open pattern.
+        cycle_spatial = np.repeat(joint_masks, 3, axis=0)
+        seam_temporal = np.zeros((1, count))
+        seam_temporal[0, 0] = seam_temporal[0, count - 1] = 1.
+        patterns.append(kron(csr_matrix(seam_temporal), cycle_spatial, format='csr'))
+        curvature_temporal = np.zeros((1, count))
+        for column in (0, 1, count - 2, count - 1):
+            curvature_temporal[0, column] = 1.
+        patterns.append(kron(csr_matrix(curvature_temporal), cycle_spatial, format='csr'))
     jacobian_pattern = vstack(patterns, format='csr')
     variable_count = count * width
     # SciPy's default greedy coloring randomizes columns before visiting them.
@@ -374,6 +430,8 @@ def fit_pose_and_temporal_trajectories(
                                    'bestObjectiveTerms': dict(best_terms)})
     report.update(applied=(not timed_out and best[0] < initial_cost),
                   completed=status == 'converged', reason=status, evaluations=evaluations,
+                  cyclePeriodSeconds=cycle_period_seconds,
+                  cycleSeamIntervalSeconds=cycle_seam_dt,
                   elapsedSeconds=finished_elapsed, initialObjective=initial_cost,
                   finalObjective=initial_cost if timed_out else best[0],
                   correctedJoints=corrected_names, rigidPair=rigid_pair,

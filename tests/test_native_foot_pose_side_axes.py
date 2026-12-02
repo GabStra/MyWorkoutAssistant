@@ -207,6 +207,28 @@ def test_malformed_qualified_model_axis_fails_closed(ground_repair):
         transport_corrected_bone_sides([], payload)
 
 
+def test_stale_but_usable_qualified_axis_transports_instead_of_raising(ground_repair):
+    # Grounding/fit passes move the bones after the model-pose side was produced,
+    # so a real payload side is only approximately perpendicular to the reference
+    # bone axis (retained calf: up to ~0.07). That must be re-orthonormalized and
+    # transported, never rejected as malformed.
+    provenance = reconstruction_convert.NATIVE_FOOT_SIDE_AXIS_PROVENANCE
+    stale = _unit(np.array([1.0, 0.0, 0.0]) + 0.07 * np.array([0.0, 0.0, 1.0]))
+    payload = _payload(stale.tolist(), provenance)
+    previous = {"joints": {"left_ankle": [0.0, 0.0, 0.0], "left_foot": [0.0, 0.0, 1.0]}}
+    rotated = Rotation.from_euler("y", 25, degrees=True).apply([0.0, 0.0, 1.0])
+    payload["frames"][0]["joints"]["left_foot"] = rotated.tolist()
+    transport_corrected_bone_sides([previous], payload)
+    actual = np.asarray(payload["frames"][0]["boneSides"][LEFT_KEY])
+    assert np.isclose(np.linalg.norm(actual), 1.0, atol=1e-9)
+    # Transport re-projects onto the (stale) reference axis and rotates to the new
+    # bone axis, so the result is perpendicular to the moved bone.
+    assert abs(float(np.dot(actual, _unit(rotated)))) < 1e-9
+    projected = _unit(stale - np.array([0.0, 0.0, 1.0]) * np.dot(stale, [0.0, 0.0, 1.0]))
+    expected = transport_side(projected, np.array([0.0, 0.0, 1.0]), _unit(rotated))
+    assert np.dot(actual, expected) == pytest.approx(1.0, abs=1e-9)
+
+
 def test_confirmed_sole_contact_preserves_qualified_model_frame(ground_repair, monkeypatch):
     from exercise_motion_pkg import support_geometry
 

@@ -30,6 +30,491 @@ JOINT_STEP = (ROOT / '.scratch/workflow-execution-fix/joint-closure'
               / 'run-01' / 'joint-closure-step.json')
 
 
+def test_actual_detector_union_retained_domain_and_derivative():
+    import scripts.replay_scaled_feasible_phase as cli
+
+    directory = ROOT / '.scratch/workflow-execution-fix/hard-feasible-closure/run-01'
+    fixture = json.loads((directory / 'exact-replay-fixture.json').read_text())
+    producer = json.loads(PRODUCER.read_text())
+    inputs = dict(model=json.loads(MODEL.read_text()),
+                  candidateSha256=producer['identity']['candidateSha256'],
+                  solverInputSha256=producer['identity']['solverInputSha256'],
+                  modelSha256=cli.file_sha256(MODEL),
+                  jacobianSha256=producer['operators']['residualJacobianSha256'],
+                  basisSha256=producer['operators']['basisSha256'])
+    frozen, _ = cli._load_saved_exact_events(
+        ROOT / '.scratch/workflow-execution-fix/exact-event-constraints/corrected-caps-run-01/joint-closure-step.json',
+        inputs)
+    with np.load(directory / 'origin-operators.npz') as archive:
+        origin, basis = archive['origin'], archive['basis']
+    provider = cli.cm.ExactEventVectors(
+        inputs['model'], event_signed_vectors=frozen.call, q0=origin, basis=basis)
+    provider.cover_production_domain()
+    assert len(provider.positions) == len(fixture['positions'])
+    z = np.zeros(basis.shape[1])
+    values, jacobian = provider.closure_constraints(z, derivative=True)
+    domain = provider.separate_domain(z, set())
+    assert [tuple((p['joint'], p['metricSampleIndex'])) for p, v in
+            zip(provider.positions, values) if v < 0.] == domain['severeIdentities']
+    assert len(domain['severeIdentities']) == 9
+    direction = np.linspace(-1., 1., z.size)
+    direction /= np.linalg.norm(direction)
+    eps = 1e-6
+    numerical = (provider.closure_constraints(eps * direction)
+                 - provider.closure_constraints(-eps * direction)) / (2. * eps)
+    np.testing.assert_allclose(jacobian @ direction, numerical, atol=1e-4, rtol=2e-3)
+
+
+def test_actual_detector_union_allows_gate_open_when_both_branches_safe():
+    from exercise_motion_pkg import controlled_motion as cm
+
+    identity = {'joint': 'test', 'metricSampleIndex': 0}
+    # Gate .01, candidate .02: old gate-closed proxy rejects, actual detector
+    # accepts because both source-relative branches are within their floors.
+    sample = dict(identity, available=True, signedCandidateResidualMeters=[.02, 0., 0.],
+                  signedAddedResidualMeters=[.001, 0., 0.],
+                  candidateResidualMeters=.02, referenceResidualMeters=.019,
+                  addedResidualMeters=.001, magnitudeBranchFloorMeters=.005,
+                  vectorBranchFloorMeters=.005)
+    provider = cm.ExactEventVectors(
+        {}, event_signed_vectors=lambda q, p: dict(
+            available=True, fixedSamples=[sample], events=[],
+            bodyScaleMeters=1., evaluationFps=30.),
+        q0=np.zeros(1), basis=np.ones((1, 1)))
+    provider.cover_production_domain()
+    assert provider.closure_constraints(np.zeros(1))[0] > 0.
+    assert cm.reduced_event_branch_violation(sample, body_scale=1.)['value'] == 0.
+    sample['signedAddedResidualMeters'] = [.006, 0., 0.]
+    sample['addedResidualMeters'] = .006
+    provider.cache.clear()
+    assert provider.closure_constraints(np.zeros(1))[0] < 0.
+    assert cm.reduced_event_branch_violation(sample, body_scale=1.)['value'] > 0.
+
+
+def test_retained_nonzero_material_frame_coordinate_owner():
+    from exercise_motion_pkg.foot_geometry import _sample_material_foot_geometry, foot_scale_from_pose
+    from exercise_motion_pkg.contact_interpolation import native_material_playback_residuals
+
+    directory = ROOT / '.scratch/workflow-execution-fix/nonlinear-union-closure/run-01'
+    candidate = json.loads((directory / 'closure/validated-candidate.json').read_text())
+    report = json.loads((directory / 'closure/immutable25-report.json').read_text())
+    before = json.loads((directory / 'closure/best-proof.json').read_text())
+    submitted = json.loads((directory / 'closure/selected-candidate.json').read_text())['candidatePayload']
+    assert submitted['fixedRig']['coordinates'] == candidate['fixedRig']['coordinates']
+    names = candidate['jointNames']
+    points = np.asarray([[frame['joints'][name] for name in names] for frame in candidate['frames']])
+    cursors = np.arange(len(points))
+    with np.load(directory / 'origin-operators.npz') as archive:
+        old_q = archive['q0'].reshape(np.asarray(candidate['fixedRig']['coordinates']).shape)
+    measurements = []
+    for coordinates in (old_q, candidate['fixedRig']['coordinates']):
+        payload = dict(candidate, fixedRig=dict(candidate['fixedRig'], coordinates=coordinates))
+        geometry = _sample_material_foot_geometry(payload, cursors, points)
+        vectors, metrics = native_material_playback_residuals(
+            points, names, np.asarray(candidate['fixedRig']['offsets']),
+            candidate['fixedRig']['contactFootTracks'], cursors, wrap=False,
+            interpolation=candidate['fixedRig'].get('interpolation'), return_metrics=True,
+            key_side_axes={side: value['lateral'] for side, value in geometry.items()},
+            native_geometry=candidate['nativeFootGeometry'],
+            foot_scale=foot_scale_from_pose(points[0], names))
+        measurements.append((vectors, metrics))
+    for item in before['quantities']['contact']:
+        np.testing.assert_array_equal(
+            measurements[0][0][item['identity']['frame'], :3], item['vector'])
+    expected = report['contactConstraintEvidence']['nativeMaterialProof']['raw'][
+        'metrics']['keyframeStationaryMaximumErrorMeters']
+    assert measurements[1][1]['keyframeStationaryMaximumErrorMeters'] == expected
+    assert measurements[0][1]['keyframeStationaryMaximumErrorMeters'] < expected
+    assert expected > .0005
+
+
+def test_actual_height_derivative_does_not_use_model_secant():
+    """Real production sampler: the wider stencil changes the active maximum."""
+    from exercise_motion_pkg import controlled_motion as cm
+    from exercise_motion_pkg.rig_playback import final_pose_contract_state
+
+    directory = ROOT / '.scratch/workflow-execution-fix/derivative-full-closure'
+    fixture = json.loads((directory / 'height-fixture.json').read_text())
+    with np.load(directory / 'direction-fixture.npz') as archive:
+        q, basis, direction = (archive[k] for k in ('q', 'basis', 'direction'))
+    width = len(fixture['sampling']['coordinates'][0])
+
+    def actual_height(coordinates):
+        state = final_pose_contract_state(
+            fixture['sampling'], coordinates.reshape(-1, width),
+            fixture['contract'], cyclic=fixture['cyclic'],
+            subframe_cursors=np.asarray(fixture['cursors']))
+        key = cm.height_only_contract_residuals(
+            state['keyframePoints'], fixture['contract'], heights=state['heights'])
+        sub = cm.height_only_contract_sample_residuals(
+            state['subframePoints'], fixture['contract'], state['heights'],
+            episode_ids=state['subframeEpisodeIds'],
+            active=state['subframeRelativeActive'])
+        return max(np.max(abs(key)), np.max(abs(sub)))
+
+    assert actual_height(q) == pytest.approx(fixture['height'], abs=1e-14)
+    eps = 1e-6
+    numeric = (actual_height(q + eps*basis@direction) -
+               actual_height(q - eps*basis@direction)) / (2*eps)
+    predictions = []
+    for step in (cm.REDUCED_COUPLED_FEASIBILITY_MODEL_STEP,
+                 cm.REDUCED_ACTUAL_CONSTRAINT_DERIVATIVE_STEP):
+        gradient = np.asarray([
+            (actual_height(q + step*b) - actual_height(q - step*b))/(2*step)
+            for b in basis.T])
+        predictions.append(gradient @ direction)
+    assert abs(predictions[0] - numeric) > .002 * abs(numeric)
+    assert predictions[1] == pytest.approx(numeric, abs=1e-9, rel=2e-3)
+
+
+def test_production_surfaces_reject_anchor_safe_retained_candidate():
+    from exercise_motion_pkg import controlled_motion as cm
+
+    root = ROOT / '.scratch/workflow-execution-fix'
+    for relative, feasible in (
+        ('derivative-full-closure/run/closure', False),
+        ('residual-refresh-closure/run-03/step-03', True)):
+        directory = root / relative
+        payload = json.loads((directory / 'validated-candidate.json').read_text())
+        report = json.loads((directory / 'immutable25-report.json').read_text())
+        constraints = cm.ProductionSurfaceConstraints(payload)
+        values, evidence = constraints(
+            np.asarray(payload['fixedRig']['coordinates']), evidence=True)
+        assert evidence['shoes'] == report['playback']['materialShoes']
+        assert bool(np.all(values >= 0)) is feasible
+        # The failed surface gate is independent of the passing 0.5mm anchors.
+        assert report['checks']['contacts']
+        assert constraints.ids[0] == 'surface:shoe:penetration'
+        assert (values[0] >= 0) == feasible
+        assert len(constraints.cursors) == report['playback']['sampleCount']
+
+
+def test_surface_restoration_retained_nonlinear_contact_counterexample():
+    """The old proposed point satisfies its tangent model, not real contacts."""
+    from exercise_motion_pkg import controlled_motion as cm
+
+    root = ROOT / '.scratch/workflow-execution-fix/derivative-full-closure'
+    directory = root / 'surface-run/closure'
+    policy = json.loads((directory / 'policy.json').read_text())
+    with np.load(directory / 'latest-derivatives.npz') as stored:
+        q, y, values, matrix = (stored[k] for k in
+                                ('q', 'y', 'values', 'constraintJacobian'))
+    with np.load(directory / 'last.npz') as stored:
+        trial_y, trial_values = stored['y'], stored['values']
+    predicted = values + matrix @ (trial_y - y)
+    assert not any(policy['elastic'])
+    assert np.min(predicted) > 0.
+    assert np.min(trial_values) < -100.
+    assert policy['rows'][np.argmin(trial_values)].startswith('contact:')
+    payload = json.loads((root / 'run/closure/validated-candidate.json').read_text())
+    surface = cm.ProductionSurfaceConstraints(payload)
+    np.testing.assert_allclose(surface(q), values[-len(surface.ids):], atol=1e-12)
+    with np.load(root / 'run/origin-operators.npz') as stored:
+        basis = stored['basis']
+    direction = np.arange(1., len(y) + 1.)
+    direction[::2] *= -1.
+    direction /= np.linalg.norm(direction)
+    eps = cm.REDUCED_ACTUAL_CONSTRAINT_DERIVATIVE_STEP
+    displacement = policy['radius'] * basis @ direction
+    actual = (surface(q + eps * displacement) -
+              surface(q - eps * displacement)) / (2. * eps)
+    np.testing.assert_allclose(
+        matrix[-len(surface.ids):] @ direction, actual, atol=1e-4, rtol=2e-3)
+
+
+def test_immutable_validation_preserves_unplaced_solved_candidate():
+    from exercise_motion_pkg import controlled_motion as cm
+    from exercise_motion_pkg.rig_playback import decode_rig
+
+    directory = ROOT / '.scratch/workflow-execution-fix/coupled-surface-closure/validation-recovery'
+    before = json.loads((directory / 'validation-attempt.json').read_text())
+    after = json.loads((directory / 'corrected-validation-attempt.json').read_text())
+    candidate = before['candidatePayload']
+    assert candidate == after['candidatePayload']
+    assert candidate.get('scenePlacement') is None
+    points = np.asarray([[f['joints'][n] for n in candidate['jointNames']]
+                         for f in candidate['frames']])
+    np.testing.assert_allclose(decode_rig(
+        candidate['fixedRig'], np.asarray(candidate['fixedRig']['coordinates'])),
+        points, atol=1e-14, rtol=0)
+    with pytest.raises(ValueError, match='geometry exceeds'):
+        cm._preserve_immutable_validation_candidate(
+            candidate, candidate, before['measuredCandidate'], before['report'])
+    preserved = cm._preserve_immutable_validation_candidate(
+        candidate, candidate, after['measuredCandidate'], after['report'])
+    assert preserved['fixedRig'] == candidate['fixedRig']
+    assert preserved['frames'] == candidate['frames']
+    assert preserved.get('scenePlacement') is None
+    assert after['preservationPassed']
+    assert len(after['report']['checks']) == 25
+    assert all(value is True for value in after['report']['checks'].values())
+
+
+def test_direct_policy_retained_fixture_and_compact_trace():
+    import scripts.replay_scaled_feasible_phase as cli
+
+    producer = json.loads(PRODUCER.read_text())
+    inputs = {
+        'model': json.loads(MODEL.read_text()),
+        'candidateSha256': producer['identity']['candidateSha256'],
+        'solverInputSha256': producer['identity']['solverInputSha256'],
+        'modelSha256': cli.file_sha256(MODEL),
+        'jacobianSha256': producer['operators']['residualJacobianSha256'],
+        'basisSha256': producer['operators']['basisSha256'],
+    }
+    frozen, _ = cli._load_saved_exact_events(
+        ROOT / '.scratch/workflow-execution-fix/exact-event-constraints/corrected-caps-run-01/joint-closure-step.json',
+        inputs)
+    summary = json.loads((ROOT / '.scratch/workflow-execution-fix/residual-refresh-closure/final-summary.json').read_text())
+    for name in ('candidate', 'cachedAll25', 'completeModel', 'completeOperators'):
+        assert cli.file_sha256(ROOT / summary[name]) == summary['fileSha256'][summary[name]]
+    candidate = json.loads((ROOT / summary['candidate']).read_text())
+    guards = json.loads((ROOT / summary['candidate']).with_name('actual-candidate-guards.json').read_text())
+    q = np.asarray(candidate['fixedRig']['coordinates']).reshape(-1)
+    raw = frozen.call(q, 'production_domain')
+    samples = {(s['joint'], s['metricSampleIndex']): s for s in raw['fixedSamples']}
+    for row in guards['events']['rows']:
+        identity = row['identity']
+        sample = samples[(identity['joint'], identity['metricSampleIndex'])]
+        for suffix in ('Candidate', 'Added', 'Reference'):
+            np.testing.assert_array_equal(
+                sample['signed' + suffix + 'ResidualMeters'],
+                row['candidateSigned' + suffix + 'ResidualMeters'])
+    certificate = json.loads((ROOT / summary['candidate']).with_name('selected-step.json').read_text())['certificate']
+    before = json.dumps(certificate, sort_keys=True)
+    trace = cli._compact_trial_trace(
+        np.r_[np.zeros(102), .4], True, certificate,
+        {'passed': True, 'newIdentities': []})
+    assert all(not isinstance(v, (dict, list)) for v in trace.values())
+    assert json.dumps(certificate, sort_keys=True) == before
+    assert len(json.dumps(trace)) < 400
+    # Exercise both complete arm constructors and the SAME value callback used
+    # live, with actual retained producer quantities (valid only at this exact
+    # origin). Events still run through the real frozen FK/PCHIP provider.
+    replay_context = json.loads((ROOT / '.scratch/workflow-execution-fix/direct-policy-comparison/run-01/context.json').read_text())
+    fresh = json.loads((ROOT / summary['completeModel']).read_text())
+    selected_step = json.loads((ROOT / summary['candidate']).with_name('selected-step.json').read_text())
+    selected_pose = json.loads((ROOT / summary['candidate']).with_name('selected-candidate.json').read_text())
+    saved = json.loads((ROOT / '.scratch/workflow-execution-fix/exact-event-constraints/corrected-caps-run-01/joint-closure-step.json').read_text())
+    with np.load(ROOT / summary['completeOperators']) as archive:
+        origin, basis, residual, jacobian = (
+            archive[k].copy() for k in ('origin', 'basis', 'residual', 'jacobian'))
+    np.testing.assert_array_equal(origin, q)
+    anchor = (np.asarray(selected_step['acceptanceAnchorOriginalZ'])
+              - np.asarray(selected_pose['totalOriginalZ']))
+    quantities = replay_context['baselineQuantities']
+    acceptance = {
+        'leftHeadingDegrees': quantities['heading']['left'],
+        'rightHeadingDegrees': quantities['heading']['right'],
+        'headingDeficitDegrees': saved['closureDeficits']['headingDegrees'],
+        'eventDeficit': saved['closureDeficits']['event'],
+        'originalH0': cli.cm._reduced_phase1_heading_state(inputs['model'])['h0Degrees'],
+        'fullCost': summary['fullCost']}
+
+    def retained_value(point, value):
+        np.testing.assert_array_equal(point, origin)
+        return value
+
+    sink = {'localQuantities': lambda point: retained_value(point, quantities),
+            'residual': lambda point: retained_value(point, residual)}
+    failed = guards['events']['candidateIdentityKeys']
+    outputs = []
+    for redistribute in (False, True):
+        provider = cli.cm.ExactEventVectors(
+            inputs['model'], event_signed_vectors=frozen.call, q0=origin, basis=basis)
+        provider.cover_production_domain()
+        assert len(provider.positions) == len(samples)
+        assert provider.separate_domain(np.zeros(basis.shape[1]), failed)['passed']
+        program, rows, left = cli._direct_policy_program(
+            fresh, inputs['model'], provider, anchor, acceptance, .03,
+            residual, jacobian, saved['restorationHSeedDegrees'], failed,
+            redistribute=redistribute)
+        trial = cli._direct_policy_trial(
+            program, rows, left, provider, origin, basis, np.zeros(basis.shape[1]),
+            sink, failed)
+        assert program.exact_events is provider
+        assert len(rows) == len(trial['values'])
+        assert trial['domain']['passed']
+        assert sorted(trial['domain']['severeIdentities']) == sorted(map(tuple, failed))
+        outputs.append({row.row_id: value for row, value in zip(rows, trial['values'])})
+        layout = cli.cm.restoration_row_layout(rows, trial['values'], failed)
+        initial_rows = cli.cm.restoration_constraint_values(layout, trial['values'], 1.)
+        assert np.min(initial_rows) >= -1e-12
+        assert np.any(layout['elastic'])
+        for i, row in enumerate(rows):
+            if row.family in ('cost_finite_quadratic', 'contact', 'temporal',
+                              'event_neighbour_gate', 'event_neighbour_branch'):
+                assert not layout['elastic'][i]
+        if redistribute:
+            corrected_dir = ROOT / '.scratch/workflow-execution-fix/direct-policy-comparison/hard-restoration-01/corrected'
+            corrected_proof = json.loads((corrected_dir / 'first-trial-proof.json').read_text())
+            with np.load(corrected_dir / 'first-trial.npz') as archive:
+                first = {key: archive[key].copy() for key in archive.files}
+            first_y = first['w'][:-1]
+            def first_value(q, value):
+                np.testing.assert_array_equal(q, first['q'])
+                return value
+            replayed = cli._direct_policy_trial(
+                program, rows, left, provider, origin, basis, first_y,
+                {'localQuantities': lambda q: first_value(q, corrected_proof['quantities']),
+                 'residual': lambda q: first_value(q, first['residual'])}, failed)
+            np.testing.assert_allclose(replayed['values'], first['actualValues'], rtol=0., atol=1e-12)
+            origin_matrix = np.asarray([row.gradient(np.r_[np.zeros(102), 0.])[:-1]
+                                        for row in rows])
+            linear = trial['values'] + origin_matrix @ first_y + layout['tolerance']
+            actual = replayed['values'] + layout['tolerance']
+            hard_failures = [
+                {'id': row.row_id, 'linear': float(linear[i]), 'actual': float(actual[i]),
+                 'origin': float(trial['values'][i] + layout['tolerance'][i])}
+                for i, row in enumerate(rows)
+                if not layout['elastic'][i] and actual[i] < -1e-10]
+            print('FIRST_TRIAL_CAUSAL_REPLAY', json.dumps(hard_failures))
+            assert hard_failures
+            assert all(row['linear'] >= -1e-10 for row in hard_failures)
+            point_dir = ROOT / '.scratch/workflow-execution-fix/direct-policy-comparison/run-03/B'
+            nonzero_proof = json.loads((point_dir / 'last-trial-proof.json').read_text())
+            with np.load(point_dir / 'last-trial.npz') as archive:
+                point_q, point_y, point_r, point_values = (
+                    archive[k].copy() for k in ('q', 'y', 'residual', 'values'))
+            with np.load(point_dir / 'latest-complete-derivatives.npz') as archive:
+                np.testing.assert_array_equal(point_q, archive['q'])
+                current_J = archive['jacobian'].copy()
+                current_G = archive['constraintJacobian'].copy()
+            def nonzero_value(q, value):
+                np.testing.assert_array_equal(q, point_q)
+                return value
+            actual = cli._direct_policy_trial(
+                program, rows, left, provider, origin, basis, point_y,
+                {'localQuantities': lambda q: nonzero_value(q, nonzero_proof['quantities']),
+                 'residual': lambda q: nonzero_value(q, point_r)}, failed)
+            np.testing.assert_allclose(actual['values'], point_values, rtol=0., atol=1e-12)
+            restored = cli.cm.restoration_constraint_values(layout, actual['values'], 100.)
+            hard = ~layout['elastic']
+            np.testing.assert_array_equal(
+                restored[hard], (actual['values'] + layout['tolerance'])[hard])
+            assert np.min(restored[hard]) < -1.
+            augmented = cli.cm.restoration_constraint_jacobian(layout, current_G)
+            # Independent original-unit expression for EVERY row/slack column.
+            for i, row in enumerate(rows):
+                is_goal = (row.restoration_role is cli.cm.RestorationRowRole.TARGET
+                           and trial['values'][i] < 0.
+                           and ('joint' not in row.identity
+                                or (row.identity['joint'], row.identity['metricSampleIndex'])
+                                in set(map(tuple, failed))))
+                divisor = -trial['values'][i] if is_goal else 1.
+                np.testing.assert_array_equal(augmented[i, :-1], current_G[i] / divisor)
+                assert augmented[i, -1] == float(is_goal)
+            cost_index = next(i for i, row in enumerate(rows)
+                              if row.family == 'cost_finite_quadratic')
+            np.testing.assert_allclose(
+                current_G[cost_index], -.03 * (point_r @ current_J) / summary['fullCost'],
+                rtol=4e-15, atol=1e-15)
+            assert restored[cost_index] < 0.  # Cannot buy cost with any slack.
+    for key in outputs[1]:
+        if key != 'heading:left':
+            assert outputs[0][key] == outputs[1][key]
+    removed = set(outputs[0]) - set(outputs[1])
+    assert removed and all(key.startswith('event_ceiling:') for key in removed)
+    assert outputs[1]['heading:left'] > outputs[0]['heading:left']
+    with pytest.raises(TypeError, match='exact_events'):
+        cli.cm.ReducedCoupledScaledFeasibilityProgram.nonlinear_program({})
+    with pytest.raises(ValueError, match='complete exact'):
+        cli.cm.ReducedCoupledScaledFeasibilityProgram.nonlinear_program({}, exact_events=None)
+
+
+def test_hard_feasible_backtracking_rejects_curvature_and_new_identities():
+    from exercise_motion_pkg import controlled_motion as cm
+    layout = {'elastic': np.array([False, True]), 'scales': np.ones(2),
+              'tolerance': np.zeros(2)}
+    def evaluate(y):
+        x = float(y[0])
+        return {'values': np.array([.1 - x*x, x - 1.]),
+                'domain': {'passed': x <= .2}, 'y': y}
+    point, trace = cm.backtrack_hard_feasible_progress(np.ones(1), evaluate, layout)
+    assert float(point['y'][0]) == .125
+    assert [row['admitted'] for row in trace] == [False, False, False, True]
+    point, trace = cm.backtrack_hard_feasible_progress(-np.ones(1), evaluate, layout)
+    assert point is None
+    assert len(trace) == 16
+
+
+def test_direct_policy_semantics_keep_clear_and_actual_nonlinearity():
+    from types import SimpleNamespace
+    from exercise_motion_pkg import controlled_motion as cm
+    assert cm.reduced_probe_deadline(480., 180., now=125.) == 180.
+    assert cm.solve_fence_blocks_next_unit(
+        now=125., deadline=120., last_unit_seconds=.1)
+    assert not cm.solve_fence_blocks_next_unit(
+        now=125., deadline=cm.reduced_probe_deadline(480., 180., now=125.),
+        last_unit_seconds=.1)
+    for active in (120., 481., float('inf')):
+        with pytest.raises(ValueError, match='deadline'):
+            cm.reduced_probe_deadline(480., active, now=125.)
+
+    program = cm.ReducedCoupledScaledFeasibilityProgram.__new__(
+        cm.ReducedCoupledScaledFeasibilityProgram)
+    failed = {'joint': 'arbitrary_joint', 'metricSampleIndex': 37}
+    clear = {'joint': 'another_joint', 'metricSampleIndex': 8}
+    failed_row = SimpleNamespace(family='event_ceiling', identity=failed)
+    clear_row = SimpleNamespace(family='event_ceiling', identity=clear)
+    strict = SimpleNamespace(family='event_neighbour_gate', identity=failed)
+    program.rows = [failed_row, clear_row, strict]
+    assert program.direct_policy_rows([('arbitrary_joint', 37)]) == program.rows
+    assert program.direct_policy_rows(
+        [('arbitrary_joint', 37)], redistribute_failed=True) == [clear_row, strict]
+    heading = SimpleNamespace(family='heading_left', scale=1/15.,
+                              extra={'side': 'left', 'limit': 14.5})
+    contact = SimpleNamespace(family='contact', scale=1., denominator=4.,
+                              identity={'joint': 'support'})
+    cost = SimpleNamespace(family='cost_finite_quadratic')
+    program.sequential_acceptance = {'fullCost': 10.}
+    quantities = {'contact': [{'identity': contact.identity, 'vector': [3., 0., 0.]}],
+                  'temporal': [], 'heading': {'left': 14.8}, 'height': 0.}
+    rows = [heading, contact, cost]
+    a = program.nonlinear_values([0.], rows, quantities, [5.])
+    b = program.nonlinear_values([0.], rows, quantities, [5.], left_heading_limit=15.)
+    assert a[0] < 0 < b[0]
+    np.testing.assert_array_equal(a[1:], b[1:])
+    assert a[1] == -1.25  # actual support norm, not an old affine value
+    assert a[2] == -.25  # same actual full-cost ceiling in both policies
+
+
+def test_execution_context_preserves_exact_origin_reference_and_absolute_lease():
+    import time
+    from exercise_motion_pkg import controlled_motion as cm
+
+    reference = {'jointNames': ['root'], 'rootJoint': 'root', 'fps': 30.,
+                 'referenceFps': 30., 'bodyHeight': 1.,
+                 'referenceTracks': {'root': [[0., 0., 0.]]}}
+    config = {'coordinateWidth': 3, 'frameCount': 1, 'basisSha256': 'basis'}
+    origin = np.array([np.nextafter(1., np.inf), 0., 0.])
+    deadline = time.perf_counter() + 60.
+    live = cm.ReducedExecutionContext(
+        origin, reference, source_identity='source', configuration=config,
+        deadline=deadline, mode='live')
+    frozen = cm.ReducedExecutionContext(
+        live.coordinates, live.event_context, source_identity='source',
+        configuration=live.snapshot['configuration'], deadline=None, mode='frozen')
+    np.testing.assert_array_equal(frozen.coordinates, origin)
+    assert live.snapshot['deadline'] == deadline
+    origin[0] = 0.
+    reference['fps'] = 15.
+    config['basisSha256'] = 'changed'
+    assert live.coordinates[0] == np.nextafter(1., np.inf)
+    assert live.event_context['fps'] == 30.
+    assert live.snapshot['configuration']['basisSha256'] == 'basis'
+    with pytest.raises(ValueError):
+        live.coordinates[0] = 9.
+    with pytest.raises(ValueError, match='incomplete'):
+        cm.ReducedExecutionContext(
+            origin, {}, source_identity='source', configuration=config,
+            deadline=deadline, mode='resume')
+    with pytest.raises(ValueError, match='deadline'):
+        cm.ReducedExecutionContext(
+            origin, live.event_context, source_identity='source', configuration=config,
+            deadline=time.perf_counter() - 1., mode='resume')
+
+
 def test_chunked_exact_derivatives_match_retained_nonzero_production():
     import time
     import scripts.replay_scaled_feasible_phase as cli
@@ -182,6 +667,109 @@ def test_sequential_origin_admission_uses_actual_not_inner_reserve():
         candidate, candidate, outside, required, actual_guards_passed=True)['passed']
 
 
+@pytest.mark.parametrize('candidate_path', [
+    '.scratch/goal-contact-continuation/back-publication-v680/finalized-candidate.json',
+    '.scratch/workflow-execution-fix/residual-refresh-closure/run-03/step-03/validated-candidate.json',
+])
+def test_shared_pose_finalizer_matches_retained_production_serialization(candidate_path):
+    import copy
+    from exercise_motion_pkg import controlled_motion as cm
+    from exercise_motion_pkg.foot_geometry import shoe_orientation_tracks
+
+    payload = json.loads((ROOT / candidate_path).read_text(encoding='utf-8'))
+    expected, actual = copy.deepcopy(payload), copy.deepcopy(payload)
+    points = np.asarray([[frame['joints'][name] for name in payload['fixedRig']['jointNames']]
+                         for frame in payload['frames']])
+    # Independent retained production expression, not the new finalizer's output.
+    if 'materialFrames' in expected['fixedRig']:
+        from exercise_motion_pkg.native_material_frames import publish_material_frames
+        publish_material_frames(expected, canonicalize_reference=False)
+    else:
+        tracks = shoe_orientation_tracks(expected, points)
+        for index, frame in enumerate(expected['frames'] if tracks else []):
+            frame['shoeOrientation'] = {
+                side: {'forward': values['forward'][index].tolist(),
+                       'side': values['side'][index].tolist(),
+                       **({'modelMirroredFrom': values['modelMirroredFrom']}
+                          if values.get('modelMirroredFrom') else {})}
+                for side, values in tracks.items()}
+    cm.refresh_motion_bounds(expected)
+    cm.finalize_candidate_pose(actual, points, canonicalize_reference=False)
+    assert actual == expected
+    assert actual['fixedRig']['coordinates'] == payload['fixedRig']['coordinates']
+    assert cm.controlled_motion_fit_source_evidence_digest(actual) == cm.controlled_motion_fit_source_evidence_digest(payload)
+
+
+def test_complete_checkpoint_rejects_interruption_and_coordinate_roundtrip(tmp_path):
+    import shutil
+    import scripts.replay_scaled_feasible_phase as cli
+
+    summary = json.loads((ROOT / '.scratch/workflow-execution-fix/residual-refresh-closure/final-summary.json').read_text())
+    directory = (ROOT / summary['candidate']).parent
+    for name in ('validated-candidate.json', 'immutable25-report.json',
+                 'selected-candidate.json', 'actual-candidate-guards.json'):
+        shutil.copyfile(directory / name, tmp_path / name)
+    shutil.copyfile(ROOT / summary['completeModel'], tmp_path / 'refreshed-model.json')
+    with np.load(ROOT / summary['completeOperators']) as archive:
+        arrays = {key: archive[key].copy() for key in archive.files}
+    inputs = {'basis': arrays['basis'], 'solverInputSha256': 'retained-source'}
+    fixture = json.loads((ROOT / '.scratch/workflow-execution-fix/exact-event-constraints/corrected-caps-run-01/exact-replay-fixture.json').read_text())
+    configuration = {'phase': 'joint_closure', 'eventContext': fixture['eventContext'],
+                     'basisSha256': cli.sha256_array(arrays['basis'])}
+    cli._accepted_checkpoint(tmp_path, inputs, configuration=configuration)
+    with pytest.raises(cli.ReplayError):
+        cli._verify_accepted_checkpoint(tmp_path, inputs)
+    # One ULP is geometrically irrelevant but not the accepted coordinate identity.
+    wrong = dict(arrays, origin=arrays['origin'].copy())
+    wrong['origin'][0] = np.nextafter(wrong['origin'][0], np.inf)
+    np.savez(tmp_path / 'refreshed-operators.npz', **wrong)
+    with pytest.raises(cli.ReplayError, match='exact accepted coordinates'):
+        cli._accepted_checkpoint(tmp_path, inputs, complete=True, configuration=configuration)
+    assert not (tmp_path / 'checkpoint-complete.json').exists()
+    np.savez(tmp_path / 'refreshed-operators.npz', **arrays)
+    cli._accepted_checkpoint(tmp_path, inputs, complete=True,
+                             configuration=configuration)
+    assert cli._verify_accepted_checkpoint(tmp_path, inputs)['complete']
+    with pytest.raises(cli.ReplayError, match='source mismatched'):
+        cli._verify_accepted_checkpoint(tmp_path, dict(inputs, solverInputSha256='different'))
+
+
+def test_exact_retained_resume_origin_identity_at_zero_and_nonzero(tmp_path):
+    import scripts.replay_scaled_feasible_phase as cli
+    receipt = tmp_path / 'source.json'
+    receipt.write_text(json.dumps({
+        'afterSha256': cli.file_sha256(ROOT / 'exercise_motion_pkg/controlled_motion.py')}))
+    inputs = cli.load_producer_inputs(PRODUCER, fix_receipt_path=receipt)
+    step_path = ROOT / '.scratch/workflow-execution-fix/exact-event-constraints/corrected-caps-run-01/joint-closure-step.json'
+    directory = ROOT / '.scratch/workflow-execution-fix/in-context-closure/run-05/step-06'
+    selected = json.loads((directory / 'selected-candidate.json').read_text())
+    candidate = json.loads((directory / 'validated-candidate.json').read_text())
+    provider, _ = cli._load_saved_exact_events(step_path, inputs)
+    origin = np.asarray(candidate['fixedRig']['coordinates']).reshape(-1)
+    expansion = np.asarray(selected['totalOriginalZ'])
+    proof = cli._verify_retained_origin_identity(
+        inputs, step_path, candidate, origin, provider.q0, inputs['basis'], expansion)
+    assert proof['serializedPoseDigest'] == '2c84d40841a83944a91be1fac422392dd09882dd582dde25403a7341cea2a472'
+    assert proof['changedCoordinates'] > 0
+    model, residual, jacobian, numerical_origin, _ = cli._load_exact_origin_refresh(
+        ROOT / '.scratch/workflow-execution-fix/residual-refresh-closure/run-02',
+        inputs, origin, provider.q0, expansion)
+    assert jacobian.shape == (len(residual), inputs['basis'].shape[1])
+    np.testing.assert_array_equal(model['sequentialDomain']['originOriginalZ'], expansion)
+    assert np.max(np.abs(numerical_origin - origin)) <= 1e-14
+    with pytest.raises(cli.ReplayError, match='exact retained origin'):
+        cli._verify_retained_origin_identity(
+            inputs, step_path, candidate, provider.q0 + inputs['basis'] @ expansion,
+            provider.q0, inputs['basis'], expansion)
+    context = {'rig': provider.frozen_rig, 'count': len(candidate['frames']),
+               'width': provider.frozen_rig.width}
+    derived, _ = cli._serialize_saved_candidate(
+        inputs, context, origin + 1e-4 * inputs['basis'][:, 0])
+    assert cli.pose_digest(derived) != cli.pose_digest(candidate)
+    assert (cli.cm.controlled_motion_fit_source_evidence_digest(derived)
+            == cli.cm.controlled_motion_fit_source_evidence_digest(candidate))
+
+
 def test_residual_directional_chunks_preserve_all_rows_and_columns():
     from exercise_motion_pkg import controlled_motion as cm
     def residual(q):
@@ -213,9 +801,10 @@ def test_sequential_refresh_uses_actual_origin_and_preserves_caps():
         'temporalConstraints': [],
         'scalarConstraints': [{'identity': {'family': 'height'}, 'limit': .002}],
     }
+    expected_origin = 1.04
     def factory(origin, basis, radius, deadline, *, exact_events_only):
         assert exact_events_only
-        assert np.array_equal(origin, [1.04])
+        assert np.array_equal(origin, [expected_origin])
         assert radius == .03
         return {
             'status': 'ready',
@@ -236,6 +825,34 @@ def test_sequential_refresh_uses_actual_origin_and_preserves_caps():
     assert fresh['sequentialDomain']['warmStartDelta'] == [0.]
     np.testing.assert_allclose(residual, origin ** 2)
     np.testing.assert_allclose(jacobian, [[2.08]], rtol=1e-8)
+    expected_origin = np.nextafter(expected_origin, np.inf)
+    fresh, origin, _, _ = cm.reduced_sequential_local_model(
+        model, model_factory=factory, residual=lambda q: q ** 2,
+        q0=np.array([1.]), basis=np.eye(1), expansion_z=np.array([.04]),
+        radius=.03, deadline=float('inf'),
+        origin_coordinates=np.array([expected_origin]))
+    np.testing.assert_array_equal(origin, [expected_origin])
+    assert fresh['sequentialDomain']['exactOriginCoordinatesPreserved']
+
+
+def test_event_admission_uses_physical_limit_not_proposal_reserve():
+    from exercise_motion_pkg import controlled_motion as cm
+
+    row = {'normKind': 'finite_vector_norm',
+           'identity': {'joint': 'support', 'metricSampleIndex': 0},
+           'branch': 'magnitude', 'vector': [.75, 0., 0.],
+           'A': [[0.], [0.], [0.]], 'radiusMeters': .5,
+           'physicalRightHandSideMeters': 1.}
+    model = {'eventCeilingConstraints': [row]}
+    result = cm.reduced_feasibility_model_constraint_check(
+        np.zeros(1), model, radius=1., heading_mode='final')
+    event = next(item for item in result['rows'] if item['family'] == 'finite_vector_norm')
+    assert result['passed'] and event['physicalPassed']
+    assert event['proposalSlackMeters'] == -.25
+    row['vector'] = [1.01, 0., 0.]
+    result = cm.reduced_feasibility_model_constraint_check(
+        np.zeros(1), model, radius=1., heading_mode='final')
+    assert not result['passed']
 
 
 def test_refresh_reserve_is_local_not_a_new_physical_threshold():
@@ -462,8 +1079,10 @@ def test_saved_exact_evaluator_preserves_producer_rows(monkeypatch, tmp_path):
     import scripts.replay_scaled_feasible_phase as cli
 
     directory = ROOT / '.scratch/workflow-execution-fix/exact-event-constraints'
-    inputs = cli.load_producer_inputs(
-        PRODUCER, fix_receipt_path=directory / 'source-fix-receipt-final.json')
+    receipt = tmp_path / 'source-fix.json'
+    receipt.write_text(json.dumps({
+        'afterSha256': cli.file_sha256(ROOT / 'exercise_motion_pkg/controlled_motion.py')}))
+    inputs = cli.load_producer_inputs(PRODUCER, fix_receipt_path=receipt)
     args = cli.build_parser().parse_args([
         '--mode', 'evaluate-saved', '--producer-receipt', str(PRODUCER),
         '--saved-step', str(directory / 'corrected-caps-run-01/joint-closure-step.json'),

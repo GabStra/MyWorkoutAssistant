@@ -1093,7 +1093,12 @@ def _preview_native_foot_geometry(
             if geometry is None:
                 raise ValueError("Baked nativeFootGeometry is present but invalid.")
             return geometry
-        return None
+        # A baked payload that carries a qualified prior but has not yet serialized
+        # the derived block must render the same native shoe the generator uses;
+        # otherwise the generic shoe's sole plane passes through the ankle bone and
+        # the ankle joint cap renders below the sole. Promote only the qualified
+        # prior through the shared converter, never an arbitrary dict.
+        return native_foot_geometry_from_prior(baked_wear_payload.get("sourceFootMarkerPrior"))
     metadata = clip.metadata if isinstance(clip.metadata, dict) else {}
     reconstruction = metadata.get("reconstruction")
     prior = reconstruction.get("footMarkerPrior") if isinstance(reconstruction, dict) else None
@@ -1160,6 +1165,12 @@ def _build_wear_transformed_frames(
                 # this shared frame. Paired-hand metrics used by the raw-RECONSTRUCTION
                 # validator are invariant to these rigid transforms.
                 "sourceJoints": dict(transformed_joints),
+                # This exporter performs rigid placement only. Retain its
+                # pre-fit basis just as the browser bake does, before any
+                # downstream body/contact correction can change joints.
+                "cameraPlacementReferenceJoints": {
+                    name: list(point) for name, point in transformed_joints.items()
+                },
                 "joints": transformed_joints,
                 **({"boneSides": {
                     key: _point_to_list(_apply_rotations_to_point(tuple(axis), auto_alignment))
@@ -1294,7 +1305,7 @@ def _bounds_center(bounds: dict[str, float]) -> tuple[float, float, float]:
 def _map_frame_joint_fields(
     frame: dict[str, object],
     transform,
-    fields: tuple[str, ...] = ("joints", "sourceJoints"),
+    fields: tuple[str, ...] = ("joints", "sourceJoints", "cameraPlacementReferenceJoints"),
 ) -> dict[str, object]:
     """Apply one rigid point transform to every exported per-frame joint field.
 
@@ -4457,6 +4468,21 @@ def _build_html(
           heelFromAnkleLocalMeters: heel,
           toeFromAnkleLocalMeters: toe,
         }};
+        if (side.footProfile !== undefined) {{
+          const profile = side.footProfile;
+          const confidence = {{
+            model_region_lateral_extent_v1: "model-derived",
+            estimated_sole_span_v1: "estimated",
+          }};
+          if (!profile || ![1, 2, 3, 4].includes(profile.version)
+            || !Number.isFinite(profile.widthMeters) || profile.widthMeters <= 0
+            || !Object.hasOwn(confidence, profile.widthMethod)
+            || profile.confidence !== confidence[profile.widthMethod]) fail(`invalid ${{sideName}} foot profile`);
+          normalized[sideName].footProfile = {{
+            version: profile.version, widthMeters: profile.widthMeters,
+            widthMethod: profile.widthMethod, confidence: profile.confidence,
+          }};
+        }}
       }}
       return {{ version: 1, source: value.source, modelSha256: value.modelSha256, sides: normalized }};
     }}
@@ -4836,6 +4862,9 @@ def _build_html(
     let bakedWearReviewBounds = null;
     let bakedWearRenderFloorY = null;
     let bakedWearElevatedSurfaceMeshes = [];
+    // Optional joint-targeted review framing (see focusJoint render option).
+    let bakedWearFocus = null;
+    let bakedWearFocusLastFraming = null;
 
     function refreshBakedWearElevatedSurfaces(exportPayload, visible = false) {{
       for (const mesh of bakedWearElevatedSurfaceMeshes) {{
@@ -9716,6 +9745,19 @@ def _build_html(
           ? reviewPitch : (Number(wearDisplay.viewPitchDegrees) || 0.0)) * Math.PI / 180.0)
       );
       cameraTouched = true;
+      const focusJointOption = typeof options.focusJoint === "string"
+        ? options.focusJoint.trim() : "";
+      const requestedFocusJoint = focusJointOption && frames.some((frame) => (
+        frame?.joints && Array.isArray(frame.joints[focusJointOption])
+      )) ? focusJointOption : null;
+      const requestedPadding = Number(options.focusPaddingScale);
+      bakedWearFocus = requestedFocusJoint ? {{
+        jointName: requestedFocusJoint,
+        paddingScale: Math.min(4.0, Math.max(
+          1.2, Number.isFinite(requestedPadding) ? requestedPadding : 1.7
+        )),
+      }} : null;
+      bakedWearFocusLastFraming = null;
       const layoutNode = document.querySelector(".layout");
       const panelNode = document.querySelector(".panel");
       if (layoutNode && !options.interactive) {{
@@ -10041,6 +10083,9 @@ def _build_html(
       async renderBakedWearFrame(exportPayload, frameIndex, options = {{}}) {{
         configureBakedWearPayloadForReview(exportPayload, options);
         return await renderDeterministicFrame(frameIndex);
+      }},
+      getBakedWearFocusProjection() {{
+        return bakedWearFocusProjection();
       }},
       async renderBakedWearFrames(exportPayload, frameIndices, options = {{}}) {{
         configureBakedWearPayloadForReview(exportPayload, options);
@@ -10865,8 +10910,263 @@ def _build_html(
       camera.updateProjectionMatrix();
     }}
 
+    function bakedWearFocusCameraBasis() {{
+      const sinYaw = Math.sin(yaw), cosYaw = Math.cos(yaw);
+      const sinPitch = Math.sin(pitch), cosPitch = Math.cos(pitch);
+      const direction = new THREE.Vector3(
+        -sinYaw * cosPitch,
+        -sinPitch,
+        -cosYaw * cosPitch
+      ).normalize();
+      // Horizontal camera lateral axis from the yaw alone. Deriving it from
+      // cross(direction, up) degenerates at top-down pitches, which is exactly
+      // where a plan view of the foot is requested.
+      const right = new THREE.Vector3(cosYaw, 0.0, -sinYaw);
+      if (right.lengthSq() <= 1e-12) right.set(1.0, 0.0, 0.0);
+      right.normalize();
+      const up = new THREE.Vector3().crossVectors(right, direction);
+      if (up.lengthSq() <= 1e-12) up.copy(axisZ);
+      up.normalize();
+      return {{ direction, right, up }};
+    }}
+
+    function bakedWearFocusFootPoints(focus) {{
+      const frame = activeRenderFrame;
+      const joints = frame?.joints ?? null;
+      if (!joints) return null;
+      const targetName = focus.jointName;
+      const side = targetName.startsWith("left_") ? "left"
+        : targetName.startsWith("right_") ? "right" : null;
+      if (!side) return null;
+      const otherSide = side === "left" ? "right" : "left";
+      const vector = (name) => {{
+        const point = joints[name];
+        return Array.isArray(point) && point.length >= 3 && point.every(Number.isFinite)
+          ? new THREE.Vector3(Number(point[0]), Number(point[1]), Number(point[2]))
+          : null;
+      }};
+      const ankle = vector(`${{side}}_ankle`) ?? vector(`${{side}}_foot`);
+      const foot = vector(`${{side}}_foot`) ?? ankle;
+      if (!ankle || !foot) return null;
+      const knee = vector(`${{side}}_knee`);
+      const otherPoints = [vector(`${{otherSide}}_ankle`), vector(`${{otherSide}}_foot`)]
+        .filter(Boolean);
+      const footLength = Math.max(ankle.distanceTo(foot), 0.06);
+      const includeRadius = Math.max(0.16, footLength * 1.9);
+      const points = [ankle.clone(), foot.clone()];
+      if (knee) {{
+        const shin = knee.clone().sub(ankle);
+        const shinLength = Math.max(shin.length(), 1e-6);
+        const shinReach = Math.min(shinLength, Math.max(0.08, footLength * 1.15));
+        points.push(ankle.clone().addScaledVector(shin, shinReach / shinLength));
+      }}
+      // The rendered wear mesh is authoritative: select its world-space
+      // vertices by nearest real ankle/foot joint so the framed region can
+      // never be a hand or the opposite foot of the same color.
+      const position = wearExactGeometry?.attributes?.position;
+      const footVertices = [];
+      const shinVertices = [];
+      let vertexCount = 0;
+      if (position && position.count > 0) {{
+        const vertex = new THREE.Vector3();
+        const targetChain = [
+          ["ankle", ankle], ["foot", foot], ["knee", knee],
+        ].filter((entry) => entry[1]);
+        for (let index = 0; index < position.count; index += 1) {{
+          vertex.fromBufferAttribute(position, index);
+          if (otherPoints.length > 0 && Math.min(
+            ...otherPoints.map((other) => vertex.distanceToSquared(other))
+          ) < vertex.distanceToSquared(ankle)) {{
+            continue;
+          }}
+          const ankleDistance = vertex.distanceTo(ankle);
+          if (ankleDistance > includeRadius) continue;
+          let nearest = "ankle", nearestDistance = Number.POSITIVE_INFINITY;
+          for (const [name, point] of targetChain) {{
+            const distance = vertex.distanceToSquared(point);
+            if (distance < nearestDistance) {{ nearest = name; nearestDistance = distance; }}
+          }}
+          // Keep only the shin segment adjacent to the ankle; the full
+          // lower leg would dominate the foot-focused frame.
+          if (nearest === "knee" && ankleDistance > footLength * 1.35) continue;
+          points.push(vertex.clone());
+          vertexCount += 1;
+          (nearest === "knee" ? shinVertices : footVertices).push(vertex.clone());
+        }}
+      }}
+      if (footVertices.length === 0) return null;
+      return {{
+        points, footVertices, shinVertices, vertexCount, ankle, foot, knee, otherPoints,
+      }};
+    }}
+
+    function bakedWearFocusFraming(focus) {{
+      const region = bakedWearFocusFootPoints(focus);
+      if (!region) return null;
+      const basis = bakedWearFocusCameraBasis();
+      const center = new THREE.Box3().setFromPoints(region.points).getCenter(new THREE.Vector3());
+      let minRight = Number.POSITIVE_INFINITY, maxRight = Number.NEGATIVE_INFINITY;
+      let minUp = Number.POSITIVE_INFINITY, maxUp = Number.NEGATIVE_INFINITY;
+      let minDepth = Number.POSITIVE_INFINITY, maxDepth = Number.NEGATIVE_INFINITY;
+      for (const point of region.points) {{
+        const offset = point.clone().sub(center);
+        const rightOffset = offset.dot(basis.right);
+        const upOffset = offset.dot(basis.up);
+        const depthOffset = offset.dot(basis.direction);
+        minRight = Math.min(minRight, rightOffset);
+        maxRight = Math.max(maxRight, rightOffset);
+        minUp = Math.min(minUp, upOffset);
+        maxUp = Math.max(maxUp, upOffset);
+        minDepth = Math.min(minDepth, depthOffset);
+        maxDepth = Math.max(maxDepth, depthOffset);
+      }}
+      center
+        .addScaledVector(basis.right, (minRight + maxRight) * 0.5)
+        .addScaledVector(basis.up, (minUp + maxUp) * 0.5);
+      const halfRight = Math.max(0.001, (maxRight - minRight) * 0.5 * focus.paddingScale);
+      const halfUp = Math.max(0.001, (maxUp - minUp) * 0.5 * focus.paddingScale);
+      const depth = Math.max(0.001, maxDepth - minDepth);
+      return {{
+        ...basis, center, halfRight, halfUp, depth,
+        radius: Math.hypot(halfRight, halfUp), region,
+      }};
+    }}
+
+    function bakedWearFocusProjection() {{
+      const framing = bakedWearFocusLastFraming;
+      if (!bakedWearFocus || !framing) return null;
+      const toNdc = (point) => {{
+        const offset = point.clone().sub(framing.center);
+        return [
+          offset.dot(framing.right) / framing.halfWidth,
+          offset.dot(framing.up) / framing.halfHeight,
+        ];
+      }};
+      const joints = activeRenderFrame?.joints ?? {{}};
+      const world = {{}};
+      const ndc = {{}};
+      for (const name of [
+        "left_ankle", "left_foot", "right_ankle", "right_foot",
+        "left_hand", "right_hand", "left_knee", "right_knee",
+      ]) {{
+        const point = joints[name];
+        if (Array.isArray(point) && point.length >= 3 && point.every(Number.isFinite)) {{
+          world[name] = new THREE.Vector3(Number(point[0]), Number(point[1]), Number(point[2]));
+          ndc[name] = toNdc(world[name]);
+        }}
+      }}
+      // Identity evidence: every framed vertex must be nearest to the target
+      // limb chain, never to a hand or the opposite foot.
+      const identityNames = [
+        "left_ankle", "left_foot", "left_knee", "right_ankle", "right_foot", "right_knee",
+      ].filter((name) => world[name]);
+      const nearestJointCounts = {{}};
+      for (const point of framing.region.points) {{
+        let bestName = null, bestDistance = Number.POSITIVE_INFINITY;
+        for (const name of identityNames) {{
+          const distance = point.distanceToSquared(world[name]);
+          if (distance < bestDistance) {{ bestDistance = distance; bestName = name; }}
+        }}
+        if (bestName) nearestJointCounts[bestName] = (nearestJointCounts[bestName] ?? 0) + 1;
+      }}
+      const regionWorldBox = new THREE.Box3().setFromPoints(framing.region.points);
+      const regionSize = regionWorldBox.getSize(new THREE.Vector3());
+      const regionNdc = framing.region.points.map(toNdc);
+      const box = {{
+        minX: Math.min(...regionNdc.map((entry) => entry[0])),
+        maxX: Math.max(...regionNdc.map((entry) => entry[0])),
+        minY: Math.min(...regionNdc.map((entry) => entry[1])),
+        maxY: Math.max(...regionNdc.map((entry) => entry[1])),
+      }};
+      // The reported foot box is the actual rendered target-foot mesh
+      // subset (nearest-rendered-joint identity), not joint positions.
+      const footNdc = framing.region.footVertices.map(toNdc);
+      const footBox = {{
+        minX: Math.min(...footNdc.map((entry) => entry[0])),
+        maxX: Math.max(...footNdc.map((entry) => entry[0])),
+        minY: Math.min(...footNdc.map((entry) => entry[1])),
+        maxY: Math.max(...footNdc.map((entry) => entry[1])),
+      }};
+      const width = Math.max(1, viewport.clientWidth);
+      const height = Math.max(1, viewport.clientHeight);
+      const toPixels = ([x, y]) => [(x * 0.5 + 0.5) * width, (0.5 - y * 0.5) * height];
+      return {{
+        focusJoint: bakedWearFocus.jointName,
+        targetSide: bakedWearFocus.jointName.startsWith("left_") ? "left"
+          : bakedWearFocus.jointName.startsWith("right_") ? "right" : null,
+        paddingScale: bakedWearFocus.paddingScale,
+        vertexCount: framing.region.vertexCount,
+        jointNdc: ndc,
+        jointWorld: Object.fromEntries(
+          Object.entries(world).map(([name, point]) => [name, point.toArray()])
+        ),
+        jointPixels: Object.fromEntries(
+          Object.entries(ndc).map(([name, entry]) => [name, toPixels(entry)])
+        ),
+        nearestJointCounts,
+        regionWorldSize: regionSize.toArray(),
+        regionCentroidWorld: regionWorldBox.getCenter(new THREE.Vector3()).toArray(),
+        targetAnkleFootDistance: framing.region.ankle.distanceTo(framing.region.foot),
+        regionBoxNdc: box,
+        regionBoxPixels: {{
+          minX: (box.minX * 0.5 + 0.5) * width,
+          maxX: (box.maxX * 0.5 + 0.5) * width,
+          minY: (0.5 - box.maxY * 0.5) * height,
+          maxY: (0.5 - box.minY * 0.5) * height,
+        }},
+        footMeshVertexCount: framing.region.footVertices.length,
+        shinMeshVertexCount: framing.region.shinVertices.length,
+        footMeshBoxNdc: footBox,
+        footMeshBoxPixels: {{
+          minX: (footBox.minX * 0.5 + 0.5) * width,
+          maxX: (footBox.maxX * 0.5 + 0.5) * width,
+          minY: (0.5 - footBox.maxY * 0.5) * height,
+          maxY: (0.5 - footBox.minY * 0.5) * height,
+        }},
+        bboxInsideFrame: box.minX > -1 && box.maxX < 1 && box.minY > -1 && box.maxY < 1,
+        footBoxInsideFrame: footBox.minX > -1 && footBox.maxX < 1
+          && footBox.minY > -1 && footBox.maxY < 1,
+        edgeMarginNdc: Math.min(box.minX + 1, 1 - box.maxX, box.minY + 1, 1 - box.maxY),
+        footEdgeMarginNdc: Math.min(
+          footBox.minX + 1, 1 - footBox.maxX, footBox.minY + 1, 1 - footBox.maxY
+        ),
+        image: {{ width, height }},
+      }};
+    }}
+
     function updateCamera() {{
       if (renderingBakedWearPayload && bakedWearReviewBounds) {{
+        if (bakedWearFocus) {{
+          const focusFraming = bakedWearFocusFraming(bakedWearFocus);
+          if (focusFraming) {{
+            const focusDistance = Math.max(
+              0.4, focusFraming.radius * 3.4 + focusFraming.depth * 1.2
+            );
+            bakedWearCamera.position.copy(focusFraming.center)
+              .addScaledVector(focusFraming.direction, -focusDistance);
+            bakedWearCamera.up.copy(axisY);
+            bakedWearCamera.lookAt(focusFraming.center);
+            const focusAspect = viewport.clientWidth / Math.max(1, viewport.clientHeight);
+            const safeAspect = Math.max(0.001, focusAspect);
+            let focusHalfWidth = focusFraming.halfRight;
+            let focusHalfHeight = focusFraming.halfUp;
+            focusHalfHeight = Math.max(focusHalfHeight, focusHalfWidth / safeAspect);
+            focusHalfWidth = focusHalfHeight * safeAspect;
+            bakedWearCamera.left = -focusHalfWidth;
+            bakedWearCamera.right = focusHalfWidth;
+            bakedWearCamera.bottom = -focusHalfHeight;
+            bakedWearCamera.top = focusHalfHeight;
+            bakedWearCamera.near = 0.01;
+            bakedWearCamera.far = focusDistance + focusFraming.depth * 4.0 + 1.0;
+            bakedWearCamera.zoom = 1.0;
+            bakedWearCamera.updateProjectionMatrix();
+            bakedWearFocusLastFraming = {{
+              ...focusFraming, halfWidth: focusHalfWidth, halfHeight: focusHalfHeight,
+            }};
+            return;
+          }}
+        }}
+        bakedWearFocusLastFraming = null;
         const bounds = bakedWearReviewBounds;
         const distance = Math.max(0.25, bounds.radius * 4.2);
         const horizontalDistance = Math.cos(pitch) * distance;
@@ -11061,10 +11361,8 @@ def _build_html(
             const up = lateral.clone().cross(forward).normalize();
             const ankle = new THREE.Vector3(0, 0, 0);
             const foot = forward.clone().multiplyScalar(footLength);
-            const mesh = wearMeshData();
-            wearShoe(mesh, ankle, foot, {{ forward, side: lateral, up }}, canonicalFootScale,
-              'primary', null, lateral, null,
-              {{ forward: forward.toArray(), side: lateral.toArray() }}, sideGeometry);
+            const mesh = wearPhysicalShoeMesh(
+              ankle, foot, {{ forward, side: lateral, up }}, canonicalFootScale, sideGeometry);
             const triangles = trianglesForMesh(mesh);
             const renderedTriangles = new Set(triangles.map(indices => [...indices].sort((a, b) => a - b).join(',')));
             if (triangles.length !== 48 || canonicalNativeShoeTriangles.some(indices =>
@@ -11155,11 +11453,22 @@ def _build_html(
             }}
             const sideAxes = source.sideAxes.map((row, frame) => {{
               const axis = new THREE.Vector3(...row), magnitude = axis.length();
-              if (!Number.isFinite(magnitude) || magnitude <= 1e-9 || Math.abs(magnitude - 1) > 1e-4
-                  || Math.abs(axis.dot(new THREE.Vector3(...directions[frame]))) > 1e-4) {{
-                throw new Error(`${{side}} contact side axes must be normalized and perpendicular to direction`);
+              if (!Number.isFinite(magnitude) || magnitude <= 1e-9 || Math.abs(magnitude - 1) > 1e-4) {{
+                throw new Error(`${{side}} contact side axes must be normalized`);
               }}
-              return axis.normalize().toArray();
+              // Side hints follow the producer's stored material forward
+              // authority. Project onto its perpendicular plane exactly as the
+              // shared native frame (and wear_exact_mesh.js) does instead of
+              // rejecting a representable pair whose serialized direction
+              // drifted from the authored axis. Perpendicular inputs are
+              // byte-identical after projection.
+              const forward = new THREE.Vector3(...directions[frame]);
+              const lateral = axis.clone().addScaledVector(forward, -axis.dot(forward));
+              const lateralLength = lateral.length();
+              if (!Number.isFinite(lateralLength) || lateralLength <= 1e-6) {{
+                throw new Error(`${{side}} contact side axes must not be parallel to direction`);
+              }}
+              return lateral.divideScalar(lateralLength).toArray();
             }});
             const episodes = source.episodes.map((episode, index) => {{
               const integer = value => Number.isInteger(value);
@@ -11203,6 +11512,10 @@ def _build_html(
             track.episodeByFrame = episodeByFrame;
             track.anchorIds = source.anchorIds;
             track.sideAxes = sideAxes;
+            // Shared rolling-interval evaluation needs the same calibrated
+            // native shoe geometry and foot scale Python sampling uses.
+            track.footScale = canonicalFootScale;
+            track.sideGeometry = activeNativeFootGeometry?.sides?.[side] ?? null;
             track.sideAxisTangents = tangents(sideAxes, false);
           }}
           contactFeet[side] = track;
@@ -11343,6 +11656,59 @@ def _build_html(
         if (track.version !== 2 || exactKey || raw <= 0) return raw;
         return raw * 16 * alpha * alpha * (1 - alpha) * (1 - alpha);
       }};
+      // Support continuity is separate from material-point identity: adjacent
+      // evidence-qualified height-only episodes share one rolling interval.
+      const sameNativeRollingInterval = (firstEpisode, lastEpisode) => {{
+        if (!firstEpisode || !lastEpisode) return false;
+        if (firstEpisode === lastEpisode) {{
+          return firstEpisode.mode === 'verticalOnly'
+            && typeof firstEpisode.supportIntervalId === 'string'
+            && firstEpisode.supportIntervalId.length > 0;
+        }}
+        if (firstEpisode.mode !== 'verticalOnly' || lastEpisode.mode !== 'verticalOnly') return false;
+        if (!firstEpisode.supportIntervalId
+            || firstEpisode.supportIntervalId !== lastEpisode.supportIntervalId) return false;
+        if (lastEpisode.startFrame !== firstEpisode.endFrame + 1) return false;
+        const leftNormal = firstEpisode.surfaceNormal, rightNormal = lastEpisode.surfaceNormal;
+        if (!Array.isArray(leftNormal) || !Array.isArray(rightNormal)) return false;
+        const dot = leftNormal[0] * rightNormal[0] + leftNormal[1] * rightNormal[1]
+          + leftNormal[2] * rightNormal[2];
+        return Math.abs(Math.abs(dot) - 1) <= 1e-6
+          && Math.abs(firstEpisode.planeOffsetMeters - lastEpisode.planeOffsetMeters) <= 1e-6;
+      }};
+      // Anchor identity alone does not grant interval ownership: a stationary
+      // point can become height-only while retaining its material identity.
+      // Match Python's _native_interval_contact_mask and Android's gate for
+      // both direct projection and mirrored propagation.
+      const sameNativeContactInterval = (track, firstIndex, lastIndex) => {{
+        const start = track.episodeByFrame[firstIndex], end = track.episodeByFrame[lastIndex];
+        if (!start || !end || start.mode !== end.mode) return false;
+        const startAnchor = track.anchorIds[firstIndex], endAnchor = track.anchorIds[lastIndex];
+        const sharedAnchor = startAnchor != null && endAnchor != null && startAnchor === endAnchor;
+        if (start.mode !== 'verticalOnly') return sharedAnchor;
+        const a = new THREE.Vector3(...start.surfaceNormal), b = new THREE.Vector3(...end.surfaceNormal);
+        const samePlane = (a.distanceTo(b) <= 1e-6
+            && Math.abs(start.planeOffsetMeters - end.planeOffsetMeters) <= 1e-6)
+          || (a.clone().add(b).length() <= 1e-6
+            && Math.abs(start.planeOffsetMeters + end.planeOffsetMeters) <= 1e-6);
+        if (!samePlane) return false;
+        return start === end
+          || (start.startFrame === end.startFrame && start.endFrame === end.endFrame)
+          || sameNativeRollingInterval(start, end) || sharedAnchor;
+      }};
+      const rollingSolePoint = (track, episode, ankle, toe, sideAxis) => {{
+        const forward = toe.clone().sub(ankle).normalize();
+        const mesh = wearPhysicalShoeMesh(
+          ankle, toe,
+          {{ forward, side: sideAxis,
+             up: new THREE.Vector3().crossVectors(sideAxis, forward).normalize() }},
+          track.footScale, track.sideGeometry);
+        const point = wearLowestRegionSolePoint(
+          mesh, ankle, toe, sideAxis, episode.regionRole,
+          new THREE.Vector3(...episode.surfaceNormal));
+        if (!point) throw new Error('rolling interval has no admissible sole point');
+        return point;
+      }};
       if (spline?.contactFeet) {{
         for (const side of ['left', 'right']) {{
           const track = spline.contactFeet[side];
@@ -11371,10 +11737,11 @@ def _build_html(
           if (direction.length() <= 1e-9) throw new Error(`${{side}} contact foot direction is undefined`);
           direction.normalize();
           let ankle;
+          let materialPivot = null;
           let protectedEpisodeId = null;
           if (track.version === 2) {{
             const firstEpisode = track.episodeByFrame[first], lastEpisode = track.episodeByFrame[last];
-            if (startActive && endActive && track.anchorIds[first] !== track.anchorIds[last]) continue;
+            if (startActive && endActive && !sameNativeContactInterval(track, first, last)) continue;
             const episode = startActive ? firstEpisode : lastEpisode;
             if (!episode) throw new Error(`${{side}} active contact has no bound episode`);
             const kneeName = `${{side}}_knee`;
@@ -11404,13 +11771,28 @@ def _build_html(
               if (sampledSide.length() <= 1e-9) throw new Error(`${{side}} blended material frame is degenerate`);
               sampledSide.normalize();
             }}
+            const rawAnkle = new THREE.Vector3(...joints[`${{side}}_ankle`]);
             const up = new THREE.Vector3().crossVectors(sampledSide, materialDirection).normalize();
             const ratio = track.footLength / episode.referenceLengthMeters;
             const local = episode.materialOffsetLocalMeters.map(value => value * ratio);
-            const offset = materialDirection.clone().multiplyScalar(local[0])
-              .addScaledVector(sampledSide, local[1]).addScaledVector(up, local[2]);
-            const rawAnkle = new THREE.Vector3(...joints[`${{side}}_ankle`]);
-            const materialPoint = rawAnkle.clone().add(offset);
+            const rollingInterval = !sampleIsExactKey
+              && sameNativeRollingInterval(firstEpisode, lastEpisode)
+              && track.sideGeometry && track.footScale;
+            let materialPoint;
+            if (rollingInterval) {{
+              // Evaluate the actual lowest admissible sole point on the
+              // sampled shoe at this fractional frame. No fixed XYZ anchor and
+              // no flattened sole normal is imposed; the source orientation is
+              // preserved by the rigid shoe construction and the active point
+              // is restricted to the episode's anatomical sole region, exactly
+              // like Python's native_lowest_admissible_sole_point.
+              materialPoint = rollingSolePoint(
+                track, episode, rawAnkle, sourceToe, sampledSide);
+            }} else {{
+              const offset = materialDirection.clone().multiplyScalar(local[0])
+                .addScaledVector(sampledSide, local[1]).addScaledVector(up, local[2]);
+              materialPoint = rawAnkle.clone().add(offset);
+            }}
             let target;
             if (episode.mode === 'stationary') target = new THREE.Vector3(...episode.targetWorld);
             else target = materialPoint.clone().addScaledVector(new THREE.Vector3(...episode.surfaceNormal),
@@ -11482,13 +11864,28 @@ def _build_html(
               const blendedUp = new THREE.Vector3().crossVectors(blendedLateral, blendedForward);
               const blendedOffset = blendedForward.clone().multiplyScalar(local[0])
                 .addScaledVector(blendedLateral, local[1]).addScaledVector(blendedUp, local[2]);
-              const blendedMaterialPoint = rawAnkle.clone().add(blendedOffset);
+              let blendedMaterialPoint = rawAnkle.clone().add(blendedOffset);
+              if (episode.mode === 'verticalOnly'
+                  && typeof episode.supportIntervalId === 'string'
+                  && episode.supportIntervalId.length > 0) {{
+                // This branch owns its blended shoe frame. The rolling point
+                // computed above in the unblended frame is not its contact,
+                // and the cached triangle is not necessarily its lowest sole.
+                // Match Python's unprotected rolling projection without
+                // manufacturing any tangential anchor.
+                const blendedToe = rawAnkle.clone().addScaledVector(
+                  blendedForward, track.footLength);
+                blendedMaterialPoint = rollingSolePoint(
+                  track, episode, rawAnkle, blendedToe, blendedLateral);
+                blendedOffset.copy(blendedMaterialPoint).sub(rawAnkle);
+              }}
               let blendedTarget;
               if (episode.mode === 'stationary') blendedTarget = new THREE.Vector3(...episode.targetWorld);
               else blendedTarget = blendedMaterialPoint.clone().addScaledVector(
                 new THREE.Vector3(...episode.surfaceNormal),
                 episode.planeOffsetMeters - new THREE.Vector3(...episode.surfaceNormal).dot(blendedMaterialPoint));
               const blendedTargetPoint = blendedMaterialPoint.clone().lerp(blendedTarget, weight);
+              materialPivot = blendedTargetPoint.clone();
               ankle = blendedTargetPoint.sub(blendedOffset);
               toe.set(...ankle.clone().addScaledVector(blendedForward, track.footLength).toArray());
               sampledSide.copy(blendedLateral);
@@ -11498,9 +11895,31 @@ def _build_html(
             goalToe = new THREE.Vector3(...rigHermite(track.toes, track.toeTangents, first, last, alpha, false));
             toe = sourceToe.clone().lerp(goalToe, weight);
             ankle = toe.clone().addScaledVector(direction, -track.footLength);
+            materialPivot = toe.clone();
           }}
           if (!protectedEpisodeId) {{
           const thigh = track.thighLength, shin = track.shinLength;
+          // Match Python's bounded rigid-foot repair, not an ankle clamp:
+          // preserve the material pivot and rotate the complete shoe frame.
+          const upperExcess = ankle.distanceTo(hip) - thigh - shin;
+          if (upperExcess > 1e-8 && upperExcess <= 0.003 + 1e-12 && materialPivot) {{
+            const radius = ankle.clone().sub(materialPivot), arm = hip.clone().sub(materialPivot);
+            const radiusLength = radius.length(), armLength = arm.length();
+            if (radiusLength <= 1e-9 || armLength <= 1e-9) throw new Error('Degenerate contact reach repair');
+            const target = (thigh + shin) * (1 - 1e-9);
+            const cosine = Math.max(-1, Math.min(1,
+              (radiusLength**2 + armLength**2 - target**2) / (2 * radiusLength * armLength)));
+            const currentCosine = Math.max(-1, Math.min(1, radius.dot(arm) / (radiusLength * armLength)));
+            const angle = Math.acos(currentCosine) - Math.acos(cosine);
+            const turnAxis = radius.clone().multiplyScalar(1 / radiusLength).cross(arm);
+            if (turnAxis.length() <= 1e-12) throw new Error('Undefined contact reach repair axis');
+            turnAxis.normalize();
+            ankle = materialPivot.clone().add(radius.applyAxisAngle(turnAxis, angle));
+            toe = materialPivot.clone().add(toe.clone().sub(materialPivot).applyAxisAngle(turnAxis, angle));
+            const key = `${{side}}_ankle->${{side}}_foot`;
+            if (contactSideAxes[key]) contactSideAxes[key] = new THREE.Vector3(...contactSideAxes[key])
+              .applyAxisAngle(turnAxis, angle).toArray();
+          }}
           const reach = ankle.clone().sub(hip), distance = reach.length();
           if (!(distance > 1e-9 && distance >= Math.abs(thigh - shin) - 1e-8
               && distance <= thigh + shin + 1e-8)) {{
@@ -11520,7 +11939,7 @@ def _build_html(
           }}
           if (sourceAxis.length() <= 1e-9 || pole.length() <= 1e-9) {{
             if (!unchangedAnkle) throw new Error(`${{side}} contact foot IK needs an undefined source knee pole`);
-          }} else if (!unchangedAnkle) {{
+          }} else {{
             pole.normalize();
             const cross = sourceAxis.clone().cross(axis);
             const sine = cross.length(), cosine = Math.max(-1, Math.min(1, sourceAxis.dot(axis)));
@@ -11546,7 +11965,8 @@ def _build_html(
       const nativeContactWeight = side => {{
         const track = spline?.contactFeet?.[side];
         if (track?.version !== 2) return 0;
-        if (track.active[first] && track.active[last] && track.anchorIds[first] !== track.anchorIds[last]) return 0;
+        if (track.active[first] && track.active[last]
+            && !sameNativeContactInterval(track, first, last)) return 0;
         return nativeContactProjectionWeight(track, sampleIsExactKey);
       }};
       const leftContactWeight = nativeContactWeight('left');

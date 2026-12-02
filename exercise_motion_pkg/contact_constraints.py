@@ -959,7 +959,7 @@ def _fit_local_timed_support_evidence(payload, evidence):
                             toe_group is not None and ankle_group is not None
                             and toe_anchors[lower] == toe_group == toe_anchors[upper]
                             and ankle_anchors[lower] == ankle_group == ankle_anchors[upper])
-                    elif state == 'toe_only':
+                    elif state == 'toe_only' and contact.get('verticalOnly') is not True:
                         state_matches = (
                             toe_group is not None
                             and toe_anchors[lower] == toe_group == toe_anchors[upper])
@@ -1296,6 +1296,622 @@ def _without_fit_local_timing_metadata(evidence):
                 contact.pop('_fitFrameRuns', None)
                 contact.pop('_fitFrameCount', None)
     return cleaned
+
+
+# Inferred stationary-support qualification.
+#
+# A sparse ankle-stationarity interval plus a dense observed toe/sole patch
+# state is *not* an observed world-XYZ pin. It is, however, independent evidence
+# that the named contact endpoint stayed on the ground while the rest of the
+# foot could pivot or lift. These constants qualify that inference and keep it
+# clearly separate from observed anchors. Consumers must label the resulting
+# episodes as inferred and must not use ``verticalOnly`` contacts to claim
+# horizontal stationarity.
+INFERRED_SUPPORT_MIN_FRAMES = 3
+INFERRED_SUPPORT_MIN_ANKLE_CONFIDENCE = 0.75
+INFERRED_SUPPORT_MIN_ANKLE_COVERAGE = 0.60
+INFERRED_SUPPORT_ENDPOINT_MIN_CONFIDENCE = 0.50
+INFERRED_SUPPORT_ENDPOINT_MIN_VALID_FRACTION = 0.60
+INFERRED_SUPPORT_ENDPOINT_MAX_STEP_NORMALIZED = 0.008
+INFERRED_SUPPORT_ENDPOINT_MAX_RANGE_NORMALIZED = 0.03
+INFERRED_SUPPORT_MIN_KNOWN_ROLE_FRACTION = 0.40
+
+_INFERRED_SUPPORT_STATE_ROLES = {
+    "toe_only": "forefoot",
+    "forefoot": "forefoot",
+    "full_sole": "full_sole",
+    "heel_only": "heel",
+}
+
+
+def _inferred_support_state_role(state):
+    """Map a dense foot-patch state to the contact region that owns it."""
+    text = str(state or "").casefold()
+    if text == "airborne":
+        return "barrier"
+    return _INFERRED_SUPPORT_STATE_ROLES.get(text)
+
+
+def _inferred_support_endpoint(record, role, frame):
+    """Return one observed 2D contact endpoint and its confidence."""
+    if role == "heel":
+        point, confidence = record.get("heelImagePoint"), record.get("heelConfidence")
+    else:
+        point, confidence = record.get("toeImagePoint"), record.get("toeConfidence")
+    try:
+        point = np.asarray(point, dtype=float)
+        confidence = float(confidence)
+    except (TypeError, ValueError, OverflowError):
+        return None, 0.
+    if (point.shape != (2,) or not np.isfinite(point).all()
+            or not np.isfinite(confidence)):
+        return None, 0.
+    return point, confidence
+
+
+REGION_MATERIAL_MIN_FRAMES = 3
+
+
+def _region_material_states_for_frames(evidence, side, frame_count):
+    states = fit_frame_foot_patch_states_by_side(evidence, frame_count).get(side)
+    if not isinstance(states, (list, tuple)) or len(states) != frame_count:
+        return None
+    return [str(state).casefold() for state in states]
+
+
+def _material_region_episodes(evidence, side):
+    """Collect verified region material episodes for one side from their owners."""
+    from .source_support_tracking import material_episode_scene_registered
+
+    containers = (
+        (evidence or {}).get('sourceRegionMaterialStationarityEvidence'),
+        ((evidence or {}).get('footPatchEvidence') or {})
+        .get('regionMaterialStationarityEvidence'),
+    )
+    digest = str((evidence or {}).get('sourceVideoSha256') or '').casefold()
+    seen = set()
+    episodes = []
+    for container in containers:
+        if not isinstance(container, dict):
+            continue
+        container_digest = str(container.get('sourceVideoSha256') or '').casefold()
+        for row in container.get('episodes') or ():
+            if not isinstance(row, dict):
+                continue
+            role = str(row.get('regionRole') or '')
+            if role not in {'forefoot', 'heel'} or row.get('side') != side:
+                continue
+            if row.get('status') != 'verified' or row.get('passed') is not True:
+                continue
+            if row.get('regionStationary') is not True:
+                continue
+            if not material_episode_scene_registered(row):
+                continue
+            row_digest = str(row.get('sourceVideoSha256') or container_digest).casefold()
+            if digest and row_digest and row_digest != digest:
+                continue
+            key = (role, row.get('startFrame'), row.get('endFrame'))
+            if key in seen:
+                continue
+            seen.add(key)
+            episodes.append(row)
+    return episodes
+
+
+def infer_source_guided_material_trajectory(
+        measurement, prior_world, projection_pixels, *, source_video_sha256,
+        surface_normal=None, plane_offset=None, smoothness=1.):
+    """Propose a moving world trajectory, never an observed or stationary anchor.
+
+    The caller supplies one fixed material identity evaluated on the retained
+    pose at the measurement's exact source times and its placement-aware camera
+    Jacobian (pixels/metre). Region texture displacement constrains observable
+    motion only, with an uncertainty dead zone. Camera-nullspace depth is an
+    inferred variable with the same weak reconstruction preference as visible
+    coordinates and a temporal acceleration cost. It is neither frozen nor
+    pinned to reconstruction steps that the camera cannot observe.
+    Unknown/released samples have no floor equality. Support state alone never
+    establishes a plane: omit both plane arguments for unresolved world height.
+    Native sole, reach and root/leg dynamics must be checked by the coupled
+    consumer before admission.
+    """
+    from scipy.optimize import least_squares
+
+    if (not isinstance(measurement, dict)
+            or measurement.get('reference') != 'registered_scene'
+            or not source_video_sha256
+            or measurement.get('sourceVideoSha256') != source_video_sha256):
+        raise ValueError('source trajectory requires matching registered source identity')
+    times = np.asarray(measurement.get('sourceTimesSec'), dtype=float)
+    pixels = np.asarray(measurement.get('positionsPixels'), dtype=float)
+    uncertainty = np.asarray(measurement.get('uncertaintyRadiusPixels'), dtype=float)
+    prior = np.asarray(prior_world, dtype=float)
+    projection = np.asarray(projection_pixels, dtype=float)
+    has_plane = surface_normal is not None and plane_offset is not None
+    if (surface_normal is None) != (plane_offset is None):
+        raise ValueError('source trajectory plane needs both normal and offset')
+    normal = np.asarray(surface_normal if has_plane else [0., 1., 0.], dtype=float)
+    states = measurement.get('supportStates') or []
+    count = len(times) if times.ndim == 1 else 0
+    if (count < 3 or prior.shape != (count, 3) or pixels.shape != (count, 2)
+            or uncertainty.shape != (count,) or len(states) != count
+            or projection.shape != (2, 3) or normal.shape != (3,)
+            or not all(np.isfinite(value).all()
+                       for value in (times, pixels, uncertainty, prior, projection, normal))
+            or np.any(np.diff(times) <= 0.) or np.any(uncertainty <= 0.)
+            or np.linalg.norm(normal) < 1e-9
+            or (has_plane and not np.isfinite(plane_offset)) or not np.isfinite(smoothness)
+            or smoothness < 0. or np.linalg.matrix_rank(projection) != 2):
+        raise ValueError('source trajectory geometry or clock is malformed')
+    normal = normal / np.linalg.norm(normal)
+    role = measurement.get('regionRole')
+    supported_states = {
+        'forefoot': {'toe_only', 'forefoot', 'full_sole'},
+        'heel': {'heel_only', 'full_sole'},
+    }.get(role)
+    if supported_states is None:
+        raise ValueError('source trajectory requires a named rolling region')
+    supported = np.asarray([state in supported_states for state in states])
+    grounded = supported & has_plane
+    # Anchor only the arbitrary world gauge to the retained candidate, not the
+    # opposite endpoint: independent endpoint gauges caused the rolling jump.
+    image_delta = pixels - pixels[0]
+    dt = np.diff(times)
+    nominal_dt = float(np.median(dt))
+    velocity_dt = (dt[:-1] + dt[1:]) / 2.
+    pixel_scale = float(np.linalg.norm(projection, ord=2))
+    radius = uncertainty + uncertainty[0]
+
+    def residual(flat):
+        world = flat.reshape(count, 3)
+        error = (world - world[0]) @ projection.T - image_delta
+        length = np.linalg.norm(error, axis=1)
+        image_rows = error * np.maximum(0., 1. - radius / np.maximum(length, 1e-12))[:, None]
+        velocity = np.diff(world, axis=0) / dt[:, None]
+        # Velocities live at interval midpoints. Using their actual separation
+        # makes the regularizer independent of irregular source-frame spacing.
+        acceleration = np.diff(velocity, axis=0) / velocity_dt[:, None]
+        return np.concatenate((
+            image_rows.ravel(),
+            ((world[0] - prior[0]) * pixel_scale * 10.).ravel(),
+            ((world[grounded] @ normal - plane_offset) * pixel_scale * 10.
+             if has_plane else np.empty(0)),
+            (acceleration * nominal_dt**2 * pixel_scale * smoothness).ravel(),
+            ((world - prior) * pixel_scale * .01).ravel(),
+        ))
+
+    result = least_squares(residual, prior.ravel(), max_nfev=20)
+    targets = result.x.reshape(count, 3)
+    image_errors = np.linalg.norm(
+        (targets - targets[0]) @ projection.T - image_delta, axis=1)
+    return {
+        'kind': 'inferred_source_guided_material_trajectory',
+        'sourceVideoSha256': source_video_sha256,
+        'sourceTimesSec': times.tolist(),
+        'targetWorld': targets.tolist(),
+        'grounded': grounded.tolist(),
+        'regionSupported': supported.tolist(),
+        'heightAuthority': 'caller_supplied_plane' if has_plane else 'unresolved',
+        'supportStates': list(states),
+        'regionRole': role,
+        'imageUncertaintyRadiusPixels': radius.tolist(),
+        'worldXyzObserved': False,
+        'meshPointCorrespondenceObserved': False,
+        'stationarityClaimed': False,
+        'admitted': False,
+        'requiresCoupledAdmission': ['native_sole_clearance', 'root_leg_dynamics',
+                                     'contact_transitions', 'full_loop_source_and_camera'],
+        'solverConverged': bool(result.success),
+        'maximumImageResidualPixels': float(image_errors.max()),
+        # A soft dead-zone objective is not proof of satisfying observations.
+        # Expose its excess separately from numerical solver convergence.
+        'maximumImageUncertaintyExcessPixels': float(np.maximum(
+            image_errors - radius, 0.).max()),
+        'provenance': {
+            'reference': 'registered_scene',
+            'referenceFrame': measurement.get('referenceFrame'),
+            'depthAuthority': 'temporally_regularized_inference_not_observed',
+            'worldGaugeAuthority': 'retained_first_material_position_not_observed',
+        },
+    }
+
+
+def _material_region_support_runs(evidence, side, count):
+    """Infer region runs whose registered shoe texture stayed approximately planted.
+
+    This is independent of ankle stationarity: a rolling foot moves the ankle
+    while the named ground-facing toe/heel material keeps one stationary
+    tracked point. Each run preserves the source video identity, the measured
+    interval, the region and its texture residual. It never claims world XYZ;
+    the native material binding downstream owns the world target.
+    """
+    diagnostic = {'available': False, 'reason': None, 'runs': [], 'episodes': []}
+    if not isinstance(evidence, dict):
+        diagnostic['reason'] = 'evidence_unavailable'
+        return [], diagnostic
+    if evidence.get('elevatedSupportSurfaces'):
+        diagnostic['reason'] = 'elevated_support_not_inferred'
+        return [], diagnostic
+    frame_count = int(count)
+    if frame_count <= 0:
+        diagnostic['reason'] = 'frame_count_invalid'
+        return [], diagnostic
+    episodes = _material_region_episodes(evidence, side)
+    if not episodes:
+        diagnostic['reason'] = 'no_verified_region_material_episode'
+        return [], diagnostic
+    states = _region_material_states_for_frames(evidence, side, frame_count)
+    if states is None:
+        diagnostic['reason'] = 'dense_foot_patch_states_unavailable'
+        return [], diagnostic
+    naming = {
+        'forefoot': {'toe_only', 'forefoot', 'full_sole'},
+        'heel': {'heel_only', 'full_sole'},
+    }
+    intervals = []
+    for row in episodes:
+        try:
+            start = int(row['startFrame'])
+            end = int(row['endFrame'])
+        except (KeyError, TypeError, ValueError, OverflowError):
+            continue
+        role = str(row['regionRole'])
+        if not (0 <= start <= end < frame_count):
+            continue
+        if end - start + 1 < REGION_MATERIAL_MIN_FRAMES:
+            continue
+        window = states[start:end + 1]
+        if 'airborne' in window or not any(state in naming[role] for state in window):
+            continue
+        intervals.append((start, end, role, row))
+    if not intervals:
+        diagnostic['reason'] = 'no_qualified_region_material_interval'
+        return [], diagnostic
+    intervals.sort(key=lambda item: (item[0], item[1]))
+    merged = []
+    for start, end, role, row in intervals:
+        if merged and merged[-1][2] == role and start <= merged[-1][1] + 1:
+            merged[-1][1] = max(merged[-1][1], end)
+            merged[-1][3].append(row)
+        else:
+            merged.append([start, end, role, [row]])
+    runs = []
+    for start, end, role, rows in merged:
+        best = None
+        for row in rows:
+            metrics = row.get('toe' if role == 'forefoot' else 'heel') or {}
+            try:
+                value = float(metrics.get('minimumFeatureMaximumDisplacementPixels'))
+            except (TypeError, ValueError):
+                value = float('inf')
+            if best is None or value < best[0]:
+                best = (value, row)
+        minimum_feature = best[0] if best and np.isfinite(best[0]) else None
+        digest = str((best[1].get('sourceVideoSha256')
+                      or (evidence.get('sourceVideoSha256')) or '')).casefold()
+        runs.append({
+            'startFrame': int(start), 'endFrame': int(end), 'regionRole': role,
+            'supportInterval': {
+                'startFrame': int(start), 'endFrame': int(end), 'regionRole': role,
+                'sourceVideoSha256': digest,
+                'sourceBasis': 'registered_source_material_texture',
+            },
+            'ankleInterval': {
+                'startFrame': int(start), 'endFrame': int(end),
+                'confidence': None, 'stationarityClaimed': False,
+            },
+            'observedStationaryAuthorityCount': int(len(rows)),
+            'minimumFeatureMaximumDisplacementPixels': minimum_feature,
+            'materialIntervalCount': int(len(rows)),
+            'inferenceBasis': [
+                'registered_source_material_texture',
+                'region_material_near_stationary',
+                'dense_region_contact_state',
+            ],
+            'uncertainty': {
+                'continuousAnkleSupport': False,
+                'ankleStationary': False,
+                'regionMaterialStationary': True,
+                'temporalContactCoverageRatio': None,
+                'worldXyzObserved': False,
+                'sourceEvidence': 'monocular_texture_tracking',
+            },
+        })
+    diagnostic['available'] = bool(runs)
+    diagnostic['episodes'] = [
+        {k: row.get(k) for k in ('episodeId', 'side', 'regionRole', 'startFrame',
+                                 'endFrame', 'status', 'passed', 'regionStationary')}
+        for row in episodes
+    ]
+    diagnostic['runs'] = runs
+    if not runs:
+        diagnostic['reason'] = 'no_qualified_region_material_run'
+    return runs, diagnostic
+
+
+def qualified_stationary_support_runs(evidence, side, count):
+    """Infer contiguous planted-endpoint runs from independent source evidence.
+
+    Returns ``(runs, diagnostic)``. A run is admitted only when all of the
+    following hold inside one producer-declared stationary *ankle* interval:
+
+    * the interval meets a minimum confidence and temporal coverage, but does
+      not claim continuous support (``continuousSupport`` is intentionally not
+      required: sparse observation is exactly the occlusion case this covers);
+    * the dense per-frame foot-patch states name one contact region (toe/sole/
+      heel) and never report that foot airborne;
+    * an observed visible ground row that is not stationary splits the run;
+    * the matching 2D toe/heel endpoint stays within calibrated step/range
+      limits, so a genuinely sliding or swinging foot is not frozen;
+    * at least one observed stationary anchor row or stationary patch contact
+      overlaps the run.
+
+    The returned runs carry the evidence and uncertainty needed by the track
+    producer and by acceptance. They are inferences about an endpoint, never
+    observed world-XYZ material anchors.
+    """
+    diagnostic = {
+        'available': False,
+        'reason': None,
+        'runs': [],
+        'intervals': [],
+    }
+    if not isinstance(evidence, dict):
+        diagnostic['reason'] = 'evidence_unavailable'
+        return [], diagnostic
+    if evidence.get('elevatedSupportSurfaces'):
+        diagnostic['reason'] = 'elevated_support_not_inferred'
+        return [], diagnostic
+    frame_count = int(count)
+    if frame_count <= 0:
+        diagnostic['reason'] = 'frame_count_invalid'
+        return [], diagnostic
+    # Region material evidence is independent of ankle stationarity. A rolling
+    # toe keeps one stationary material point while the ankle moves, so these
+    # runs can qualify even when no stationary ankle interval exists.
+    material_runs, material_diagnostic = _material_region_support_runs(
+        evidence, side, frame_count)
+    record = (evidence.get('feet') or {}).get(side)
+    if not isinstance(record, dict):
+        diagnostic['reason'] = 'ankle_support_record_unavailable'
+        if material_runs:
+            diagnostic.update(available=True, reason=None, runs=material_runs,
+                              materialRegionDiagnostic=material_diagnostic)
+            return material_runs, diagnostic
+        return [], diagnostic
+    intervals = [item for item in (record.get('contactIntervals') or [])
+                 if isinstance(item, dict)
+                 and item.get('contactMotion') == 'stationary'
+                 and item.get('startFrame') is not None
+                 and item.get('endFrame') is not None]
+    if not intervals:
+        if material_runs:
+            diagnostic.update(available=True, reason=None, runs=material_runs,
+                              materialRegionDiagnostic=material_diagnostic)
+            return material_runs, diagnostic
+        diagnostic['reason'] = 'no_stationary_ankle_interval'
+        return [], diagnostic
+    coverage = record.get('temporalContactCoverageRatio')
+    try:
+        coverage = float(coverage)
+    except (TypeError, ValueError, OverflowError):
+        coverage = 0.
+    if not np.isfinite(coverage) or coverage < INFERRED_SUPPORT_MIN_ANKLE_COVERAGE:
+        diagnostic['reason'] = 'ankle_stationarity_coverage_insufficient'
+        diagnostic['temporalContactCoverageRatio'] = float(coverage)
+        return [], diagnostic
+    states = fit_frame_foot_patch_states_by_side(evidence, frame_count).get(side)
+    if not isinstance(states, (list, tuple)) or len(states) != frame_count:
+        diagnostic['reason'] = 'dense_foot_patch_states_unavailable'
+        return [], diagnostic
+    patch_side = (((evidence.get('footPatchEvidence') or {}).get('feet') or {})
+                  .get(side) or {})
+    observations = patch_side.get('heelImageObservations')
+    if not isinstance(observations, list) or len(observations) != frame_count:
+        diagnostic['reason'] = 'dense_endpoint_observations_unavailable'
+        return [], diagnostic
+
+    # A visible observed ground row that explicitly is not stationary is a
+    # motion boundary, not an occlusion gap. Stationary rows additionally name
+    # the region of an otherwise-unknown dense state.
+    observation = evidence.get('bodySupportObservation') or {}
+    rows = (observation.get('samples')
+            or (observation.get('contactTimeline') or {}).get('samples') or [])
+    row_role = [None] * frame_count
+    row_barrier = np.zeros(frame_count, dtype=bool)
+    for row in rows:
+        if (not isinstance(row, dict) or row.get('visible') is not True
+                or str(row.get('side') or '') != side):
+            continue
+        if str(row.get('surface') or '').casefold() not in {'ground', 'raised_surface'}:
+            continue
+        role = _inferred_support_state_role(row.get('contactState'))
+        if role is None:
+            continue
+        index = row.get('sourceFrameIndex')
+        if (isinstance(index, bool) or not isinstance(index, int)
+                or not 0 <= index < frame_count):
+            index = row.get('sourcePoseFrameIndex')
+        if (isinstance(index, bool) or not isinstance(index, int)
+                or not 0 <= index < frame_count):
+            continue
+        if role == 'barrier' or row.get('sourceTrackStationary') is not True:
+            row_barrier[index] = True
+        elif row_role[index] is None:
+            row_role[index] = role
+        elif row_role[index] != role:
+            row_barrier[index] = True
+
+    # Stationary patch contacts are independent observed anchors. They also
+    # bound the runs that may claim an inferred material point.
+    observed_contacts = []
+    for contact in motion_support_contacts(evidence):
+        if (not isinstance(contact, dict)
+                or str(contact.get('jointName') or '') != f'{side}_foot'
+                or not is_stationary_contact(contact)):
+            continue
+        role = _inferred_support_state_role(contact.get('contactState'))
+        if role is None or role == 'barrier':
+            continue
+        start, end = contact_frame_bounds(contact, frame_count)
+        if end >= start:
+            observed_contacts.append((start, end, role))
+
+    accepted = []
+    for interval in intervals:
+        try:
+            interval_start = int(interval['startFrame'])
+            interval_end = int(interval['endFrame'])
+            confidence = float(interval.get('confidence') or 0.)
+        except (TypeError, ValueError, OverflowError):
+            continue
+        detail = {
+            'startFrame': interval_start,
+            'endFrame': interval_end,
+            'confidence': confidence,
+            'accepted': False,
+            'reason': None,
+        }
+        diagnostic['intervals'].append(detail)
+        if not (0 <= interval_start <= interval_end < frame_count):
+            detail['reason'] = 'interval_bounds_invalid'
+            continue
+        if not np.isfinite(confidence) or confidence < INFERRED_SUPPORT_MIN_ANKLE_CONFIDENCE:
+            detail['reason'] = 'interval_confidence_insufficient'
+            continue
+        barrier = row_barrier.copy()
+        roles = [None] * frame_count
+        for index in range(frame_count):
+            role = _inferred_support_state_role(states[index])
+            if role == 'barrier':
+                barrier[index] = True
+                roles[index] = None
+            elif role is not None:
+                roles[index] = role
+            if roles[index] is None and row_role[index] is not None:
+                roles[index] = row_role[index]
+            elif (roles[index] is not None and row_role[index] is not None
+                  and roles[index] != row_role[index]
+                  and {roles[index], row_role[index]} != {'forefoot', 'full_sole'}):
+                # Full-sole and forefoot both contain the toe region. A review
+                # that names the whole sole where the dense patch names the toe
+                # is compatible with a toe endpoint; heel support is not. Keep
+                # the dense-state role rather than inventing a whole-sole pin.
+                barrier[index] = True
+        # Split at barriers and at a change of named contact region. Unknown
+        # frames are occlusions inside an otherwise consistent run, not proof
+        # that the endpoint left the ground.
+        segments = []
+        current_start = None
+        current_role = None
+        known = 0
+        for index in range(interval_start, interval_end + 1):
+            if barrier[index]:
+                if current_start is not None:
+                    segments.append((current_start, index - 1, current_role, known))
+                    current_start, current_role, known = None, None, 0
+                continue
+            role = roles[index]
+            if role is None:
+                if current_start is None:
+                    current_start = index
+                continue
+            if current_start is None:
+                current_start, current_role, known = index, role, 1
+            elif role != current_role:
+                segments.append((current_start, index - 1, current_role, known))
+                current_start, current_role, known = index, role, 1
+            else:
+                known += 1
+        if current_start is not None:
+            segments.append((current_start, interval_end, current_role, known))
+
+        for start, end, role, known_count in segments:
+            length = end - start + 1
+            if length < INFERRED_SUPPORT_MIN_FRAMES:
+                continue
+            if known_count < max(1, int(np.ceil(INFERRED_SUPPORT_MIN_KNOWN_ROLE_FRACTION * length))):
+                continue
+            authority = sum(1 for anchor_start, anchor_end, anchor_role in observed_contacts
+                            if anchor_role == role and anchor_start <= end and anchor_end >= start)
+            authority += sum(1 for row in rows
+                             if isinstance(row, dict) and row.get('visible') is True
+                             and str(row.get('side') or '') == side
+                             and row.get('sourceTrackStationary') is True
+                             and _inferred_support_state_role(row.get('contactState')) == role
+                             and isinstance(row.get('sourceFrameIndex'), int)
+                             and not isinstance(row.get('sourceFrameIndex'), bool)
+                             and start <= row['sourceFrameIndex'] <= end)
+            if authority <= 0:
+                continue
+            points = []
+            for index in range(start, end + 1):
+                point, point_confidence = _inferred_support_endpoint(
+                    observations[index], role, index)
+                if (point is not None
+                        and point_confidence >= INFERRED_SUPPORT_ENDPOINT_MIN_CONFIDENCE):
+                    points.append((index, point))
+            valid_fraction = len(points) / max(1, length)
+            if valid_fraction < INFERRED_SUPPORT_ENDPOINT_MIN_VALID_FRACTION:
+                continue
+            values = np.asarray([point for _, point in points], dtype=float)
+            indexes = np.asarray([index for index, _ in points], dtype=float)
+            steps = np.linalg.norm(np.diff(values, axis=0), axis=1)
+            gaps = np.diff(indexes)
+            if len(steps) and np.any(gaps <= 0):
+                continue
+            step_rate = (steps / gaps) if len(steps) else np.zeros(0)
+            median = np.median(values, axis=0)
+            endpoint_range = float(np.max(np.linalg.norm(values - median, axis=1)))
+            max_step = float(np.max(step_rate)) if len(step_rate) else 0.
+            if max_step > INFERRED_SUPPORT_ENDPOINT_MAX_STEP_NORMALIZED:
+                continue
+            if endpoint_range > INFERRED_SUPPORT_ENDPOINT_MAX_RANGE_NORMALIZED:
+                continue
+            run = {
+                'startFrame': int(start),
+                'endFrame': int(end),
+                'regionRole': role,
+                'ankleInterval': {
+                    'startFrame': interval_start,
+                    'endFrame': interval_end,
+                    'confidence': confidence,
+                },
+                'observedStationaryAuthorityCount': int(authority),
+                'endpointValidFraction': float(valid_fraction),
+                'endpointMaxStepNormalized': max_step,
+                'endpointRangeNormalized': endpoint_range,
+                'knownRoleFrameCount': int(known_count),
+                'inferenceBasis': [
+                    'stationary_ankle_interval',
+                    'dense_foot_patch_contact_state',
+                    'observed_stationary_ground_rows',
+                    'stable_2d_contact_endpoint',
+                ],
+                'uncertainty': {
+                    'continuousAnkleSupport': False,
+                    'temporalContactCoverageRatio': float(coverage),
+                    'endpointEvidence': '2d_landmark_estimator_prediction',
+                    'worldXyzObserved': False,
+                },
+            }
+            accepted.append(run)
+    # Do not duplicate a region already owned by a stronger stationary-ankle
+    # run; otherwise add each independent region material run.
+    for run in material_runs:
+        if any(run['regionRole'] == other['regionRole']
+               and run['startFrame'] <= other['endFrame']
+               and other['startFrame'] <= run['endFrame']
+               for other in accepted):
+            continue
+        accepted.append(run)
+    if material_diagnostic.get('episodes'):
+        diagnostic['materialRegionDiagnostic'] = material_diagnostic
+    diagnostic['available'] = bool(accepted)
+    diagnostic['runs'] = accepted
+    if not accepted and diagnostic['reason'] is None:
+        diagnostic['reason'] = 'no_qualified_support_run'
+    return accepted, diagnostic
 
 
 def has_continuous_ankle_support(evidence, side):
@@ -2128,6 +2744,101 @@ def ankle_contact_owns_observed_world_anchor(contact, evidence):
     return is_observed_support_contact(contact, evidence)
 
 
+def _source_bound_foot_patch_context(evidence, names, count):
+    """Validate the shared source binding of foot-patch frame evidence.
+
+    Returns ``(patch, mapping, digest)`` or ``None``. ``mapping`` projects fit
+    frames onto the patch's source frame indices; it is never a rescale.
+    """
+    patch = evidence.get('footPatchEvidence') or {}
+    digest = str(evidence.get('sourceVideoSha256') or '').casefold()
+    if (patch.get('available') is not True or not digest
+            or str(patch.get('sourceVideoSha256') or '').casefold() != digest
+            or str(patch.get('sourcePoseVideoSha256') or '').casefold() != digest):
+        return None
+    mapping = evidence.get('_fitFrameStateIndices')
+    if mapping is None:
+        if patch.get('sourceFrameCount') != count:
+            return None
+        mapping = np.arange(count)
+    mapping = np.asarray(mapping)
+    if mapping.shape != (count,) or not np.issubdtype(mapping.dtype, np.integer):
+        return None
+    return patch, mapping, digest
+
+
+def _bind_source_foot_flag_mask(
+    evidence, names, count, *, block_field, flag_key, version, source,
+):
+    """Map a source-bound per-foot boolean list onto fit frames.
+
+    Explicit airborne states always clear the row; a missing/mismatched source
+    binding, flag list, or frame count refuses the whole side.
+    """
+    result = np.zeros((count, len(names)), dtype=bool)
+    context = _source_bound_foot_patch_context(evidence, names, count)
+    if context is None:
+        return result
+    patch, mapping, digest = context
+    for side in ('left', 'right'):
+        name = f'{side}_foot'
+        if name not in names:
+            continue
+        foot = (patch.get('feet') or {}).get(side) or {}
+        block = foot.get(block_field) or {}
+        states, flags = foot.get('states'), block.get(flag_key)
+        if (block.get('version') != version or block.get('source') != source
+                or str(block.get('sourceVideoSha256') or '').casefold() != digest
+                or not isinstance(states, list) or not isinstance(flags, list)
+                or len(states) != len(flags)
+                or len(states) != patch.get('sourceFrameCount')):
+            continue
+        for frame, source_index in enumerate(mapping):
+            if (0 <= source_index < len(states) and flags[source_index] is True
+                    and states[source_index] != 'airborne'):
+                result[frame, names.index(name)] = True
+    return result
+
+
+def observed_sole_plane_mask(evidence, names, count):
+    """Source-bound sole-plane presence, never a joint/material XYZ anchor.
+
+    Unknown patch *orientation* may coexist with a measured grounded sole.
+    Missing plane evidence, hidden heels and explicit airborne states cannot.
+    Use the existing source-clock mapping; never rescale masks by frame count.
+    """
+    return _bind_source_foot_flag_mask(
+        evidence or {}, names, count, block_field='observedSolePlane',
+        flag_key='grounded', version=1,
+        source='observed_toe_ground_line_visible_heel')
+
+
+def observed_toe_support_mask(evidence, names, count):
+    """Bounded toe-only ground support inferred across a temporarily hidden heel.
+
+    Distinct from :func:`observed_sole_plane_mask`: this asserts only that the
+    visible toe stays on the observed ground line, bracketed by independently
+    observed support. Heel height, sole orientation and whole-sole flatness are
+    explicitly unresolved, so this mask must never drive a material-Y target or
+    a flat-sole command.
+    """
+    return _bind_source_foot_flag_mask(
+        evidence or {}, names, count, block_field='observedSupportInference',
+        flag_key='toeGrounded', version=1,
+        source='occluded_heel_toe_ground_line_continuity')
+
+
+def observed_sole_ground_mask(evidence, names, count):
+    """Lowest-sole-vertex grounding: visible plane plus occluded toe support.
+
+    Only consumers whose contract is "some sole vertex touches the floor" may
+    use this union. ``observed_sole_plane_mask`` remains the authority for
+    flat-sole/material-Y and inferred-material re-signing.
+    """
+    return (observed_sole_plane_mask(evidence, names, count)
+            | observed_toe_support_mask(evidence, names, count))
+
+
 def observed_ground_contact_mask(evidence, names, count, *, require_resolved=False):
     """Only observed stationary toe/sole contacts own a floor-height anchor.
 
@@ -2280,6 +2991,18 @@ HEIGHT_CONTRACT_EVALUATION = {
 }
 
 
+def _indexed_contact_runs(contacts):
+    """Expand fit-local runs without losing the originating evidence row index."""
+    for index, contact in enumerate(contacts):
+        if not isinstance(contact, dict):
+            continue
+        if '_fitFrameRuns' in contact:
+            for bounds in contact['_fitFrameRuns'] or []:
+                yield index, {**contact, '_fitFrameBounds': bounds}
+        else:
+            yield index, contact
+
+
 def ankle_height_only_stationary_episodes(evidence, names, count):
     """Return evidence-linked stationary *ankle* episodes for unresolved rows.
 
@@ -2298,7 +3021,7 @@ def ankle_height_only_stationary_episodes(evidence, names, count):
         evidence.get("supportContacts") or [])
     episodes = []
     unmatched = []
-    for source_index, contact in enumerate(raw_contacts):
+    for source_index, contact in _indexed_contact_runs(raw_contacts):
         if not isinstance(contact, dict) or not source_contact_is_ankle_height_only(contact):
             continue
         foot_joint = str(contact.get("jointName") or "")
@@ -2334,7 +3057,7 @@ def ankle_height_only_stationary_episodes(evidence, names, count):
         intervals = ((evidence.get("feet") or {}).get(side) or {}).get(
             "contactIntervals") or []
         matches = []
-        for interval_index, interval in enumerate(intervals):
+        for interval_index, interval in _indexed_contact_runs(intervals):
             if not isinstance(interval, dict):
                 continue
             if str(interval.get("jointName") or "") != ankle_joint:
@@ -2398,6 +3121,7 @@ def height_only_contact_contract(points, evidence, names, *, floor=None,
 
     raw_contacts = list((evidence or {}).get("contacts") or []) + list(
         (evidence or {}).get("supportContacts") or [])
+    raw_contacts = [contact for _, contact in _indexed_contact_runs(raw_contacts)]
     unresolved_named = np.zeros((count, joints), dtype=bool)
     unresolved_rows = []
     for contact in raw_contacts:
@@ -2420,6 +3144,11 @@ def height_only_contact_contract(points, evidence, names, *, floor=None,
 
     episodes, unmatched = ankle_height_only_stationary_episodes(
         evidence, names, count)
+    # Material-point stationarity and ankle-height stationarity have distinct
+    # evidence owners. Inferred horizontal support cannot discharge the
+    # original ankle episode's normal-axis constraint, even with full coverage.
+    # Keep one nuisance height for the whole original episode.
+    discharged_frames = 0
     relative_mask = np.zeros((count, joints), dtype=bool)
     episode_index = np.full((count, joints), -1, dtype=int)
     reference_frame = np.full((count, joints), -1, dtype=int)
@@ -2508,7 +3237,7 @@ def height_only_contact_contract(points, evidence, names, *, floor=None,
         "unmatchedReasons": sorted({str(item.get("reason")) for item in unmatched}),
         "observedJoints": sorted({record["observedJoint"] for record in records}),
         "sides": sorted({record["side"] for record in records}),
-        "nativeOverlapDischargedFrames": 0,
+        "nativeOverlapDischargedFrames": int(discharged_frames),
         "nativeOverlapWithinEpisodeFrameCount": native_overlap,
         "unmeasuredUnresolvedFrameJointCount": int(unmeasured_rows),
     }

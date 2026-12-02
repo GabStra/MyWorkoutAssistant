@@ -569,6 +569,67 @@ def _support_identity_fields():
     return fields
 
 
+def _complete_same_source_contact_timeline(observations, *, digest, target_observation,
+                                            review_identity):
+    """An already validated, exact-source, identity-bound complete timeline.
+
+    The bake boundary re-observes body support and may select a cache receipt
+    that predates (or never carried) the source contact timeline. A complete
+    timeline produced for the exact same source must survive that re-observation
+    instead of being dropped. Only a whole, validated, complete timeline is
+    copied; rows from different receipts are never merged, and a partial
+    timeline is never promoted to complete.
+
+    A candidate is compatible only when the timeline receipt itself is bound to
+    the exact source video, the same review identity as the observation receiving
+    the timeline (and the live reviewer when one is supplied), the current
+    contact-timeline policy and the canonical video-frame clock. The container
+    receipt's own review identity is not consulted: it only had to belong to this
+    exact source, while the embedded timeline carries its own reviewer binding.
+    """
+    live_review = review_identity if isinstance(review_identity, dict) and review_identity else None
+    target_review = (target_observation.get('reviewIdentity')
+                     if isinstance(target_observation, dict) else None)
+    for observation in observations:
+        if not isinstance(observation, dict):
+            continue
+        if observation.get('sourceVideoSha256') != digest:
+            continue
+        timeline = observation.get('contactTimeline')
+        if not isinstance(timeline, dict):
+            continue
+        if timeline.get('sourceVideoSha256') != digest:
+            continue
+        if timeline.get('sourceClock') != 'video_frame_zero_seconds':
+            continue
+        if timeline.get('policyVersion') != CONTACT_TIMELINE_POLICY_VERSION:
+            continue
+        timeline_review = timeline.get('reviewIdentity')
+        if not isinstance(timeline_review, dict) or not timeline_review:
+            continue
+        if target_review is not None and timeline_review != target_review:
+            continue
+        if live_review is not None and timeline_review != live_review:
+            continue
+        if not body_support_contact_timeline_is_complete(
+                observation, expected_video_sha256=digest):
+            continue
+        return deepcopy(timeline)
+    return None
+
+
+def _with_complete_contact_timeline(result, observations, *, digest, review_identity):
+    """Attach a compatible complete timeline when the result lacks one."""
+    if body_support_contact_timeline_is_complete(result, expected_video_sha256=digest):
+        return result
+    carried = _complete_same_source_contact_timeline(
+        observations, digest=digest, target_observation=result,
+        review_identity=review_identity)
+    if carried is not None:
+        result['contactTimeline'] = carried
+    return result
+
+
 def observe_body_support(video_path, caption_images, cache_dir, *, existing_observation=None,
                          require_knee_observation=False, require_labeled_identity=False,
                          required_observation_fields=(), request_identity=None):
@@ -648,8 +709,15 @@ def observe_body_support(video_path, caption_images, cache_dir, *, existing_obse
                     f'{side}Knee' in answer for side in ('left', 'right')))
                 and body_support_observation_covers(cached, required_observation_fields)):
             unresolved = set((cached.get('observation') or {})) - set(answer)
-            return {**cached, 'observation': answer,
-                    'unresolvedClaims': sorted(set(cached.get('unresolvedClaims') or []) | unresolved)}
+            observed = {**cached, 'observation': answer,
+                        'unresolvedClaims': sorted(set(cached.get('unresolvedClaims') or []) | unresolved)}
+            # A labeled/legacy receipt may lack the source contact timeline even
+            # though the same-source, same-review receipt for this exact cut
+            # carries a validated complete one. Preserve it instead of dropping
+            # the observed knee/ankle support evidence at the bake boundary.
+            return _with_complete_contact_timeline(
+                observed, (existing_observation, *observations), digest=digest,
+                review_identity=review_identity)
         # Malformed responses remain retryable; valid observations are reused.
     if caption_images is None:
         return {'status': 'unknown', 'reason': 'support_observer_unavailable'}
@@ -859,6 +927,9 @@ its listed surfaces, none or unknown. Do not split these into separate fields.''
         result, _ = _merge_support_observations(prior_observation, result)
         if request_identity is not None:
             result['requestIdentity'] = request_identity
+    result = _with_complete_contact_timeline(
+        result, (existing_observation, *observations), digest=digest,
+        review_identity=review_identity)
     result['rawResponse'] = raw
     cache.write_text(json.dumps(result, indent=2), encoding='utf-8')
     return result
@@ -1395,8 +1466,14 @@ def _validated_contact_timeline_response(raw, candidates, *, allow_partial=False
     return normalized
 
 
-def _contact_timeline_batch_response(raw, batch, *, is_foot):
-    """Strictly decode one persisted atlas response against its exact rows."""
+def _contact_timeline_batch_response(raw, batch, *, is_foot, allow_partial=False):
+    """Strictly decode one persisted atlas response against its exact rows.
+
+    Every returned row is validated independently against its exact candidate.
+    With ``allow_partial`` a truncated or partially answered sheet keeps its
+    valid rows instead of discarding the whole batch; unanswered samples remain
+    absent and are reported by the caller as missing coverage.
+    """
     bound_response = raw
     if not is_foot:
         try:
@@ -1406,8 +1483,11 @@ def _contact_timeline_batch_response(raw, batch, *, is_foot):
         if not isinstance(answer, dict) or set(answer) != {'choice'}:
             return None
         bound_response = json.dumps({batch[0]['sampleId']: answer['choice']})
-    rows = _validated_contact_timeline_response(bound_response, batch, allow_partial=False)
-    if rows is None or {row['sampleId'] for row in rows} != {row['sampleId'] for row in batch}:
+    rows = _validated_contact_timeline_response(
+        bound_response, batch, allow_partial=allow_partial)
+    if rows is None:
+        return None
+    if not allow_partial and {row['sampleId'] for row in rows} != {row['sampleId'] for row in batch}:
         return None
     return rows
 
@@ -1447,19 +1527,38 @@ def _contact_timeline_alias_schema(aliases):
     }
 
 
-def _contact_timeline_alias_batch_response(raw, batch, alias_to_sample_id):
-    """Bind alias-keyed answers back to exact code-owned sample identities."""
+def _contact_timeline_alias_batch_response(raw, batch, alias_to_sample_id, *,
+                                            allow_partial=False):
+    """Bind alias-keyed answers back to exact code-owned sample identities.
+
+    With ``allow_partial`` only code-owned aliases are consumed. Unknown aliases
+    are ignored and every kept answer is still validated row-by-row; a batch
+    that answers no code-owned alias yields no rows.
+    """
     try:
         answer = json.loads(raw)
     except (TypeError, ValueError):
         return None
-    if (not isinstance(answer, dict)
-            or set(answer) != set(alias_to_sample_id)
-            or len(answer) != len(alias_to_sample_id)):
+    if not isinstance(answer, dict):
         return None
-    by_id = {alias_to_sample_id[alias]: choice for alias, choice in answer.items()}
-    rows = _validated_contact_timeline_response(json.dumps(by_id), batch)
-    if rows is None or {row['sampleId'] for row in rows} != {
+    if not allow_partial:
+        if (set(answer) != set(alias_to_sample_id)
+                or len(answer) != len(alias_to_sample_id)):
+            return None
+        answered = answer
+    else:
+        if not answer:
+            return []
+        answered = {alias: choice for alias, choice in answer.items()
+                    if alias in alias_to_sample_id}
+        if not answered:
+            return []
+    by_id = {alias_to_sample_id[alias]: choice for alias, choice in answered.items()}
+    rows = _validated_contact_timeline_response(
+        json.dumps(by_id), batch, allow_partial=allow_partial)
+    if rows is None:
+        return None
+    if not allow_partial and {row['sampleId'] for row in rows} != {
             row['sampleId'] for row in batch}:
         return None
     return rows
@@ -1536,8 +1635,9 @@ def _reuse_legacy_contact_timeline_batches(
                 or not isinstance(raw, str)
                 or cached.get('responseSha256') != hashlib.sha256(raw.encode('utf-8')).hexdigest()):
             continue
-        rows = _contact_timeline_batch_response(raw, batch, is_foot=is_foot)
-        if rows is None:
+        rows = _contact_timeline_batch_response(
+            raw, batch, is_foot=is_foot, allow_partial=True)
+        if not rows:
             continue
         for row in rows:
             reused_rows[row['sampleId']] = row
@@ -1566,7 +1666,29 @@ def _write_contact_timeline_batch(path, payload):
             temp_path.unlink()
 
 
-def validated_body_support_contact_timeline(observed, *, expected_video_sha256=None):
+def _contact_timeline_batch_failure(exc, *, kind, batch_index, sample_ids):
+    """Bounded, code-owned uncertainty record for one failed review batch."""
+    from .vlm_errors import critical_vlm_interaction_error
+
+    critical = critical_vlm_interaction_error(exc)
+    entry = {
+        'kind': kind,
+        'batchIndex': int(batch_index),
+        'sampleIds': list(sample_ids),
+        'errorType': type(exc).__name__,
+        'recoverable': bool(getattr(critical, 'recoverable', False)
+                            if critical is not None else True),
+        'message': str(exc)[:300],
+    }
+    if critical is not None:
+        entry['interaction'] = critical.interaction
+        if critical.cause_type:
+            entry['causeType'] = critical.cause_type
+    return entry
+
+
+def validated_body_support_contact_timeline(observed, *, expected_video_sha256=None,
+                                            require_complete=False):
     """Return exact-video, code-timed contact rows; malformed or stale proof is absent."""
     if not isinstance(observed, dict):
         return None
@@ -1680,7 +1802,78 @@ def validated_body_support_contact_timeline(observed, *, expected_video_sha256=N
             return None
         seen.add(sample_id)
         normalized.append({**row, 'sourceTimeSec': source_time})
+    sample_ids = {row['sampleId'] for row in normalized}
+    declared_complete = timeline.get('complete')
+    if declared_complete is not None and type(declared_complete) is not bool:
+        return None
+    missing = timeline.get('missingSampleIds')
+    expected = timeline.get('expectedSampleIds')
+    if missing is not None:
+        if (not isinstance(missing, list) or len(set(missing)) != len(missing)
+                or any(not isinstance(item, str) or not item for item in missing)):
+            return None
+        missing_set = set(missing)
+        if sample_ids & missing_set:
+            return None
+        if expected is not None:
+            if (not isinstance(expected, list) or len(set(expected)) != len(expected)
+                    or any(not isinstance(item, str) or not item for item in expected)
+                    or not sample_ids <= set(expected)
+                    or set(expected) - sample_ids != missing_set):
+                return None
+        if declared_complete is True and missing_set:
+            return None
+    elif expected is not None:
+        if (not isinstance(expected, list) or len(set(expected)) != len(expected)
+                or any(not isinstance(item, str) or not item for item in expected)
+                or sample_ids != set(expected)):
+            return None
+    if declared_complete is False and expected is not None and sample_ids == set(expected):
+        return None
+    if declared_complete is True and expected is None:
+        # A completeness claim that cannot name its expected sample set is not
+        # verifiable and must not masquerade as full coverage.
+        return None
+    if require_complete and declared_complete is not True:
+        return None
     return normalized
+
+
+def body_support_contact_timeline_completeness(observed, *, expected_video_sha256=None):
+    """Return explicit coverage state for one validated contact timeline.
+
+    ``complete`` is ``None`` for legacy timelines that predate explicit coverage
+    metadata; absence of that metadata is never treated as proof of coverage.
+    Consumers that need whole-timeline proof must either pass
+    ``require_complete=True`` to :func:`validated_body_support_contact_timeline`
+    or inspect ``complete is True`` here. Row presence proves only that exact
+    sample; a missing row must never be read as "no contact" or as no release.
+    """
+    timeline = (observed.get('contactTimeline', observed)
+                if isinstance(observed, dict) else None)
+    rows = validated_body_support_contact_timeline(
+        observed, expected_video_sha256=expected_video_sha256)
+    if rows is None:
+        return None
+    declared_complete = timeline.get('complete') if isinstance(timeline, dict) else None
+    missing = timeline.get('missingSampleIds') if isinstance(timeline, dict) else None
+    expected = timeline.get('expectedSampleIds') if isinstance(timeline, dict) else None
+    return {
+        'complete': declared_complete if type(declared_complete) is bool else None,
+        'declared': type(declared_complete) is bool,
+        'observedSampleIds': [row['sampleId'] for row in rows],
+        'missingSampleIds': list(missing) if isinstance(missing, list) else None,
+        'expectedSampleIds': list(expected) if isinstance(expected, list) else None,
+        'batchFailures': deepcopy(timeline.get('batchFailures') or [])
+                         if isinstance(timeline, dict) else [],
+    }
+
+
+def body_support_contact_timeline_is_complete(observed, *, expected_video_sha256=None):
+    """Whether the timeline explicitly covers every requested sample."""
+    return validated_body_support_contact_timeline(
+        observed, expected_video_sha256=expected_video_sha256,
+        require_complete=True) is not None
 
 
 def _contact_timeline_request_fingerprint(rows, video_sha256, review_identity):
@@ -1712,6 +1905,11 @@ def observe_foot_contact_timeline(video_path, source_pose, source_foot_support_e
     Vision owns only visible contact state for each code-selected target crop.
     Side, sample identity, source time, and source stationarity remain code-owned.
     Returned rows are point observations and never imply contact between samples.
+
+    A failed review batch never discards earlier validated rows. The result then
+    reports ``complete=False`` with ``expectedSampleIds``, ``missingSampleIds``
+    and bounded ``batchFailures``; a missing sample is absence of evidence, not
+    a fabricated contact state, and a later run retries only the missing batch.
     """
     video_path, cache_dir = Path(video_path), Path(cache_dir)
     digest = hashlib.sha256(video_path.read_bytes()).hexdigest()
@@ -1772,7 +1970,9 @@ def observe_foot_contact_timeline(video_path, source_pose, source_foot_support_e
                 cached = None
         if isinstance(cached, dict) and cached.get('requestSha256') == request_sha:
             if (cached.get('status') == 'unknown'
-                    and cached.get('reason') != 'support_timeline_response_invalid'
+                    and cached.get('reason') not in {
+                        'support_timeline_response_invalid',
+                        'support_timeline_review_unavailable'}
                     and not retained_rows):
                 return cached
             rows = validated_body_support_contact_timeline(cached, expected_video_sha256=digest)
@@ -1899,6 +2099,8 @@ def observe_foot_contact_timeline(video_path, source_pose, source_foot_support_e
     tile_by_sample = {row['sampleId']: tile for row, tile in zip(candidates, tiles)}
     observations = list(legacy_rows.values())
     responses = list(legacy_responses)
+    batch_failures = []
+    reviewer_unavailable = False
     foot_candidates = [row for row in candidates if row.get('landmark', 'foot') == 'foot']
     foot_batches = [foot_candidates[index:index + _CONTACT_TIMELINE_FOOT_BATCH_SIZE]
                     for index in range(0, len(foot_candidates), _CONTACT_TIMELINE_FOOT_BATCH_SIZE)]
@@ -1949,15 +2151,26 @@ def observe_foot_contact_timeline(video_path, source_pose, source_foot_support_e
                 and isinstance(cached_raw, str)
                 and cached_batch.get('responseSha256') == hashlib.sha256(
                     cached_raw.encode('utf-8')).hexdigest()):
-            cached_rows = _contact_timeline_batch_response(cached_raw, batch, is_foot=True)
-        if cached_rows is not None:
+            cached_rows = _contact_timeline_batch_response(
+                cached_raw, batch, is_foot=True, allow_partial=True)
+        if cached_rows:
             responses.append({'sampleIds': batch_identity['sampleIds'], 'rawResponse': cached_raw})
             observations.extend(cached_rows)
             continue
-        response = call_caption_images_json(
-            caption_images, frame_paths=[atlas_path], prompt=prompt, max_tokens=600,
-            json_response=True, response_schema=schema, disable_reasoning=True,
-            temperature=0., top_p=1., top_k=1)
+        try:
+            response = call_caption_images_json(
+                caption_images, frame_paths=[atlas_path], prompt=prompt, max_tokens=600,
+                json_response=True, response_schema=schema, disable_reasoning=True,
+                temperature=0., top_p=1., top_k=1)
+        except Exception as exc:
+            # A reviewer failure proves nothing about any sample. Keep every
+            # already validated row/checkpoint and leave this batch's samples
+            # explicitly missing so a later run retries only those samples.
+            batch_failures.append(_contact_timeline_batch_failure(
+                exc, kind='foot', batch_index=batch_index,
+                sample_ids=batch_identity['sampleIds']))
+            reviewer_unavailable = True
+            break
         raw_response = response if isinstance(response, str) else None
         checkpoint = {**batch_identity, 'rawResponse': raw_response,
                       'responseSha256': hashlib.sha256(
@@ -1965,12 +2178,23 @@ def observe_foot_contact_timeline(video_path, source_pose, source_foot_support_e
                           else repr(response).encode('utf-8')).hexdigest()}
         _write_contact_timeline_batch(batch_cache, checkpoint)
         responses.append({'sampleIds': batch_identity['sampleIds'], 'rawResponse': response})
-        observations.extend(_contact_timeline_batch_response(raw_response, batch, is_foot=True) or [])
+        batch_rows = _contact_timeline_batch_response(
+            raw_response, batch, is_foot=True, allow_partial=True) or []
+        if not batch_rows:
+            batch_failures.append({
+                'kind': 'foot', 'batchIndex': batch_index,
+                'sampleIds': list(batch_identity['sampleIds']),
+                'errorType': 'InvalidResponse', 'recoverable': True,
+                'message': 'reviewer returned no row valid for this exact batch',
+            })
+        observations.extend(batch_rows)
 
     nonfoot_candidates = [row for row in candidates if row.get('landmark', 'foot') != 'foot']
     nonfoot_batches = [nonfoot_candidates[index:index + 4]
                        for index in range(0, len(nonfoot_candidates), 4)]
     for batch_index, batch in enumerate(nonfoot_batches):
+        if reviewer_unavailable:
+            break
         aliases = [chr(ord('A') + index) for index in range(len(batch))]
         alias_to_sample_id = dict(zip(aliases, [row['sampleId'] for row in batch]))
         labeled_tiles = [_label_contact_timeline_panel(
@@ -2017,16 +2241,23 @@ def observe_foot_contact_timeline(video_path, source_pose, source_foot_support_e
                 and cached_batch.get('responseSha256') == hashlib.sha256(
                     cached_raw.encode('utf-8')).hexdigest()):
             cached_rows = _contact_timeline_alias_batch_response(
-                cached_raw, batch, alias_to_sample_id)
-        if cached_rows is not None:
+                cached_raw, batch, alias_to_sample_id, allow_partial=True)
+        if cached_rows:
             responses.append({'sampleIds': batch_identity['sampleIds'], 'rawResponse': cached_raw,
                               'aliasToSampleId': alias_to_sample_id})
             observations.extend(cached_rows)
             continue
-        response = call_caption_images_json(
-            caption_images, frame_paths=[atlas_path], prompt=prompt, max_tokens=320,
-            json_response=True, response_schema=schema, disable_reasoning=True,
-            temperature=0., top_p=1., top_k=1)
+        try:
+            response = call_caption_images_json(
+                caption_images, frame_paths=[atlas_path], prompt=prompt, max_tokens=320,
+                json_response=True, response_schema=schema, disable_reasoning=True,
+                temperature=0., top_p=1., top_k=1)
+        except Exception as exc:
+            batch_failures.append(_contact_timeline_batch_failure(
+                exc, kind='nonfoot', batch_index=batch_index,
+                sample_ids=batch_identity['sampleIds']))
+            reviewer_unavailable = True
+            break
         raw_response = response if isinstance(response, str) else None
         checkpoint = {**batch_identity, 'rawResponse': raw_response,
                       'responseSha256': hashlib.sha256(
@@ -2035,8 +2266,16 @@ def observe_foot_contact_timeline(video_path, source_pose, source_foot_support_e
         _write_contact_timeline_batch(batch_cache, checkpoint)
         responses.append({'sampleIds': batch_identity['sampleIds'], 'rawResponse': response,
                           'aliasToSampleId': alias_to_sample_id})
-        observations.extend(_contact_timeline_alias_batch_response(
-            raw_response, batch, alias_to_sample_id) or [])
+        batch_rows = _contact_timeline_alias_batch_response(
+            raw_response, batch, alias_to_sample_id, allow_partial=True) or []
+        if not batch_rows:
+            batch_failures.append({
+                'kind': 'nonfoot', 'batchIndex': batch_index,
+                'sampleIds': list(batch_identity['sampleIds']),
+                'errorType': 'InvalidResponse', 'recoverable': True,
+                'message': 'reviewer returned no row valid for this exact batch',
+            })
+        observations.extend(batch_rows)
     raw = json.dumps(responses)
     rows_by_id = {}
     duplicate_ids = set()
@@ -2046,19 +2285,36 @@ def observe_foot_contact_timeline(video_path, source_pose, source_foot_support_e
             duplicate_ids.add(sample_id)
         else:
             rows_by_id[sample_id] = row
-    complete_ids = set(all_candidate['sampleId'] for all_candidate in all_candidates)
-    complete = (not duplicate_ids and set(rows_by_id) == complete_ids)
+    expected_ids = [candidate['sampleId'] for candidate in all_candidates]
+    missing_ids = [sample_id for sample_id in expected_ids
+                   if sample_id not in rows_by_id or sample_id in duplicate_ids]
+    complete = not duplicate_ids and not missing_ids
     observations = [rows_by_id[row['sampleId']] for row in all_candidates
                     if row['sampleId'] in rows_by_id and row['sampleId'] not in duplicate_ids]
+    coverage_fields = {
+        'complete': complete,
+        'expectedSampleIds': expected_ids,
+        'missingSampleIds': missing_ids,
+        'batchFailures': batch_failures,
+    }
     if not observations:
+        reviewer_unavailable = any(
+            failure.get('errorType') != 'InvalidResponse' for failure in batch_failures)
         result = {'schemaVersion': 1, 'policyVersion': CONTACT_TIMELINE_POLICY_VERSION,
                   'source': 'exact_source_visual_contact_timeline',
                   'sourceVideoSha256': digest, 'sourceClock': 'video_frame_zero_seconds',
-                  'status': 'unknown', 'reason': 'support_timeline_response_invalid',
+                  'status': 'unknown',
+                  'reason': ('support_timeline_review_unavailable'
+                             if reviewer_unavailable
+                             else 'support_timeline_response_invalid'),
                   'requestSha256': request_sha, 'responseSha256': hashlib.sha256(
                       str(raw).encode()).hexdigest(), 'rawResponse': raw, 'samples': [],
-                  'reviewIdentity': review_identity}
-        cache.write_text(json.dumps(result, indent=2), encoding='utf-8')
+                  'reviewIdentity': review_identity, 'retryable': True,
+                  **coverage_fields}
+        if not reviewer_unavailable:
+            # A protocol-invalid response is itself durable evidence; a reviewer
+            # outage is not, so only checkpoints retain it and a later run retries.
+            _write_contact_timeline_batch(cache, result)
         return result
     result = {'schemaVersion': 1, 'policyVersion': CONTACT_TIMELINE_POLICY_VERSION,
               'source': 'exact_source_visual_contact_timeline',
@@ -2068,11 +2324,56 @@ def observe_foot_contact_timeline(video_path, source_pose, source_foot_support_e
               'samples': observations, 'rawResponse': raw,
               'retryable': not complete,
               'reviewIdentity': review_identity,
+              **coverage_fields,
               'priorResponses': [*retained_responses,
                                 *([*(cached.get('priorResponses') or []), cached.get('rawResponse')]
                                   if isinstance(cached, dict) else [])]}
-    cache.write_text(json.dumps(result, indent=2), encoding='utf-8')
+    _write_contact_timeline_batch(cache, result)
     return result
+
+
+def _enclosing_stationary_contact_anchor(evidence, point, count):
+    """Reuse one proven region anchor, never merge competing material identities."""
+    from .contact_constraints import contact_frame_bounds, is_stationary_contact
+
+    digest = point.get('contactTimelineSourceVideoSha256')
+    if (not digest or evidence.get('sourceVideoSha256') != digest
+            or (evidence.get('footPatchEvidence') or {}).get('sourceVideoSha256') != digest
+            or not count or '_fitFrameBounds' not in point):
+        return None
+    first, last = contact_frame_bounds(point, count)
+    if first != last:
+        return None
+    anchors = set()
+    epochs = set()
+    roles = {'toe_only': 'forefoot', 'forefoot': 'forefoot', 'full_sole': 'full_sole'}
+    for contact in list(evidence.get('contacts') or []) + list(evidence.get('supportContacts') or []):
+        if (not isinstance(contact, dict) or contact.get('jointName') != point['jointName']
+                or contact.get('supportKind') == 'exact_timed_visual_contact'):
+            continue
+        start, end = contact_frame_bounds(contact, count)
+        runs = contact.get('_fitFrameRuns')
+        if not (start <= first <= end) or (
+                runs is not None and not any(a <= first <= b for a, b in runs)):
+            continue
+        # A visible region point has no triangle/barycentric identity. It cannot
+        # inherit a more specific material binding merely because times overlap.
+        if (contact.get('contactMotion') != 'stationary'
+                or contact.get('verticalOnly') is not False
+                or not is_stationary_contact(contact)
+                or contact.get('contactState') != point['contactState']
+                or contact.get('surfaceKind') != point['surfaceKind']
+                or not contact.get('anchorGroupId')
+                or contact.get('sourceVideoSha256', digest) != digest
+                or contact.get('regionRole', roles.get(point['contactState'])) != roles.get(point['contactState'])
+                or any(key in contact for key in (
+                    'materialPointId', 'materialRegionId', 'triangleIndex', 'barycentric',
+                    'materialOffsetLocalMeters', 'materialStationarityEvidence'))
+                or not any(key in contact for key in ('startRatio', 'startFrame', '_fitFrameBounds'))):
+            return None
+        anchors.add(contact['anchorGroupId'])
+        epochs.add(contact.get('airborneEpoch'))
+    return next(iter(anchors)) if len(anchors) == len(epochs) == 1 else None
 
 
 def materialize_timed_visual_contact_points(evidence, frames=None, joint_names=None, *,
@@ -2176,6 +2477,10 @@ def materialize_timed_visual_contact_points(evidence, frames=None, joint_names=N
             index = exact[0]
             point['_fitFrameBounds'] = [index, index]
             point['_fitFrameCount'] = len(times)
+            anchor = _enclosing_stationary_contact_anchor(evidence, point, len(times))
+            if anchor is not None:
+                point['anchorGroupId'] = anchor
+                point['anchorGroupSource'] = 'unique_enclosing_stationary_region_contact'
         contacts.append(point)
     return evidence
 
@@ -2538,8 +2843,17 @@ def _materialize_dense_sole_review_timeline(evidence, payload, review):
         observed['contactTimeline'] = timeline
     existing_ids = {row.get('sampleId') for row in timeline.get('samples') or []
                     if isinstance(row, dict)}
-    timeline.setdefault('samples', []).extend(
-        row for row in rows if row['sampleId'] not in existing_ids)
+    added = [row for row in rows if row['sampleId'] not in existing_ids]
+    if not added:
+        return
+    timeline.setdefault('samples', []).extend(added)
+    # Dense-sole rows are additional, individually validated observations, not
+    # a replacement of the reviewed candidate set. Extending the declared
+    # expectation keeps an existing complete timeline readable; otherwise the
+    # stricter coverage validator would reject every row after this append.
+    expected = timeline.get('expectedSampleIds')
+    if isinstance(expected, list):
+        timeline['expectedSampleIds'] = [*expected, *(row['sampleId'] for row in added)]
 
 
 def observe_stationary_sole_intervals(video_path, source_pose_reference, evidence, caption_images, cache_dir,
@@ -3718,6 +4032,118 @@ def _place_inferred_ground_contact_floor(payload, *, up, points, masks, surface_
     return result
 
 
+def materialize_visible_contact_support(evidence, *, frame_count=None):
+    """Materialize a verified per-frame visible sole-contact review.
+
+    A source-bound visible review owns only the *lowest visible surface*: the
+    foot is on the ground for that frame, but the review explicitly does not
+    assert horizontal stationarity, sole flatness or heel height. Each contact
+    is therefore published as a one-frame ``verticalOnly`` rolling contact.
+    The native material binder selects the actual lowest shoe point for that
+    frame, so a toe pivot, a heel pivot and a lateral side-of-foot tilt all use
+    the same generic constraint and keep the source foot orientation.
+
+    The review must be verified against the exact source video. Contradictory
+    derived foot contacts are replaced by this direct per-frame pixel evidence;
+    non-foot and ankle-restraint rows are preserved.
+    """
+    if not isinstance(evidence, dict):
+        return 0
+    review = evidence.get('visibleContactEvidence')
+    if not isinstance(review, dict):
+        return 0
+    verification = review.get('verification') or {}
+    if verification.get('passed') is not True:
+        return 0
+    digest = str(evidence.get('sourceVideoSha256') or '').casefold()
+    if (not digest
+            or str(review.get('sourceVideoSha256') or '').casefold() != digest):
+        return 0
+    feet = review.get('feet') or {}
+    states_by_side = {}
+    for side in ('left', 'right'):
+        states = ((feet.get(side) or {}).get('states')
+                  if isinstance(feet.get(side), dict) else None)
+        if not isinstance(states, (list, tuple)) or not states:
+            return 0
+        states_by_side[side] = [str(state).casefold() for state in states]
+    if any(len(states) != len(states_by_side['left'])
+           for states in states_by_side.values()):
+        return 0
+    native_count = len(states_by_side['left'])
+    count = int(frame_count if frame_count is not None else native_count)
+    # Readiness may run on the sparse source-pose clock. Reuse the same
+    # native-to-fit mapping the foot patch uses so every visible row lands on
+    # the fit frame that actually owns it.
+    state_indices = evidence.get('_fitFrameStateIndices')
+    if (isinstance(state_indices, (list, tuple)) and len(state_indices) == count):
+        mapping = []
+        for value in state_indices:
+            try:
+                value = int(value)
+            except (TypeError, ValueError, OverflowError):
+                value = -1
+            mapping.append(value)
+    elif native_count == count:
+        mapping = list(range(count))
+    else:
+        return 0
+    superseded = 0
+    for key in ('contacts', 'supportContacts'):
+        rows = evidence.get(key)
+        if not isinstance(rows, list):
+            continue
+        kept = []
+        for row in rows:
+            if (isinstance(row, dict)
+                    and str(row.get('jointName') or '').endswith('_foot')):
+                superseded += 1
+                continue
+            kept.append(row)
+        rows[:] = kept
+    contacts = evidence.setdefault('contacts', [])
+    added = 0
+    for side, states in states_by_side.items():
+        for index, native_index in enumerate(mapping):
+            if not 0 <= native_index < len(states):
+                continue
+            state = states[native_index]
+            if state not in {'grounded_lowest_surface', 'toe_only'}:
+                continue
+            contacts.append({
+                'jointName': f'{side}_foot',
+                'supportKind': 'observed_visible_contact',
+                'contactState': 'full_sole',
+                'contactMotion': 'rolling',
+                'surfaceKind': 'ground',
+                'verticalOnly': True,
+                'startFrame': index,
+                'endFrame': index,
+                '_fitFrameBounds': [index, index],
+                '_fitFrameCount': count,
+                'sourceVideoSha256': review['sourceVideoSha256'],
+                'visibleContactState': state,
+                'visibleContactSource': 'verified_source_video_pixels',
+            })
+            added += 1
+    evidence['visibleContactSupport'] = {
+        'schemaVersion': 1,
+        'sourceVideoSha256': review['sourceVideoSha256'],
+        'frameCount': count,
+        'contactCount': added,
+        'supersededFootContactCount': superseded,
+        'states': {side: ''.join(
+            {'grounded_lowest_surface': 'G', 'toe_only': 'T',
+             'unknown': 'U', 'airborne': 'A'}.get(state, '?')
+            for state in states)
+            for side, states in states_by_side.items()},
+        'fitFrameStateIndices': mapping,
+        'verification': verification,
+        'reviewBasis': review.get('reviewBasis'),
+    }
+    return added
+
+
 def materialize_stationary_sole_support(payload):
     """Return rig-side evidence with eligible full-cycle sole support materialized."""
     from .contact_constraints import (
@@ -3812,6 +4238,7 @@ def materialize_stationary_sole_support(payload):
     patch = evidence.get('footPatchEvidence') or {}
     source_pose_reference = payload.get('sourcePoseCameraReference') or {}
     source_pose = source_pose_reference.get('sourcePose') or {}
+    materialize_visible_contact_support(evidence, frame_count=count)
     source_confirmed_sides = set()
     if payload.get('groundContactMode') not in {'intermittent', 'none'}:
         source_confirmed_sides = _confirmed_observed_ground_sole_sides(

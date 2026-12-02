@@ -1,0 +1,54 @@
+"""Source-owned whole-body proposals; never acceptance or source observations."""
+from copy import deepcopy
+
+import numpy as np
+
+from . import controlled_motion as motion
+from .foot_geometry import shoe_orientation_tracks
+from .heel_contacts import resolved_foot_side_axes
+
+
+def source_initialized_candidate(candidate):
+    """Re-encode source articulation on the candidate's unchanged fixed rig.
+
+    Source and fitted tracks remain distinct. In particular, the proposed pose
+    must not become its own temporal reference or change observed contact targets.
+    The caller must run the full production fit and immutable validation.
+    """
+    names = candidate["jointNames"]
+    frames = candidate["frames"]
+    if not frames or not all("sourceJoints" in frame for frame in frames):
+        raise ValueError("whole-body initialization requires sourceJoints")
+    reference = np.asarray(
+        [[frame["sourceJoints"][name] for name in names] for frame in frames],
+        dtype=float)
+    if not np.isfinite(reference).all():
+        raise ValueError("nonfinite source joints")
+    source_rig = motion.FixedRig(reference, names)
+    rig = motion.FixedRig(np.asarray(
+        [[frame["joints"][name] for name in names] for frame in frames]), names)
+    offsets = np.asarray(candidate["fixedRig"]["offsets"], dtype=float)
+    if offsets.shape != rig.offsets.shape or not np.isfinite(offsets).all():
+        raise ValueError("invalid retained rig offsets")
+    rig.offsets[:] = offsets
+    coordinates = source_rig.initial.copy()
+    points = rig.decode(coordinates)
+    proposed = deepcopy(candidate)
+    proposed["fixedRig"]["coordinates"] = coordinates.tolist()
+    for frame, row in zip(proposed["frames"], points):
+        frame["joints"] = {
+            name: row[index].tolist() for index, name in enumerate(names)}
+    motion.transport_corrected_bone_sides(frames, proposed)
+    axes = resolved_foot_side_axes(points, names, proposed["frames"])
+    tracks = proposed["fixedRig"].get("contactFootTracks", {})
+    for side in ("left", "right"):
+        if side in tracks:
+            tracks[side]["sideAxes"] = axes[side].tolist()
+    orientations = shoe_orientation_tracks(proposed, points)
+    for index, frame in enumerate(proposed["frames"]):
+        frame["shoeOrientation"] = {
+            side: {"forward": values["forward"][index].tolist(),
+                   "side": values["side"][index].tolist()}
+            for side, values in orientations.items()}
+    motion.refresh_motion_bounds(proposed)
+    return proposed

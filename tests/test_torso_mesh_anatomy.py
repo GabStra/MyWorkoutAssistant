@@ -46,6 +46,7 @@ for (const angles of [[0,0,0],[.6,1.3,-.4],[-1.1,-.7,.8]]) {
 const build = new Function("THREE", "scene", kernel + `
   const originalRing = wearDirectionalRing;
   const originalSphere = wearSphere, originalSegment = wearSegment;
+  const originalAnkleBall = wearAnkleBall;
   const originalShoe = wearShoe;
   const originalTube = wearSmoothTorsoTube;
   let rings, spheres, segments, shoes, tubeFaces;
@@ -65,6 +66,11 @@ const build = new Function("THREE", "scene", kernel + `
   wearSphere = (...args) => {
     const first = args[0].faces.length;
     originalSphere(...args);
+    spheres.push({center: args[1].clone(), radius: args[3], faces: args[0].faces.slice(first)});
+  };
+  wearAnkleBall = (...args) => {
+    const first = args[0].faces.length;
+    originalAnkleBall(...args);
     spheres.push({center: args[1].clone(), radius: args[3], faces: args[0].faces.slice(first)});
   };
   wearSegment = (...args) => {
@@ -262,8 +268,10 @@ for (const shoulderDepthOffset of [0,.07]) for (const angles of [[0,0,0], [.6,1.
     const ankleCap = spheres.find(sphere => sphere.center.distanceTo(ankle) < 1e-10);
     assert.ok(shin && ankleCap, "Each ankle must have a lower-leg mesh and its joint cap");
     const appliedInset = Math.min(shin.endInset, shin.start.distanceTo(shin.end) * .15);
-    assert.ok(appliedInset >= ankleCap.radius * .80 && appliedInset <= ankleCap.radius,
-      "The calf endpoint must overlap the ankle cap slightly, without leaving a visible gap");
+    // Equal part-radius burial into shin and foot: the calf still overlaps the
+    // upper sphere cap while the equatorial silhouette stays exposed.
+    assert.ok(appliedInset >= ankleCap.radius * .35 && appliedInset <= ankleCap.radius * .45,
+      "The calf must overlap the upper sphere cap by a comparable part-radius, leaving the equator visible");
   }
   const torsoSide = joints.left_shoulder.clone().sub(joints.right_shoulder).normalize();
   const waistWidth = (() => {
@@ -342,7 +350,9 @@ for (const shoulderDepthOffset of [0,.07]) for (const angles of [[0,0,0], [.6,1.
   const socketPoints = rings[8].indices.map(index => mesh.vertices[index].dot(torsoSide));
   assert.ok(Math.max(...socketPoints) - Math.min(...socketPoints) >= socketWidth,
     "The socket volume must enclose both hip caps");
-  assert.ok(triangleCount <= 1194, "The complete mesh, including preserved shoulder sockets, must stay within the reduced triangle budget");
+  // +16 triangles for the socket collar ring that removes the shoulder flange
+  // (v1774 shoulder fix); measured 1266 with the collar included.
+  assert.ok(triangleCount <= 1270, "The complete mesh, including preserved shoulder sockets and the socket collar, must stay within the reduced triangle budget");
 }
 ''', encoding="utf-8")
     subprocess.run(

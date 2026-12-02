@@ -47,6 +47,14 @@ def test_native_shin_mesh_tracks_articulated_knee_and_samples_exact_triangle_pat
     mesh = meshes["wearSegment:left_knee->left_ankle"]
     assert mesh["vertices"].shape == (2, 24, 3)  # native two-ring plus bulge ring
     assert mesh["triangles"].shape == (44, 3)
+    # The shin must overlap, but not hide most of, the unchanged ankle ball.
+    ankle = points[0, names.index("left_ankle")]
+    knee = points[0, names.index("left_knee")]
+    radius = np.linalg.norm(knee - ankle) * .165 * .36
+    terminal_center = mesh["vertices"][0, 8:16].mean(axis=0)
+    exposed_height = np.linalg.norm(terminal_center - ankle)
+    assert .65 * radius < exposed_height < .75 * radius
+    assert exposed_height < radius  # positive overlap; no detached shin
     # Native wearDirectionalRing(.30) fixture: beveled lower ring, then upper,
     # then the bulge ring. The emitted wall order is lower→bulge→upper.
     np.testing.assert_allclose(mesh["vertices"][0, 0], [-.170625, .5419, .01782], atol=1e-12)
@@ -153,11 +161,31 @@ def test_whole_native_torso_shell_transforms_and_preserves_upper_back_fixture_pa
         "bodyAxes": axes, "torsoMaterial": fixture["binding"],
     })
     shell = meshes["wearTorsoShell:body"]
-    assert shell["vertices"].shape == (len(points), 105, 3)
-    assert shell["triangles"].shape == (200, 3)
+    assert shell["vertices"].shape == (len(points), 113, 3)
+    assert shell["triangles"].shape == (216, 3)
     assert shell["ringNames"] == ["pelvisJunction", "pelvisMid", "pelvisBottom", "waist",
-        "chest", "upperBack", "upperChest", "trapezius", "upperTransition", "neckMid", "neckUpper"]
+        "chest", "upperBack", "socketCollar", "upperChest", "trapezius", "upperTransition",
+        "neckMid", "neckUpper"]
     np.testing.assert_allclose(shell["upperBackQuads"], fixture["expectedQuads"], atol=3e-14, rtol=0.)
+
+    # Socket embedding: the collar's lateral corners stay pinned at 0.60 of the
+    # shoulder-cap radius from the display shoulder centers.
+    unit = lambda v: v / np.linalg.norm(v, axis=-1, keepdims=True)
+    shoulder_offset = unit(points[:, names.index("left_shoulder")]
+                           - points[:, names.index("right_shoulder")]) * fixture["binding"]["shoulderWidth"] * .075
+    display = {"left": points[:, names.index("left_shoulder")] + shoulder_offset,
+               "right": points[:, names.index("right_shoulder")] - shoulder_offset}
+    caps = np.asarray(fixture["binding"]["upperArmLengths"]) * .30 * .44 * .90
+    # The control collar ring is not emitted directly: the shell stores
+    # mid(upperBack, collar) and mid(collar, upperChest), plus the pinned
+    # upperChest ring, so recover the collar exactly from those two.
+    collar = 2 * shell["vertices"][:, 7 * 8:8 * 8] - shell["vertices"][:, 8 * 8:9 * 8]
+    socket = shell["vertices"][:, 8 * 8:9 * 8]
+    for corner, side, cap in ((0, "left", 0), (7, "left", 0), (3, "right", 1), (4, "right", 1)):
+        collar_radius = np.linalg.norm(collar[:, corner] - display[side], axis=1)
+        socket_radius = np.linalg.norm(socket[:, corner] - display[side], axis=1)
+        np.testing.assert_allclose(collar_radius, caps[cap] * .60, atol=1e-12, rtol=0.)
+        np.testing.assert_allclose(socket_radius, caps[cap] * np.sqrt(.425), atol=1e-12, rtol=0.)
 
     rotation = Rotation.from_euler("xyz", [23., -41., 17.], degrees=True).as_matrix()
     translation = np.asarray([.3, -.2, .5])

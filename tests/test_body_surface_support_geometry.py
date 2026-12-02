@@ -244,9 +244,28 @@ def test_unbound_or_rolling_surface_record_fails_closed(tmp_path, monkeypatch):
         'surfaceEstimate']['polygonWorld']
     finite_rolling_report = validate_support_geometry(
         rolling_polygon, rolling_polygon_points, rolling_polygon_names)
+    # A footprint that does not contain every active frame's rolling contact
+    # still fails closed, but as a geometry failure rather than a blanket
+    # "rolling + polygon unsupported" rejection.
     assert not finite_rolling_report['passed']
-    assert any('finite_polygon_rolling_unsupported' in error
+    assert any('geometry_unavailable' in error
                for error in finite_rolling_report['evidenceErrors'])
+
+    # A footprint that spans the migrating contact on both frames is a
+    # representable rolling support and must pass.
+    offset = float(rolling_polygon_record['surfaceEstimate']['offsetMeters'])
+    rolling_polygon_record['surfaceEstimate']['polygonWorld'] = [
+        [-.6, offset, -.6], [.6, offset, -.6],
+        [.6, offset, .6], [-.6, offset, .6],
+    ]
+    wide_rolling_report = validate_support_geometry(
+        rolling_polygon, rolling_polygon_points, rolling_polygon_names)
+    assert wide_rolling_report['passed']
+    wide_rolling_evidence = support_evidence(rolling_polygon)
+    wide_rolling_residual = geometry_errors(
+        rolling_polygon_points, rolling_polygon_names, wide_rolling_evidence)
+    assert wide_rolling_residual.shape == (2, 1)
+    assert np.all(wide_rolling_residual >= -1e-9)
 
     mismatched_payload, mismatched_points, mismatched_names = _payload(tmp_path / 'mismatch')
     mismatched_payload['sourcePoseCameraReference']['sourceTimelineMapping'][

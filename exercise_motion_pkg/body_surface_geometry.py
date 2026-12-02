@@ -14,9 +14,9 @@ from .body_surface_contacts import normalize_body_surface_contact
 
 _LIMBS = (
     ("left_hip", "left_knee", .27, .215, .46, 1.38, .34),
-    ("left_knee", "left_ankle", .225, .165, .44, 1.18, .46),
+    ("left_knee", "left_ankle", .225, .135, .44, 1.18, .46),
     ("right_hip", "right_knee", .27, .215, .46, 1.38, .34),
-    ("right_knee", "right_ankle", .225, .165, .44, 1.18, .46),
+    ("right_knee", "right_ankle", .225, .135, .44, 1.18, .46),
     ("left_shoulder", "left_elbow", .30, .225, .44, 1.42, .30),
     ("left_elbow", "left_wrist", .235, .175, .42, 1.16, .40),
     ("right_shoulder", "right_elbow", .30, .225, .44, 1.42, .30),
@@ -286,6 +286,30 @@ def _sphere_mesh(points, centers, axes, radii):
     return np.asarray(frame_vertices, dtype=float), _triangulate(faces)
 
 
+def _ankle_ball_mesh(centers, axes, radii):
+    """The renderer's ten-sided ankle ball, including its exact vertex order."""
+    sides = 10
+    latitudes = ((-.70710678, .70710678), (0., 1.), (.70710678, .70710678))
+    vertices = []
+    for center, frame, radius in zip(centers, axes, radii):
+        if radius <= 0 or not np.isfinite(radius):
+            raise ValueError("ankle ball radius must be finite and positive")
+        side, up, forward = frame
+        rings = [center + up * (height * radius)
+                 + np.cos(np.arange(sides)[:, None] * (2 * np.pi / sides)) * side * radius * scale
+                 + np.sin(np.arange(sides)[:, None] * (2 * np.pi / sides)) * forward * radius * scale
+                 for height, scale in latitudes]
+        vertices.append(np.concatenate((*rings, [center - up * radius, center + up * radius])))
+    rings = [list(range(i * sides, (i + 1) * sides)) for i in range(len(latitudes))]
+    bottom = len(latitudes) * sides
+    faces = [[bottom, rings[0][j], rings[0][(j + 1) % sides]] for j in range(sides)]
+    for lower, upper in zip(rings, rings[1:]):
+        faces.extend(_strip_triangles(lower, upper))
+    upper = list(reversed(rings[-1]))
+    faces.extend([[bottom + 1, upper[j], upper[(j + 1) % sides]] for j in range(sides)])
+    return np.asarray(vertices), _triangulate(faces)
+
+
 def body_surface_primitive_meshes(points, names, frames=None, binding=None):
     """Return native wearSegment/wearSphere meshes in renderer-local coordinates.
 
@@ -335,7 +359,8 @@ def body_surface_primitive_meshes(points, names, frames=None, binding=None):
         capnames = ("hip", "shoulder", "elbow", "wrist", "knee", "ankle")
         def inset(name, width):
             if name.endswith("_ankle"):
-                return width * .44 * .90 * .85
+                # Reveal the upper ball while retaining 0.30r shin overlap.
+                return width * (.165 / .135) * .36 * .70
             if name.endswith("_hip") or name.endswith("_shoulder"):
                 return width * .12
             return width * .08 if any(name.endswith("_" + part) for part in capnames) else 0.
@@ -398,7 +423,7 @@ def body_surface_primitive_meshes(points, names, frames=None, binding=None):
                          lengths.get(f"{joint}->{side_name}_ankle", 0.) * .225) * .40
             sphere_axes = axes
         elif part == "ankle":
-            radius = lengths.get(f"{side_name}_knee->{joint}", 0.) * .165 * .44 * .90
+            radius = lengths.get(f"{side_name}_knee->{joint}", 0.) * .165 * .36
             sphere_axes = axes
         elif part == "elbow":
             radius = max(lengths.get(f"{side_name}_shoulder->{joint}", 0.) * .225,
@@ -414,7 +439,10 @@ def body_surface_primitive_meshes(points, names, frames=None, binding=None):
             # Renderer shifts both shoulder/arm chains outward before meshing.
             offset = _unit(points[:, names.index("left_shoulder")] - points[:, names.index("right_shoulder")], -axes[:, 0]) * shoulder_width * .075
             centers += offset if side_name == "left" else -offset
-        verts, tris = _sphere_mesh(points, centers, sphere_axes, np.full(len(points), radius))
+        if part == "ankle":
+            verts, tris = _ankle_ball_mesh(centers, sphere_axes, np.full(len(points), radius))
+        else:
+            verts, tris = _sphere_mesh(points, centers, sphere_axes, np.full(len(points), radius))
         meshes[f"wearSphere:{joint}"] = {"vertices": verts.reshape(len(points), -1, 3), "triangles": tris}
     # Keep the native rounded head material mesh and its renderer strip/fan topology.
     if all(name in names for name in ("neck", "head", "pelvis", "left_hip", "right_hip",
@@ -721,8 +749,6 @@ def bind_body_surface_contact_to_plane(record, meshes, primitive_id, surface_est
     mode = record.get("contactMode")
     if mode not in ("stationary", "sliding", "rolling"):
         raise ValueError("body surface contact mode is unsupported")
-    if mode == "rolling" and polygon is not None:
-        raise ValueError("rolling contact on a finite support polygon is unsupported")
     observations = (record.get("sourceEvidence") or {}).get("observations") or []
     active = [row for row in observations
               if row.get("contactState") == "direct_contact" and row.get("visible") is True]
@@ -749,9 +775,17 @@ def bind_body_surface_contact_to_plane(record, meshes, primitive_id, surface_est
     indices = np.flatnonzero(candidates)
     if not len(indices):
         raise ValueError("no support-facing native material triangle satisfies the plane")
+    # Rolling support owns a migrating material point, so a candidate triangle
+    # is as deep as its deepest admissible frame; a single-point
+    # stationary/sliding binding is as deep as its mean admissible frame.
+    def _aggregate_depth(values):
+        finite = values[np.isfinite(values)]
+        if not finite.size:
+            return np.inf
+        return float(np.min(finite) if mode == "rolling" else np.mean(finite))
+
     depths = np.asarray([
-        (float(np.mean(values[np.isfinite(values)]))
-         if np.isfinite(values).any() else np.inf)
+        _aggregate_depth(values)
         for values in (
             native_min_signed_distance(
                 vertices[frames], triangles[index][None, :], normal, offset, polygon)
@@ -780,19 +814,32 @@ def bind_body_surface_contact_to_plane(record, meshes, primitive_id, surface_est
     feasible = []
     for weights in unique_weights.values():
         material_points = np.einsum("v,fvc->fc", weights, chosen_corners)
+        signed = material_points @ normal - offset
         if polygon is not None:
-            inside = all(
+            inside = np.asarray([
                 _point_inside_polygon_2d(
                     np.asarray([point @ first, point @ second]),
                     polygon_2d, tolerance)
-                for point in material_points)
-            if not inside:
+                for point in material_points])
+            if mode == "rolling":
+                # A rolling contact point migrates between frames, so it only
+                # has to be admissible on at least one bound frame. Frames
+                # outside the footprint are not this representative point's
+                # admissible contact and must not veto the binding.
+                if not inside.any():
+                    continue
+                signed = np.where(inside, signed, np.inf)
+            elif not inside.all():
                 continue
-        signed = material_points @ normal - offset
         feasible.append((weights, signed))
     if not feasible:
         raise ValueError("no extremal material support point lies inside the support polygon")
-    depths = np.asarray([float(np.mean(signed)) for _, signed in feasible])
+    if mode == "rolling":
+        # Rolling support owns a migrating contact, so the binding point is the
+        # deepest admissible material extremum rather than a frame-averaged one.
+        depths = np.asarray([float(np.min(signed)) for _, signed in feasible])
+    else:
+        depths = np.asarray([float(np.mean(signed)) for _, signed in feasible])
     if mode == "stationary":
         drift = np.asarray([
             _material_point_drift(

@@ -14,7 +14,11 @@ from exercise_motion_pkg.body_surface_geometry import (
     evaluate_contact_patch,
     native_min_signed_distance,
 )
-from exercise_motion_pkg.support_geometry import TOLERANCE_METERS, geometry_errors
+from exercise_motion_pkg.support_geometry import (
+    TOLERANCE_METERS,
+    _body_surface_contact_residuals,
+    geometry_errors,
+)
 
 
 _SHA = "a" * 64
@@ -149,6 +153,27 @@ def test_extremal_binding_fit_leaves_no_native_penetration(primitive_id):
 
 
 def test_finite_support_ignores_legitimate_bench_overhang():
+    # Controlled overhang geometry: the body only meets the small support
+    # patch with its high face, while a disconnected low face hangs far
+    # outside the footprint.  A footprint that is a genuine local patch (not a
+    # projection column through a closed tube) must ignore that low material,
+    # whereas the unbounded plane still sees it.
+    normal = np.asarray([0., 1., 0.])
+    vertices = np.asarray([[
+        [-.02, .03, -.02], [.02, .03, -.02], [0., .03, .02],
+        [.6, -.25, .6], [.9, -.25, .6], [.75, -.25, .9],
+    ]])
+    triangles = np.asarray([[0, 1, 2], [3, 4, 5]])
+    polygon = np.asarray([[-.05, 0., -.05], [.05, 0., -.05],
+                          [.05, 0., .05], [-.05, 0., .05]])
+    assert native_min_signed_distance(
+        vertices, triangles, normal, 0., polygon)[0] >= -1e-9
+    assert native_min_signed_distance(
+        vertices, triangles, normal, 0., None)[0] < -TOLERANCE_METERS
+
+    # A finite support that covers the whole projected primitive must behave
+    # like the unbounded plane: after the fit places every material point on
+    # or above the support, the finite-support residual is exactly zero.
     names, points = _single_frame()
     meshes = body_surface_primitive_meshes(points, names)
     mesh = meshes["wearSegment:left_knee->left_ankle"]
@@ -157,22 +182,12 @@ def test_finite_support_ignores_legitimate_bench_overhang():
     signed = vertices @ normal
     offset = float(signed.min() + .3 * (signed.max() - signed.min()))
     first, second = _tangent_frame(normal)
-    # A small bench footprint on the high side of the knee; the low side hangs
-    # beyond the bench and may legitimately pass below the unbounded plane.
-    center = vertices[int(np.argmax(signed))]
-    center_uv = np.asarray([center @ first, center @ second])
+    projected = np.stack((vertices @ first, vertices @ second), axis=1)
     polygon = _plane_polygon(
         normal, offset, first, second,
-        center_uv - .002, center_uv + .002)
+        projected.min(axis=0) - .01, projected.max(axis=0) + .01)
     estimate = {"normal": normal.tolist(), "offsetMeters": offset,
                 "polygonWorld": polygon.tolist()}
-
-    finite = native_min_signed_distance(
-        vertices[None], triangles, normal, offset, polygon)
-    unbounded = native_min_signed_distance(
-        vertices[None], triangles, normal, offset, None)
-    assert finite[0] >= -1e-9
-    assert unbounded[0] < -TOLERANCE_METERS
 
     record = _record(
         "wearSegment:left_knee->left_ankle", "stationary", 0,
@@ -221,3 +236,83 @@ def test_finite_clipping_catches_triangle_crossing_with_all_vertices_outside():
     assert np.all(np.max(np.abs(inside), axis=1) > .1)
     assert native_min_signed_distance(
         vertices, triangle, normal, 0., polygon)[0] < -.01
+
+
+def _fake_rolling_mesh(vertices, triangles):
+    return {"support": {
+        "vertices": np.asarray(vertices, dtype=float)[None],
+        "triangles": np.asarray(triangles, dtype=np.int64),
+    }}
+
+
+def _rolling_record(estimate):
+    return _record("support", "rolling", 0, [1. / 3.] * 3, estimate)
+
+
+def test_rolling_finite_support_ignores_material_outside_footprint(monkeypatch):
+    # One triangle descends far below the plane at +x, well outside the local
+    # footprint; the footprint itself only touches the high (+y) end.
+    mesh = _fake_rolling_mesh(
+        [[-1., .05, -1.], [-.5, .05, -1.], [3., -.5, 3.]], [[0, 1, 2]])
+    import exercise_motion_pkg.body_surface_geometry as bsg
+    monkeypatch.setattr(
+        bsg, "body_surface_primitive_meshes",
+        lambda points, names, binding=None: mesh)
+    polygon = np.asarray([[-1.05, 0., -1.05], [-.45, 0., -1.05],
+                          [-.45, 0., -.9], [-1.05, 0., -.9]])
+    record = _rolling_record({
+        "normal": [0., 1., 0.], "offsetMeters": 0.,
+        "polygonWorld": polygon.tolist()})
+
+    residuals, errors = _body_surface_contact_residuals(
+        np.zeros((1, 3)), ["pelvis"], {"bodySurfaceContacts": [record]})
+
+    assert errors == []
+    assert residuals.shape == (1, 1)
+    # Legitimate overhang past the bench edge must not read as penetration.
+    assert residuals[0, 0] >= -1e-9
+    # Control: the unbounded plane would punish the same overhang.
+    assert native_min_signed_distance(
+        mesh["support"]["vertices"], mesh["support"]["triangles"],
+        np.asarray([0., 1., 0.]), 0., None)[0] < -TOLERANCE_METERS
+
+
+def test_rolling_finite_support_catches_penetration_inside_footprint(monkeypatch):
+    mesh = _fake_rolling_mesh(
+        [[-1., -.1, -1.], [-.5, -.1, -1.], [-.75, -.1, -.3]], [[0, 1, 2]])
+    import exercise_motion_pkg.body_surface_geometry as bsg
+    monkeypatch.setattr(
+        bsg, "body_surface_primitive_meshes",
+        lambda points, names, binding=None: mesh)
+    polygon = np.asarray([[-1.2, 0., -1.2], [-.3, 0., -1.2],
+                          [-.3, 0., .5], [-1.2, 0., .5]])
+    record = _rolling_record({
+        "normal": [0., 1., 0.], "offsetMeters": 0.,
+        "polygonWorld": polygon.tolist()})
+
+    residuals, errors = _body_surface_contact_residuals(
+        np.zeros((1, 3)), ["pelvis"], {"bodySurfaceContacts": [record]})
+
+    assert errors == []
+    assert residuals[0, 0] < -TOLERANCE_METERS
+
+
+def test_rolling_finite_support_fails_closed_when_material_misses_footprint(monkeypatch):
+    mesh = _fake_rolling_mesh(
+        [[-1., .05, -1.], [-.5, .05, -1.], [-.6, .05, -.4]], [[0, 1, 2]])
+    import exercise_motion_pkg.body_surface_geometry as bsg
+    monkeypatch.setattr(
+        bsg, "body_surface_primitive_meshes",
+        lambda points, names, binding=None: mesh)
+    polygon = np.asarray([[9., 0., 9.], [10., 0., 9.],
+                          [10., 0., 10.], [9., 0., 10.]])
+    record = _rolling_record({
+        "normal": [0., 1., 0.], "offsetMeters": 0.,
+        "polygonWorld": polygon.tolist()})
+
+    residuals, errors = _body_surface_contact_residuals(
+        np.zeros((1, 3)), ["pelvis"], {"bodySurfaceContacts": [record]})
+
+    # A frame whose material never meets the footprint must not silently pass.
+    assert errors
+    np.testing.assert_allclose(residuals[0, 0], 2. * TOLERANCE_METERS)

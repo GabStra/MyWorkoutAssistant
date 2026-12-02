@@ -70,3 +70,64 @@ def test_candidate_fit_keeps_production_fallback_by_default(monkeypatch):
     )
 
     assert received['cycle_only'] is False
+
+
+def test_replay_cli_defaults_capture_and_passes_warm_start(
+    tmp_path, monkeypatch, capsys
+):
+    payload_path = tmp_path / 'input.json'
+    payload_path.write_text(json.dumps({
+        'frames': [{'timeSec': index / 30.} for index in range(8)],
+        'fps': 30.,
+    }), encoding='utf-8')
+    seed_path = tmp_path / 'seed.json'
+    seed = {'frames': [{'timeSec': 0.}], 'fps': 30.}
+    seed_path.write_text(json.dumps(seed), encoding='utf-8')
+    received = {}
+
+    def fake_fit(payload, **kwargs):
+        received['kwargs'] = kwargs
+        received['captureActive'] = (
+            controlled_motion.rejected_fit_candidate_capture_active())
+        return payload, {'applied': False, 'reason': 'fit_validation_failed'}
+
+    monkeypatch.setattr(controlled_motion, 'fit_controlled_motion', fake_fit)
+    monkeypatch.setattr(sys, 'argv', [
+        'replay_controlled_motion_fit.py', str(payload_path),
+        '--output-report', str(tmp_path / 'report.json'),
+        '--warm-start-candidate', str(seed_path),
+        '--root-travel-target-meters', '0.2',
+    ])
+
+    assert replay_controlled_motion_fit.main() == 0
+    assert received['captureActive'] is True
+    assert received['kwargs']['warm_start_candidate'] == seed
+    assert received['kwargs']['_root_travel_target_meters'] == 0.2
+    result = json.loads(capsys.readouterr().out)
+    assert result['captureActive'] is True
+    assert result['captureRejectedDir'].endswith('rejected-candidates')
+
+
+def test_replay_cli_can_explicitly_disable_capture(tmp_path, monkeypatch, capsys):
+    payload_path = tmp_path / 'input.json'
+    payload_path.write_text(json.dumps({
+        'frames': [{'timeSec': index / 30.} for index in range(8)],
+        'fps': 30.,
+    }), encoding='utf-8')
+    received = {}
+
+    def fake_fit(payload, **kwargs):
+        received['captureActive'] = (
+            controlled_motion.rejected_fit_candidate_capture_active())
+        return payload, {'applied': False}
+
+    monkeypatch.setattr(controlled_motion, 'fit_controlled_motion', fake_fit)
+    monkeypatch.setattr(sys, 'argv', [
+        'replay_controlled_motion_fit.py', str(payload_path),
+        '--no-capture-rejected',
+    ])
+
+    assert replay_controlled_motion_fit.main() == 0
+    assert received['captureActive'] is False
+    result = json.loads(capsys.readouterr().out)
+    assert result['captureActive'] is False

@@ -2553,9 +2553,25 @@ def test_contact_timeline_alias_batches_resume_and_reuse_exact_legacy_rows(tmp_p
         'responseSha256': hashlib.sha256(raw_legacy.encode()).hexdigest(),
     })
 
-    with pytest.raises(RuntimeError, match='simulated interruption'):
-        observe_foot_contact_timeline(video, pose_reference, evidence, caption, cache_dir)
+    interrupted = observe_foot_contact_timeline(
+        video, pose_reference, evidence, caption, cache_dir)
     assert caption_calls == [('A',)]  # only the unreviewed source sample was requested
+    # A failed review batch is durable partial evidence: the exact cached row
+    # survives, the failed sample is explicitly missing, and nothing claims
+    # full coverage or rewrites the source/request identity.
+    assert interrupted['status'] == 'observed'
+    assert interrupted['retryable'] is True
+    assert interrupted['complete'] is False
+    assert interrupted['requestSha256'] == request_sha
+    assert interrupted['sourceVideoSha256'] == digest
+    assert interrupted['expectedSampleIds'] == [
+        'contact-pelvis-pose-0', 'contact-pelvis-pose-5']
+    assert interrupted['missingSampleIds'] == ['contact-pelvis-pose-5']
+    assert [row['sampleId'] for row in interrupted['samples']] == ['contact-pelvis-pose-0']
+    assert len(interrupted['batchFailures']) == 1
+    assert interrupted['batchFailures'][0]['errorType'] == 'RuntimeError'
+    assert interrupted['batchFailures'][0]['recoverable'] is True
+    assert (cache_dir / f'body-support-contact-timeline-{request_sha}.json').is_file()
 
     missing_alias_calls = []
 
@@ -2590,3 +2606,263 @@ def test_contact_timeline_alias_batches_resume_and_reuse_exact_legacy_rows(tmp_p
         'contact-pelvis-pose-0', 'contact-pelvis-pose-5'}
     assert {row['sampleId']: row['sourceFrameIndex'] for row in rows} == {
         'contact-pelvis-pose-0': 0, 'contact-pelvis-pose-5': 5}
+
+
+def test_contact_timeline_keeps_earlier_foot_batch_when_reviewer_times_out(tmp_path, monkeypatch):
+    import hashlib
+    import cv2
+    import numpy as np
+    from exercise_motion_pkg.body_support_observation import (
+        observe_foot_contact_timeline, validated_body_support_contact_timeline)
+
+    video = tmp_path / 'source.mp4'
+    video.write_bytes(b'durable per-batch contact timeline')
+    digest = hashlib.sha256(video.read_bytes()).hexdigest()
+    times = [index / 10. for index in range(12)]
+    pose = {'coordinateSpace': 'normalized_image_xy', 'imageWidth': 160, 'imageHeight': 120,
+            'sourceTimeOriginSec': 0.,
+            'frames': [{'sourceTimeSec': time, 'joints': {'left_ankle': [.5, .8]},
+                        'jointConfidence': {'left_ankle': .95}} for time in times]}
+    intervals = [{'contactMotion': 'stationary', 'sourceTimeBasis': 'absolute_source_video',
+                  'sourceStartTimeSec': start, 'sourceEndTimeSec': end}
+                 for start, end in ((0., .2), (.4, .6), (.8, 1.))]
+    evidence = {
+        'sourceVideoSha256': digest,
+        'footPatchEvidence': {
+            'sourceVideoSha256': digest, 'sourceTimeOriginSec': 0.,
+            'sourceTimesSec': times, 'sourceTimeBasis': 'absolute_source_video', 'sourceFps': 10.,
+            'feet': {'left': {
+                'states': ['unknown'] * len(times),
+                'heelImageObservations': [
+                    {'sourceTimeSec': time, 'heelImagePoint': [.48, .82],
+                     'toeImagePoint': [.52, .82],
+                     'heelConfidence': .95, 'toeConfidence': .95}
+                    for time in times]}}},
+        'feet': {'left': {'contactIntervals': intervals}},
+    }
+
+    class Capture:
+        def get(self, prop):
+            return {cv2.CAP_PROP_FPS: 10., cv2.CAP_PROP_FRAME_COUNT: 12}.get(prop, 0.)
+
+        def set(self, *_):
+            pass
+
+        def read(self):
+            return True, np.zeros((120, 160, 3), dtype=np.uint8)
+
+        def release(self):
+            pass
+
+    monkeypatch.setattr(cv2, 'VideoCapture', lambda _: Capture())
+    calls = []
+
+    def caption(*, response_schema, **_kwargs):
+        calls.append(tuple(response_schema['properties']))
+        if len(calls) == 2:
+            raise TimeoutError('simulated reviewer timeout')
+        return json.dumps({sample_id: 'full_sole_ground'
+                           for sample_id in response_schema['properties']})
+
+    cache_dir = tmp_path / 'timeline-cache'
+    pose_reference = {'sourceVideoSha256': digest, 'pose': pose}
+    timeline = observe_foot_contact_timeline(
+        video, pose_reference, evidence, caption, cache_dir)
+    assert len(calls) == 2
+    assert timeline['status'] == 'observed'
+    assert timeline['complete'] is False
+    assert timeline['retryable'] is True
+    assert len(timeline['samples']) == len(calls[0]) == 6
+    assert {row['sampleId'] for row in timeline['samples']} == set(calls[0])
+    assert set(timeline['missingSampleIds']) == set(calls[1])
+    assert timeline['batchFailures'][0]['kind'] == 'foot'
+    assert timeline['batchFailures'][0]['errorType'] == 'TimeoutError'
+
+    retained = timeline['samples']
+    calls.clear()
+    resumed = observe_foot_contact_timeline(
+        video, pose_reference, evidence, caption, cache_dir)
+    assert calls == [tuple(timeline['missingSampleIds'])]
+    assert resumed['complete'] is True
+    assert resumed['retryable'] is False
+    assert len(resumed['samples']) == 6 + len(timeline['missingSampleIds'])
+    assert validated_body_support_contact_timeline(
+        resumed, expected_video_sha256=digest) is not None
+    assert all(any(row == kept for kept in resumed['samples']) for row in retained)
+
+
+def test_contact_timeline_partial_coverage_is_explicit_and_cannot_claim_complete():
+    from exercise_motion_pkg.body_support_observation import (
+        body_support_contact_timeline_completeness,
+        body_support_contact_timeline_is_complete,
+        validated_body_support_contact_timeline)
+
+    digest = 'exact-video'
+    row = {'sampleId': 'contact-left-pose-0', 'side': 'left', 'landmark': 'foot',
+           'contactState': 'forefoot', 'surface': 'ground', 'visible': True,
+           'sourceTrackStationary': True, 'sourceTimeSec': 0., 'sourceFps': 10.,
+           'sourceFrameIndex': 0, 'sourcePoseFrameIndex': 0}
+    base = {'schemaVersion': 1, 'policyVersion': CONTACT_TIMELINE_POLICY_VERSION,
+            'source': 'exact_source_visual_contact_timeline', 'sourceVideoSha256': digest,
+            'sourceClock': 'video_frame_zero_seconds', 'status': 'observed',
+            'samples': [row]}
+    partial = dict(base, complete=False,
+                   expectedSampleIds=['contact-left-pose-0', 'contact-left-pose-1'],
+                   missingSampleIds=['contact-left-pose-1'])
+    assert validated_body_support_contact_timeline(partial) == [row]
+    coverage = body_support_contact_timeline_completeness(partial)
+    assert coverage['declared'] is True and coverage['complete'] is False
+    assert coverage['missingSampleIds'] == ['contact-left-pose-1']
+    assert body_support_contact_timeline_is_complete(partial) is False
+    assert validated_body_support_contact_timeline(
+        partial, expected_video_sha256=digest, require_complete=True) is None
+
+    # A timeline may never claim complete coverage while naming missing samples.
+    contradictory = dict(partial, complete=True)
+    assert validated_body_support_contact_timeline(contradictory) is None
+    # Nor may it claim incompleteness while covering every expected sample.
+    assert validated_body_support_contact_timeline(dict(
+        base, complete=False, expectedSampleIds=['contact-left-pose-0'],
+        missingSampleIds=[])) is None
+    # Legacy timelines without explicit coverage stay readable but are not proof.
+    assert validated_body_support_contact_timeline(base) == [row]
+    assert body_support_contact_timeline_completeness(base)['complete'] is None
+    assert body_support_contact_timeline_is_complete(base) is False
+    # Malformed coverage metadata is rejected rather than coerced.
+    assert validated_body_support_contact_timeline(dict(partial, complete='yes')) is None
+    assert validated_body_support_contact_timeline(dict(partial, missingSampleIds='x')) is None
+    # A completeness claim must name the expected sample set to be verifiable.
+    assert validated_body_support_contact_timeline(dict(base, complete=True)) is None
+
+
+def _fixture_reviewer(provider='fixture-reviewer'):
+    class Reviewer:
+        source_review_identity = {'provider': provider, 'reviewProtocolVersion': 1}
+    return Reviewer()
+
+
+def _fixture_review_identity(provider='fixture-reviewer'):
+    return {'sourceReviewer': {'provider': provider, 'reviewProtocolVersion': 1}}
+
+
+def _fixture_knee_observation():
+    return {'pelvis': 'moving', 'pelvisContactSurface': 'none',
+            'head': 'moving', 'headContactSurface': 'none',
+            'leftKnee': 'stationary_support', 'leftKneeContactSurface': 'floor',
+            'rightKnee': 'unknown', 'rightKneeContactSurface': 'unknown',
+            'leftFoot': 'unknown', 'leftFootSurface': 'unknown',
+            'rightFoot': 'unknown', 'rightFootSurface': 'unknown'}
+
+
+def _fixture_complete_knee_timeline(digest, review_identity, *,
+                                    sample_frames=(('contact-left-knee-pose-0', 0),
+                                                   ('contact-left-knee-pose-5', 5))):
+    samples = [{
+        'sampleId': sample_id, 'side': 'left', 'landmark': 'knee',
+        'jointName': 'left_knee', 'contactState': 'direct_contact', 'surface': 'floor',
+        'visible': True, 'sourceTrackStationary': True, 'sourcePoseFrameIndex': index,
+        'sourceFrameIndex': index, 'sourceFps': 10., 'sourceTimeSec': index / 10.,
+    } for sample_id, index in sample_frames]
+    return {
+        'schemaVersion': 1, 'policyVersion': CONTACT_TIMELINE_POLICY_VERSION,
+        'source': 'exact_source_visual_contact_timeline', 'sourceVideoSha256': digest,
+        'sourceClock': 'video_frame_zero_seconds', 'status': 'observed',
+        'samples': samples, 'reviewIdentity': review_identity,
+        'complete': True, 'expectedSampleIds': [row['sampleId'] for row in samples],
+        'missingSampleIds': [],
+    }
+
+
+def _write_support_cache(directory, digest, observation, *, timeline_review_identity,
+                         timeline=None, labeled=False):
+    name = f'body-support-{digest}-v{POLICY_VERSION}{"-labeled" if labeled else ""}.json'
+    receipt = {'status': 'observed', 'source': 'exact_source_visual_support_observation',
+               'sourceVideoSha256': digest, 'policyVersion': POLICY_VERSION,
+               'observation': deepcopy(observation), 'sourceClock': 'video_frame_zero_seconds',
+               'reviewIdentity': deepcopy(timeline_review_identity)}
+    if timeline is not None:
+        receipt['contactTimeline'] = deepcopy(timeline)
+    (directory / name).write_text(json.dumps(receipt), encoding='utf-8')
+    return directory / name
+
+
+def _knee_payload(observation, digest):
+    pose_frames = [{'sourceTimeSec': index / 10.,
+                    'joints': {'left_knee': [0.3, 0.8], 'right_knee': [0.6, 0.8],
+                               'pelvis': [0.45, 0.5], 'nose': [0.5, 0.2]}}
+                   for index in range(12)]
+    reference = {'sourceVideoSha256': digest,
+                 'pose': {'coordinateSpace': 'normalized_image_xy', 'frames': pose_frames}}
+    payload = {'jointNames': ['left_knee', 'right_knee', 'pelvis', 'nose'],
+               'frames': deepcopy(pose_frames),
+               'sourceFootSupportEvidence': {'bodySupportObservation': observation}}
+    return payload, reference
+
+
+def test_reobservation_preserves_same_source_complete_timeline_over_labeled_cache(tmp_path):
+    import hashlib
+    from exercise_motion_pkg.body_support_observation import (
+        observe_body_support, materialize_knee_support)
+    video = tmp_path / 'selected_segment.mp4'
+    video.write_bytes(b'exact nordic re-observation source')
+    digest = hashlib.sha256(video.read_bytes()).hexdigest()
+    review_identity = _fixture_review_identity()
+    observation = _fixture_knee_observation()
+    cache = tmp_path / 'body_support'
+    cache.mkdir()
+    # The labeled receipt wins the cache lookup but carries no contact timeline.
+    labeled_path = _write_support_cache(
+        cache, digest, observation, timeline_review_identity=review_identity, labeled=True)
+    labeled_bytes = labeled_path.read_bytes()
+    # The same-source unlabeled receipt carries the validated complete timeline.
+    timeline = _fixture_complete_knee_timeline(digest, review_identity)
+    _write_support_cache(cache, digest, observation, timeline_review_identity=review_identity,
+                         timeline=timeline)
+
+    result = observe_body_support(video, _fixture_reviewer(), cache,
+                                   require_knee_observation=True)
+
+    assert result['observation']['leftKnee'] == 'stationary_support'
+    assert result.get('contactTimeline') == timeline
+    # Reading must not rewrite the labeled cache it borrowed the answer from.
+    assert labeled_path.read_bytes() == labeled_bytes
+
+    payload, reference = _knee_payload(result, digest)
+    materialize_knee_support(payload, reference)
+    support = payload['sourceFootSupportEvidence']['bodySupport']
+    assert support['stationaryJoints'] == ['left_knee']
+
+
+def test_reobservation_refuses_incompatible_or_partial_timeline_identity(tmp_path):
+    import hashlib
+    from exercise_motion_pkg.body_support_observation import observe_body_support
+    video = tmp_path / 'selected_segment.mp4'
+    video.write_bytes(b'exact nordic re-observation source')
+    digest = hashlib.sha256(video.read_bytes()).hexdigest()
+    review_identity = _fixture_review_identity()
+    observation = _fixture_knee_observation()
+
+    other_review = _fixture_review_identity('other-reviewer')
+    other_source = '0' * 64
+    partial = _fixture_complete_knee_timeline(digest, review_identity)
+    partial['complete'] = False
+    partial['missingSampleIds'] = ['contact-left-knee-pose-5']
+    partial['expectedSampleIds'] = ['contact-left-knee-pose-0', 'contact-left-knee-pose-5']
+    partial['samples'] = partial['samples'][:1]
+    variants = {
+        'different_review_identity': _fixture_complete_knee_timeline(digest, other_review),
+        'different_source': {**_fixture_complete_knee_timeline(digest, review_identity),
+                             'sourceVideoSha256': other_source},
+        'partial_coverage': partial,
+    }
+    for name, timeline in variants.items():
+        cache = tmp_path / name
+        cache.mkdir()
+        _write_support_cache(cache, digest, observation,
+                             timeline_review_identity=review_identity, labeled=True)
+        _write_support_cache(cache, digest, observation,
+                             timeline_review_identity=review_identity, timeline=timeline)
+        result = observe_body_support(video, _fixture_reviewer(), cache,
+                                       require_knee_observation=True)
+        assert result['observation']['leftKnee'] == 'stationary_support', name
+        assert 'contactTimeline' not in result, name

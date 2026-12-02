@@ -74,6 +74,30 @@ def test_wear_export_transports_carried_bone_side_axes_as_vectors():
         rotated[0]["boneSides"]["left_ankle->left_foot"])
 
 
+_NATIVE_TAPER = (.58, .72, .40)
+_NATIVE_RISE = (1., .78, .26)
+
+
+def _shape_native_upper(rings, forward, side, up, stations, half_width, height):
+    """Shared tapered native crown; lower bevel/sole points stay authoritative."""
+    last = len(rings) - 1
+    for index, (ring, station) in enumerate(zip(rings, stations)):
+        width_scale = station[2]
+        sole_center = (ring[5] + ring[6]) * .5
+        roof_center = sole_center.copy()
+        if index == 0:
+            roof_center = roof_center + forward * (height * .55)
+        elif index == last:
+            roof_center = roof_center - forward * (height * .55)
+        span = side * (half_width * width_scale)
+        top_right = roof_center + span * _NATIVE_TAPER[index] + up * (2 * height * _NATIVE_RISE[index])
+        top_left = roof_center - span * _NATIVE_TAPER[index] + up * (2 * height * _NATIVE_RISE[index])
+        ring[0] = top_right * .7 + (sole_center + span) * .3
+        ring[1] = top_right * .7 + top_left * .3
+        ring[2] = top_left * .7 + top_right * .3
+        ring[3] = top_left * .7 + (sole_center - span) * .3
+
+
 def _expected_vertices(case, side_geometry, foot_scale):
     ankle, foot = np.asarray(case["ankle"]), np.asarray(case["foot"])
     forward = foot - ankle
@@ -103,8 +127,9 @@ def _expected_vertices(case, side_geometry, foot_scale):
             ring.extend([corner * .70 + corners[(i - 1) % 4] * .30,
                          corner * .70 + corners[(i + 1) % 4] * .30])
         rings.append(ring)
-    rear_tip = (rings[0][0] + rings[0][4]) * .5
-    toe_tip = (rings[2][0] + rings[2][4]) * .5
+    _shape_native_upper(rings, forward, side, up, profile, half_width, height)
+    rear_tip = (rings[0][5] + rings[0][6]) * .5
+    toe_tip = (rings[2][5] + rings[2][6]) * .5
     return np.asarray(rings[0] + rings[1] + rings[2] + [rear_tip, toe_tip])
 
 
@@ -282,3 +307,21 @@ console.log(JSON.stringify(output));
     np.testing.assert_allclose(heel, twisted["expected"]["heel"], atol=1e-12)
     np.testing.assert_allclose(toe, twisted["expected"]["toe"], atol=1e-12)
     assert min(np.asarray(actual[-1])[:, 1]) == pytest.approx(twisted["expected"]["meshMinY"], abs=1e-12)
+
+def test_baked_payload_with_qualified_prior_promotes_native_geometry_for_preview():
+    """A baked payload that carries a qualified prior must not use the generic shoe."""
+    fixture = _fixture()
+    legacy_clip = SimpleNamespace(metadata={})
+    baked = {"frames": [{}], "sourceFootMarkerPrior": fixture["sourcePrior"]}
+    promoted = _preview_native_foot_geometry(legacy_clip, baked)
+    assert promoted is not None
+    assert promoted["modelSha256"] == fixture["reference"]["modelSha256"]
+    assert promoted["version"] == fixture["reference"]["version"]
+    for side in ("left", "right"):
+        np.testing.assert_allclose(
+            promoted["sides"][side]["heelFromAnkleLocalMeters"],
+            fixture["reference"]["sides"][side]["heelFromAnkleLocalMeters"], atol=1e-15)
+    # A dict without a qualified prior must still fall back to the generic shoe.
+    assert _preview_native_foot_geometry(legacy_clip, {"frames": [{}]}) is None
+    malformed = {"frames": [{}], "sourceFootMarkerPrior": {"source": "named_smpl_rest_heel_and_toe_vertices"}}
+    assert _preview_native_foot_geometry(legacy_clip, malformed) is None

@@ -23,6 +23,21 @@ def _unit(vector):
     return vector / np.maximum(np.linalg.norm(vector, axis=-1, keepdims=True), _EPS)
 
 
+def _follow_translation(spec, key, frame, translation):
+    """Root translation contribution for one joint target.
+
+    The legacy boolean ``<key>`` entry follows the common root on every axis.
+    An optional ``<key>Mask`` selects axes per frame instead, so an unresolved
+    height-only ankle can follow the root horizontally while its measured
+    vertical height stays anchored to the episode scalar.
+    """
+    mask = spec.get(key + 'Mask')
+    if mask is not None:
+        return np.asarray(translation, dtype=float) * np.asarray(
+            mask[frame], dtype=float)
+    return translation if spec[key][frame] else 0.
+
+
 def _leg_specs(names, points, reference, desired_directions, pinned):
     index = {name: i for i, name in enumerate(names)}
     specs = []
@@ -87,10 +102,10 @@ def _frame_state(specs, frame, translation):
             target_knees.append(spec['knee'][frame] + translation)
             continue
         hip = spec['hip'][frame] + translation
-        ankle = spec['targetAnkle'][frame] + (
-            translation if spec['ankleFollowsRoot'][frame] else 0.)
-        toe = spec['targetToe'][frame] + (
-            translation if spec['toeFollowsRoot'][frame] else 0.)
+        ankle = spec['targetAnkle'][frame] + _follow_translation(
+            spec, 'ankleFollowsRoot', frame, translation)
+        toe = spec['targetToe'][frame] + _follow_translation(
+            spec, 'toeFollowsRoot', frame, translation)
         reach = ankle - hip
         distance = float(np.linalg.norm(reach))
         thigh, shin = float(spec['thigh'][frame]), float(spec['shin'][frame])
@@ -358,9 +373,9 @@ def _encode_root_adjusted_pose(rig, coordinates, specs, offsets):
             targets[frame, hip_i] = spec['hip'][frame] + translation
             targets[frame, knee_i] = knee
             targets[frame, ankle_i] = (spec['targetAnkle'][frame]
-                + translation * spec['ankleFollowsRoot'][frame])
+                + _follow_translation(spec, 'ankleFollowsRoot', frame, translation))
             targets[frame, toe_i] = (spec['targetToe'][frame]
-                + translation * spec['toeFollowsRoot'][frame])
+                + _follow_translation(spec, 'toeFollowsRoot', frame, translation))
     encoded = _encode_targets(rig, shifted, targets, moving)
     return encoded, targets, margins_by_frame
 

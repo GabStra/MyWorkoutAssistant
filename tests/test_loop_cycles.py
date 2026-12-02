@@ -526,6 +526,85 @@ def test_source_pose_reference_uses_cycle_source_timestamps_after_slicing():
     assert reference['sourceTimeOriginSec'] == pytest.approx(200.0 + 10 / 30)
 
 
+@pytest.mark.parametrize('start,stop,expected', [
+    (0, 100, (52, 96)), (40, 100, (12, 56)), (0, 80, (52, 79)),
+    (60, 90, (0, 29)), (0, 40, None), (45, 53, None),
+])
+def test_cycle_preserves_independent_ankle_episode_clock(start, stop, expected):
+    from copy import deepcopy
+    from exercise_motion_pkg.contact_constraints import contact_frame_bounds
+
+    payload = repeated_motion()
+    interval = {
+        'jointName': 'left_ankle', 'contactMotion': 'stationary',
+        'startFrame': 52, 'endFrame': 96, 'startRatio': 52/99, 'endRatio': 96/99,
+        'sourceStartSample': 13, 'sourceEndSample': 24,
+        'sourceStartTimeSec': 252/30, 'sourceEndTimeSec': 296/30,
+        'sourceTimeBasis': 'absolute_source_video', 'sourceVideoSha256': 'a'*64,
+    }
+    payload['sourceFootSupportEvidence'] = {
+        'sourceVideoSha256': 'a'*64,
+        'feet': {'left': {'continuousSupport': False, 'contactIntervals': [interval]}},
+    }
+    original = deepcopy(payload)
+    cycle = slice_loop_cycle(payload, {'startFrame': start, 'stopFrameExclusive': stop},
+                             repair_drift=False)
+    evidence = cycle['sourceFootSupportEvidence']
+    intervals = evidence['feet']['left']['contactIntervals']
+    assert payload == original
+    assert evidence['contacts'] == []
+    assert not evidence['feet']['left']['continuousSupport']
+    assert [f['sourceTimeSec'] for f in cycle['frames']] == [
+        f['sourceTimeSec'] for f in payload['frames'][start:stop]]
+    if expected is None:
+        assert intervals == []
+    else:
+        assert len(intervals) == 1
+        assert contact_frame_bounds(intervals[0], stop-start) == expected
+        for key in ('sourceStartSample', 'sourceEndSample', 'sourceStartTimeSec',
+                    'sourceEndTimeSec', 'sourceTimeBasis', 'sourceVideoSha256'):
+            assert intervals[0][key] == interval[key]
+    if start == 0 and stop == 100:
+        assert evidence['feet'] == original['sourceFootSupportEvidence']['feet']
+
+
+@pytest.mark.parametrize('interval', [
+    {}, {'startRatio': 'invalid'}, {'_fitFrameBounds': [20, 50], '_fitFrameCount': 200},
+    {'startFrame': 90, 'endFrame': 30},
+])
+def test_cycle_does_not_promote_unlocatable_ankle_evidence(interval):
+    payload = repeated_motion()
+    payload['sourceFootSupportEvidence'] = {
+        'feet': {'left': {'continuousSupport': False, 'contactIntervals': [interval]}},
+    }
+    cycle = slice_loop_cycle(payload, {'startFrame': 20, 'stopFrameExclusive': 80},
+                             repair_drift=False)
+    assert cycle['sourceFootSupportEvidence']['feet']['left']['contactIntervals'] == []
+    assert cycle['sourceFootSupportEvidence']['contacts'] == []
+
+
+def test_cycle_keeps_continuous_support_nested_without_duplicate_contacts():
+    from exercise_motion_pkg.contact_constraints import motion_support_contacts
+
+    payload = repeated_motion()
+    payload['sourceFootSupportEvidence'] = {
+        'feet': {'left': {
+            'jointName': 'left_ankle', 'continuousSupport': True,
+            'contactMotion': 'stationary',
+            'contactIntervals': [{'startFrame': 0, 'endFrame': 99,
+                                  'contactMotion': 'stationary'}],
+        }},
+    }
+    original_mask = contact_mask(payload, payload['jointNames'], 100)
+    for start, stop in ((0, 100), (20, 80)):
+        cycle = slice_loop_cycle(
+            payload, {'startFrame': start, 'stopFrameExclusive': stop}, repair_drift=False)
+        assert cycle['sourceFootSupportEvidence']['contacts'] == []
+        assert len(motion_support_contacts(cycle['sourceFootSupportEvidence'])) == 1
+        np.testing.assert_array_equal(
+            contact_mask(cycle, payload['jointNames'], stop-start), original_mask[start:stop])
+
+
 def test_net_travel_and_stationary_holds_are_not_misidentified_as_cycles():
     payload = repeated_motion()
     for i, frame in enumerate(payload['frames']):
@@ -581,7 +660,10 @@ def test_failed_cycle_attempts_return_the_entire_original_payload(monkeypatch):
     result, report = controlled_motion.fit_controlled_motion(payload)
     assert result is payload
     assert not report['applied']
-    assert report['reason'] == 'no_validated_loop_cycle'
+    # The bounded retained fallback's explicit failure reason is preserved
+    # instead of being replaced by the old generic label.
+    assert report['reason'] == 'anatomy_failed'
+    assert report['retainedIntervalFit'] is True
     assert 1 <= len(seen)
     attempted_lengths = [len(candidate['frames']) for candidate in seen]
     assert any(length < len(payload['frames']) for length in attempted_lengths)

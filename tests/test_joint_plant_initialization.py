@@ -12,6 +12,35 @@ from exercise_motion_pkg import joint_plant_initialization
 from exercise_motion_pkg.joint_plant_initialization import initialize_joint_plant_coordinates
 
 
+@pytest.mark.parametrize(("expandable", "required", "feasible"), [
+    (False, .041, False),
+    (True, .041, True),
+    (True, .121, False),
+])
+def test_material_seed_expands_only_saturated_released_translation(
+        expandable, required, feasible):
+    bounds = np.array([.12, .04, .35])
+    evaluations = []
+
+    def evaluate(value):
+        evaluations.append(value.copy())
+        # A physical floor requires 41 mm: the initial 40 mm search box is
+        # insufficient, while root and material rotation cannot substitute.
+        return np.array([value[1] - required]), value[None].copy()
+
+    result = joint_plant_initialization._solve_material_seed_frame(
+        evaluate, [np.zeros(3)], bounds,
+        released_translation_slices=(slice(1, 2),) if expandable else ())
+    assert (result[0] >= -1e-8) == feasible
+    values = np.asarray(evaluations)
+    assert np.max(np.abs(values[:, 0])) <= bounds[0]
+    assert np.max(np.abs(values[:, 2])) <= bounds[2]
+    assert np.max(np.abs(values[:, 1])) <= (
+        joint_plant_initialization._RELEASED_FOOT_SEARCH_LIMIT_METERS
+        if expandable else bounds[1])
+    np.testing.assert_array_equal(bounds, [.12, .04, .35])
+
+
 def _stance(count=12):
     fixture = json.loads((Path(__file__).parent / 'fixtures/sequence_stabilization_stance.json').read_text())
     names = list(fixture['joints'])
@@ -96,6 +125,32 @@ def test_joint_plant_leaves_unknown_and_unowned_leg_frames_as_source_pose():
                                    points[:2, index] - points[:2, names.index('pelvis')],
                                    atol=1e-8)
     assert np.max(np.linalg.norm((result - targets)[pins], axis=-1)) < 1e-5
+
+
+def test_initializer_capture_does_not_require_fullsole_ownership():
+    names, source = _stance(3)
+    rig = FixedRig(source, names)
+    baseline = rig.initial.copy()
+    targets = rig.decode(baseline)
+    pins = np.zeros(targets.shape[:2], dtype=bool)
+    pins[:, [names.index('left_ankle'), names.index('left_foot')]] = True
+    captures = {}
+
+    def capture(stage, coordinates, report):
+        captures[stage] = (coordinates.copy(), report)
+        coordinates[:] = np.nan  # A diagnostic observer must not own solver state.
+
+    initialized, report = initialize_joint_plant_coordinates(
+        rig, baseline, pins, targets, articulation_reference=source,
+        fps=30., cyclic=False, deadline=monotonic() + 10.,
+        diagnostic_stage_capture=capture)
+    assert initialized is not None, report
+    assert np.isfinite(initialized).all()
+    assert 'before_root_adjusted_pose_encode' in captures
+    assert 'after_native_track_projection' in captures
+    assert 'after_free_foot_playback_clearance' in captures
+    np.testing.assert_array_equal(captures['final_initializer'][0], initialized)
+    assert captures['final_initializer'][1]['required'] is False
 
 
 def test_joint_plant_fails_closed_when_two_contact_targets_force_new_foot_heading():
@@ -1143,7 +1198,9 @@ def test_joint_plant_checks_uncalibrated_free_shoe_geometry():
         names, source, pins, source.copy(), source,
         floor_y=1., rest_pitch_radians={}, foot_scale=.1, side_axis_by_side=axes)
     assert report['feet']['left']['materialFloorCorrection']['frameCount'] > 0
-    assert next(row for row in specs if row['side'] == 'left')['targetAnkle'][1, 1] > source[1, names.index('left_ankle'), 1]
+    spec = next(row for row in specs if row['side'] == 'left')
+    assert spec['targetAnkle'][1, 1] > source[1, names.index('left_ankle'), 1]
+    np.testing.assert_array_equal(spec['activePoseTarget'], np.ones(4, dtype=bool))
 
 
 @pytest.mark.parametrize('legacy_contact', [False, True])
@@ -1264,6 +1321,7 @@ def test_released_foot_target_uses_same_transported_direction_as_source_guard():
         pitch_trajectory_mask_by_side={'right': trajectory})
     assert report['feasible']
     spec = next(item for item in specs if item['side'] == 'right')
+    np.testing.assert_array_equal(spec['activePoseTarget'], np.ones(5, dtype=bool))
     # Frames1/3 have transported geometry, not observed direction/contact authority.
     np.testing.assert_array_equal(spec['activeContact'], [True, False, False, False, True])
     np.testing.assert_allclose(

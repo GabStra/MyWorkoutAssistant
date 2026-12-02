@@ -832,6 +832,7 @@ def refine_motion_clip_structurally(
     non_dominant_damping: float = 1.0,
     non_dominant_radius_scale: float = 1.0,
     stages: str = "full",
+    cycle_period_seconds: float | None = None,
 ) -> MotionClip:
     if clip.frame_count < 3:
         return clip
@@ -875,6 +876,7 @@ def refine_motion_clip_structurally(
         clip, source_pose_payload=source_pose_payload,
         rigid_paired_hands_required=rigid_paired_hands_required,
         horizontal_torso_required=horizontal_torso_required,
+        cycle_period_seconds=cycle_period_seconds,
     )
     clip, source_guided_transaction = _accept_source_preserving_refinement_step(
         clip,
@@ -2885,6 +2887,7 @@ def _align_body_to_source_pose(
     source_pose_payload: dict[str, Any] | None,
     rigid_paired_hands_required: bool = False,
     horizontal_torso_required: bool = False,
+    cycle_period_seconds: float | None = None,
 ) -> tuple[MotionClip, dict[str, object]]:
     """Fit observed core and limb positions together in one fixed camera.
 
@@ -2974,6 +2977,7 @@ def _align_body_to_source_pose(
             )),
             timeout_seconds=SOURCE_GUIDED_TRAJECTORY_FIT_TIMEOUT_SECONDS,
             max_evaluations=SOURCE_GUIDED_TRAJECTORY_FIT_MAX_EVALUATIONS,
+            cycle_period_seconds=cycle_period_seconds,
         )
         fitted, report = fit_pose_and_temporal_trajectories(
             camera_clip, replace(camera_clip, frames=targets), tuple(edges),
@@ -2987,6 +2991,7 @@ def _align_body_to_source_pose(
                                                    for edge in zip(chain, chain[1:]))),
             timeout_seconds=SOURCE_GUIDED_TRAJECTORY_FIT_TIMEOUT_SECONDS,
             max_evaluations=SOURCE_GUIDED_TRAJECTORY_FIT_MAX_EVALUATIONS,
+            cycle_period_seconds=cycle_period_seconds,
         )
     report['queueSeconds'] = queue_seconds
     return rotate(fitted, matrix.T) if report.get('applied') else clip, {

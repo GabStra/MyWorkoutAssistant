@@ -16,6 +16,7 @@ from exercise_motion_pkg.controlled_motion import (
     FixedRig,
     merge_native_material_clock_metrics,
     native_material_contact_verdict,
+    native_material_keyframe_hinge_rows,
     support_foot_direction_changes,
 )
 from exercise_motion_pkg.foot_geometry import shoe_vertices
@@ -341,3 +342,41 @@ def test_camera_ray_heading_authority_replaces_only_the_3d_heading_row():
     assert without.shape == with_camera.shape == (4,)
     assert without[0] > 0.
     assert with_camera[0] == 0.
+
+def test_keyframe_material_hinge_is_zero_inside_and_grows_outside_limit():
+    """The discrete keyframe anchor becomes a differentiable fit row."""
+    geometry = _geometry()
+    material = _mesh_material(geometry, 11, (.2, .3, .5))
+    names, offsets, points, tracks, side_axes = _stationary_track(
+        target_world=material)
+    cursors = np.arange(2, dtype=float)
+    weight = 8000.
+
+    inside = points.copy()
+    inside[:, :, 1] += .00045
+    rows_inside = native_material_keyframe_hinge_rows(
+        inside, names, offsets, tracks, cursors, side_axes=side_axes,
+        native_geometry=geometry, foot_scale=1., weight=weight)
+    assert rows_inside.shape == (2, 3)
+    assert np.allclose(rows_inside, 0.)
+
+    outside = points.copy()
+    outside[:, :, 1] += .00065
+    rows_outside = native_material_keyframe_hinge_rows(
+        outside, names, offsets, tracks, cursors, side_axes=side_axes,
+        native_geometry=geometry, foot_scale=1., weight=weight)
+    magnitudes = np.linalg.norm(rows_outside, axis=1)
+    assert np.all(magnitudes > 0.)
+    assert np.allclose(magnitudes, weight * (.00065 - .0005), rtol=1e-6)
+    # Direction is preserved from the contact error, so the fit moves toward
+    # the anchored material point rather than away from it.
+    assert np.all(rows_outside[:, 1] > 0.)
+
+    two_sided = _stationary_track(target_world=material, sides=('left', 'right'))
+    outside_two = two_sided[2].copy()
+    outside_two[:, :, 1] += .00065
+    rows_two = native_material_keyframe_hinge_rows(
+        outside_two, *two_sided[:2], two_sided[3], cursors,
+        side_axes=two_sided[4], native_geometry=geometry, foot_scale=1.,
+        weight=weight)
+    assert rows_two.shape == (2, 6)

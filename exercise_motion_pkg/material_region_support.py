@@ -92,12 +92,28 @@ def source_surface_image_region(payload, side):
 
 
 def source_surface_projection_errors(contact, region, source_constraint, image_aspect, *, image_height=None):
-    """Keep the estimated finite top inside the directly reviewed source area."""
+    """Compare a finite top with the explicitly reviewed extent.
+
+    A visible subset must be covered by the projected top, not contain it.
+    This is only a lower-bound constraint: it cannot establish hidden extent,
+    contact mode, or geometry approval. Legacy complete-area behavior is retained.
+    """
     x0, x1, z0, z1 = contact['boundsXZ']
     points = np.asarray([[x, contact['planeOffsetMeters'], z]
                          for x, z in ((x0, z0), (x1, z0), (x1, z1), (x0, z1))])
     projected = points @ source_constraint['projection'].T + source_constraint['offset']
     polygon = np.asarray(region['polygonNormalizedXY']) * [image_aspect, 1.]
+    extent = region.get('extent')
+    if extent == 'visible_surface_subset_not_full_footprint':
+        projected, polygon = polygon, projected
+    elif extent is not None:
+        raise ValueError('unsupported reviewed surface extent')
+    # A collapsed projection cannot certify containment (all cross products
+    # would otherwise be zero, falsely accepting every point).
+    area = np.sum(polygon[:, 0] * np.roll(polygon[:, 1], -1)
+                  - polygon[:, 1] * np.roll(polygon[:, 0], -1))
+    if not np.isfinite(polygon).all() or abs(area) <= 1e-15:
+        raise ValueError('reviewed surface comparison polygon is degenerate')
     start, end = polygon, np.roll(polygon, -1, axis=0)
     edges = end-start
     rows = []

@@ -53,6 +53,36 @@ def _production_cursors(frame_count, *, cyclic=True):
             + np.array([.25, .5, .75])).ravel()
 
 
+def test_rendered_roll_audit_uses_rig_material_frames_not_stale_frame_metadata():
+    from exercise_motion_pkg.temporal_quality import rendered_bone_roll_metrics
+
+    rig, tracks, _ = _rendered_fixture()
+    payload = _artifact_payload(rig, tracks, legs=None)
+    points, axes = sample_rig(
+        _native_sampling_rig(payload), np.arange(len(rig.initial)),
+        wrap=True, return_side_axes=True)
+    for i, frame in enumerate(payload["frames"]):
+        frame["joints"] = dict(zip(rig.names, points[i].tolist()))
+        frame["boneSides"] = {
+            f"{side}_ankle->{side}_foot": axes[side][i].tolist()
+            for side in ("left", "right")}
+    expected = rendered_bone_roll_metrics(payload)
+    payload["frames"][2]["boneSides"]["left_ankle->left_foot"] = (
+        -axes["left"][2]).tolist()
+    original = deepcopy(payload)
+    assert rendered_bone_roll_metrics(payload) == expected
+    assert rendered_bone_roll_metrics(payload, use_fixed_rig=False)["severe"]
+    assert payload == original
+    hidden = deepcopy(payload)
+    hidden["frames"][2]["boneSides"]["left_ankle->left_foot"] = axes["left"][2].tolist()
+    # The fixture foot bone points along local Z: this is pure axial roll,
+    # leaving all joint positions and serialized frame axes unchanged.
+    slot = rig.slots[rig.names.index("left_foot")]
+    hidden["fixedRig"]["coordinates"][2][slot+2] += np.pi/3
+    assert not rendered_bone_roll_metrics(hidden, use_fixed_rig=False)["severe"]
+    assert rendered_bone_roll_metrics(hidden)["severe"]
+
+
 def test_rendered_material_contact_measures_final_playback_pose():
     """The rendered proof must sample contact IK, not the pre-correction FK."""
     rig, tracks, sampling = _rendered_fixture()

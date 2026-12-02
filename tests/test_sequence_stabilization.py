@@ -279,6 +279,26 @@ def test_asymmetric_split_squat_projection_preserves_motion_range():
     assert report['evidence']['policy'] == 'animation_bandwidth_v3'
     assert result['frames'] != fixture['frames']
 
+def test_source_relative_speed_guard_refuses_would_be_freezing():
+    # Same geometry as the accepted split-squat fixture, but now the joints have
+    # an *independent* source reference. The 3 Hz band-pass would drop ankle/foot
+    # peak speed to ~83% of what both input and source show; accepting that is
+    # freezing valid motion, so the candidate must be rejected and the input kept.
+    fixture = json.loads((Path(__file__).parent/'fixtures/bulgarian-split-squat-renderer.json').read_text())
+    fixture['jointNames'] = list(fixture['frames'][0]['joints'])
+    fixture['rootJoint'] = 'pelvis'
+    for i, frame in enumerate(fixture['frames']):
+        frame['timeSec'] = i/fixture['fps']
+        frame['sourceJoints'] = {name: list(value) for name, value in frame['joints'].items()}
+        frame['sourceJoints']['pelvis'][0] += 1e-6  # make the reference independent
+    result, report = stabilize_exported_sequence(fixture)
+    assert report['applied'] is False
+    assert report['speedPreserved'] is False
+    failed = {item['joint'] for item in report['speedPreservationFailures']}
+    assert {'left_ankle', 'left_foot'} <= failed
+    assert result is fixture
+
+
 def test_bake_preserves_source_joint_order_for_optimizer_packing(monkeypatch):
     from exercise_motion_pkg import bake_and_rank as bake
     payload = noisy_stance()

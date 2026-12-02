@@ -149,7 +149,29 @@ internal data class WearNativeFootSideGeometry(
     val ankleToFootJointLengthMeters: Float,
     val heelFromAnkleLocalMeters: WearSkeletonVec3,
     val toeFromAnkleLocalMeters: WearSkeletonVec3,
+    /** Optional explicit producer width; absent receipts keep the legacy cage. */
+    val footProfile: WearNativeFootProfile? = null,
 )
+
+internal data class WearNativeFootProfile(
+    val version: Int,
+    val widthMeters: Float,
+)
+
+internal const val DISPLAY_FOOT_PROFILE_VERSION = 4
+
+/**
+ * Version used only for the visible shell. The stored profile still owns the
+ * physical cage (sole contact and material binding). A valid native geometry
+ * without a stored profile also renders the approved shared shell: missing
+ * width metadata is not permission to show the legacy upper. Older valid
+ * profiles render the approved shell without being migrated, while an
+ * explicitly invalid version keeps the legacy display safely.
+ */
+internal fun displayFootProfileVersion(profile: WearNativeFootProfile?): Int =
+    if (profile == null) DISPLAY_FOOT_PROFILE_VERSION
+    else if (profile.version < 1) 0
+    else maxOf(profile.version, DISPLAY_FOOT_PROFILE_VERSION)
 
 internal data class WearNativeFootMeshVertices(
     val rings: List<List<WearSkeletonVec3>>,
@@ -225,6 +247,7 @@ internal fun nativeFootShoeVertices(
     fallbackSide: WearSkeletonVec3,
     geometry: WearNativeFootSideGeometry,
     footScale: Float,
+    ankleRadius: Float = 0f,
 ): WearNativeFootMeshVertices {
     val bone = foot - ankle
     val boneLength = bone.length()
@@ -238,14 +261,29 @@ internal fun nativeFootShoeVertices(
     val factor = boneLength / geometry.ankleToFootJointLengthMeters
     val heel = geometry.heelFromAnkleLocalMeters * factor
     val toe = geometry.toeFromAnkleLocalMeters * factor
-    val halfWidth = max(boneLength * 0.26f, footScale * 0.15f)
+    val profile = geometry.footProfile
+    // Profile v2 width is the producer's measured sole span; legacy receipts
+    // keep the original bone/foot-scale cage until explicitly rebound.
+    val halfWidth = if (profile != null) {
+        factor * (0.5f * profile.widthMeters)
+    } else {
+        max(boneLength * 0.26f, footScale * 0.15f)
+    }
     val height = max(boneLength * 0.28f, footScale * 0.15f)
-    val profile = listOf(
-        floatArrayOf(0f, -0.05f, 0.78f, 0.55f),
-        floatArrayOf(0.36f, 0.12f, 1f, 0.72f),
-        floatArrayOf(1f, -0.25f, 0.76f, 0.35f),
-    )
-    val rings = profile.map { (fraction, upScale, widthScale, heightScale) ->
+    val stations = if (profile != null) {
+        listOf(
+            floatArrayOf(0f, -0.05f, 0.68f, 0.55f),
+            floatArrayOf(0.60f, 0.12f, 1f, 0.72f),
+            floatArrayOf(1f, -0.25f, 0.80f, 0.35f),
+        )
+    } else {
+        listOf(
+            floatArrayOf(0f, -0.05f, 0.78f, 0.55f),
+            floatArrayOf(0.36f, 0.12f, 1f, 0.72f),
+            floatArrayOf(1f, -0.25f, 0.76f, 0.35f),
+        )
+    }
+    val rings = stations.map { (fraction, upScale, widthScale, heightScale) ->
         val local = heel.lerp(toe, fraction)
         val center = ankle + forward * local.x + lateral * local.y +
             up * (local.z + height * (upScale + 0.60f))
@@ -263,12 +301,266 @@ internal fun nativeFootShoeVertices(
                 corners[index].lerp(corners[(index + corners.size - 1) % corners.size], 0.30f),
                 corners[index].lerp(corners[(index + 1) % corners.size], 0.30f),
             )
+        }.toMutableList()
+    }.toMutableList()
+    if (profile != null && profile.version >= 3) {
+        // v3 visible form. Bottom vertices 5/6 keep the v2 sole contact
+        // positions exactly; the remaining six points define one flat upper
+        // plane with a sloped side to a low rounded toe in the measured sole
+        // frame. Real contact and material bindings therefore stay unchanged.
+        val heelWorld = ankle + forward * heel.x + lateral * heel.y + up * heel.z
+        val toeWorld = ankle + forward * toe.x + lateral * toe.y + up * toe.z
+        val soleVector = toeWorld - heelWorld
+        val soleLength = soleVector.length()
+        val soleForward = soleVector.normalizedOr(forward)
+        val soleSide = (lateral - soleForward * soleForward.dot(lateral)).normalizedOr(lateral)
+        var soleUp = soleSide.cross(soleForward).normalizedOr(up)
+        if (soleUp.dot(up) < 0f) soleUp *= -1f
+        val ankleHeight = max(0.001f, (ankle - heelWorld).dot(soleUp))
+        val ankleLateral = (ankle - heelWorld).dot(soleSide)
+        val section = listOf(
+            .92f to .78f, .55f to .96f, -.55f to .96f, -.92f to .78f,
+            -1.00f to .42f, -.40f to 0f, .40f to 0f, 1.00f to .42f,
+        )
+        // Stations: (longitudinal fraction, half-width scale, crown scale,
+        // top inset, welt-height scale). The welt keeps its own height scale so
+        // the low toe crown tapers without collapsing the side wall.
+        val stations = listOf(
+            floatArrayOf(0f, .42f, 1.60f, .02f, 1.0f),
+            floatArrayOf(.60f, .95f, .95f, 0f, 1.0f),
+            floatArrayOf(1f, .74f, .50f, -.01f, .92f),
+        )
+        val socketRadius = height * 0.64f
+        val socketTop = max(ankleHeight * 0.55f, ankleHeight - 0.50f * socketRadius)
+        val socketHalfWidth = min(halfWidth, 0.95f * socketRadius)
+        rings.forEachIndexed ringLoop@ { ringIndex, ring ->
+            val (_, widthScale, heightScale, topInset, weltScale) = stations[ringIndex]
+            val bottomCenter = (ring[5] + ring[6]) * 0.5f
+            if (ringIndex == 0) {
+                // Radius-based ankle socket. Only the non-contact crown of the
+                // heel ring moves; vertices 5/6 stay exactly on the measured
+                // sole. The crest opens below the joint equator and narrows to
+                // the joint cap width so the shared ankle sphere is buried
+                // symmetrically into foot and shin and reads at the sides.
+                val socketCrest = listOf(
+                    0.86f to socketTop - 0.10f * socketRadius,
+                    0.50f to socketTop,
+                    -0.50f to socketTop,
+                    -0.86f to socketTop - 0.10f * socketRadius,
+                )
+                socketCrest.forEachIndexed { corner, (lateralScale, crestHeight) ->
+                    ring[corner] = bottomCenter +
+                        soleForward * (soleLength * topInset) +
+                        soleSide * (ankleLateral + lateralScale * socketHalfWidth) +
+                        soleUp * crestHeight
+                }
+                ring[7] = bottomCenter +
+                    soleSide * (ankleLateral + halfWidth * widthScale) +
+                    soleUp * (0.42f * ankleHeight * weltScale)
+                ring[4] = bottomCenter +
+                    soleSide * (ankleLateral - halfWidth * widthScale) +
+                    soleUp * (0.42f * ankleHeight * weltScale)
+                return@ringLoop
+            }
+            section.forEachIndexed { corner, (lateralScale, vertical) ->
+                if (corner == 5 || corner == 6) return@forEachIndexed
+                val shift = if (corner < 4) topInset else 0f
+                val scale = if (corner < 4) heightScale else weltScale
+                ring[corner] = bottomCenter +
+                    soleForward * (soleLength * shift) +
+                    soleSide * (ankleLateral + lateralScale * halfWidth * widthScale) +
+                    soleUp * (vertical * ankleHeight * scale)
+            }
         }
+        return WearNativeFootMeshVertices(
+            rings = rings,
+            rearTip = heelWorld + soleSide * ankleLateral + soleUp * (ankleHeight * .45f),
+            toeTip = toeWorld + soleSide * ankleLateral + soleUp * (ankleHeight * .11f),
+        )
+    }
+    // Low-poly tapered foot crown, matching the Python/JS native mesh: tall
+    // rounded heel (meeting the ankle), short instep plateau, low rounded toe.
+    // Only upper vertices (0-3) move; lower bevel/sole vertices (4-7) keep the
+    // authoritative contact surface, so material binding, floor contact and
+    // longitudinal extrema are unchanged. The two end crowns are inset
+    // longitudinally to match the sloped heel/toe caps.
+    val taper = floatArrayOf(0.58f, 0.72f, 0.40f)
+    val rise = floatArrayOf(1f, 0.78f, 0.26f)
+    val widthScales = stations.map { it[2] }
+    val socketCenter = if (profile != null && profile.version >= 2) ankle else null
+    rings.forEachIndexed { index, ring ->
+        val soleCenter = (ring[5] + ring[6]) * 0.5f
+        var roofCenter = if (socketCenter != null && index < 2) {
+            soleCenter + lateral * (socketCenter - soleCenter).dot(lateral)
+        } else {
+            soleCenter
+        }
+        if (index == 0) {
+            roofCenter += forward * (height * 0.55f)
+        } else if (index == rings.lastIndex) {
+            roofCenter -= forward * (height * 0.55f)
+        }
+        val w = lateral * (halfWidth * widthScales[index])
+        val topRight = roofCenter + w * taper[index] + up * (2f * height * rise[index])
+        val topLeft = roofCenter - w * taper[index] + up * (2f * height * rise[index])
+        ring[0] = topRight * 0.7f + (soleCenter + w) * 0.3f
+        ring[1] = topRight * 0.7f + topLeft * 0.3f
+        ring[2] = topLeft * 0.7f + topRight * 0.3f
+        ring[3] = topLeft * 0.7f + (soleCenter - w) * 0.3f
     }
     return WearNativeFootMeshVertices(
         rings = rings,
-        rearTip = (rings.first()[0] + rings.first()[4]) * 0.5f,
-        toeTip = (rings.last()[0] + rings.last()[4]) * 0.5f,
+        rearTip = (rings.first()[5] + rings.first()[6]) * 0.5f,
+        toeTip = (rings.last()[5] + rings.last()[6]) * 0.5f,
+    )
+}
+
+private val NATIVE_FOOT_SHELL_FRACTIONS =
+    floatArrayOf(.30f, .65f, 1f, 1.32f, 1.65f, 2f, 2.35f, 2.7f, 3f)
+
+
+private fun catmullRomFootPoint(
+    p0: WearSkeletonVec3,
+    p1: WearSkeletonVec3,
+    p2: WearSkeletonVec3,
+    p3: WearSkeletonVec3,
+    t: Float,
+): WearSkeletonVec3 {
+    val t2 = t * t
+    val t3 = t2 * t
+    return (p1 * 2f + (p2 - p0) * t + (p0 * 2f - p1 * 5f + p2 * 4f - p3) * t2 +
+        (p1 * 3f - p0 - p2 * 3f + p3) * t3) * .5f
+}
+
+internal fun nativeFootShellVertices(
+    mesh: WearNativeFootMeshVertices,
+    ankle: WearSkeletonVec3,
+    foot: WearSkeletonVec3,
+    sideAxis: WearSkeletonVec3,
+    fallbackSide: WearSkeletonVec3,
+    halfWidth: Float,
+    ankleRadius: Float,
+    bluntCaps: Boolean = false,
+): WearNativeFootMeshVertices {
+    val cage = mesh.rings
+    if (!bluntCaps) {
+        val sampled = NATIVE_FOOT_SHELL_FRACTIONS.map { arrayOfNulls<WearSkeletonVec3>(8) }
+        for (corner in 0 until 8) {
+            val track = listOf(
+                mesh.rearTip,
+                cage[0][corner], cage[1][corner], cage[2][corner],
+                mesh.toeTip,
+            )
+            NATIVE_FOOT_SHELL_FRACTIONS.forEachIndexed { ringIndex, t ->
+                val base = t.toInt().coerceIn(0, 3)
+                sampled[ringIndex][corner] = catmullRomFootPoint(
+                    track[(base - 1).coerceAtLeast(0)], track[base], track[base + 1],
+                    track[(base + 2).coerceAtMost(4)], t - base,
+                )
+            }
+        }
+        return WearNativeFootMeshVertices(
+            rings = sampled.map { ring -> ring.map { checkNotNull(it) } },
+            rearTip = mesh.rearTip,
+            toeTip = mesh.toeTip,
+        )
+    }
+    // v4 display-only last: the physical cage keeps the measured contact; the
+    // visible volume is rebuilt with its own rounded/faceted stations. Only
+    // vertices 5/6 of each station stay on the measured contact polyline.
+    val bone = foot - ankle
+    val forward = bone.normalizedOr(WearSkeletonVec3(0f, 0f, 1f))
+    val lateral = (sideAxis - forward * forward.dot(sideAxis))
+        .normalizedOr(fallbackSide.projectOntoPlane(forward).normalizedOr(fallbackSide))
+    val shoeUp = lateral.cross(forward).normalizedOr(WearSkeletonVec3(0f, 1f, 0f))
+    val centers = cage.map { (it[5] + it[6]) * 0.5f }
+    val soleVector = centers[2] - centers[0]
+    val soleForward = soleVector.normalizedOr(forward)
+    val soleSide = (lateral - soleForward * soleForward.dot(lateral)).normalizedOr(lateral)
+    var soleUp = soleSide.cross(soleForward).normalizedOr(shoeUp)
+    if (soleUp.dot(shoeUp) < 0f) soleUp *= -1f
+    val ankleHeight = max(0.001f, (ankle - centers[0]).dot(soleUp))
+    val ankleLateral = (ankle - centers[0]).dot(soleSide)
+    val radius = if (ankleRadius > 0f) ankleRadius else halfWidth * 0.72f
+    val soleLength = (centers[2] - centers[0]).length()
+    val ankleFraction = (ankle - centers[0]).dot(soleForward) / soleLength
+    // Scale one outward profile rather than carving a joint depression.
+    fun crownProfile(fraction: Float): Float {
+        // Broader rear arc keeps a full heel behind the unchanged ankle.
+        val arcLength = if (fraction < .60f) .95f else .64f
+        val offset = (fraction - .60f) / arcLength
+        return max(.08f, 1f - .75f * offset * offset)
+    }
+    val crownHeight = min(max(soleLength * .30f, halfWidth * 1.65f),
+        (ankleHeight + radius * .15f) / crownProfile(ankleFraction))
+    val stations = mutableListOf(
+        floatArrayOf(0f, .85f), floatArrayOf(.10f, .94f),
+        floatArrayOf(.28f, .97f), floatArrayOf(.48f, .99f),
+        floatArrayOf(.66f, 1f), floatArrayOf(.82f, .96f),
+        floatArrayOf(.94f, .80f), floatArrayOf(1f, .55f),
+    )
+    for (sampleFraction in listOf(ankleFraction, .60f)) {
+        if (sampleFraction <= 0f || sampleFraction >= 1f ||
+            stations.any { abs(it[0] - sampleFraction) <= 1e-6f }) continue
+        val below = stations.filter { it[0] < sampleFraction }
+        val above = stations.filter { it[0] > sampleFraction }
+        val lo = below.maxByOrNull { it[0] } ?: stations.first()
+        val hi = above.minByOrNull { it[0] } ?: stations.last()
+        val t = (sampleFraction - lo[0]) / (hi[0] - lo[0])
+        val widthAt = lo[1] + t * (hi[1] - lo[1])
+        val merged = (below + floatArrayOf(sampleFraction, widthAt) + above)
+            .sortedBy { it[0] }
+        stations.clear()
+        stations.addAll(merged)
+    }
+    // Twelve-point rounded cross-section in one consistent perimeter loop, with
+    // indices 5/6 the sole contact pair and a single broad top facet.
+    val section = listOf(
+        -.22f to 1f, -.55f to .94f, -.82f to .78f, -1f to .50f,
+        -.94f to .20f, -.45f to 0f, .45f to 0f, .94f to .20f,
+        1f to .50f, .82f to .78f, .55f to .94f, .22f to 1f,
+    )
+    fun knot(values: List<WearSkeletonVec3>, fraction: Float): WearSkeletonVec3 =
+        if (fraction <= .6f) {
+            values[0].lerp(values[1], fraction / .6f)
+        } else {
+            values[1].lerp(values[2], (fraction - .6f) / .4f)
+        }
+    val soleLeft = cage.map { it[5] }
+    val soleRight = cage.map { it[6] }
+    val soleFloor = (soleLeft + soleRight).minOf { it.y }
+    val display = stations.map { station ->
+        val fraction = station[0]
+        // Continuous convex upper intersects the ankle directly: no socket.
+        val top = max(.008f, crownHeight * crownProfile(fraction))
+        val center = knot(centers, fraction) + soleSide * ankleLateral
+        val left = knot(soleLeft, fraction)
+        val right = knot(soleRight, fraction)
+        val soleExtent = max(abs((left - center).dot(soleSide)), abs((right - center).dot(soleSide)))
+        val width = max(halfWidth * station[1], soleExtent / .9f)
+        val ring = section.map { (lat, vertical) ->
+            val transverse = lat * width
+            val height = vertical * top
+            val point = center + soleSide * transverse + soleUp * max(0f, height)
+            // Minimum-distance projection onto the existing sole envelope;
+            // a near-horizontal shoe-up axis must not extrude the display mesh.
+            // The physical contact vertices are restored unchanged below.
+            if (soleUp.y > 1e-6f) {
+                point + WearSkeletonVec3(0f, max(0f, soleFloor + .05f * radius - point.y), 0f)
+            } else {
+                point
+            }
+        }.toMutableList()
+        ring[5] = left
+        ring[6] = right
+        ring
+    }
+    return WearNativeFootMeshVertices(
+        rings = display,
+        rearTip = display.first().fold(WearSkeletonVec3(0f, 0f, 0f)) { a, b -> a + b }
+            * (1f / display.first().size),
+        toeTip = display.last().fold(WearSkeletonVec3(0f, 0f, 0f)) { a, b -> a + b }
+            * (1f / display.last().size),
     )
 }
 
@@ -339,9 +631,9 @@ private val VisibleJointCapNames = setOf(
 
 private val SkeletonLimbs = arrayOf(
     LimbSpec("left_hip", "left_knee", LimbProfile(0.27f, 0.215f, 0.46f, 1.38f, 0.34f)),
-    LimbSpec("left_knee", "left_ankle", LimbProfile(0.225f, 0.165f, 0.44f, 1.18f, 0.46f)),
+    LimbSpec("left_knee", "left_ankle", LimbProfile(0.225f, 0.135f, 0.44f, 1.18f, 0.46f)),
     LimbSpec("right_hip", "right_knee", LimbProfile(0.27f, 0.215f, 0.46f, 1.38f, 0.34f)),
-    LimbSpec("right_knee", "right_ankle", LimbProfile(0.225f, 0.165f, 0.44f, 1.18f, 0.46f)),
+    LimbSpec("right_knee", "right_ankle", LimbProfile(0.225f, 0.135f, 0.44f, 1.18f, 0.46f)),
     LimbSpec("left_shoulder", "left_elbow", LimbProfile(0.30f, 0.225f, 0.44f, 1.42f, 0.30f)),
     LimbSpec("left_elbow", "left_wrist", LimbProfile(0.235f, 0.175f, 0.42f, 1.16f, 0.40f)),
     LimbSpec("right_shoulder", "right_elbow", LimbProfile(0.30f, 0.225f, 0.44f, 1.42f, 0.30f)),
@@ -1974,6 +2266,22 @@ private fun buildSingleLowPolyMesh(
         roundedProfile = true,
     )
     chestRings.add(2, upperBackRing)
+    // Socket collar (see JS/Python mirrors): a rounded ring on the shoulder cap's
+    // lower slope. It spreads the lateral step from the scapular contour into the
+    // pinned socket over two strips. Socket corners stay pinned to the joints.
+    val socketCollarRing = List(8) { i ->
+        val contour = mesh.vertices[chestRings.last()[i]]
+        val mid = mesh.vertices[upperBackRing[i]].lerp(contour, 0.5f)
+        if (i != 0 && i != 3 && i != 4 && i != 7) {
+            addMeshVertex(mesh, mid)
+        } else {
+            val side = if (i == 0 || i == 7) "left" else "right"
+            val shoulderCenter = resolvedJoints.getValue("${side}_shoulder")
+            val direction = (mid - shoulderCenter).normalizedOr(WearSkeletonVec3(0f, 0f, 0f))
+            addMeshVertex(mesh, shoulderCenter + direction * (shoulderCapRadius(side) * 0.60f))
+        }
+    }
+    chestRings.add(chestRings.size - 1, socketCollarRing)
     val upperTransitionRing = addMeshDirectionalRing(
         mesh = mesh,
         center = upperTransitionCenter,
@@ -2028,10 +2336,11 @@ private fun buildSingleLowPolyMesh(
         stableSegmentLength("right_hip", "right_knee"),
     ) * 0.27f * 0.46f * 0.90f
     val socketHalfWidth = max(displayHipWidth * 0.50f, measuredHipWidth * 0.50f + hipCapRadius * 0.95f)
-    val pelvisTopCenter = hipCenter.lerp(waistCenter, 0.52f)
     val pelvisMidCenter = hipCenter.lerp(waistCenter, 0.38f)
     val pelvisBottomCenter = hipCenter - pelvisAxes.up * (hipCapRadius * 0.50f)
-    val pelvisJunctionCenter = pelvisTopCenter + pelvisAxes.forward * (pelvisWidth * 0.03f)
+    // Bridge the pelvis to the faired waist midway between those rings so the
+    // lower-back silhouette turns smoothly instead of forming a sharp lumbar corner.
+    val pelvisJunctionCenter = pelvisMidCenter.lerp(waistCenter, 0.52f)
     val pelvisBackDepth = floatArrayOf(0f)
     val pelvisBottomRing = addMeshTorsoRing(
         mesh, pelvisBottomCenter - pelvisAxes.forward * (pelvisWidth * 0.015f),
@@ -2082,7 +2391,7 @@ private fun buildSingleLowPolyMesh(
         listOf(pelvisRings[2], pelvisRings[1], pelvisRings[0]) +
             chestRings + listOf(trapeziusRing, upperTransitionRing, neckConnector.midRing, neckConnector.upperRing),
         palette.coreFill,
-        jointStart = 8f,
+        jointStart = 9f,
         jointFill = palette.jointFill,
     )
 
@@ -2127,7 +2436,14 @@ private fun buildSingleLowPolyMesh(
             depthScale = limb.profile.depthScale,
             fill = palette.limbFill,
             startInset = jointCapClearance(limb.startName, startWidth),
-            endInset = jointCapClearance(limb.endName, endWidth),
+            // Expose the upper ankle ball, retaining 0.30r shin overlap.
+            endInset = if (limb.endName.endsWith("_ankle")) {
+                ankleJointCapRadius(
+                    segmentScaledWidth(limb.endName.replace("_ankle", "_knee"), limb.endName, 0.165f)
+                ) * 0.70f
+            } else {
+                jointCapClearance(limb.endName, endWidth)
+            },
             preferredSide = coordinatedLegSides[LimbKey(limb.startName, limb.endName)]
                 ?: stableLimbSides[LimbKey(limb.startName, limb.endName)],
             muscleBulgeScale = limb.profile.muscleBulgeScale,
@@ -2175,6 +2491,7 @@ private fun buildSingleLowPolyMesh(
         footRestPitches["left"],
         shoeOrientation["left"],
         nativeFootGeometry?.left,
+        ankleJointCapRadius(stableSegmentLength("left_knee", "left_ankle") * 0.165f),
     )
     addShoeBlockFromNames(
         mesh, resolvedJoints, "right_ankle", "right_foot", bodyAxes, footScale, palette,
@@ -2183,6 +2500,7 @@ private fun buildSingleLowPolyMesh(
         footRestPitches["right"],
         shoeOrientation["right"],
         nativeFootGeometry?.right,
+        ankleJointCapRadius(stableSegmentLength("right_knee", "right_ankle") * 0.165f),
     )
     addJointCapAtNames(mesh, resolvedJoints, "left_elbow", bodyAxes, max(
         segmentScaledWidth("left_shoulder", "left_elbow", 0.225f),
@@ -2216,14 +2534,14 @@ private fun buildSingleLowPolyMesh(
         segmentScaledWidth("right_hip", "right_knee", 0.215f),
         segmentScaledWidth("right_knee", "right_ankle", 0.225f),
     ) * 0.40f, palette.jointFill)
-    addJointCap(
+    addFacetedAnkleBall(
         mesh = mesh,
         center = resolvedJoints.getValue("left_ankle"),
         bodyAxes = bodyAxes,
         radius = ankleJointCapRadius(segmentScaledWidth("left_knee", "left_ankle", 0.165f)),
         fill = palette.jointFill,
     )
-    addJointCap(
+    addFacetedAnkleBall(
         mesh = mesh,
         center = resolvedJoints.getValue("right_ankle"),
         bodyAxes = bodyAxes,
@@ -2267,7 +2585,7 @@ private fun jointCapClearance(
         when (jointName) {
             "left_hip", "right_hip" -> limbWidth * 0.12f
             "left_shoulder", "right_shoulder" -> limbWidth * 0.12f
-            "left_ankle", "right_ankle" -> ankleJointCapRadius(limbWidth) * 0.85f
+            "left_ankle", "right_ankle" -> limbWidth * 0.40f
             else -> limbWidth * 0.08f
         }
     } else {
@@ -2275,7 +2593,13 @@ private fun jointCapClearance(
     }
 }
 
-private fun ankleJointCapRadius(limbWidth: Float): Float = limbWidth * 0.44f * 0.90f
+// Same sphere-to-limb half-width ratio as the knee/elbow caps (~0.8); the old
+// 0.90 made the ankle ball as wide as the shin, so their faceted surfaces
+// interpenetrated instead of the shin cleanly enclosing it.
+// Slightly smaller than the shin cross-section so the joint sphere nests inside
+// the shin instead of bulging past it and stitching a zigzag seam. limbWidth is
+// shinLength*.165; *.36 is ~88% of the shin half-width and flush with its depth.
+private fun ankleJointCapRadius(limbWidth: Float): Float = limbWidth * 0.36f
 
 private fun addShoeBlockFromNames(
     mesh: GeneratedLowPolyMesh,
@@ -2289,6 +2613,7 @@ private fun addShoeBlockFromNames(
     restPitch: Float? = null,
     materialOrientation: WearSkeletonShoeOrientation? = null,
     nativeGeometry: WearNativeFootSideGeometry? = null,
+    ankleRadius: Float = 0f,
 ) {
     val ankle = joints[ankleName] ?: return
     val foot = joints[footName] ?: return
@@ -2304,14 +2629,32 @@ private fun addShoeBlockFromNames(
             fallbackSide = bodyAxes.side,
             geometry = nativeGeometry,
             footScale = footScale,
+            ankleRadius = ankleRadius,
         )
         val fill = palette.limbFill
-        val rings = nativeVertices.rings.map { ring -> ring.map { addMeshVertex(mesh, it) } }
+        val bluntCaps = displayFootProfileVersion(nativeGeometry.footProfile) >= DISPLAY_FOOT_PROFILE_VERSION
+        val profile = nativeGeometry.footProfile
+        val boneLength = footVector.length()
+        val displayHalfWidth = if (profile != null) {
+            (boneLength / nativeGeometry.ankleToFootJointLengthMeters) * 0.5f * profile.widthMeters
+        } else {
+            max(boneLength * 0.26f, footScale * 0.15f)
+        }
+        val shell = nativeFootShellVertices(
+            nativeVertices, ankle, foot, sideAxis ?: bodyAxes.side, bodyAxes.side,
+            displayHalfWidth, ankleRadius, bluntCaps,
+        )
+        val rings = shell.rings.map { ring -> ring.map { addMeshVertex(mesh, it) } }
         rings.zipWithNext().forEach { (rear, front) -> addMeshStrip(mesh, rear, front, fill) }
-        val rearTip = addMeshVertex(mesh, nativeVertices.rearTip)
-        val toeTip = addMeshVertex(mesh, nativeVertices.toeTip)
-        addMeshFan(mesh, rearTip, rings.first(), fill)
-        addMeshFan(mesh, toeTip, rings.last().asReversed(), fill)
+        if (bluntCaps) {
+            addMeshCap(mesh, rings.first(), fill)
+            addMeshCap(mesh, rings.last().asReversed(), fill)
+        } else {
+            val rearTip = addMeshVertex(mesh, shell.rearTip)
+            val toeTip = addMeshVertex(mesh, shell.toeTip)
+            addMeshFan(mesh, rearTip, rings.first(), fill)
+            addMeshFan(mesh, toeTip, rings.last().asReversed(), fill)
+        }
         return
     }
     val bodyForward = bodyAxes.forward - worldUp * bodyAxes.forward.dot(worldUp)
@@ -2397,6 +2740,31 @@ private fun addJointCapAtNames(
     val center = joints[jointName] ?: return
     addJointCap(mesh, center, bodyAxes, radius, fill)
 }
+
+private fun addFacetedAnkleBall(
+    mesh: GeneratedLowPolyMesh,
+    center: WearSkeletonVec3,
+    bodyAxes: BodyAxes,
+    radius: Float,
+    fill: Color,
+) {
+    // Broad facets match the body without subdividing buried polar regions.
+    val sides = 10
+    val latitudes = listOf(-.70710678f to .70710678f, 0f to 1f, .70710678f to .70710678f)
+    val rings = latitudes.map { (height, scale) ->
+        addMeshRing(
+            mesh, center + bodyAxes.up * (radius * height), bodyAxes.side,
+            bodyAxes.forward, radius * scale, radius * scale, sides)
+    }
+    val bottom = addMeshVertex(mesh, center - bodyAxes.up * radius)
+    val top = addMeshVertex(mesh, center + bodyAxes.up * radius)
+    addMeshFan(mesh, bottom, rings.first(), fill)
+    for (index in 0 until rings.size - 1) {
+        addMeshStrip(mesh, rings[index], rings[index + 1], fill)
+    }
+    addMeshFan(mesh, top, rings.last().asReversed(), fill)
+}
+
 
 private fun addJointCap(
     mesh: GeneratedLowPolyMesh,
@@ -3359,10 +3727,42 @@ internal fun parseNativeFootGeometry(root: JsonObject): WearNativeFootGeometry? 
         require(toe.x > 0f && toe.length() > 1e-9f && (toe - heel).length() > 1e-9f) {
             "nativeFootGeometry.sides.$name markers are not a valid ankle-to-toe span."
         }
+        val profileElement = side.get("footProfile")
+        val footProfile = if (profileElement == null || profileElement.isJsonNull) null else {
+            require(profileElement.isJsonObject) {
+                "nativeFootGeometry.sides.$name.footProfile must be an object when present."
+            }
+            val profile = profileElement.asJsonObject
+            val versionElement = profile.get("version")
+            require(versionElement != null && versionElement.isJsonPrimitive &&
+                versionElement.asJsonPrimitive.isNumber && versionElement.asInt in 1..4 &&
+                versionElement.asDouble == versionElement.asInt.toDouble()) {
+                "nativeFootGeometry.sides.$name.footProfile.version must be 1, 2, 3 or 4."
+            }
+            val widthElement = profile.get("widthMeters")
+            require(widthElement != null && widthElement.isJsonPrimitive &&
+                widthElement.asJsonPrimitive.isNumber) {
+                "nativeFootGeometry.sides.$name.footProfile.widthMeters must be a number."
+            }
+            val width = widthElement.asDouble
+            require(width.isFinite() && width > 0.0) {
+                "nativeFootGeometry.sides.$name.footProfile.widthMeters must be positive and finite."
+            }
+            val expectedConfidence = when (profile.optionalString("widthMethod")) {
+                "model_region_lateral_extent_v1" -> "model-derived"
+                "estimated_sole_span_v1" -> "estimated"
+                else -> error("nativeFootGeometry.sides.$name.footProfile.widthMethod is unsupported.")
+            }
+            require(profile.optionalString("confidence") == expectedConfidence) {
+                "nativeFootGeometry.sides.$name.footProfile.confidence does not match its widthMethod."
+            }
+            WearNativeFootProfile(version = versionElement.asInt, widthMeters = width.toFloat())
+        }
         return WearNativeFootSideGeometry(
             ankleToFootJointLengthMeters = referenceLength,
             heelFromAnkleLocalMeters = heel,
             toeFromAnkleLocalMeters = toe,
+            footProfile = footProfile,
         )
     }
     return WearNativeFootGeometry(

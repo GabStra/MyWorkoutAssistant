@@ -10,6 +10,7 @@ from contextvars import ContextVar
 from collections import defaultdict
 from copy import deepcopy
 from functools import partial
+from enum import Enum
 from time import monotonic
 import time
 from types import SimpleNamespace
@@ -71,6 +72,247 @@ ROOT_TRAVEL_FIT_WEIGHT = 2000.
 
 _REJECTED_FIT_CANDIDATE_CAPTURE = ContextVar(
     'rejected_fit_candidate_capture', default=None)
+
+# Coarse, additive wall-clock attribution for the hybrid point-space Jacobian.
+# Populated only while a solve runs; solve_trajectory publishes the aggregate
+# with its solver work so a slow Jacobian is measured by section instead of
+# inferred from the aggregate total.
+_JACOBIAN_SECTION_TIMINGS = {}
+
+
+def _record_jacobian_section(name, seconds):
+    entry = _JACOBIAN_SECTION_TIMINGS.setdefault(name, [0., 0])
+    entry[0] += max(0., float(seconds))
+    entry[1] += 1
+
+
+def _greedy_joint_colors(supports):
+    """Greedy coloring of the joint conflict graph.
+
+    Supports are structural/probe response masks - a conservative superset of
+    true dependencies - so joints sharing a color never co-occur in any row
+    and their component probes are exact.
+    """
+    order = sorted(range(len(supports)),
+                   key=lambda j: int(np.count_nonzero(supports[j])), reverse=True)
+    colors = []
+    for j in order:
+        for group in colors:
+            if all(not (supports[j] & supports[other]).any() for other in group):
+                group.append(j)
+                break
+        else:
+            colors.append([j])
+    return colors
+
+
+def _sparse_from(entries, rows, columns, shape):
+    if not entries:
+        return csr_matrix(shape)
+    return coo_matrix((np.concatenate(entries),
+                       (np.concatenate(rows), np.concatenate(columns))),
+                      shape=shape).tocsr()
+
+
+def _pattern_joint_support(pattern, row_indices, *, joints, count, width,
+                           slots, parents, budget_check):
+    """Sound per-joint row masks from the solver dependency pattern.
+
+    A row can read joint j's points only if the pattern ties it to a rotation
+    slot of j or an ancestor (every point-reading row also reads that point's
+    rotation inputs, so this is a complete superset). Directional probes cannot
+    be used here: difference rows can cancel along a probe direction and would
+    silently drop true dependencies.
+    """
+    csc = pattern.tocsc()
+    row_indices = np.asarray(row_indices)
+    masks = np.zeros((len(row_indices), joints), dtype=bool)
+    for j in range(joints):
+        budget_check()
+        slot_set = set()
+        ancestor = j
+        while ancestor >= 0:
+            if ancestor in slots:
+                slot_set.add(slots[ancestor])
+            ancestor = parents[ancestor]
+        cols = (np.arange(count)[:, None] * width
+                + np.fromiter(sorted(slot_set), dtype=int)[None, :]).ravel()
+        rows_nz = np.unique(csc[:, cols].indices)
+        full = np.zeros(pattern.shape[0], dtype=bool)
+        full[rows_nz] = True
+        masks[:, j] = full[row_indices]
+    return masks
+
+
+def _composite_probe_jacobian(evaluate, base_rows, bases, ownership, shifts,
+                              col_offsets, row0, stride, *, joints, fd_step,
+                              joint_support, budget_check, section_timing,
+                              joint_colors=None, label='composite',
+                              previous_sample_rows=None, column_owner=None,
+                              column_unknown=None):
+    """FD Jacobian of a per-sample section composite w.r.t. decoded points.
+
+    ``bases`` are the point arrays the sections read (constrained and
+    unconstrained decodes); ``ownership`` maps each column range to the array
+    it reads. Rows read one sample (``shifts=1``) or a stencil of ``shifts``
+    consecutive samples. ``col_offsets`` maps each composite column to its
+    offset inside the residual's per-sample row layout, so structural support
+    comes from the solver pattern rows ``row0 + sample * stride + offset``.
+
+    ``column_owner`` is the verified per-column point-read matrix and
+    ``column_unknown`` marks columns whose owner could not be verified. Those
+    columns are not left to the directional discovery probe alone: the probe
+    nudges a joint's components together and cancels for rows that combine
+    several of them. Their structural dependency is taken from the solver
+    pattern instead, which is a complete superset; a directional hit may still
+    widen a support but is never treated as proof of the full dependency.
+    """
+    if joint_colors is None:
+        joint_colors = _greedy_joint_colors
+
+    def probe_evaluate(*args):
+        moment = monotonic()
+        try:
+            return evaluate(*args)
+        finally:
+            section_timing(label + '.evaluate', monotonic() - moment)
+
+    n_frames = len(bases[0])
+    width_total = base_rows.shape[1]
+    if column_owner is None:
+        flat = np.arange(n_frames * width_total)
+        residual_rows = (row0 + (flat // width_total) * stride
+                         + np.asarray(col_offsets)[flat % width_total])
+        structural = joint_support(residual_rows).T
+    else:
+        if column_owner.shape != (width_total, joints):
+            raise ValueError('composite column ownership shape mismatch')
+        # Frame-local declared reads, expanded one temporal neighbor on each
+        # side so first-difference phase rows and cyclic seams keep their
+        # dependencies. The expansion is a sound superset.
+        declared = np.tile(column_owner, (n_frames, 1))
+        shaped = declared.reshape(n_frames, width_total, joints)
+        if n_frames > 1:
+            shaped = (shaped | np.roll(shaped, 1, axis=0)
+                      | np.roll(shaped, -1, axis=0))
+        structural = shaped.reshape(-1, joints).T
+        if column_unknown is not None:
+            unknown = np.asarray(column_unknown, dtype=bool)
+            if unknown.shape != (width_total,):
+                raise ValueError('composite unknown column mask shape mismatch')
+            unknown_columns = np.flatnonzero(unknown)
+            if unknown_columns.size:
+                # Unverified columns still own a complete structural
+                # dependency: the solver pattern ties every point-reading row
+                # to the rotation slots of the joints it can read, including
+                # rows that combine components and cancel under the discovery
+                # probe. Leaving these all-false silently drops real entries.
+                frames = np.repeat(np.arange(n_frames), unknown_columns.size)
+                columns = np.tile(unknown_columns, n_frames)
+                row_indices = (row0 + frames * stride
+                               + np.asarray(col_offsets)[columns])
+                masks = joint_support(row_indices)
+                slots = frames * width_total + columns
+                for joint in range(joints):
+                    structural[joint, slots] |= masks[:, joint]
+    # When every column's point ownership is verified and none is uncertain,
+    # ``structural`` is already a sound, complete superset of the points each
+    # row can read. The directional discovery probe can only *widen* support,
+    # never prove absence, so it cannot add a real dependency in that case and
+    # is skipped. Skipping removes one full composite evaluation per joint while
+    # preserving the exact Jacobian entries (any support superset that still
+    # covers the true rows yields identical finite differences). Unknown-owner
+    # columns stay on the discovery path: there ``structural`` is not proven
+    # complete, so the conservative widening probe is retained.
+    complete_structural = (column_owner is not None
+                           and column_unknown is not None
+                           and not bool(np.any(column_unknown)))
+    supports = []
+    for j in range(joints):
+        budget_check()
+        if complete_structural:
+            supports.append(structural[j])
+            continue
+        # The discovery probe nudges a joint's X/Y/Z together, so it can miss
+        # rows that combine components. It only widens the sound structural
+        # support above; a zero response is never treated as proof of absence.
+        probes = [base.copy() for base in bases]
+        for base in probes:
+            base[:, j, :] += fd_step
+        directional = (probe_evaluate(*probes) - base_rows).ravel() != 0.
+        supports.append(structural[j] | directional)
+    colors = joint_colors(supports)
+    uncertain_columns = (np.zeros(width_total, dtype=bool)
+                         if column_owner is None or column_unknown is None
+                         else np.asarray(column_unknown, dtype=bool))
+    metadata = {
+        'owned': column_owner is not None,
+        'jointColorCount': len(colors),
+        'uncertainColumnCount': int(np.count_nonzero(uncertain_columns)),
+    }
+    rows, columns_out, entries = [], [], []
+    for start, end, array_index in ownership:
+        for group in colors:
+            for comp in range(3):
+                for c in range(shifts):
+                    budget_check()
+                    frames = np.arange(c, n_frames, shifts)
+                    # Keep unchanged bases by identity so their residual
+                    # sections can reuse this Jacobian's baseline rows.
+                    probes = list(bases)
+                    probes[array_index] = bases[array_index].copy()
+                    for j in group:
+                        if shifts == 1:
+                            probes[array_index][:, j, comp] += fd_step
+                        else:
+                            probes[array_index][frames, j, comp] += fd_step
+                    diff = ((probe_evaluate(*probes) - base_rows) / fd_step).ravel()
+                    for j in group:
+                        hit = np.nonzero(np.where(supports[j], diff, 0.))[0]
+                        if not hit.size:
+                            continue
+                        output_frames = hit // width_total
+                        ordinary_hits = []
+                        ordinary_frames = []
+                        ordinary_entries = []
+                        for hit_index, output_frame in zip(hit, output_frames):
+                            candidates = [int(output_frame)]
+                            if previous_sample_rows is not None:
+                                previous = int(previous_sample_rows.flat[hit_index])
+                                if previous >= 0:
+                                    candidates.append(previous)
+                            selected = [frame for frame in candidates
+                                        if frame % shifts == c]
+                            if len(selected) == 1:
+                                ordinary_hits.append(hit_index)
+                                ordinary_frames.append(selected[0])
+                                ordinary_entries.append(diff[hit_index])
+                            elif len(selected) > 1:
+                                # A cyclic seam on an odd frame count can put
+                                # both neighbors in one color. Probe only these
+                                # colliding rows/frame pairs separately instead
+                                # of assigning their summed derivative to one.
+                                for frame in selected:
+                                    exact_probes = list(bases)
+                                    exact_probes[array_index] = bases[array_index].copy()
+                                    exact_probes[array_index][frame, j, comp] += fd_step
+                                    exact_diff = (
+                                        evaluate(*exact_probes).ravel()[hit_index]
+                                        - base_rows.reshape(-1)[hit_index]
+                                    ) / fd_step
+                                    if exact_diff:
+                                        ordinary_hits.append(hit_index)
+                                        ordinary_frames.append(frame)
+                                        ordinary_entries.append(exact_diff)
+                        if ordinary_hits:
+                            rows.append(np.asarray(ordinary_hits, dtype=int))
+                            columns_out.append((np.asarray(ordinary_frames) * joints + j)
+                                               * 3 + comp)
+                            entries.append(np.asarray(ordinary_entries))
+    return _sparse_from(entries, rows, columns_out,
+                        (n_frames * width_total, n_frames * joints * 3)), metadata
+
+
 _JOINT_PLANT_STAGE_DIAGNOSTICS = ContextVar(
     'joint_plant_stage_diagnostics', default=False)
 
@@ -101,6 +343,32 @@ def _joint_plant_stage_diagnostics_enabled():
 _REDUCED_COUPLED_PROBE = ContextVar('reduced_coupled_probe', default=None)
 _REDUCED_COUPLED_STAGE_C_REQUEST = ContextVar(
     'reduced_coupled_stage_c_request', default=None)
+
+# Quarter-frame playback / contact residual alignment.  The acceptance gates
+# judge the rendered playback path (lowest shoe vertex vs floor, dense root
+# continuity, seam velocity) while the keyframe least-squares objective diluted
+# those per-sample *maximum* gates over ~1e5 rows.  When a reduced coupled solve
+# arms this request, the shared gate-normalised residual block (see
+# ``quarter_frame_playback``) is appended to the objective on the same
+# authoritative sampler.  Generation (full hybrid Jacobian) is unchanged: the
+# block is only added while the reduced adapter owns the residual.
+_QUARTER_FRAME_PLAYBACK_RESIDUAL = ContextVar(
+    'quarter_frame_playback_residual', default=None)
+# Solver priority, not a gate threshold.  The block is already normalised to
+# the gate limit (1.0 == exactly at the boundary); this weight makes a failing
+# per-side gate compete with the fit's dominant contact terms without changing
+# any acceptance limit.
+QUARTER_FRAME_PLAYBACK_PENALTY_WEIGHT = 2000.
+
+
+@contextmanager
+def request_quarter_frame_playback_residual(options=None):
+    """Arm the shared quarter-frame playback residual for a reduced solve."""
+    token = _QUARTER_FRAME_PLAYBACK_RESIDUAL.set(dict(options or {}))
+    try:
+        yield
+    finally:
+        _QUARTER_FRAME_PLAYBACK_RESIDUAL.reset(token)
 
 
 class ReducedCoupledProbeCaptured(Exception):
@@ -311,6 +579,35 @@ def mark_typed_contact_failure(report, error, *, stage):
         'reason': 'contact_foot_ik_unreachable',
         'unreachableSampleCount': int(evidence.get('unreachableSampleCount') or 0),
     }
+
+
+def _validation_source_reference_tracks(payload, names, count):
+    """Return the exact source-pose joint tracks on the validation clock.
+
+    The discontinuity classifier must never silently run without its source
+    reference when that reference exists. ``frames[i].sourceJoints`` is the
+    per-frame source reconstruction the rest of validation already treats as
+    the immutable temporal basis; missing/non-finite rows return ``None`` so
+    the caller can fail closed instead of claiming a local-only pass.
+    """
+    frames = (payload or {}).get('frames') or []
+    if len(frames) != int(count) or not names:
+        return None
+    tracks = {name: [] for name in names}
+    for frame in frames:
+        source = frame.get('sourceJoints') if isinstance(frame, dict) else None
+        if not isinstance(source, dict):
+            return None
+        for name in names:
+            value = source.get(name)
+            try:
+                value = np.asarray(value, dtype=float)
+            except (TypeError, ValueError, OverflowError):
+                return None
+            if value.shape != (3,) or not np.isfinite(value).all():
+                return None
+            tracks[name].append(value.tolist())
+    return tracks
 
 
 def contact_iterate_is_feasible(keyframe_error, playback_error, floor_penetration,
@@ -785,10 +1082,15 @@ ANATOMY_FIT_WEIGHT = 10000.
 
 
 def fit_anatomy_structure_residuals(points, names, reference, *, span_targets=None, head_reference=None):
-    """Use the same existing anatomy repair rows required by final acceptance."""
+    """Use the same existing anatomy repair rows required by final acceptance.
+
+    The fit objective receives ``ANATOMY_FIT_MARGIN`` so an active-set hinge at
+    its sharp boundary has a continuous derivative; validation and repair keep
+    the exact ``margin=0`` threshold through the same producer.
+    """
     from .anatomical_repair import repair_residuals
     return repair_residuals(points, names, span_targets, reference=reference,
-                            head_reference=head_reference)[0]
+                            head_reference=head_reference, margin=ANATOMY_FIT_MARGIN)[0]
 
 
 # Keep pre-solve stages from consuming the whole candidate fit budget, while
@@ -831,6 +1133,14 @@ HEAD_ARTICULATION_FIT_WEIGHT = 1000.
 # raise the soft hinge/head floors so LS cannot invent repair_articulation_distortion.
 SUPPORT_ARTICULATION_FIT_WEIGHT = 8000.
 SUPPORT_HEAD_ARTICULATION_FIT_WEIGHT = 5000.
+# The keyframe native material anchor is a hard admission/validation contract
+# (0.5 mm), so its continuous hinge must be strong enough to beat soft pose and
+# temporal terms instead of merely duplicating the geometry equality.
+KEYFRAME_MATERIAL_HINGE_FIT_WEIGHT = 40000.
+# Fit margin below the unchanged 15 degree observed camera-heading gate. The
+# gate itself is untouched; the objective keeps headroom so fixing one side
+# (for example the keyframe material anchor) cannot push another side over.
+SOURCE_FOOT_RAY_FIT_MARGIN_RADIANS = float(np.deg2rad(1.0))
 # End-of-budget polish window so Stage-B seam work is not starved by anatomy/support mins.
 POLISH_RESERVE_FRACTION = .18
 POLISH_RESERVE_MAX_SECONDS = 25.
@@ -1273,6 +1583,31 @@ def hard_trajectory_and_root_failure(checks):
     if not isinstance(checks, dict) or not checks:
         return False
     return checks.get('trajectoryFit') is False and checks.get('rootTravel') is False
+
+
+def hard_trajectory_and_root_failure_is_measured(report):
+    """True only when both hard geometric gates failed with usable authority.
+
+    ``trajectoryFit`` and ``rootTravel`` fail closed when their target was never
+    supplied -- for example on the warm-start/validation route that binds the
+    candidate to its own rig instead of comparing it with itself. A fail-closed
+    gate is *unmeasured*; it is not a proven physical conflict, and treating it
+    as one short-circuits cheap projection polish and reports
+    ``unreachable_conflict`` while hiding the real cause (an incomplete soft
+    solve). Only a measured trajectory/root failure may be treated as decisive.
+    """
+    if not isinstance(report, dict):
+        return False
+    checks = report.get('checks') or {}
+    if not hard_trajectory_and_root_failure(checks):
+        return False
+    trajectory = report.get('trajectoryFitEvidence') or {}
+    if trajectory.get('status') == 'source_target_unavailable':
+        return False
+    root_travel = report.get('rootTravelEvidence') or {}
+    if root_travel.get('targetAuthorityAvailable') is False:
+        return False
+    return True
 
 
 def repeated_unreachable_support_conflict(attempts):
@@ -2430,7 +2765,7 @@ def unreachable_without_polish(report):
     if not isinstance(report, dict):
         return False
     checks = report.get('checks') or {}
-    if hard_trajectory_and_root_failure(checks):
+    if hard_trajectory_and_root_failure_is_measured(report):
         return True
     failed = set(failed_check_names(checks))
     reasons = set(report.get('physicalReasons') or [])
@@ -2693,12 +3028,15 @@ def canonical_bilateral_reference(points, names, execution, authoritative_sides=
             result[identifiable] = (np.einsum(
                 'fij,fnj->fni', rotation, result[identifiable] - hips[identifiable, None])
                 + hips[identifiable, None])
-        # Torso correction cannot move distal support points. A leg policy
-        # may subsequently derive its own target from these preserved limbs.
-        for side in ('left', 'right'):
-            for part in chains['legs'][1:]:
-                joint = index(side + '_' + part)
-                result[:, joint] = points[:, joint]
+        # Torso correction cannot move distal support points when a leg policy
+        # will subsequently derive its own target from these preserved limbs.
+        # An unconstrained leg chain has no later policy owner, so it must stay
+        # rigidly transported with its hip anchor instead of being partly reset.
+        if execution.get('legs') not in (None, 'unconstrained'):
+            for side in ('left', 'right'):
+                for part in chains['legs'][1:]:
+                    joint = index(side + '_' + part)
+                    result[:, joint] = points[:, joint]
         # Each limb policy owns its target after torso correction, including its anchors.
         points = result.copy()
     support_axis = None
@@ -3139,6 +3477,8 @@ def source_foot_patch_pose_binding_failure(payload, evidence=None):
     if not isinstance(pose, dict):
         pose = payload.get('sourcePoseReference')
     detail = foot_patch_pose_binding_failure(source.get('footPatchEvidence'), pose)
+    if detail == 'foot_patch_classification_stale':
+        return {'reason': 'source_foot_patch_classification_stale', 'detail': detail}
     if detail:
         return {'reason': 'source_foot_patch_pose_binding_invalid', 'detail': detail}
     return None
@@ -4750,6 +5090,16 @@ def fit_soft_solve_deadline(
     return solve_deadline, solve_budget
 
 
+def reduced_probe_deadline(overall_deadline, active_deadline, *, now=None):
+    """Validate a finite probe lease; active work cannot extend its owner."""
+    now = monotonic() if now is None else float(now)
+    overall, active = float(overall_deadline), float(active_deadline)
+    if not (math.isfinite(overall) and math.isfinite(active)
+            and now < active <= overall):
+        raise ValueError('probe deadline must be finite, future, and within overall budget')
+    return active
+
+
 def solve_fence_blocks_next_unit(*, now, deadline, last_unit_seconds):
     """True when the next optimization unit can no longer finish before the fence.
 
@@ -5886,6 +6236,35 @@ def bind_native_foot_material_tracks(tracks, *evidence_owners):
     return tracks
 
 
+def material_anchored_target_with_registered_root(
+        target, names, native_foot_tracks, payload, *, articulation_reference,
+        articulation_confidence, rig_root, registered_root, cyclic,
+        smooth_sigma=1.0):
+    """Production boundary for the shared material-anchored root target.
+
+    Keeps the fit's ``registered_root`` synchronized with the shared owner's
+    root placement so a later ``contact_consistent_policy_target`` call cannot
+    translate the correction back. Validation references are never touched.
+    """
+    from .source_grounded_support import material_anchored_source_target
+
+    try:
+        rebind_target, receipt = material_anchored_source_target(
+            target, names, native_foot_tracks, payload,
+            articulation_reference=articulation_reference,
+            articulation_confidence=articulation_confidence,
+            cyclic=cyclic, smooth_sigma=smooth_sigma)
+    except (ValueError, TypeError, KeyError, IndexError) as error:
+        return target, {'applied': False, 'reason': type(error).__name__,
+                        'detail': str(error)}, registered_root
+    if not receipt.get('applied'):
+        return target, receipt, registered_root
+    if float((receipt.get('root') or {}).get('maxNormMeters', 0.0)) > 1e-9:
+        registered_root = rebind_target[:, int(rig_root)].copy()
+        receipt['registeredRootUpdated'] = True
+    return rebind_target, receipt, registered_root
+
+
 def validated_native_material_binding(contact_foot_tracks, evidence):
     """The submitted proposal's refreshed tracks own validation playback.
 
@@ -5931,6 +6310,199 @@ def validated_native_material_binding(contact_foot_tracks, evidence):
             elif actual is not None and np.any(actual['active']):
                 return evidence_tracks
     return contact_foot_tracks
+
+
+def _native_episode_material_identity(episode):
+    """Exact material identity fields a producer must not re-select per episode."""
+    def rounded(values):
+        if values is None:
+            return None
+        array = np.asarray(values, dtype=float)
+        if array.shape != (3,) or not np.isfinite(array).all():
+            return None
+        return tuple(np.round(array, 9).tolist())
+
+    def scalar(value):
+        if value is None:
+            return None
+        try:
+            value = float(value)
+        except (TypeError, ValueError, OverflowError):
+            return None
+        return round(value, 9) if np.isfinite(value) else None
+
+    try:
+        triangle = int(episode.get('triangleIndex', -1))
+    except (TypeError, ValueError, OverflowError):
+        triangle = -1
+    return (triangle,
+            rounded(episode.get('barycentric')),
+            rounded(episode.get('materialOffsetLocalMeters')),
+            scalar(episode.get('referenceLengthMeters')),
+            scalar(episode.get('planeOffsetMeters')),
+            rounded(episode.get('surfaceNormal')))
+
+
+def _native_episode_span(episode):
+    return (int(episode['startFrame']), int(episode['endFrame']))
+
+
+def _native_material_authority_report(proposal, evidence_tracks, qualified_runs,
+                                      frame_count):
+    """Prove a proposal's qualified episodes are authorized by the source receipt.
+
+    The source-fit evidence carries the observed native episode set. A retained
+    proposal may legitimately extend that set over the producer's qualified
+    stationary runs, but it must never drop an observed episode, invent activity
+    outside a qualified run, or re-select a different material identity for one
+    anchor. Returns ``(passed, report)``; this is an authority proof, never an
+    episode-equality relaxation.
+    """
+    report = {'passed': False, 'reason': None, 'sides': {}}
+    if not (isinstance(proposal, dict) and proposal.get('version') == 2):
+        report['reason'] = 'proposal_tracks_unavailable'
+        return False, report
+    if type(frame_count) is not int or frame_count <= 0:
+        frame_count = _native_track_frame_count(proposal)
+    if type(frame_count) is not int or frame_count <= 0:
+        report['reason'] = 'proposal_clock_unavailable'
+        return False, report
+    try:
+        proposal_valid = _validated_native_tracks(proposal, frame_count)
+    except (KeyError, TypeError, ValueError, IndexError):
+        report['reason'] = 'proposal_tracks_invalid'
+        return False, report
+    if evidence_tracks is None:
+        report.update(passed=True, reason='no_evidence_binding')
+        return True, report
+    evidence_count = _native_track_frame_count(evidence_tracks)
+    if evidence_count != frame_count:
+        report['reason'] = 'source_clock_mismatch'
+        report['sourceFrameCount'] = evidence_count
+        report['proposalFrameCount'] = frame_count
+        return False, report
+    try:
+        evidence_valid = _validated_native_tracks(evidence_tracks, evidence_count)
+    except (KeyError, TypeError, ValueError, IndexError):
+        report['reason'] = 'source_tracks_unreadable'
+        return False, report
+    if not any(np.any(entry['active']) for entry in evidence_valid.values()):
+        report.update(passed=True, reason='no_observed_authority')
+        return True, report
+    runs_by_side = qualified_runs or {}
+    for side in ('left', 'right'):
+        evidence = evidence_valid.get(side)
+        if evidence is None or not np.any(evidence['active']):
+            continue
+        proposal_side = proposal_valid.get(side)
+        evidence_episodes = list((evidence_tracks.get(side) or {}).get('episodes') or [])
+        proposal_episodes = list((proposal.get(side) or {}).get('episodes') or [])
+        side_report = {'observedEpisodeCount': len(evidence_episodes),
+                       'proposalEpisodeCount': len(proposal_episodes)}
+        report['sides'][side] = side_report
+        if proposal_side is None:
+            report['reason'] = f'{side}_proposal_side_missing'
+            return False, report
+        for episode in evidence_episodes:
+            try:
+                start, end = _native_episode_span(episode)
+            except (KeyError, TypeError, ValueError):
+                report['reason'] = f'{side}_observed_episode_malformed'
+                return False, report
+            covering = [
+                candidate for candidate in proposal_episodes
+                if int(candidate.get('startFrame', -1)) <= start
+                and end <= int(candidate.get('endFrame', -1))
+                and candidate.get('regionRole') == episode.get('regionRole')]
+            if not covering:
+                report.update(reason=f'{side}_observed_episode_uncovered',
+                              uncovered={'startFrame': start, 'endFrame': end,
+                                         'regionRole': episode.get('regionRole')})
+                return False, report
+            if not any(
+                    str(candidate.get('anchorId')) == str(episode.get('anchorId'))
+                    or str(candidate.get('anchorId') or '').startswith('inferred-')
+                    for candidate in covering):
+                report['reason'] = f'{side}_observed_episode_promoted'
+                return False, report
+        runs = [run for run in (runs_by_side.get(side) or [])
+                if isinstance(run, dict) and run.get('regionRole') in
+                ('forefoot', 'heel', 'full_sole')]
+        for episode in proposal_episodes:
+            try:
+                start, end = _native_episode_span(episode)
+            except (KeyError, TypeError, ValueError):
+                report['reason'] = f'{side}_proposal_episode_malformed'
+                return False, report
+            anchor = str(episode.get('anchorId') or '')
+            if anchor.startswith('inferred'):
+                authorized = any(
+                    int(run.get('startFrame', -1)) <= start
+                    and end <= int(run.get('endFrame', -1))
+                    and run.get('regionRole') == episode.get('regionRole')
+                    for run in runs)
+                if not authorized:
+                    report.update(reason=f'{side}_inferred_episode_without_qualified_run',
+                                  episode={'startFrame': start, 'endFrame': end,
+                                           'anchorId': anchor,
+                                           'regionRole': episode.get('regionRole')})
+                    return False, report
+                continue
+            matched = any(
+                str(observed.get('anchorId')) == anchor
+                and _native_episode_span(observed) == (start, end)
+                and observed.get('regionRole') == episode.get('regionRole')
+                and _native_episode_material_identity(observed)
+                == _native_episode_material_identity(episode)
+                for observed in evidence_episodes)
+            if not matched:
+                report.update(reason=f'{side}_unobserved_anchor_promoted',
+                              episode={'startFrame': start, 'endFrame': end,
+                                       'anchorId': anchor})
+                return False, report
+        grouped = {}
+        for episode in proposal_episodes:
+            grouped.setdefault(str(episode.get('anchorId') or ''), []).append(episode)
+        for anchor, group in grouped.items():
+            identities = {_native_episode_material_identity(episode)
+                          for episode in group}
+            if len(identities) != 1:
+                report['reason'] = f'{side}_material_identity_split'
+                report['anchorId'] = anchor
+                return False, report
+    report['passed'] = True
+    return True, report
+
+
+def qualified_native_material_binding(proposal, evidence_tracks, qualified_evidence,
+                                      frame_count):
+    """Select a proposal's exact producer-qualified episodes for validation.
+
+    ``qualified_evidence`` is the source receipt the producer consumed. The
+    proposal may extend the observed episode set only across the qualified
+    stationary runs that receipt authorizes. Anything else is refused so the
+    caller keeps the evidence-owned binding (or fails closed) rather than
+    promoting tracks without authority.
+    """
+    if not (isinstance(proposal, dict) and proposal.get('version') == 2):
+        return None, {'passed': False, 'reason': 'proposal_tracks_unavailable'}
+    if type(frame_count) is not int or frame_count <= 0:
+        frame_count = _native_track_frame_count(proposal)
+    if type(frame_count) is not int or frame_count <= 0:
+        return None, {'passed': False, 'reason': 'proposal_clock_unavailable'}
+    runs = {}
+    if isinstance(qualified_evidence, dict):
+        from .contact_constraints import qualified_stationary_support_runs
+        for side in ('left', 'right'):
+            try:
+                found, _ = qualified_stationary_support_runs(
+                    qualified_evidence, side, frame_count)
+            except (KeyError, TypeError, ValueError, IndexError):
+                found = []
+            runs[side] = found
+    passed, report = _native_material_authority_report(
+        proposal, evidence_tracks, runs, frame_count)
+    return (proposal if passed else None), report
 
 
 def native_material_tracks_active(tracks):
@@ -6158,7 +6730,8 @@ def native_material_contact_domain(key_points, dense_points, names, offsets, tra
             _, dense_metrics = native_material_playback_residuals(
                 dense_points, names, offsets, tracks, dense_cursors, wrap=cyclic,
                 interpolation=INTERPOLATION, return_metrics=True,
-                fractional_side_axes=dense_side_axes)
+                fractional_side_axes=dense_side_axes,
+                native_geometry=native_geometry, foot_scale=foot_scale)
         key_metrics = {}
         if include_keyframe_clock:
             _, key_metrics = native_material_playback_residuals(
@@ -6199,6 +6772,66 @@ def native_material_contact_domain(key_points, dense_points, names, offsets, tra
         verdict = {**verdict, 'passed': False,
                    'reason': 'native_material_required_proof_missing'}
     return active, metrics, required, verdict
+
+
+def native_material_keyframe_hinge_rows(points, names, offsets, tracks, positions, *,
+                                        side_axes=None, native_geometry=None,
+                                        foot_scale=None,
+                                        weight=KEYFRAME_MATERIAL_HINGE_FIT_WEIGHT):
+    """Continuous keyframe-clock material contact hinge for the fit objective.
+
+    ``native_material_contact_domain`` only admits an iterate whose exact
+    keyframe stationary material error clears ``KEYFRAME_CONTACT_LIMIT_METERS``,
+    but that check is a discrete predicate: the trajectory objective otherwise
+    sees only the unbounded geometry equality and can settle above the hard
+    limit.  This returns one three-component residual per frame per material
+    clock side, measured by the same ``native_material_playback_residuals``
+    producer the admission predicate and validator consume.  Each vector is
+    exactly zero inside the unchanged per-mode limit and, outside it, preserves
+    the contact-error direction while growing linearly with the excess.  A
+    solver therefore receives a gradient toward the same feasible region the
+    gate will later enforce instead of a discontinuous reject.
+    """
+    from .contact_interpolation import native_material_playback_residuals
+    values = np.asarray(points, dtype=float)
+    cursors = np.asarray(positions, dtype=float).reshape(-1)
+    if (values.ndim != 3 or cursors.shape != (len(values),)
+            or not np.isfinite(values).all() or not np.isfinite(cursors).all()):
+        raise ValueError('keyframe material hinge inputs are malformed')
+    if not isinstance(tracks, dict) or tracks.get('version') != 2:
+        return np.zeros((len(values), 0))
+    columns = []
+    for side in ('left', 'right'):
+        track = tracks.get(side)
+        if not isinstance(track, dict):
+            continue
+        axes = None if side_axes is None else side_axes.get(side)
+        residual = native_material_playback_residuals(
+            values, names, offsets, {'version': 2, side: track}, cursors,
+            wrap=False, interpolation=INTERPOLATION, return_metrics=False,
+            key_side_axes=({side: axes} if axes is not None else None),
+            native_geometry=native_geometry, foot_scale=foot_scale)
+        if residual.ndim != 2 or residual.shape[1] < 3:
+            columns.append(np.zeros((len(values), 3)))
+            continue
+        vector = residual[:, :3]
+        limit = np.full(len(values), np.inf)
+        for episode in track.get('episodes') or ():
+            mode = str(episode.get('mode'))
+            episode_limit = (KEYFRAME_CONTACT_LIMIT_METERS if mode == 'stationary'
+                             else PLAYBACK_FLOOR_LIMIT_METERS
+                             if mode == 'verticalOnly' else None)
+            if episode_limit is None:
+                continue
+            start = max(0, int(episode.get('startFrame', 0)))
+            end = min(len(values) - 1, int(episode.get('endFrame', -1)))
+            if start <= end:
+                limit[start:end + 1] = float(episode_limit)
+        magnitude = np.linalg.norm(vector, axis=1)
+        excess = np.maximum(0., magnitude - limit)
+        factor = np.where(magnitude > 1e-12, weight * excess / np.maximum(magnitude, 1e-12), 0.)
+        columns.append(vector * factor[:, None])
+    return np.concatenate(columns, axis=1) if columns else np.zeros((len(values), 0))
 
 
 def rendered_native_material_contact_domain(
@@ -6261,6 +6894,24 @@ def establish_native_playback_contact_binding(rig, coordinates, tracks, evidence
     except (KeyError, TypeError, ValueError, IndexError) as error:
         return None, tracks, str(error)
     return refreshed, refreshed, None
+
+
+def _initial_native_height_playback_metrics(measure, report):
+    """An unreachable seed requires solving, not an initialization-time crash.
+
+    This guard is only for the skip-solve readiness measurement. Final playback
+    validation still propagates the typed failure to rejected-state retention.
+    """
+    from .contact_interpolation import ContactFootIKUnreachable
+    try:
+        return measure()
+    except ContactFootIKUnreachable as error:
+        report['nativeHeightPlaybackInitializationFailure'] = error.evidence()
+        return None, {
+            'available': False, 'sampleCount': 0,
+            'maximumErrorMeters': None,
+            'reason': 'contact_foot_ik_unreachable',
+        }
 
 
 def _retain_pre_validation_solver_state(
@@ -7448,6 +8099,19 @@ def project_interval_playback_plants(coordinates, rig, pinned, contact_targets, 
     hermite context so neighbor tangents and sparse seams stop fighting each other.
     """
     coords = np.asarray(coordinates, dtype=float).copy()
+    if deadline is not None and monotonic() >= deadline:
+        # An expired repair must not start FK or alter the retained pose.
+        return coords
+    targets = np.asarray(contact_targets, dtype=float)
+    count = len(coords)
+    failing = []
+    if count >= 2 and np.any(pinned):
+        failing = _playback_failing_intervals(
+            coords, rig, pinned, targets, cyclic=cyclic, floor=floor)
+        if deadline is not None and monotonic() >= deadline:
+            # The scan itself may have exhausted the repair window; return the
+            # untouched pose without decoding it.
+            return coords
     original_coordinates = coords.copy()
     original_points = rig.decode(coords)
     reference_points = original_points if spike_reference is None else np.asarray(spike_reference)
@@ -7520,13 +8184,9 @@ def project_interval_playback_plants(coordinates, rig, pinned, contact_targets, 
             return repaired
         return safe
 
-    targets = np.asarray(contact_targets, dtype=float)
-    count = len(coords)
-    if count < 2 or not np.any(pinned) or (deadline is not None and monotonic() >= deadline):
+    if count < 2 or not np.any(pinned):
         return finalize_projection(coords)
-    failing = _playback_failing_intervals(
-        coords, rig, pinned, targets, cyclic=cyclic, floor=floor)
-    if not failing or (deadline is not None and monotonic() >= deadline):
+    if not failing:
         return finalize_projection(coords)
     key_peak = float(np.max(np.linalg.norm(
         (rig.decode(coords) - targets)[pinned], axis=-1), initial=0.))
@@ -7623,10 +8283,25 @@ def project_interval_playback_plants(coordinates, rig, pinned, contact_targets, 
                     run_nfev = min(nfev, max(4, int(remaining * 2)))
                 else:
                     run_nfev = nfev
+                run_range = list(range(run_start, run_end + 1))
+                before_run = coords.copy()
                 coords = project_run(
-                    coords, list(range(run_start, run_end + 1)), rig, pinned, targets,
+                    coords, run_range, rig, pinned, targets,
                     chain, cyclic=cyclic, floor=floor, max_nfev=run_nfev,
                     deadline=deadline)
+                if not np.array_equal(retain_safe_projection(coords), coords):
+                    # A root-inclusive fix can clear plants while spiking root
+                    # acceleration or jerk. Re-run the same distal solve with the
+                    # root held so a safe floor/contact repair is not discarded
+                    # just because the free-root variant was temporally invalid.
+                    rootless = [slot for slot in chain if slot != rig.root]
+                    if rootless:
+                        retry = project_run(
+                            before_run, run_range, rig, pinned, targets,
+                            rootless, cyclic=cyclic, floor=floor,
+                            max_nfev=run_nfev, deadline=deadline)
+                        if np.array_equal(retain_safe_projection(retry), retry):
+                            coords = retry
                 if (_playback_contact_sample_error(
                         coords, rig, pinned, targets, cyclic=cyclic)
                         < PLAYBACK_CONTACT_LIMIT_METERS):
@@ -8933,6 +9608,1063 @@ def relative_motion_quality(points, reference, names, fps, *, spike_reference=No
             'introducedSpikes': spikes, 'rotation': rotation}
 
 
+LOCAL_ARTICULATION_TEMPORAL_FLOOR_DEGREES = 12.0
+LOCAL_ARTICULATION_TEMPORAL_SOURCE_FACTOR = 2.5
+
+ROOT_CONTACT_REPAIR_SUBFRAME_STEP = .25
+ROOT_CONTACT_REPAIR_TARGET_LIMIT_RATIO = .78
+ROOT_CONTACT_REPAIR_MAX_CORRECTION_METERS = .02
+ROOT_CONTACT_REPAIR_FOOT_POSITION_TOLERANCE_METERS = 1e-4
+ROOT_CONTACT_REPAIR_FOOT_ORIENTATION_TOLERANCE = 1e-6
+ROOT_CONTACT_REPAIR_MAX_ROUNDS = 3
+ROOT_CONTACT_REPAIR_DEVIATION_WEIGHT = 1.
+ROOT_CONTACT_REPAIR_VIOLATION_WEIGHT = 1e4
+
+NATIVE_SOLE_PLANE_REPAIR_DENSE_STEP = .25
+NATIVE_SOLE_PLANE_REPAIR_TARGET_LIMIT_RATIO = .8
+NATIVE_SOLE_PLANE_REPAIR_MAX_CORRECTION_METERS = .012
+NATIVE_SOLE_PLANE_REPAIR_SMOOTH_WEIGHT = 2.
+NATIVE_SOLE_PLANE_REPAIR_DEVIATION_WEIGHT = 8.
+NATIVE_SOLE_PLANE_REPAIR_VIOLATION_WEIGHT = 3e3
+NATIVE_SOLE_PLANE_REPAIR_MAX_ROUNDS = 2
+
+
+def _local_rotation_increment_second_difference_degrees(coordinates, rig, *, cyclic):
+    """Frame-to-frame reversal of the stored local articulation trajectory.
+
+    The fixed rig stores local rotations (columns ``3:``) and root translation
+    (columns ``0:3``). For each rotatable joint this measures the change between
+    consecutive local-relative increment vectors, i.e. the second difference of
+    the local rotation trajectory expressed as a rotvec. That is the quantity
+    sub-frame Hermite interpolation magnifies: a fit can match every world joint
+    position and still reverse these increments and spike between keys because
+    redundant torso joints compensate at the keyframes.
+    """
+    values = np.asarray(coordinates, dtype=float).reshape(-1, rig.width)
+    count = len(values)
+    joint_count = len(rig.active)
+    if count < (2 if cyclic else 3) or joint_count == 0:
+        return np.zeros((count, joint_count))
+    rotations = Rotation.from_rotvec(
+        values[:, 3:].reshape(-1, 3)).as_matrix().reshape(count, joint_count, 3, 3)
+    if cyclic:
+        following = (np.arange(count) + 1) % count
+        relative = np.einsum('tnji,tnjk->tnik', rotations, rotations[following])
+        increments = Rotation.from_matrix(
+            relative.reshape(-1, 3, 3)).as_rotvec().reshape(count, joint_count, 3)
+        second = increments - np.roll(increments, 1, axis=0)
+        return np.degrees(np.linalg.norm(second, axis=2))
+    relative = np.einsum('tnji,tnjk->tnik', rotations[:-1], rotations[1:])
+    increments = Rotation.from_matrix(
+        relative.reshape(-1, 3, 3)).as_rotvec().reshape(count - 1, joint_count, 3)
+    second = np.zeros((count, joint_count))
+    second[1:count - 1] = np.linalg.norm(increments[1:] - increments[:-1], axis=2)
+    return np.degrees(second)
+
+
+def local_articulation_temporal_metrics(coordinates, rig, reference_coordinates=None,
+                                        *, cyclic=True):
+    """Source-guided local-articulation temporal excess.
+
+    A joint's local increment second difference is allowed up to the retained
+    source articulation's own value scaled by a factor, with an absolute floor,
+    so genuine source motion is never penalized. Exceeding that budget is a
+    source-unsupported coordinate reversal (or amplification) that the world
+    joint-position gates cannot see because redundant spine/torso joints can
+    compensate while every decoded joint still lands on target.
+    """
+    candidate = _local_rotation_increment_second_difference_degrees(
+        coordinates, rig, cyclic=cyclic)
+    if reference_coordinates is None:
+        reference = np.zeros_like(candidate)
+    else:
+        reference = _local_rotation_increment_second_difference_degrees(
+            reference_coordinates, rig, cyclic=cyclic)
+        if reference.shape != candidate.shape:
+            reference = np.zeros_like(candidate)
+    allowance = np.maximum(reference * LOCAL_ARTICULATION_TEMPORAL_SOURCE_FACTOR,
+                           LOCAL_ARTICULATION_TEMPORAL_FLOOR_DEGREES)
+    excess = candidate - allowance
+    joint_names = [rig.names[joint] for joint in rig.active]
+    events = []
+    for frame, joint in np.argwhere(excess > 0.):
+        events.append({
+            'joint': joint_names[joint],
+            'frameIndex': int(frame),
+            'candidateDegrees': float(candidate[frame, joint]),
+            'referenceDegrees': float(reference[frame, joint]),
+            'allowanceDegrees': float(allowance[frame, joint]),
+            'excessDegrees': float(excess[frame, joint]),
+        })
+    events.sort(key=lambda event: -event['excessDegrees'])
+    return {
+        'passed': not events,
+        'eventCount': len(events),
+        'events': events[:32],
+        'maxExcessDegrees': float(max(0., float(np.max(excess, initial=0.)))),
+        'maxCandidateDegrees': float(np.max(candidate, initial=0.)),
+        'maxReferenceDegrees': float(np.max(reference, initial=0.)),
+        'floorDegrees': LOCAL_ARTICULATION_TEMPORAL_FLOOR_DEGREES,
+        'sourceFactor': LOCAL_ARTICULATION_TEMPORAL_SOURCE_FACTOR,
+        'cyclic': bool(cyclic),
+    }
+
+
+def _material_reference_coordinates(rig):
+    """The retained source articulation bound to a fixed rig, or ``None``."""
+    material = getattr(rig, 'material_frames', None)
+    values = material.get('referenceCoordinates') if isinstance(material, dict) else None
+    if values is None:
+        values = getattr(rig, 'material_reference_coordinates', None)
+    if values is None:
+        return None
+    try:
+        return np.asarray(values, dtype=float).reshape(-1, rig.width)
+    except (TypeError, ValueError):
+        return None
+
+
+def source_guided_local_articulation_reencode(coordinates, rig, reference_coordinates=None,
+                                              *, cyclic=True, world_tolerance_m=1e-4,
+                                              regularization=1e-6, max_nfev=200,
+                                              deadline=None):
+    """Resolve the fitted local-rotation redundancy toward the source articulation.
+
+    Joint positions alone leave a kinematic null space. A source-unsupported
+    bone-axis twist can drift and reverse there while every world/contact gate
+    still passes. Re-solving each frame with the retained source articulation as
+    the seed and prior keeps decoded world joints and native foot material
+    frames fixed while removing that drift, so the stored
+    trajectory no longer reverses between keys under sub-frame interpolation.
+
+    The re-encoding is accepted only when the decoded world joints move by no
+    more than ``world_tolerance_m``, foot rotation matrices agree to 1e-4 in
+    Frobenius norm, and source-guided temporal excess strictly decreases.
+    These are per-key constraints, not a claim of sub-frame contact validity.
+    Otherwise the original coordinates are returned.
+    """
+    values = np.asarray(coordinates, dtype=float).reshape(-1, rig.width).copy()
+    count = len(values)
+    joint_count = len(rig.active)
+    if reference_coordinates is None:
+        reference_coordinates = _material_reference_coordinates(rig)
+    receipt = {'applied': False, 'reason': None,
+               'worldToleranceMeters': float(world_tolerance_m),
+               'regularization': float(regularization)}
+    if reference_coordinates is None or count < 3 or joint_count == 0:
+        receipt['reason'] = 'source_reference_unavailable'
+        return values, receipt
+    reference = np.asarray(reference_coordinates, dtype=float).reshape(count, rig.width)
+    if deadline is not None and monotonic() >= deadline:
+        receipt['reason'] = 'time_budget'
+        return values, receipt
+    before = local_articulation_temporal_metrics(values, rig, reference, cyclic=cyclic)
+    receipt['metricsBefore'] = before
+    if not before['eventCount']:
+        receipt['reason'] = 'no_source_unsupported_reversal'
+        return values, receipt
+
+    offsets = np.asarray(rig.offsets, dtype=float)
+    parents = list(rig.parents)
+    order = list(rig.order)
+    names = list(rig.names)
+    rotation_joint_indices = list(rig.active)
+    active_index = {joint: index for index, joint in enumerate(rotation_joint_indices)}
+    material_joints = [joint for joint, name in enumerate(names) if name.endswith('_foot')]
+
+    def forward(roots, local_rotations, *, include_material=False):
+        frames = len(roots)
+        points = np.empty((frames, len(names), 3))
+        matrices = {}
+        identity = np.broadcast_to(np.eye(3), (frames, 3, 3))
+        for joint in order:
+            parent = parents[joint]
+            local = local_rotations[:, active_index[joint]] if joint in active_index else identity
+            matrices[joint] = local if parent < 0 else matrices[parent] @ local
+            if parent < 0:
+                points[:, joint] = roots
+            else:
+                points[:, joint] = points[:, parent] + np.einsum(
+                    'fij,j->fi', matrices[joint], offsets[joint])
+        if include_material:
+            return points, np.stack([matrices[joint] for joint in material_joints], axis=1)
+        return points
+
+    def rotations_from(values):
+        return Rotation.from_rotvec(
+            values[:, 3:].reshape(-1, 3)).as_matrix().reshape(count, joint_count, 3, 3)
+
+    if material_joints:
+        target_points, target_material = forward(
+            values[:, :3], rotations_from(values), include_material=True)
+    else:
+        target_points = forward(values[:, :3], rotations_from(values))
+        target_material = None
+    base = values[:, :3]
+    solved = np.empty((count, joint_count * 3))
+    for frame in range(count):
+        if deadline is not None and monotonic() >= deadline:
+            receipt['reason'] = 'time_budget'
+            return values, receipt
+        seed = reference[frame, 3:].copy()
+        frame_root = base[frame:frame + 1]
+        frame_target = target_points[frame]
+        frame_material = target_material[frame] if material_joints else None
+
+        def residuals(candidate_rotations, seed=seed, frame_root=frame_root,
+                      frame_target=frame_target, frame_material=frame_material):
+            rotations = Rotation.from_rotvec(candidate_rotations.reshape(-1, 3)).as_matrix().reshape(
+                1, joint_count, 3, 3)
+            if material_joints:
+                points, material = forward(frame_root, rotations, include_material=True)
+                # Full SO(3) frames, not just bone directions: axial twist moves
+                # native mesh/contact points even when every joint center agrees.
+                frame_residual = (material[0] - frame_material).ravel()
+            else:
+                points = forward(frame_root, rotations)
+                frame_residual = np.empty(0)
+            return np.concatenate([
+                (points[0] - frame_target).ravel(), frame_residual,
+                np.sqrt(regularization) * (candidate_rotations - seed)])
+
+        solved[frame] = least_squares(residuals, seed, method='trf',
+                                      max_nfev=max_nfev).x
+
+    candidate_values = np.concatenate([base, solved], axis=1)
+    from .physical_validation import SOCKET_ALIGNMENT_MAX_LATERAL_RATIO
+    candidate_values = project_neck_attachment_values(
+        candidate_values, offsets, names, rotation_joint_indices,
+        SOCKET_ALIGNMENT_MAX_LATERAL_RATIO - ANATOMY_FIT_MARGIN)
+
+    original_world = np.asarray(rig.decode(values), dtype=float)
+    candidate_world = np.asarray(rig.decode(candidate_values), dtype=float)
+    world_deviation = float(np.max(np.linalg.norm(candidate_world - original_world, axis=2)))
+    receipt['maximumWorldDeviationMeters'] = world_deviation
+    if world_deviation > world_tolerance_m:
+        receipt['reason'] = 'world_deviation_exceeds_tolerance'
+        return values, receipt
+    if material_joints:
+        candidate_material = forward(
+            candidate_values[:, :3], rotations_from(candidate_values), include_material=True)[1]
+        material_deviation = float(np.max(np.linalg.norm(
+            candidate_material - target_material, axis=(-2, -1))))
+        receipt['maximumMaterialFrameDeviation'] = material_deviation
+        if not np.isfinite(material_deviation) or material_deviation > 1e-4:
+            receipt['reason'] = 'material_frame_deviation_exceeds_tolerance'
+            return values, receipt
+
+    after = local_articulation_temporal_metrics(candidate_values, rig, reference, cyclic=cyclic)
+    receipt['metricsAfter'] = after
+    if after['maxExcessDegrees'] < before['maxExcessDegrees']:
+        receipt['applied'] = True
+        receipt['reason'] = 'source_reference_redundancy_resolved'
+        return candidate_values, receipt
+    receipt['reason'] = 'no_temporal_improvement'
+    return values, receipt
+
+
+def _dense_cyclic_root_samples(roots, *, count, fps, scale,
+                               step=ROOT_CONTACT_REPAIR_SUBFRAME_STEP):
+    """Sample the production dense-root clock from root translations alone.
+
+    The playback root gate reads the Hermite-interpolated pelvis positions on
+    the quarter-frame render clock, including both wrap stencils. Root
+    interpolation is independent of the rotation channels, so this evaluates
+    exactly the gate owner's root path without re-sampling every joint.
+    """
+    from .rig_interpolation import hermite_samples
+    from .quarter_frame_playback import dense_root_continuity_samples
+    roots = np.asarray(roots, dtype=float).reshape(-1, 3)
+    cursors = np.arange(0., float(count), float(step))
+    first = np.floor(cursors).astype(int)
+    last = (first + 1) % int(count)
+    alpha = cursors - first
+    sampled = hermite_samples(roots, first, last, alpha, wrap=True,
+                              quaternion=False, smooth_limiter=True)
+    samples = dense_root_continuity_samples(
+        cursors, sampled, fps=fps, scale=scale, period=count)
+    return cursors, sampled, samples
+
+
+def _worst_dense_root_sample(samples):
+    return max(samples, key=lambda sample: sample['secondDifferenceMetersAt30Hz'])
+
+
+def _leg_plant_chain(rig, side):
+    """``(hip, knee, ankle, foot)`` joints for one side, or ``None``.
+
+    The root re-plant owns only the standard knee -> ankle -> foot articulation
+    below the hip socket. Another layout is refused instead of guessed.
+    """
+    names = list(rig.names)
+    parents = list(rig.parents)
+    chain = []
+    for part in ('hip', 'knee', 'ankle', 'foot'):
+        name = f'{side}_{part}'
+        if name not in names:
+            return None
+        chain.append(names.index(name))
+    hip, knee, ankle, foot = chain
+    if parents[knee] != hip or parents[ankle] != knee or parents[foot] != ankle:
+        return None
+    for joint in (knee, ankle, foot):
+        if joint not in rig.slots:
+            return None
+    return chain
+
+
+def _frame_world_matrices(rotations, frame, rig, active_index):
+    matrices = {}
+    for joint in rig.order:
+        parent = rig.parents[joint]
+        local = (rotations[frame, active_index[joint]]
+                 if joint in active_index else np.eye(3))
+        matrices[joint] = local if parent < 0 else matrices[parent] @ local
+    return matrices
+
+
+def temporally_coupled_root_contact_repair(
+        coordinates, rig, *, cyclic=True, fps=30., scale=None,
+        reference_coordinates=None, deadline=None,
+        maximum_correction_m=ROOT_CONTACT_REPAIR_MAX_CORRECTION_METERS,
+        target_limit_ratio=ROOT_CONTACT_REPAIR_TARGET_LIMIT_RATIO,
+        foot_position_tolerance_m=ROOT_CONTACT_REPAIR_FOOT_POSITION_TOLERANCE_METERS,
+        foot_orientation_tolerance=ROOT_CONTACT_REPAIR_FOOT_ORIENTATION_TOLERANCE,
+        max_rounds=ROOT_CONTACT_REPAIR_MAX_ROUNDS):
+    """Repair a cyclic root-translation reversal with a bounded foot re-plant.
+
+    The stored seam rows and per-frame root temporal rows deliberately do not
+    differentiate the wrap; the acceptance gates judge the interpolated
+    quarter-frame root path instead. A fitted clip can therefore satisfy every
+    stored-frame gate while the pelvis translation reverses across the loop and
+    the Hermite sampler measures a large second difference there.
+
+    This owns that defect at the producer:
+
+    * Only the failing cyclic root-translation keys are corrected, by a bounded
+      least-squares deviation from the fitted root, with a hinge on the exact
+      dense-root gate quantity. No threshold is relaxed.
+    * Every corrected frame re-plants the feet by re-solving the knee, ankle and
+      foot rotation of each standard leg chain so the ankle and foot world
+      position and the foot world orientation stay at the input pose. Mesh,
+      material contact and source-foot projection are unchanged.
+    * All other local articulation (hips, spine, arms, head) is untouched, so
+      the articulated motion is preserved up to the root translation itself.
+
+    The repair is accepted only when the dense-root excess is removed, the
+    correction stays within ``maximum_correction_m``, the feet are preserved
+    within tolerance, only the root/leg-plant coordinates changed, and the
+    seam-closure score did not worsen. Otherwise the original coordinates are
+    returned unchanged.
+    """
+    values = np.asarray(coordinates, dtype=float).reshape(-1, rig.width).copy()
+    count = len(values)
+    receipt = {
+        'applied': False, 'reason': None, 'cyclic': bool(cyclic),
+        'maximumCorrectionMeters': float(maximum_correction_m),
+        'targetLimitRatio': float(target_limit_ratio),
+    }
+    if not cyclic or count < 3:
+        receipt['reason'] = 'non_cyclic_or_too_short'
+        return values, receipt
+    from .quarter_frame_playback import (
+        ROOT_CONTINUITY_LIMIT_BODY_RATIO, root_stencil_basis)
+    if scale is None:
+        scale = body_scale(np.asarray(rig.decode(values), dtype=float), list(rig.names))
+    scale = float(scale)
+    if not np.isfinite(scale) or scale <= 0.:
+        receipt['reason'] = 'invalid_body_scale'
+        return values, receipt
+    limit = float(ROOT_CONTINUITY_LIMIT_BODY_RATIO) * scale
+    target = max(0., min(1., float(target_limit_ratio))) * limit
+    receipt['denseRootLimitMetersAt30Hz'] = limit
+    receipt['denseRootTargetMetersAt30Hz'] = target
+    if deadline is not None and monotonic() >= deadline:
+        receipt['reason'] = 'time_budget'
+        return values, receipt
+
+    roots = values[:, :3]
+    _, _, samples = _dense_cyclic_root_samples(
+        roots, count=count, fps=fps, scale=scale)
+    before = _worst_dense_root_sample(samples)
+    receipt['denseRootBefore'] = dict(before)
+    if before['excess'] <= 0.:
+        receipt['reason'] = 'dense_root_gate_passes'
+        return values, receipt
+
+    repaired_roots = roots.copy()
+    rounds = []
+    for _ in range(max(1, int(max_rounds))):
+        if deadline is not None and monotonic() >= deadline:
+            receipt['reason'] = 'time_budget'
+            return values, receipt
+        _, _, current_samples = _dense_cyclic_root_samples(
+            repaired_roots, count=count, fps=fps, scale=scale)
+        current = _worst_dense_root_sample(current_samples)
+        if current['excess'] <= 0.:
+            break
+        events = [sample['cursor'] for sample in current_samples
+                  if sample['excess'] > 0.]
+        _, frames = root_stencil_basis(
+            count, rig.width, events,
+            sample_spacing=ROOT_CONTACT_REPAIR_SUBFRAME_STEP, cyclic=True)
+        frames = [int(frame) for frame in frames]
+        if not frames:
+            break
+        base = repaired_roots[frames].reshape(-1).copy()
+
+        def root_residual(proposal, base=base, frames=frames):
+            if deadline is not None and monotonic() >= deadline:
+                raise TimeoutError
+            trial = repaired_roots.copy()
+            trial[frames] = proposal.reshape(len(frames), 3)
+            _, _, trial_samples = _dense_cyclic_root_samples(
+                trial, count=count, fps=fps, scale=scale)
+            worst = _worst_dense_root_sample(trial_samples)
+            violation = max(
+                0., worst['secondDifferenceMetersAt30Hz'] - target)
+            return np.concatenate([
+                ROOT_CONTACT_REPAIR_DEVIATION_WEIGHT * (proposal - base),
+                [ROOT_CONTACT_REPAIR_VIOLATION_WEIGHT * violation]])
+
+        try:
+            solved = least_squares(
+                root_residual, base, method='trf',
+                xtol=1e-13, ftol=1e-13, gtol=1e-13, max_nfev=200)
+        except TimeoutError:
+            receipt['reason'] = 'time_budget'
+            return values, receipt
+        proposal_roots = repaired_roots.copy()
+        proposal_roots[frames] = solved.x.reshape(len(frames), 3)
+        _, _, proposal_samples = _dense_cyclic_root_samples(
+            proposal_roots, count=count, fps=fps, scale=scale)
+        proposal_worst = _worst_dense_root_sample(proposal_samples)
+        rounds.append({
+            'frames': frames,
+            'denseRootMetersAt30Hz': float(
+                proposal_worst['secondDifferenceMetersAt30Hz']),
+            'maximumCorrectionMeters': float(np.max(
+                np.linalg.norm(proposal_roots - roots, axis=1), initial=0.)),
+        })
+        if (proposal_worst['secondDifferenceMetersAt30Hz']
+                >= current['secondDifferenceMetersAt30Hz']):
+            break
+        repaired_roots = proposal_roots
+        if proposal_worst['excess'] <= 0.:
+            break
+
+    receipt['rounds'] = rounds
+    correction_norms = np.linalg.norm(repaired_roots - roots, axis=1)
+    maximum_correction = float(np.max(correction_norms, initial=0.))
+    receipt['maximumAppliedCorrectionMeters'] = maximum_correction
+    receipt['correctedFrames'] = [
+        int(frame) for frame in np.flatnonzero(correction_norms > 1e-9)]
+    if maximum_correction > float(maximum_correction_m) + 1e-12:
+        receipt['reason'] = 'correction_exceeds_bound'
+        return values, receipt
+
+    _, _, after_samples = _dense_cyclic_root_samples(
+        repaired_roots, count=count, fps=fps, scale=scale)
+    after = _worst_dense_root_sample(after_samples)
+    receipt['denseRootAfter'] = dict(after)
+    if after['excess'] > 0.:
+        receipt['reason'] = 'dense_root_gate_still_failing'
+        return values, receipt
+    if (after['secondDifferenceMetersAt30Hz']
+            >= before['secondDifferenceMetersAt30Hz']):
+        receipt['reason'] = 'no_dense_root_improvement'
+        return values, receipt
+
+    # Re-plant the feet: hold every ankle/foot world pose at the input while
+    # only the corrected frames move, by re-solving that leg's knee/ankle
+    # rotations and re-orienting the foot joint.
+    names = list(rig.names)
+    parents = list(rig.parents)
+    offsets = np.asarray(rig.offsets, dtype=float)
+    active_index = {joint: index for index, joint in enumerate(rig.active)}
+    rotations = Rotation.from_rotvec(
+        values[:, 3:].reshape(-1, 3)).as_matrix().reshape(
+            count, len(rig.active), 3, 3)
+    points_before = np.asarray(rig.decode(values), dtype=float)
+    repaired = values.copy()
+    repaired[:, :3] = repaired_roots
+    solved_sides = set()
+    for frame in range(count):
+        if deadline is not None and monotonic() >= deadline:
+            receipt['reason'] = 'time_budget'
+            return values, receipt
+        delta = repaired_roots[frame] - roots[frame]
+        if not np.any(np.abs(delta) > 1e-12):
+            continue
+        matrices = _frame_world_matrices(rotations, frame, rig, active_index)
+        for side in ('left', 'right'):
+            chain = _leg_plant_chain(rig, side)
+            if chain is None:
+                continue
+            hip, knee, ankle, foot = chain
+            knee_base = matrices[parents[knee]]
+            target_ankle = points_before[frame, ankle]
+            target_foot_matrix = matrices[foot]
+            hip_new = points_before[frame, hip] + delta
+            knee_seed = values[
+                frame, rig.slots[knee]:rig.slots[knee] + 3].copy()
+            ankle_seed = values[
+                frame, rig.slots[ankle]:rig.slots[ankle] + 3].copy()
+
+            def ankle_position(proposal, knee_base=knee_base, hip_new=hip_new,
+                               knee_offset=offsets[knee],
+                               ankle_offset=offsets[ankle]):
+                knee_rotation = Rotation.from_rotvec(proposal[:3]).as_matrix()
+                ankle_rotation = Rotation.from_rotvec(proposal[3:]).as_matrix()
+                knee_point = hip_new + (knee_base @ knee_rotation) @ knee_offset
+                return knee_point + (knee_base @ knee_rotation
+                                     @ ankle_rotation) @ ankle_offset
+
+            def leg_residual(proposal, target_ankle=target_ankle,
+                             knee_seed=knee_seed, ankle_seed=ankle_seed):
+                if deadline is not None and monotonic() >= deadline:
+                    raise TimeoutError
+                return np.concatenate([
+                    ankle_position(proposal) - target_ankle,
+                    .02 * (proposal[:3] - knee_seed),
+                    .02 * (proposal[3:] - ankle_seed)])
+
+            try:
+                leg_solution = least_squares(
+                    leg_residual, np.concatenate([knee_seed, ankle_seed]),
+                    method='trf', xtol=1e-14, ftol=1e-14, gtol=1e-14,
+                    max_nfev=200)
+            except TimeoutError:
+                receipt['reason'] = 'time_budget'
+                return values, receipt
+            proposal = leg_solution.x
+            knee_rotation = Rotation.from_rotvec(proposal[:3]).as_matrix()
+            ankle_rotation = Rotation.from_rotvec(proposal[3:]).as_matrix()
+            foot_rotation = ((knee_base @ knee_rotation @ ankle_rotation).T
+                             @ target_foot_matrix)
+            repaired[frame, rig.slots[knee]:rig.slots[knee] + 3] = proposal[:3]
+            repaired[frame, rig.slots[ankle]:rig.slots[ankle] + 3] = proposal[3:]
+            repaired[frame, rig.slots[foot]:rig.slots[foot] + 3] = (
+                Rotation.from_matrix(foot_rotation).as_rotvec())
+            solved_sides.add(side)
+    if not solved_sides:
+        receipt['reason'] = 'no_supported_leg_plant_chain'
+        return values, receipt
+    receipt['replantedSides'] = sorted(solved_sides)
+
+    points_after = np.asarray(rig.decode(repaired), dtype=float)
+    ankle_deviation = 0.
+    foot_deviation = 0.
+    for side in solved_sides:
+        hip, knee, ankle, foot = _leg_plant_chain(rig, side)
+        ankle_deviation = max(ankle_deviation, float(np.max(np.linalg.norm(
+            points_after[:, ankle] - points_before[:, ankle], axis=1))))
+        foot_deviation = max(foot_deviation, float(np.max(np.linalg.norm(
+            points_after[:, foot] - points_before[:, foot], axis=1))))
+    receipt['maximumAnkleDeviationMeters'] = ankle_deviation
+    receipt['maximumFootDeviationMeters'] = foot_deviation
+    if max(ankle_deviation, foot_deviation) > float(foot_position_tolerance_m):
+        receipt['reason'] = 'foot_position_deviation_exceeds_tolerance'
+        return values, receipt
+
+    repaired_rotations = Rotation.from_rotvec(
+        repaired[:, 3:].reshape(-1, 3)).as_matrix().reshape(
+            count, len(rig.active), 3, 3)
+    orientation_deviation = 0.
+    for frame in range(count):
+        delta = repaired_roots[frame] - roots[frame]
+        if not np.any(np.abs(delta) > 1e-12):
+            continue
+        before_matrices = _frame_world_matrices(
+            rotations, frame, rig, active_index)
+        after_matrices = _frame_world_matrices(
+            repaired_rotations, frame, rig, active_index)
+        for side in solved_sides:
+            foot = _leg_plant_chain(rig, side)[3]
+            orientation_deviation = max(
+                orientation_deviation,
+                float(np.max(np.abs(
+                    after_matrices[foot] - before_matrices[foot]))))
+    receipt['maximumFootOrientationDeviation'] = orientation_deviation
+    if orientation_deviation > float(foot_orientation_tolerance):
+        receipt['reason'] = 'foot_orientation_deviation_exceeds_tolerance'
+        return values, receipt
+
+    allowed_columns = set(range(3))
+    for side in solved_sides:
+        for joint in _leg_plant_chain(rig, side)[1:]:
+            slot = rig.slots[joint]
+            allowed_columns.update(range(slot, slot + 3))
+    changed_columns = np.flatnonzero(
+        np.any(np.abs(repaired - values) > 1e-9, axis=0))
+    if any(int(column) not in allowed_columns for column in changed_columns):
+        receipt['reason'] = 'unexpected_coordinate_change'
+        return values, receipt
+
+    from .loop_seam import seam_closure_acceptance_score
+    seam_before = float(seam_closure_acceptance_score(
+        points_before, names, scale=scale))
+    seam_after = float(seam_closure_acceptance_score(
+        points_after, names, scale=scale))
+    receipt['seamClosureScoreBefore'] = seam_before
+    receipt['seamClosureScoreAfter'] = seam_after
+    if seam_before <= 1.0 and seam_after > 1.0:
+        receipt['reason'] = 'seam_closure_would_fail'
+        return values, receipt
+    if seam_after > seam_before * 1.25 + 1e-9 and seam_after > 1.0:
+        receipt['reason'] = 'seam_closure_worsened'
+        return values, receipt
+
+    if reference_coordinates is not None:
+        try:
+            reference = np.asarray(
+                reference_coordinates, dtype=float).reshape(count, rig.width)
+        except (TypeError, ValueError):
+            reference = None
+        if reference is not None:
+            def root_phase_deviation(candidate_roots):
+                difference = (np.asarray(candidate_roots, dtype=float)
+                              - reference[:, :3])
+                distance = np.linalg.norm(difference, axis=1)
+                return {'maximumMeters': float(np.max(distance, initial=0.)),
+                        'meanMeters': float(np.mean(distance))}
+            receipt['sourceRootPhaseDeviationBefore'] = root_phase_deviation(roots)
+            receipt['sourceRootPhaseDeviationAfter'] = root_phase_deviation(
+                repaired_roots)
+
+    receipt['applied'] = True
+    receipt['reason'] = 'root_seam_replanted'
+    return repaired, receipt
+
+
+def _native_material_plane_signed_residuals(points, names, side, track, cursors,
+                                            side_axes, geometry, foot_scale, wrap):
+    """Signed sole-material plane residual on one side's native contact clock.
+
+    Mirrors ``contact_interpolation.native_height_material_plane_residuals`` but
+    keeps the plane-normal sign so a repair can distinguish penetration
+    (negative: sole below the support plane) from lift (positive: sole above).
+    Only ``verticalOnly`` episodes are owned; other samples stay NaN.
+    """
+    from .contact_interpolation import (
+        _native_episode_by_frame, _native_interval_contact_mask,
+        _native_material_point, _validated_native_side_track,
+        is_native_rolling_interval_episode, native_lowest_admissible_sole_point)
+
+    cursors = np.asarray(cursors, dtype=float).reshape(-1)
+    count = len(cursors)
+    frame_count = len(track.get('active', ()))
+    active, _, _, _ = _validated_native_side_track(track, frame_count, side)
+    episode_by_frame = _native_episode_by_frame(track)
+    ankle = names.index(f'{side}_ankle')
+    foot = names.index(f'{side}_foot')
+    normalized = (np.mod(cursors, frame_count) if wrap
+                  else np.clip(cursors, 0., frame_count - 1.))
+    first = np.floor(normalized).astype(int)
+    last = ((first + 1) % frame_count if wrap
+            else np.minimum(first + 1, frame_count - 1))
+    exact = np.isclose(normalized, np.round(normalized), atol=1e-12, rtol=0.)
+    same_contact = _native_interval_contact_mask(
+        active[first], active[last], first, last, episode_by_frame,
+        track['anchorIds'])
+    key_frames = np.rint(normalized).astype(int)
+    key_frames = (key_frames % frame_count if wrap
+                  else np.clip(key_frames, 0, frame_count - 1))
+    measured = same_contact | (exact & active[key_frames])
+    residual = np.full(count, np.nan)
+    normal_y = np.full(count, np.nan)
+    axes = np.asarray(side_axes, dtype=float)
+    for index in np.flatnonzero(measured):
+        episode = episode_by_frame.get(
+            int(key_frames[index]) if exact[index] else int(first[index]))
+        if episode is None or str(episode['mode']) != 'verticalOnly':
+            continue
+        if is_native_rolling_interval_episode(episode) and not exact[index]:
+            material, normal = native_lowest_admissible_sole_point(
+                points[index, ankle], points[index, foot], axes[index],
+                episode, geometry['sides'][side], foot_scale)
+        else:
+            material = _native_material_point(
+                points[index, ankle], points[index, foot], axes[index],
+                episode, geometry['sides'][side], foot_scale)
+            normal = np.asarray(episode['surfaceNormal'], dtype=float)
+        residual[index] = (float(np.dot(normal, material))
+                           - float(episode['planeOffsetMeters']))
+        normal_y[index] = float(normal[1])
+    return residual, normal_y, measured
+
+
+def _hermite_vertical_offset_samples(delta, cursors, *, cyclic):
+    """Interpolate a per-key vertical offset on the playback render clock."""
+    from .rig_interpolation import hermite_samples
+    values = np.asarray(delta, dtype=float).reshape(-1, 1)
+    count = len(values)
+    positions = np.asarray(cursors, dtype=float).reshape(-1)
+    positions = (np.mod(positions, count) if cyclic
+                 else np.clip(positions, 0., count - 1.))
+    first = np.floor(positions).astype(int)
+    last = ((first + 1) % count if cyclic
+            else np.minimum(first + 1, count - 1))
+    alpha = positions - first
+    return hermite_samples(values, first, last, alpha, wrap=cyclic,
+                           quaternion=False, smooth_limiter=True)[:, 0]
+
+
+def _solve_native_sole_vertical_offsets(data, positions, *, cyclic, limit,
+                                        target, maximum_correction_m,
+                                        seed=None):
+    """Bounded smooth per-key vertical offset for one side's shoe plant."""
+    from scipy.optimize import least_squares
+    key_residual = data['keyResidual']
+    key_normal_y = data['keyNormalY']
+    key_mask = data['keyMask'] & np.isfinite(key_residual)
+    dense_residual = data['denseResidual']
+    dense_normal_y = data['denseNormalY']
+    dense_mask = data['denseMask'] & np.isfinite(dense_residual)
+    lowest = data['lowest']
+    floor = float(data['floor'])
+    count = len(key_residual)
+    if seed is None:
+        seed = np.zeros(count)
+    key_index = np.flatnonzero(key_mask)
+    dense_index = np.flatnonzero(dense_mask)
+
+    def residual(delta):
+        interpolated = _hermite_vertical_offset_samples(
+            delta, positions, cyclic=cyclic)
+        parts = [NATIVE_SOLE_PLANE_REPAIR_DEVIATION_WEIGHT * delta]
+        if count > 2:
+            parts.append(NATIVE_SOLE_PLANE_REPAIR_SMOOTH_WEIGHT * (
+                np.roll(delta, 1) - 2. * delta + np.roll(delta, -1)))
+        key_value = key_residual[key_index] + delta[key_index] * key_normal_y[key_index]
+        parts.append(NATIVE_SOLE_PLANE_REPAIR_VIOLATION_WEIGHT
+                     * np.maximum(0., key_value - target))
+        parts.append(NATIVE_SOLE_PLANE_REPAIR_VIOLATION_WEIGHT
+                     * np.maximum(0., -key_value - target))
+        dense_value = (dense_residual[dense_index]
+                       + interpolated[dense_index] * dense_normal_y[dense_index])
+        parts.append(NATIVE_SOLE_PLANE_REPAIR_VIOLATION_WEIGHT
+                     * np.maximum(0., dense_value - target))
+        parts.append(NATIVE_SOLE_PLANE_REPAIR_VIOLATION_WEIGHT
+                     * np.maximum(0., -dense_value - target))
+        floor_value = (floor - target) - (lowest + interpolated)
+        parts.append(NATIVE_SOLE_PLANE_REPAIR_VIOLATION_WEIGHT
+                     * np.maximum(0., floor_value))
+        return np.concatenate(parts)
+
+    solution = least_squares(
+        residual, np.asarray(seed, dtype=float).reshape(-1), method='trf',
+        bounds=(-float(maximum_correction_m), float(maximum_correction_m)),
+        xtol=1e-14, ftol=1e-14, gtol=1e-14, max_nfev=400)
+    return solution.x
+
+
+def _replant_vertical_foot_offset(coordinates, sampling_rig, names, offsets_by_side,
+                                  *, maximum_nfev=500):
+    """Translate each foot vertically, holding its world orientation.
+
+    Only the ``knee``/``ankle``/``foot`` local rotations of the addressed side
+    are rewritten: the knee/ankle pair is re-solved so the ankle reaches its
+    vertically shifted target, and the foot local rotation is chosen so the
+    foot world orientation is exactly preserved. Bone lengths and every other
+    joint are untouched by construction.
+    """
+    from .native_material_frames import world_rotations
+    from .rig_playback import decode_rig
+    from scipy.optimize import least_squares
+
+    values = np.asarray(coordinates, dtype=float).copy()
+    points = decode_rig(sampling_rig, values)
+    world = world_rotations(sampling_rig, values)
+    rotation_names = list(sampling_rig['rotationJointNames'])
+    column = {name: 3 + 3 * index for index, name in enumerate(rotation_names)}
+    offsets = np.asarray(sampling_rig['offsets'], dtype=float)
+    errors = {}
+    for side, offsets_side in offsets_by_side.items():
+        hip = names.index(f'{side}_hip')
+        knee = names.index(f'{side}_knee')
+        ankle = names.index(f'{side}_ankle')
+        foot = names.index(f'{side}_foot')
+        maximum_error = 0.
+        for frame in np.flatnonzero(np.abs(offsets_side) > 1e-12):
+            knee_base = world[hip][frame]
+            target_ankle = points[frame, ankle] + np.array([0., offsets_side[frame], 0.])
+            target_foot_matrix = world[foot][frame]
+            knee_seed = values[frame, column[f'{side}_knee']:column[f'{side}_knee'] + 3].copy()
+            ankle_seed = values[frame, column[f'{side}_ankle']:column[f'{side}_ankle'] + 3].copy()
+            hip_point = points[frame, hip]
+
+            def ankle_position(proposal, knee_base=knee_base, hip_point=hip_point,
+                               knee_offset=offsets[knee], ankle_offset=offsets[ankle]):
+                knee_rotation = Rotation.from_rotvec(proposal[:3]).as_matrix()
+                ankle_rotation = Rotation.from_rotvec(proposal[3:]).as_matrix()
+                knee_point = hip_point + (knee_base @ knee_rotation) @ knee_offset
+                return knee_point + (knee_base @ knee_rotation @ ankle_rotation) @ ankle_offset
+
+            def residual(proposal, knee_seed=knee_seed, ankle_seed=ankle_seed,
+                         target_ankle=target_ankle):
+                return np.concatenate([
+                    ankle_position(proposal) - target_ankle,
+                    .02 * (proposal[:3] - knee_seed),
+                    .02 * (proposal[3:] - ankle_seed)])
+
+            solution = least_squares(
+                residual, np.concatenate([knee_seed, ankle_seed]),
+                method='trf', xtol=1e-14, ftol=1e-14, gtol=1e-14,
+                max_nfev=maximum_nfev)
+            maximum_error = max(maximum_error, float(
+                np.linalg.norm(ankle_position(solution.x) - target_ankle)))
+            knee_rotation = Rotation.from_rotvec(solution.x[:3]).as_matrix()
+            ankle_rotation = Rotation.from_rotvec(solution.x[3:]).as_matrix()
+            foot_rotation = ((knee_base @ knee_rotation @ ankle_rotation).T
+                             @ target_foot_matrix)
+            values[frame, column[f'{side}_knee']:column[f'{side}_knee'] + 3] = solution.x[:3]
+            values[frame, column[f'{side}_ankle']:column[f'{side}_ankle'] + 3] = solution.x[3:]
+            values[frame, column[f'{side}_foot']:column[f'{side}_foot'] + 3] = (
+                Rotation.from_matrix(foot_rotation).as_rotvec())
+        errors[side] = maximum_error
+    return values, errors
+
+
+def native_sole_plane_contact_repair(coordinates, rig, *, sampling_rig=None,
+                                     contact_foot_tracks=None, native_geometry=None,
+                                     cyclic=True, fps=30., scale=None, floor=None,
+                                     deadline=None,
+                                     target_limit_ratio=NATIVE_SOLE_PLANE_REPAIR_TARGET_LIMIT_RATIO,
+                                     maximum_correction_m=NATIVE_SOLE_PLANE_REPAIR_MAX_CORRECTION_METERS,
+                                     max_rounds=NATIVE_SOLE_PLANE_REPAIR_MAX_ROUNDS):
+    """Plant each height-only native shoe sole onto its support plane.
+
+    ``nativeHeightOnlyMaterialShoes`` and the global shoe floor-penetration gate
+    are evaluated on the actual calibrated shoe mesh at the rendered pose. A fit
+    can satisfy the ankle contact anchors while the sole material point sits a
+    few millimetres below (penetration) or above (lift) the support plane, and
+    Hermite interpolation can dip the shoe below the floor between otherwise
+    valid keys. The objective hinge only acts once the discrete gate has already
+    been exceeded, so a converged fit can settle just outside it.
+
+    This owns that defect at the producer. For every side with ``verticalOnly``
+    native episodes it measures the signed plane residual on the stored key
+    clock and the production playback clock (and the global lowest sole vertex),
+    then solves a *smooth* bounded per-frame vertical foot offset with a hinge on
+    the exact gate quantities. The offset is applied by re-solving only the
+    knee/ankle/foot local rotations, holding the foot world orientation; bone
+    lengths, contacts, root, torso and all other articulation are untouched and
+    the wrap is interpolated with the same Hermite basis the renderer uses.
+
+    Accepted only when both native sole surfaces and the global shoe floor
+    penetration clear ``PLAYBACK_FLOOR_LIMIT_METERS`` after the repair, the
+    correction stays within ``maximum_correction_m``, and only the leg-plant
+    coordinates changed. Otherwise the original coordinates are returned.
+    """
+    from .contact_interpolation import _validated_native_side_track
+    from .foot_geometry import (
+        _sample_material_foot_geometry, foot_scale_from_pose, shoe_vertices)
+    from .native_foot_geometry import validated_native_foot_geometry
+    from .native_material_frames import material_axes
+    from .rig_playback import (PLAYBACK_FLOOR_LIMIT_METERS, decode_rig,
+                               sample_rig)
+
+    values = np.asarray(coordinates, dtype=float).reshape(-1, rig.width).copy()
+    count = len(values)
+    receipt = {'applied': False, 'reason': None, 'cyclic': bool(cyclic),
+               'maximumCorrectionMeters': float(maximum_correction_m)}
+    if not cyclic or count < 3:
+        receipt['reason'] = 'non_cyclic_or_too_short'
+        return values, receipt
+    if sampling_rig is None:
+        sampling_rig = _sampling_payload(rig, values)
+    else:
+        sampling_rig = {**sampling_rig, 'coordinates': values}
+    if contact_foot_tracks is None:
+        contact_foot_tracks = sampling_rig.get('contactFootTracks')
+    if not (isinstance(contact_foot_tracks, dict)
+            and contact_foot_tracks.get('version') == 2):
+        receipt['reason'] = 'native_contact_tracks_unavailable'
+        return values, receipt
+    tracks = contact_foot_tracks
+    has_height = any(
+        str(episode.get('mode')) == 'verticalOnly'
+        for side in ('left', 'right')
+        for episode in (tracks.get(side) or {}).get('episodes', ()))
+    if not has_height:
+        receipt['reason'] = 'no_vertical_only_episodes'
+        return values, receipt
+    geometry = validated_native_foot_geometry(native_geometry)
+    if geometry is None:
+        receipt['reason'] = 'native_foot_geometry_unavailable'
+        return values, receipt
+    sampling_rig = {**sampling_rig, 'contactFootTracks': tracks}
+    if sampling_rig.get('materialFrames') is None:
+        receipt['reason'] = 'native_material_frames_unavailable'
+        return values, receipt
+    names = list(rig.names)
+    if scale is None:
+        scale = foot_scale_from_pose(decode_rig(sampling_rig, values)[0], names)
+    scale = float(scale)
+    if not np.isfinite(scale) or scale <= 0.:
+        receipt['reason'] = 'invalid_foot_scale'
+        return values, receipt
+    if floor is None:
+        floor = sampling_rig.get('renderFloorY')
+    if floor is None:
+        receipt['reason'] = 'floor_unavailable'
+        return values, receipt
+    floor = float(floor)
+    limit = float(PLAYBACK_FLOOR_LIMIT_METERS)
+    target = max(0., min(1., float(target_limit_ratio))) * limit
+    receipt['floorLimitMeters'] = limit
+    receipt['targetMarginMeters'] = target
+    if deadline is not None and monotonic() >= deadline:
+        receipt['reason'] = 'time_budget'
+        return values, receipt
+
+    positions = np.arange(0., float(count), NATIVE_SOLE_PLANE_REPAIR_DENSE_STEP)
+    key_positions = np.arange(count, dtype=float)
+
+    def measure(coords):
+        local_rig = {**sampling_rig, 'coordinates': np.asarray(coords, dtype=float)}
+        key_points = decode_rig(local_rig, coords)
+        dense_points, dense_axes = sample_rig(
+            local_rig, positions, wrap=True, native_foot_geometry=geometry,
+            foot_scale=scale, return_side_axes=True)
+        key_axes = material_axes(local_rig, key_positions)
+        dense_geometry = _sample_material_foot_geometry(
+            {'fixedRig': {**sampling_rig, 'coordinates': coords},
+             'jointNames': names, 'loop': {'enabled': True},
+             'nativeFootGeometry': native_geometry},
+            positions, dense_points, side_axes_override=dense_axes)
+        data = {}
+        for side in ('left', 'right'):
+            track = tracks.get(side)
+            if not isinstance(track, dict) or key_axes is None:
+                continue
+            try:
+                _validated_native_side_track(track, count, side)
+            except (KeyError, TypeError, ValueError, IndexError):
+                continue
+            key_residual, key_normal_y, key_mask = (
+                _native_material_plane_signed_residuals(
+                    key_points, names, side, track, key_positions,
+                    key_axes[side], geometry, scale, wrap=False))
+            dense_residual, dense_normal_y, dense_mask = (
+                _native_material_plane_signed_residuals(
+                    dense_points, names, side, track, positions,
+                    dense_geometry[side]['lateral'], geometry, scale, wrap=True))
+            pitch = None
+            if side in (sampling_rig.get('footRestPitchRadians') or {}):
+                pitch = float(sampling_rig['footRestPitchRadians'][side])
+            ankle = names.index(f'{side}_ankle')
+            foot = names.index(f'{side}_foot')
+            vertices = shoe_vertices(
+                dense_points[:, ankle], dense_points[:, foot],
+                dense_geometry[side]['lateral'], pitch, scale,
+                native_geometry=geometry['sides'][side])
+            data[side] = {
+                'keyResidual': key_residual, 'keyNormalY': key_normal_y,
+                'keyMask': key_mask, 'denseResidual': dense_residual,
+                'denseNormalY': dense_normal_y, 'denseMask': dense_mask,
+                'lowest': vertices[:, :, 1].min(axis=1), 'floor': floor,
+            }
+        return data
+
+    def worst_excess(data):
+        excess = 0.
+        for entry in data.values():
+            key_mask = entry['keyMask'] & np.isfinite(entry['keyResidual'])
+            if np.any(key_mask):
+                excess = max(excess, float(np.max(np.abs(
+                    entry['keyResidual'][key_mask]))) - limit)
+            dense_mask = entry['denseMask'] & np.isfinite(entry['denseResidual'])
+            if np.any(dense_mask):
+                excess = max(excess, float(np.max(np.abs(
+                    entry['denseResidual'][dense_mask]))) - limit)
+            excess = max(excess, float(np.max(floor - entry['lowest'])) - limit)
+        return excess
+
+    baseline = measure(values)
+    if not baseline:
+        receipt['reason'] = 'no_measurable_sole_contacts'
+        return values, receipt
+    receipt['maximumResidualBeforeMeters'] = worst_excess(baseline)
+    if receipt['maximumResidualBeforeMeters'] <= 0.:
+        receipt['reason'] = 'sole_plane_gate_passes'
+        return values, receipt
+
+    repaired = values.copy()
+    rounds = []
+    for round_index in range(max(1, int(max_rounds))):
+        if deadline is not None and monotonic() >= deadline:
+            receipt['reason'] = 'time_budget'
+            return values, receipt
+        current = measure(repaired)
+        excess = worst_excess(current)
+        if excess <= 0.:
+            break
+        offsets_by_side = {
+            side: _solve_native_sole_vertical_offsets(
+                entry, positions, cyclic=True, limit=limit, target=target,
+                maximum_correction_m=maximum_correction_m)
+            for side, entry in current.items()}
+        proposal, errors = _replant_vertical_foot_offset(
+            repaired, {**sampling_rig, 'coordinates': repaired}, names,
+            offsets_by_side)
+        rounds.append({
+            'round': round_index,
+            'maximumOffsetMeters': float(max(
+                (np.max(np.abs(offset), initial=0.)
+                 for offset in offsets_by_side.values()), default=0.)),
+            'maximumReachErrorMeters': float(max(errors.values(), default=0.)),
+            'worstExcessBeforeMeters': float(excess),
+        })
+        if any(error > 1e-4 for error in errors.values()):
+            rounds[-1]['rejected'] = 'foot_reach_not_closed'
+            break
+        repaired = proposal
+    receipt['rounds'] = rounds
+
+    final = measure(repaired)
+    receipt['maximumResidualAfterMeters'] = worst_excess(final)
+    if receipt['maximumResidualAfterMeters'] > 0.:
+        receipt['reason'] = 'sole_plane_gate_still_failing'
+        return values, receipt
+
+    changed = np.flatnonzero(np.abs(repaired - values).max(axis=0) > 1e-9)
+    allowed_columns = set(range(3))
+    for side in baseline:
+        for part in ('knee', 'ankle', 'foot'):
+            slot = rig.slots[names.index(f'{side}_{part}')]
+            allowed_columns.update(range(slot, slot + 3))
+    if any(int(column) not in allowed_columns for column in changed):
+        receipt['reason'] = 'unexpected_coordinate_change'
+        return values, receipt
+    maximum_applied = float(np.max(np.abs(repaired - values), initial=0.))
+    receipt['maximumAppliedCoordinateChange'] = maximum_applied
+    if maximum_applied > float(maximum_correction_m) + 1e-9:
+        receipt['reason'] = 'correction_exceeds_bound'
+        return values, receipt
+
+    from .loop_seam import seam_closure_acceptance_score
+    points_before = np.asarray(rig.decode(values), dtype=float)
+    points_after = np.asarray(rig.decode(repaired), dtype=float)
+    seam_before = float(seam_closure_acceptance_score(
+        points_before, names, scale=scale))
+    seam_after = float(seam_closure_acceptance_score(
+        points_after, names, scale=scale))
+    receipt['seamClosureScoreBefore'] = seam_before
+    receipt['seamClosureScoreAfter'] = seam_after
+    if seam_before <= 1.0 and seam_after > 1.0:
+        receipt['reason'] = 'seam_closure_would_fail'
+        return values, receipt
+    if seam_after > seam_before * 1.25 + 1e-9 and seam_after > 1.0:
+        receipt['reason'] = 'seam_closure_worsened'
+        return values, receipt
+
+    receipt['applied'] = True
+    receipt['reason'] = 'native_sole_plane_replanted'
+    return repaired, receipt
+
+
 def temporal_fit_scales(reference, names, fps):
     """Normalize temporal residuals by the independent acceptance budgets."""
     acceleration_limit = relative_acceleration_limits(reference, names, fps)
@@ -9285,6 +11017,26 @@ def timed_foot_articulation_residuals(
         for label, _, source in tracks if label in columns
     ], axis=1) if tracks else np.empty((len(current_angles), 0))
 
+def declared_jacobian_row_count(jacobian, initial):
+    """Row count of a tail Jacobian without differentiating it.
+
+    Every tail producer in this module knows the structural row layout of its
+    conditional sections (an inactive section keeps its row with a zero
+    derivative, it does not disappear). Expose that count on the callable so
+    ``solve_trajectory`` can size the local slice instead of spending a full
+    derivative evaluation only to read ``shape[0]``.
+
+    Unknown callables keep the previous contract: one evaluation at ``initial``.
+    """
+    for attribute in ('row_count', 'n_rows'):
+        declared = getattr(jacobian, attribute, None)
+        if declared is not None:
+            rows = int(declared)
+            if rows < 0:
+                raise ValueError('declared jacobian row_count must not be negative')
+            return rows
+    return int(jacobian(initial).shape[0])
+
 
 def solve_trajectory(residual, initial, pattern, max_evaluations, *,
                      local_jacobian=None, tail_jacobian=None,
@@ -9316,6 +11068,14 @@ def solve_trajectory(residual, initial, pattern, max_evaluations, *,
         'stepNorm': None,
     }
 
+    _JACOBIAN_SECTION_TIMINGS.clear()
+
+    def publish_jacobian_section_timings():
+        work['jacobianSectionSeconds'] = {
+            name: {'seconds': round(values[0], 6), 'calls': int(values[1])}
+            for name, values in _JACOBIAN_SECTION_TIMINGS.items()
+        }
+
     def timed_residual(values):
         moment = monotonic()
         errors = None
@@ -9333,7 +11093,11 @@ def solve_trajectory(residual, initial, pattern, max_evaluations, *,
                     0.5 * float(np.dot(array, array))
                     if np.all(np.isfinite(array)) else float('inf'))
 
-    tail_rows = 0 if tail_jacobian is None else tail_jacobian(initial).shape[0]
+    tail_rows = (0 if tail_jacobian is None
+                 else declared_jacobian_row_count(tail_jacobian, initial))
+    if tail_rows > pattern.shape[0]:
+        raise ValueError(
+            'declared tail row count exceeds the residual pattern')
     local_pattern = pattern[:-tail_rows] if tail_rows else pattern
     groups = group_columns(local_pattern) if local_jacobian is None else None
     initial_values = np.asarray(initial, dtype=float).reshape(-1)
@@ -9373,11 +11137,24 @@ def solve_trajectory(residual, initial, pattern, max_evaluations, *,
                 work['residualEvaluationCount'] - probe_start)
             work['jacobianWallSeconds'] += max(0., monotonic() - moment)
     # Coordinates are meters/radians; residual stiffness must not set trust-region units.
-    solved = least_squares(timed_residual, initial, jac=jacobian,
-                           max_nfev=max_evaluations, ftol=TRAJECTORY_SOLVER_FTOL,
-                           xtol=None, gtol=1e-6,
-                           x_scale=1.0, tr_options={'maxiter': 600})
+    try:
+        solved = least_squares(timed_residual, initial, jac=jacobian,
+                               max_nfev=max_evaluations, ftol=TRAJECTORY_SOLVER_FTOL,
+                               xtol=None, gtol=1e-6,
+                               x_scale=1.0, tr_options={'maxiter': 600})
+    except TimeoutError as error:
+        # SciPy cannot return an OptimizeResult when our budget fence raises.
+        # Preserve the work already measured by the wrappers, without inventing
+        # nfev, convergence, or an accepted step from residual trial evaluations.
+        work['status'] = 'interrupted'
+        work['reason'] = 'time_budget'
+        work['evaluations'] = None
+        work['totalWallSeconds'] = max(0., monotonic() - started)
+        publish_jacobian_section_timings()
+        error.solverWork = deepcopy(work)
+        raise
     work['totalWallSeconds'] = max(0., monotonic() - started)
+    publish_jacobian_section_timings()
     for attribute, key in (
             ('status', 'solverStatus'), ('cost', 'solverCost'),
             ('optimality', 'solverOptimality'), ('nfev', 'solverNfev'),
@@ -9493,6 +11270,17 @@ REDUCED_COUPLED_AGREEMENT_STEP = 1e-4
 REDUCED_COUPLED_VALIDATION_SECONDS_FLOOR = 3.48
 REDUCED_COUPLED_VALIDATION_COUNT = 2
 REDUCED_COUPLED_ACCEPTANCE_EPSILON = 1e-9
+# Full-cost monotonicity is an algorithmic admission heuristic, not a physical
+# gate. A bounded increase is allowed only when the actual production gate rows
+# improve and every independent physical/source/temporal safeguard still
+# passes; the receipt records the measured tradeoff. The default strict
+# non-increase remains for every caller that does not opt into this policy.
+REDUCED_COUPLED_BOUNDED_COST_ALLOWANCE_RATIO = 0.0025
+# Minimum reduction of the summed failing gate excess (normalised units) that
+# justifies even a bounded cost increase. Prevents a cost-growing step that
+# merely rebalances failure between rows.
+REDUCED_COUPLED_GATE_IMPROVEMENT_EPSILON = 1e-4
+REDUCED_COUPLED_GATE_ROW_TOLERANCE = 1e-6
 REDUCED_COUPLED_JOINTS = ('knee', 'ankle', 'foot')
 REDUCED_COUPLED_COMPONENTS = 3
 # TRF `max_nfev` counts residual evaluations, not iterations. The solver spends
@@ -9530,7 +11318,7 @@ def _reduced_coupled_frame_clusters(frames, frame_count, *, cyclic, merge_gap):
 def derive_reduced_coupled_windows(
         *, height_frame_scores, heading_frame_scores, frame_count,
         height_tolerance_meters, heading_tolerance_degrees,
-        cyclic=False, halo=1, taper=1, merge_gap=3):
+        cyclic=False, halo=1, taper=1, merge_gap=3, extra_offenders=None):
     """Derive compact per-side repair windows from measured offenders only.
 
     ``height_frame_scores`` and ``heading_frame_scores`` map ``left``/``right``
@@ -9538,6 +11326,13 @@ def derive_reduced_coupled_windows(
     extended by an interpolation dependency ``halo`` plus a ``taper`` that
     returns the increments to zero, and wrapped at the seam only when the clip
     is cyclic. No exercise name or fixed frame number enters this function.
+
+    ``extra_offenders`` lets an owning physical consumer contribute additional
+    measured offender clocks for the *same* clustering. It maps a side to a
+    mapping of frame -> reason (or an iterable of (frame, reason) pairs), so a
+    basis derived here can cover every failing row, not only sole/heading. The
+    caller is responsible for measuring the true violation against its own
+    unchanged limit; this function never re-derives or relaxes a threshold.
     """
     height_tolerance = float(height_tolerance_meters)
     heading_tolerance = np.deg2rad(float(heading_tolerance_degrees))
@@ -9554,6 +11349,17 @@ def derive_reduced_coupled_windows(
             reasons_by_frame.setdefault(int(frame), set()).add('height')
         for frame in np.flatnonzero(np.abs(heading) > heading_tolerance):
             reasons_by_frame.setdefault(int(frame), set()).add('heading')
+        side_extra = (extra_offenders or {}).get(side) or {}
+        extra_pairs = (side_extra.items() if isinstance(side_extra, dict)
+                       else side_extra)
+        for frame, reason in extra_pairs:
+            frame = int(frame)
+            if not 0 <= frame < frame_count:
+                raise ValueError('extra offender frame is outside the clip')
+            reasons = (reason if isinstance(reason, (list, tuple, set))
+                       else (reason,))
+            for item in reasons:
+                reasons_by_frame.setdefault(frame, set()).add(str(item))
         clusters = _reduced_coupled_frame_clusters(
             reasons_by_frame, frame_count, cyclic=bool(cyclic),
             merge_gap=int(merge_gap))
@@ -9578,7 +11384,7 @@ def derive_reduced_coupled_windows(
 
 def reduced_coupled_basis(
         frame_count, coordinate_width, windows, rotation_slots,
-        *, joints=REDUCED_COUPLED_JOINTS, cyclic=False):
+        *, joints=REDUCED_COUPLED_JOINTS, cyclic=False, independent_frames=None):
     """Build q=q0+Bz increments for every knee/ankle/foot rotation component.
 
     Each window contributes ``3 joints * 3 rotation components`` columns. The
@@ -9586,6 +11392,19 @@ def reduced_coupled_basis(
     it is exactly zero at both fixed boundary increments and only changes
     rotations of the affected side. Root and upper-body rows stay untouched.
     """
+    # A single tapered direction can move every offending key yet cannot
+    # express different corrections at those keys. Add independent directions
+    # only where the caller measured this separate contract's offenders.
+    # These are proposal coordinates, not a temporal/contact exemption.
+    windows = list(windows)
+    for side, frames in sorted((independent_frames or {}).items()):
+        for frame in sorted(set(frames)):
+            if not 0 <= frame < frame_count:
+                raise ValueError('independent reduced frame is outside the key clock')
+            windows.append({
+                'side': side, 'lo': frame - 1, 'hi': frame + 1,
+                'reasons': ['nativeMaterial:independentKey'],
+            })
     columns = []
     seen = set()
     for window in windows:
@@ -9927,6 +11746,25 @@ def reduced_coupled_evaluation_policy(
     }
 
 
+def reduced_coupled_jacobian_at(reduced_residual, coefficients, column_count,
+                                *, step=REDUCED_COUPLED_INITIAL_STEP, deadline=None):
+    """Finite-difference Jacobian of ``reduced_residual`` at the current iterate.
+
+    ``reduced_residual`` maps a reduced-coefficient vector ``z`` to the full
+    residual through ``q0 + B z``. The derivative must be taken around the
+    solver's *current* ``z`` so each TRF iteration gets a local Gauss-Newton
+    model. Linearisations taken at a fixed origin instead recompute an identical
+    matrix every iteration (lost probes) and hand the solver a stale model.
+    """
+    work = reduced_coupled_jacobian(
+        reduced_residual,
+        np.asarray(coefficients, dtype=float).reshape(-1),
+        np.eye(int(column_count)), step=step, deadline=deadline)
+    if work['status'] != 'completed':
+        raise TimeoutError
+    return work['jacobian']
+
+
 def reduced_coupled_jacobian(
         residual, baseline_coordinates, basis, *, step=REDUCED_COUPLED_INITIAL_STEP,
         agreement_step=REDUCED_COUPLED_AGREEMENT_STEP, deadline=None,
@@ -10043,6 +11881,66 @@ REDUCED_COUPLED_FEASIBILITY_MAX_ITERATIONS = 80
 REDUCED_COUPLED_FEASIBILITY_FTOL = 1e-10
 REDUCED_COUPLED_FEASIBILITY_MARGIN_CAP_RATIO = 0.25
 REDUCED_COUPLED_FEASIBILITY_MODEL_STEP = 1e-4
+# Actual max/percentile constraints need a local derivative, not the wider
+# model-identification secant. On the retained nonzero height counterexample,
+# the model stencil crosses the maximum's active sample; 1e-5 and 1e-6 converge
+# to the independent directional derivative. Keep nonsmooth values unchanged
+# and require the caller's directional readiness check (a true tie can fail).
+REDUCED_ACTUAL_CONSTRAINT_DERIVATIVE_STEP = 1e-6
+
+
+class ProductionSurfaceConstraints:
+    """Hard material-surface rows on the validator's dense production clock.
+
+    Anchor-position and episode-relative height rows do not bound whole-surface
+    penetration. Use the actual validators, including both shoes/contact modes
+    and declared body-surface primitives, rather than a joint-height proxy.
+    """
+
+    def __init__(self, payload):
+        from .support_geometry import support_evidence
+        self.payload = payload
+        self.evidence = support_evidence(payload)
+        count = len(payload['frames'])
+        self.cyclic = bool((payload.get('loop') or {}).get('enabled'))
+        self.cursors = np.arange(count * 4 if self.cyclic else
+                                 (count - 1) * 4 + 1, dtype=float) / 4.
+        self.ids = ['surface:shoe:penetration', 'surface:shoe:full_sole',
+                    'surface:shoe:support', 'surface:body:keys', 'surface:body:dense']
+
+    def __call__(self, coordinates, *, evidence=False):
+        from .rig_playback import _native_sampling_rig, decode_rig, sample_rig
+        from .foot_geometry import validate_material_shoes
+        from .support_geometry import _body_surface_contact_validation
+        names = self.payload['jointNames']
+        rig = dict(self.payload['fixedRig'],
+                   coordinates=np.asarray(coordinates).reshape(
+                       np.asarray(self.payload['fixedRig']['coordinates']).shape).tolist())
+        key_points = decode_rig(rig, np.asarray(rig['coordinates']))
+        payload = dict(self.payload, fixedRig=rig, frames=[
+            dict(frame, joints=dict(zip(names, points.tolist())))
+            for frame, points in zip(self.payload['frames'], key_points)])
+        dense = sample_rig(_native_sampling_rig(payload), self.cursors, wrap=self.cyclic)
+        shoes = validate_material_shoes(
+            payload, dense, self.cursors, floor_limit=PLAYBACK_FLOOR_LIMIT_METERS,
+            contact_limit=PLAYBACK_CONTACT_LIMIT_METERS)
+        body = [_body_surface_contact_validation(
+            points, names, self.evidence, frame_positions=positions)
+            for points, positions in ((key_points, None), (dense, self.cursors))]
+        if any(item.get('evidenceErrors') for item in body):
+            raise ValueError('unresolved body-surface evidence cannot define a hard row')
+        values = [
+            1. - float(shoes.get(metric, 0.)) / limit
+            for metric, limit in (
+                ('maximumSurfacePenetrationMeters', PLAYBACK_FLOOR_LIMIT_METERS),
+                ('maximumFullSoleContactErrorMeters', PLAYBACK_CONTACT_LIMIT_METERS),
+                ('maximumSupportSurfaceContactErrorMeters', PLAYBACK_CONTACT_LIMIT_METERS))]
+        values.extend(1. - item.get('maximumSurfaceErrorMeters', 0.) /
+                      item.get('toleranceMeters', 1.) for item in body)
+        result = np.asarray(values)
+        if not np.all(np.isfinite(result)):
+            raise ValueError('nonfinite production material-surface constraints')
+        return (result, dict(shoes=shoes, body=body)) if evidence else result
 
 
 def reduced_coupled_heading_offender_frames(samples, frame_count,
@@ -10110,6 +12008,92 @@ def reduced_coupled_interior_margin(actual, predicted, probe_scale, limit):
     margin = max(limit * 1e-4, 2. * measured)
     capped = min(margin, limit * REDUCED_COUPLED_FEASIBILITY_MARGIN_CAP_RATIO)
     return capped, measured
+
+
+def reduced_coupled_sole_scalar_rows(
+        base_values, gradients, limits, identities, probe_values,
+        probe, probe_norm, radius, *, units='meters',
+        coverage='reduced_fd_of_shared_full_sole_clearance'):
+    """Scalar upper-bound rows for the actual rendered shoe sole.
+
+    ``base_values``/``limits``/``identities`` describe one inequality per
+    measured offender: a keyframe or quarter-frame cursor where the rendered
+    lowest-sole clearance penetrates the floor or misses its resolved support.
+    ``gradients`` holds the measured derivatives of those same quantities over
+    the reduced basis columns. Nothing here relaxes a production limit: a
+    measured linearization margin is subtracted through
+    :func:`reduced_coupled_interior_margin`, and rows whose margin consumes the
+    whole allowance are dropped instead of admitted.
+    """
+    base = np.asarray(base_values, dtype=float).reshape(-1)
+    gradient = np.asarray(gradients, dtype=float)
+    limit_vector = np.asarray(limits, dtype=float).reshape(-1)
+    probe_values = np.asarray(probe_values, dtype=float).reshape(-1)
+    probe_vector = np.asarray(probe, dtype=float).reshape(-1)
+    count = base.size
+    if (gradient.ndim != 2 or gradient.shape[1] != count
+            or limit_vector.size != count
+            or len(identities) != count or probe_values.size != count):
+        raise ValueError('sole scalar rows require matching offender arrays')
+    probe_scale = float(probe_norm) / max(float(radius), 1e-12)
+    predicted = base + gradient.T @ probe_vector
+    rows = []
+    for index in range(count):
+        limit = abs(float(limit_vector[index]))
+        if not math.isfinite(limit) or limit <= 0.:
+            continue
+        margin, measured = reduced_coupled_interior_margin(
+            probe_values[index:index + 1], predicted[index:index + 1],
+            probe_scale, limit)
+        effective = limit - margin
+        if not math.isfinite(effective) or effective <= 0.:
+            continue
+        rows.append({
+            'identity': dict(identities[index]),
+            'units': units,
+            'kind': 'upper',
+            'g0': float(base[index]),
+            'G': gradient[:, index].tolist(),
+            'limit': float(limit),
+            'effectiveLimit': float(effective),
+            'margin': float(margin),
+            'measuredLinearizationError': float(measured),
+            'derivativeCoverage': coverage,
+        })
+    return rows
+
+
+def reduced_coupled_full_sole_offenders(
+        sole_constraints, *, penetration_limit, support_limit):
+    """Extract unchanged-limit full-sole offenders from a clearance result.
+
+    ``sole_constraints`` is the ``constraints`` mapping produced by the shared
+    production sole owner (``_coupled_sole_clearance``): per side, column 0 is
+    the signed lowest-sole gap (positive means penetration) and column 1 the
+    signed resolved-support error, for every keyframe and production subframe
+    cursor. Returns parallel ``(base, limits, identities)`` arrays.
+    """
+    base, limits, identities = [], [], []
+    for side in ('left', 'right'):
+        values = np.asarray((sole_constraints or {}).get(side), dtype=float)
+        if values.ndim != 2 or values.shape[1] < 2:
+            continue
+        penetration = np.clip(values[:, 0], 0., None)
+        support = np.abs(values[:, 1])
+        for branch, measured_values, limit in (
+                ('penetration', penetration, float(penetration_limit)),
+                ('support', support, float(support_limit))):
+            for cursor in np.flatnonzero(measured_values > limit):
+                cursor = int(cursor)
+                base.append(float(measured_values[cursor]))
+                limits.append(limit)
+                identities.append({
+                    'family': 'sole',
+                    'side': side,
+                    'cursorIndex': cursor,
+                    'branch': branch,
+                })
+    return base, limits, identities
 
 
 REDUCED_COUPLED_EVENT_GATE_RATIO = 0.01
@@ -10434,10 +12418,40 @@ def reduced_event_no_growth_passed(rows):
     return all(row.get('nonIncrease') is True for row in rows or [])
 
 
+def reduced_coupled_norm_radius_witness(vector, derivative, limit, radius):
+    """Necessary supporting-plane bound for an affine norm in an L2 ball.
+
+    This certifies only the supplied local model/radius, never the nonlinear
+    motion or the validity of its source targets.
+    """
+    vector = np.asarray(vector, dtype=float).reshape(-1)
+    derivative = np.asarray(derivative, dtype=float)
+    if (derivative.ndim != 2 or derivative.shape[0] != vector.size
+            or not np.isfinite(vector).all() or not np.isfinite(derivative).all()
+            or not math.isfinite(limit) or not math.isfinite(radius)
+            or limit < 0. or radius <= 0.):
+        raise ValueError('affine norm radius witness requires finite compatible inputs')
+    norm = float(np.linalg.norm(vector))
+    if norm <= limit:
+        return None
+    sensitivity = float(np.linalg.norm(derivative.T @ (vector / norm)))
+    lower_bound = norm - radius * sensitivity
+    if lower_bound <= limit + 1e-12 * max(1., norm, limit):
+        return None
+    return {
+        'baselineNorm': norm, 'limit': float(limit), 'radius': float(radius),
+        'supportingPlaneLowerBound': float(lower_bound),
+        'minimumNecessaryRadius': ((norm - limit) / sensitivity
+                                   if sensitivity > 0. else None),
+        'immovableSupportingPlane': sensitivity == 0.,
+        'scope': 'local_affine_model_with_l2_coefficient_radius',
+    }
+
+
 def solve_reduced_coupled_feasible_step(
         *, residual, jacobian, contact_constraints, temporal_constraints,
         radius, scalar_constraints=None, epigraph_constraints=None,
-        enforce_full_cost_nonincrease=False,
+        enforce_full_cost_nonincrease=False, full_cost_allowance=0.,
         max_iterations=REDUCED_COUPLED_FEASIBILITY_MAX_ITERATIONS,
         deadline=None, clock=monotonic):
     """One bounded SLSQP subproblem over the reduced coefficients.
@@ -10454,6 +12468,11 @@ def solve_reduced_coupled_feasible_step(
     ``t - (v0 + G z) >= 0``. The radius inequality bounds the joint
     coefficient direction only. A feasible point is checked from actual
     constraint residuals, never from the solver's success flag alone.
+
+    ``full_cost_allowance`` is an explicit, non-negative linear cost budget in
+    the same half-squared-residual units as ``core``. It is only a bounded
+    proposal allowance: the reduced admission owner still requires measured
+    gate improvement plus every physical safeguard before a step may be used.
     """
     from scipy.optimize import minimize
     clock = monotonic if clock is None else clock
@@ -10464,6 +12483,9 @@ def solve_reduced_coupled_feasible_step(
     column_count = int(J.shape[1])
     radius = float(radius)
     core = 0.5 * float(r0 @ r0)
+    full_cost_allowance = float(full_cost_allowance)
+    if not math.isfinite(full_cost_allowance) or full_cost_allowance < 0.:
+        raise ValueError('full cost allowance must be finite and non-negative')
     objective_scale = max(core, 1.)
     JtJ = J.T @ J
     Jtr = J.T @ r0
@@ -10562,8 +12584,8 @@ def solve_reduced_coupled_feasible_step(
                 values.append(float(coefficients[column_count]) - value)
         if use_epigraph:
             values.append(float(coefficients[column_count]))
-        if enforce_full_cost_nonincrease:
-            values.append(-float(Jtr @ z))
+        if enforce_full_cost_nonincrease or full_cost_allowance > 0.:
+            values.append(full_cost_allowance - float(Jtr @ z))
         values.append(1. - float(z @ z) / (radius * radius))
         return np.asarray(values, dtype=float)
 
@@ -10617,7 +12639,7 @@ def solve_reduced_coupled_feasible_step(
             row = pad.copy()
             row[column_count] = 1.
             rows.append(row)
-        if enforce_full_cost_nonincrease:
+        if enforce_full_cost_nonincrease or full_cost_allowance > 0.:
             row = pad.copy()
             row[:column_count] = -Jtr
             rows.append(row)
@@ -10765,7 +12787,7 @@ def solve_reduced_coupled_feasible_step(
     scalar_violation = max([0.] + [-value['slack'] for value in scalar_slacks])
     epigraph_violation = max([0.] + [-value['slack'] for value in epigraph_slacks])
     linear_cost_change = float(Jtr @ z)
-    cost_violation = max(0., linear_cost_change)
+    cost_violation = max(0., linear_cost_change - full_cost_allowance)
     contact_ok = all(
         value['slackMeters'] >= -reduced_primal_row_tolerance(
             value['effectiveLimitMeters'])
@@ -10782,7 +12804,7 @@ def solve_reduced_coupled_feasible_step(
             1., dimensionless=True)
         for value in epigraph_slacks)
     radius_ok = float(np.linalg.norm(z)) <= radius * (1. + 1e-9)
-    cost_ok = ((not enforce_full_cost_nonincrease)
+    cost_ok = ((not enforce_full_cost_nonincrease and full_cost_allowance <= 0.)
                or cost_violation <= 1e-9 * max(core, 1.))
     return {
         'status': 'completed',
@@ -10796,6 +12818,8 @@ def solve_reduced_coupled_feasible_step(
         'fullCostInitial': core,
         'fullCostFinal': full_cost_final,
         'fullCostNonIncrease': bool(cost_ok),
+        'fullCostAllowance': float(full_cost_allowance),
+        'fullCostLinearChange': float(linear_cost_change),
         'fullCostQuadraticModelNonIncrease': bool(full_cost_final <= core + 1e-9 * max(core, 1.)),
         'primaryObjectiveInitial': float(primary_initial),
         'primaryObjectiveFinal': epigraph_value,
@@ -10821,6 +12845,137 @@ def solve_reduced_coupled_feasible_step(
         'radiusRespected': bool(radius_ok),
         'wallSeconds': max(0., clock() - started),
     }
+
+
+def reduced_coupled_radius_continuation_ladder(
+        witnesses, *, base_radius, margin=0.05, growth=1.5,
+        max_radius=None, max_attempts=4):
+    """Ordered trust-region radii that clear measured local lower bounds.
+
+    Each ``witness`` is an output of
+    :func:`reduced_coupled_norm_radius_witness`: a *local affine* necessary
+    lower bound on the coefficient L2 radius, never a nonlinear certificate.
+    The ladder starts at the smallest radius that clears the largest measured
+    ``minimumNecessaryRadius`` with a small relative ``margin`` and grows it by
+    ``growth`` for at most ``max_attempts`` entries. Clearing the bound here
+    proves only that one affine row *may* be satisfiable; only the exact
+    nonlinear admission of a real step decides feasibility. A radius is never
+    claimed sufficient by this helper.
+    """
+    base_radius = float(base_radius)
+    if not math.isfinite(base_radius) or base_radius <= 0.:
+        raise ValueError('radius continuation requires a positive base radius')
+    margin = float(margin)
+    growth = float(growth)
+    if margin < 0. or growth <= 1.:
+        raise ValueError(
+            'radius continuation margin must be >= 0 and growth > 1')
+    necessary = []
+    for witness in witnesses or []:
+        needed = None if witness is None else witness.get(
+            'minimumNecessaryRadius')
+        if needed is not None and math.isfinite(float(needed)):
+            necessary.append(float(needed))
+    required = max(necessary) if necessary else None
+    ceiling = None if max_radius is None else float(max_radius)
+    ladder = []
+    if required is None or required * (1. + margin) <= base_radius:
+        ladder.append(base_radius)
+    else:
+        radius = max(required * (1. + margin), base_radius)
+        while (len(ladder) < int(max_attempts)
+               and (ceiling is None or radius <= ceiling * (1. + 1e-12))):
+            ladder.append(float(radius))
+            radius *= growth
+        if not ladder:
+            # The necessary bound lies beyond the caller ceiling. Report the
+            # ceiling once so "refused" is distinguishable from "no attempt".
+            ladder.append(float(ceiling))
+    return {
+        'baseRadius': base_radius,
+        'necessaryRadius': required,
+        'margin': margin,
+        'growth': growth,
+        'maxRadius': ceiling,
+        'ladder': ladder,
+        'clearsNecessaryBound': bool(
+            required is None or ladder[0] * (1. + 1e-12) >= required),
+    }
+
+
+def _scaled_coupled_constraints(items, scale):
+    """Return constraint specs with every coefficient map scaled by ``scale``.
+
+    A constraint value is ``c0 + A z`` (or ``v0 + V z``). Writing
+    ``z = scale * y`` gives ``c0 + (scale*A) y`` with an unchanged physical
+    value, so the trust radius becomes the structural unit ball ``||y|| <= 1``.
+    """
+    scaled = []
+    for item in items or []:
+        copy = dict(item)
+        for key in ('A', 'V', 'G', 'gradient'):
+            if copy.get(key) is not None:
+                copy[key] = (
+                    np.asarray(copy[key], dtype=float) * scale).tolist()
+        branches = copy.get('normBranches')
+        if branches:
+            scaled_branches = {}
+            for name, spec in branches.items():
+                spec_copy = dict(spec)
+                if spec_copy.get('A') is not None:
+                    spec_copy['A'] = (
+                        np.asarray(spec_copy['A'], dtype=float) * scale).tolist()
+                scaled_branches[name] = spec_copy
+            copy['normBranches'] = scaled_branches
+        scaled.append(copy)
+    return scaled
+
+
+def solve_reduced_coupled_feasible_step_unit_radius(
+        *, residual, jacobian, contact_constraints, temporal_constraints,
+        radius, scalar_constraints=None, epigraph_constraints=None,
+        enforce_full_cost_nonincrease=False, full_cost_allowance=0.,
+        max_iterations=REDUCED_COUPLED_FEASIBILITY_MAX_ITERATIONS,
+        deadline=None, clock=monotonic):
+    """Solve the same feasible model in ``y = z / radius`` (exact unit ball).
+
+    The direct solver bounds ``z`` component-wise by ``radius`` and carries a
+    separate ``||z|| <= radius`` inequality. At small radii SLSQP can return a
+    primal that violates both (the retained v1717 run returned ``||z|| = 0.094``
+    at ``radius = 0.02``), which then reads as "primal infeasible" even though
+    it is only a scaling failure. Rescaling every coefficient map by ``radius``
+    makes ``||y|| <= 1`` structural (component bounds + norm inequality) while
+    leaving every physical row value and the objective *identical*. No limit,
+    gate or objective is weakened; only the variable parameterization changes.
+    """
+    scale = float(radius)
+    if not math.isfinite(scale) or scale <= 0.:
+        return {'status': 'not_started_invalid_radius',
+                'optimizerCalled': False, 'radius': radius}
+    result = solve_reduced_coupled_feasible_step(
+        residual=residual,
+        jacobian=np.asarray(jacobian, dtype=float) * scale,
+        contact_constraints=_scaled_coupled_constraints(
+            contact_constraints, scale),
+        temporal_constraints=_scaled_coupled_constraints(
+            temporal_constraints, scale),
+        scalar_constraints=_scaled_coupled_constraints(
+            scalar_constraints, scale),
+        epigraph_constraints=_scaled_coupled_constraints(
+            epigraph_constraints, scale),
+        enforce_full_cost_nonincrease=enforce_full_cost_nonincrease,
+        full_cost_allowance=full_cost_allowance,
+        radius=1.0, max_iterations=max_iterations,
+        deadline=deadline, clock=clock)
+    result['radius'] = scale
+    if result.get('status') == 'completed':
+        result['coefficients'] = [
+            float(value) * scale for value in result['coefficients']]
+        if result.get('stepNorm') is not None:
+            result['stepNorm'] = float(result['stepNorm']) * scale
+        result['solvedInUnitRadiusParameterization'] = True
+    return result
+
 # ---------------------------------------------------------------------------
 # v1582 scaled feasible phase (implementation + no-solve initialization only)
 # ---------------------------------------------------------------------------
@@ -10873,6 +13028,29 @@ def reduced_primal_row_tolerance(row_scale, *, dimensionless=False):
         return float(REDUCED_PRIMAL_ROW_RELATIVE_TOLERANCE)
     return float(REDUCED_PRIMAL_ROW_RELATIVE_TOLERANCE) * max(
         abs(float(row_scale)), REDUCED_PRIMAL_ROW_ABSOLUTE_FLOOR)
+
+
+def reduced_row_tolerance(row):
+    """One row-tolerance policy shared by the solver layout and certificate.
+
+    ``strictDetectorContract`` / ``exactActualAnchor`` rows carry the exact
+    normalized tolerance derived from their unchanged source threshold.  All
+    other rows use the shared relative tolerance on the same scale the
+    certificate consumes: the physical effective limit for contact/temporal/
+    event rows, otherwise the row limit.  The solver and the independent
+    certificate therefore cannot disagree about how much HARD slack exists.
+    """
+    dimensionless = row.units in ('dimensionless', 'normalized_branch_threshold')
+    scale_for_tolerance = row.extra.get(
+        'limit', row.extra.get('effectiveLimit', 1.))
+    if row.family in ('contact', 'temporal', 'event_ceiling'):
+        scale_for_tolerance = row.extra.get('effectiveLimit', scale_for_tolerance)
+    if row.extra.get('exactActualAnchor') or row.extra.get('strictDetectorContract'):
+        exact = row.extra.get('exactNormalizedTolerance')
+        if exact is not None:
+            return float(exact)
+    return reduced_primal_row_tolerance(
+        scale_for_tolerance, dimensionless=dimensionless)
 
 
 def strict_detector_inner_cap(threshold):
@@ -11211,10 +13389,19 @@ def residual_directional_jacobian(residual, origin, basis, *, step, deadline,
 
 
 def reduced_sequential_local_model(model, *, model_factory, residual, q0,
-                                   basis, expansion_z, radius, deadline):
+                                   basis, expansion_z, radius, deadline,
+                                   origin_coordinates=None):
     """Refresh nonexact rows at q*, without changing their physical ceilings."""
     basis = np.asarray(basis, dtype=float)
     origin = np.asarray(q0, dtype=float) + basis @ np.asarray(expansion_z)
+    if origin_coordinates is not None:
+        accepted = np.asarray(origin_coordinates, dtype=float).reshape(-1)
+        if (accepted.shape != origin.shape or not np.all(np.isfinite(accepted))
+                or not np.allclose(accepted, origin, rtol=0., atol=1e-14)):
+            raise ValueError('accepted origin differs from original basis expression')
+        # Accepted artifact coordinates own identity. Reassociating accumulated
+        # additions can alter their bytes without changing physical geometry.
+        origin = accepted.copy()
     fresh = model_factory(origin, basis, radius, deadline,
                           exact_events_only=True)
     if fresh.get('status') != 'ready':
@@ -11228,8 +13415,14 @@ def reduced_sequential_local_model(model, *, model_factory, residual, q0,
     fresh['sequentialDomain'] = {
         'originOriginalZ': np.asarray(expansion_z).tolist(),
         'radius': float(radius), 'warmStartDelta': np.zeros(basis.shape[1]).tolist(),
-        'transform': 'q=q0+B*(originOriginalZ+delta)',
+        'transform': ('q=exactAcceptedOrigin+B*delta' if origin_coordinates is not None
+                      else 'q=q0+B*(originOriginalZ+delta)'),
         'eventsRequireExactProvider': True,
+        'exactOriginCoordinatesPreserved': origin_coordinates is not None,
+        'originCoordinatesSha256': hashlib.sha256(
+            np.ascontiguousarray(origin, dtype=np.float64).tobytes()).hexdigest(),
+        'originalBasisRoundtripMaxError': float(np.max(np.abs(
+            origin - (np.asarray(q0, dtype=float) + basis @ np.asarray(expansion_z))))),
     }
     return fresh, origin, r, jacobian
 
@@ -11380,6 +13573,7 @@ def reduced_coupled_event_no_growth_caps_at_state(model, z):
               str(item.get('branch')))] = {
             'capMeters': float(proposal_cap),
             'unreservedCapMeters': float(min(old_cap, new_cap)),
+            'acceptanceCapMeters': float(new_cap),
             'measuredVectorErrorReserveMeters': reserve,
             'oldCapMeters': old_cap,
             'modelVhat': value,
@@ -12063,13 +14257,100 @@ def _reduced_phase1_heading_state(model):
     }
 
 
+class RestorationRowRole(Enum):
+    HARD = 'hard'
+    TARGET = 'target'
+
+
+def restoration_row_layout(rows, origin_values, failed_identities):
+    """Only producer-declared, actually unclosed targets own Phase-I slack."""
+    values = np.asarray(origin_values, dtype=float)
+    if values.shape != (len(rows),) or not np.all(np.isfinite(values)):
+        raise ValueError('restoration origin rows are incomplete or nonfinite')
+    failed = {(str(joint), int(index)) for joint, index in failed_identities}
+    elastic = np.asarray([
+        row.restoration_role is RestorationRowRole.TARGET and values[i] < 0.
+        and ('joint' not in row.identity
+             or (str(row.identity['joint']),
+                 int(row.identity['metricSampleIndex'])) in failed)
+        for i, row in enumerate(rows)], dtype=bool)
+    # Normalize only target deficits so one slack fraction has the same meaning
+    # for degrees and event branches. Hard row scales/limits stay unchanged.
+    scales = np.where(elastic, -values, 1.)
+    tolerance = np.asarray([reduced_row_tolerance(row) for row in rows])
+    if np.any((values + tolerance)[~elastic] < -REDUCED_PRIMAL_ROW_ABSOLUTE_FLOOR):
+        failures = [(rows[i].row_id, float(values[i] + tolerance[i]))
+                    for i in range(len(rows)) if not elastic[i]
+                    and values[i] + tolerance[i] < -REDUCED_PRIMAL_ROW_ABSOLUTE_FLOOR]
+        raise ValueError('accepted restoration origin is not hard-feasible: %r' % failures)
+    return {'elastic': elastic, 'scales': scales, 'tolerance': tolerance,
+            'rowIds': [row.row_id for row in rows]}
+
+
+def restoration_constraint_values(layout, actual_values, slack):
+    values = np.asarray(actual_values, dtype=float)
+    if values.shape != layout['scales'].shape:
+        raise ValueError('restoration row shape changed')
+    return ((values + layout['tolerance']) / layout['scales']
+            + float(slack) * layout['elastic'])
+
+
+def restoration_constraint_jacobian(layout, actual_jacobian):
+    matrix = np.asarray(actual_jacobian, dtype=float)
+    if matrix.ndim != 2 or matrix.shape[0] != len(layout['scales']):
+        raise ValueError('restoration Jacobian row shape changed')
+    return np.column_stack((matrix / layout['scales'][:, None],
+                            layout['elastic'].astype(float)))
+
+
+def backtrack_hard_feasible_progress(proposal, evaluate, layout, *, max_trials=16):
+    """Safeguard a proposal against actual nonlinear hard rows, not their tangent.
+
+    Only an improving, hard-feasible point is returned. A failed line search says
+    nothing about feasibility in other directions. The evaluator owns its deadline
+    and the complete production identity domain.
+    """
+    proposal = np.asarray(proposal, dtype=float)
+    if proposal.ndim != 1 or not np.all(np.isfinite(proposal)):
+        raise ValueError('invalid feasible-progress proposal')
+    origin = evaluate(np.zeros_like(proposal))
+    hard = ~layout['elastic']
+    baseline = restoration_constraint_values(layout, origin['values'], 0.)
+    baseline_deficit = max(0., -float(np.min(baseline)))
+    if (np.any(baseline[hard] < -REDUCED_PRIMAL_ROW_ABSOLUTE_FLOOR)
+            or not origin['domain']['passed']):
+        raise ValueError('feasible-progress origin is not hard-feasible')
+    trace = []
+    for trial in range(max_trials):
+        fraction = 0.5 ** trial
+        y = fraction * proposal
+        point = evaluate(y)
+        values = restoration_constraint_values(layout, point['values'], 0.)
+        hard_violation = max(0., -float(np.min(values[hard])))
+        deficit = max(0., -float(np.min(values)))
+        admitted = bool(
+            np.linalg.norm(y) <= 1. + 1e-10
+            and hard_violation <= REDUCED_PRIMAL_ROW_ABSOLUTE_FLOOR
+            and point['domain']['passed']
+            and deficit < baseline_deficit - 1e-6)
+        trace.append({'fraction': fraction, 'hardViolation': hard_violation,
+                      'targetDeficit': deficit, 'admitted': admitted})
+        if admitted:
+            return point, trace
+    return None, trace
+
+
 class _ScaledFeasibilityRow:
     """One Phase-I inequality row with value, gradient and Hessian in y,h."""
 
     is_affine = False
 
     def __init__(self, *, row_id, family, units, scale, identity=None,
-                 physical_units=None, extra=None):
+                 physical_units=None, extra=None,
+                 restoration_role=RestorationRowRole.HARD):
+        if not isinstance(restoration_role, RestorationRowRole):
+            raise TypeError('restoration row role must be typed')
+        self.restoration_role = restoration_role
         self.row_id = str(row_id)
         self.family = str(family)
         self.units = str(units)
@@ -12162,6 +14443,140 @@ def exact_intra_clip_signed_vectors(rig, coordinates, context, fixed_positions=N
         body_height=context['bodyHeight'],
         reference_tracks=context['referenceTracks'],
         reference_fps=context['referenceFps'], fixed_positions=fixed_positions)
+
+
+class ReducedExecutionContext:
+    """Immutable numerical origin, source clock/reference and execution config.
+
+    Byte-backed coordinates cannot be mutated or rebuilt through q0+Bz.
+    JSON snapshots keep callers from changing reference/configuration in place.
+    A frozen replay has no running lease; live work must supply an absolute one.
+    """
+    def __init__(self, coordinates, event_context, *, source_identity,
+                 configuration, deadline, mode):
+        if mode not in ('live', 'frozen', 'resume'):
+            raise ValueError('execution context requires an explicit mode')
+        required = ('jointNames', 'rootJoint', 'fps', 'referenceFps',
+                    'referenceTracks', 'bodyHeight')
+        if not all(key in event_context for key in required):
+            raise ValueError('execution reference/clock is incomplete')
+        names = event_context['jointNames']
+        reference = event_context['referenceTracks']
+        if (not names or len(set(names)) != len(names)
+                or event_context['rootJoint'] not in names
+                or not isinstance(reference, dict) or set(reference) != set(names)):
+            raise ValueError('execution reference joint identities are mismatched')
+        lengths = set()
+        for values in reference.values():
+            track = np.asarray(values, dtype=float)
+            if (track.ndim != 2 or track.shape[1] != 3 or not len(track)
+                    or not np.all(np.isfinite(track))):
+                raise ValueError('execution reference tracks are incomplete')
+            lengths.add(len(track))
+        if len(lengths) != 1:
+            raise ValueError('execution reference tracks use mismatched clocks')
+        if (not source_identity or not configuration
+                or not all(key in configuration for key in
+                           ('coordinateWidth', 'frameCount', 'basisSha256'))):
+            raise ValueError('execution identity/configuration is incomplete')
+        q = np.asarray(coordinates, dtype=np.float64).reshape(-1)
+        if (q.size != configuration['coordinateWidth'] * configuration['frameCount']
+                or not np.all(np.isfinite(q))):
+            raise ValueError('execution coordinates are incomplete or nonfinite')
+        for key in ('fps', 'referenceFps', 'bodyHeight'):
+            if not math.isfinite(float(event_context[key])) or event_context[key] <= 0:
+                raise ValueError('execution clock/scale is invalid')
+        if mode != 'frozen':
+            if deadline is None:
+                raise ValueError('live execution requires an absolute deadline')
+            reduced_probe_deadline(deadline, deadline)
+        elif deadline is not None:
+            raise ValueError('frozen context cannot inherit an expired live lease')
+        self._coordinates = q.tobytes()
+        self._snapshot = json.dumps({
+            'sourceIdentity': source_identity, 'eventContext': event_context,
+            'configuration': configuration, 'deadline': deadline, 'mode': mode,
+        }, sort_keys=True, allow_nan=False)
+
+    @property
+    def coordinates(self):
+        return np.frombuffer(self._coordinates, dtype=np.float64)
+
+    @property
+    def snapshot(self):
+        return json.loads(self._snapshot)
+
+    @property
+    def event_context(self):
+        return self.snapshot['eventContext']
+
+
+def finalize_candidate_pose(candidate, points, *, canonicalize_reference, publish_material=True):
+    """Production material-frame/shoe publication boundary, shared by replay."""
+    from .foot_geometry import shoe_orientation_tracks
+    if publish_material and 'materialFrames' in candidate['fixedRig']:
+        from .native_material_frames import publish_material_frames
+        publish_material_frames(candidate, canonicalize_reference=canonicalize_reference)
+        tracks = {}
+    else:
+        tracks = shoe_orientation_tracks(candidate, points)
+    for index, frame in enumerate(candidate['frames'] if tracks else []):
+        frame['shoeOrientation'] = {
+            side: {'forward': values['forward'][index].tolist(),
+                   'side': values['side'][index].tolist(),
+                   **({'modelMirroredFrom': values['modelMirroredFrom']}
+                      if values.get('modelMirroredFrom') else {})}
+            for side, values in tracks.items()}
+    refresh_motion_bounds(candidate)
+    return {side: values['modelMirroredFrom'] for side, values in tracks.items()
+            if values.get('modelMirroredFrom')}
+
+
+def serialize_coordinates_to_candidate(payload, coordinates, rig):
+    """Serialize exact coordinates without recalibrating rig, clock or source."""
+    from .heel_contacts import resolved_foot_side_axes
+
+    names = list(rig.names)
+    frames = payload.get('frames')
+    if not isinstance(payload.get('fixedRig'), dict) or not isinstance(frames, list):
+        raise ValueError('coordinate serialization requires a retained fixed-rig payload')
+    if any(not isinstance(frame.get('joints'), dict)
+           or set(frame['joints']) != set(names) for frame in frames):
+        raise ValueError('retained joints differ from the captured rig')
+    q = np.asarray(coordinates, dtype=float)
+    if q.size != len(frames) * rig.width or not np.all(np.isfinite(q)):
+        raise ValueError('coordinate serialization shape/finite contract failed')
+    q = q.reshape(len(frames), rig.width)
+    points = np.asarray(rig.decode(q), dtype=float)
+    if points.shape != (len(frames), len(names), 3) or not np.all(np.isfinite(points)):
+        raise ValueError('decoded pose differs from the retained clock')
+    candidate = deepcopy(payload)
+    candidate['fixedRig']['coordinates'] = q.tolist()
+    for frame, row in zip(candidate['frames'], points):
+        frame['joints'] = {name: row[index].tolist() for index, name in enumerate(names)}
+    transport_corrected_bone_sides(frames, candidate)
+    # Prefer the immutable material-frame transport when the rig carries it;
+    # that is the basis playback and the final-pose validator sample. Falling
+    # back to frame boneSides would let serialization publish a side axis the
+    # material episodes were not bound against.
+    axes = None
+    if getattr(rig, 'material_frames', None) is not None:
+        from .support_geometry import _native_side_axes_for_coordinates
+        axes = _native_side_axes_for_coordinates(
+            rig, q, {'_nativeFootMaterialTracks': candidate['fixedRig'].get('contactFootTracks')})
+    if axes is None:
+        axes = resolved_foot_side_axes(points, names, candidate['frames'])
+    tracks = candidate['fixedRig'].get('contactFootTracks')
+    if not isinstance(tracks, dict) or not {'left', 'right'}.issubset(tracks):
+        raise ValueError('retained pose lacks left/right material-axis bindings')
+    from .contact_interpolation import refresh_native_contact_side_axes
+    candidate['fixedRig']['contactFootTracks'] = refresh_native_contact_side_axes(
+        tracks, axes)
+    # Derived coordinate replay preserves the already-published material binding;
+    # production validation separately checks its readback without resealing it.
+    finalize_candidate_pose(candidate, points, canonicalize_reference=False,
+                            publish_material=False)
+    return candidate, bind_derived_fit_artifact_state(payload, candidate)
 
 
 def bind_derived_fit_artifact_state(parent, candidate):
@@ -12304,11 +14719,54 @@ class ExactEventVectors:
         detected = {(str(s['joint']), int(s['metricSampleIndex']))
                     for s in raw['events'] if s.get('introducedByProcessing')}
         detected &= set(entry['samples'])
-        new = severe - set(accepted_identities)
+        accepted = {(str(joint), int(index)) for joint, index in accepted_identities}
+        new = severe - accepted
         return {'complete': True, 'identityCount': len(entry['samples']),
                 'detectorEquivalent': severe == detected,
                 'severeIdentities': sorted(severe), 'newIdentities': sorted(new),
                 'passed': severe == detected and not new}
+
+    def closure_constraints(self, z, *, derivative=False):
+        """Exact detector-safe union, including every production identity.
+
+        Safety means gate closed OR both branch excesses nonpositive. Holding
+        the origin's gate state fixed is only a conservative search proxy.
+        This continuous piecewise-smooth margin preserves that actual union;
+        its sign, not its magnitude, is the detector acceptance contract.
+        """
+        if not getattr(self, 'full_domain', False):
+            raise ValueError('full production event domain required')
+        entry = self.samples(z)
+        raw = entry['raw']
+        scale = float(raw['bodyScaleMeters'])
+        rate = max(30., float(raw['evaluationFps'])) / 30.
+        gate = scale * REDUCED_COUPLED_EVENT_GATE_RATIO / rate ** 3
+        if gate <= 0.:
+            raise ValueError('positive detector gate required')
+        values, gradients = [], []
+        for identity in self.positions:
+            sample = entry['samples'][(identity['joint'], identity['metricSampleIndex'])]
+            candidate = np.asarray(sample['signedCandidateResidualMeters'])
+            added = np.asarray(sample['signedAddedResidualMeters'])
+            cn, an = np.linalg.norm(candidate), np.linalg.norm(added)
+            mf = float(sample['magnitudeBranchFloorMeters'])
+            vf = float(sample['vectorBranchFloorMeters'])
+            if min(mf, vf) <= 0.:
+                raise ValueError('positive event floors required')
+            margins = np.asarray([
+                (gate - cn) / gate,
+                (float(sample['referenceResidualMeters']) + mf - cn) / mf,
+                (vf - an) / vf])
+            branch = 1 if margins[1] <= margins[2] else 2
+            active = 0 if margins[0] >= margins[branch] else branch
+            values.append(margins[active])
+            if derivative:
+                _, D = self.vectors(z, identity, 'magnitude', derivative=True)
+                vector, norm, divisor = ((added, an, vf) if active == 2 else
+                                         (candidate, cn, gate if active == 0 else mf))
+                gradients.append(-(vector @ D) / (max(norm, 1e-30) * divisor))
+        result = np.asarray(values)
+        return (result, np.asarray(gradients)) if derivative else result
 
     def no_growth_caps(self, model, anchor_z):
         """Protect actual run03 V, not an affine prediction at run03.
@@ -12342,9 +14800,7 @@ class ExactEventVectors:
                 1., violation['value'])
             old_cap = float(item['radiusMeters'])
             cap = min(old_cap, actual_cap)
-            acceptance_cap = min(
-                old_cap + reduced_primal_row_tolerance(old_cap),
-                actual_cap + floor * allowance)
+            acceptance_cap = actual_cap + floor * allowance
             result[(*key, branch)] = {
                 'capMeters': cap, 'oldCapMeters': old_cap,
                 'actualAnchorViolation': violation['value'],
@@ -12854,6 +15310,57 @@ class ReducedCoupledScaledFeasibilityProgram:
         self.initial_point = (None if initial_point is None
                               else self._validate_initial_point(initial_point))
 
+    @classmethod
+    def nonlinear_program(cls, model, *, exact_events, **configuration):
+        """Nonlinear callers must explicitly supply a complete exact provider."""
+        if exact_events is None or not getattr(exact_events, 'full_domain', False):
+            raise ValueError('nonlinear program requires a complete exact event provider')
+        return cls(model, exact_events=exact_events, **configuration)
+
+    def direct_policy_rows(self, failed_identities, *, redistribute_failed=False):
+        """Select additional policy rows without removing any clear-event guard."""
+        failed = {(str(joint), int(index)) for joint, index in failed_identities}
+        return [
+            row for row in self.rows
+            if not (redistribute_failed and row.family == 'event_ceiling'
+                    and (str(row.identity['joint']),
+                         int(row.identity['metricSampleIndex'])) in failed)]
+
+    def nonlinear_values(self, x, rows, quantities, residual, *,
+                         left_heading_limit=None):
+        """Actual producer values, not affine certification of a larger ball.
+
+        Keep the same row scales and conservative physical caps. The caller
+        owns the frozen producer and exact full-domain event provider.
+        """
+        vectors = {
+            family: {json.dumps(item['identity'], sort_keys=True):
+                     np.asarray(item['vector']).reshape(-1)
+                     for item in quantities[family]}
+            for family in ('contact', 'temporal')}
+        result = []
+        for row in rows:
+            if row.family in vectors:
+                vector = vectors[row.family][json.dumps(row.identity, sort_keys=True)]
+                value = row.scale * (1. - float(vector @ vector) / row.denominator)
+            elif row.family == 'cost_finite_quadratic':
+                r = np.asarray(residual).reshape(-1)
+                value = 1. - .5 * float(r @ r) / self.sequential_acceptance['fullCost']
+            elif row.family in ('heading_left', 'heading_right_elastic', 'height'):
+                measured = (quantities['height'] if row.family == 'height'
+                            else quantities['heading'][row.extra['side']])
+                limit = (left_heading_limit if row.family == 'heading_left'
+                         and left_heading_limit is not None else row.extra['limit'])
+                value = row.scale * (limit - measured)
+            elif row.family == 'heading_right_closure':
+                value = row.scale * (
+                    row.extra['headingDeficitDegrees'] * x[self.rho_index]
+                    + row.extra['strictRightLimitDegrees'] - quantities['heading']['right'])
+            else:
+                value = row.value(x)
+            result.append(value)
+        return np.asarray(result, dtype=float)
+
     def _validate_initial_point(self, values):
         """Accept only an explicit (y, h) start inside the original bounds."""
         x = np.asarray(values, dtype=float).reshape(-1)
@@ -13085,6 +15592,7 @@ class ReducedCoupledScaledFeasibilityProgram:
             self.rows.append(_AffineFeasibilityRow(
                 row_id='heading:right:closure',
                 family='heading_right_closure',
+                restoration_role=RestorationRowRole.TARGET,
                 units='degrees', physical_units='degrees',
                 scale=heading_scale, identity=right.get('identity'),
                 constant=(self.strict_right_limit - float(right['g0'])),
@@ -13232,6 +15740,7 @@ class ReducedCoupledScaledFeasibilityProgram:
                     floor=float(spec['floorMeters']),
                     t_fixed=None,
                     t_index=self.rho_index,
+                    restoration_role=RestorationRowRole.TARGET,
                     scalar_coefficient=event_deficit,
                     extra={'radius': radius, 'branch': entry['branch'],
                            'value0': float(entry['anchorValue']),
@@ -13428,16 +15937,7 @@ class ReducedCoupledScaledFeasibilityProgram:
         rows = []
         for row in self.rows:
             value = float(row.value(x))
-            dimensionless = row.units in (
-                'dimensionless', 'normalized_branch_threshold')
-            scale_for_tolerance = row.extra.get(
-                'limit', row.extra.get('effectiveLimit', 1.))
-            if row.family in ('contact', 'temporal', 'event_ceiling'):
-                scale_for_tolerance = row.extra['effectiveLimit']
-            tolerance = reduced_primal_row_tolerance(
-                scale_for_tolerance, dimensionless=dimensionless)
-            if row.extra.get('exactActualAnchor') or row.extra.get('strictDetectorContract'):
-                tolerance = float(row.extra['exactNormalizedTolerance'])
+            tolerance = reduced_row_tolerance(row)
             rows.append({
                 'id': row.row_id,
                 'family': row.family,
@@ -14594,7 +17094,7 @@ def reduced_coupled_zero_point_certificate(
 def reduced_feasibility_model_constraint_check(
         z_value, model, *, radius, baseline_cost=None, jacobian=None,
         residual=None, heading_mode='final', h=None, h0=None,
-        anchor_z=None):
+        anchor_z=None, full_cost_allowance=0.):
     """Independent hard-constraint check of a reduced coefficient vector.
 
     Scaling a solver step is not a feasibility argument. Re-evaluate every
@@ -14603,6 +17103,9 @@ def reduced_feasibility_model_constraint_check(
     full-cost non-increase - on the scaled coefficients before actual
     admission. The minimax epigraph is an objective bound in ``t``, not a
     fixed inequality on ``z``, so it is not a gate here.
+    ``full_cost_allowance`` opts into the same explicit bounded linear cost
+    budget used by the solver; the default is the historical strict
+    non-increase.
 
     ``heading_mode='final'`` is the unchanged admission gate: the right
     heading must satisfy the stored 15 degree limit.  ``heading_mode=
@@ -14679,14 +17182,26 @@ def reduced_feasibility_model_constraint_check(
             continue
         vector = (np.asarray(item['vector'], dtype=float)
                   + np.asarray(item['A'], dtype=float) @ z_value)
-        limit = float(item['radiusMeters'])
+        model_limit = float(item['radiusMeters'])
+        physical_limit = float(item.get('physicalRightHandSideMeters', model_limit))
+        proposal_limit = model_limit
+        admission_limit = physical_limit if heading_mode == 'final' else model_limit
+        cap_info = {}
         if heading_mode == 'event_restoration':
             identity = item.get('identity') or {}
             cap_info = event_caps.get(
                 (identity.get('joint'),
                  int(identity.get('metricSampleIndex')),
                  str(item.get('branch'))), {})
-            limit = float(cap_info.get('capMeters', limit))
+            proposal_limit = float(cap_info.get('capMeters', model_limit))
+            # The proposal cap is a solver policy with a measured reserve.  The
+            # actual admission allowance is the unreserved no-growth bound; a
+            # proposal reserve may tighten the search but cannot become the
+            # accepted physical ceiling.
+            admission_limit = float(
+                cap_info.get('acceptanceCapMeters',
+                             cap_info.get('unreservedCapMeters', physical_limit)))
+        limit = admission_limit
         norm = float(np.linalg.norm(vector))
         slack = limit - norm
         ok = bool(slack >= -reduced_primal_row_tolerance(limit))
@@ -14694,8 +17209,17 @@ def reduced_feasibility_model_constraint_check(
         rows.append({'family': 'finite_vector_norm',
                      'identity': item.get('identity'),
                      'branch': item.get('branch'),
-                     'limitMeters': limit, 'normMeters': norm,
-                     'slackMeters': slack, 'passed': ok})
+                     'limitMeters': limit, 'admissionLimitMeters': admission_limit,
+                     'modelLimitMeters': model_limit,
+                     'physicalLimitMeters': physical_limit,
+                     'proposalLimitMeters': proposal_limit,
+                     'normMeters': norm, 'slackMeters': slack,
+                     'physicalSlackMeters': physical_limit - norm,
+                     'proposalSlackMeters': proposal_limit - norm,
+                     'physicalPassed': bool(
+                         physical_limit - norm >= -reduced_primal_row_tolerance(
+                             physical_limit)),
+                     'passed': ok})
     if heading_mode == 'event_restoration':
         for item in (model or {}).get('epigraphConstraints') or []:
             if _reduced_phase1_norm_branches(item):
@@ -14756,6 +17280,9 @@ def reduced_feasibility_model_constraint_check(
     radius_ok = bool(radius_norm <= float(radius) * (1. + 1e-9))
     passed = passed and radius_ok
     linear_cost = None
+    full_cost_allowance = float(full_cost_allowance)
+    if not math.isfinite(full_cost_allowance) or full_cost_allowance < 0.:
+        raise ValueError('full cost allowance must be finite and non-negative')
     linear_cost_ok = True
     model_cost = None
     anchor_cost = None
@@ -14767,14 +17294,14 @@ def reduced_feasibility_model_constraint_check(
         base_anchor = (np.zeros(z_value.size, dtype=float)
                        if anchor is None else anchor)
         linear_cost = float(J.T @ r @ (z_value - base_anchor))
-        linear_cost_ok = bool(linear_cost <= 1e-9 * max(
+        linear_cost_ok = bool(linear_cost <= full_cost_allowance + 1e-9 * max(
             float(baseline_cost or 0.), 1.))
         anchor_residual = r + J @ base_anchor
         anchor_cost = 0.5 * float(anchor_residual @ anchor_residual)
         candidate_residual = r + J @ z_value
         model_cost = 0.5 * float(candidate_residual @ candidate_residual)
         cost_slack = float(anchor_cost - model_cost)
-        cost_ok = bool(model_cost <= anchor_cost + 1e-9 * max(
+        cost_ok = bool(model_cost <= anchor_cost + full_cost_allowance + 1e-9 * max(
             1., anchor_cost))
         passed = passed and cost_ok
     continuation = {'headingMode': heading_mode}
@@ -14827,6 +17354,7 @@ def reduced_feasibility_model_constraint_check(
         'radiusLimit': float(radius),
         'radiusPassed': radius_ok,
         'fullCostLinearChange': linear_cost,
+        'fullCostAllowance': float(full_cost_allowance),
         'fullCostLinearPassed': bool(linear_cost_ok),
         'fullCostModel': model_cost,
         'fullCostAnchor': anchor_cost,
@@ -14903,6 +17431,78 @@ def _reduced_coupled_heading(report):
         if value is not None:
             values.append(value)
     return max(values) if values else None
+
+
+def reduced_gate_row_certificate(
+        rows_before, rows_after, *, strict_cost_ok,
+        require_improvement_for_cost_growth=True):
+    """Compare the actual production gate rows for bounded cost admission.
+
+    ``rows`` are the shared quarter-frame gate rows in normalised excess units.
+    A strict cost step must not worsen any failing row or open a new one. A
+    cost-growing step must additionally reduce the summed failing excess by the
+    minimum measured improvement. Missing rows never authorize cost growth.
+    """
+    before = np.asarray(rows_before, dtype=float).reshape(-1)
+    after = np.asarray(rows_after, dtype=float).reshape(-1)
+    certificate = {
+        'schema': 'reduced_bounded_cost_gate_improvement/v1',
+        'required': bool(require_improvement_for_cost_growth
+                         and not strict_cost_ok),
+        'available': False,
+        'passed': bool(strict_cost_ok
+                       or not require_improvement_for_cost_growth),
+        'rowsBefore': [],
+        'rowsAfter': [],
+        'failingRowCountBefore': 0,
+        'excessBefore': 0.,
+        'excessAfter': 0.,
+        'improvement': 0.,
+        'requiredImprovement': float(
+            REDUCED_COUPLED_GATE_IMPROVEMENT_EPSILON),
+        'noNewFailingRow': None,
+        'failingRowsNonWorse': None,
+        'nonregressionPassed': None,
+        'improvementPassed': None,
+        'reason': ('strict_full_cost_nonincrease' if strict_cost_ok
+                   else 'gate_improvement_not_required'),
+    }
+    if before.size == 0 or before.shape != after.shape:
+        return certificate
+    failing = before > REDUCED_COUPLED_GATE_ROW_TOLERANCE
+    excess_before = float(np.sum(before[failing], initial=0.))
+    excess_after = float(np.sum(after[failing], initial=0.))
+    improvement = excess_before - excess_after
+    no_new = bool(np.all(
+        after[~failing] <= REDUCED_COUPLED_GATE_ROW_TOLERANCE))
+    non_worse = bool(np.all(
+        after[failing] <= before[failing]
+        + REDUCED_COUPLED_GATE_ROW_TOLERANCE))
+    nonregression = bool(no_new and non_worse)
+    improvement_passed = bool(
+        np.any(failing)
+        and improvement >= REDUCED_COUPLED_GATE_IMPROVEMENT_EPSILON
+        and nonregression)
+    passed = bool(nonregression if strict_cost_ok else (
+        improvement_passed and require_improvement_for_cost_growth))
+    certificate.update({
+        'available': True,
+        'rowsBefore': before.tolist(),
+        'rowsAfter': after.tolist(),
+        'failingRowCountBefore': int(np.count_nonzero(failing)),
+        'excessBefore': excess_before,
+        'excessAfter': excess_after,
+        'improvement': float(improvement),
+        'noNewFailingRow': no_new,
+        'failingRowsNonWorse': non_worse,
+        'nonregressionPassed': nonregression,
+        'improvementPassed': improvement_passed,
+        'passed': passed,
+        'reason': ('actual_gate_rows_improved' if improvement_passed
+                   else ('gate_rows_nonregressed' if nonregression
+                         else 'gate_row_regression')),
+    })
+    return certificate
 
 
 def reduced_coupled_acceptance_guard(
@@ -17302,14 +19902,31 @@ def _source_native_marker_side_axes(rig, coordinates, constraint):
     return result
 
 
+def _source_native_marker_row_values(candidate, constraint, observations, physical=None):
+    """Flattened native heel-to-toe rows for an explicit observation slice.
+
+    Shared by the full fit rows and the sparse physical-foot Jacobian so a
+    grouped finite-difference probe can evaluate only the observations its
+    pattern touches without duplicating the row formula. ``None`` means the
+    physical material pose is unavailable and the caller must use the legacy
+    side-axis path.
+    """
+    if physical is None:
+        physical = _source_physical_foot_vectors(constraint, observations)
+    if physical is None:
+        return None
+    return np.asarray([SOURCE_PROJECTION_FIT_WEIGHT * row['confidenceWeight']
+                       * (vector[1]-np.asarray(row['sourceHeelToToeVector']))
+                       for row, vector in zip(observations, physical)]).ravel()
+
+
 def _source_native_marker_vector_fit_rows(candidate, constraint, side_axes):
     observations = constraint.get('sourceFootNativeMarkerVectorObservations') or []
     geometry = constraint.get('nativeMarkerGeometry')
-    physical = _source_physical_foot_vectors(constraint, observations)
-    if physical is not None:
-        return np.asarray([SOURCE_PROJECTION_FIT_WEIGHT * row['confidenceWeight']
-                           * (vector[1]-np.asarray(row['sourceHeelToToeVector']))
-                           for row, vector in zip(observations, physical)]).ravel()
+    physical_rows = _source_native_marker_row_values(
+        candidate, constraint, observations)
+    if physical_rows is not None:
+        return physical_rows
     if not observations or not isinstance(geometry, dict) or not isinstance(side_axes, dict):
         return np.empty(0, dtype=float)
     from .native_marker_projection import native_heel_toe_image_residual
@@ -17499,34 +20116,48 @@ def _source_foot_ray_heading_tolerance_radians():
 
 
 def _source_foot_ray_hinge_sides(constraint):
-    """Gauge-debiased sides whose heading hinge rows the objective needs.
+    """Sides whose observed camera-heading gate needs a fit hinge row.
 
-    The hinge exists only for the material-rebound gauge where a side carries
-    the source-calibrated constant bias and has enough rows for a p95.  The
-    shared residual rows and the physical Jacobian layout must select exactly
-    the same sides, so both derive them here from observation metadata alone.
+    The acceptance gate applies the unchanged 15 degree p95 limit to every
+    side that has at least enough observations for a percentile, whether or not
+    the target was material-gauge debiased.  A side whose heel is unobserved
+    (``source_direction_applicability`` ``not_applicable``) still has observed
+    camera rays, so omitting its hinge left the objective unable to reach the
+    gate it would be measured against.  The shared residual rows and the
+    physical Jacobian layout must select exactly the same sides, so both derive
+    them here from observation metadata alone.
     """
     if (constraint.get('_nativeFootObservationRig') is None
             and constraint.get('_nativeFootObservationPayload') is None):
         return []
+    if constraint.get('_nativeFootSkipHinge'):
+        # The grouped physical-foot Jacobian evaluates a hinge explicitly from
+        # the full per-side angle clock; subset probes must not emit a hinge
+        # computed from the subset alone.
+        return []
     observations = constraint.get('sourceFootRayObservations') or []
     sides = sorted({row.get('sourceSide') for row in observations
-                    if 'materialGaugeBiasRadians' in row
-                    and row.get('sourceSide') in ('left', 'right')})
+                    if row.get('sourceSide') in ('left', 'right')})
     return [side for side in sides
             if sum(row.get('sourceSide') == side for row in observations) >= 3]
 
 
-def _source_foot_ray_fit_rows(candidate, constraint):
-    """Preserve observed ankle-to-toe heading changes without adding contact pins."""
-    observations = constraint.get('sourceFootRayObservations') or []
+def _source_foot_ray_observation_values(candidate, constraint, observations,
+                                        physical=None):
+    """Per-observation ray fit row and its heading angle (``None`` if degenerate).
+
+    The angle is the exact quantity the bounded p95 hinge consumes. Returning it
+    beside the row lets the grouped physical-foot Jacobian refresh a hinge from
+    only the observations a probe actually moves.
+    """
     if not observations:
-        return np.empty(0, dtype=float)
+        return np.empty(0, dtype=float), []
     projection = constraint['projection']
     weight = constraint.get('sourceFootRayWeight', constraint['weight'])
+    if physical is None:
+        physical = _source_physical_foot_vectors(constraint, observations)
     rows = []
-    physical = _source_physical_foot_vectors(constraint, observations)
-    residuals_by_side = {}
+    angles = []
     for observation_index, observation in enumerate(observations):
         left, right, alpha = (
             observation['leftFrame'], observation['rightFrame'], observation['alpha'],
@@ -17542,13 +20173,37 @@ def _source_foot_ray_fit_rows(candidate, constraint):
         length = float(np.linalg.norm(fitted_ray))
         if length <= 1e-9:
             rows.append(0.)
+            angles.append(None)
             continue
         target = observation['targetRay']
         cross = float(target[0] * fitted_ray[1] - target[1] * fitted_ray[0])
         dot = float(np.dot(target, fitted_ray))
-        residuals_by_side.setdefault(observation.get('sourceSide'), []).append(
-            abs(float(np.arctan2(cross, dot))))
+        angles.append(abs(float(np.arctan2(cross, dot))))
         rows.append(weight * observation['confidenceWeight'] * cross / length)
+    return np.asarray(rows, dtype=float), angles
+
+
+def _source_foot_ray_hinge_row(side_angles):
+    """Bounded p95 heading hinge for one gauge-debiased side."""
+    values = side_angles or []
+    limit = _source_foot_ray_heading_tolerance_radians() - SOURCE_FOOT_RAY_FIT_MARGIN_RADIANS
+    return float(SUPPORT_ARTICULATION_FIT_WEIGHT * max(0., (
+        float(np.percentile(values, 95)) - limit
+        if len(values) >= 3 else 0.)))
+
+
+def _source_foot_ray_fit_rows(candidate, constraint):
+    """Preserve observed ankle-to-toe heading changes without adding contact pins."""
+    observations = constraint.get('sourceFootRayObservations') or []
+    if not observations:
+        return np.empty(0, dtype=float)
+    values, angles = _source_foot_ray_observation_values(
+        candidate, constraint, observations)
+    residuals_by_side = {}
+    for observation, angle in zip(observations, angles):
+        if angle is not None:
+            residuals_by_side.setdefault(observation.get('sourceSide'), []).append(angle)
+    rows = list(values)
     # A gauge-debiased side (toe-only clip, source-calibrated constant) must
     # also be convergible inside the objective: the raw tracking rows share
     # one scale with the far stronger material floor rows, so the previous
@@ -17557,10 +20212,7 @@ def _source_foot_ray_fit_rows(candidate, constraint):
     # zero inside the unchanged tolerance so the objective and the gate can
     # never disagree inside acceptance.
     for side in _source_foot_ray_hinge_sides(constraint):
-        values = residuals_by_side.get(side) or []
-        rows.append(SUPPORT_ARTICULATION_FIT_WEIGHT * max(0., (
-            float(np.percentile(values, 95)) - _source_foot_ray_heading_tolerance_radians()
-            if len(values) >= 3 else 0.)))
+        rows.append(_source_foot_ray_hinge_row(residuals_by_side.get(side)))
     return np.asarray(rows, dtype=float)
 
 
@@ -17735,6 +20387,30 @@ def _source_foot_material_heel_vectors(candidate, constraint, observations, *, p
     return result
 
 
+def _source_foot_material_heel_vector_rows(fitted_vectors, observations, *,
+                                            physical_axes):
+    """Own the heel-image vector row formula for full and sliced evaluation.
+
+    ``physical_axes`` selects the material-pose offset convention: when the
+    observation is bound to an explicit material pose the calibrated image
+    offset is already carried by the source vector, so it is not applied
+    again. Keeping this in one helper lets the sparse Jacobian probe evaluate
+    only the observations its pattern touches without duplicating the formula.
+    """
+    rows = []
+    for fitted, observation in zip(fitted_vectors, observations):
+        confidence = observation['confidenceWeight']
+        target = observation['sourceHeelToToeVector']
+        offset = 0. if physical_axes else observation['imageOffset']
+        # imageOffset is calibrated as fitted source-frame vector minus the
+        # observed vector, so compare against source + offset.
+        error = fitted - offset - target
+        uncertainty = float(observation.get('sourceNoiseImageUnits', 0.))
+        rows.extend((SOURCE_PROJECTION_FIT_WEIGHT * confidence
+                     * np.sign(error) * np.maximum(0., np.abs(error) - uncertainty)).tolist())
+    return np.asarray(rows, dtype=float)
+
+
 def _source_foot_material_heel_fit_rows(candidate, constraint):
     """Fit observed heel-to-toe image motion against renderer material geometry."""
     observations = constraint.get('sourceFootHeelImageObservations') or []
@@ -17742,18 +20418,10 @@ def _source_foot_material_heel_fit_rows(candidate, constraint):
         return np.empty(0, dtype=float)
     fitted_vectors = _source_foot_material_heel_vectors(
         candidate, constraint, observations)
-    vector_rows = []
-    for fitted, observation in zip(fitted_vectors, observations):
-        confidence = observation['confidenceWeight']
-        target = observation['sourceHeelToToeVector']
-        offset = (0. if ('_nativeFootObservationRig' in constraint or '_nativeFootObservationPayload' in constraint)
-                  else observation['imageOffset'])
-        # imageOffset is calibrated as fitted source-frame vector minus the
-        # observed vector, so compare against source + offset.
-        error = fitted - offset - target
-        uncertainty = float(observation.get('sourceNoiseImageUnits', 0.))
-        vector_rows.extend((SOURCE_PROJECTION_FIT_WEIGHT * confidence
-                            * np.sign(error) * np.maximum(0., np.abs(error) - uncertainty)).tolist())
+    physical_axes = ('_nativeFootObservationRig' in constraint
+                     or '_nativeFootObservationPayload' in constraint)
+    vector_rows = _source_foot_material_heel_vector_rows(
+        fitted_vectors, observations, physical_axes=physical_axes)
     observation_index = {
         (row['sourceSide'], round(float(row['sourceTime']), 8)): index
         for index, row in enumerate(observations)
@@ -17763,7 +20431,10 @@ def _source_foot_material_heel_fit_rows(candidate, constraint):
         for row in constraint.get('sourceFootHeelTrajectoryObservations') or []
     }
     physical_baselines = None
-    if '_nativeFootObservationRig' in constraint or '_nativeFootObservationPayload' in constraint:
+    events = constraint.get('sourceFootHeelTrajectoryEvents') or []
+    if events and physical_axes:
+        # Calibration vectors only feed event baselines; skip them when no
+        # event row consumes the result.
         calibration = constraint.get('sourceFootHeelCalibrationObservations') or []
         vectors = _source_foot_material_heel_vectors(candidate,constraint,calibration)
         grouped = {}
@@ -17773,7 +20444,7 @@ def _source_foot_material_heel_fit_rows(candidate, constraint):
                 grouped.setdefault((row['sourceSide'],group),[]).append(vector)
         physical_baselines = {key:np.median(rows,axis=0) for key,rows in grouped.items()}
     event_rows = []
-    for event in constraint.get('sourceFootHeelTrajectoryEvents') or []:
+    for event in events:
         indices = [observation_index[(event['sourceSide'], round(float(time), 8))]
                    for time in event['observationTimes']
                    if (event['sourceSide'], round(float(time), 8)) in observation_index]
@@ -18983,9 +21654,22 @@ def _source_endpoint_posture_fit_rows(candidate, constraint):
     return np.asarray(rows, dtype=float)
 
 
-def _source_physical_foot_jacobian(constraint, rig, coordinates):
-    """Differentiate the actual new-mode foot rows, preserving assembled order."""
+def _source_physical_foot_legacy_difference(residual, values, pattern):
+    """Exact legacy 3-point sparse difference for trajectory-event foot rows.
+
+    Heel-trajectory event rows are not built by the color-sliced compositor,
+    so their clips keep the original full-residual grouped difference. This is
+    the only remaining consumer of the legacy route; it is also the reference
+    used to pin the sliced assembly on real states.
+    """
     from scipy.optimize._numdiff import approx_derivative, group_columns
+    return csr_matrix(approx_derivative(
+        residual, np.asarray(values, dtype=float).ravel(), method='3-point',
+        abs_step=1e-6, sparsity=(pattern, group_columns(pattern))))
+
+
+def _source_physical_foot_layout(constraint, rig, coordinates):
+    """Shared row ownership for physical-foot fitting and its Jacobian."""
     from .native_foot_observations import SourceFootMarkerSampler
     values = np.asarray(coordinates, dtype=float).reshape(-1, rig.width)
     sampling = _sampling_payload(rig, values)
@@ -18999,7 +21683,9 @@ def _source_physical_foot_jacobian(constraint, rig, coordinates):
     heel = constraint.get('sourceFootHeelImageObservations') or []
     native = constraint.get('sourceFootNativeMarkerVectorObservations') or []
     calibration = constraint.get('sourceFootHeelCalibrationObservations') or []
+    events = constraint.get('sourceFootHeelTrajectoryEvents') or []
     layout = patterns(ray)
+    n_ray = len(layout)
     # The physical rows are always rebound to the material gauge before they
     # are differentiated, so the hinge-side selection must be evaluated on the
     # rebound view exactly as ``_source_foot_ray_fit_rows`` sees it.
@@ -19014,10 +21700,11 @@ def _source_physical_foot_jacobian(constraint, rig, coordinates):
             for index in indices[1:]:
                 combined = combined + hinge_sampler.pattern.getrow(index * 4)
             layout.append(combined.astype(bool))
+    n_hinge = len(hinge_sides)
     heel_patterns = patterns(heel)
     layout.extend(row for pattern in heel_patterns for row in (pattern, pattern))
     calibration_patterns = patterns(calibration) if heel else []
-    for event in (constraint.get('sourceFootHeelTrajectoryEvents') or []) if heel else []:
+    for event in events if heel else []:
         times = {round(float(time), 8) for time in event['observationTimes']}
         selected = [pattern for row, pattern in zip(heel, heel_patterns)
                     if row['sourceSide'] == event['sourceSide'] and round(float(row['sourceTime']), 8) in times]
@@ -19028,8 +21715,34 @@ def _source_physical_foot_jacobian(constraint, rig, coordinates):
         for pattern in selected:
             combined = combined + pattern
         layout.append(combined.astype(bool))
+    heel_row_start = n_ray + n_hinge
+    event_row_start = heel_row_start + 2 * len(heel)
+    native_row_start = event_row_start + (len(events) if heel else 0)
     layout.extend(row for pattern in patterns(native) for row in (pattern, pattern))
     pattern = vstack(layout, format='csr') if layout else csr_matrix((0, values.size))
+    return {
+        'pattern': pattern, 'rayCount': n_ray, 'hingeCount': n_hinge,
+        'heelRowStart': heel_row_start, 'eventRowStart': event_row_start,
+        'nativeRowStart': native_row_start, 'hingeSides': hinge_sides,
+    }
+
+
+def _source_physical_foot_jacobian(constraint, rig, coordinates):
+    """Differentiate physical rows using their shared sparse row ownership."""
+    from scipy.optimize._numdiff import approx_derivative, group_columns
+    values = np.asarray(coordinates, dtype=float).reshape(-1, rig.width)
+    wrap = bool(constraint.get('_nativeFootObservationWrap', False))
+    layout = _source_physical_foot_layout(constraint, rig, values)
+    pattern = layout['pattern']
+    n_ray, n_hinge = layout['rayCount'], layout['hingeCount']
+    heel_row_start = layout['heelRowStart']
+    event_row_start = layout['eventRowStart']
+    native_row_start = layout['nativeRowStart']
+    hinge_sides = layout['hingeSides']
+    ray = constraint.get('sourceFootRayObservations') or []
+    heel = constraint.get('sourceFootHeelImageObservations') or []
+    native = constraint.get('sourceFootNativeMarkerVectorObservations') or []
+    events = constraint.get('sourceFootHeelTrajectoryEvents') or []
     point_count = 2*len(_source_projection_point_observations(constraint))
     def residual(q):
         q = np.asarray(q).reshape(values.shape)
@@ -19038,10 +21751,164 @@ def _source_physical_foot_jacobian(constraint, rig, coordinates):
         if rows.shape != (pattern.shape[0],):
             raise ValueError('physical foot residual/Jacobian row layout disagrees')
         return rows
-    if not layout:
+    if not pattern.shape[0]:
         return csr_matrix((0, values.size))
-    return csr_matrix(approx_derivative(residual, values.ravel(), method='3-point',
-        abs_step=1e-6, sparsity=(pattern, group_columns(pattern))))
+    if events:
+        # Heel-trajectory event rows are not built by the slice compositor
+        # below; keep the exact legacy sparse finite difference for those
+        # clips. Heel image vector rows, with or without their calibration
+        # observations, are handled by the slice compositor.
+        return _source_physical_foot_legacy_difference(residual, values, pattern)
+    if n_hinge and not n_ray:
+        raise ValueError('physical foot hinge requires ray observations')
+    flat = values.ravel()
+    step = 1e-6
+    # The per-side percentile rows couple the entire clip, but their inputs
+    # (individual heading angles) have the same local ownership as ray rows.
+    # Color those inputs, not the global reduction. Reconstruct each column's
+    # two percentile probes below so ties, membership changes and hinge
+    # activation retain the original central-difference semantics.
+    local_pattern = pattern.copy()
+    if n_hinge:
+        local_pattern.data[
+            local_pattern.indptr[n_ray]:local_pattern.indptr[n_ray + n_hinge]] = 0
+        local_pattern.eliminate_zeros()
+    groups = group_columns(local_pattern)
+    csc = local_pattern.tocsc()
+    full_csc = pattern.tocsc()
+    base_sampling = {**_sampling_payload(rig, values), '_observationWrap': wrap}
+    base_bound = _source_foot_pose_constraint(constraint, sampling_rig=base_sampling)
+    base_ray, base_angles = _source_foot_ray_observation_values(
+        rig.decode(values), base_bound,
+        base_bound.get('sourceFootRayObservations') or [])
+    base_angle_by_observation = np.asarray(
+        [np.nan if angle is None else float(angle) for angle in base_angles],
+        dtype=float)
+    side_observations = {}
+    for index, observation in enumerate(base_bound.get('sourceFootRayObservations') or []):
+        side_observations.setdefault(observation.get('sourceSide'), []).append(index)
+
+    def probe_rows(probe_flat, ray_indices, native_indices, heel_indices):
+        """Row values for the requested observation slices at one probe."""
+        probe_values = np.asarray(probe_flat, dtype=float).reshape(values.shape)
+        candidate = rig.decode(probe_values)
+        subset = {**constraint, '_nativeFootSkipHinge': True,
+                  'sourceFootRayObservations': [ray[i] for i in ray_indices],
+                  'sourceFootNativeMarkerVectorObservations': [
+                      native[i] for i in native_indices],
+                  'sourceFootHeelImageObservations': [heel[i] for i in heel_indices],
+                  'sourceFootHeelCalibrationObservations': [],
+                  'sourceFootHeelTrajectoryEvents': []}
+        bound = _source_foot_pose_constraint(
+            subset, sampling_rig={**_sampling_payload(rig, probe_values),
+                                  '_observationWrap': wrap})
+        subset_ray = bound.get('sourceFootRayObservations') or []
+        subset_native = bound.get('sourceFootNativeMarkerVectorObservations') or []
+        subset_heel = bound.get('sourceFootHeelImageObservations') or []
+        # One shared marker sample for every row section: the sampler's fixed
+        # per-call reference transport would otherwise run once per section.
+        combined = list(subset_ray) + list(subset_native) + list(subset_heel)
+        physical = (_source_physical_foot_vectors(bound, combined)
+                    if combined else None)
+        result = {}
+        ray_angles = []
+        if ray_indices:
+            ray_values, ray_angles = _source_foot_ray_observation_values(
+                candidate, bound, subset_ray,
+                physical=None if physical is None else physical[:len(subset_ray)])
+            for position, row in enumerate(ray_indices):
+                result[int(row)] = float(ray_values[position])
+        native_start = len(subset_ray)
+        native_stop = native_start + len(subset_native)
+        if native_indices:
+            native_values = _source_native_marker_row_values(
+                candidate, bound, subset_native,
+                physical=None if physical is None else physical[native_start:native_stop])
+            for position, observation_index in enumerate(native_indices):
+                result[native_row_start + 2 * observation_index] = float(
+                    native_values[2 * position])
+                result[native_row_start + 2 * observation_index + 1] = float(
+                    native_values[2 * position + 1])
+        if heel_indices:
+            heel_vectors = (None if physical is None
+                            else physical[native_stop:][:, 1])
+            if heel_vectors is None:
+                heel_vectors = _source_foot_material_heel_vectors(
+                    candidate, bound, subset_heel)
+            heel_rows = _source_foot_material_heel_vector_rows(
+                heel_vectors, subset_heel,
+                physical_axes=('_nativeFootObservationRig' in bound
+                               or '_nativeFootObservationPayload' in bound))
+            for position, observation_index in enumerate(heel_indices):
+                result[heel_row_start + 2 * observation_index] = float(
+                    heel_rows[2 * position])
+                result[heel_row_start + 2 * observation_index + 1] = float(
+                    heel_rows[2 * position + 1])
+        return result, ray_angles
+
+    rows_out, columns_out, entries_out = [], [], []
+    for group in range(int(groups.max()) + 1 if groups.size else 0):
+        columns = np.flatnonzero(groups == group)
+        block = csc[:, columns]
+        affected = np.unique(block.indices)
+        row_to_column = {}
+        for column in columns:
+            for row in csc.indices[csc.indptr[column]:csc.indptr[column + 1]]:
+                row_to_column[int(row)] = int(column)
+        ray_indices = [int(row) for row in affected if row < n_ray]
+        heel_indices = sorted({(int(row) - heel_row_start) // 2
+                               for row in affected
+                               if heel_row_start <= row < event_row_start})
+        native_indices = sorted({(int(row) - native_row_start) // 2
+                                 for row in affected if row >= native_row_start})
+        plus_flat = flat.copy()
+        plus_flat[columns] += step
+        minus_flat = flat.copy()
+        minus_flat[columns] -= step
+        plus, plus_angles = probe_rows(
+            plus_flat, ray_indices, native_indices, heel_indices)
+        minus, minus_angles = probe_rows(
+            minus_flat, ray_indices, native_indices, heel_indices)
+        entries = []
+        for row in affected:
+            difference = plus.get(int(row), 0.) - minus.get(int(row), 0.)
+            entries.append((int(row), row_to_column[int(row)], difference / (2 * step)))
+        if n_hinge:
+            angle_positions_by_column = defaultdict(list)
+            for position, row in enumerate(ray_indices):
+                angle_positions_by_column[row_to_column[row]].append((position, row))
+            for column, positions in angle_positions_by_column.items():
+                column_rows = full_csc.indices[
+                    full_csc.indptr[column]:full_csc.indptr[column + 1]]
+                hinge_rows = column_rows[
+                    (column_rows >= n_ray) & (column_rows < n_ray + n_hinge)]
+                updated_angles = []
+                for angles in (plus_angles, minus_angles):
+                    updated = base_angle_by_observation.copy()
+                    for position, row in positions:
+                        angle = angles[position]
+                        updated[row] = np.nan if angle is None else float(angle)
+                    updated_angles.append(updated)
+                for row in hinge_rows:
+                    indexes = side_observations.get(hinge_sides[row - n_ray], [])
+                    hinge_values = []
+                    for updated in updated_angles:
+                        side_angles = updated[indexes]
+                        hinge_values.append(_source_foot_ray_hinge_row(
+                            side_angles[np.isfinite(side_angles)].tolist()))
+                    entries.append((int(row), column,
+                                    (hinge_values[0] - hinge_values[1]) / (2 * step)))
+        if entries:
+            row_values, column_values, entry_values = zip(*entries)
+            rows_out.append(np.asarray(row_values, dtype=int))
+            columns_out.append(np.asarray(column_values, dtype=int))
+            entries_out.append(np.asarray(entry_values, dtype=float))
+    if not entries_out:
+        return csr_matrix(pattern.shape)
+    return coo_matrix(
+        (np.concatenate(entries_out),
+         (np.concatenate(rows_out), np.concatenate(columns_out))),
+        shape=pattern.shape).tocsr()
 
 
 def _source_projection_fit_jacobian(
@@ -19464,11 +22331,16 @@ def _source_foot_direction_fit_evidence(points, target_directions, authority_mas
 def _source_foot_direction_obligations(constraint, *, direction_guard_required):
     """Explicit, side-scoped reasons a measured heel direction is owed.
 
-    This deliberately excludes bare foot-contact ownership and height-only
-    ankle evidence. Owning a contact point says the foot must stay planted; it
-    does not observe the heel-to-toe heading. An affirmatively heel-unobserved
-    toe/forefoot clip therefore has no direction obligation to measure, and its
-    missing heel samples must not be promoted to a measured pass.
+    This deliberately excludes bare foot-contact ownership, height-only ankle
+    evidence and pitch-unobservable provenance. Owning a contact point says the
+    foot must stay planted; it does not observe the heel-to-toe heading.
+    ``heel_unobserved`` provenance plus an observed camera ray says pitch is
+    unknown and the ray already owns the observable heading through its own
+    gate; neither is a 3D direction measurement. An affirmatively heel-unobserved
+    toe/forefoot clip therefore owes no separate direction and its missing heel
+    samples must not be promoted to a measured pass. The articulation guard is
+    required for support ownership but only reinforces a direction obligation
+    that is already explicitly owed by a real observation or contract.
     """
     constraint = constraint if isinstance(constraint, dict) else {}
     sides = ('left', 'right')
@@ -19492,8 +22364,15 @@ def _source_foot_direction_obligations(constraint, *, direction_guard_required):
     for row in constraint.get('sourceFootHeelTrajectoryEvents') or []:
         add(row.get('motionSide') or row.get('sourceSide'), 'heel_trajectory_event')
     if direction_guard_required:
+        # The support-articulation guard is warranted by contact ownership, but
+        # contact ownership does not observe a heel-to-toe heading. Reinforce
+        # only sides that already owe a measured direction from a real
+        # observation; never manufacture an unmeasurable 3D obligation from
+        # camera-ray or heel-unobserved provenance (see
+        # ``footContactOwnedIsNotAnObligation``).
         for side in sides:
-            obligations[side].append('validated_support_orientation_guard')
+            if obligations[side]:
+                obligations[side].append('validated_support_orientation_guard')
     contract = constraint.get('sourceFootDirectionContract')
     if isinstance(contract, dict) and contract.get('required') is True:
         required_sides = contract.get('requiredSides') or sides
@@ -19859,6 +22738,38 @@ def canonical_solver_input_digest(payload):
     return hashlib.sha256(encoded).hexdigest()
 
 
+def _solver_digest_text(value):
+    return bool(
+        isinstance(value, str)
+        and len(value) == 64
+        and all(character in '0123456789abcdef' for character in value.lower())
+    )
+
+
+def _generation_report_binds_outer_input(
+        fit_report, actual_digest, declared_digest):
+    """Whether a calibrated generation report is bound to this exact outer input.
+
+    A generation fit re-binds its payload after the outer entry digest is taken:
+    ``footRestPitchRadians`` is recalibrated (and registered ground placement can
+    materialize an inferred floor), so ``solverInputPayloadDigest`` is the
+    *calibrated* digest. The producer also stamps the pre-calibration digest on
+    both ``trajectoryFitTargetSourceDigest`` and
+    ``trajectoryFitTargetOuterSourceDigest`` only when its fit target descends
+    from that same outer input. Accept that lineage only when all three
+    producer-owned records agree and the calibrated digest is the report's own
+    trajectory-target input digest; no caller-supplied digest is ever read.
+    """
+    if not (_solver_digest_text(actual_digest)
+            and _solver_digest_text(declared_digest)):
+        return False
+    if fit_report.get('trajectoryFitTargetInputDigest') != declared_digest:
+        return False
+    if fit_report.get('trajectoryFitTargetSourceDigest') != actual_digest:
+        return False
+    return fit_report.get('trajectoryFitTargetOuterSourceDigest') == actual_digest
+
+
 def root_travel_authority_from_generation_fit_report(
         fit_report, *, source_payload_digest=None,
         solver_input_payload=None, trust=SAME_INVOCATION_GENERATION_FIT_REPORT):
@@ -19912,6 +22823,7 @@ def root_travel_authority_from_generation_fit_report(
             if not math.isfinite(repair_target) or repair_target != target:
                 return None
     declared_digest = fit_report.get('solverInputPayloadDigest')
+    calibrated_outer_binding = False
     if solver_input_payload is not None:
         # Recompute from the captured solver input. Two matching asserted
         # strings are not binding evidence when the actual input is available.
@@ -19919,13 +22831,24 @@ def root_travel_authority_from_generation_fit_report(
         if actual_digest is None:
             return None
         if declared_digest is not None and declared_digest != actual_digest:
-            return None
+            # The producer's in-fit calibration (foot-rest pitch and registered
+            # ground placement) rewrites the payload after the outer input digest
+            # is stamped, so a genuine generation report records the calibrated
+            # digest while naming the exact pre-calibration input in its
+            # producer-owned lineage fields. Bind only to that recomputed outer
+            # digest, never to a caller-supplied string.
+            if not _generation_report_binds_outer_input(
+                    fit_report, actual_digest, declared_digest):
+                return None
+            calibrated_outer_binding = True
         if (source_payload_digest is not None
                 and source_payload_digest != actual_digest):
             return None
         source_payload_digest = actual_digest
     if source_payload_digest is not None:
-        if declared_digest is not None and declared_digest != source_payload_digest:
+        if (declared_digest is not None
+                and declared_digest != source_payload_digest
+                and not calibrated_outer_binding):
             return None
         digest = source_payload_digest
     else:
@@ -19980,15 +22903,241 @@ def _trajectory_fit_target_from_authority(authority, payload, shape, *, input_di
     return target if target.shape == shape and np.isfinite(target).all() else None
 
 
+TRAJECTORY_INPUT_DIGEST_MISMATCH = 'trajectory_input_digest_mismatch'
+
+
+def _trajectory_input_digest_binding(payload, provided):
+    """Bind a caller-supplied trajectory digest to the actual solver input.
+
+    An override is admissible only when it equals the canonical digest
+    recomputed from the exact payload handed to the fit, never merely the
+    digest a report declares about itself. Otherwise a changed payload
+    (different fps, altered source joints, erased support evidence) could
+    inherit an unrelated generation trajectory target. Returns
+    ``(actual_digest, binding_failure)``; ``binding_failure`` is ``None`` when
+    no override was supplied or the supplied digest is admissible.
+    """
+    actual = canonical_solver_input_digest(payload)
+    if provided is None:
+        return actual, None
+    if isinstance(provided, str) and actual is not None and provided == actual:
+        return actual, None
+    return actual, {
+        'passed': False,
+        'reason': TRAJECTORY_INPUT_DIGEST_MISMATCH,
+        'provided': provided,
+        'actualSolverInputDigest': actual,
+    }
+
+
+def _rejected_trajectory_input_digest_result(candidate, binding_failure):
+    return _rejected_immutable_validation_result(candidate, {
+        'applied': False,
+        'validationOnly': True,
+        'strategy': CONTROLLED_MOTION_STRATEGY,
+        'reason': TRAJECTORY_INPUT_DIGEST_MISMATCH,
+        'failureStage': 'trajectory_input_digest_binding',
+        'trajectoryInputDigestBinding': binding_failure,
+    })
+
+
+def propose_coupled_source_trajectory(
+        candidate, constraint, *, supported_marker_masks, region_trajectories=(),
+        control_count=8, max_evaluations=8, timeout_seconds=90.):
+    """Bounded diagnostic FK proposal; never an acceptance or contact classifier.
+
+    Fit a low-dimensional trajectory, not independent detector poses. Image
+    evidence, retained camera-nullspace anatomy, material contacts, regularity
+    and the soft loop boundary share the same variables. Masks describe native
+    marker support, NOT floor height. Hidden limbs retain an inferred 3-D prior.
+    The caller must independently validate and render the returned proposal.
+    This experimental objective is intentionally not wired into the production
+    repair path: its retained Nordic replay regresses posture and physical
+    heading despite reducing jitter. Fixed offsets alone do not enforce joint
+    limits, canonical bilateral policy, or native playback heading admission.
+    """
+    from scipy.interpolate import make_interp_spline
+    from .native_foot_observations import playback_foot_markers
+
+    started = monotonic()
+    proposal = deepcopy(candidate)
+    names = candidate['jointNames']
+    frames = candidate['frames']
+    times = np.asarray([frame['sourceTimeSec'] for frame in frames], dtype=float)
+    original = np.asarray([[frame['joints'][name] for name in names] for frame in frames])
+    coordinates = np.asarray(candidate['fixedRig']['coordinates'], dtype=float)
+    count = len(times)
+    if (count < 4 or np.any(np.diff(times) <= 0.) or not np.isfinite(times).all()
+            or not 4 <= control_count <= count or not constraint.get('available')
+            or max_evaluations < 1 or timeout_seconds <= 0.):
+        raise ValueError('coupled trajectory requires an ordered source clock and camera')
+    projection = np.asarray(constraint['projection'], dtype=float)
+    if projection.shape != (2, 3) or np.linalg.matrix_rank(projection) != 2:
+        raise ValueError('coupled trajectory requires a rank-two source camera')
+    rig = FixedRig(original, names)
+    rig.offsets = np.asarray(candidate['fixedRig']['offsets'], dtype=float)
+    if [names[j] for j in rig.active] != candidate['fixedRig']['rotationJointNames']:
+        raise ValueError('coupled trajectory rig basis differs')
+    basis = make_interp_spline(
+        np.linspace(times[0], times[-1], control_count), np.eye(control_count), k=3)(times)
+    # Rotations are represented relative to each joint's first frame. This
+    # avoids smoothing the arbitrary +/-pi branch of absolute rotation vectors.
+    rotations = Rotation.from_rotvec(coordinates[:, 3:].reshape(-1, 3))
+    origin = coordinates[0, 3:].reshape(-1, 3)
+    origins = Rotation.from_rotvec(np.tile(origin, (count, 1)))
+    relative = (origins.inv() * rotations).as_rotvec().reshape(count, -1)
+    if np.max(np.linalg.norm(relative.reshape(count, -1, 3), axis=2)) >= np.pi - .05:
+        raise ValueError('coupled trajectory rotation chart crosses its branch')
+    chart = np.column_stack((coordinates[:, :3], relative))
+    initial = np.linalg.lstsq(basis, chart, rcond=None)[0]
+    reference_world = rig.global_rotations(coordinates)
+    marker_local, marker_prior = {}, {}
+    for side in ('left', 'right'):
+        observations = [dict(motionSide=side, leftFrame=i, rightFrame=i, alpha=0.)
+                        for i in range(count)]
+        markers = playback_foot_markers(candidate, observations, wrap=False)
+        foot = names.index(f'{side}_foot')
+        for marker in ('toe', 'heel'):
+            key = (side, marker)
+            marker_prior[key] = markers[marker]
+            marker_local[key] = np.einsum(
+                'fji,fj->fi', reference_world[foot], markers[marker] - original[:, foot])
+    support_masks = {}
+    for key, mask in supported_marker_masks.items():
+        mask = np.asarray(mask, dtype=bool)
+        if key not in marker_local or mask.shape != (count,):
+            raise ValueError('coupled trajectory marker support mask is malformed')
+        support_masks[key] = mask
+    observations = _source_projection_point_observations(constraint)
+    left = np.asarray([row['leftFrame'] for row in observations], dtype=int)
+    right = np.asarray([row['rightFrame'] for row in observations], dtype=int)
+    alpha = np.asarray([row['alpha'] for row in observations])[:, None]
+    joints = np.asarray([row['jointIndex'] for row in observations], dtype=int)
+    image = np.asarray([row['sourcePoint'] for row in observations])
+    confidence = np.asarray([row['confidenceWeight'] for row in observations])[:, None]
+    scale = body_scale(original, names)
+    nullspace = np.eye(3) - np.linalg.pinv(projection) @ projection
+    dt = np.diff(times)[:, None, None]
+    nominal_dt = float(np.median(np.diff(times)))
+    native_observations = constraint.get('sourceFootNativeMarkerVectorObservations') or []
+    knees = [names.index(f'{side}_knee') for side in ('left', 'right')]
+    best = [np.inf, initial.copy()]
+    evaluations = [0]
+
+    def decode(control):
+        values = basis @ control.reshape(initial.shape)
+        values[:, 3:] = (origins * Rotation.from_rotvec(
+            values[:, 3:].reshape(-1, 3))).as_rotvec().reshape(count, -1)
+        points = rig.decode(values)
+        world = rig.global_rotations(values)
+        markers = {key: points[:, names.index(f'{key[0]}_foot')] + np.einsum(
+            'fij,fj->fi', world[names.index(f'{key[0]}_foot')], local)
+                   for key, local in marker_local.items()}
+        return values, points, world, markers
+
+    def residual(control):
+        if monotonic() - started > timeout_seconds:
+            raise TimeoutError('coupled trajectory proposal budget exhausted')
+        _, points, _, markers = decode(control)
+        fitted = points[left, joints] * (1. - alpha) + points[right, joints] * alpha
+        image_error = (fitted @ projection.T + constraint['offset'] - image)
+        # Smooth robust loss only on detector evidence; never soften contacts,
+        # anatomy or temporal regularity along with noisy image landmarks.
+        image_error = image_error * confidence / (constraint['normalization'] * .025)
+        image_error = image_error / np.sqrt(1. + np.abs(image_error))
+        velocity = np.diff(points, axis=0) / dt
+        acceleration = np.diff(velocity, axis=0) / ((dt[1:] + dt[:-1]) * .5)
+        rows = [image_error.ravel(),
+                ((points - original) @ nullspace / (scale * .035)).ravel(),
+                ((points - original) / (scale * .12)).ravel(),
+                (acceleration * nominal_dt ** 2 / (scale * .001)).ravel(),
+                (np.diff(acceleration, axis=0) * nominal_dt ** 2 / (scale * .0005)).ravel(),
+                ((points[:, knees] - original[:, knees]) / .008).ravel()]
+        for key, mask in support_masks.items():
+            # Preserve the retained native support geometry, including raised
+            # unresolved supports. This does not claim that its height is true.
+            rows.append(((markers[key][mask] - marker_prior[key][mask]) / .003).ravel())
+        for observation in native_observations:
+            side = observation['motionSide']
+            l, r, a = observation['leftFrame'], observation['rightFrame'], observation['alpha']
+            vector = markers[(side, 'toe')] - markers[(side, 'heel')]
+            projected = ((1. - a) * vector[l] + a * vector[r]) @ projection.T
+            target = np.asarray(observation['sourceHeelToToeVector'])
+            if np.linalg.norm(target) > 1e-8:
+                error = projected / max(np.linalg.norm(projected), 1e-8) - target / np.linalg.norm(target)
+                rows.append(error * observation['confidenceWeight'] / .15)
+        for trajectory in region_trajectories:
+            ids = np.asarray(trajectory['frameIndices'], dtype=int)
+            key = (trajectory['motionSide'], trajectory['marker'])
+            target = np.asarray(trajectory['targetWorld'])
+            # Only observable displacement, not independently anchored window
+            # centroids, constrains a shared native point. Never join identities.
+            delta = markers[key][ids] - markers[key][ids[0]]
+            target_delta = target - target[0]
+            rows.append(((delta - target_delta) @ projection.T / .01).ravel())
+        if (candidate.get('loop') or {}).get('enabled'):
+            rows.extend([((points[-1] - points[0]) / (scale * .015)).ravel(),
+                         ((velocity[-1] - velocity[0]) * nominal_dt / (scale * .003)).ravel()])
+        result = np.concatenate(rows)
+        evaluations[0] += 1
+        cost = float(result @ result)
+        if cost < best[0]:
+            best[:] = [cost, control.reshape(initial.shape).copy()]
+        return result
+
+    initial_cost = float(residual(initial.ravel()) @ residual(initial.ravel()))
+    status = 'evaluation_limit'
+    try:
+        result = least_squares(residual, initial.ravel(), max_nfev=max_evaluations,
+                               tr_solver='lsmr', ftol=1e-4, xtol=1e-5, gtol=1e-5)
+        status = str(result.message)
+    except TimeoutError:
+        status = 'time_budget_exhausted'
+    values, points, world, _ = decode(best[1])
+    proposal['fixedRig']['coordinates'] = values.tolist()
+    for i, frame in enumerate(proposal['frames']):
+        frame['joints'] = dict(zip(names, points[i].tolist()))
+        for key, axis in frame.get('boneSides', {}).items():
+            # Serialized cross-section keys are directed edges, not joints.
+            # FixedRig assigns each bone's direction/roll to its distal joint.
+            end = key.split('->', 1)[-1]
+            if end in names:
+                j = names.index(end)
+                frame['boneSides'][key] = (world[j][i] @ reference_world[j][i].T @ axis).tolist()
+    # Feet must publish the same immutable material-frame transport consumed by
+    # playback. Never leave saved axes/shoeOrientation attached to the old pose.
+    # This fixes representation parity, not the experimental objective's motion.
+    finalize_candidate_pose(proposal, points, canonicalize_reference=False)
+    report = dict(accepted=False, diagnosticOnly=True, method='coupled_source_clock_spline_fk',
+                  elapsedSeconds=monotonic() - started, residualEvaluations=evaluations[0],
+                  initialCost=initial_cost, finalCost=best[0], termination=status,
+                  controlCount=control_count, sourceClockPreserved=True,
+                  floorAssumed=False, hiddenDepthAuthority='inferred_retained_prior',
+                  nativeContactAuthority='retained_geometry_not_observed_world_height')
+    return proposal, report
+
+
 def validate_controlled_motion_candidate(payload, candidate, *, timeout_seconds=None,
                                          root_travel_target_meters=None,
-                                         root_travel_target_authority=None):
-    """Validate an immutable, source-bound rig proposal without a soft solve."""
+                                         root_travel_target_authority=None,
+                                         trajectory_input_digest=None):
+    """Validate an immutable, source-bound rig proposal without a soft solve.
+
+    Any ``trajectory_input_digest`` override must equal the canonical digest of
+    the exact payload passed here; an unequal override fails closed instead of
+    binding a report target to a changed input.
+    """
+    actual_digest, binding_failure = _trajectory_input_digest_binding(
+        payload, trajectory_input_digest)
+    if binding_failure is not None:
+        return _rejected_trajectory_input_digest_result(candidate, binding_failure)
     validated, report = fit_controlled_motion(
         payload, max_evaluations=0, timeout_seconds=timeout_seconds,
         _validation_candidate=deepcopy(candidate),
         _root_travel_target_meters=root_travel_target_meters,
-        _root_travel_target_authority=root_travel_target_authority)
+        _root_travel_target_authority=root_travel_target_authority,
+        _trajectory_input_digest=(
+            actual_digest if trajectory_input_digest is not None else None))
     if report.get('applied') is not True or report.get('validationOnly') is not True:
         return _rejected_immutable_validation_result(candidate, report)
     from .native_foot_geometry import (
@@ -20021,7 +23170,8 @@ def validate_controlled_motion_candidate(payload, candidate, *, timeout_seconds=
 
 def validate_retained_rejected_candidate(capture_record, solver_input_payload, *,
                                          timeout_seconds=None,
-                                         trust=OUT_OF_BAND_GENERATION_FIT_REPORT):
+                                         trust=OUT_OF_BAND_GENERATION_FIT_REPORT,
+                                         trajectory_input_digest=None):
     """Revalidate one retained rejected candidate with its fit-time authority.
 
     A retained capture pairs the exact candidate with the generation fit
@@ -20042,12 +23192,50 @@ def validate_retained_rejected_candidate(capture_record, solver_input_payload, *
     if not isinstance(candidate, dict) or not isinstance(fit_report, dict):
         raise ValueError(
             'retained candidate record needs candidatePayload and report blocks')
+    validation_payload = solver_input_payload
+    context = fit_report.get('fitContext')
+    if isinstance(context, dict):
+        # A generation fit calibrates the bilateral native foot geometry before
+        # solving and records that calibrated block in the candidate. Replaying
+        # against the pre-calibration input would fail immutable validation with
+        # native_foot_geometry_conflict before reaching the measured rejection.
+        # Rebind only from this capture's own actual-fit context, and only when
+        # the context digest and candidate geometry identity both prove it is
+        # the exact pose this record retained.
+        from .fit_context import _context_digest
+        from .native_foot_geometry import native_foot_geometry_identity
+        from .sequence_stabilization import pose_digest as _pose_digest
+        context_geometry = context.get('nativeFootGeometry')
+        context_identity = native_foot_geometry_identity(
+            {'nativeFootGeometry': context_geometry})
+        candidate_identity = native_foot_geometry_identity(candidate)
+        context_valid = (
+            context.get('contextOrigin') == 'actual_fit'
+            and context.get('complete') is True
+            and context.get('candidatePoseDigest') == _pose_digest(candidate)
+            and context_geometry is not None
+            and context_identity is not None
+            and candidate_identity is not None
+            and context_identity == candidate_identity
+            and context.get('contextDigest') == _context_digest(context))
+        if context_valid:
+            validation_payload = {
+                **solver_input_payload, 'nativeFootGeometry': context_geometry}
+    actual_digest, binding_failure = _trajectory_input_digest_binding(
+        validation_payload, trajectory_input_digest)
+    if binding_failure is not None:
+        return _rejected_trajectory_input_digest_result(candidate, binding_failure)
+    # Always rebuild the authority against the digest recomputed from the
+    # actual solver input. A caller-pinned digest or the report's own declared
+    # digest is never sufficient when only derived support evidence changed.
     authority = root_travel_authority_from_generation_fit_report(
-        fit_report, solver_input_payload=solver_input_payload, trust=trust)
+        fit_report, solver_input_payload=validation_payload, trust=trust)
     return validate_controlled_motion_candidate(
-        solver_input_payload, candidate,
+        validation_payload, candidate,
         timeout_seconds=timeout_seconds,
-        root_travel_target_authority=authority)
+        root_travel_target_authority=authority,
+        trajectory_input_digest=(
+            actual_digest if trajectory_input_digest is not None else None))
 
 
 def _rejected_immutable_validation_result(candidate, report):
@@ -20207,8 +23395,14 @@ def _require_preserved_material_binding(original, validated):
         raise ValueError('validated candidate fixed-rig materialFrames metadata differs')
 
 
-def _immutable_candidate_coordinates(payload, candidate, rig):
-    """Bind a constant-bone proposal and transport it back to its fitting gauge."""
+def _immutable_candidate_source_identity(payload, candidate):
+    """Fail closed unless the candidate's source observations are the payload's.
+
+    A warm start and immutable validation both need the exact same source
+    timeline, pose observations, coordinate reference and camera that the
+    candidate was authored against. Re-deriving any of them would make the
+    candidate's own fit evidence describe a different movement.
+    """
     expected = payload.get('sourcePoseCameraReference') or {}
     actual = candidate.get('sourcePoseCameraReference') or {}
     from .pose_fidelity import _canonical_source_pose_sha256
@@ -20229,6 +23423,11 @@ def _immutable_candidate_coordinates(payload, candidate, rig):
     if (expected.get('camera', {}).get('cameraRotation')
             != actual.get('camera', {}).get('cameraRotation')):
         raise ValueError('Immutable candidate source camera differs')
+
+
+def _immutable_candidate_coordinates(payload, candidate, rig):
+    """Bind a constant-bone proposal and transport it back to its fitting gauge."""
+    _immutable_candidate_source_identity(payload, candidate)
     left, right = payload.get('frames') or [], candidate.get('frames') or []
     fields = ('timeSec', 'sourceFrameIndex', 'inferenceFrameIndex', 'sourceTimeSec')
     if not left or len(left) != len(right) or any(
@@ -20271,36 +23470,30 @@ def _immutable_candidate_coordinates(payload, candidate, rig):
     return coordinates
 
 
-def _immutable_candidate_articulation_reference(candidate, names, frame_count):
-    """Return the candidate's persisted articulation reference in fit gauge.
-
-    A finalized candidate owns the articulation reference its fit was validated
-    against. Immutable validation must replay that authored reference instead of
-    re-deriving fit-time foot directions from the source payload. The persisted
-    reference is serialized in the candidate's presentation gauge, so apply the
-    exact inverse scene placement used for ``_immutable_candidate_coordinates``.
-    A legacy candidate without the field fails closed: falling back to the
-    source reference would repeat the ownership bug rather than validate the
-    submitted artifact.
-    """
+def _candidate_reference_values(candidate, names, frame_count, field, label):
+    """Read one complete per-frame joint reference from a candidate artifact."""
     frames = candidate.get('frames') or []
     if len(frames) != int(frame_count):
-        raise ValueError('immutable candidate articulation frame count differs')
+        raise ValueError(f'immutable candidate {label} frame count differs')
     rows = []
     for index, frame in enumerate(frames):
-        reference = frame.get('controlledArticulationReferenceJoints')
+        reference = frame.get(field)
         if not isinstance(reference, dict):
-            raise ValueError(
-                f'immutable candidate frame {index} has no articulation reference')
+            raise ValueError(f'immutable candidate frame {index} has no {label}')
         try:
             rows.append([reference[name] for name in names])
         except KeyError as error:
             raise ValueError(
-                f'immutable candidate articulation reference lacks {error.args[0]}') from error
+                f'immutable candidate {label} lacks {error.args[0]}') from error
     values = np.asarray(rows, dtype=float)
     if (values.shape != (int(frame_count), len(names), 3)
             or not np.isfinite(values).all()):
-        raise ValueError('immutable candidate articulation reference is incomplete')
+        raise ValueError(f'immutable candidate {label} is incomplete')
+    return values
+
+
+def _unplace_candidate_reference(values, candidate):
+    """Return candidate reference values in fit gauge (inverse scene placement)."""
     placement = candidate.get('scenePlacement') or {}
     if not placement:
         return values
@@ -20315,6 +23508,57 @@ def _immutable_candidate_articulation_reference(candidate, names, frame_count):
     inverse = Rotation.from_rotvec(rotation_vector).inv()
     return inverse.apply(
         (values.reshape(-1, 3) + origin)).reshape(values.shape)
+
+
+def _immutable_candidate_articulation_reference(candidate, names, frame_count):
+    """Return the candidate's persisted articulation reference in fit gauge.
+
+    A finalized candidate owns the articulation reference its fit was validated
+    against. Immutable validation must replay that authored reference instead of
+    re-deriving fit-time foot directions from the source payload. The persisted
+    reference is serialized in the candidate's presentation gauge, so apply the
+    exact inverse scene placement used for ``_immutable_candidate_coordinates``.
+    A legacy candidate without the field fails closed: falling back to the
+    source reference would repeat the ownership bug rather than validate the
+    submitted artifact.
+    """
+    return _unplace_candidate_reference(
+        _candidate_reference_values(
+            candidate, names, frame_count,
+            'controlledArticulationReferenceJoints', 'articulation reference'),
+        candidate)
+
+
+def _immutable_candidate_temporal_reference(candidate, names, frame_count):
+    """Return (temporal reference, provenance) in fit gauge for immutable replay.
+
+    The producer freezes ``temporal_reference`` from source articulation before
+    support conditioning. Persisting that exact basis under
+    ``temporalReferenceJoints`` keeps shake/jerk/settling authority separate from
+    the support-conditioned articulation reference. A legacy artifact without the
+    field may be recovered from the separately persisted ``sourceJoints`` source
+    observation; a candidate with neither source-authoritative field fails closed
+    rather than silently reusing the conditioned articulation field.
+    """
+    frames = candidate.get('frames') or []
+    if any(isinstance(frame, dict) and 'temporalReferenceJoints' in frame
+           for frame in frames):
+        return (_unplace_candidate_reference(
+                    _candidate_reference_values(
+                        candidate, names, frame_count,
+                        'temporalReferenceJoints', 'temporal reference'),
+                    candidate),
+                'persisted_candidate_temporal_reference')
+    if any(isinstance(frame, dict) and 'sourceJoints' in frame
+           for frame in frames):
+        return (_unplace_candidate_reference(
+                    _candidate_reference_values(
+                        candidate, names, frame_count,
+                        'sourceJoints', 'source temporal reference'),
+                    candidate),
+                'legacy_source_observed_temporal_reference')
+    raise ValueError(
+        'immutable candidate has no source-authoritative temporal reference')
 
 
 def _persisted_foot_direction_reference(reference, names):
@@ -20491,6 +23735,260 @@ def _unplaced_contact_foot_tracks(tracks, placement):
                         float(episode['planeOffsetMeters'])
                         + float(np.dot(world_normal, origin)))
     return unplaced
+
+
+def _immutable_candidate_contact_tracks(candidate):
+    """Return a candidate's exact contact target provenance in the fit gauge.
+
+    A warm-started fit must solve against the contact targets its candidate was
+    authored with. Reading them through the unplacing owner preserves the
+    serialized ``targetWorld`` values exactly; this helper never re-derives
+    them from source. Malformed or absent tracks fail closed so a warm start
+    cannot silently substitute a different target authority.
+    """
+    candidate = candidate if isinstance(candidate, dict) else {}
+    artifact = candidate.get('fixedRig') or {}
+    tracks = _unplaced_contact_foot_tracks(
+        artifact.get('contactFootTracks'), candidate.get('scenePlacement') or {})
+    if tracks is None:
+        return None
+    if not isinstance(tracks, dict) or tracks.get('version') not in (1, 2):
+        raise ValueError('candidate contact target provenance is malformed')
+    for side in ('left', 'right'):
+        track = tracks.get(side)
+        if track is None:
+            continue
+        if not isinstance(track, dict):
+            raise ValueError('candidate contact target side provenance is malformed')
+        if tracks.get('version') != 2:
+            continue
+        episodes = track.get('episodes') or []
+        if not isinstance(episodes, list):
+            raise ValueError('candidate contact target episodes are malformed')
+        for episode in episodes:
+            if not isinstance(episode, dict):
+                raise ValueError('candidate contact target episode is malformed')
+            if 'targetWorld' not in episode:
+                continue
+            target = np.asarray(episode['targetWorld'], dtype=float)
+            if target.shape != (3,) or not np.isfinite(target).all():
+                raise ValueError('candidate contact targetWorld is malformed')
+    return tracks
+
+
+def _contact_target_world_values(tracks):
+    """Collect serialized material target points in a stable side/episode order."""
+    values = []
+    for side in ('left', 'right'):
+        track = (tracks or {}).get(side) if isinstance(tracks, dict) else None
+        for episode in (track.get('episodes') or []) if isinstance(track, dict) else ():
+            if isinstance(episode, dict) and 'targetWorld' in episode:
+                values.append(np.asarray(episode['targetWorld'], dtype=float))
+    return np.stack(values) if values else np.zeros((0, 3))
+
+
+# Invariant per-episode identity fields a warm start must preserve. Pose-
+# dependent ``directions``/``sideAxes`` are intentionally excluded: a candidate
+# and a fresh fit legitimately encode those from different poses. Everything
+# that names the contact episode, its clock interval, its plane or its target
+# belongs to the authority and must match exactly.
+_WARM_START_EPISODE_IDENTITY_KEYS = (
+    'side', 'mode', 'supportKind', 'contactState', 'verticalOnly',
+    'startFrame', 'endFrame', 'referenceFrame', 'anchorId', 'episodeId',
+    'identity', 'emittedJoint', 'observedJoint',
+    'ankleIntervalIndex', 'ankleStartFrame', 'ankleEndFrame',
+    'ankleSourceStartTimeSec', 'ankleSourceEndTimeSec',
+    'ankleSourceTimeBasis', 'matchedBy',
+    'sourceStartTimeSec', 'sourceEndTimeSec', 'sourceStartFrame',
+    'sourceEndFrame', 'fixedHeightMeters',
+    'targetWorld', 'surfaceNormal', 'planeOffsetMeters',
+)
+
+
+def _canonical_binding_payload(value):
+    """Deterministic JSON-compatible projection for identity digests."""
+    if isinstance(value, dict):
+        return {str(key): _canonical_binding_payload(item)
+                for key, item in sorted(value.items(), key=lambda pair: str(pair[0]))}
+    if isinstance(value, (list, tuple)):
+        return [_canonical_binding_payload(item) for item in value]
+    if isinstance(value, np.ndarray):
+        return value.tolist()
+    if isinstance(value, (np.floating, np.integer)):
+        return value.item()
+    if isinstance(value, (str, int, float, bool)) or value is None:
+        return value
+    return str(value)
+
+
+def _binding_digest(value):
+    import hashlib
+    import json
+    payload = json.dumps(_canonical_binding_payload(value),
+                         sort_keys=True, separators=(',', ':'))
+    return hashlib.sha256(payload.encode('utf-8')).hexdigest()
+
+
+def _native_track_identity_binding(candidate_tracks, fit_tracks):
+    """Prove a warm-start candidate and the fit share contact-track authority.
+
+    Returns a receipt or raises ``ValueError`` with the precise mismatch. An
+    empty ``targetWorld`` set is never treated as an equality: without a target
+    point the previous guard's comparison was vacuous and could not prove that
+    the fit was solving against the candidate's own contact targets.
+    """
+    if not isinstance(candidate_tracks, dict) or not isinstance(fit_tracks, dict):
+        raise ValueError('native contact tracks are unavailable')
+    if candidate_tracks.get('version') != 2 or fit_tracks.get('version') != 2:
+        raise ValueError('warm start requires version-2 native contact tracks')
+    candidate_targets = _contact_target_world_values(candidate_tracks)
+    fit_targets = _contact_target_world_values(fit_tracks)
+    if candidate_targets.shape[0] == 0 or fit_targets.shape[0] == 0:
+        raise ValueError('native contact targetWorld is empty')
+    if (candidate_targets.shape != fit_targets.shape
+            or not np.allclose(candidate_targets, fit_targets,
+                               rtol=0., atol=1e-12)):
+        raise ValueError('native contact targetWorld differs')
+    receipt = {
+        'version': 2,
+        'passed': True,
+        'targetCount': int(candidate_targets.shape[0]),
+        'targetWorldDigest': _binding_digest(candidate_targets),
+        'sides': {},
+    }
+    for side in ('left', 'right'):
+        candidate = candidate_tracks.get(side)
+        fit = fit_tracks.get(side)
+        if not isinstance(candidate, dict) or not isinstance(fit, dict):
+            raise ValueError('native contact side %s is unavailable' % side)
+        candidate_episodes = candidate.get('episodes') or []
+        fit_episodes = fit.get('episodes') or []
+        if len(candidate_episodes) != len(fit_episodes):
+            raise ValueError('native contact episode count differs on %s' % side)
+        for index, (left, right) in enumerate(zip(candidate_episodes,
+                                                  fit_episodes)):
+            if not isinstance(left, dict) or not isinstance(right, dict):
+                raise ValueError('native contact episode is malformed')
+            for key in _WARM_START_EPISODE_IDENTITY_KEYS:
+                if key not in left and key not in right:
+                    continue
+                left_value = _canonical_binding_payload(left.get(key))
+                right_value = _canonical_binding_payload(right.get(key))
+                if left_value != right_value:
+                    raise ValueError(
+                        'native contact episode %s[%d].%s differs'
+                        % (side, index, key))
+        active_left = _canonical_binding_payload(candidate.get('active'))
+        active_right = _canonical_binding_payload(fit.get('active'))
+        if active_left != active_right:
+            raise ValueError('native contact active mask differs on %s' % side)
+        receipt['sides'][side] = {
+            'episodeCount': int(len(candidate_episodes)),
+            'episodeIdentityDigest': _binding_digest(candidate_episodes),
+            'activeDigest': _binding_digest(active_left),
+        }
+    receipt['identityDigest'] = _binding_digest(receipt['sides'])
+    return receipt
+
+
+def _material_reference_digest(candidate, rig):
+    frames = (candidate.get('fixedRig') or {}).get('materialFrames')
+    if not isinstance(frames, dict):
+        return None
+    coordinates = np.asarray(frames.get('referenceCoordinates'), dtype=float)
+    if coordinates.size == 0 or not np.isfinite(coordinates).all():
+        return None
+    reference = getattr(rig, 'material_reference_coordinates', None)
+    if reference is None:
+        return None
+    reference = np.asarray(reference, dtype=float)
+    if reference.shape != coordinates.shape:
+        raise ValueError('material reference coordinate shape differs')
+    if not np.allclose(reference, coordinates, rtol=0., atol=1e-12):
+        raise ValueError('material reference coordinates differ')
+    import hashlib
+    return hashlib.sha256(coordinates.tobytes()).hexdigest()
+
+
+def _warm_start_candidate_binding(payload, candidate, rig, fit_tracks):
+    """Comprehensive warm-start authority binding; fails closed on any gap.
+
+    Binds the candidate's exact coordinate seed (performed by the caller), full
+    native tracks/episodes/planes/targets, source and clock identity, native
+    geometry, material reference, and the captured generation fit report to the
+    current solver input. A missing field is a failure, not an implicit match.
+    """
+    from .native_foot_geometry import native_foot_geometry_identity
+    payload_frames = payload.get('frames') or []
+    candidate_frames = candidate.get('frames') or []
+    if (not payload_frames or len(payload_frames) != len(candidate_frames)
+            or payload.get('fps') != candidate.get('fps')):
+        raise ValueError('warm start playback clock differs')
+    if list(payload.get('jointNames') or []) != list(candidate.get('jointNames') or []):
+        raise ValueError('warm start joint names differ')
+    clock_fields = ('timeSec', 'sourceFrameIndex', 'inferenceFrameIndex',
+                    'sourceTimeSec')
+    if any(a.get(key) != b.get(key)
+           for a, b in zip(payload_frames, candidate_frames)
+           for key in clock_fields):
+        raise ValueError('warm start frame clock identity differs')
+    clock_digest = _binding_digest([
+        {key: frame.get(key) for key in clock_fields}
+        for frame in candidate_frames])
+    candidate_tracks = _immutable_candidate_contact_tracks(candidate)
+    tracks = _native_track_identity_binding(candidate_tracks, fit_tracks)
+    source_candidate = ((candidate.get('sourcePoseCameraReference') or {})
+                        .get('sourceTimelineMapping'))
+    source_payload = ((payload.get('sourcePoseCameraReference') or {})
+                      .get('sourceTimelineMapping'))
+    if source_candidate is None or source_payload is None:
+        raise ValueError('source timeline mapping is unavailable')
+    if (_canonical_binding_payload(source_candidate)
+            != _canonical_binding_payload(source_payload)):
+        raise ValueError('source timeline mapping differs')
+    candidate_geometry = native_foot_geometry_identity(candidate)
+    payload_geometry = native_foot_geometry_identity(payload)
+    if candidate_geometry is None or payload_geometry is None:
+        raise ValueError('native foot geometry identity is unavailable')
+    if candidate_geometry != payload_geometry:
+        raise ValueError('native foot geometry identity differs')
+    material_reference = _material_reference_digest(candidate, rig)
+    if material_reference is None:
+        raise ValueError('material reference binding is unavailable')
+    solver_digest = canonical_solver_input_digest(payload)
+    if not isinstance(solver_digest, str):
+        raise ValueError('solver input digest is unavailable')
+    report = candidate.get('controlledMotionFit')
+    if not isinstance(report, dict) or report.get('applied') is not True:
+        raise ValueError('candidate has no applied generation fit report')
+    if not trajectory_fit_reuse_proof(report, candidate):
+        raise ValueError('candidate trajectory fit target is unavailable')
+    declared = report.get('solverInputPayloadDigest')
+    outer_bound = False
+    if declared is not None and declared != solver_digest:
+        if not _generation_report_binds_outer_input(
+                report, solver_digest, declared):
+            raise ValueError('candidate fit report is not bound to this solver input')
+        outer_bound = True
+    return {
+        'schema': 'warm_start_candidate_binding/v1',
+        'passed': True,
+        'tracks': tracks,
+        'clockDigest': clock_digest,
+        'fps': float(payload.get('fps')),
+        'frameCount': int(len(payload_frames)),
+        'jointNames': list(payload.get('jointNames') or []),
+        'sourceTimelineMappingDigest': _binding_digest(source_candidate),
+        'nativeFootGeometryIdentity': _canonical_binding_payload(candidate_geometry),
+        'materialReferenceDigest': material_reference,
+        'solverInputPayloadDigest': solver_digest,
+        'declaredSolverInputPayloadDigest': declared,
+        'calibratedOuterBinding': bool(outer_bound),
+        'fitReportTrajectoryTargetDigest': report.get(
+            'trajectoryFitTargetInputDigest'),
+        'fitReportStrategy': report.get('strategy'),
+        'fitReportApplied': True,
+    }
 
 
 def _immutable_validation_native_foot_geometry(payload, candidate):
@@ -20723,11 +24221,41 @@ def candidate_repair_strict_progress(previous_checks, repair_report):
 
 def fit_controlled_motion(payload, *, max_evaluations=None, timeout_seconds=None,
                           _validation_candidate=None, _candidate_repair=False,
+                          warm_start_candidate=None,
                           _root_travel_target_meters=None,
                           _root_travel_target_authority=None,
+                          _trajectory_input_digest=None,
                           retained_interval_reserve_seconds=0.,
                           cycle_only=False):
     """Schedule numerical fitting separately from concurrent browser/review work."""
+    if _trajectory_input_digest is not None:
+        _, binding_failure = _trajectory_input_digest_binding(
+            payload, _trajectory_input_digest)
+        if binding_failure is not None:
+            return payload, {
+                'applied': False,
+                'strategy': CONTROLLED_MOTION_STRATEGY,
+                'reason': TRAJECTORY_INPUT_DIGEST_MISMATCH,
+                'failureStage': 'trajectory_input_digest_binding',
+                'trajectoryInputDigestBinding': binding_failure,
+            }
+    if warm_start_candidate is not None and (
+            _validation_candidate is not None or _candidate_repair):
+        raise ValueError(
+            'warm_start_candidate cannot be combined with immutable validation '
+            'or candidate-repair execution')
+    if (warm_start_candidate is not None
+            and _root_travel_target_meters is None
+            and _root_travel_target_authority is None):
+        # Carry the candidate's own generation-fit target receipt instead of
+        # re-deriving a source target for the warm start. The helper refuses
+        # validation/repair reports and bindings that do not match this exact
+        # solver input, so this is preserved authority, not fabricated data.
+        _root_travel_target_authority = (
+            root_travel_authority_from_generation_fit_report(
+                warm_start_candidate.get('controlledMotionFit'),
+                solver_input_payload=payload,
+                trust=OUT_OF_BAND_GENERATION_FIT_REPORT))
     from .source_observability import (
         source_foot_endpoint_readiness, source_observability_review_failure)
     observability_failure = source_observability_review_failure(payload)
@@ -20749,12 +24277,20 @@ def fit_controlled_motion(payload, *, max_evaluations=None, timeout_seconds=None
             'sourceEndpointEvidence': endpoints,
             'checks': {'sourceSupportAuthority': False},
         }
-    trajectory_input_digest = canonical_solver_input_digest(payload)
+    # The generation trajectory target is source-conditioned (source pose,
+    # camera, loop). Any override was already proven equal to the canonical
+    # digest of this exact payload at the public entry; an unequal override
+    # fails closed there. ``None`` keeps the default binding.
+    trajectory_input_digest = (_trajectory_input_digest
+                               if _trajectory_input_digest is not None
+                               else canonical_solver_input_digest(payload))
     from .native_foot_geometry import (
         calibrate_avatar_foot_geometry, promote_native_foot_geometry,
         validated_native_foot_geometry)
     native_geometry = None
-    if _validation_candidate is None:
+    candidate_bound = (_validation_candidate if _validation_candidate is not None
+                       else warm_start_candidate)
+    if candidate_bound is None:
         if 'nativeFootGeometry' in payload:
             native_geometry = validated_native_foot_geometry(
                 payload.get('nativeFootGeometry'))
@@ -20789,7 +24325,7 @@ def fit_controlled_motion(payload, *, max_evaluations=None, timeout_seconds=None
             payload = {**payload, 'nativeFootGeometry': native_geometry}
     else:
         native_geometry, geometry_failure = (
-            _immutable_validation_native_foot_geometry(payload, _validation_candidate))
+            _immutable_validation_native_foot_geometry(payload, candidate_bound))
         if geometry_failure is not None:
             return payload, {
                 'applied': False,
@@ -20812,7 +24348,9 @@ def fit_controlled_motion(payload, *, max_evaluations=None, timeout_seconds=None
             'strategy': CONTROLLED_MOTION_STRATEGY,
             'reason': pose_binding_failure['reason'],
             'failureStage': 'source_support_contact_readiness',
-            'sourceFootPoseBinding': pose_binding_failure,
+            ('sourceFootClassification' if pose_binding_failure['reason']
+             == 'source_foot_patch_classification_stale'
+             else 'sourceFootPoseBinding'): pose_binding_failure,
         }
     patch_clock_failure = source_foot_patch_clock_failure(payload)
     if patch_clock_failure:
@@ -20850,7 +24388,14 @@ def fit_controlled_motion(payload, *, max_evaluations=None, timeout_seconds=None
                 None if timeout_seconds is None
                 else max(0.0, float(timeout_seconds) - float(waited))
             )
-            if _validation_candidate is None:
+            if _validation_candidate is None and warm_start_candidate is not None:
+                result, report = _fit_controlled_motion(
+                    payload, max_evaluations=max_evaluations, timeout_seconds=fit_timeout,
+                    warm_start_candidate=warm_start_candidate,
+                    root_travel_target_meters=_root_travel_target_meters,
+                    root_travel_target_authority=_root_travel_target_authority,
+                    trajectory_input_digest=trajectory_input_digest)
+            elif _validation_candidate is None:
                 result, report = _fit_candidate_motion(
                     payload, max_evaluations=max_evaluations, timeout_seconds=fit_timeout,
                     retained_interval_reserve_seconds=retained_interval_reserve_seconds,
@@ -20872,12 +24417,40 @@ def fit_controlled_motion(payload, *, max_evaluations=None, timeout_seconds=None
             "error": str(exc),
         }
     report['cpuFitQueueWaitSeconds'] = waited
-    if (_validation_candidate is None and report.get('reused') is not True
+    if (_validation_candidate is None and warm_start_candidate is None
+            and report.get('reused') is not True
             and report.get('trajectoryFitTargetSourceDigest') == derived_entry_digest):
         # This fit itself links the outer input to its calibrated copy.
         report['trajectoryFitTargetOuterSourceDigest'] = trajectory_input_digest
     if report.get('applied') and not isinstance(report.get('fitSourceEvidenceDigest'), str):
         report['fitSourceEvidenceDigest'] = controlled_motion_fit_source_evidence_digest(result)
+    if (report.get('applied') is True
+            and report.get('validationOnly') is not True
+            and _validation_candidate is None):
+        # A fresh fit changes the movement payload, so any retained rebake
+        # endpoint identity bound to the fit-input geometry is stale. The fit
+        # input's artifactState deliberately records the prepared-input
+        # identity; only the produced candidate's own identity is valid for the
+        # serialized artifact the validator consumes. Rebind the endpoint here,
+        # in the same owner that produced the geometry, instead of leaving the
+        # caller to repair an inconsistent artifact or having immutable
+        # validation silently accept one.
+        parent_state = payload.get('artifactState')
+        if (isinstance(parent_state, dict)
+                and parent_state.get('artifactClass') in ('cyclic_rebake',
+                                                          'bounded_movement_rebake')):
+            try:
+                provenance = bind_derived_fit_artifact_state(payload, result)
+            except (KeyError, TypeError, ValueError) as error:
+                failed = dict(report)
+                failed.update(
+                    applied=False,
+                    reason='fit_artifact_identity_rebinding_failed',
+                    artifactIdentityRebinding={'passed': False,
+                                               'reason': str(error)})
+                return result, failed
+            if provenance is not None:
+                report['derivedArtifactRebinding'] = provenance
     return result, report
 
 
@@ -21729,6 +25302,26 @@ def _fit_observed_cycles(payload, *, max_evaluations=None, timeout_seconds=None,
             boundary_rejections.append({'selection': choice, 'boundaryMotion': boundary})
     choices = admitted_choices
     if not choices:
+        review_preflight = [
+            entry for entry in payload.get('sourceCyclePreflight', [])
+            if isinstance(entry, dict)
+        ]
+        if any(
+            entry.get('needsReview') is True
+            and entry.get('reason') == 'parent_phase_coverage_unresolved'
+            for entry in review_preflight
+        ):
+            # An unresolved parent phase is a source-review outcome, not a
+            # boundary rejection: the fallback fit cannot repair missing source
+            # coverage, so report review instead of a misleading fit reason.
+            return payload, {
+                'applied': False, 'strategy': CONTROLLED_MOTION_STRATEGY,
+                'reason': 'source_cycle_parent_phase_coverage_unresolved',
+                'reviewRequired': True, 'retainedIntervalFit': False,
+                'cycleSelectionAttempts': [],
+                'sourceCyclePreflight': review_preflight,
+                'elapsedSeconds': monotonic() - started,
+            }
         fitted, fit_report = _fit_first_verified_source_orientation_cycle(
             payload, max_evaluations=max_evaluations,
             timeout_seconds=max(0.0, timeout_seconds - (monotonic() - started)),
@@ -22312,11 +25905,18 @@ def _registered_ground_contact_placement(payload, points, names, frames, evidenc
 
 def _fit_controlled_motion(payload, *, max_evaluations=None, timeout_seconds=None,
                            shared_support=None, validation_candidate=None,
+                           warm_start_candidate=None,
                            root_travel_target_meters=None,
                            root_travel_target_authority=None,
                            trajectory_input_digest=None,
                            candidate_repair=False):
     """Fit with one local, motion-space view of materialized support evidence."""
+    if warm_start_candidate is not None:
+        if validation_candidate is not None or candidate_repair:
+            raise ValueError(
+                'warm_start_candidate cannot be combined with immutable validation '
+                'or candidate-repair execution')
+        validation_candidate = warm_start_candidate
     from .body_support_observation import materialize_stationary_sole_support
     from .contact_constraints import fit_motion_space_support_evidence_scope
 
@@ -22335,6 +25935,7 @@ def _fit_controlled_motion(payload, *, max_evaluations=None, timeout_seconds=Non
                 shared_support=shared_support,
                 fit_support_evidence=fit_support_evidence,
                 validation_candidate=validation_candidate,
+                warm_start=warm_start_candidate is not None,
                 root_travel_target_meters=root_travel_target_meters,
                 root_travel_target_authority=root_travel_target_authority,
                 trajectory_input_digest=trajectory_input_digest,
@@ -22461,14 +26062,25 @@ def initialized_root_seed_decision(smoothed, seed_factory, *, admit):
 def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_seconds=None,
                                 shared_support=None, fit_support_evidence=None,
                                 validation_candidate=None,
+                                warm_start=False,
                                 root_travel_target_meters=None,
                                 root_travel_target_authority=None,
                                 trajectory_input_digest=None,
                                 candidate_repair=False):
     """Return only a validated fit; otherwise retain the input with a report."""
+    if warm_start and (validation_candidate is None or candidate_repair):
+        raise ValueError(
+            'warm_start requires a candidate-bound fit without candidate repair')
     from .fit_runtime import fit_input_key
-    # Calibration below updates derived metadata; resumable identity owns the input.
-    source_trajectory_input_key = fit_input_key(payload)
+    # Calibration below writes the derived ``footRestPitchRadians`` onto the
+    # working payload. It is not a source input, so hashing it would give the
+    # same source a different resumable identity on the second session (the
+    # first fit has already materialized it) and silently disable resume. Any
+    # explicit input pitch still influences the residual, and an incompatible
+    # proposal is rejected by the cost comparison before it is adopted.
+    source_trajectory_input_key = fit_input_key({
+        key: value for key, value in payload.items()
+        if key != 'footRestPitchRadians'})
     allow_refinement = max_evaluations is None
     if max_evaluations is None:
         frames = len(payload.get('frames') or [])
@@ -22516,6 +26128,10 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
     pre_solve_deadline = started + timeout_seconds - pre_solve_reserve
     report['preSolveReserveSeconds'] = float(pre_solve_reserve)
     optimization_deadline = started + timeout_seconds
+    captured_probe = _REDUCED_COUPLED_PROBE.get()
+    if captured_probe is not None and captured_probe.get('numericalDeadline') is not None:
+        optimization_deadline = reduced_probe_deadline(
+            captured_probe['numericalDeadline'], captured_probe['numericalDeadline'])
     if fit_support_evidence is None:
         from .body_support_observation import materialize_stationary_sole_support
         fit_support_evidence = materialize_stationary_sole_support(payload)
@@ -22584,6 +26200,25 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     'reason': str(error),
                 },
             }
+    immutable_temporal_reference = None
+    temporal_reference_provenance = 'source_articulation_before_repairs'
+    if validation_candidate is not None:
+        try:
+            immutable_temporal_reference, temporal_reference_provenance = (
+                _immutable_candidate_temporal_reference(
+                    validation_candidate, names, len(frames)))
+        except (ValueError, KeyError, TypeError) as error:
+            return payload, {
+                **report,
+                'applied': False,
+                'validationOnly': True,
+                'evaluations': 0,
+                'reason': 'immutable_candidate_temporal_reference_unavailable',
+                'immutableCandidateTemporalReference': {
+                    'passed': False,
+                    'reason': str(error),
+                },
+            }
     reference = np.asarray([[f.get('controlledArticulationReferenceJoints',f['joints'])[n] for n in names] for f in frames],dtype=float)
     if immutable_articulation_reference is not None:
         reference = immutable_articulation_reference
@@ -22598,7 +26233,9 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
     # articulation bounds retain their independently observed source authority.
     fit_anatomy_reference = fit_anatomy_constraint_reference(anatomical_reference)
     # Keep temporal evidence immutable across camera/contact/anatomy variants.
-    temporal_reference = reference.copy()
+    temporal_reference = (
+        immutable_temporal_reference.copy()
+        if immutable_temporal_reference is not None else reference.copy())
     # Match the final renderer's immutable before-processing spike evidence.
     # Support projection may change the working reference; it must not turn a
     # newly introduced touchdown spike into the accepted temporal baseline.
@@ -22616,9 +26253,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
     if payload.get('nativeFootGeometry') is not None:
         from .foot_geometry import foot_scale_from_pose
         existing_tracks = (
-            _unplaced_contact_foot_tracks(
-                (validation_candidate.get('fixedRig') or {}).get('contactFootTracks'),
-                validation_candidate.get('scenePlacement') or {})
+            _immutable_candidate_contact_tracks(validation_candidate)
             if validation_candidate is not None else None
         )
         if isinstance(existing_tracks, dict) and existing_tracks.get('version') == 2:
@@ -22839,12 +26474,57 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             return payload, {
                 **report,
                 'applied': False,
-                'validationOnly': True,
+                'validationOnly': not warm_start,
                 'evaluations': 0,
                 'reason': 'immutable_candidate_identity_mismatch',
                 'error': str(error),
             }
         rig.initial[:] = immutable_candidate_coordinates
+        if warm_start:
+            try:
+                binding = _warm_start_candidate_binding(
+                    payload, validation_candidate, rig, native_foot_tracks)
+            except (ValueError, KeyError, TypeError) as error:
+                return payload, {
+                    **report,
+                    'applied': False,
+                    'evaluations': 0,
+                    'reason': 'warm_start_candidate_binding_unproven',
+                    'warmStartBinding': {
+                        'schema': 'warm_start_candidate_binding/v1',
+                        'passed': False,
+                        'reason': str(error),
+                    },
+                }
+            # The seed really is the submitted candidate (not a source rebuild)
+            # and every invariant contact/source/clock/material identity is
+            # proven against the captured generation report before solving.
+            report['warmStartBasis'] = {
+                **binding,
+                'candidateBound': True,
+                'exactCoordinateSeed': True,
+                'maximumCoordinateDeltaMeters': float(np.max(np.abs(
+                    rig.initial - immutable_candidate_coordinates), initial=0.)),
+                'contactFootTracksPreserved': True,
+                'materialTargetWorld': _contact_target_world_values(
+                    _immutable_candidate_contact_tracks(
+                        validation_candidate)).tolist(),
+                'sourceIdentity': deepcopy(
+                    (validation_candidate.get('sourcePoseCameraReference') or {}).get(
+                        'sourceTimelineMapping') or {}),
+            }
+        # Validation-only runs must sample the same immutable material-frame
+        # transport the submitted candidate publishes. Without this, the
+        # material shoe proof falls back to the producer frames' stale bone
+        # sides while the pose is the candidate's, reporting large false
+        # contact errors on an otherwise stationary fitted foot.
+        candidate_material_frames = (
+            validation_candidate.get('fixedRig') or {}).get('materialFrames')
+        if candidate_material_frames is not None:
+            from copy import deepcopy as _deepcopy
+            rig.material_frames = _deepcopy(candidate_material_frames)
+            rig.material_reference_coordinates = np.asarray(
+                rig.material_frames['referenceCoordinates'], dtype=float)
     if payload.get('nativeFootGeometry') is not None:
         from .foot_geometry import foot_scale_from_pose
         rig.native_foot_geometry_for_sampling = payload['nativeFootGeometry']
@@ -23376,6 +27056,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             report['supportInitializationSeconds'] = monotonic() - stage_started
             return None, 'timed_out'
         from .joint_plant_initialization import initialize_joint_plant_coordinates
+        from .coupled_trajectory_initialization import source_region_observations
         from .foot_geometry import foot_scale_from_pose, _sample_material_foot_geometry
         from .native_foot_geometry import validated_native_foot_geometry
         initial_foot_geometry = _sample_material_foot_geometry(
@@ -23399,6 +27080,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 payload.get('nativeFootGeometry')),
             native_foot_tracks=native_foot_tracks,
             source_projection_constraint=source_foot_projection_constraint,
+            region_observations=source_region_observations(payload),
             native_foot_mirror_required=(
                 body_support.get('_nativeFootMirrorRequired') is True),
             canonical_execution=(payload.get('canonicalExecution')
@@ -23411,6 +27093,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     capture_joint_initializer_stage
                     if _REJECTED_FIT_CANDIDATE_CAPTURE.get() is not None else None)),
             failure_capture=capture_joint_initializer_failure,
+            height_evidence=body_support,
+            sole_plane_evidence=fit_support_evidence,
         )
         try:
             initialized_coordinates, initialization_report = initialize_joint_plant_coordinates(
@@ -23513,6 +27197,16 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 selection['seedFailure'] = fallback.get('report')
                 selection['seedTimedOut'] = bool(fallback.get('timedOut'))
             report['supportInitializationRootTrackSelection'] = selection
+        if validation_candidate is None:
+            # Re-express inferred material world anchors from the baked pose and
+            # rebind every shared evidence owner so the fit objective and the
+            # emitted playback read the same corrected target.
+            solver_report = report.get('supportInitializationSolver') or {}
+            resigned_tracks = solver_report.get('nativeMaterialTracks')
+            if isinstance(resigned_tracks, dict):
+                bind_retained_native_contact_tracks(resigned_tracks)
+                report['inferredMaterialTargetResign'] = (
+                    solver_report.get('inferredMaterialTargetResign'))
         return initialized_coordinates, None
 
     def record_support_articulation_guard(initialized):
@@ -23741,7 +27435,11 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 not np.any(pinned) and not native_fullsole_admission
                 and active_native_stationary_material_episode(
                     native_foot_tracks, names, len(points)))
-            if np.any(pinned) or native_fullsole_admission or native_material_admission:
+            from .contact_constraints import observed_sole_ground_mask
+            sole_plane_admission = bool(np.any(observed_sole_ground_mask(
+                fit_support_evidence, names, len(points))))
+            if (np.any(pinned) or native_fullsole_admission
+                    or native_material_admission or sole_plane_admission):
                 initialized_coordinates, failure = run_joint_plant_initializer(
                     initialization_coordinates, support_started,
                     root_seed_admission=root_seed_admission)
@@ -23757,6 +27455,9 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 elif native_material_admission:
                     report['supportInitializationAdmission'] = (
                         'active_native_stationary_material_without_joint_pins')
+                elif sole_plane_admission and not np.any(pinned):
+                    report['supportInitializationAdmission'] = (
+                        'observed_sole_plane_without_joint_pins')
             rig.initial[:] = initialization_coordinates
             initialized_points = rig.decode(rig.initial)
             report['supportInitializationSeconds'] = monotonic() - support_started
@@ -24377,7 +28078,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
     hold_weights = np.minimum(holds[1:], holds[:-1])[:, :, None]
     settling_before = weighted_settling_speed(settling_basis, names, fps, hold_weights)
     settling_limit = max(settling_before * 1.1, .003)
-    report['temporalReference'] = 'source_articulation_before_repairs'
+    report['temporalReference'] = temporal_reference_provenance
+    report['temporalReferenceProvenance'] = temporal_reference_provenance
     report['settlingReference'] = 'source_articulation_before_repairs'
     report['settlingLimit'] = settling_limit
     target, placement_report = contact_consistent_policy_target(
@@ -24385,6 +28087,44 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         root_index=rig.root, root_reference=registered_root)
     evidence['placement'] = placement_report
     evidence['placementRegistration'] = registration
+    if validation_candidate is None and isinstance(native_foot_tracks, dict):
+        # The fit enforces the native material contacts, but the source-
+        # conditioned target was built without them (its joint pin mask is
+        # empty because native material owns the pins here). Left alone, the
+        # soft target asks the solver to trade correct grounding for target
+        # proximity. The shared owner below makes the target agree with those
+        # same contacts: it may translate the root within the existing bound,
+        # re-solves only supported legs, translates unsupported chains rigidly,
+        # and preserves the source foot pitch/yaw/roll (except a full sole,
+        # which must meet its observed support normal).
+        # Immutable fit-clock source confidence. A missing jointConfidence row
+        # keeps the neutral weight; the shared solver still needs the immutable
+        # articulation reference so it can bound any root correction.
+        material_articulation_confidence = np.ones((len(frames), 2), dtype=float)
+        for frame_index, frame in enumerate(frames):
+            joint_confidence = frame.get('jointConfidence') or {}
+            for side_index, side in enumerate(('left', 'right')):
+                values = []
+                for part in ('hip', 'knee', 'ankle'):
+                    try:
+                        value = float(joint_confidence.get(f'{side}_{part}', 1.0))
+                    except (TypeError, ValueError, OverflowError):
+                        value = 1.0
+                    values.append(float(np.clip(value, 0.0, 1.0))
+                                  if np.isfinite(value) else 1.0)
+                material_articulation_confidence[frame_index, side_index] = min(values)
+        target, material_rebind, registered_root = (
+            material_anchored_target_with_registered_root(
+                target, names, native_foot_tracks, payload,
+                articulation_reference=support_articulation_reference,
+                articulation_confidence=material_articulation_confidence,
+                rig_root=rig.root, registered_root=registered_root,
+                cyclic=bool((payload.get('loop') or {}).get('enabled')),
+                smooth_sigma=(1.0 if (payload.get('loop') or {}).get('enabled') else 0.0),
+            ))
+        report['nativeMaterialTargetRebind'] = material_rebind
+        if material_rebind.get('applied'):
+            evidence['nativeMaterialTargetRebind'] = material_rebind
     # Distinguish the three ways a fit can become unsatisfiable: a bent input
     # skeleton, a target that is anatomically impossible for the rig, or
     # anchors that conflict with the pose. Without these numbers a failed fit
@@ -24687,12 +28427,14 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
     rendered_source_leg_sides = rendered_leg_sides(payload['frames'])
 
     def material_foot_geometry(track, cursors, keyframe_points=None,
-                               side_axes_override=None):
+                               side_axes_override=None, coordinates=None):
         if keyframe_points is None:
             keyframe_points = track
         material_payload = payload
         if getattr(rig, 'material_frames', None) is not None:
-            material_payload = {**payload, 'fixedRig': _sampling_payload(rig, rig.initial)}
+            material_payload = {
+                **payload, 'fixedRig': _sampling_payload(
+                    rig, rig.initial if coordinates is None else coordinates)}
         return _sample_material_foot_geometry(
             material_payload, cursors, track, resolved_sides=rendered_source_leg_sides,
             keyframe_points=keyframe_points,
@@ -24706,6 +28448,46 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 for side, values in geometry.items()}
         return material_floor_heights(
             track, names, foot_rest_pitches, material_foot_scale, axes)
+
+    _resolved_ground_cache = {}
+
+    def resolved_ground_ankles():
+        """Resolved observed ground contacts, shared by producer and gate."""
+        if 'mask' not in _resolved_ground_cache:
+            from .contact_constraints import observed_sole_ground_mask
+            _resolved_ground_cache['mask'] = observed_ground_contact_mask(
+                fit_support_evidence, names, count, require_resolved=True)
+            # Lowest-sole-vertex support includes the bounded occluded-heel toe
+            # tier; flat-sole/material re-signing stays on the visible plane.
+            _resolved_ground_cache['mask'] |= observed_sole_ground_mask(
+                fit_support_evidence, names, count)
+        return _resolved_ground_cache['mask']
+
+    def floor_support_rows(values, *, first=None, last=None):
+        """Signed rendered-sole clearance on observed resting contacts.
+
+        ``validate_material_shoes`` requires the lowest sole vertex to lie on
+        the floor for resolved ground contacts (two-sided), not merely to avoid
+        penetration. Optimising the same quantity the gate judges keeps a solve
+        from satisfying the floor by floating the shoe and then failing the
+        support-surface contact check. Swing frames retain the historical
+        penetration-only row.
+        """
+        deviation = np.asarray(values, dtype=float) - float(floor)
+        residual = np.minimum(deviation, 0.)
+        ground = resolved_ground_ankles()
+        rows = np.arange(count) if first is None else np.asarray(first, dtype=int)
+        tail = np.arange(count) if last is None else np.asarray(last, dtype=int)
+        for side in ('left', 'right'):
+            ankle_name, toe_name = f'{side}_ankle', f'{side}_foot'
+            if ankle_name not in names or toe_name not in names:
+                continue
+            toe = names.index(toe_name)
+            active = ground[rows, toe] & ground[tail, toe]
+            if np.any(active):
+                ankle = names.index(ankle_name)
+                residual[active, ankle] = deviation[active, ankle]
+        return residual
 
     def native_height_material_metrics(track, cursors, *, keyframe_points=None,
                                        side_axes_override=None, tracks=None,
@@ -24755,12 +28537,20 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         if not isinstance(tracks, dict) or tracks.get('version') != 2:
             return None
         count = len(coordinates)
-        cursors = native_material_dense_playback_cursors(count, cyclic=cyclic)
-        if cursors is None:
+        if count < 2:
             # The playback sampler cannot represent a single-frame native
-            # track; report missing dense evidence rather than raising.
+            # track; report missing evidence rather than raising.
             return None, {'available': False, 'sampleCount': 0,
                           'maximumErrorMeters': 0., 'bySide': {}}
+        # Exact production playback clock (``validate_rig_playback``): every
+        # key plus its quarter subframes, not subframes alone. Measuring only
+        # quarter frames reported left 2.09 mm / right 1.18 mm on run23 while
+        # the production gate measured left 4.814 mm / right 2.604 mm on the
+        # same candidate, hiding the right-side native height violation.
+        subdivisions = 4
+        interval_count = count if cyclic else count - 1
+        cursors = np.arange(interval_count * subdivisions + (0 if cyclic else 1),
+                            dtype=float) / float(subdivisions)
         sampling_payload = _sampling_payload(rig, coordinates)
         sampling_payload['contactFootTracks'] = tracks
         sampled, side_axes = sample_rig(
@@ -24842,10 +28632,24 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
     frame_pattern = np.vstack([frame_pattern, structure_pattern])
     equipment_pattern = (joint_dependencies(rig, equipment['endpointPair'])[None, :]
                          if equipment.get('available') else np.empty((0, rig.width)))
-    frame_pattern = np.vstack([frame_pattern, equipment_pattern])
-    support_pattern = np.vstack([geometry_dependencies(rig, local_geometry_evidence), alignment_dependencies(rig, body_support),
+    geometry_pattern = geometry_dependencies(rig, local_geometry_evidence)
+    native_hinge_sides = [
+        side for side in ('left', 'right')
+        if isinstance((local_geometry_evidence.get('_nativeFootMaterialTracks')
+                       or {}).get(side), dict)]
+    native_hinge_pattern = (np.vstack([
+        np.tile(joint_dependencies(rig, rig.names), (3, 1))
+        for _ in native_hinge_sides])
+        if native_hinge_sides else np.empty((0, rig.width)))
+    support_pattern = np.vstack([geometry_pattern, alignment_dependencies(rig, body_support),
                                  policy_alignment_dependencies(rig, payload.get('canonicalExecution'))])
-    frame_pattern = np.vstack([frame_pattern, support_pattern])
+    # The keyframe composite also carries the key-material hinge immediately
+    # after the geometry section; its sparsity rows must follow that order so
+    # the hybrid-off grouped-difference fallback keeps matching the residual.
+    frame_pattern = np.vstack([
+        frame_pattern, equipment_pattern, geometry_pattern, native_hinge_pattern,
+        alignment_dependencies(rig, body_support),
+        policy_alignment_dependencies(rig, payload.get('canonicalExecution'))])
     from .heel_contacts import heel_contact_tracks
     from .heel_contacts import resolved_foot_side_axes
     heel_side_axes = resolved_foot_side_axes(points, names, frames)
@@ -25016,6 +28820,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         pattern = vstack([pattern, kron(csr_matrix(excess_pattern), csr_matrix(excess_dependencies))], format='csr')
     pattern = vstack([pattern, kron(abs(world_d3), temporal_pattern)], format='csr')
     if source_projection_constraint.get('available'):
+        source_prefix_pattern = pattern
         source_observations = _source_projection_point_observations(
             source_projection_constraint)
         source_pattern = lil_matrix(
@@ -25133,6 +28938,16 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                             columns = frame_index * rig.width + active_columns
                             source_heel_pattern[row, columns] = 1
             pattern = vstack([pattern, source_heel_pattern.tocsr()], format='csr')
+        if getattr(rig, 'material_frames', None) is not None:
+            # Physical source rows include material-gauge hinge and native
+            # marker vectors, not just the legacy ray/heel point layout.
+            # Their owner also accounts for the full interpolation/IK stencil.
+            physical_layout = _source_physical_foot_layout(
+                source_projection_constraint, rig, rig.initial)
+            pattern = vstack([
+                source_prefix_pattern, source_pattern.tocsr(),
+                physical_layout['pattern'],
+            ], format='csr')
         support_relative_pairs = _source_support_relative_fit_pairs(source_projection_constraint)
         if support_relative_pairs:
             support_relative_pattern = lil_matrix(
@@ -25257,18 +29072,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         support_root_track = gaussian_filter1d(
             support_root_track, max(.5, fps * .08), axis=0, mode='nearest')
 
-    def production_contract_state(coordinates, *, keyframe_points=None,
-                                  subframe_points=None, subframe_axes=None):
-        """Sample the production final pose for the shared height contract.
-
-        Keys and quarter subframes go through the same ``sample_rig`` path the
-        renderer/validator consume (socket projection plus contact-foot IK),
-        and the episode scalar is measured once on the final keyframes.  If a
-        contact-foot IK solve is unreachable we preserve the raw decode for
-        fitting continuity and report it; the production validator still
-        rejects the artifact.
-        """
-        from .rig_playback import final_pose_contract_state
+    def production_sampling_rig(coordinates):
+        """One binding for contract, temporal and sole production samples."""
         sampling = _sampling_payload(rig, coordinates)
         # ``_sampling_payload`` already carries the frozen material frames used
         # by a fresh fit.  Only the canonical execution authority needs to be
@@ -25280,6 +29085,13 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         tracks = local_geometry_evidence.get('_nativeFootMaterialTracks')
         if isinstance(tracks, dict) and tracks.get('version') == 2:
             sampling['contactFootTracks'] = tracks
+        return sampling
+
+    def production_contract_state(coordinates, *, keyframe_points=None,
+                                  subframe_points=None, subframe_axes=None):
+        """Sample final poses; unreachable IK remains rejected by validation."""
+        from .rig_playback import final_pose_contract_state
+        sampling = production_sampling_rig(coordinates)
         try:
             state = final_pose_contract_state(
                 sampling, coordinates, height_only_contract, cyclic=cyclic,
@@ -25348,8 +29160,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             ], axis=1)
         source_direction = source_foot_direction_residuals(
             candidate, source_foot_direction_targets, source_foot_direction_fit_prior_masks)
-        floor_error = np.zeros((count,joints)) if floor is None else FLOOR_FIT_WEIGHT*np.minimum(
-            material_floor_values(candidate, np.arange(count), side_axes_override=native_side_axes)-float(floor),0.)
+        floor_error = np.zeros((count,joints)) if floor is None else FLOOR_FIT_WEIGHT*floor_support_rows(
+            material_floor_values(candidate, np.arange(count), side_axes_override=native_side_axes))
         current_head = body_local_head_direction(candidate,names)
         head_angle = np.arccos(np.clip(np.sum(source_head*current_head,axis=1),-1.,1.))
         head_weight = (SUPPORT_HEAD_ARTICULATION_FIT_WEIGHT if body_support.get('required')
@@ -25403,6 +29215,11 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             2000.*geometry_constraint_errors(
                 candidate, names, local_geometry_evidence,
                 native_side_axes=native_side_axes)/scale,
+            # The discrete admission predicate consumes the keyframe material
+            # clock; this row makes that same contract differentiable so the
+            # solver is pulled inside it instead of merely being rejected.
+            native_key_material_hinge_rows(
+                candidate, native_side_axes, np.arange(count, dtype=float)),
             10.*alignment_constraint_errors(candidate,source_alignment,names,body_support)/scale,
             POLICY_ALIGNMENT_FIT_WEIGHT*policy_alignment_errors(
                 candidate,names,payload.get('canonicalExecution'), fit_contact_pinned)/scale,
@@ -25443,7 +29260,17 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             points, names, rig.offsets,
             local_geometry_evidence.get('_nativeFootMaterialTracks'),
             frame_positions, wrap=cyclic, interpolation=INTERPOLATION,
-            fractional_side_axes=side_axes)
+            fractional_side_axes=side_axes,
+            native_geometry=local_geometry_evidence.get('nativeFootGeometry'),
+            foot_scale=material_foot_scale)
+
+    def native_key_material_hinge_rows(points, side_axes, frame_positions):
+        return native_material_keyframe_hinge_rows(
+            points, names, rig.offsets,
+            local_geometry_evidence.get('_nativeFootMaterialTracks'),
+            frame_positions, side_axes=side_axes,
+            native_geometry=local_geometry_evidence.get('nativeFootGeometry'),
+            foot_scale=material_foot_scale)
 
     native_axis_rotation_slots = set()
     native_tracks_for_axes = local_geometry_evidence.get('_nativeFootMaterialTracks') or {}
@@ -25509,9 +29336,10 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             contact_weight)
         floor_source = subframe if floor_points is None else floor_points
         floor_axes = native_side_axes if floor_side_axes is None else floor_side_axes
-        subframe_floor = np.zeros((subframe_count,joints)) if floor is None else FLOOR_FIT_WEIGHT*np.minimum(
+        subframe_floor = np.zeros((subframe_count,joints)) if floor is None else FLOOR_FIT_WEIGHT*floor_support_rows(
             material_floor_values(
-                floor_source, subframe_cursors, keyframe_points, floor_axes)-float(floor),0.)
+                floor_source, subframe_cursors, keyframe_points, floor_axes),
+            first=subframe_first, last=subframe_last)
         subframe_angles, subframe_knee_branches = subframe_articulation_sections(subframe)
         subframe_directions = source_foot_direction_residuals(
             subframe, subframe_direction_targets, subframe_direction_masks)
@@ -25755,6 +29583,10 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             errors = np.r_[errors, SUPPORT_ARTICULATION_FIT_WEIGHT*_support_foot_p95_rows(
                 rig, coordinates, support_articulation_reference, direction_authority,
                 support_heading_authority)]
+        _quarter_frame_request = _QUARTER_FRAME_PLAYBACK_RESIDUAL.get()
+        if _quarter_frame_request is not None:
+            errors = np.r_[errors, QUARTER_FRAME_PLAYBACK_PENALTY_WEIGHT
+                           * _quarter_frame_playback_rows(coordinates)]
         cost = float(errors@errors)
         if np.isfinite(cost) and cost < best_cost:
             best_cost, best_coordinates = cost, values.copy()
@@ -25774,9 +29606,19 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 current_heel_rows(subframe, subframe_native_side_axes, subframe_first, subframe_last), axis=-1), initial=0.)))
             floor_pen = 0. if floor is None else max(
                 0., float(floor) - float(min(
-                    material_floor_values(candidate, np.arange(count), side_axes_override=key_native_side_axes).min(),
-                    material_floor_values(subframe, subframe_cursors, candidate, subframe_native_side_axes).min())))
-            if (contact_iterate_is_feasible(contact_err, play_err, floor_pen)
+                    material_floor_values(
+                        final_contract['keyframePoints'], np.arange(count),
+                        side_axes_override=key_native_side_axes).min(),
+                    material_floor_values(
+                        final_contract['subframePoints'], subframe_cursors,
+                        final_contract['keyframePoints'],
+                        final_contract.get('subframeSideAxes')).min())))
+            # The objective and renderer own the contact-corrected subframes.
+            # Raw FK shoe clearance is not a conservative feasibility screen:
+            # it can reject a rendered-clear pose (or admit a penetrating one).
+            # A failed production IK sample is not a usable floor certificate.
+            if (not final_contract['unreachable']
+                    and contact_iterate_is_feasible(contact_err, play_err, floor_pen)
                     and contact_iterate_can_challenge_best(
                         cost, best_feasible_cost,
                         has_best=best_feasible_coordinates is not None,
@@ -25880,6 +29722,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         one perturbed column per probe.
         """
         check_optimizer_budget()
+        section_started = monotonic()
         fd_step = np.sqrt(np.finfo(float).eps)
         cached = last_residual_state
         if (cached is not None
@@ -25915,10 +29758,13 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             contact_weight = CONTACT_FIT_WEIGHT * contact_polish_weight
             grip_weight = grip_fit_weight * equipment_polish_weight
             cached_rows = None
+        _record_jacobian_section('stateDecode', monotonic() - section_started)
         check_optimizer_budget()
+        fk_started = monotonic()
         fk = rig.fk_jacobian(coordinates)
         check_optimizer_budget()
         fk_unc = rig.fk_jacobian(coordinates, project_socket=False)
+        _record_jacobian_section('keyFkJacobian', monotonic() - fk_started)
 
         def sparse_from(entries, rows, columns, shape):
             if not entries:
@@ -25928,149 +29774,159 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                               shape=shape).tocsr()
 
         def joint_colors(supports):
-            # Greedy coloring of the joint conflict graph. Supports are
-            # directional-probe response masks - a conservative superset of
-            # true dependencies - so joints sharing a color never co-occur in
-            # any row and their component probes are exact.
-            order = sorted(range(len(supports)),
-                           key=lambda j: int(np.count_nonzero(supports[j])), reverse=True)
-            colors = []
-            for j in order:
-                for group in colors:
-                    if all(not (supports[j] & supports[other]).any() for other in group):
-                        group.append(j)
-                        break
-                else:
-                    colors.append([j])
-            return colors
+            return _greedy_joint_colors(supports)
 
         def pattern_joint_support(row_indices):
-            """Sound per-joint row masks from the solver dependency pattern: a
-            row can read joint j's points only if the pattern ties it to a
-            rotation slot of j or an ancestor (every point-reading row also
-            reads that point's rotation inputs, so this is a superset).
-            Directional probes cannot be used here: difference rows such as
-            bone-length contrasts cancel along a (1,1,1) probe direction and
-            would silently drop true dependencies."""
             key = np.asarray(row_indices).tobytes()
             cached = pattern_support_cache.get(key)
             if cached is not None:
                 return cached
-            csc = pattern.tocsc()
-            masks = np.zeros((len(row_indices), joints), dtype=bool)
-            for j in range(joints):
-                check_optimizer_budget()
-                slots = set()
-                ancestor = j
-                while ancestor >= 0:
-                    if ancestor in rig.slots:
-                        slots.add(rig.slots[ancestor])
-                    ancestor = rig.parents[ancestor]
-                cols = (np.arange(count)[:, None] * rig.width
-                        + np.fromiter(sorted(slots), dtype=int)[None, :]).ravel()
-                rows_nz = np.unique(csc[:, cols].indices)
-                full = np.zeros(pattern.shape[0], dtype=bool)
-                full[rows_nz] = True
-                masks[:, j] = full[row_indices]
+            masks = _pattern_joint_support(
+                pattern, row_indices, joints=joints, count=count,
+                width=rig.width, slots=rig.slots, parents=rig.parents,
+                budget_check=check_optimizer_budget)
             pattern_support_cache[key] = masks
             return masks
 
+        def _owner(*joint_names):
+            return frozenset(names.index(name) for name in joint_names
+                             if name in names)
+
+        def _owner_indices(*joint_indices):
+            return frozenset(int(j) for j in joint_indices)
+
+        def _owner_matrix(rows, width, label):
+            """Per-composite-column point reads plus the unknown distinction.
+
+            Returns ``(matrix, unknown)``. ``matrix[i]`` is the verified set of
+            joints column ``i`` may read. ``unknown[i]`` marks a column whose
+            owner could not be verified. Unknown columns stay distinct from
+            known-empty ones: their structural dependency is resolved from the
+            solver pattern, which is a sound superset even for rows that cancel
+            under the directional discovery probe. A blanket all-joint
+            declaration would instead force every joint into its own color and
+            reproduce the degenerate layout this ownership exists to remove.
+            """
+            if rows is None or len(rows) != width:
+                report.setdefault('hybridJacobianPointOwnership', {})[
+                    label + 'OwnerWidthMismatch'] = {
+                        'rows': None if rows is None else len(rows),
+                        'width': int(width)}
+                return None, None
+            matrix = np.zeros((width, joints), dtype=bool)
+            unknown = np.zeros(width, dtype=bool)
+            for index, row in enumerate(rows):
+                if row is None:
+                    unknown[index] = True
+                    continue
+                for joint in row:
+                    matrix[index, joint] = True
+            return matrix, unknown
+
+        def geometry_owner_rows(evidence):
+            """Point-read owners mirroring the geometry_errors column order."""
+            from .support_geometry import (_body_surface_contact_columns,
+                                           chain_support_plane)
+            rows = []
+            for contact in evidence.get('soleContacts', []):
+                rows.append(_owner(contact['joints'][1], contact['joints'][2]))
+            for group in evidence.get('coplanarGroups', []):
+                indices = [names.index(name) for name in group['joints']]
+                for other in indices[1:]:
+                    rows.append(frozenset((indices[0], other)))
+                if 'planeOffsetMeters' in group:
+                    rows.append(frozenset((indices[0],)))
+            for chain in evidence.get('nonPenetrationChains', []):
+                plane = chain_support_plane(chain, evidence)
+                if plane is not None:
+                    anchor = _owner(plane['joints'][0])
+                    for name in dict.fromkeys(chain['joints'] + chain['endpoints']):
+                        rows.append(anchor | _owner(name))
+                else:
+                    endpoints = _owner(*chain['endpoints'])
+                    for name in chain['joints']:
+                        rows.append(endpoints | _owner(name))
+            for joint in evidence.get('_floorMaterialContacts', []):
+                side = str(joint).split('_', 1)[0]
+                rows.append(_owner('pelvis', 'neck', 'left_hip', 'right_hip',
+                                   side + '_knee', side + '_ankle'))
+            for contact in evidence.get('bodySurfaceContacts') or []:
+                rows.extend([None] * _body_surface_contact_columns(contact))
+            rows.extend([None] * len(evidence.get('_bodySurfaceContactErrors') or []))
+            # The actual native residual producer emits declared failures first,
+            # then per-side track columns. Mirror that order, not the legacy
+            # aggregate geometry pattern order.
+            for error in evidence.get('_nativeFootMaterialErrors') or []:
+                text = str(error)
+                side = ('left' if 'left' in text else
+                        'right' if 'right' in text else None)
+                rows.append(_owner(side + '_ankle', side + '_foot')
+                            if side else None)
+            tracks = evidence.get('_nativeFootMaterialTracks')
+            if isinstance(tracks, dict) and tracks.get('version') == 2:
+                for side in ('left', 'right'):
+                    track = tracks.get(side) or {}
+                    foot = _owner(side + '_ankle', side + '_foot')
+                    for episode in track.get('episodes') or []:
+                        width = (2 if episode.get('mode') == 'verticalOnly' else 4)
+                        if episode.get('regionRole') == 'full_sole':
+                            width += 6
+                        rows.extend([foot] * width)
+                if evidence.get('_nativeFootMirrorRequired') is True:
+                    rows.extend([None] * 6)
+            return rows
+
+        def alignment_owner_rows(evidence):
+            from .support_alignment import ANCHORS, support_normal
+            if support_normal(evidence, names) is None:
+                return []
+            hips = _owner('left_hip', 'right_hip')
+            shoulders = _owner('left_shoulder', 'right_shoulder')
+            rows = [hips | shoulders]
+            for spine in ('spine1', 'spine2', 'spine3'):
+                rows.append(hips | shoulders | _owner(spine))
+            rows.append(hips)
+            rows.append(hips | _owner('pelvis'))
+            return rows
+
+        def anatomy_owner_rows(points_value, reference, head_reference):
+            from .anatomical_repair import _joints_for_repair_label, repair_residuals
+            from .physical_validation import span_rigidity_fit_residuals
+            _, labels = repair_residuals(
+                points_value, names, span_targets, reference=reference,
+                head_reference=head_reference)
+            rows = []
+            for label in labels:
+                if label.startswith('repair_head_articulation_distortion:'):
+                    rows.append(_owner('pelvis', 'left_hip', 'right_hip',
+                                       'neck', 'head'))
+                else:
+                    rows.append(_owner(*_joints_for_repair_label(
+                        label, names, rig.parents)))
+            _, span_labels = span_rigidity_fit_residuals(
+                points_value, names, span_targets, body_scale_m=scale)
+            pair_by_label = {label: (left, right)
+                             for label, left, right in SPAN_JOINT_PAIRS}
+            for label in span_labels:
+                rows.append(_owner(*pair_by_label[label]))
+            return rows
+
         def colored_composite_probe(evaluate, base_rows, bases, ownership, shifts,
                                     col_offsets, row0, stride,
-                                    previous_sample_rows=None):
-            """FD of a per-sample section composite w.r.t. decoded points.
-
-            ``bases`` are the point arrays the sections read (constrained and
-            unconstrained decodes); ``ownership`` maps each column range to
-            the array it reads. Rows read one sample (shifts=1) or a stencil
-            of ``shifts`` consecutive samples. ``col_offsets`` maps each
-            composite column to its offset inside the residual's per-sample
-            row layout, so supports come from the residual pattern rows
-            ``row0 + sample * stride + offset``.
-            """
-            n_frames = len(bases[0])
-            width_total = base_rows.shape[1]
-            flat = np.arange(n_frames * width_total)
-            residual_rows = (row0 + (flat // width_total) * stride
-                             + np.asarray(col_offsets)[flat % width_total])
-            pattern_masks = pattern_joint_support(residual_rows)
-            supports = []
-            for j in range(joints):
-                check_optimizer_budget()
-                # Neither source alone is sound: the pattern can
-                # under-declare an anatomy row's endpoint joints (which
-                # breaks the exact translation-invariance cancellations),
-                # and directional probes cancel on difference rows.
-                # This probe perturbs every base and is independent of row
-                # ownership, so calculate it once for all composite sections.
-                probes = [base.copy() for base in bases]
-                for base in probes:
-                    base[:, j, :] += fd_step
-                directional = (evaluate(*probes) - base_rows).ravel() != 0.
-                supports.append(pattern_masks[:, j] | directional)
-            rows, columns, entries = [], [], []
-            for start, end, array_index in ownership:
-                sup = supports
-                for group in joint_colors(sup):
-                    for comp in range(3):
-                        for c in range(shifts):
-                            check_optimizer_budget()
-                            frames = np.arange(c, n_frames, shifts)
-                            # Keep unchanged bases by identity so their residual
-                            # sections can reuse this Jacobian's baseline rows.
-                            probes = list(bases)
-                            probes[array_index] = bases[array_index].copy()
-                            for j in group:
-                                if shifts == 1:
-                                    probes[array_index][:, j, comp] += fd_step
-                                else:
-                                    probes[array_index][frames, j, comp] += fd_step
-                            diff = ((evaluate(*probes) - base_rows) / fd_step).ravel()
-                            for j in group:
-                                hit = np.nonzero(np.where(sup[j], diff, 0.))[0]
-                                if not hit.size:
-                                    continue
-                                output_frames = hit // width_total
-                                ordinary_hits = []
-                                ordinary_frames = []
-                                ordinary_entries = []
-                                for hit_index, output_frame in zip(hit, output_frames):
-                                    candidates = [int(output_frame)]
-                                    if previous_sample_rows is not None:
-                                        previous = int(previous_sample_rows.flat[hit_index])
-                                        if previous >= 0:
-                                            candidates.append(previous)
-                                    selected = [frame for frame in candidates
-                                                if frame % shifts == c]
-                                    if len(selected) == 1:
-                                        ordinary_hits.append(hit_index)
-                                        ordinary_frames.append(selected[0])
-                                        ordinary_entries.append(diff[hit_index])
-                                    elif len(selected) > 1:
-                                        # A cyclic seam on an odd frame count
-                                        # can put both neighbors in one color.
-                                        # Probe only these colliding rows/frame
-                                        # pairs separately instead of assigning
-                                        # their summed derivative to one frame.
-                                        for frame in selected:
-                                            exact_probes = list(bases)
-                                            exact_probes[array_index] = bases[array_index].copy()
-                                            exact_probes[array_index][frame, j, comp] += fd_step
-                                            exact_diff = (
-                                                evaluate(*exact_probes).ravel()[hit_index]
-                                                - base_rows.reshape(-1)[hit_index]
-                                            ) / fd_step
-                                            if exact_diff:
-                                                ordinary_hits.append(hit_index)
-                                                ordinary_frames.append(frame)
-                                                ordinary_entries.append(exact_diff)
-                                if ordinary_hits:
-                                    rows.append(np.asarray(ordinary_hits, dtype=int))
-                                    columns.append((np.asarray(ordinary_frames) * joints + j)
-                                                   * 3 + comp)
-                                    entries.append(np.asarray(ordinary_entries))
-            return sparse_from(entries, rows, columns,
-                               (n_frames * width_total, n_frames * joints * 3))
+                                    previous_sample_rows=None, label='composite',
+                                    column_owner=None, column_unknown=None):
+            """FD of a per-sample section composite w.r.t. decoded points."""
+            jacobian, metadata = _composite_probe_jacobian(
+                evaluate, base_rows, bases, ownership, shifts, col_offsets,
+                row0, stride, joints=joints, fd_step=fd_step,
+                joint_support=pattern_joint_support,
+                budget_check=check_optimizer_budget,
+                section_timing=_record_jacobian_section,
+                joint_colors=joint_colors, label=label,
+                previous_sample_rows=previous_sample_rows,
+                column_owner=column_owner, column_unknown=column_unknown)
+            report.setdefault('hybridJacobianPointOwnership', {})[label] = metadata
+            return jacobian
 
         def interleave_rows(blocks, n_samples):
             # Reorder section-stacked rows into the residual's per-sample
@@ -26145,6 +30001,69 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     else:
                         continue
                     keyframe_phase_previous[frame_index, phase_start + track_index] = previous_frame
+        def keyframe_column_owner():
+            """Residual-section point ownership for the keyframe composite.
+
+            Every declared row is a sound superset of the points that section
+            can read; conditional sections keep their structural row and an
+            inactive row can become active only through its own declared
+            joints.  Rows whose owner cannot be structurally verified are
+            marked unknown and take their structural dependency from the
+            solver pattern rather than the cancelling discovery probe.
+            """
+            contract_width = joints
+            source_width = int(source_foot_direction_pattern.shape[0])
+            head_width = 1 if ('head' in names and 'neck' in names) else 0
+            articulation_width = w_pre - (3 * joints + 3 * joints + contract_width
+                                          + source_width + joints + head_width)
+            rows = []
+            rows.extend(frozenset((j,)) for j in range(joints) for _ in range(3))
+            rows.extend(frozenset((j,)) for j in range(joints) for _ in range(3))
+            rows.extend(frozenset((j,)) for j in range(joints))
+            for _, columns, _ in specs:
+                rows.append(_owner_indices(*columns))
+            for _, columns, _ in timed_foot_articulation_tracks:
+                rows.append(_owner_indices(*columns))
+            if len(rows) != (6 * joints + contract_width + articulation_width):
+                return None, None
+            for side in ('left', 'right'):
+                if f'{side}_ankle' in names and f'{side}_foot' in names:
+                    rows.extend([_owner(side + '_ankle', side + '_foot')] * 3)
+            floor_rows = [frozenset((j,)) for j in range(joints)]
+            for side in ('left', 'right'):
+                if f'{side}_ankle' in names and f'{side}_foot' in names:
+                    floor_rows[names.index(f'{side}_ankle')] = _owner(
+                        side + '_ankle', side + '_foot')
+            rows.extend(floor_rows)
+            if head_width:
+                rows.append(_owner('pelvis', 'left_hip', 'right_hip',
+                                   'neck', 'head'))
+            for _, first, second, *_ in collision_specs(names):
+                rows.append(_owner(*first, *second))
+            for j in range(joints):
+                rows.append(frozenset((j, rig.root)))
+            for label, a, h, b, _ in ARTICULATIONS:
+                if label.endswith(('_knee', '_elbow')):
+                    rows.append(_owner(a, h, b))
+            grip_width = int(equipment_pattern.shape[0])
+            if grip_width:
+                rows.append(_owner(*equipment['endpointPair']))
+            rows.extend(geometry_owner_rows(local_geometry_evidence))
+            for side in native_hinge_sides:
+                rows.extend([_owner(side + '_ankle', side + '_foot')] * 3)
+            rows.extend(alignment_owner_rows(body_support))
+            policy_width = int(policy_alignment_dependencies(
+                rig, payload.get('canonicalExecution')).shape[0])
+            rows.extend([None] * policy_width)
+            for ankle, toe in heel_contacts.pairs:
+                rows.extend([_owner(names[ankle], names[toe])] * 3)
+            rows.extend(anatomy_owner_rows(
+                candidate, fit_anatomy_reference,
+                source_conditioned_articulation_reference))
+            return _owner_matrix(rows, w_key_total, 'key')
+
+        key_owner, key_unknown = keyframe_column_owner()
+        key_probe_started = monotonic()
         J_key_mixed = colored_composite_probe(
             keyframe_composite, base_key, [candidate, unconstrained_candidate],
             [(0, w_key, 0), (w_key, w_key_total, 1)],
@@ -26154,7 +30073,9 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                             w_pre + wrp + np.arange(w_mid),
                             w_pre + wrp + w_mid + wan + np.arange(w_post),
                             w_pre + wrp + w_mid + np.arange(wan)]),
-            0, wp_stride, previous_sample_rows=keyframe_phase_previous)
+            0, wp_stride, previous_sample_rows=keyframe_phase_previous, label='key',
+            column_owner=key_owner, column_unknown=key_unknown)
+        _record_jacobian_section('keyCompositeProbe', monotonic() - key_probe_started)
         keyframe_samples = base_key.shape[0]
         sample_rows = np.arange(keyframe_samples * w_key_total).reshape(keyframe_samples, w_key_total)
         # Chain constrained-decode rows through fk and unconstrained rows
@@ -26169,11 +30090,11 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 np.argsort(np.concatenate([key_point_rows, key_anat_rows]))]
         native_key_rows = native_material_axis_rows(
             candidate, key_native_side_axes, frame_positions=np.arange(count, dtype=float))
+        geometry_width = geometry_constraint_errors(
+            candidate, names, local_geometry_evidence,
+            native_side_axes=key_native_side_axes).shape[1]
+        grip_width = grip_residual(candidate, names, equipment).shape[1]
         if native_key_rows.shape[1] and native_axis_rotation_slots:
-            geometry_width = geometry_constraint_errors(
-                candidate, names, local_geometry_evidence,
-                native_side_axes=key_native_side_axes).shape[1]
-            grip_width = grip_residual(candidate, names, equipment).shape[1]
             native_row_start = (w_pre + w_mid + grip_width
                                 + geometry_width - native_key_rows.shape[1])
             axis_rows, axis_columns, axis_values = [], [], []
@@ -26204,10 +30125,28 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     axis_values, axis_rows, axis_columns,
                     (count * w_key_total, count * rig.width))
 
+        native_key_hinge_rows = native_key_material_hinge_rows(
+            candidate, key_native_side_axes, np.arange(count, dtype=float))
+        if (native_key_hinge_rows.shape[1] and native_axis_rotation_slots
+                and key_native_side_axes is not None):
+            # The key material hinge follows the same transported side axes the
+            # geometry rows do; the point probe freezes those axes, so add the
+            # d(section)/d(axis) chain explicitly.  Keyframe coordinates are the
+            # sampled coordinates here, so no Hermite chain is required.
+            hinge_row_start = w_pre + w_mid + grip_width + geometry_width
+            native_hinge_axis_q = _native_material_subframe_axis_jacobian(
+                lambda axes: native_key_material_hinge_rows(
+                    candidate, axes, np.arange(count, dtype=float)),
+                current_native_side_axes, coordinates, native_axis_rotation_slots,
+                row_start=hinge_row_start, row_stride=w_key_total,
+                axis_scale=1., fd_step=fd_step, budget_check=check_optimizer_budget)
+            if native_hinge_axis_q.nnz:
+                J_key_chain = J_key_chain + native_hinge_axis_q
+
         if getattr(rig, 'material_frames', None) is not None:
             for evaluate, start, weight in (
-                    (lambda axes: np.minimum(material_floor_values(candidate, np.arange(count),
-                        side_axes_override=axes)-float(floor), 0.) if floor is not None
+                    (lambda axes: floor_support_rows(material_floor_values(candidate, np.arange(count),
+                        side_axes_override=axes)) if floor is not None
                         else np.zeros((count, joints)), w_pre-joints-1, FLOOR_FIT_WEIGHT),
                     (lambda axes: current_heel_rows(candidate, axes).reshape(count, -1),
                      w_pre+w_mid+w_post-3*len(heel_contacts.pairs), contact_weight)):
@@ -26239,10 +30178,10 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             if not coo.nnz:
                 return None
             row_ids = (np.asarray(row_frames, dtype=int)[:, None] * stride
-                       + row_offset)
+                       + row_offset + joint)
             rows = np.repeat(row_ids.ravel(), coo.nnz)
             columns = np.tile(coo.col, len(row_frames))
-            values = np.tile(-coo.data / count_e, len(row_frames))
+            values = np.tile(-contact_weight * coo.data / count_e, len(row_frames))
             return sparse_from([values], [rows], [columns],
                                (rows_per_frame, count * rig.width))
 
@@ -26415,7 +30354,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 and final_subframe is not None):
             moved = np.abs(np.asarray(final_subframe, dtype=float)
                            - np.asarray(subframe, dtype=float)).max(axis=(1, 2))
-            if np.any(moved > 1e-12):
+            if (np.any(moved > 1e-12)
+                    or getattr(rig, 'material_frames', None) is not None):
                 from .contact_interpolation import (
                     ContactFootIKUnreachable, sample_contact_foot_tracks)
                 sampling_view = _sampling_payload(rig, coordinates)
@@ -26426,14 +30366,15 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 if isinstance(sampling_tracks, dict) and sampling_tracks.get('version') == 2:
                     sampling_view['contactFootTracks'] = sampling_tracks
 
-                def contact_ik_sample(sample_points):
+                def contact_ik_sample(sample_points, sampled_coordinates=None):
                     try:
                         mapped_points, mapped_axes = sample_contact_foot_tracks(
                             sampling_view, subframe_cursors, sample_points,
                             wrap=cyclic, return_side_axes=True,
                             native_foot_geometry=sampling_view.get(
                                 '_nativeFootGeometryForSampling'),
-                            foot_scale=sampling_view.get('_nativeFootScaleForSampling'))
+                            foot_scale=sampling_view.get('_nativeFootScaleForSampling'),
+                            sampled_coordinates=sampled_coordinates)
                     except ContactFootIKUnreachable:
                         return sample_points, None
                     return mapped_points, mapped_axes
@@ -26464,10 +30405,65 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         sub_col_offsets = np.arange(w_sub_total)
         row_t = (J_accel_pt.shape[0] + J_jerk_pt.shape[0] + L_s
                  + J_root_acc_pt.shape[0] + J_root_jerk_pt.shape[0] + base_so.size - L_s)
+        def subframe_column_owner():
+            native_tracks = local_geometry_evidence.get('_nativeFootMaterialTracks')
+            playback_sides = [side for side in ('left', 'right')
+                              if isinstance(native_tracks, dict)
+                              and isinstance(native_tracks.get(side), dict)]
+            articulation_width = len(specs)
+            branch_width = sum(1 for label, _, _, _, _ in ARTICULATIONS
+                               if label.endswith('_knee'))
+            source_width = int(source_foot_direction_pattern.shape[0])
+            collision_width = len(collision_specs(names))
+            grip_width = int(equipment_pattern.shape[0])
+            native_width = 3 * len(playback_sides)
+            alignment_width = len(alignment_owner_rows(body_support))
+            policy_width = int(policy_alignment_dependencies(
+                rig, payload.get('canonicalExecution')).shape[0])
+            heel_width = 3 * len(heel_contacts.pairs)
+            known = (3 * joints + joints + joints + articulation_width
+                     + branch_width + source_width + collision_width + grip_width
+                     + native_width + alignment_width + policy_width + heel_width)
+            rows = []
+            rows.extend(frozenset((j,)) for j in range(joints) for _ in range(3))
+            rows.extend(frozenset((j,)) for j in range(joints))
+            rows.extend(frozenset((j,)) for j in range(joints))
+            for side in ('left', 'right'):
+                if f'{side}_ankle' in names and f'{side}_foot' in names:
+                    rows[4 * joints + names.index(f'{side}_ankle')] = _owner(
+                        side + '_ankle', side + '_foot')
+            for _, columns, _ in specs:
+                rows.append(_owner_indices(*columns))
+            for label, a, h, b, _ in ARTICULATIONS:
+                if label.endswith('_knee'):
+                    rows.append(_owner(a, h, b))
+            for side in ('left', 'right'):
+                if f'{side}_ankle' in names and f'{side}_foot' in names:
+                    rows.extend([_owner(side + '_ankle', side + '_foot')] * 3)
+            for _, first, second, *_ in collision_specs(names):
+                rows.append(_owner(*first, *second))
+            if grip_width:
+                rows.append(_owner(*equipment['endpointPair']))
+            rows.extend(geometry_owner_rows(local_geometry_evidence))
+            for side in playback_sides:
+                rows.extend([_owner(side + '_ankle', side + '_foot')] * 3)
+            rows.extend(alignment_owner_rows(body_support))
+            rows.extend([None] * policy_width)
+            for ankle, toe in heel_contacts.pairs:
+                rows.extend([_owner(names[ankle], names[toe])] * 3)
+            rows.extend(anatomy_owner_rows(
+                unconstrained_subframe, subframe_anatomy_reference,
+                subframe_articulation_reference))
+            return _owner_matrix(rows, w_sub_total, 'subframe')
+
+        sub_owner, sub_unknown = subframe_column_owner()
+        sub_probe_started = monotonic()
         J_sub_mixed = colored_composite_probe(
             subframe_composite, base_sub, [subframe, unconstrained_subframe],
             [(0, w_sub_pts, 0), (w_sub_pts, w_sub_total, 1)], 1,
-            sub_col_offsets, count * wp_stride + row_t, w_sub_total)
+            sub_col_offsets, count * wp_stride + row_t, w_sub_total, label='subframe',
+            column_owner=sub_owner, column_unknown=sub_unknown)
+        _record_jacobian_section('subframeCompositeProbe', monotonic() - sub_probe_started)
         subframe_samples = base_sub.shape[0]
         sub_rows = np.arange(subframe_samples * w_sub_total).reshape(subframe_samples, w_sub_total)
         J_hermite_rows, J_hermite_columns, J_hermite_entries = [], [], []
@@ -26497,6 +30493,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             J_hermite_columns.append(frames_hit * rig.width + columns_of(out))
             J_hermite_entries.append(diff[ir, out])
 
+        hermite_started = monotonic()
         for c in range(4):
             frames = np.arange(c, count, 4)
             for comp in range(3):
@@ -26570,10 +30567,13 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     )
         J_hermite = sparse_from(J_hermite_entries, J_hermite_rows, J_hermite_columns,
                                 (subframe_count * rig.width, count * rig.width))
+        _record_jacobian_section('hermiteJacobian', monotonic() - hermite_started)
         check_optimizer_budget()
+        sub_fk_started = monotonic()
         fk_sub = rig.fk_jacobian(subframe_coordinates)
         check_optimizer_budget()
         fk_sub_unc = rig.fk_jacobian(subframe_coordinates, project_socket=False)
+        _record_jacobian_section('subframeFkJacobian', monotonic() - sub_fk_started)
         # Same split-and-restore as the keyframe composite: the two row sets
         # partition every composite row, so argsort restores the residual's
         # per-cursor interleaving exactly.
@@ -26621,8 +30621,9 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 J_sub_src = J_sub_src + native_playback_axis_sub_q @ J_hermite
         if getattr(rig, 'material_frames', None) is not None:
             for evaluate, start, weight in (
-                    (lambda axes: np.minimum(material_floor_values(subframe, subframe_cursors,
-                        candidate, axes)-float(floor), 0.) if floor is not None
+                    (lambda axes: floor_support_rows(material_floor_values(subframe, subframe_cursors,
+                        candidate, axes), first=subframe_first, last=subframe_last)
+                        if floor is not None
                         else np.zeros((subframe_count, joints)), 4*joints, FLOOR_FIT_WEIGHT),
                     (lambda axes: current_heel_rows(subframe, axes, subframe_first,
                         subframe_last).reshape(subframe_count, -1),
@@ -26658,19 +30659,21 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                         frame_samples.setdefault(int(last_frame), []).append(sample)
                 for frame, samples in frame_samples.items():
                     sample_indices = np.asarray(samples, dtype=int)
-                    base_floor = FLOOR_FIT_WEIGHT * np.minimum(
+                    base_floor = FLOOR_FIT_WEIGHT * floor_support_rows(
                         material_floor_values(
                             subframe[sample_indices], subframe_cursors[sample_indices], candidate
-                        )[:, ankle] - float(floor), 0.)
+                        ), first=subframe_first[sample_indices],
+                        last=subframe_last[sample_indices])[:, ankle]
                     for joint in (ankle, toe):
                         for component in range(3):
                             perturbed = candidate.copy()
                             perturbed[frame, joint, component] += fd_step
-                            changed_floor = FLOOR_FIT_WEIGHT * np.minimum(
+                            changed_floor = FLOOR_FIT_WEIGHT * floor_support_rows(
                                 material_floor_values(
                                     subframe[sample_indices], subframe_cursors[sample_indices],
                                     perturbed,
-                                )[:, ankle] - float(floor), 0.)
+                                ), first=subframe_first[sample_indices],
+                                last=subframe_last[sample_indices])[:, ankle]
                             derivative = (changed_floor - base_floor) / fd_step
                             active = np.flatnonzero(derivative)
                             if not active.size:
@@ -26685,9 +30688,56 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     axis_cross_values, axis_cross_rows, axis_cross_columns,
                     (subframe_count * w_sub_total, count * joints * 3))
                 J_sub_src = J_sub_src + J_axis_cross_points @ fk
+        if (contact_ik_sample is not None
+                and getattr(rig, 'material_frames', None) is not None):
+            # Height and sole rows read the production post-IK pose. Their
+            # coordinate derivative includes both the rebuilt points and the
+            # transported material axes; a pre-IK axis-only correction cannot
+            # represent that coupling. Differentiate this frame-local map once,
+            # then chain through the existing Hermite coordinate Jacobian.
+            # Geometry/playback rows intentionally read the raw pose and retain
+            # their separate point/axis derivatives above.
+            production_start = int(section_widths[0])
+            production_width = int(section_widths[1] + section_widths[2])
+
+            def production_height_floor_rows(sampled_q):
+                points, axes = contact_ik_sample(rig.decode(sampled_q), sampled_q)
+                height = final_contract_subframe_rows(
+                    points, shared_heights, contact_weight)
+                floor_rows = (np.zeros((subframe_count, joints)) if floor is None
+                              else FLOOR_FIT_WEIGHT * floor_support_rows(
+                                  material_floor_values(
+                                      points, subframe_cursors,
+                                      candidate if final_key_points is None else final_key_points,
+                                      axes),
+                                  first=subframe_first, last=subframe_last))
+                return np.concatenate((height, floor_rows), axis=1)
+
+            production_rows, production_columns, production_values = [], [], []
+            for column in range(rig.width):
+                check_optimizer_budget()
+                plus = subframe_coordinates.copy()
+                minus = subframe_coordinates.copy()
+                plus[:, column] += fd_step
+                minus[:, column] -= fd_step
+                derivative = (production_height_floor_rows(plus)
+                              - production_height_floor_rows(minus)) / (2. * fd_step)
+                samples, columns = np.nonzero(derivative)
+                production_rows.append(samples * w_sub_total + production_start + columns)
+                production_columns.append(samples * rig.width + column)
+                production_values.append(derivative[samples, columns])
+            production_jacobian = sparse_from(
+                production_values, production_rows, production_columns,
+                (subframe_count * w_sub_total, subframe_count * rig.width)) @ J_hermite
+            keep = np.ones(subframe_count * w_sub_total)
+            keep[sub_rows[:, production_start:production_start + production_width].ravel()] = 0.
+            J_sub_src = J_sub_src.multiply(keep[:, None]).tocsr() + production_jacobian
+
         # point_rows appends subframe anatomy after the point sections, so the
         # composite row order already matches the residual exactly.
+        native_axis_started = monotonic()
         J_sub = J_sub_src
+        _record_jacobian_section('nativeAxisAndProductionJacobian', monotonic() - native_axis_started)
         sub_correction_parts = []
         for episode in height_only_contract.get('episodes') or []:
             if not episode.get('measurable'):
@@ -26710,6 +30760,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         if sub_correction_parts:
             J_sub = J_sub + _sum_disjoint_episode_corrections(sub_correction_parts)
 
+        source_jacobian_started = monotonic()
         parts = [J_pf, J_temporal, J_sub]
         if cyclic:
             check_optimizer_budget()
@@ -26761,41 +30812,397 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 fk_jacobian=fk,
             ))
         check_optimizer_budget()
+        _record_jacobian_section('supportAndSourceJacobian', monotonic() - source_jacobian_started)
+        _record_jacobian_section('hybridJacobian.total', monotonic() - section_started)
         return vstack(parts, format='csr')
 
     solver_options = {}
     if hybrid_jacobian_enabled:
         solver_options['local_jacobian'] = hybrid_jacobian
         report['hybridJacobian'] = True
+    # Structural tail row layout. Conditional sections keep their row with a
+    # zero derivative when inactive, so the count is value-independent and
+    # solve_trajectory can size the local slice without a derivative probe.
+    tail_row_count = (
+        len(support_range_fit_tracks)
+        + (int(rig.dependencies.shape[0] // 3) if positional_range_fit_enabled else 0)
+        + 1  # root travel preservation
+        + 1  # world jerk feasibility
+        + (int(material_floor.shape[0]) if material_floor is not None else 0)
+        + (int(material_regions.shape[0]) if material_regions is not None else 0)
+        + (int(native_contact_reach.shape[0]) if native_contact_reach is not None else 0)
+        + (4 if source_direction_guard_required else 0)
+    )
+
     def fit_tail_jacobian(values):
         parts = []
+        tail_started = monotonic()
+        started = monotonic()
         if support_range_fit_tracks:
             parts.append(support_range_jacobian(values, rig, support_range_fit_tracks))
+        _record_jacobian_section('tail.supportRange', monotonic() - started)
         coordinates = np.asarray(values).reshape(count, rig.width)
+        started = monotonic()
         if positional_range_fit_enabled:
             parts.append(positional_range.jacobian(
                 rig.decode(coordinates), target, rig.root, scale)
                 @ rig.fk_jacobian(coordinates))
+        _record_jacobian_section('tail.positionalRange', monotonic() - started)
+        started = monotonic()
         parts.append(root_travel_preservation_jacobian(
             coordinates[:, :3], target[:, rig.root], body_scale=scale,
             coordinate_width=rig.width))
+        _record_jacobian_section('tail.rootTravel', monotonic() - started)
+        started = monotonic()
         parts.append(world_jerk_feasibility_jacobian(
             coordinates, rig, world_d3, jerk_fit_target))
+        _record_jacobian_section('tail.worldJerk', monotonic() - started)
         if material_floor is not None:
+            started = monotonic()
             parts.append((2000. / scale) * material_floor.jacobian(values))
+            _record_jacobian_section('tail.materialFloor', monotonic() - started)
         if material_regions is not None:
+            started = monotonic()
             parts.append((2000. / scale) * material_regions.jacobian(values))
+            _record_jacobian_section('tail.materialRegions', monotonic() - started)
         if native_contact_reach is not None:
+            started = monotonic()
             parts.append((2000. / scale) * native_contact_reach.jacobian(values))
+            _record_jacobian_section('tail.nativeContactReach', monotonic() - started)
         if source_direction_guard_required:
+            started = monotonic()
             parts.append(SUPPORT_ARTICULATION_FIT_WEIGHT*_support_foot_p95_rows(
                 rig, coordinates, support_articulation_reference, direction_authority,
                 support_heading_authority, jacobian=True))
+            _record_jacobian_section('tail.sourceDirectionGuard', monotonic() - started)
+        _record_jacobian_section('tail.total', monotonic() - tail_started)
         return vstack(parts, format='csr')
 
+    fit_tail_jacobian.row_count = tail_row_count
     solver_options['tail_jacobian'] = fit_tail_jacobian
 
     trajectory_solver = partial(solve_trajectory, **solver_options) if solver_options else solve_trajectory
+    def _coupled_sole_clearance(coordinates, *, state=None):
+        """Actual final-pose lowest sole, at keys and production subframes.
+
+        Keep this separate from the relative ankle-height contract: a passing
+        ankle scalar says nothing about a tilted shoe penetrating the floor.
+        No inferred contact is upgraded to a material-plane observation here.
+        """
+        coordinates = np.asarray(coordinates, dtype=float).reshape(count, rig.width)
+        if state is None:
+            state = production_contract_state(coordinates)
+        if state.get('unreachable'):
+            raise ValueError('cannot measure sole on unreachable production pose')
+        scores = {side: np.zeros(count) for side in ('left', 'right')}
+        metrics = {side: {'maximumPenetrationMeters': 0.,
+                          'maximumSupportErrorMeters': 0.}
+                   for side in scores}
+        constraints = {side: [] for side in scores}
+        if floor is None:
+            return {'scores': scores, 'metrics': metrics, 'constraints': constraints}
+        for prefix, cursors, first, last in (
+            ('keyframe', np.arange(count), np.arange(count), np.arange(count)),
+            ('subframe', state['subframeCursors'], state['firstFrames'],
+             state['lastFrames']),
+        ):
+            values = material_floor_values(
+                state[prefix + 'Points'], cursors, state['keyframePoints'],
+                state[prefix + 'SideAxes'])
+            errors = floor_support_rows(values, first=first, last=last)
+            for side in scores:
+                if side + '_ankle' not in names:
+                    continue
+                ankle = names.index(side + '_ankle')
+                gap = values[:, ankle] - float(floor)
+                # Keep all sample branches, not just the current worst vertex/
+                # cursor. A different frame can become the maximum after a step.
+                constraints[side].append(np.column_stack(
+                    (-gap, errors[:, ankle])))
+                metrics[side]['maximumPenetrationMeters'] = max(
+                    metrics[side]['maximumPenetrationMeters'],
+                    float(np.max(-gap, initial=0.)))
+                metrics[side]['maximumSupportErrorMeters'] = max(
+                    metrics[side]['maximumSupportErrorMeters'],
+                    float(np.max(np.abs(errors[:, ankle]), initial=0.)))
+                for frames in (first, last):
+                    np.maximum.at(scores[side], frames, np.abs(errors[:, ankle]))
+        return {
+            'scores': scores, 'metrics': metrics,
+            'constraints': {side: np.concatenate(values, axis=0)
+                            if values else np.empty((0, 2))
+                            for side, values in constraints.items()},
+        }
+
+    def _quarter_frame_playback_rows(coordinates):
+        """Shared quarter-frame gate quantities on the authoritative sampler.
+
+        Values are computed from the same owners the playback validator reads
+        (``_coupled_sole_clearance`` for the rendered sole, the production
+        contract state for the dense root, the rendered one-sided derivative
+        for wrap velocity), then normalised so a passing
+        gate contributes exactly zero.
+        """
+        from . import quarter_frame_playback as qfp
+        coordinates = np.asarray(coordinates, dtype=float).reshape(count, rig.width)
+        state = production_contract_state(coordinates)
+        sole = _coupled_sole_clearance(coordinates, state=state)
+        key_points = np.asarray(state['keyframePoints'], dtype=float)
+        subframe_points = np.asarray(state['subframePoints'], dtype=float)
+        subframe_cursors_used = np.asarray(state['subframeCursors'], dtype=float)
+        options = _QUARTER_FRAME_PLAYBACK_RESIDUAL.get() or {}
+        # Temporal rows are part of the production gate. They are only skipped
+        # for an explicitly labelled diagnostic probe, never by default: the
+        # previous default arms only the four sole rows and silently omitted
+        # key-root, dense-root and seam, hiding the failing dense-root row.
+        include_temporal = bool(options.get('includeTemporalRows', True))
+        # The native height-only material gate is measured against the exact
+        # binding the playback validator reads. A validation/warm-start
+        # candidate owns its serialized version-2 tracks; the fit evidence copy
+        # can still describe the source pose and would report a different
+        # per-side error (the audit's left/right mismatch).
+        native_tracks = None
+        if validation_candidate is not None:
+            native_tracks = _unplaced_contact_foot_tracks(
+                (validation_candidate.get('fixedRig') or {}).get(
+                    'contactFootTracks'),
+                validation_candidate.get('scenePlacement') or {})
+        if not (isinstance(native_tracks, dict)
+                and native_tracks.get('version') == 2):
+            native_tracks = local_geometry_evidence.get(
+                '_nativeFootMaterialTracks')
+        if not (isinstance(native_tracks, dict)
+                and native_tracks.get('version') == 2):
+            native_tracks = (payload.get('fixedRig') or {}).get(
+                'contactFootTracks')
+        native_metrics = None
+        native = None
+        if isinstance(native_tracks, dict) and native_tracks.get('version') == 2:
+            try:
+                native = playback_native_height_material_metrics(
+                    coordinates, cyclic=bool(cyclic), tracks=native_tracks)
+            except (KeyError, TypeError, ValueError):
+                native = None
+        if isinstance(native, tuple):
+            _, native_metrics = native
+        elif isinstance(native, dict):
+            native_metrics = native
+        if not include_temporal:
+            return np.concatenate([
+                qfp.sole_gate_rows(sole['metrics']),
+                qfp.native_height_gate_rows(native_metrics)
+                if native_metrics is not None else np.zeros(2)])
+        # Playback computes its scale on dense final poses, not the fit's
+        # frozen source scale. The seam proxy is diagnostic only: differentiating
+        # it penalizes valid articulated motion even when rendered continuity
+        # passes. Use the actual production one-sided derivative instead.
+        _, dense = qfp.dense_playback_grid(
+            key_points, subframe_points, subframe_cursors_used, cyclic=cyclic)
+        playback_scale = body_scale(dense[:-1] if cyclic else dense, names)
+        rendered_jump = 0.
+        if cyclic:
+            from .rig_interpolation import frame_boundary_velocity_jump
+            from .rig_playback import sample_rig
+            sampling = production_sampling_rig(coordinates)
+            rendered_jump = frame_boundary_velocity_jump(
+                lambda query: sample_rig(sampling, query, wrap=True), [0], fps)
+        rows = qfp.quarter_frame_playback_rows(
+            sole_metrics=sole['metrics'], key_points=key_points,
+            subframe_points=subframe_points,
+            subframe_cursors=subframe_cursors_used,
+            root_index=int(rig.root), fps=float(fps), scale=float(scale),
+            cyclic=bool(cyclic), dense_scale=playback_scale,
+            native_height_metrics=native_metrics,
+            rendered_seam_velocity=rendered_jump,
+            rendered_seam_limit=.001 * playback_scale)
+        return rows
+
+    if os.environ.get('EXERCISE_MOTION_ACTIVE_COUPLED_SOLVE') == '1':
+        def trajectory_solver(full_residual, initial, dependencies, evaluations):
+            """Opt-in bounded temporally coupled SQP; acceptance is unchanged.
+
+            Rather than nudge one keyframe per frame (which the production
+            sampler turns into subframe floor penetration and a large knee
+            step at the pivot->flat boundary), the sole-floor registration is
+            hard-constrained across keyframes, quarter subframes and the loop
+            seam while the correction itself is distributed over overlapping
+            smooth temporal knots. The correction curvature is bounded, so an
+            accepted step cannot introduce a per-frame knee discontinuity.
+            """
+            from .active_coupled_solve import (
+                directional_derivative_check, solve_temporally_coupled,
+                temporal_bump_basis,
+            )
+            nonlocal best_coordinates, best_cost
+            nonlocal best_feasible_coordinates, best_feasible_cost
+            nonlocal best_feasible_heel_passed
+            q = np.asarray(initial, dtype=float).reshape(-1).copy()
+            moment = monotonic()
+            rounds = []
+            residual_count = 0
+            residual_seconds = 0.
+
+            def probe(values):
+                # FD probes and rejected trials must never become the fit's
+                # best-coordinate fallback. Only accepted iterates may compete.
+                nonlocal best_coordinates, best_cost
+                nonlocal best_feasible_coordinates, best_feasible_cost
+                nonlocal best_feasible_heel_passed
+                nonlocal residual_count, residual_seconds
+                saved = (best_coordinates, best_cost, best_feasible_coordinates,
+                         best_feasible_cost, best_feasible_heel_passed)
+                admission_key = 'bestContactFeasibleIterateAdmission'
+                saved_admission = report.get(admission_key)
+                started_probe = monotonic()
+                try:
+                    return full_residual(values)
+                finally:
+                    (best_coordinates, best_cost, best_feasible_coordinates,
+                     best_feasible_cost, best_feasible_heel_passed) = saved
+                    if saved_admission is None:
+                        report.pop(admission_key, None)
+                    else:
+                        report[admission_key] = saved_admission
+                    residual_count += 1
+                    residual_seconds += monotonic() - started_probe
+
+            # The pelvis root plus each foot's independent leg joints. FixedRig
+            # keeps the hip socket attached to the pelvis, so the movable leg
+            # chain is knee/ankle/foot; reading rig.slots avoids inventing DOFs.
+            name_slot = {rig.names[j]: rig.slots[j] for j in rig.active}
+
+            def side_components(side):
+                root_base = rig.slots[rig.root]
+                components = [root_base, root_base + 1, root_base + 2]
+                for part in ('knee', 'ankle', 'foot'):
+                    name = f'{side}_{part}'
+                    if name in name_slot:
+                        base = name_slot[name]
+                        components.extend((base, base + 1, base + 2))
+                return [index for index in components if index < rig.width]
+
+            def sole_side_rows(values, side):
+                return np.asarray(
+                    _coupled_sole_clearance(values)['constraints'][side],
+                    dtype=float).ravel()
+
+            def side_limits(sole, side, fraction):
+                block = np.asarray(sole['constraints'][side], dtype=float)
+                if not block.size:
+                    return np.zeros(0)
+                metric = sole['metrics'][side]
+                penetration = float(metric['maximumPenetrationMeters'])
+                support = float(metric['maximumSupportErrorMeters'])
+                cap_pen = max(PLAYBACK_FLOOR_LIMIT_METERS,
+                              penetration - fraction * max(
+                                  penetration - PLAYBACK_FLOOR_LIMIT_METERS, 0.))
+                cap_support = max(PLAYBACK_CONTACT_LIMIT_METERS,
+                                  support - fraction * max(
+                                      support - PLAYBACK_CONTACT_LIMIT_METERS, 0.))
+                column_limit = np.where(
+                    np.arange(block.shape[1]) % 2 == 0, cap_pen, cap_support)
+                return np.broadcast_to(column_limit, block.shape).ravel()
+
+            derivative_check = None
+            raw_fractions = os.environ.get(
+                'EXERCISE_MOTION_COUPLED_FRACTIONS', '0.15,0.3,0.5,1.0')
+            fractions = tuple(
+                float(value) for value in raw_fractions.split(',') if value.strip())
+            max_knot_centers = int(os.environ.get(
+                'EXERCISE_MOTION_COUPLED_KNOT_CENTERS', '4'))
+            # Physical default curvature bounds (metres / radians per frame^2 of
+            # the *correction*). Probe-only env overrides never change the
+            # production gate; they let a feasibility run isolate whether the
+            # temporal coupling or the sole geometry is the binding limit.
+            smoothness_translation = float(os.environ.get(
+                'EXERCISE_MOTION_COUPLED_SMOOTHNESS_TRANS', '0.004'))
+            smoothness_rotation = float(os.environ.get(
+                'EXERCISE_MOTION_COUPLED_SMOOTHNESS_ROT', '0.02'))
+            knot_translation = float(os.environ.get(
+                'EXERCISE_MOTION_COUPLED_KNOT_TRANS', '0.02'))
+            knot_rotation = float(os.environ.get(
+                'EXERCISE_MOTION_COUPLED_KNOT_ROT', '0.12'))
+            try:
+                for iteration in range(min(4, max(0, evaluations))):
+                    check_optimizer_budget()
+                    sole = _coupled_sole_clearance(q)
+                    penetration = {side: float(sole['metrics'][side][
+                        'maximumPenetrationMeters']) for side in ('left', 'right')}
+                    support = {side: float(sole['metrics'][side][
+                        'maximumSupportErrorMeters']) for side in ('left', 'right')}
+                    worst = max(('left', 'right'), key=lambda side: max(
+                        penetration[side] - PLAYBACK_FLOOR_LIMIT_METERS,
+                        support[side] - PLAYBACK_CONTACT_LIMIT_METERS))
+                    scores = np.maximum(sole['scores']['left'],
+                                        sole['scores']['right'])
+                    failing = np.flatnonzero(
+                        scores > PLAYBACK_FLOOR_LIMIT_METERS)
+                    if failing.size == 0:
+                        break
+                    components = side_components(worst)
+                    knot_step = int(np.ceil(
+                        failing.size / max(1, max_knot_centers)))
+                    sigma = 2.
+                    if derivative_check is None:
+                        basis_probe = temporal_bump_basis(
+                            np.ones((count, rig.width)), count, rig.width,
+                            frames=failing, components=components, sigma=sigma,
+                            knot_step=knot_step, cyclic=cyclic,
+                            translation_radius=knot_translation,
+                            rotation_radius=knot_rotation)
+                        if basis_probe.shape[1]:
+                            stride = max(1, basis_probe.shape[1] // 8)
+                            sample = basis_probe[:, ::stride]
+                            derivative_check = directional_derivative_check(
+                                probe, q, sample)
+                            derivative_check['sampledColumns'] = int(
+                                sample.shape[1])
+                            derivative_check['side'] = worst
+                    fraction = fractions[min(iteration, len(fractions) - 1)]
+                    proposal, receipt = solve_temporally_coupled(
+                        probe, q, dependencies, frame_count=count,
+                        coordinate_width=rig.width,
+                        physical=lambda values, side=worst: sole_side_rows(
+                            values, side),
+                        limits=side_limits(sole, worst, fraction),
+                        components=components, frames=failing, sigma=sigma,
+                        knot_step=knot_step, cyclic=cyclic,
+                        translation_radius=knot_translation,
+                        rotation_radius=knot_rotation,
+                        smoothness_limit_translation=smoothness_translation,
+                        smoothness_limit_rotation=smoothness_rotation,
+                        max_rounds=1)
+                    round_receipt = (receipt['rounds'][0]
+                                     if receipt['rounds'] else {'accepted': False})
+                    round_receipt['side'] = worst
+                    round_receipt['fraction'] = fraction
+                    round_receipt['failingFrames'] = int(failing.size)
+                    round_receipt['penetrationMeters'] = penetration
+                    round_receipt['supportErrorMeters'] = support
+                    rounds.append(round_receipt)
+                    report['activeCoupledSolve'] = {
+                        'rounds': rounds, 'derivativeCheck': derivative_check,
+                        'finalValidationRequired': True}
+                    if receipt['acceptedSteps'] < 1:
+                        break
+                    q = proposal
+                    full_residual(q)
+            except TimeoutError:
+                report['activeCoupledBudgetExpired'] = True
+            errors = np.asarray(probe(q)) if not report.get(
+                'activeCoupledBudgetExpired') else None
+            work = {
+                'status': 'bounded_proposal_validation_pending',
+                'residualEvaluationCount': residual_count,
+                'residualWallSeconds': residual_seconds,
+                'jacobianEvaluationCount': len(rounds),
+                'totalWallSeconds': monotonic() - moment,
+            }
+            return SimpleNamespace(
+                x=q, nfev=residual_count, status=0, success=False,
+                cost=None if errors is None else .5 * float(errors @ errors),
+                solverWork=work)
+
     def _reduced_coupled_side_height_scores(coordinates):
         coordinates = np.asarray(coordinates, dtype=float).reshape(count, rig.width)
         keyframe_points = rig.decode(coordinates)
@@ -26905,8 +31312,69 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
     def _reduced_coupled_rotation_slots():
         return {names[joint]: int(slot) for joint, slot in rig.slots.items()}
 
+    def _reduced_coupled_root_clock_columns(coordinates):
+        """Root translations in the dependency closure of failing dense stencils.
+
+        The compact and extended bases move rotations and one broad root bump,
+        so neither has support on the per-sample dense-root second difference:
+        its reduced derivative is exactly zero (or too weak to repair 2 mm
+        within a physically bounded radius).  Derive the stencil from the same
+        production dense clock and threshold the gate reads, then expose the
+        root translation coordinates in that closure.  These are proposal
+        coordinates only; admission still owns every physical and source gate.
+        """
+        from . import quarter_frame_playback as qfp
+        state = production_contract_state(coordinates)
+        key_points = np.asarray(state['keyframePoints'], dtype=float)
+        subframe_points = np.asarray(state['subframePoints'], dtype=float)
+        subframe_cursors = np.asarray(state['subframeCursors'], dtype=float)
+        if subframe_points.size == 0 or subframe_cursors.size == 0:
+            return [], []
+        dense_cursors, dense = qfp.dense_playback_grid(
+            key_points, subframe_points, subframe_cursors, cyclic=bool(cyclic))
+        dense_scale = body_scale(dense[:-1] if cyclic else dense, names)
+        samples = qfp.dense_root_continuity_samples(
+            dense_cursors, dense[:, int(rig.root), :], fps=float(fps),
+            scale=float(dense_scale),
+            period=count if cyclic else None)
+        offenders = [sample['cursor'] for sample in samples
+                     if sample['excess'] > 0.]
+        if not offenders:
+            return [], []
+        stencil, frames = qfp.root_stencil_basis(
+            count, rig.width, offenders, sample_spacing=.25,
+            cyclic=bool(cyclic))
+        columns = []
+        for index in range(stencil.shape[1]):
+            rows = np.flatnonzero(stencil[:, index])
+            if rows.size != 1:
+                continue
+            row = int(rows[0])
+            columns.append({
+                'side': 'shared',
+                'joint': 'pelvis_translation',
+                'component': int(row % rig.width),
+                'slot': 0,
+                'windowLo': int(min(frames)),
+                'windowHi': int(max(frames)),
+                'reasons': ['rootClockStencil'],
+                'shared': True,
+                'rootClockFrame': int(row // rig.width),
+                'values': stencil[:, index].copy(),
+            })
+        return columns, frames
+
+    def _append_root_clock_columns(columns, coordinates):
+        extra, frames = _reduced_coupled_root_clock_columns(
+            np.asarray(coordinates, dtype=float).ravel())
+        return list(columns) + extra, frames
+
     def _reduced_coupled_problem(coordinates):
         height_scores = _reduced_coupled_side_height_scores(coordinates)
+        sole = _coupled_sole_clearance(coordinates)
+        support_scores = {
+            side: np.maximum(height_scores[side], sole['scores'][side])
+            for side in height_scores}
         heading_scores = _reduced_coupled_side_heading_scores(coordinates)
         heading_tolerance = 15.
         for side in ('left', 'right'):
@@ -26915,16 +31383,33 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 if label.endswith('_ankle')]
             if values:
                 heading_tolerance = min(heading_tolerance, *values)
+        # Native material-key contact rows are a separate physical clock: a
+        # stationary key can violate the unchanged KEYFRAME_CONTACT_LIMIT_METERS
+        # while sole and heading are clean, so the compact basis previously had
+        # no coordinate support at those frames and the hinge rows had an exact
+        # zero derivative. Contribute the measured offenders to the same window
+        # clustering instead of special-casing frames.
+        _, material_samples, _ = _native_key_material_vectors(coordinates)
+        material_offenders = {}
+        for sample in material_samples:
+            norm = float(np.linalg.norm(np.asarray(sample['vector'], dtype=float)))
+            if norm <= float(sample['limit']):
+                continue
+            identity = sample['identity']
+            material_offenders.setdefault(str(identity['side']), {})[
+                int(identity['frame'])] = 'nativeMaterial'
         windows = derive_reduced_coupled_windows(
-            height_frame_scores=height_scores,
+            height_frame_scores=support_scores,
             heading_frame_scores=heading_scores,
             frame_count=count,
             height_tolerance_meters=PLAYBACK_FLOOR_LIMIT_METERS,
             heading_tolerance_degrees=heading_tolerance,
-            cyclic=bool(cyclic), halo=1, taper=1, merge_gap=3)
+            cyclic=bool(cyclic), halo=1, taper=1, merge_gap=3,
+            extra_offenders=material_offenders)
         columns = reduced_coupled_basis(
             count, rig.width, windows, _reduced_coupled_rotation_slots(),
-            cyclic=bool(cyclic))
+            cyclic=bool(cyclic), independent_frames=material_offenders)
+        columns, root_clock_frames = _append_root_clock_columns(columns, coordinates)
         basis = np.zeros((count * rig.width, len(columns)), dtype=float)
         for index, column in enumerate(columns):
             basis[:, index] = column['values']
@@ -26932,8 +31417,12 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             'windows': windows,
             'columns': columns,
             'basis': basis,
+            'rootClockStencilFrames': root_clock_frames,
             'heightScores': {side: values.tolist()
                              for side, values in height_scores.items()},
+            'soleScores': {side: values.tolist()
+                           for side, values in sole['scores'].items()},
+            'soleMetrics': sole['metrics'],
             'headingScores': {side: values.tolist()
                               for side, values in heading_scores.items()},
             'headingToleranceDegrees': float(heading_tolerance),
@@ -26989,6 +31478,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             distal_joints=('knee', 'ankle', 'foot'),
             shared_joint_names=tuple(shared),
             root_translation=True, root_rotation=True, cyclic=bool(cyclic))
+        columns, root_clock_frames = _append_root_clock_columns(columns, coordinates)
         basis = np.zeros((count * rig.width, len(columns)), dtype=float)
         for index, column in enumerate(columns):
             basis[:, index] = column['values']
@@ -26997,6 +31487,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             'windows': windows,
             'columns': columns,
             'basis': basis,
+            'rootClockStencilFrames': root_clock_frames,
             'sharedJointNames': shared,
             'extended': True,
             'eventCount': int(len(intra)),
@@ -27007,7 +31498,11 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         from .contact_interpolation import native_material_playback_residuals
         coordinates = np.asarray(coordinates, dtype=float).reshape(count, rig.width)
         key_points = rig.decode(coordinates)
-        geometry = material_foot_geometry(key_points, np.arange(count, dtype=float))
+        # The material frame must follow the SAME trial as its joint points.
+        # Immutable validation constructs rig.initial from that candidate;
+        # a live solver instead retains its original rig.initial throughout.
+        geometry = material_foot_geometry(
+            key_points, np.arange(count, dtype=float), coordinates=coordinates)
         key_side_axes = {side: values['lateral']
                          for side, values in geometry.items()}
         tracks = local_geometry_evidence.get('_nativeFootMaterialTracks')
@@ -27430,10 +31925,12 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             if base_value is None:
                 continue
             base_value = float(base_value)
-            if side == 'right':
-                limit = 15.0 if base_value > 15.0 else base_value - 0.01
-            else:
-                limit = min(15.0, base_value)
+            # Production applies the same absolute 15 deg limit to both sides
+            # (sourceFootContactArticulation.cameraHeading.bySide). The left
+            # side is not baseline-relative; treating it that way hid a real
+            # failing left heading. This is the source-ray absolute p95, not
+            # the distinct checkViolationMetrics.cameraHeadingP95_* metric.
+            limit = 15.0
             predicted = base_value + float(heading_derivatives[side] @ probe)
             actual = probe_heading.get(side)
             margin = 0.
@@ -27442,7 +31939,9 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     probe_norm / max(radius, 1e-12))
             scalar_rows.append({
                 'identity': {'family': 'heading', 'side': side,
-                             'quantity': 'absoluteAngularResidualP95Degrees'},
+                             'quantity': 'absoluteAngularResidualP95Degrees',
+                             'metricOwner': ('sourceFootContactArticulation.'
+                                             'cameraHeading.bySide')},
                 'units': 'degrees',
                 'kind': 'upper',
                 'g0': base_value,
@@ -27479,6 +31978,50 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             'margin': float(height_margin),
             'derivativeCoverage': 'reduced_fd_of_shared_height_contract',
         })
+
+        # ---- Actual rendered full-sole clearance (keys + subframes) -------
+        # The material-key rows pin one XYZ point, but the rendered shoe is a
+        # rigid mesh: its remaining sole vertices can still cross the floor
+        # between keys and at production subframes. Add the same lowest-sole
+        # and resolved-support quantities the playback gate measures, at every
+        # keyframe and subframe cursor, so the reduced step is constrained by
+        # the full physical shoe instead of a single contact point.
+        sole_base = _coupled_sole_clearance(q0)
+        sole_offender_base, sole_limits, sole_identities = (
+            reduced_coupled_full_sole_offenders(
+                sole_base.get('constraints') or {},
+                penetration_limit=PLAYBACK_FLOOR_LIMIT_METERS,
+                support_limit=PLAYBACK_CONTACT_LIMIT_METERS))
+        if sole_identities:
+            sole_meta = [(row['side'], row['cursorIndex'], row['branch'])
+                         for row in sole_identities]
+
+            def _sole_measured(coordinates_value):
+                constraints = _coupled_sole_clearance(coordinates_value).get(
+                    'constraints') or {}
+                values = np.empty(len(sole_meta), dtype=float)
+                for position, (side, cursor, branch) in enumerate(sole_meta):
+                    column = np.asarray(constraints.get(side), dtype=float)
+                    if column.ndim != 2 or cursor >= len(column):
+                        values[position] = float('nan')
+                    elif branch == 'penetration':
+                        values[position] = max(float(column[cursor, 0]), 0.)
+                    else:
+                        values[position] = abs(float(column[cursor, 1]))
+                return values
+
+            sole_gradients = np.zeros((columns, len(sole_meta)), dtype=float)
+            for index in range(columns):
+                if monotonic() > deadline:
+                    raise TimeoutError
+                sole_gradients[index] = (
+                    _sole_measured(q0 + fd_step * basis[:, index])
+                    - np.asarray(sole_offender_base)) / fd_step
+            sole_probe = _sole_measured(q0 + basis @ probe)
+            scalar_rows.extend(reduced_coupled_sole_scalar_rows(
+                sole_offender_base, sole_gradients, sole_limits,
+                sole_identities, sole_probe, probe, probe_norm, radius))
+        sole_offender_count = len(sole_identities)
 
         # ---- Persist the per-row constraint manifest ----------------------
         constraint_manifest = []
@@ -27526,11 +32069,21 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             })
         for row in scalar_rows:
             identity = row['identity']
-            suffix = identity.get('side') or identity.get('quantity')
+            family = identity['family']
+            if family == 'heading':
+                manifest_family = 'source_camera_heading_absolute'
+                suffix = identity.get('side')
+            elif family == 'sole':
+                manifest_family = 'rendered_sole_clearance'
+                suffix = '%s:%s:%s' % (
+                    identity.get('side'), identity.get('branch'),
+                    identity.get('cursorIndex'))
+            else:
+                manifest_family = 'relative_height_floor'
+                suffix = identity.get('quantity')
             constraint_manifest.append({
-                'id': '%s:%s' % (identity['family'], suffix),
-                'family': ('heading_progress' if identity['family'] == 'heading'
-                           else 'relative_height_floor'),
+                'id': '%s:%s' % (family, suffix),
+                'family': manifest_family,
                 'units': row['units'],
                 'kind': row['kind'],
                 'limit': float(row['limit']),
@@ -27539,11 +32092,11 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 'derivativeCoverage': row['derivativeCoverage'],
             })
         constraint_manifest.append({
-            'id': 'full_cost:nonincrease',
-            'family': 'secondary_full_cost_nonincrease',
+            'id': 'full_cost:bounded_allowance',
+            'family': 'secondary_full_cost_bounded_allowance',
             'units': 'half_squared_residual',
-            'kind': 'nonincrease',
-            'limit': None,
+            'kind': 'bounded_increase_with_measured_gate_improvement',
+            'limitRatio': float(REDUCED_COUPLED_BOUNDED_COST_ALLOWANCE_RATIO),
             'baselineQuantity': None,
             'margin': 0.,
             'derivativeCoverage': 'quadratic_reduced_model_in_solver',
@@ -27579,6 +32132,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             'sampleCount': int(len(samples)),
             'temporalConstraintCount': int(len(temporal_constraints)),
             'scalarConstraintCount': int(len(scalar_rows)),
+            'soleOffenderCount': int(sole_offender_count),
             'epigraphConstraintCount': int(len(epigraph_rows)),
             'eventCeilingConstraintCount': int(len(event_ceiling_rows)),
             'modelColumns': columns,
@@ -27614,7 +32168,9 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
 
     def _reduced_coupled_feasibility_admission(
             coordinates, *, baseline_coordinates=None,
-            baseline_residual_cost=None):
+            baseline_residual_cost=None,
+            full_cost_allowance_ratio=REDUCED_COUPLED_BOUNDED_COST_ALLOWANCE_RATIO,
+            require_gate_improvement_for_cost_growth=True):
         coordinates = np.asarray(coordinates, dtype=float).reshape(count, rig.width)
         points = rig.decode(coordinates)
         baseline_pose = (
@@ -27631,7 +32187,54 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             baseline_cost = 0.5 * float(baseline_residual @ baseline_residual)
         else:
             baseline_cost = float(baseline_residual_cost)
-        full_cost_ok = bool(full_cost <= baseline_cost + 1e-9 * max(1., baseline_cost))
+        strict_cost_ok = bool(
+            full_cost <= baseline_cost + 1e-9 * max(1., baseline_cost))
+        allowance_ratio = float(full_cost_allowance_ratio)
+        if not math.isfinite(allowance_ratio) or allowance_ratio < 0.:
+            raise ValueError('full cost allowance ratio must be finite and non-negative')
+        cost_allowance = max(
+            allowance_ratio * max(baseline_cost, 0.),
+            1e-9 * max(1., baseline_cost))
+        bounded_cost_ok = bool(
+            full_cost <= baseline_cost + cost_allowance)
+        try:
+            rows_before = np.asarray(
+                _quarter_frame_playback_rows(
+                    baseline_pose.reshape(-1)), dtype=float).reshape(-1)
+            rows_after = np.asarray(
+                _quarter_frame_playback_rows(
+                    coordinates.reshape(-1)), dtype=float).reshape(-1)
+        except (KeyError, TypeError, ValueError):
+            rows_before = rows_after = np.zeros(0, dtype=float)
+        gate_certificate = reduced_gate_row_certificate(
+            rows_before, rows_after, strict_cost_ok=strict_cost_ok,
+            require_improvement_for_cost_growth=(
+                require_gate_improvement_for_cost_growth))
+        if strict_cost_ok:
+            full_cost_ok = bool(gate_certificate['passed'])
+        else:
+            full_cost_ok = bool(bounded_cost_ok
+                                and gate_certificate['passed'])
+        gate_certificate['admissionPassed'] = bool(full_cost_ok)
+        bounded_cost_admission = {
+            'schema': 'reduced_bounded_cost_admission/v1',
+            'strictNonIncrease': strict_cost_ok,
+            'allowanceRatio': allowance_ratio,
+            'allowanceCostUnits': float(cost_allowance),
+            'baselineCost': float(baseline_cost),
+            'candidateCost': float(full_cost),
+            'increaseCostUnits': float(full_cost - baseline_cost),
+            'increaseRatio': (float((full_cost - baseline_cost)
+                                    / baseline_cost)
+                              if baseline_cost > 0. else None),
+            'boundedWithinAllowance': bounded_cost_ok,
+            'gateImprovement': gate_certificate,
+            'admitted': bool(full_cost_ok),
+            'tradeoff': ('bounded cost increase admitted for measured actual '
+                         'gate improvement with all physical safeguards'
+                         if full_cost_ok and not strict_cost_ok else
+                         'strict_full_cost_nonincrease'),
+        }
         height_scalar = _reduced_coupled_height_scalar(coordinates)
         height_ok = bool(height_scalar <= PLAYBACK_FLOOR_LIMIT_METERS)
         _, samples, _ = _native_key_material_vectors(coordinates)
@@ -27755,7 +32358,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 }
                 continue
             base_value = float(base_value)
-            limit = 15.0 if side == 'right' else base_value
+            # Both sides own the unchanged absolute 15 deg production gate.
+            limit = 15.0
             heading_rows[side] = {
                 'baseline': base_value,
                 'candidate': float(value),
@@ -27765,6 +32369,29 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 'unavailable': False,
             }
         heading_ok = all(row['passed'] for row in heading_rows.values())
+        # Full rendered shoe sole, measured on the same keyframe and
+        # production-subframe cursors the playback gate reads. A material-key
+        # point that satisfies its XYZ target says nothing about the rest of
+        # the rigid mesh, so a step may not be admitted while any measured sole
+        # vertex penetrates the floor or misses its resolved support.
+        sole_candidate = _coupled_sole_clearance(coordinates)
+        sole_report = {}
+        sole_ok = True
+        for side in ('left', 'right'):
+            metrics = (sole_candidate.get('metrics') or {}).get(side) or {}
+            penetration = float(metrics.get('maximumPenetrationMeters', 0.))
+            support_error = float(metrics.get('maximumSupportErrorMeters', 0.))
+            passed_side = bool(
+                penetration <= PLAYBACK_FLOOR_LIMIT_METERS
+                and support_error <= PLAYBACK_CONTACT_LIMIT_METERS)
+            sole_report[side] = {
+                'maximumPenetrationMeters': penetration,
+                'maximumSupportErrorMeters': support_error,
+                'penetrationLimitMeters': float(PLAYBACK_FLOOR_LIMIT_METERS),
+                'supportLimitMeters': float(PLAYBACK_CONTACT_LIMIT_METERS),
+                'passed': passed_side,
+            }
+            sole_ok = sole_ok and passed_side
         return {
             'materialPassed': bool(material_ok),
             'worldShakePassed': bool(world_ok),
@@ -27782,16 +32409,20 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             'fixedEventNonIncreasePassed': bool(fixed_event_nonincrease_ok),
             'fullCost': float(full_cost),
             'baselineFullCost': float(baseline_cost),
-            'fullCostNonIncrease': bool(full_cost_ok),
+            'fullCostNonIncrease': bool(strict_cost_ok),
+            'fullCostBoundedAllowance': bool(bounded_cost_ok),
+            'boundedCostAdmission': bounded_cost_admission,
             'relativeHeightErrorMeters': float(height_scalar),
             'relativeHeightLimitMeters': float(PLAYBACK_FLOOR_LIMIT_METERS),
             'relativeHeightPassed': bool(height_ok),
+            'renderedSolePassed': bool(sole_ok),
+            'renderedSole': sole_report,
             'headingPassed': bool(heading_ok),
             'heading': heading_rows,
             'feasible': bool(material_ok and world_ok and relative_ok
                              and spikes_ok and rotation_ok and world_jerk_ok
                              and playback_intra_clip_ok and full_cost_ok
-                             and height_ok and heading_ok
+                             and height_ok and sole_ok and heading_ok
                              and fixed_event_nonincrease_ok),
             'material': material,
             'worldShakeMaximumRatio': float(np.max(world_ratios, initial=0.)),
@@ -27800,6 +32431,89 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             'introducedSpikesSevere': bool(
                 (quality.get('introducedSpikes') or {}).get('severe')),
         }
+
+    def _reduced_coupled_temporal_radius_witnesses(model, radius):
+        rows = []
+        for row in model.get('temporalConstraints') or []:
+            witness = reduced_coupled_norm_radius_witness(
+                row['v0'], row['V'],
+                float(row['effectiveLimit']) * math.sqrt(row['sampleCount']),
+                radius)
+            if witness is not None:
+                rows.append({'identity': row['identity'], 'witness': witness})
+        return rows
+
+    def _run_reduced_coupled_radius_continuation(
+            *, q0, basis, base_residual, jacobian, options, deadline, model,
+            control_projection):
+        """Bounded trust-region continuation over the shared exact model.
+
+        The supporting-plane witness is a local affine lower bound, so a larger
+        radius is only *permitted*, never assumed feasible. Each candidate
+        radius in the ladder re-runs the unchanged SLSQP model, the unchanged
+        nonlinear admission and the unchanged backtracking; only radii that
+        produce an admitted nonlinear step are promotable. The shared model is
+        reused (its probe is radius-capped) so no extra Jacobian is acquired.
+        """
+        base_radius = float(options.get('radius'))
+        witnesses = _reduced_coupled_temporal_radius_witnesses(model, base_radius)
+        plan = reduced_coupled_radius_continuation_ladder(
+            [item['witness'] for item in witnesses],
+            base_radius=base_radius,
+            margin=float(options.get('radiusContinuationMargin', 0.05)),
+            growth=float(options.get('radiusContinuationGrowth', 1.5)),
+            max_radius=options.get('radiusContinuationMaxRadius'),
+            max_attempts=int(options.get('radiusContinuationAttempts', 4)))
+        attempts = []
+        selected = None
+        last_report = None
+        for radius in plan['ladder']:
+            child_options = dict(options)
+            child_options['radius'] = float(radius)
+            child_options['temporalRadiusPolicy'] = None
+            child_options['prebuiltModel'] = model
+            child_options['unitRadiusSolve'] = True
+            report = _run_reduced_coupled_feasibility_step(
+                q0=q0, basis=basis, base_residual=base_residual,
+                jacobian=jacobian, options=child_options, deadline=deadline)
+            last_report = report
+            attempt = {
+                'radius': float(radius),
+                'status': report.get('status'),
+                'optimizerCalled': bool(report.get('optimizerCalled')),
+                'admitted': bool(report.get('admitted')),
+                'radiusRespected': (None if not report.get('solver')
+                                    else report['solver'].get('radiusRespected')),
+                'appliedStepNorm': report.get('appliedStepNorm'),
+                'appliedCoefficientScale': report.get('appliedCoefficientScale'),
+            }
+            if report.get('radiusWitness') is not None:
+                attempt['radiusWitness'] = report['radiusWitness']
+            if report.get('reason'):
+                attempt['reason'] = report.get('reason')
+            attempts.append(attempt)
+            if (report.get('admitted')
+                    and report.get('status') == 'reduced_feasibility_step_admitted'):
+                selected = report
+                break
+        result = dict(selected if selected is not None else last_report)
+        result['radiusContinuation'] = {
+            'baseRadius': plan['baseRadius'],
+            'necessaryRadius': plan['necessaryRadius'],
+            'ladder': plan['ladder'],
+            'clearsNecessaryBound': plan['clearsNecessaryBound'],
+            'attempts': attempts,
+            'selectedRadius': (None if selected is None
+                               else float(selected['radius'])),
+            'nonlinearAdmissionDecidesFeasibility': True,
+        }
+        if selected is None:
+            result['promotable'] = False
+            if result.get('status') == 'reduced_feasibility_step_admitted':
+                result['status'] = 'reduced_feasibility_continuation_exhausted'
+        else:
+            result['promotable'] = True
+        return result
 
     def _run_reduced_coupled_feasibility_step(
             *, q0, basis, base_residual, jacobian, options, deadline):
@@ -27832,14 +32546,48 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     'identity': model.get('identity'),
                     'optimizerCalled': False,
                     'controlProjection': control_projection}
-        solved = solve_reduced_coupled_feasible_step(
+        if options.get('temporalRadiusPolicy') in ('continue', 'enlarge'):
+            return _run_reduced_coupled_radius_continuation(
+                q0=q0, basis=basis, base_residual=base_residual,
+                jacobian=jacobian, options=options, deadline=deadline,
+                model=model, control_projection=control_projection)
+        # An infeasible seed needs enough reachable motion to restore every
+        # hard row. Reject a provably insufficient local ball before SLSQP;
+        # neither another iteration nor a different event objective can help.
+        for row in model['temporalConstraints']:
+            witness = reduced_coupled_norm_radius_witness(
+                row['v0'], row['V'],
+                float(row['effectiveLimit']) * math.sqrt(row['sampleCount']),
+                radius)
+            if witness is not None:
+                return {
+                    'status': 'not_started_temporal_radius_insufficient',
+                    'optimizerCalled': False, 'promotable': False,
+                    'identity': row['identity'], 'radiusWitness': witness,
+                    'controlProjection': control_projection,
+                }
+        _solver = (solve_reduced_coupled_feasible_step_unit_radius
+                   if options.get('unitRadiusSolve')
+                   else solve_reduced_coupled_feasible_step)
+        baseline_cost = 0.5 * float(
+            np.asarray(base_residual, dtype=float)
+            @ np.asarray(base_residual, dtype=float))
+        full_cost_allowance = (
+            float(options.get(
+                'fullCostAllowanceRatio',
+                REDUCED_COUPLED_BOUNDED_COST_ALLOWANCE_RATIO))
+            * max(baseline_cost, 0.))
+        if not math.isfinite(full_cost_allowance) or full_cost_allowance < 0.:
+            raise ValueError('full cost allowance ratio must be finite and non-negative')
+        solved = _solver(
             residual=base_residual, jacobian=jacobian,
             contact_constraints=model['contactConstraints'],
             temporal_constraints=model['temporalConstraints'],
             scalar_constraints=((model.get('scalarConstraints') or [])
                                 + (model.get('eventCeilingConstraints') or [])),
             epigraph_constraints=model.get('epigraphConstraints'),
-            enforce_full_cost_nonincrease=True,
+            enforce_full_cost_nonincrease=full_cost_allowance <= 0.,
+            full_cost_allowance=full_cost_allowance,
             radius=radius, deadline=deadline,
             max_iterations=int(options.get(
                 'feasibilityMaxIterations',
@@ -27865,8 +32613,6 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             return report
         z = np.asarray(solved['coefficients'], dtype=float)
         raw_solver_z = z.copy()
-        baseline_cost = 0.5 * float(
-            np.asarray(base_residual, dtype=float) @ np.asarray(base_residual, dtype=float))
         jacobian_array = np.asarray(jacobian, dtype=float)
         base_array = np.asarray(base_residual, dtype=float)
         Jtr = jacobian_array.T @ base_array
@@ -27879,7 +32625,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         def _model_constraint_check(z_value):
             return reduced_feasibility_model_constraint_check(
                 z_value, model, radius=radius, baseline_cost=baseline_cost,
-                jacobian=jacobian_array, residual=base_array)
+                jacobian=jacobian_array, residual=base_array,
+                full_cost_allowance=full_cost_allowance)
 
         def _trial_record(attempt, scale, z_value, admission, model_check,
                           *, admitted=False):
@@ -28123,7 +32870,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             'admission': admission,
         }
 
-    def run_reduced_coupled_stage_c_adapter(options=None):
+    def _run_reduced_coupled_stage_c_adapter_body(options=None):
         """Preflight and optionally solve a reduced q=q0+Bz coupled Stage-C repair.
 
         The composed residual is the owning fit's complete objective (tail rows
@@ -28375,13 +33122,14 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     coefficients, dtype=float).reshape(-1))
 
             def reduced_jacobian(coefficients):
-                work = reduced_coupled_jacobian(
-                    reduced_residual, np.zeros(column_count),
-                    np.eye(column_count), step=REDUCED_COUPLED_INITIAL_STEP,
+                # Linearise at the CURRENT iterate. Passing a fixed origin here
+                # made every TRF iteration recompute the same z=0 Jacobian while
+                # the solver had already moved -- wasted probes and a stale
+                # Gauss-Newton model. A local derivative converges in far fewer
+                # reduced Jacobians for the same budget.
+                return reduced_coupled_jacobian_at(
+                    reduced_residual, coefficients, column_count,
                     deadline=solve_deadline)
-                if work['status'] != 'completed':
-                    raise TimeoutError
-                return work['jacobian']
 
             solved = solve_trajectory(
                 reduced_residual, np.zeros(column_count), reduced_pattern,
@@ -28402,6 +33150,23 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             0., monotonic() - adapter_started)
         return report_adapter
 
+    def run_reduced_coupled_stage_c_adapter(options=None):
+        """Reduced Stage-C solve with the shared quarter-frame playback residual.
+
+        The reduced adapter owns a compact q=q0+Bz subspace and a direct
+        reduced Jacobian, so it is the one solver path that can safely carry
+        the extra gate-normalised rows: its Jacobian is already bounded to the
+        basis columns rather than a full-coordinate sparse pattern.  Enabling
+        the block here aligns the objective with the rendered playback gates
+        without touching the full generation fit or any acceptance limit.
+        """
+        options = dict(options or {})
+        token = _QUARTER_FRAME_PLAYBACK_RESIDUAL.set(options)
+        try:
+            return _run_reduced_coupled_stage_c_adapter_body(options)
+        finally:
+            _QUARTER_FRAME_PLAYBACK_RESIDUAL.reset(token)
+
     probe_sink = _REDUCED_COUPLED_PROBE.get()
     if probe_sink is not None and validation_candidate is not None:
         from .rig_playback import _playback_loop_reference_tracks
@@ -28413,7 +33178,23 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
 
         probe_sink['adapter'] = run_reduced_coupled_stage_c_adapter
         probe_sink['problemFactory'] = _reduced_coupled_problem
+        probe_sink['soleClearance'] = _coupled_sole_clearance
+        probe_sink['quarterFrameRows'] = _quarter_frame_playback_rows
+        probe_sink['productionContractState'] = production_contract_state
+        probe_sink['residualPattern'] = pattern
         probe_sink['residual'] = residual
+        if probe_sink.get('numericalDeadline') is not None:
+            def set_numerical_deadline(active_deadline):
+                nonlocal optimization_deadline, last_budget_check, last_budget_unit_seconds
+                optimization_deadline = reduced_probe_deadline(
+                    probe_sink['numericalDeadline'], active_deadline)
+                # An idle interval between arms is not a residual work unit.
+                last_budget_check, last_budget_unit_seconds = None, 0.
+                probe_sink['activeNumericalDeadline'] = optimization_deadline
+                return optimization_deadline
+
+            probe_sink['setNumericalDeadline'] = set_numerical_deadline
+            probe_sink['activeNumericalDeadline'] = optimization_deadline
         probe_sink['sourceProjectionConstraint'] = source_projection_constraint
         probe_sink['rig'] = rig
         probe_sink['baselineCoordinates'] = np.asarray(
@@ -28490,8 +33271,9 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         native_height_initial = native_height_material_metrics(
             initial_points, np.arange(count, dtype=float),
             keyframe_points=initial_points)
-        native_height_playback = playback_native_height_material_metrics(
-            rig.initial, cyclic=cyclic)
+        native_height_playback = _initial_native_height_playback_metrics(
+            lambda: playback_native_height_material_metrics(rig.initial, cyclic=cyclic),
+            report)
         native_height_initial_error = (
             0. if native_height_initial is None
             else float(native_height_initial[1].get('maximumErrorMeters') or 0.))
@@ -28499,8 +33281,9 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             0. if native_height_playback is None
             else float(native_height_playback[1].get('maximumErrorMeters') or 0.))
         native_height_anchored = (
-            native_height_initial is None
-            or (native_height_initial[1].get('sampleCount', 0) > 0
+            (native_height_initial is None and native_height_playback is None)
+            or (native_height_initial is not None and native_height_playback is not None
+                and native_height_initial[1].get('sampleCount', 0) > 0
                 and native_height_initial_error <= PLAYBACK_FLOOR_LIMIT_METERS
                 and native_height_playback[1].get('sampleCount', 0) > 0
                 and native_height_playback_error <= PLAYBACK_FLOOR_LIMIT_METERS))
@@ -28679,10 +33462,12 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                                          status=getattr(solved, 'status', 0))
     except ReducedCoupledProbeCaptured:
         solved = SimpleNamespace(x=rig.initial.ravel().copy(), nfev=0, status=1)
-    except TimeoutError:
+    except TimeoutError as error:
         # A budget ends optimization, not validation. Prefer the best soft-LS
         # iterate; if none was scored yet, still try the initialized rig rather
         # than discarding all pre-solve work as a bare fit_timeout.
+        if isinstance(getattr(error, 'solverWork', None), dict):
+            report['solverWork'] = solver_work_report(error)
         preferred = (
             best_feasible_coordinates
             if best_feasible_coordinates is not None else best_coordinates)
@@ -28713,10 +33498,31 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
     if getattr(solved, 'status', 1) == 0:
         report.setdefault('optimizerTermination', 'evaluation_limit')
     spike_projection_inputs = set()
+    articulation_reencode_inputs = set()
+    root_contact_repair_inputs = set()
+    sole_plane_repair_inputs = set()
     base_contact_targets = np.asarray(fit_contact_targets, dtype=float).copy()
 
     def _validate_solution_impl(solved, *, project_playback_plants=True, repair_deadline=None,
                                  contact_foot_tracks=None, allow_repairs=True):
+        nonlocal native_foot_tracks
+        # Immutable validation reuses the source-fit closure (and therefore the
+        # source proposal's observed episode binding). A retained proposal may
+        # legitimately extend that set over the producer's qualified stationary
+        # runs, so rebind every shared evidence owner to the proposal only after
+        # the exact authority proof in ``qualified_native_material_binding``.
+        # Otherwise the source-observed binding stays authoritative and a
+        # missing/forged episode is rejected by ``validated_native_material_binding``.
+        if validation_candidate is not None and isinstance(contact_foot_tracks, dict):
+            rebound, rebinding = qualified_native_material_binding(
+                contact_foot_tracks, native_foot_tracks, fit_support_evidence,
+                _native_track_frame_count(contact_foot_tracks))
+            report['nativeMaterialTrackRebinding'] = rebinding
+            if rebound is not None and rebound is not native_foot_tracks:
+                native_foot_tracks = rebound
+                for owner in (fit_support_evidence, body_support, local_geometry_evidence):
+                    if isinstance(owner, dict):
+                        owner['_nativeFootMaterialTracks'] = rebound
         # Each trial owns its inferred-target updates; retries must start from
         # the immutable source/canonical target set.
         contact_targets = base_contact_targets.copy()
@@ -29170,6 +33976,94 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 'materialAnchorProjection': material_anchor_projection,
                 'materialSeedPinStatus': material_seed_status,
             }
+        # Source-guided local-articulation temporal ownership. The fixed rig
+        # leaves a kinematic null space in the local rotations, so a fit can
+        # match every world/contact gate while drifting the source-unsupported
+        # bone-axis twist until consecutive increments reverse and spike under
+        # sub-frame interpolation. Re-resolve that redundancy toward the
+        # retained source articulation; decoded world joints are preserved so
+        # mesh, contact and source timing are unchanged. Immutable validation
+        # (allow_repairs=False) never rewrites the submitted candidate.
+        articulation_reencode_digest = hashlib.sha256(
+            np.ascontiguousarray(rig.initial).tobytes()).hexdigest()
+        if (allow_repairs
+                and articulation_reencode_digest not in articulation_reencode_inputs
+                and monotonic() < repair_deadline):
+            articulation_reencode_inputs.add(articulation_reencode_digest)
+            articulation_reference = _material_reference_coordinates(rig)
+            articulation_before = local_articulation_temporal_metrics(
+                rig.initial, rig, articulation_reference, cyclic=cyclic)
+            report['localArticulationTemporalBeforeProjection'] = articulation_before
+            if articulation_before['eventCount']:
+                reencoded, reencode_receipt = source_guided_local_articulation_reencode(
+                    rig.initial, rig, articulation_reference, cyclic=cyclic,
+                    deadline=repair_deadline)
+                report['localArticulationReencode'] = reencode_receipt
+                if reencode_receipt.get('applied'):
+                    rig.initial[:] = reencoded
+                    result = rig.decode(rig.initial)
+                    solved.x = rig.initial.ravel().copy()
+                    fixed_rig_payload['coordinates'] = rig.initial.tolist()
+                    report['localArticulationTemporal'] = reencode_receipt['metricsAfter']
+
+        # Bounded cyclic root-translation continuity repair. The stored seam
+        # rows and per-frame root temporal rows intentionally do not
+        # differentiate the wrap, so a fit can reverse the pelvis translation
+        # across the loop while every stored-frame gate passes; the production
+        # quarter-frame sampler then measures the Hermite curvature. Correct
+        # only the offending root keys and re-plant the feet by re-solving the
+        # knee/ankle/foot articulation, holding every foot pose and all other
+        # articulated motion unchanged. Immutable validation never rewrites a
+        # submitted candidate.
+        root_contact_digest = hashlib.sha256(
+            np.ascontiguousarray(rig.initial).tobytes()).hexdigest()
+        if (allow_repairs
+                and root_contact_digest not in root_contact_repair_inputs
+                and monotonic() < repair_deadline):
+            root_contact_repair_inputs.add(root_contact_digest)
+            root_repaired, root_receipt = temporally_coupled_root_contact_repair(
+                rig.initial, rig, cyclic=cyclic, fps=fps, scale=scale,
+                reference_coordinates=_material_reference_coordinates(rig),
+                deadline=repair_deadline)
+            report['rootContactContinuityRepair'] = root_receipt
+            if root_receipt.get('applied'):
+                rig.initial[:] = root_repaired
+                result = rig.decode(rig.initial)
+                solved.x = rig.initial.ravel().copy()
+                fixed_rig_payload['coordinates'] = rig.initial.tolist()
+        # Native height-only sole-plane plant: the native material gate and the
+        # global shoe-floor penetration gate are measured on the actual shoe
+        # mesh, so a fit can settle with the sole a few millimetres off the
+        # support plane (or Hermite-dip below the floor between valid keys).
+        # Replant only the offending leg vertically, holding foot orientation.
+        sole_plane_digest = hashlib.sha256(
+            np.ascontiguousarray(rig.initial).tobytes()).hexdigest()
+        if (allow_repairs
+                and sole_plane_digest not in sole_plane_repair_inputs
+                and monotonic() < repair_deadline):
+            sole_plane_repair_inputs.add(sole_plane_digest)
+            sole_tracks = (contact_foot_tracks if contact_foot_tracks is not None
+                           else native_foot_tracks)
+            sole_repaired, sole_receipt = native_sole_plane_contact_repair(
+                rig.initial, rig,
+                sampling_rig={**fixed_rig_payload,
+                              'contactFootTracks': sole_tracks,
+                              'footRestPitchRadians': payload.get('footRestPitchRadians') or {}},
+                contact_foot_tracks=sole_tracks,
+                native_geometry=payload.get('nativeFootGeometry'),
+                cyclic=cyclic, fps=fps, scale=None, floor=floor,
+                deadline=repair_deadline)
+            report['nativeSolePlaneContactRepair'] = sole_receipt
+            if sole_receipt.get('applied'):
+                rig.initial[:] = sole_repaired
+                result = rig.decode(rig.initial)
+                solved.x = rig.initial.ravel().copy()
+                fixed_rig_payload['coordinates'] = rig.initial.tolist()
+        # The acceptance metrics below MUST measure this exact final candidate,
+        # not the pre-repair iterate. All producer repairs (articulation
+        # re-encode, root/contact, native sole plant) therefore run here and the
+        # decoded result is refreshed before any check is evaluated.
+        result = rig.decode(rig.initial)
         bilateral_support = np.all(fit_contact_pinned[:,[
             names.index(n) for n in ('left_ankle','left_foot','right_ankle','right_foot')]], axis=1)
         physical = validate_physical_motion(
@@ -29576,6 +34470,41 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     'available': False, 'passed': False,
                     'reason': 'rendered_material_proof_invalid',
                     'components': []}
+        # Same-material-point stationarity across qualified inferred support
+        # runs. The episode residual above is measured per episode; this check
+        # owns the cross-episode/source-interval physical requirement that a
+        # planted toe/forefoot material point does not translate in world space.
+        support_material_stationarity = {
+            'available': False, 'applicable': False, 'passed': True,
+            'maximumHorizontalDeviationMeters': 0.,
+            'maximumHorizontalSpeedMps': 0., 'bySide': {},
+            'reason': 'no_active_native_material_track',
+        }
+        if native_material_active and isinstance(playback_native_material_tracks, dict):
+            try:
+                from .contact_interpolation import native_support_material_stationarity
+                support_geometry = material_foot_geometry(
+                    result, np.arange(count, dtype=float))
+                support_side_axes = {
+                    side: values['lateral']
+                    for side, values in support_geometry.items()}
+                support_material_stationarity = native_support_material_stationarity(
+                    result, names, playback_native_material_tracks, support_side_axes,
+                    fit_support_evidence, fps=fps,
+                    source_points=(
+                        np.asarray([[frame.get('sourceJoints', {}).get(name)
+                                     for name in names] for frame in payload.get('frames') or []],
+                                   dtype=float)
+                        if _validation_source_reference_tracks(payload, names, count) is not None
+                        else None))
+            except (KeyError, TypeError, ValueError, IndexError) as error:
+                support_material_stationarity = {
+                    'available': False, 'applicable': False, 'passed': False,
+                    'reason': f'support_material_stationarity_invalid: {error}',
+                    'maximumHorizontalDeviationMeters': None,
+                    'maximumHorizontalSpeedMps': None, 'bySide': {},
+                }
+        report['supportMaterialStationarity'] = support_material_stationarity
         native_material_error = float(
             native_material_metrics.get('maximumErrorMeters') or 0.)
         native_material_rendered_error = float(
@@ -29602,9 +34531,13 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                  or (native_material_rendered_evaluated
                      and native_material_rendered_verdict['passed'])))
         contact_constraints_applicable = bool(np.any(pinned)) or native_contact_applicable
+        support_stationarity_passed = bool(
+            not support_material_stationarity.get('applicable')
+            or support_material_stationarity.get('passed') is True)
         contact_constraint_passed = (
             contact_error < KEYFRAME_CONTACT_LIMIT_METERS
-            and (not native_contact_applicable or native_material_passed))
+            and (not native_contact_applicable or native_material_passed)
+            and support_stationarity_passed)
         raw_native_material_metrics = {
             **native_material_metrics, 'poseProvenance': 'raw_pre_contact_ik'}
         rendered_native_material_metrics = {
@@ -29651,6 +34584,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             'nativeMaterialRenderedPlayback': rendered_native_material_metrics,
             'nativeMaterialRenderedTypedVerdict': native_material_rendered_verdict,
             'nativeMaterialProof': native_material_proof,
+            'supportMaterialStationarity': support_material_stationarity,
             'nativeMaterialRequiredKeySamples': native_material_required,
             'nativeMaterialTypedVerdict': native_material_verdict,
             'keyframeMaximumErrorMeters': contact_error,
@@ -29694,10 +34628,26 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             if support_authority['required'] else True
         )
         from .temporal_quality import track_discontinuity_metrics
-        discontinuity = track_discontinuity_metrics({name: result[:, j].tolist() for j, name in enumerate(names)},
-                                                    root_joint=names[rig.root], fps=fps,
-                                                    body_height=float(np.median(np.linalg.norm(np.ptp(result, axis=1), axis=-1))))
-        checks['motionDiscontinuity'] = discontinuity['available'] and not discontinuity['severe']
+        validation_source_tracks = _validation_source_reference_tracks(payload, names, count)
+        discontinuity = track_discontinuity_metrics(
+            {name: result[:, j].tolist() for j, name in enumerate(names)},
+            root_joint=names[rig.root], fps=fps,
+            body_height=float(np.median(np.linalg.norm(np.ptp(result, axis=1), axis=-1))),
+            reference_tracks=validation_source_tracks,
+            reference_fps=fps)
+        discontinuity['referenceSource'] = (
+            'frames.sourceJoints' if validation_source_tracks is not None else None)
+        discontinuity['referenceSuppliedByValidation'] = (
+            validation_source_tracks is not None)
+        # A local-only comparison must not silently pass once a source clock is
+        # available. When the source reference exists, classification must
+        # actually run on it.
+        discontinuity['referencePassed'] = bool(
+            validation_source_tracks is None
+            or discontinuity.get('referenceStatus') == 'enabled')
+        checks['motionDiscontinuity'] = bool(
+            discontinuity['available'] and not discontinuity['severe']
+            and discontinuity['referencePassed'])
         report['motionDiscontinuity'] = discontinuity
         report['equipment'] = equipment_report
         accepted = all(checks.values())
@@ -29760,6 +34710,12 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             frame['controlledArticulationReferenceJoints'] = {
                 n: v.tolist() for n, v in zip(
                     names, source_conditioned_articulation_reference[index])}
+            # Temporal authority is the source articulation frozen before support
+            # conditioning; persist it separately so immutable replay derives the
+            # same shake/jerk/settling limits this producer validated against.
+            frame['temporalReferenceJoints'] = {
+                n: v.tolist() for n, v in zip(
+                    names, temporal_reference[index])}
             frame['joints']={n:v.tolist() for n,v in zip(names,values)}
             # Preserve source-projection anchor adjustments in playback authority.
             frame['supportContactReferenceJoints'] = dict(zip(names, contact_targets[index].tolist()))
@@ -29809,6 +34765,34 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     'reason': 'native_foot_material_axis_binding_unavailable',
                     'nativeFootMaterialAxisError': str(error),
                 }
+            # Re-express inferred material anchors from the exact final baked
+            # pose so the emitted Kotlin-compatible full-XYZ targets reproduce
+            # the same material points the fit accepted. Observed anchors and
+            # support planes are untouched; a pose that is not actually
+            # stationary is refused and reported instead of re-signed.
+            try:
+                from .contact_interpolation import resign_inferred_material_targets
+                from .contact_constraints import observed_sole_plane_mask
+                from .foot_geometry import _sample_material_foot_geometry
+                final_points = rig.decode(serialized_coordinates)
+                final_geometry = _sample_material_foot_geometry(
+                    candidate, np.arange(len(final_points), dtype=float),
+                    final_points)
+                final_axes = {side: frame['lateral']
+                              for side, frame in final_geometry.items()
+                              if side in ('left', 'right')}
+                contact_foot_tracks, resign_report = resign_inferred_material_targets(
+                    contact_foot_tracks, final_points, names,
+                    side_axes=final_axes,
+                    native_geometry=payload.get('nativeFootGeometry'),
+                    foot_scale=fit_support_evidence['_nativeFootScale'],
+                    sole_plane_mask=observed_sole_plane_mask(
+                        fit_support_evidence, names, len(final_points)))
+                report['inferredMaterialTargetResign'] = resign_report
+            except (KeyError, TypeError, ValueError, IndexError) as error:
+                report['inferredMaterialTargetResign'] = {
+                    'available': False,
+                    'reason': f'{type(error).__name__}: {error}'}
             fixed_rig_payload['contactFootTracks'] = contact_foot_tracks
             final_support_evidence = {
                 **body_support,
@@ -29823,29 +34807,10 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             report['checks'] = checks
             if not checks['bodySupport']:
                 report.update(applied=False, reason='fit_validation_failed')
-        if 'materialFrames' in fixed_rig_payload:
-            from .native_material_frames import publish_material_frames
-            # Immutable validation measures the submitted binding exactly.
-            # Generation and explicit candidate repair may author the canonical
-            # mirrored model-side reference before playback validation.
-            publish_material_frames(
-                candidate,
-                canonicalize_reference=(validation_candidate is None or candidate_repair))
-            shoe_tracks = {}
-        else:
-            shoe_tracks = shoe_orientation_tracks(candidate, candidate_points)
-        for frame_index, frame in enumerate(candidate['frames'] if shoe_tracks else []):
-            frame['shoeOrientation'] = {
-                side: {'forward': values['forward'][frame_index].tolist(),
-                       'side': values['side'][frame_index].tolist(),
-                       **({'modelMirroredFrom': values['modelMirroredFrom']}
-                          if values.get('modelMirroredFrom') else {})}
-                for side, values in shoe_tracks.items()
-            }
-        mirrored_shoe_sides = {
-            side: values['modelMirroredFrom'] for side, values in shoe_tracks.items()
-            if values.get('modelMirroredFrom')
-        }
+        # Immutable validation cannot author a new material reference.
+        mirrored_shoe_sides = finalize_candidate_pose(
+            candidate, candidate_points,
+            canonicalize_reference=(validation_candidate is None or candidate_repair))
         if mirrored_shoe_sides:
             report['canonicalShoeOrientation'] = {
                 'modelAuthority': True,
@@ -29853,7 +34818,6 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 'mirroredSides': mirrored_shoe_sides,
                 'basis': 'canonical_mirrored_observed_foot_orientation',
             }
-        refresh_motion_bounds(candidate)
         from .scene_placement import normalize_scene_placement
         retained_placement = (
             validation_candidate.get('scenePlacement')
@@ -29864,8 +34828,11 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             # than selecting a new bounds-centered gauge from the repaired pose.
             candidate = normalize_scene_placement(
                 candidate, placement_override=retained_placement)
-        else:
+        elif validation_candidate is None:
             candidate = normalize_scene_placement(candidate)
+        # Absence of scenePlacement is itself the immutable candidate's gauge.
+        # Choosing a new bounds-centred placement here changes its coordinates,
+        # floor and source bindings after the exact proposal was measured.
         from .rig_playback import _native_sampling_rig, sample_rig as sample_playback_rig
         from .contact_interpolation import ContactFootIKUnreachable
         from scipy.spatial.transform import Rotation
@@ -30002,6 +34969,12 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             nonlocal validation_candidate, polish_until
             if monotonic() >= deadline:
                 raise TimeoutError('live immutable validation deadline')
+            _, geometry_failure = _immutable_validation_native_foot_geometry(
+                payload, candidate)
+            if geometry_failure is not None:
+                raise ValueError(
+                    'cached validation native geometry differs from candidate; '
+                    'capture a context for the exact candidate geometry')
             previous_candidate = validation_candidate
             previous_initial, previous_offsets = rig.initial.copy(), rig.offsets.copy()
             previous_polish = polish_until
@@ -30677,7 +35650,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         max(0., validation_repair_deadline - validation_started))
     if repair_window_reclaimed:
         report['initialValidationRepairWindowReclaimed'] = True
-    if validation_candidate is not None:
+    if validation_candidate is not None and not warm_start:
         validation_source_offsets = rig.offsets.copy()
         try:
             coordinates = _immutable_candidate_coordinates(payload, validation_candidate, rig)
@@ -30695,9 +35668,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 np.linalg.norm(validation_source_offsets, axis=1)
                 - np.linalg.norm(rig.offsets, axis=1)))),
             'numericalConsistencyToleranceMeters': RIG_NUMERICAL_CONSISTENCY_METERS}
-        tracks = _unplaced_contact_foot_tracks(
-            (validation_candidate.get('fixedRig') or {}).get('contactFootTracks'),
-            validation_candidate.get('scenePlacement') or {})
+        tracks = _immutable_candidate_contact_tracks(validation_candidate)
         measurement_started = monotonic()
         candidate, validation_report = validate_solution(
             solved, allow_repairs=False, contact_foot_tracks=tracks)
@@ -30862,6 +35833,15 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 joint_targets=contact_targets, stage='candidate_repair'))
         restored_report['elapsedSeconds'] = monotonic() - started
         return restored_candidate, restored_report
+    if validation_candidate is not None and warm_start:
+        # The candidate-bound seed above ran the production solve; this fit is
+        # not a validation-only replay. Record the measured execution so a warm
+        # start cannot be mistaken for a no-op validation pass.
+        report.setdefault('warmStartBasis', {}).update({
+            'fitEvaluations': report.get('evaluations'),
+            'optimizerTermination': report.get('optimizerTermination'),
+            'softSolveStatus': report.get('softSolveStatus'),
+        })
     candidate, report = validate_solution(
         solved, repair_deadline=validation_repair_deadline)
     polish_until = min(
@@ -31657,7 +36637,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 and not near_miss
                 and remaining < 1.):
             break
-        if hard_trajectory_and_root_failure(report.get('checks')):
+        if hard_trajectory_and_root_failure_is_measured(report):
             report.setdefault('boundedRefinement', {
                 'initialFailedChecks': failed_checks, 'evaluationsPerBlock': 5, 'blocks': []
             })['stopReason'] = 'hard_trajectory_root_failure'
@@ -32513,8 +37493,10 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             errors = residual(solved.x)
             cost_after = float(errors@errors)
             stalled = cost_before-cost_after <= max(1e-12, abs(cost_before)*1e-6)
-        except TimeoutError:
+        except TimeoutError as error:
             solver_timed_out = True
+            if isinstance(getattr(error, 'solverWork', None), dict):
+                report['stageCSolverWork'] = solver_work_report(error)
             report['optimizerTermination'] = 'time_budget'
             # A timeout may leave a useful partial candidate. It is only a
             # proposal: the full validator and acceptance guard below decide

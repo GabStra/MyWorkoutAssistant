@@ -95,7 +95,7 @@ FRAME_EDGE_HARD_CUT_JUMP_THRESHOLD = 0.060
 FRAME_LAYOUT_SUSTAINED_CAMERA_MOTION_THRESHOLD = 0.010
 FRAME_EDGE_SUSTAINED_CAMERA_MOTION_THRESHOLD = 0.008
 POSE_CAMERA_POLICY_VERSION = 1
-POSE_PERSON_COUNT_POLICY_VERSION = 2
+POSE_PERSON_COUNT_POLICY_VERSION = 3
 POSE_DUPLICATE_BOX_CONTAINMENT_THRESHOLD = 0.98
 POSE_DUPLICATE_KEYPOINT_DISTANCE_RATIO = 0.02
 POSE_DUPLICATE_MIN_COMMON_KEYPOINTS = 6
@@ -236,8 +236,14 @@ def run_yolo_pose_prefilter(
                 )
         finally:
             capture.release()
+    from .person_identity_review import apply_source_identity_review
+
+    samples, identity_review = apply_source_identity_review(
+        video_path=video_path, model_path=Path(model_path), samples=samples, metadata=metadata,
+    )
     result = score_pose_samples(samples, metadata=metadata, settings=settings)
     payload = dict(result.payload)
+    payload["personIdentityReview"] = identity_review
     payload["resolvedModelPath"] = model_path
     payload["scanStrategy"] = normalize_pose_scan_strategy(settings.scan_strategy)
     payload["samplingPolicyVersion"] = 3

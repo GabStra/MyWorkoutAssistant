@@ -24,6 +24,8 @@ internal class FixedRigPlayback private constructor(
     private val canonicalExecution: JsonObject?,
     private val supportJointTracks: Map<String, Array<String?>>,
     private val materialFrames: MaterialFrames? = null,
+    private val nativeFootGeometry: WearNativeFootGeometry? = null,
+    private val canonicalFootScale: Double = 0.0,
 ) {
     private val roots = coordinates.map { it.copyOfRange(0, 3) }.toTypedArray()
     private fun rotationTracks(values: Array<DoubleArray>) = rotationSlots.map { slot ->
@@ -261,6 +263,7 @@ internal class FixedRigPlayback private constructor(
     private fun sameMirrorContact(track: ContactFootTrack, first: Int, last: Int): Boolean {
         val start = track.episodeByFrame.getOrNull(first) ?: return false
         val end = track.episodeByFrame.getOrNull(last) ?: return false
+        if (sameNativeRollingInterval(start, end)) return true
         if (start.mode != end.mode) return false
         val startAnchor = track.anchorIds.getOrNull(first)
         val endAnchor = track.anchorIds.getOrNull(last)
@@ -272,6 +275,20 @@ internal class FixedRigPlayback private constructor(
         } else {
             startAnchor != null && endAnchor != null && startAnchor == endAnchor
         }
+    }
+
+    /**
+     * Producer-qualified continuity of one rolling interval. Adjacent episodes
+     * that share a support interval id and observed plane are one contact even
+     * though each frame binds its own material point identity.
+     */
+    private fun sameNativeRollingInterval(start: ContactEpisode?, end: ContactEpisode?): Boolean {
+        if (start == null || end == null) return false
+        if (start === end) return start.isRollingInterval
+        if (!start.isRollingInterval || !end.isRollingInterval) return false
+        if (start.supportIntervalId != end.supportIntervalId) return false
+        if (end.startFrame != start.endFrame + 1) return false
+        return verticalPlanesMatch(start, end)
     }
 
     private fun verticalPlanesMatch(first: ContactEpisode, second: ContactEpisode): Boolean {
@@ -300,6 +317,98 @@ internal class FixedRigPlayback private constructor(
         val projected = DoubleArray(3) { rawAxis[it] - forward[it] * dot(rawAxis, forward) }
         val projectedLength = length(projected)
         return if (projectedLength > 1e-9) scale(projected, 1.0 / projectedLength) else null
+    }
+
+    /**
+     * Lowest admissible sole point of the calibrated shoe at one sampled pose,
+     * restricted to the episode's anatomical region and measured along the
+     * episode's support normal. Mirrors the shared JS `wearLowestRegionSolePoint`
+     * (vertex-region filter, lowest along normal): no fixed anchor and no
+     * flattened sole normal is imposed, so a rolling shoe keeps its orientation
+     * while the active contact point moves.
+     */
+    private fun nativeLowestAdmissibleSolePoint(
+        side: String, ankle: DoubleArray, toe: DoubleArray, sideAxis: DoubleArray,
+        regionRole: String, normal: DoubleArray,
+    ): DoubleArray {
+        val geometry = checkNotNull(nativeFootGeometry) { "Rolling native contact requires nativeFootGeometry" }
+        val sideGeometry = if (side == "left") geometry.left else geometry.right
+        val bone = subtract(toe, ankle)
+        val boneLength = length(bone)
+        require(boneLength > 1e-8) { "$side rolling contact requires a nonzero sampled shoe bone" }
+        // Contact solving needs sub-micron stability, so do not route this
+        // analytical query through WearSkeletonVec3: its Float arithmetic is
+        // appropriate for drawing, but quantizes the sampled FK pose before
+        // solving the knee. Keep the renderer's same shoe cage in Double here.
+        fun add(a: DoubleArray, b: DoubleArray) = DoubleArray(3) { a[it] + b[it] }
+        fun subtract(a: DoubleArray, b: DoubleArray) = DoubleArray(3) { a[it] - b[it] }
+        fun scale(a: DoubleArray, amount: Double) = DoubleArray(3) { a[it] * amount }
+        fun lerp(a: DoubleArray, b: DoubleArray, amount: Double) =
+            DoubleArray(3) { a[it] * (1.0 - amount) + b[it] * amount }
+        fun unit(a: DoubleArray): DoubleArray {
+            val magnitude = length(a)
+            return scale(a, 1.0 / magnitude)
+        }
+        val forward = unit(subtract(toe, ankle))
+        val projectedSide = subtract(sideAxis, scale(forward, dot(sideAxis, forward)))
+        val lateral = unit(projectedSide)
+        val shoeUp = unit(cross(lateral, forward))
+        val factor = boneLength / sideGeometry.ankleToFootJointLengthMeters.toDouble()
+        val heel = doubleArrayOf(
+            sideGeometry.heelFromAnkleLocalMeters.x.toDouble(),
+            sideGeometry.heelFromAnkleLocalMeters.y.toDouble(),
+            sideGeometry.heelFromAnkleLocalMeters.z.toDouble(),
+        ).let { scale(it, factor) }
+        val toeLocal = doubleArrayOf(
+            sideGeometry.toeFromAnkleLocalMeters.x.toDouble(),
+            sideGeometry.toeFromAnkleLocalMeters.y.toDouble(),
+            sideGeometry.toeFromAnkleLocalMeters.z.toDouble(),
+        ).let { scale(it, factor) }
+        val profile = sideGeometry.footProfile
+        val halfWidth = profile?.let { factor * (0.5 * it.widthMeters) }
+            ?: max(boneLength * 0.26, canonicalFootScale * 0.15)
+        val height = max(boneLength * 0.28, canonicalFootScale * 0.15)
+        val stations = if (profile != null) {
+            listOf(0.0 to doubleArrayOf(-0.05, 0.68, 0.55), 0.60 to doubleArrayOf(0.12, 1.0, 0.72),
+                1.0 to doubleArrayOf(-0.25, 0.80, 0.35))
+        } else {
+            listOf(0.0 to doubleArrayOf(-0.05, 0.78, 0.55), 0.36 to doubleArrayOf(0.12, 1.0, 0.72),
+                1.0 to doubleArrayOf(-0.25, 0.76, 0.35))
+        }
+        val vertices = stations.flatMap { (fraction, scales) ->
+            val local = lerp(heel, toeLocal, fraction)
+            val center = add(add(add(ankle, scale(forward, local[0])), scale(lateral, local[1])),
+                scale(shoeUp, local[2] + height * (scales[0] + 0.60)))
+            val width = scale(lateral, halfWidth * scales[1])
+            val depth = scale(shoeUp, height * scales[2])
+            val topWidth = scale(width, 0.88)
+            val corners = listOf(
+                add(add(center, topWidth), depth), add(subtract(center, topWidth), depth),
+                subtract(subtract(center, width), depth), subtract(add(center, width), depth),
+            )
+            corners.indices.flatMap { index ->
+                listOf(
+                    lerp(corners[index], corners[(index + corners.size - 1) % corners.size], 0.30),
+                    lerp(corners[index], corners[(index + 1) % corners.size], 0.30),
+                )
+            }
+        }
+        val role = if (regionRole == "forefoot" || regionRole == "heel") regionRole else "full_sole"
+        val boneDirection = scale(bone, 1.0 / boneLength)
+        val unitNormal = normalized(normal, "$side rolling contact normal")
+        var best: DoubleArray? = null
+        var bestDistance = Double.POSITIVE_INFINITY
+        for (vertex in vertices) {
+            val along = dot(subtract(vertex, ankle), boneDirection)
+            if (role == "forefoot" && along < boneLength - 1e-8) continue
+            if (role == "heel" && along > 1e-8) continue
+            val distance = dot(vertex, unitNormal)
+            if (distance < bestDistance) {
+                best = vertex
+                bestDistance = distance
+            }
+        }
+        return best ?: error("$side rolling interval has no admissible sole point")
     }
 
     private fun applyContactFootPose(
@@ -342,7 +451,15 @@ internal class FixedRigPlayback private constructor(
             val materialOffset = DoubleArray(3) {
                 rawDirection[it] * local[0] + projectedSide[it] * local[1] + up[it] * local[2]
             }
-            val materialPoint = add(rawAnkle, materialOffset)
+            val materialPoint = if (episode.isRollingInterval && first != last) {
+                // A rolling interval re-evaluates the actual lowest admissible sole
+                // point on the sampled calibrated shoe instead of reusing one key's
+                // cached material offset. The support plane still owns the height.
+                nativeLowestAdmissibleSolePoint(
+                    side, rawAnkle, rawToe, projectedSide, episode.regionRole,
+                    checkNotNull(episode.surfaceNormal),
+                )
+            } else add(rawAnkle, materialOffset)
             val target = if (episode.mode == "stationary") checkNotNull(episode.targetWorld).copyOf() else {
                 val normal = checkNotNull(episode.surfaceNormal)
                 val shift = episode.planeOffsetMeters - dot(normal, materialPoint)
@@ -378,11 +495,13 @@ internal class FixedRigPlayback private constructor(
         require(footLength > 1e-8) { "Contact foot track requires a nonzero $side ankle-to-foot length" }
         val toe: DoubleArray
         val ankle: DoubleArray
+        val materialPivot: DoubleArray
         var sampledSide: DoubleArray? = null
         if (track.version == 1) {
             val legacyToe = checkNotNull(curveToe)
             toe = DoubleArray(3) { rawToe[it] + weight * (legacyToe[it] - rawToe[it]) }
             ankle = DoubleArray(3) { toe[it] - footLength * direction[it] }
+            materialPivot = toe.copyOf()
         } else {
             val episode = track.episodeByFrame[firstActiveIndex(track, first, last)]
                 ?: error("$side active contact has no bound episode")
@@ -407,7 +526,23 @@ internal class FixedRigPlayback private constructor(
             val offset = DoubleArray(3) {
                 direction[it] * local[0] + projectedSide[it] * local[1] + up[it] * local[2]
             }
-            val materialPoint = add(rawAnkle, offset)
+            val materialPoint: DoubleArray
+            val materialOffset: DoubleArray
+            if (episode.isRollingInterval && first != last) {
+                // The blended shoe frame owns this query. Re-evaluate its lowest
+                // admissible sole point (shared JS/Python rolling semantics) rather
+                // than trusting the cached key-frame triangle, which is not
+                // necessarily the lowest sole point at the sampled orientation.
+                val blendedToe = add(rawAnkle, scale(direction, footLength))
+                materialPoint = nativeLowestAdmissibleSolePoint(
+                    side, rawAnkle, blendedToe, projectedSide, episode.regionRole,
+                    checkNotNull(episode.surfaceNormal),
+                )
+                materialOffset = subtract(materialPoint, rawAnkle)
+            } else {
+                materialPoint = add(rawAnkle, offset)
+                materialOffset = offset
+            }
             val target = if (episode.mode == "stationary") {
                 checkNotNull(episode.targetWorld).copyOf()
             } else {
@@ -415,29 +550,29 @@ internal class FixedRigPlayback private constructor(
                 val shift = episode.planeOffsetMeters - dot(normal, materialPoint)
                 DoubleArray(3) { materialPoint[it] + normal[it] * shift }
             }
-            val targetAnkle = subtract(target, offset)
+            val targetAnkle = subtract(target, materialOffset)
             ankle = DoubleArray(3) { rawAnkle[it] + weight * (targetAnkle[it] - rawAnkle[it]) }
             toe = DoubleArray(3) { ankle[it] + direction[it] * footLength }
+            materialPivot = add(ankle, materialOffset)
             sampledSide = projectedSide
         }
         val rawHip = points[hipIndex].copyOf()
         val rawKnee = points[kneeIndex].copyOf()
         val upperLength = length(subtract(rawKnee, rawHip))
         val lowerLength = length(subtract(rawAnkle, rawKnee))
-        if (length(subtract(ankle, rawAnkle)) <= 1e-9) {
-            points[kneeIndex] = rawKnee
-            points[ankleIndex] = ankle
-            points[footIndex] = toe
-            return sampledSide
-        }
-        points[kneeIndex] = solveKnee(rawHip, rawKnee, rawAnkle, ankle, upperLength, lowerLength, side)
-        points[ankleIndex] = ankle
-        points[footIndex] = toe
-        return sampledSide
+        val solved = solveInterpolatedContactLeg(
+            rawHip, rawKnee, rawAnkle, ankle, toe, materialPivot,
+            upperLength, lowerLength, side, sampledSide,
+        )
+        points[kneeIndex] = solved.knee
+        points[ankleIndex] = solved.ankle
+        points[footIndex] = solved.foot
+        return solved.sideAxis
     }
 
     private fun firstActiveAndDifferent(track: ContactFootTrack, first: Int, last: Int): Boolean =
-        track.version == 2 && track.active[first] && track.active[last] && track.anchorIds[first] != track.anchorIds[last]
+        track.version == 2 && track.active[first] && track.active[last] && track.anchorIds[first] != track.anchorIds[last] &&
+            !sameNativeRollingInterval(track.episodeByFrame.getOrNull(first), track.episodeByFrame.getOrNull(last))
 
     private fun firstActiveIndex(track: ContactFootTrack, first: Int, last: Int): Int =
         if (track.active[first]) first else last
@@ -487,7 +622,7 @@ internal class FixedRigPlayback private constructor(
                 nativeFootGeometry, canonicalFootScale,
             )
             val material = parseMaterialFrames(value.get("materialFrames"), names, parents, offsets, coordinates)
-            val result = FixedRigPlayback(names, parents, order, offsets, slots, coordinates, continuous, smoothLimiter, contactTracks, canonicalExecution, supportTracks, material)
+            val result = FixedRigPlayback(names, parents, order, offsets, slots, coordinates, continuous, smoothLimiter, contactTracks, canonicalExecution, supportTracks, material, nativeFootGeometry, canonicalFootScale)
             if (material != null) {
                 for (index in coordinates.indices) {
                     val reference = result.globalRotations(material.coordinates,checkNotNull(result.referenceQuaternionTracks),index,index,0.0,false)
@@ -590,7 +725,12 @@ private data class ContactEpisode(
     val targetWorld: DoubleArray?,
     val surfaceNormal: DoubleArray?,
     val planeOffsetMeters: Double,
-)
+    val supportIntervalId: String? = null,
+    val regionRole: String = "full_sole",
+) {
+    /** A height-only episode stamped by the producer as part of a rolling interval. */
+    val isRollingInterval: Boolean get() = mode == "verticalOnly" && !supportIntervalId.isNullOrEmpty()
+}
 
 private data class ContactFootTrack(
     val version: Int,
@@ -717,8 +857,15 @@ private fun parseContactFootTracks(
             val rawAxis = parseVector(sideAxesJson[index], "$side side axis $index", strictNumbers = true)
             require(kotlin.math.abs(length(rawAxis) - 1.0) <= 1e-4) { "$side side axis must be normalized" }
             val axis = normalized(rawAxis, "$side side axis $index")
-            require(kotlin.math.abs(dot(axis, directions[index])) <= 1e-4) { "$side side axis must be perpendicular to direction" }
-            axis
+            // Side hints follow the producer's stored material forward authority.
+            // Project onto its perpendicular plane exactly as native_foot_bone_frame,
+            // wear_exact_mesh.js and the preview renderer do, then reject only a
+            // collinear hint that carries no roll information. Perpendicular input
+            // is unchanged by the projection, so legacy tracks stay identical.
+            val direction = directions[index]
+            val lateral = DoubleArray(3) { axis[it] - direction[it] * dot(axis, direction) }
+            require(length(lateral) > 1e-6) { "$side side axis must not be collinear with its direction" }
+            normalized(lateral, "$side side axis $index")
         }
         val episodes = episodesJson.mapIndexed { index, element ->
             val episode = element.asJsonObject
@@ -743,6 +890,11 @@ private fun parseContactFootTracks(
             require(role in setOf("forefoot", "heel", "full_sole")) { "$side episode $index has unsupported regionRole" }
             val mode = string("mode")
             require(mode == "stationary" || mode == "verticalOnly") { "$side episode $index has unsupported mode" }
+            val intervalElement = episode.get("supportIntervalId")
+            val supportIntervalId = if (intervalElement != null && intervalElement.isJsonPrimitive &&
+                intervalElement.asJsonPrimitive.isString) {
+                intervalElement.asString.takeIf { it.isNotBlank() }
+            } else null
             require(string("primitiveId") == "wearShoe:${side}_ankle->${side}_foot") { "$side episode $index has wrong primitiveId" }
             val triangleIndex = integer("triangleIndex")
             require(triangleIndex in 0 until 48) { "$side episode $index has an invalid native shoe triangle" }
@@ -814,7 +966,7 @@ private fun parseContactFootTracks(
                     "$side episode $index material offset does not match its native shoe triangle+barycentric binding"
                 }
             }
-            ContactEpisode(start, end, anchor, mode, localOffset, referenceLength, target, normal, planeOffset)
+            ContactEpisode(start, end, anchor, mode, localOffset, referenceLength, target, normal, planeOffset, supportIntervalId, role)
         }
         val byFrame = arrayOfNulls<ContactEpisode>(frameCount)
         episodes.forEach { episode ->
@@ -939,28 +1091,81 @@ private fun rotate(rotation: Array<DoubleArray>, vector: DoubleArray) = DoubleAr
     dot(rotation[row], vector)
 }
 
+internal data class InterpolatedContactLeg(
+    val knee: DoubleArray,
+    val ankle: DoubleArray,
+    val foot: DoubleArray,
+    val sideAxis: DoubleArray?,
+)
+
+/** Same bounded pivot-preserving repair as Python's _solve_interpolated_contact_leg. */
+internal fun solveInterpolatedContactLeg(
+    hip: DoubleArray, knee: DoubleArray, sourceAnkle: DoubleArray,
+    ankle: DoubleArray, foot: DoubleArray, pivot: DoubleArray,
+    thigh: Double, shin: Double, side: String, sideAxis: DoubleArray? = null,
+): InterpolatedContactLeg {
+    val upperExcess = length(subtract(ankle, hip)) - thigh - shin
+    var effectiveAnkle = ankle
+    var effectiveFoot = foot
+    var effectiveSide = sideAxis
+    // Larger over-reach and all under-reach still go to the strict solver.
+    if (upperExcess > 1e-8 && upperExcess <= 0.003 + 1e-12) {
+        val radius = subtract(ankle, pivot)
+        val arm = subtract(hip, pivot)
+        val radiusLength = length(radius)
+        val armLength = length(arm)
+        require(radiusLength > 1e-9 && armLength > 1e-9) { "$side degenerate contact reach repair" }
+        val target = (thigh + shin) * (1.0 - 1e-9)
+        val cosine = ((radiusLength * radiusLength + armLength * armLength - target * target) /
+            (2.0 * radiusLength * armLength)).coerceIn(-1.0, 1.0)
+        val currentCosine = (dot(radius, arm) / (radiusLength * armLength)).coerceIn(-1.0, 1.0)
+        val angle = acos(currentCosine) - acos(cosine)
+        val turn = cross(scale(radius, 1.0 / radiusLength), arm)
+        require(length(turn) > 1e-12) { "$side undefined contact reach repair axis" }
+        val axis = scale(turn, 1.0 / length(turn))
+        fun rotateAboutPivotAxis(vector: DoubleArray) = add(
+            add(scale(vector, cos(angle)), scale(cross(axis, vector), sin(angle))),
+            scale(axis, dot(axis, vector) * (1.0 - cos(angle))),
+        )
+        effectiveAnkle = add(pivot, rotateAboutPivotAxis(radius))
+        effectiveFoot = add(pivot, rotateAboutPivotAxis(subtract(foot, pivot)))
+        effectiveSide = sideAxis?.let(::rotateAboutPivotAxis)
+    }
+    return InterpolatedContactLeg(
+        solveKnee(hip, knee, sourceAnkle, effectiveAnkle, thigh, shin, side),
+        effectiveAnkle, effectiveFoot, effectiveSide,
+    )
+}
+
 private fun solveKnee(
     hip: DoubleArray, rawKnee: DoubleArray, oldAnkle: DoubleArray, ankle: DoubleArray,
     upperLength: Double, lowerLength: Double, side: String,
 ): DoubleArray {
     require(upperLength > 1e-8 && lowerLength > 1e-8) { "Contact foot track has a degenerate $side leg" }
-    val oldAxis = normalized(subtract(oldAnkle, hip), "$side original hip-to-ankle axis")
+    val oldDelta = subtract(oldAnkle, hip)
+    val oldLength = length(oldDelta)
+    val oldAxis = scale(oldDelta, 1.0 / max(oldLength, 1e-12))
     val rawPole = subtract(rawKnee, hip)
     val oldAlong = dot(rawPole, oldAxis)
-    val transportedPole = normalized(DoubleArray(3) { rawPole[it] - oldAxis[it] * oldAlong }, "$side knee bend plane")
+    val projectedPole = DoubleArray(3) { rawPole[it] - oldAxis[it] * oldAlong }
+    val poleLength = length(projectedPole)
+    val poleDefined = oldLength > 1e-9 && poleLength > 1e-9
+    val unchangedAnkle = length(subtract(ankle, oldAnkle)) <= 1e-9
+    require(poleDefined || unchangedAnkle) { "$side undefined source knee pole" }
+    val transportedPole = scale(projectedPole, 1.0 / max(poleLength, 1e-12))
     val newDelta = subtract(ankle, hip)
     val distance = length(newDelta)
-    require(distance > 1e-8) { "Contact foot target collapses the $side leg" }
+    require(distance > 1e-9) { "Contact foot target collapses the $side leg" }
     val minimum = kotlin.math.abs(upperLength - lowerLength)
     val maximum = upperLength + lowerLength
-    require(distance >= minimum - 1e-7 && distance <= maximum + 1e-7) {
+    require(distance >= minimum - 1e-8 && distance <= maximum + 1e-8) {
         "Contact foot target is unreachable for $side leg (distance=$distance, range=$minimum..$maximum)"
     }
     val newAxis = scale(newDelta, 1.0 / distance)
     val rotationAxis = cross(oldAxis, newAxis)
     val rotationMagnitude = length(rotationAxis)
     val axisDot = dot(oldAxis, newAxis).coerceIn(-1.0, 1.0)
-    val pole = if (rotationMagnitude > 1e-10) {
+    val pole = if (rotationMagnitude > 1e-8) {
         val unitAxis = scale(rotationAxis, 1.0 / rotationMagnitude)
         val angle = atan2(rotationMagnitude, axisDot)
         val rotated = add(add(scale(transportedPole, cos(angle)), scale(cross(unitAxis, transportedPole), sin(angle))),
@@ -968,8 +1173,14 @@ private fun solveKnee(
         normalized(rotated, "$side transported knee pole")
     } else transportedPole
     val along = (upperLength * upperLength - lowerLength * lowerLength + distance * distance) / (2.0 * distance)
-    val height = sqrt(max(0.0, upperLength * upperLength - along * along))
-    return add(add(hip, scale(newAxis, along)), scale(pole, height))
+    val heightSquared = upperLength * upperLength - along * along
+    require(heightSquared >= -1e-8) { "$side invalid knee geometry" }
+    val bend = subtract(pole, scale(newAxis, dot(pole, newAxis)))
+    val bendLength = length(bend)
+    require(bendLength > 1e-9 || unchangedAnkle) { "$side undefined transported knee plane" }
+    if (unchangedAnkle && (!poleDefined || bendLength <= 1e-9)) return rawKnee
+    val height = sqrt(max(0.0, heightSquared))
+    return add(add(hip, scale(newAxis, along)), scale(bend, height / bendLength))
 }
 
 private data class RigQuaternion(val x: Double, val y: Double, val z: Double, val w: Double) {

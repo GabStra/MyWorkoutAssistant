@@ -309,8 +309,8 @@ def sample_rig_coordinates(rig, cursors, *, wrap=False):
     return np.concatenate([roots, rotvecs], axis=1)
 
 
-def sample_rig(rig, cursors, *, wrap=False, native_foot_geometry=None, foot_scale=None,
-               return_side_axes=False):
+def sample_rig_pose_coordinates(rig, cursors, *, wrap=False):
+    """The actual interpolated FK coordinates, including the socket clamp."""
     coordinates = sample_rig_coordinates(rig, cursors, wrap=wrap)
     # Keyframe socket projection does not preserve the collar plane under
     # rotation interpolation. Re-apply the same analytic clamp on samples so
@@ -322,6 +322,34 @@ def sample_rig(rig, cursors, *, wrap=False, native_foot_geometry=None, foot_scal
     coordinates = project_neck_attachment_values(
         coordinates, np.asarray(rig['offsets'], dtype=float), names, active,
         SOCKET_ALIGNMENT_MAX_LATERAL_RATIO - ANATOMY_FIT_MARGIN)
+    return coordinates
+
+
+def sample_contact_reach_margins(rig, cursors, *, wrap=False):
+    """Signed pre-repair reach distances and coverage of native unprotected IK.
+
+    Use the same socket-projected FK, material interpolation and contact target
+    as playback. Uncovered rows (keys, release, protected chains) are not a
+    reach certificate and must retain their normal production checks.
+    """
+    from .contact_interpolation import _sample_native_material_contact_tracks
+
+    cursors = np.asarray(cursors, dtype=float)
+    if (rig.get('contactFootTracks') or {}).get('version') != 2:
+        return (np.zeros((len(cursors), 2, 2)),
+                np.zeros((len(cursors), 2), dtype=bool))
+    coordinates = sample_rig_pose_coordinates(rig, cursors, wrap=wrap)
+    return _sample_native_material_contact_tracks(
+        rig, cursors, decode_rig(rig, coordinates), wrap=wrap, preserve_keys=True,
+        native_foot_geometry=rig.get('_nativeFootGeometryForSampling'),
+        foot_scale=rig.get('_nativeFootScaleForSampling'),
+        measure_unprotected_reach=True, signed_reach_margins=True,
+        sampled_coordinates=coordinates)
+
+
+def sample_rig(rig, cursors, *, wrap=False, native_foot_geometry=None, foot_scale=None,
+               return_side_axes=False):
+    coordinates = sample_rig_pose_coordinates(rig, cursors, wrap=wrap)
     points = decode_rig(rig, coordinates)
     from .contact_interpolation import sample_contact_foot_tracks
     if native_foot_geometry is None:

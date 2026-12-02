@@ -283,19 +283,23 @@ def native_torso_shell_geometry(points, names, *, binding=None, body_axes=None):
     display_hip_width=max(hip_width*1.25,display_shoulder_width*.56)
     pelvis_width=max(display_hip_width*1.08,sw*.64)
     hip_cap_radius=max(thigh_lengths)*.27*.46*.90
-    socket_half_width=max(display_hip_width*.50,np.linalg.norm(at('left_hip')-at('right_hip'))*.50+hip_cap_radius*.95)
-    pelvis_top=hip+(waist-hip)*.52
+    # JS uses per-frame hip separation; a silhouette norm without an axis
+    # would collapse every frame into one Frobenius scalar.
+    socket_half_width=np.maximum(display_hip_width*.50,
+        np.linalg.norm(at('left_hip')-at('right_hip'),axis=1,keepdims=True)*.50+hip_cap_radius*.95)
     pelvis_mid=hip+(waist-hip)*.38
     pelvis_bottom=hip+pelvis_up*(-hip_cap_radius*.50)
-    pelvis_junction=pelvis_top+pelvis_axes[2]*pelvis_width*.03
+    # Bridge the pelvis to the faired waist midway between those rings so the
+    # lower-back silhouette turns smoothly instead of forming a sharp lumbar corner.
+    pelvis_junction=pelvis_mid+(waist-pelvis_mid)*.52
     tracker=[0.]
     pelvis_bottom_ring=torso_ring(pelvis_bottom+pelvis_axes[2]*(-pelvis_width*.015),pelvis_axes,
         socket_half_width*.40,pelvis_depth*.65,1.,.42,1.08,.44,tracker)
     pelvis_bottom_ring=pelvis_bottom_ring.copy()
-    socket_extent=np.linalg.norm(at('left_hip')-at('right_hip'))*.5+hip_cap_radius*.65
+    socket_extent=np.linalg.norm(at('left_hip')-at('right_hip'),axis=1,keepdims=True)*.5+hip_cap_radius*.65
     for corner in (0,3,4,7):
         offset=pelvis_bottom_ring[:,corner]-hip
-        pelvis_bottom_ring[:,corner]+=pelvis_axes[0]*(np.sign(dot(offset,pelvis_axes[0]))[:,0]*socket_extent-dot(offset,pelvis_axes[0])[:,0])[:,None]
+        pelvis_bottom_ring[:,corner]+=pelvis_axes[0]*(np.sign(dot(offset,pelvis_axes[0]))*socket_extent-dot(offset,pelvis_axes[0]))
         pelvis_bottom_ring[:,corner]+=pelvis_axes[1]*(hip_cap_radius*.25-dot(offset,pelvis_axes[1])[:,0])[:,None]
     pelvis_mid_ring=torso_ring(pelvis_mid+pelvis_axes[2]*(-pelvis_width*.025),pelvis_axes,
         socket_half_width,max(pelvis_depth*1.25,hip_cap_radius*1.4),1.,.40,1.14,.38,tracker)
@@ -309,8 +313,24 @@ def native_torso_shell_geometry(points, names, *, binding=None, body_axes=None):
     cap=arm_lengths*.30*.44*.90
     half_width=np.maximum(np.linalg.norm(components['leftShoulder']-components['rightShoulder'],axis=1,keepdims=True)*.5-cap.sum()*.30,.001)
     upper_chest_ring=rounded_ring(upper_center,upper_chest_axes,half_width[:,0],sw*.24,upper_chest_back_depth)
+    # Socket collar: a rounded ring on the shoulder cap's lower slope that
+    # spreads the lateral step from the scapular contour into the pinned socket
+    # over two strips. Socket corners stay pinned to the joints. Mirrors the JS
+    # collar, built from the unpinned upper-chest contour before that ring is pinned.
+    socket_collar_ring=np.empty_like(back_ring)
+    for corner in range(8):
+        mid=(back_ring[:,corner]+upper_chest_ring[:,corner])*.5
+        if corner not in (0,3,4,7):
+            socket_collar_ring[:,corner]=mid
+        else:
+            positive=corner in (0,7)
+            center=components['leftShoulder' if positive else 'rightShoulder']
+            radius=cap[0 if positive else 1]
+            delta=mid-center
+            length=np.maximum(np.linalg.norm(delta,axis=1,keepdims=True),1e-12)
+            socket_collar_ring[:,corner]=center+delta/length*(radius*.60)
     for corner in (0,3,4,7):
-        positive=corner in (0,7); s='left' if positive else 'right'; radius=cap[0 if positive else 1]
+        positive=corner in (0,7); radius=cap[0 if positive else 1]
         upper_chest_ring[:,corner]=components['leftShoulder' if positive else 'rightShoulder']+upper_chest_axes[0]*((-1 if positive else 1)*radius*.45)+upper_chest_axes[2]*((1 if corner<4 else -1)*radius*.40)+upper_chest_axes[1]*radius*.25
     transition=components['transition']
     upper_transition_ring=directional_ring(transition,upper_chest_axes,sw*.12,sw*.09,sw*.09,corner_bevel=.38)
@@ -322,11 +342,12 @@ def native_torso_shell_geometry(points, names, *, binding=None, body_axes=None):
     neck_mid_ring=directional_ring(neck_mid,neck_mid_axes,sw*.115,sw*.085,sw*.085,corner_bevel=.38)
     neck_upper_ring=directional_ring(at('neck'),neck_mid_axes,sw*.10,sw*.075,sw*.075,corner_bevel=.38)
     source_rings=[pelvis_bottom_ring,pelvis_mid_ring,pelvis_junction_ring,waist_ring,chest_ring,
-                  back_ring,upper_chest_ring,trapezius_ring,upper_transition_ring,neck_mid_ring,neck_upper_ring]
+                  back_ring,socket_collar_ring,upper_chest_ring,trapezius_ring,upper_transition_ring,
+                  neck_mid_ring,neck_upper_ring]
     smooth=[source_rings[0]]
     for index,(lower,upper_ring) in enumerate(zip(source_rings[:-1],source_rings[1:])):
         smooth.append((lower+upper_ring)*.5)
-        if index+1==6:
+        if index+1==7:
             smooth.append(upper_ring)
     smooth.append(source_rings[-1])
     frame_vertices=[]
@@ -347,7 +368,7 @@ def native_torso_shell_geometry(points, names, *, binding=None, body_axes=None):
         if len(face)==3: triangles.append(face)
         else: triangles.extend(((face[0],face[1],face[2]),(face[0],face[2],face[3])))
     return {'vertices':np.asarray(frame_vertices,dtype=float),'triangles':np.asarray(triangles,dtype=np.int64),
-            'ringNames':['pelvisJunction','pelvisMid','pelvisBottom','waist','chest','upperBack','upperChest','trapezius','upperTransition','neckMid','neckUpper'],
+            'ringNames':['pelvisJunction','pelvisMid','pelvisBottom','waist','chest','upperBack','socketCollar','upperChest','trapezius','upperTransition','neckMid','neckUpper'],
             'upperBackQuads':components['posteriorQuads']}
 
 def leg_roll_closure_angle(last_side, first_side, last_axis, first_axis):

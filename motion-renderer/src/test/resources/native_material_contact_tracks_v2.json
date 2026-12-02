@@ -1,6 +1,12 @@
 {
   "schema": "native_material_contact_tracks_v2",
   "purpose": "portable Python/JS contract fixture; synthetic values, not source evidence",
+  "sampleProvenance": {
+    "regeneratedBy": "v1651-foot-fixture-verification",
+    "producer": "exercise_motion_pkg.foot_geometry.shoe_vertices (shared physical shoe mesh) evaluated at motion-renderer/src/test/resources/fixed-rig-parity.json canonical footScale; JS wearShoe parity 2.3e-16 m",
+    "reason": "v1635-human-foot-profile intentionally raised the physical upper profile [[.78,.70,.95],[1,.62,1.01],[.76,.94,.45]]; nativeShoeMaxY is the only sample value that moved. Sole/lower-bevel vertices, triangle index 11 [5,14,6], barycentric, materialPointWorld and nativeShoeMinY are unchanged.",
+    "pythonJsMaxY": 0.07843686567796243
+  },
   "track": {
     "version": 2,
     "left": {
@@ -163,7 +169,7 @@
       -0.009687701758998588
     ],
     "nativeShoeMinY": -0.014968636834052206,
-    "nativeShoeMaxY": 0.06019706358125354,
+    "nativeShoeMaxY": 0.061174936285003104,
     "expected": {
       "stationaryTargetWorld": [
         -0.014338792520803691,

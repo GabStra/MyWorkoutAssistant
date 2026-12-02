@@ -15,7 +15,7 @@ from scipy.spatial.transform import Rotation
 from .contact_heel_repair import (
     _EPS, _INTERIOR_MARGIN_DEGREES, _ROOT_LIMIT_METERS,
     _encode_foot_world_orientations, _encode_root_adjusted_pose,
-    _frame_state as _closed_chain_frame_state, _unit,
+    _frame_state as _closed_chain_frame_state, _follow_translation, _unit,
 )
 from .foot_kinematics import _source_knee_poles
 from .physical_validation import ARTICULATIONS, angles, source_articulation_fit_bounds
@@ -26,6 +26,9 @@ from .temporal_quality import body_orientation_axes
 _ROOT_COST_WEIGHT = 1e-3
 _NATIVE_FULLSOLE_TOLERANCE_METERS = 1e-5
 _ROOT_FEASIBILITY_TOLERANCE_RADIANS = 1e-7
+# Numerical restoration radius for released feet, not an anatomical tolerance.
+# Root, material rotation, and all emitted-pose constraints remain independent.
+_RELEASED_FOOT_SEARCH_LIMIT_METERS = .12
 
 
 def _frame_state(specs, frame, translation):
@@ -39,10 +42,15 @@ def _frame_state(specs, frame, translation):
     names, points, source_reference, source_parent, source_bend, reliable = context
     candidate = points[frame:frame+1].copy() + translation
     for spec, knee in zip(specs, knees):
+        active = spec.get('activePoseTarget', spec.get('activeContact'))
+        if active is not None and not active[frame]:
+            continue
         _, knee_i, ankle_i, toe_i = spec['indices']
         candidate[0, knee_i] = knee
-        candidate[0, ankle_i] = spec['targetAnkle'][frame] + translation*spec['ankleFollowsRoot'][frame]
-        candidate[0, toe_i] = spec['targetToe'][frame] + translation*spec['toeFollowsRoot'][frame]
+        candidate[0, ankle_i] = spec['targetAnkle'][frame] + _follow_translation(
+            spec, 'ankleFollowsRoot', frame, translation)
+        candidate[0, toe_i] = spec['targetToe'][frame] + _follow_translation(
+            spec, 'toeFollowsRoot', frame, translation)
     project_emitted = specs[0].get('projectEmittedPoints')
     if project_emitted is not None:
         candidate = project_emitted(frame, translation, candidate)
@@ -92,11 +100,15 @@ def _root_bend_deviation(specs, frame, translation, knees):
         return 0.
     total = 0.
     for spec, knee in zip(specs, knees):
+        active = spec.get('activePoseTarget', spec.get('activeContact'))
+        if active is not None and not active[frame]:
+            continue
         source_height = spec.get('sourceKneeHeight')
         if source_height is None:
             continue
         hip = spec['hip'][frame] + translation
-        ankle = spec['targetAnkle'][frame] + translation * spec['ankleFollowsRoot'][frame]
+        ankle = spec['targetAnkle'][frame] + _follow_translation(
+            spec, 'ankleFollowsRoot', frame, translation)
         line = ankle - hip
         distance = float(np.linalg.norm(line))
         if distance < _EPS:
@@ -1338,6 +1350,26 @@ def _native_fullsole_solver_constraints(
             except (KeyError, TypeError, ValueError):
                 camera_yaw_report['sourceRayFitAfterMirroredPair'] = {
                     'available': False, 'reason': 'coupled_source_ray_fit_unavailable'}
+    # Carry the actual physical sole normal into encoding. A material lateral
+    # axis is not a plane constraint: projecting its old world direction onto
+    # a new bone direction can roll an otherwise flat, yawed sole.
+    reference_world = rig.global_rotations(coordinates)
+    for side, values in orientations.items():
+        rows = np.asarray(values['frames'], dtype=int)
+        ankle_i, toe_i = (rig.names.index(f'{side}_ankle'),
+                          rig.names.index(f'{side}_foot'))
+        world = reference_world[toe_i][rows]
+        axes = np.einsum('fij,fj->fi', world, values['localMaterialAxes'])
+        vertices = shoe_vertices(
+            points[rows, ankle_i], points[rows, toe_i], axes, None, scale,
+            native_geometry=geometry['sides'][side])
+        sole = vertices[:, _NATIVE_SHOE_SOLE_RING_VERTICES]
+        _, _, vectors = np.linalg.svd(
+            sole - sole.mean(axis=1, keepdims=True), full_matrices=False)
+        normals = vectors[:, -1]
+        up = np.cross(axes, points[rows, toe_i] - points[rows, ankle_i])
+        normals *= np.where(np.sum(normals * up, axis=1) >= 0., 1., -1.)[:, None]
+        values['localSoleNormals'] = np.einsum('fji,fj->fi', world, normals)
     return {
         'pins': derived_pins, 'targets': derived_targets,
         'orientations': orientations, 'coverage': coverage,
@@ -1347,7 +1379,7 @@ def _native_fullsole_solver_constraints(
 
 def _native_material_point_solver_constraints(
         rig, points, coordinates, pinned, contact_targets, *,
-        native_foot_tracks, excluded_pins=None):
+        native_foot_tracks, excluded_pins=None, ankle_height_episodes=None):
     """Seed ankle/toe targets for fully anchored native material points.
 
     A stationary native material episode (forefoot/heel) owns the rendered
@@ -1400,6 +1432,38 @@ def _native_material_point_solver_constraints(
     derived_pins = np.asarray(pinned, dtype=bool).copy()
     derived_targets = empty_targets.copy()
     coverage, report_sides = {}, {}
+    # One shared measured height per proven ankle episode.  An *inferred*
+    # horizontal material authority has no trustworthy normal coordinate: its
+    # median Y is an artefact of the reconstruction pose.  When a same-side
+    # ankle-height episode covers these frames, the rigid shoe is rolled about
+    # the lateral axis so the material point and the ankle height are satisfied
+    # together, while the inferred tangential (X,Z) authority is preserved.
+    # Observed pins never enter this map, so their three-axis authority is
+    # untouched.
+    height_mask_by_side, height_value_by_side = {}, {}
+    for height_episode in ankle_height_episodes or []:
+        if not isinstance(height_episode, dict):
+            continue
+        side = str(height_episode.get('side') or '')
+        if side not in ('left', 'right'):
+            continue
+        try:
+            joint = int(height_episode['jointIndex'])
+            first = int(height_episode['startFrame'])
+            last = int(height_episode['endFrame'])
+        except (KeyError, TypeError, ValueError, OverflowError):
+            continue
+        if not (0 <= first <= last < count) or not 0 <= joint < len(rig.names):
+            continue
+        fixed = height_episode.get('heightMeters')
+        value = (float(fixed) if fixed is not None
+                 else float(np.mean(points[first:last + 1, joint, 1])))
+        if not np.isfinite(value):
+            continue
+        height_mask_by_side.setdefault(
+            side, np.zeros(count, dtype=bool))[first:last + 1] = True
+        height_value_by_side.setdefault(
+            side, np.full(count, np.nan))[first:last + 1] = value
     for side in ('left', 'right'):
         track = native_foot_tracks.get(side)
         if not isinstance(track, dict):
@@ -1422,6 +1486,7 @@ def _native_material_point_solver_constraints(
         side_entries = []
         skipped = 0
         kinds = {}
+        side_inferred_normal = {}
         for episode in track.get('episodes') or ():
             if not isinstance(episode, dict):
                 continue
@@ -1481,8 +1546,66 @@ def _native_material_point_solver_constraints(
             offset = ((forward * local[0] + lateral * local[1] + up * local[2])
                       * (bone_length / reference))
             material = points[eligible, ankle_i] + offset
+            anchor_id = str(episode.get('anchorId') or '')
+            height_mask = height_mask_by_side.get(side)
+            inferred_normalised = 0
+            pinned_ankle_rows = np.zeros(len(eligible), dtype=bool)
             ankle_target = points[eligible, ankle_i] + (target_world - material)
             toe_target = ankle_target + forward * bone_length
+            if anchor_id.startswith('inferred-') and height_mask is not None:
+                covered = height_mask[eligible]
+                if np.any(covered):
+                    # Coupled foot-roll solve.  The inferred episode owns the
+                    # material point tangentially and the same-side ankle
+                    # episode owns its normal height.  A rigid shoe satisfies
+                    # both at one foot pitch: rotate about the lateral axis so
+                    # the material offset's vertical component equals
+                    # (targetY - sharedHeight), then place the ankle so the
+                    # material point lands on the full target and the ankle
+                    # lands on the measured height.  Heading (lateral axis) is
+                    # preserved; an unreachable pitch is refused, not clamped.
+                    rows_c = np.flatnonzero(covered)
+                    heights = height_value_by_side[side][eligible][rows_c]
+                    required = target_world[1] - heights
+                    f = forward[rows_c]
+                    l = lateral[rows_c]
+                    u = up[rows_c]
+                    scale_off = bone_length / reference
+                    a_term = scale_off * (local[0] * f[:, 1] + local[2] * u[:, 1])
+                    b_term = scale_off * (local[0] * u[:, 1] - local[2] * f[:, 1])
+                    c_term = scale_off * local[1] * l[:, 1]
+                    deficit = required - c_term
+                    radius = np.hypot(a_term, b_term)
+                    phase = np.arctan2(b_term, a_term)
+                    ratio = np.clip(
+                        np.divide(deficit, radius, out=np.zeros_like(deficit),
+                                  where=radius > _EPS), -1., 1.)
+                    swing = np.arccos(ratio)
+                    wrap = lambda value: (value + np.pi) % (2. * np.pi) - np.pi
+                    first = phase + swing
+                    second = phase - swing
+                    theta = np.where(np.abs(wrap(first)) <= np.abs(wrap(second)),
+                                     first, second)
+                    theta = wrap(theta)
+                    ankle_tol = np.deg2rad(
+                        next(float(row[4]) for row in ARTICULATIONS
+                             if row[0] == f'{side}_ankle') - _INTERIOR_MARGIN_DEGREES)
+                    solvable = ((radius > _EPS) & np.isfinite(theta)
+                                & (np.abs(theta) <= ankle_tol))
+                    if np.all(solvable):
+                        ct, st = np.cos(theta), np.sin(theta)
+                        rolled_forward = ct[:, None] * f + st[:, None] * u
+                        rolled_up = -st[:, None] * f + ct[:, None] * u
+                        rolled_offset = ((rolled_forward * local[0]
+                                          + l * local[1]
+                                          + rolled_up * local[2]) * scale_off)
+                        ankle_c = (np.broadcast_to(target_world, (len(rows_c), 3))
+                                   .astype(float) - rolled_offset)
+                        toe_c = ankle_c + rolled_forward * bone_length
+                        ankle_target[rows_c] = ankle_c
+                        toe_target[rows_c] = toe_c
+                        pinned_ankle_rows[rows_c] = True
+                        inferred_normalised = int(len(rows_c))
             if (not np.isfinite(ankle_target).all()
                     or not np.isfinite(toe_target).all()):
                 continue
@@ -1490,12 +1613,17 @@ def _native_material_point_solver_constraints(
             # the derived targets for both endpoints, but pin only the joint
             # that the observed material region actually supports.
             derived_pins[eligible, contact_indices[0]] = True
+            if np.any(pinned_ankle_rows):
+                derived_pins[eligible[pinned_ankle_rows], ankle_i] = True
             derived_targets[eligible, ankle_i] = ankle_target
             derived_targets[eligible, toe_i] = toe_target
             occupied[eligible, ankle_i] = True
             occupied[eligible, toe_i] = True
             side_derived.append(eligible)
             side_entries.append({'episode': episode, 'frames': eligible})
+            if inferred_normalised:
+                side_inferred_normal[side] = (
+                    side_inferred_normal.get(side, 0) + inferred_normalised)
             kinds[f'{role}:stationary'] = kinds.get(f'{role}:stationary', 0) + 1
         if side_derived:
             coverage.setdefault(side, []).extend(side_entries)
@@ -1504,6 +1632,8 @@ def _native_material_point_solver_constraints(
                     sum(len(rows) for rows in side_derived)),
                 'regionModes': kinds,
                 'observedPinSkippedFrameCount': int(skipped),
+                'inferredCoupledFootRollFrameCount': int(
+                    side_inferred_normal.get(side, 0)),
                 'reference': 'stored_playback_material_point_seed',
             }
     if not coverage:
@@ -1734,6 +1864,667 @@ def _native_fullsole_encoded_check(
     }
 
 
+def _material_anchor_positions(rig, coordinates, coverage, geometry, scale, *,
+                               frame_indices=None):
+    """Evaluate the owned mesh points, never their provisional IK endpoints."""
+    from .body_surface_geometry import evaluate_contact_patch
+    from .foot_geometry import shoe_vertices
+    from .material_region_support import shoe_triangles
+
+    points = rig.decode(coordinates)
+    axes = _native_side_axes_for_coordinates(
+        rig, coordinates, {}, frame_indices=frame_indices)
+    positions = {}
+    for side, entries in coverage.items():
+        ankle, toe = (rig.names.index(f'{side}_{part}') for part in ('ankle', 'foot'))
+        vertices = shoe_vertices(
+            points[:, ankle], points[:, toe], axes[side], None, scale,
+            native_geometry=geometry['sides'][side])
+        for index, entry in enumerate(entries):
+            episode = entry['episode']
+            primitive = episode['primitiveId']
+            positions[side, index] = evaluate_contact_patch(
+                {primitive: {'vertices': vertices, 'triangles': shoe_triangles()}},
+                {'primitiveId': primitive, 'points': [{
+                    'triangleIndex': episode['triangleIndex'],
+                    'barycentric': episode['barycentric'],
+                }]})[:, 0]
+    return positions
+
+
+def _native_material_seed_check(rig, coordinates, coverage, geometry, scale, *,
+                                frame_indices=None):
+    """A material seed owns its calibrated anchor, not a derived ankle/toe."""
+    try:
+        positions = _material_anchor_positions(
+            rig, coordinates, coverage, geometry, scale, frame_indices=frame_indices)
+        errors = [
+            np.linalg.norm(positions[side, index][entry['frames']]
+                           - np.asarray(entry['episode']['targetWorld']), axis=-1)
+            for side, entries in coverage.items()
+            for index, entry in enumerate(entries)
+        ]
+        maximum = max((float(np.max(row, initial=0.)) for row in errors), default=0.)
+    except (KeyError, TypeError, ValueError, IndexError) as error:
+        return {'passed': False, 'reason': f'material_seed_geometry_unavailable:{error}'}
+    return {
+        'passed': bool(np.isfinite(maximum)
+                       and maximum <= _NATIVE_FULLSOLE_TOLERANCE_METERS),
+        'maximumAnchorErrorMeters': maximum,
+        'toleranceMeters': _NATIVE_FULLSOLE_TOLERANCE_METERS,
+    }
+
+
+def _solve_material_seed_frame(evaluate, seeds, bounds, *, released_translation_slices=()):
+    """Find a feasible bounded pose, not an optimum inside the feasible set.
+
+    An anchored sole can lie exactly on its floor, so the positive interior
+    target used by numerical restoration need not be attainable. Retain the
+    first actually evaluated feasible pose, including finite-difference probes,
+    rather than polishing an already acceptable seed toward that target.
+    The emitted whole-track checks remain authoritative.
+    """
+    class FeasiblePose(Exception):
+        def __init__(self, value, margins, coordinates):
+            self.result = (float(np.min(margins)), value.copy(), coordinates.copy())
+
+    def checked(value):
+        margins, coordinates = evaluate(value)
+        if (coordinates is not None and np.isfinite(coordinates).all()
+                and np.isfinite(margins).all()
+                and np.all(np.abs(value) <= bounds)
+                and np.min(margins) >= -1e-8):
+            raise FeasiblePose(value, margins, coordinates)
+        return margins, coordinates
+
+    best = None
+    expansion_attempted = False
+
+    def expand_saturated(value):
+        nonlocal expansion_attempted
+        if expansion_attempted:
+            return None
+        expanded = bounds.copy()
+        for section in released_translation_slices:
+            if np.any(np.abs(value[section]) >= bounds[section] - 1e-6):
+                expanded[section] = np.maximum(
+                    bounds[section], _RELEASED_FOOT_SEARCH_LIMIT_METERS)
+        if not np.any(expanded > bounds):
+            return None
+        expansion_attempted = True
+        return _solve_material_seed_frame(evaluate, [value], expanded)
+
+    try:
+        for seed in seeds:
+            result = least_squares(
+                lambda value: np.minimum(checked(value)[0] - 1e-6, 0.),
+                np.clip(seed, -bounds, bounds), bounds=(-bounds, bounds),
+                max_nfev=100, diff_step=1e-5, ftol=1e-10, xtol=1e-10, gtol=1e-10)
+            trial_margins, trial_q = checked(result.x)
+            if trial_q is not None and np.min(trial_margins) < -1e-8:
+                # Restore a saturated numerical box before spending two more
+                # optimizer passes polishing its infeasible boundary.
+                expanded_result = expand_saturated(result.x)
+                if expanded_result is not None:
+                    if expanded_result[0] >= -1e-8:
+                        return expanded_result
+                    if best is None or expanded_result[0] > best[0]:
+                        best = expanded_result
+                polished = minimize(
+                    lambda value: float(np.sum((value / bounds) ** 2)) * 1e-4,
+                    result.x, method='SLSQP', bounds=list(zip(-bounds, bounds)),
+                    constraints=[{'type': 'ineq',
+                                  'fun': lambda value: checked(value)[0] - 1e-6}],
+                    options={'maxiter': 100, 'ftol': 1e-10})
+                if np.min(checked(polished.x)[0]) > np.min(checked(result.x)[0]):
+                    result = polished
+                if np.min(checked(result.x)[0]) < -1e-8:
+                    restored = least_squares(
+                        lambda value: np.minimum(checked(value)[0] - 1e-6, 0.),
+                        np.clip(result.x, -bounds, bounds), bounds=(-bounds, bounds),
+                        max_nfev=100, diff_step=1e-7,
+                        ftol=1e-12, xtol=1e-12, gtol=1e-12)
+                    if np.min(checked(restored.x)[0]) > np.min(checked(result.x)[0]):
+                        result = restored
+            margins, coordinates = checked(result.x)
+            score = float(np.min(margins))
+            if best is None or score > best[0]:
+                best = (score, result.x.copy(), coordinates)
+    except FeasiblePose as feasible:
+        return feasible.result
+    if best is not None and best[0] < -1e-8:
+        restored = expand_saturated(best[1])
+        if restored is not None and restored[0] > best[0]:
+            return restored
+    return best
+
+
+def _material_seed_constraint_diagnostics(specs, margins, heights):
+    """Name feasibility rows without treating source priors as measurements.
+
+    The source-relative angle envelopes are acceptance policies, not measured
+    uncertainty intervals or independent anatomical limits. Floor/contact rows
+    are geometric requirements. Numerical search boxes are reported separately.
+    """
+    rows = []
+    for spec in specs:
+        rows.extend((f"{spec['side']}_knee_source_envelope",
+                     f"{spec['side']}_ankle_source_envelope"))
+    rows.extend(f"{spec['side']}_hinge_source_direction" for spec in specs)
+    floor_start = len(rows)
+    rows.extend(("left_native_shoe_floor", "right_native_shoe_floor"))
+    for spec in specs:
+        rows.extend((f"{spec['side']}_foot_source_heading",
+                     f"{spec['side']}_foot_source_pitch"))
+    contact_start = len(rows)
+    rows.append("required_joint_pin")
+    rows.extend(f"ankle_height_episode_{index}" for index in range(len(heights)))
+    if len(rows) != len(margins):
+        raise ValueError("material seed diagnostic rows do not match feasibility margins")
+    result = []
+    for index, (name, value) in enumerate(zip(rows, margins)):
+        geometric = floor_start <= index < floor_start + 2 or index >= contact_start
+        result.append({
+            "constraint": name,
+            "kind": "geometric_requirement" if geometric else "source_reference_policy",
+            "margin": float(value * .1 if geometric else value),
+            "unit": "meters" if geometric else "radians",
+        })
+    return result
+
+
+def _temporal_playback_floor_margins(rig, coordinates, frame, *, project, tracks,
+                                     geometry, scale, floor_y, cyclic):
+    """Measure a proposal through the actual projection and playback owners.
+
+    A changed key affects four Hermite intervals (including their tangents).
+    Keep the complete clock/material binding, sampling only that neighborhood;
+    slicing the rig would change both the interpolation and contact ownership.
+    """
+    from .controlled_motion import _sampling_payload
+    from .contact_interpolation import ContactFootIKUnreachable, refresh_contact_foot_tracks
+    from .foot_geometry import shoe_vertices
+    from .rig_playback import PLAYBACK_FLOOR_LIMIT_METERS, sample_rig
+
+    projected = project(coordinates)
+    axes = _native_side_axes_for_coordinates(
+        rig, projected, {'_nativeFootMaterialTracks': tracks})
+    refreshed = refresh_contact_foot_tracks(
+        rig, rig.decode(projected), tracks, side_axes=axes)
+    count = len(coordinates)
+    intervals = (np.atleast_1d(frame)[:, None] + np.arange(-2, 2)).ravel()
+    intervals = (np.unique(intervals % count) if cyclic else
+                 intervals[(intervals >= 0) & (intervals < count - 1)])
+    cursors = np.unique((intervals[:, None] + np.arange(5) / 4.).ravel())
+    if cyclic:
+        cursors = np.unique(cursors % count)
+    payload = _sampling_payload(rig, projected)
+    payload.update(contactFootTracks=refreshed,
+                   _nativeFootGeometryForSampling=geometry,
+                   _nativeFootScaleForSampling=scale)
+    try:
+        sampled, sampled_axes = sample_rig(
+            payload, cursors, wrap=cyclic, return_side_axes=True)
+    except ContactFootIKUnreachable:
+        return np.full(2 * len(cursors), -1.)
+    margins = []
+    for side in ('left', 'right'):
+        ankle, foot = (rig.names.index(f'{side}_{part}') for part in ('ankle', 'foot'))
+        surface = shoe_vertices(
+            sampled[:, ankle], sampled[:, foot], sampled_axes[side], None, scale,
+            native_geometry=geometry['sides'][side])
+        margins.extend((surface[:, :, 1].min(axis=1) - floor_y
+                        + PLAYBACK_FLOOR_LIMIT_METERS) / .1)
+    return np.asarray(margins)
+
+
+def _coupled_temporal_root_seed(nodes, encoded, *, cyclic, deadline,
+                                playback_margins=None):
+    """Improve temporal root motion without leaving the material pose manifold.
+
+    Each block contains root and foot variables together. A root-only filtered
+    track is not a feasible pose: rotating an anchored shoe changes the ankle
+    and hence the admissible hip position. Keep the first feasible track as a
+    fidelity reference and accept only feasible, objective-decreasing blocks.
+    """
+    count = len(encoded)
+    if len(nodes) != count or count < 3:
+        return encoded, {'applied': False, 'reason': 'incomplete_temporal_window'}
+    roots = encoded[:, :3].copy()
+    initial_roots = roots.copy()
+    initial_values = [node['value'].copy() for node in nodes]
+    d2 = np.zeros((count if cyclic else count - 2, count))
+    for row in range(len(d2)):
+        center = row if cyclic else row + 1
+        d2[row, (center - 1) % count] = 1.
+        d2[row, center] = -2.
+        d2[row, (center + 1) % count] = 1.
+    before = float(np.sum((d2 @ roots) ** 2))
+    accepted = 0
+    result = encoded.copy()
+    attempts = []
+
+    def report(reason=None):
+        return {'applied': bool(accepted), 'acceptedBlocks': accepted,
+                'initialRootCurvature': before,
+                'finalRootCurvature': float(np.sum((d2 @ roots) ** 2)),
+                'playbackConstrained': playback_margins is not None,
+                'attempts': attempts, **({'reason': reason} if reason else {})}
+
+    # Two bounded Gauss-Seidel sweeps couple neighboring poses without a dense
+    # whole-clip numerical Jacobian. Every block retains all original constraints.
+    for _ in range(2):
+        # Spend a bounded budget on the largest defects, not always the prefix.
+        curvature_energy = np.sum((d2 @ roots) ** 2, axis=1)
+        priority = np.abs(d2).T @ curvature_energy
+        order = np.argsort(-priority, kind='stable')
+        for frame in order:
+            if monotonic() >= deadline:
+                return result, report('temporal_deadline')
+            # A transition can already be floor-infeasible before the later
+            # free-foot repair. One key alone cannot fix its neighboring
+            # tangent while retaining its material anchor. Solve those keys
+            # together rather than repeatedly rejecting the same block.
+            block = np.array([frame])
+            if (playback_margins is not None
+                    and np.min(playback_margins(result, block)) < 0.):
+                block = np.arange(frame - 1, frame + 2)
+                block = (np.unique(block % count) if cyclic else
+                         block[(block >= 0) & (block < count)])
+            sizes = [len(nodes[index]['value']) for index in block]
+            edges = np.r_[0, np.cumsum(sizes)]
+            value = np.concatenate([nodes[index]['value'] for index in block])
+            bounds = np.concatenate([nodes[index]['bounds'] for index in block])
+            rows = np.flatnonzero(np.any(d2[:, block], axis=1))
+            coefficients = d2[np.ix_(rows, block)]
+            neighbor = d2[rows] @ roots - coefficients @ roots[block]
+            cache = {}
+            key_margin_counts = {}
+
+            def state(x):
+                if monotonic() >= deadline:
+                    raise TimeoutError('coupled temporal seed exceeded deadline')
+                key = tuple(x)
+                if key not in cache:
+                    evaluated = [nodes[index]['evaluate'](x[start:end])
+                                 for index, start, end in zip(block, edges[:-1], edges[1:])]
+                    margins = np.concatenate([entry[0] for entry in evaluated])
+                    key_margin_counts[key] = len(margins)
+                    q = (np.concatenate([entry[1] for entry in evaluated])
+                         if all(entry[1] is not None for entry in evaluated) else None)
+                    if playback_margins is not None:
+                        # Always retain a fixed constraint dimension, including
+                        # outside the key-pose construction domain.
+                        trial = result.copy()
+                        if q is not None:
+                            trial[block] = q
+                        dense = playback_margins(trial, block)
+                        margins = np.r_[margins, dense if q is not None else
+                                        np.full_like(dense, -1.)]
+                    cache[key] = margins, q
+                return cache[key]
+
+            def objective(x):
+                _, q = state(x)
+                if q is None:
+                    return 1e12
+                curvature = neighbor + coefficients @ q[:, :3]
+                fidelity = (q[:, :3] - initial_roots[block]) / .02
+                material_change = np.concatenate([
+                    (x[start + 3:end] - initial_values[index][3:]) / .35
+                    for index, start, end in zip(block, edges[:-1], edges[1:])])
+                return float(8. * np.sum((curvature / .02) ** 2)
+                             + np.sum(fidelity ** 2) + material_change @ material_change)
+
+            try:
+                old_cost = objective(value)
+                proposal = minimize(
+                    objective, value, method='SLSQP', bounds=list(zip(-bounds, bounds)),
+                    constraints=[{'type': 'ineq', 'fun': lambda x: state(x)[0]}],
+                    options={'maxiter': 12, 'ftol': 1e-8, 'disp': False})
+                margins, q = state(proposal.x)
+                admissible = (q is not None and np.isfinite(q).all()
+                        and np.isfinite(margins).all() and np.min(margins) >= -1e-8
+                        and np.all(np.abs(proposal.x) <= bounds)
+                        and objective(proposal.x) < old_cost - 1e-9)
+                split = key_margin_counts[tuple(proposal.x)]
+                attempts.append({
+                    'frames': block.tolist(), 'accepted': bool(admissible),
+                    'solverMessage': str(proposal.message),
+                    'iterations': int(proposal.nit),
+                    'minimumKeyMargin': float(np.min(margins[:split])),
+                    'minimumPlaybackMarginMeters': (
+                        float(np.min(margins[split:]) * .1)
+                        if playback_margins is not None else None),
+                })
+                if admissible:
+                    for index, start, end in zip(block, edges[:-1], edges[1:]):
+                        nodes[index]['value'] = proposal.x[start:end].copy()
+                    result[block] = q
+                    roots[block] = q[:, :3]
+                    accepted += 1
+            except TimeoutError:
+                return result, report('temporal_deadline')
+    return result, report()
+
+
+def _coupled_material_seed(rig, baseline, specs, coverage, pins, targets, *,
+                           geometry, scale, floor_y, deadline, project,
+                           root_prefix=(), ankle_height_episodes=None,
+                           projection_tracks=None, cyclic=False, playback_tracks=None,
+                           region_observations=None, fps=30.):
+    from .coupled_trajectory_initialization import solve_coupled_trajectory
+
+    if playback_tracks is None:
+        return None, None, {
+            'feasible': False, 'reason': 'production_playback_tracks_required',
+            'status': 'bounded_solver_failure', 'infeasibilityProven': False}
+    return solve_coupled_trajectory(
+        rig, baseline, specs, pins, targets, project=project, tracks=playback_tracks,
+        geometry=geometry, scale=scale, floor_y=floor_y, cyclic=cyclic,
+        deadline=deadline, height_episodes=ankle_height_episodes,
+        region_observations=region_observations, fps=fps)
+
+
+def _per_key_material_seed(rig, baseline, specs, coverage, pins, targets, *,
+                           geometry, scale, floor_y, deadline, project,
+                           root_prefix=(), ankle_height_episodes=None,
+                           projection_tracks=None, cyclic=False, playback_tracks=None):
+    """Historical per-key diagnostic, no longer a production initializer.
+
+    Endpoint owners are immutable. Material owners rotate about their actual
+    barycentric shoe point; released feet may translate within a small search
+    box. These are search bounds, not relaxed acceptance tolerances.
+    """
+    from .contact_heel_repair import _encode_targets
+    from .foot_geometry import shoe_vertices
+    from .anatomical_repair import repair_residuals
+
+    points = rig.decode(baseline)
+    height_episodes = _resolve_ankle_height_episodes(ankle_height_episodes, points)
+    world = rig.global_rotations(baseline)
+    # At fixed integer frames, native material calibration and shoe shape are
+    # immutable. Sample the production geometry once, then transport its local
+    # vertices with the current FK foot rotation. This avoids resampling the
+    # entire reference curve and rebuilding the cage on every derivative probe.
+    # Keep the original consumer for rigs without an immutable material binding.
+    local_shoes = {}
+    if getattr(rig, 'material_frames', None) is not None:
+        axes = _native_side_axes_for_coordinates(
+            rig, baseline, {}, frame_indices=np.arange(len(points)))
+        for side in ('left', 'right'):
+            ankle, toe = (rig.names.index(f'{side}_{part}')
+                          for part in ('ankle', 'foot'))
+            vertices = shoe_vertices(
+                points[:, ankle], points[:, toe], axes[side], None, scale,
+                native_geometry=geometry['sides'][side])
+            local_shoes[side] = np.einsum(
+                'fji,fvj->fvi', world[toe], vertices - points[:, ankle, None, :])
+    materials = _material_anchor_positions(rig, baseline, coverage, geometry, scale)
+    # Plane-only episodes still own a material point. If they are omitted from
+    # the coupled variables, the final shin-orbit projector can destroy a
+    # floor-feasible seed. Keep their inferred material identity fixed across
+    # the episode, but do not manufacture a stationary world anchor: each
+    # frame retains its source tangent position on the observed plane.
+    plane_coverage = {}
+    for side, entries in _native_plane_projection_targets(
+            rig.names, points, projection_tracks,
+            {'rig': rig, 'coordinates': baseline}).items():
+        ankle, toe = (rig.names.index(f'{side}_{part}')
+                      for part in ('ankle', 'foot'))
+        for entry in entries:
+            rows = np.asarray(entry['rows'], dtype=int)
+            # Observed endpoint pins retain their existing placement owner.
+            rows = rows[~pins[rows, ankle] & ~pins[rows, toe]]
+            if len(rows):
+                plane_coverage.setdefault(side, []).append(
+                    {'episode': entry['episode'], 'frames': rows})
+    plane_materials = _material_anchor_positions(
+        rig, baseline, plane_coverage, geometry, scale)
+    names, _, reference, *_ = specs[0]['sourceHingeContext']
+    body_axes = body_orientation_axes(points, names)
+    basis = frame_basis(body_axes[:, 1], body_axes[:, 0])
+    moving = sorted({joint for spec in specs for joint in spec['indices'][1:]})
+    altered = deepcopy(specs)
+    for spec in altered:
+        spec.pop('projectEmittedPoints', None)
+    # A source envelope is an acceptance constraint, not a geometric singularity.
+    # Keep constructing the exact two-bone pose across that boundary so shoe
+    # clearance retains its gradient. Strict margins from ``altered`` below
+    # still reject every out-of-envelope pose; reach-annulus failure stays fatal.
+    construction_specs = [
+        {**spec, 'kneeLower': np.zeros(len(points)),
+         'kneeUpper': np.full(len(points), np.pi)}
+        for spec in altered
+    ]
+    encoded = baseline.copy()
+    offsets = np.zeros((len(points), 3))
+    previous = None
+    previous_variables = None
+    evaluations = 0
+    frame_reports = []
+    temporal_nodes = []
+    for frame in range(len(points)):
+        frame_started = monotonic()
+        frame_evaluations = evaluations
+        heights = [episode for episode in height_episodes
+                   if episode['startFrame'] <= frame <= episode['endFrame']]
+        owners = {}
+        for side, entries in coverage.items():
+            for index, entry in enumerate(entries):
+                if frame in entry['frames']:
+                    owners[side] = (entry, materials[side, index][frame])
+        for side, entries in plane_coverage.items():
+            if side in owners:
+                continue
+            for index, entry in enumerate(entries):
+                if frame in entry['frames']:
+                    owners[side] = (entry, plane_materials[side, index][frame])
+        variables = []
+        for spec in altered:
+            side = spec['side']
+            _, _, ankle, toe = spec['indices']
+            if side in owners:
+                variables.append((spec, 'rotation', .35))
+            elif (not pins[frame, ankle] and not pins[frame, toe]
+                  and not spec['activeContact'][frame]
+                  and not spec['ankleHeightEpisodeMask'][frame]):
+                variables.append((spec, 'translation', .04))
+        bounds = np.r_[np.full(3, _ROOT_LIMIT_METERS),
+                       *[np.full(3, bound) for _, _, bound in variables]]
+        variable_keys = tuple((spec['side'], kind) for spec, kind, _ in variables)
+        continuation = previous is not None and previous_variables == variable_keys
+        if continuation:
+            for index, (_, kind, _) in enumerate(variables):
+                section = slice(3 + 3 * index, 6 + 3 * index)
+                if kind == 'translation' and np.any(
+                        np.abs(previous[section]) > bounds[section]):
+                    # Preserve a previously accepted search-box expansion.
+                    # Never carry a rotation into a translation slot (or a
+                    # different side) merely because the vector sizes match.
+                    bounds[section] = _RELEASED_FOOT_SEARCH_LIMIT_METERS
+        original_targets = {spec['side']: (
+            spec['targetAnkle'][frame].copy(), spec['targetToe'][frame].copy())
+            for spec in altered}
+
+        def evaluate(value, frame=frame, variables=variables, owners=owners,
+                     original_targets=original_targets, heights=heights):
+            nonlocal evaluations
+            if monotonic() >= deadline:
+                raise TimeoutError(
+                    f'coupled material seed exceeded deadline at frame {frame}; '
+                    f'{evaluations} geometry evaluations')
+            evaluations += 1
+            orientations = {}
+            for index, (spec, kind, _) in enumerate(variables):
+                side = spec['side']
+                _, _, ankle, toe = spec['indices']
+                change = value[3 + 3 * index:6 + 3 * index]
+                if kind == 'rotation':
+                    entry, material = owners[side]
+                    rotation = Rotation.from_rotvec(change).as_matrix()
+                    episode = entry['episode']
+                    if 'targetWorld' in episode:
+                        target = np.asarray(episode['targetWorld'])
+                    else:
+                        normal = np.asarray(episode['surfaceNormal'], dtype=float)
+                        target = material + (
+                            float(episode['planeOffsetMeters']) - material @ normal) * normal
+                    spec['targetAnkle'][frame] = (
+                        target - rotation @ (material - points[frame, ankle]))
+                    spec['targetToe'][frame] = (
+                        spec['targetAnkle'][frame]
+                        + rotation @ (points[frame, toe] - points[frame, ankle]))
+                    orientations[side] = {
+                        'frames': np.array([0]),
+                        'worldRotations': (rotation @ world[toe][frame])[None],
+                    }
+                else:
+                    old_ankle, old_toe = original_targets[side]
+                    spec['targetAnkle'][frame] = old_ankle + change
+                    spec['targetToe'][frame] = old_toe + change
+            margins, knees = _frame_state(altered, frame, value[:3])
+            if knees is None:
+                construction_margins, knees = _frame_state(
+                    construction_specs, frame, value[:3])
+                if knees is not None:
+                    margins[2 * len(specs):] = construction_margins[2 * len(specs):]
+            # Keep residual dimensions fixed even outside the reach annulus.
+            extra_count = 2 + len(specs) * 2 + 1 + len(heights)
+            extra = np.full(extra_count, -1.)
+            if knees is None:
+                return np.r_[margins, extra], None
+            target = points[frame:frame + 1].copy() + value[:3]
+            for spec, knee in zip(altered, knees):
+                _, ki, ai, ti = spec['indices']
+                if not spec['activePoseTarget'][frame]:
+                    continue
+                target[0, ki] = knee
+                target[0, ai] = spec['targetAnkle'][frame] + _follow_translation(
+                    spec, 'ankleFollowsRoot', frame, value[:3])
+                target[0, ti] = spec['targetToe'][frame] + _follow_translation(
+                    spec, 'toeFollowsRoot', frame, value[:3])
+            q = baseline[frame:frame + 1].copy()
+            q[:, :3] += value[:3]
+            q = _encode_targets(rig, q, target, moving)
+            if q is None:
+                return np.r_[margins, extra], None
+            q = _encode_foot_world_orientations(rig, q, orientations)
+            decoded = rig.decode(q)
+            if local_shoes:
+                current_world = rig.global_rotations(q)
+            else:
+                axes = _native_side_axes_for_coordinates(
+                    rig, q, {}, frame_indices=np.array([frame]))
+            extra = []
+            for side in ('left', 'right'):
+                ai, ti = (names.index(f'{side}_{part}') for part in ('ankle', 'foot'))
+                if local_shoes:
+                    shoe = decoded[:, ai, None, :] + np.einsum(
+                        'fij,vj->fvi', current_world[ti], local_shoes[side][frame])
+                else:
+                    shoe = shoe_vertices(decoded[:, ai], decoded[:, ti], axes[side],
+                                         None, scale, native_geometry=geometry['sides'][side])
+                extra.append((float(shoe[:, :, 1].min()) - floor_y) / .1)
+            for spec in altered:
+                ai, ti = spec['indices'][2:]
+                pose = _foot_pose_report(
+                    basis[frame].T @ (reference[frame, ti] - reference[frame, ai]),
+                    basis[frame].T @ (decoded[0, ti] - decoded[0, ai]))
+                allowed = next(float(row[4]) for row in ARTICULATIONS
+                               if row[0] == spec['side'] + '_ankle')
+                extra.extend(np.deg2rad(allowed - np.abs([
+                    pose['headingDeltaDegrees'], pose['pitchDeltaDegrees']])))
+            pin_error = np.max(np.linalg.norm(
+                (decoded[0] - targets[frame])[pins[frame]], axis=-1), initial=0.)
+            extra.append((1e-5 - pin_error) / .1)
+            extra.extend((1e-5 - abs(
+                decoded[0, episode['jointIndex'], 1] - episode['heightMeters'])) / .1
+                for episode in heights)
+            return np.r_[margins, extra], q
+
+        seeds = [np.zeros(len(bounds))]
+        seeds[0][:3] = np.clip(specs[0]['rootSeed'][frame], -bounds[:3], bounds[:3])
+        if frame < len(root_prefix):
+            root_seed = np.zeros(len(bounds))
+            root_seed[:3] = root_prefix[frame]
+            seeds.insert(0, root_seed)
+        if continuation:
+            seeds.insert(0, previous.copy())
+        best = _solve_material_seed_frame(
+            evaluate, seeds, bounds,
+            released_translation_slices=tuple(
+                slice(3 + 3 * index, 6 + 3 * index)
+                for index, (_, kind, _) in enumerate(variables)
+                if kind == 'translation'))
+        frame_reports.append({
+            'frame': frame, 'seconds': monotonic() - frame_started,
+            'evaluations': evaluations - frame_evaluations,
+            'minimumScaledMargin': best[0],
+        })
+        if best[2] is None or best[0] < -1e-8:
+            failed_margins = evaluate(best[1])[0]
+            floor_start = 3 * len(specs)
+            return None, None, {
+                'feasible': False, 'reason': 'coupled_material_seed_not_feasible',
+                'frame': frame, 'minimumScaledMargin': best[0],
+                'constraintMargins': failed_margins.tolist(),
+                'constraintDiagnostics': _material_seed_constraint_diagnostics(
+                    specs, failed_margins, heights),
+                'numericalSearchPolicy': {
+                    'rootLimitMeters': _ROOT_LIMIT_METERS,
+                    'initialVariableBounds': bounds.tolist(),
+                    'releasedTranslationExpansionLimitMeters':
+                        _RELEASED_FOOT_SEARCH_LIMIT_METERS,
+                    'note': 'Search bounds are not anatomical limits or measured uncertainty.',
+                },
+                'soleClearanceMetersBySide': {
+                    side: float(failed_margins[floor_start + index] * .1)
+                    for index, side in enumerate(('left', 'right'))
+                } if best[2] is not None else None,
+                'searchCoordinates': best[1].tolist(),
+                'evaluations': evaluations,
+                'frames': frame_reports,
+            }
+        previous = best[1]
+        previous_variables = variable_keys
+        offsets[frame] = previous[:3]
+        encoded[frame] = best[2][0]
+        temporal_nodes.append({
+            'frame': frame, 'evaluate': evaluate, 'value': previous.copy(),
+            'bounds': np.maximum(bounds, np.abs(previous)),
+        })
+    encoded, temporal_report = _coupled_temporal_root_seed(
+        temporal_nodes, encoded, cyclic=cyclic,
+        deadline=min(deadline - 5., monotonic() + 60.),
+        playback_margins=(lambda value, frame: _temporal_playback_floor_margins(
+            rig, value, frame, project=project, tracks=playback_tracks,
+            geometry=geometry, scale=scale, floor_y=floor_y, cyclic=cyclic))
+        if playback_tracks is not None else None)
+    for node in temporal_nodes:
+        offsets[node['frame']] = node['value'][:3]
+    # Apply the real downstream owners, then validate the resulting artifact.
+    encoded = project(encoded)
+    actual = rig.decode(encoded)
+    anatomy, _ = repair_residuals(actual, names, reference=reference)
+    material_check = _native_material_seed_check(
+        rig, encoded, coverage, geometry, scale)
+    if not material_check['passed'] or np.max(anatomy, initial=0.) > 1e-8:
+        return None, None, {
+            'feasible': False, 'reason': 'coupled_material_seed_emitted_postcheck',
+            'material': material_check,
+            'maximumAnatomyResidual': float(np.max(anatomy, initial=0.)),
+            'evaluations': evaluations, 'frames': frame_reports,
+        }
+    return encoded, offsets, {
+        'feasible': True, 'materialOwnedCoupledSeed': True,
+        'temporalRootInitialization': temporal_report,
+        'evaluations': evaluations,
+        'frames': frame_reports,
+        'maxAbsCorrectionXYZMeters': np.max(np.abs(offsets), axis=0).tolist(),
+    }
+
+
 def _inferred_support_stance_clearance(rig, encoded, coverage, native_geometry,
                                        floor_y, native_foot_tracks):
     """Measured native sole clearance on every inferred stance run.
@@ -1800,19 +2591,23 @@ def _inferred_support_stance_clearance(rig, encoded, coverage, native_geometry,
 
 
 def _native_playback_sole_clearance(rig, encoded, native_foot_tracks, native_foot_geometry,
-                                    foot_scale, floor_y, rest_pitch_radians, cyclic):
+                                    foot_scale, floor_y, rest_pitch_radians, cyclic,
+                                    subdivisions=4, query_cursors=None):
     """Signed rendered sole clearance at the contact-corrected playback clocks."""
     from .controlled_motion import _sampling_payload
     from .foot_geometry import foot_scale_from_pose, shoe_vertices
     from .native_foot_geometry import validated_native_foot_geometry
     from .rig_playback import sample_rig
-    from .support_geometry import _NATIVE_SHOE_SOLE_RING_VERTICES
 
     geometry = validated_native_foot_geometry(native_foot_geometry)
     if geometry is None:
         return None
     count = len(encoded)
-    cursors = np.arange(count * 4 if cyclic else (count - 1) * 4 + 1, dtype=float) / 4.
+    cursors = np.arange(
+        count * subdivisions if cyclic else (count - 1) * subdivisions + 1,
+        dtype=float) / float(subdivisions)
+    if query_cursors is not None:
+        cursors = np.asarray(query_cursors, dtype=float)
     points = rig.decode(encoded)
     scale = (float(foot_scale) if foot_scale is not None
              else float(foot_scale_from_pose(points[0], rig.names)))
@@ -1842,9 +2637,258 @@ def _native_playback_sole_clearance(rig, encoded, native_foot_tracks, native_foo
             sampled[:, ankle_i], sampled[:, foot_i], np.asarray(side_axis, dtype=float),
             (float(pitches[side]) if side in pitches else None), scale,
             native_geometry=side_geometry)
-        clearance[side] = (surface[:, _NATIVE_SHOE_SOLE_RING_VERTICES, 1].min(axis=1)
-                           - float(floor_y))
+        # The floor gate (``validate_material_shoes``) measures penetration over
+        # every rendered shoe vertex, not just the six mid-sole samples. Using a
+        # narrower set here under-lifted pitched free feet and then reported a
+        # clearance the gate never accepted.
+        clearance[side] = surface[:, :, 1].min(axis=1) - float(floor_y)
     return cursors, clearance
+
+
+def _final_native_floor_report(rig, encoded, tracks, geometry, foot_scale,
+                               floor_y, rest_pitches, cyclic, observed_ground, pins):
+    """Measure readiness only after the emitted pose and tracks are final."""
+    from .rig_playback import PLAYBACK_FLOOR_LIMIT_METERS
+
+    measured = (_native_playback_sole_clearance(
+        rig, encoded, tracks, geometry, foot_scale, floor_y, rest_pitches, cyclic,
+        32)
+        if isinstance(tracks, dict) else None)
+    if measured is None:
+        return {
+            'required': True, 'passed': False, 'sampleCount': 0,
+            'bySideMeters': {}, 'needsPlaybackFloorRefinement': True,
+            'playbackSamplingFallback': 'final_native_playback_unavailable',
+            'sampling': 'final_emitted_pose_and_tracks',
+        }
+    cursors, clearance = measured
+    count = len(encoded)
+    first = np.floor(cursors).astype(int) % count
+    last = np.ceil(cursors).astype(int) % count
+    key_samples = np.flatnonzero(cursors == np.floor(cursors))
+    violations, plane_errors, pinned_clearance = {}, {}, {}
+    for side, values in clearance.items():
+        ankle, toe = (rig.names.index(f'{side}_{part}') for part in ('ankle', 'foot'))
+        active = observed_ground[first, toe] & observed_ground[last, toe]
+        owned = (pins[:, ankle] | pins[:, toe])[first[key_samples]]
+        violations[side] = max(0., -float(np.min(values)))
+        plane_errors[side] = float(np.max(np.abs(values[active]), initial=0.))
+        pinned_clearance[side] = float(np.max(values[key_samples][owned], initial=0.))
+    maximum_penetration = max(violations.values(), default=0.)
+    maximum_plane_error = max(plane_errors.values(), default=0.)
+    maximum_pinned_clearance = max(pinned_clearance.values(), default=0.)
+    finite = bool(clearance) and all(np.isfinite(v).all() for v in clearance.values())
+    passed = finite and max(
+        maximum_penetration, maximum_plane_error, maximum_pinned_clearance
+    ) <= PLAYBACK_FLOOR_LIMIT_METERS
+    return {
+        'required': True, 'evaluatedSides': list(clearance),
+        'sampleCount': int(len(cursors)),
+        'maximumSurfacePenetrationMeters': maximum_penetration,
+        'limitMeters': PLAYBACK_FLOOR_LIMIT_METERS,
+        'bySideMeters': violations,
+        'observedSolePlaneErrorBySideMeters': plane_errors,
+        'maximumObservedSolePlaneErrorMeters': maximum_plane_error,
+        'bySidePinnedSoleClearanceMeters': pinned_clearance,
+        'maximumPinnedSoleClearanceMeters': maximum_pinned_clearance,
+        'passed': bool(passed), 'needsPlaybackFloorRefinement': not passed,
+        'playbackSamplingFallback': None,
+        'sampling': 'final_emitted_pose_and_tracks',
+    }
+
+
+def _final_playback_floor_correction(rig, encoded, tracks, geometry, foot_scale,
+                                     floor_y, rest_pitches, cyclic, observed_ground,
+                                     pins, *, deadline=None, articulation_reference=None,
+                                     source_basis=None):
+    """Repair a finalization residual without changing any contact owner.
+
+    Anchor alignment changes the interpolation neighborhood even on the opposite
+    free foot. Repair that final playback, not the earlier pre-alignment pose.
+    Free endpoints permit shin retraction and foot pitch. Inferred stationary
+    endpoints permit only a rotation about the ankle-to-material-anchor axis:
+    this leaves the ankle and material anchor fixed. Observed contact endpoints
+    are not optimization variables. Every proposal uses refreshed playback.
+    """
+    from .controlled_motion import _refresh_native_foot_contact_tracks
+    from .rig_playback import PLAYBACK_FLOOR_LIMIT_METERS
+    from .support_geometry import _native_side_axes_for_coordinates
+    from scipy.optimize import least_squares
+    from scipy.spatial.transform import Rotation
+
+    before = _final_native_floor_report(
+        rig, encoded, tracks, geometry, foot_scale, floor_y, rest_pitches,
+        cyclic, observed_ground, pins)
+    if before['passed'] or not isinstance(tracks, dict):
+        return encoded, tracks, {'applied': False, 'before': before, 'after': before}
+    measured = _native_playback_sole_clearance(
+        rig, encoded, tracks, geometry, foot_scale, floor_y, rest_pitches,
+        cyclic, subdivisions=32)
+    if measured is None:
+        return encoded, tracks, {'applied': False, 'before': before, 'after': before}
+    cursors, clearance = measured
+    q = np.asarray(encoded, dtype=float)
+    count = len(q)
+    points = rig.decode(q)
+    world = rig.global_rotations(q)
+    axes = _native_side_axes_for_coordinates(rig, q, {'_nativeFootMaterialTracks': tracks})
+    variables = []
+    for side, low in clearance.items():
+        ankle, foot = (rig.names.index(side + '_' + name) for name in ('ankle', 'foot'))
+        track = tracks.get(side) or {}
+        protected = np.asarray(track.get('active', np.ones(count)), dtype=bool).copy()
+        if protected.shape != (count,) or axes is None or side not in axes:
+            continue
+        owners = {}
+        for episode in track.get('episodes') or []:
+            for frame in range(max(0, int(episode['startFrame'])),
+                               min(count, int(episode['endFrame']) + 1)):
+                protected[frame] = True
+                owners[frame] = episode
+        if pins is not None:
+            protected |= np.asarray(pins, dtype=bool)[:, ankle] | np.asarray(pins, dtype=bool)[:, foot]
+        failing = cursors[low < -.9 * PLAYBACK_FLOOR_LIMIT_METERS]
+        endpoints = np.unique(np.r_[np.floor(failing), np.ceil(failing)]).astype(int) % count
+        # A stationary interval's spline also depends on neighboring tangents.
+        # Those keys may have directional freedom when both enclosing keys are
+        # already at the source-direction limit.
+        tangent_neighbors = {(int(frame) + delta) % count
+                            for frame in endpoints for delta in (-1, 1)
+                            if cyclic or 0 <= int(frame) + delta < count}
+        for frame in sorted(set(endpoints) | tangent_neighbors):
+            if frame in (0, count - 1):
+                continue
+            if not protected[frame]:
+                if frame in endpoints:
+                    variables.extend([(side, frame, 'lift', None),
+                                      (side, frame, 'pitch', axes[side][frame])])
+            else:
+                episode = owners.get(frame) or {}
+                if (str(episode.get('anchorId', '')).startswith('inferred-')
+                        and episode.get('mode') == 'stationary'
+                        and articulation_reference is not None and source_basis is not None):
+                    axis = np.asarray(episode['targetWorld']) - points[frame, ankle]
+                    length = np.linalg.norm(axis)
+                    if length > 1e-9:
+                        variables.append((side, frame, 'anchor_twist', axis / length))
+    bounds = []
+    constrained_variables = []
+    for variable in variables:
+        side, frame, kind, axis = variable
+        if kind == 'lift':
+            constrained_variables.append(variable)
+            bounds.append((0., 2.))
+            continue
+        low_bound, high_bound = -2., 2.
+        if articulation_reference is not None and source_basis is not None:
+            ankle, foot = (rig.names.index(side + '_' + name) for name in ('ankle', 'foot'))
+            allowed = next(float(row[4]) for row in ARTICULATIONS if row[0] == side + '_ankle')
+            source = source_basis[frame].T @ (
+                articulation_reference[frame, foot] - articulation_reference[frame, ankle])
+            vector = points[frame, foot] - points[frame, ankle]
+
+            def source_safe(amount):
+                rotated = Rotation.from_rotvec(axis * amount * .05).apply(vector)
+                pose = _foot_pose_report(source, source_basis[frame].T @ rotated)
+                return max(abs(float(pose[key])) for key in
+                           ('headingDeltaDegrees', 'pitchDeltaDegrees')) <= allowed
+
+            if not source_safe(0.):
+                continue
+            limits = []
+            for bound in (low_bound, high_bound):
+                if source_safe(bound):
+                    limits.append(bound)
+                    continue
+                valid, invalid = 0., bound
+                for _ in range(40):
+                    middle = (valid + invalid) * .5
+                    if source_safe(middle):
+                        valid = middle
+                    else:
+                        invalid = middle
+                limits.append(valid)
+            low_bound, high_bound = limits
+        if high_bound - low_bound > 1e-10:
+            constrained_variables.append(variable)
+            bounds.append((low_bound, high_bound))
+    variables = constrained_variables
+    if not variables:
+        return encoded, tracks, {'applied': False, 'before': before, 'after': before}
+    # Cubic interpolation only changes adjacent tangent neighborhoods. Optimize
+    # those intervals; the final admission still measures the entire loop.
+    affected_intervals = {
+        (frame + offset) % count
+        for _, frame, _, _ in variables for offset in (-2, -1, 0, 1)
+        if cyclic or 0 <= frame + offset < count - 1}
+    local_cursors = cursors[np.isin(np.floor(cursors).astype(int),
+                                   sorted(affected_intervals))]
+    stop = min(monotonic() + 45., deadline if deadline is not None else float('inf'))
+    best = [encoded, tracks, before, float('inf')]
+    evaluation_count = 0
+    stop_reason = 'evaluation_budget'
+
+    class ProposalFinished(Exception):
+        pass
+
+    def evaluate(value):
+        nonlocal evaluation_count, stop_reason
+        if monotonic() >= stop:
+            stop_reason = 'deadline'
+            raise ProposalFinished
+        evaluation_count += 1
+        proposal = q.copy()
+        for side in ('left', 'right'):
+            lifts = np.zeros(count)
+            for amount, (owner, frame, kind, _) in zip(value, variables):
+                if owner == side and kind == 'lift':
+                    lifts[frame] = amount * .01
+            proposal = _lift_free_foot_frames(rig, proposal, side, lifts)
+        current_world = rig.global_rotations(proposal)
+        for amount, (side, frame, kind, axis) in zip(value, variables):
+            if kind == 'lift':
+                continue
+            foot = rig.names.index(side + '_foot')
+            rotation = Rotation.from_rotvec(axis * amount * .05).as_matrix()
+            proposal[frame, rig.slots[foot]:rig.slots[foot] + 3] = Rotation.from_matrix(
+                current_world[rig.parents[foot]][frame].T @ rotation @ world[foot][frame]
+            ).as_rotvec()
+        proposed_tracks = _refresh_native_foot_contact_tracks(rig, proposal, tracks, {})
+        measured = _native_playback_sole_clearance(
+            rig, proposal, proposed_tracks, geometry, foot_scale, floor_y,
+            rest_pitches, cyclic, subdivisions=32, query_cursors=local_cursors)
+        if measured is None:
+            stop_reason = 'playback_unavailable'
+            raise ProposalFinished
+        rows = np.concatenate(list(measured[1].values()))
+        worst = float(-np.min(rows))
+        if worst < best[3]:
+            best[:] = [proposal, proposed_tracks, None, worst]
+        if worst <= .95 * PLAYBACK_FLOOR_LIMIT_METERS:
+            stop_reason = 'clearance_margin_reached'
+            raise ProposalFinished
+        return np.r_[1000. * np.minimum(rows + .9 * PLAYBACK_FLOOR_LIMIT_METERS, 0.),
+                     .01 * value]
+
+    try:
+        least_squares(evaluate, np.array([
+            .05 if kind == 'lift' else 0. for _, _, kind, _ in variables]),
+                      bounds=np.asarray(bounds).T,
+                      max_nfev=20, diff_step=.001)
+    except ProposalFinished:
+        pass
+    proposal, proposed_tracks = best[:2]
+    after = _final_native_floor_report(
+        rig, proposal, proposed_tracks, geometry, foot_scale, floor_y,
+        rest_pitches, cyclic, observed_ground, pins)
+    report = {'applied': bool(after['passed']), 'before': before, 'after': after,
+              'scope': 'floor_only_not_full_candidate_acceptance',
+              'evaluations': evaluation_count, 'stopReason': stop_reason,
+              'variables': [{'side': side, 'frame': int(frame), 'kind': kind}
+                            for side, frame, kind, _ in variables]}
+    if not after['passed']:
+        return encoded, tracks, report
+    return proposal, proposed_tracks, report
 
 
 def _lift_free_foot_frames(rig, encoded, side, lifts):
@@ -1897,9 +2941,211 @@ def _lift_free_foot_frames(rig, encoded, side, lifts):
     return q
 
 
+def _level_free_foot_frames(rig, encoded, side, frames, native_foot_tracks,
+                            native_foot_geometry, foot_scale, rest_pitch_radians,
+                            cyclic, *, target_clearance=None, floor_y=None):
+    """Level only the rendered sole plane of provably free foot frames.
+
+    A near-vertical shin cannot raise its ankle by rotating the knee (the ankle
+    moves almost horizontally), so the last millimetres of a free-shoe floor
+    dip are removed by the smallest rigid foot rotation that brings the shoe's
+    rendered sole plane parallel to the support plane. The ankle, knee, root,
+    every bone length and every contact episode stay unchanged; only the free
+    foot's own pitch changes, and only where no contact or episode owns the
+    frame.
+    """
+    from scipy.spatial.transform import Rotation
+    from .controlled_motion import _sampling_payload
+    from .foot_geometry import shoe_vertices
+    from .native_foot_geometry import validated_native_foot_geometry
+    from .support_geometry import _NATIVE_SHOE_SOLE_RING_VERTICES
+
+    q = np.asarray(encoded, dtype=float).copy()
+    mask = np.asarray(frames, dtype=bool).copy()
+    if not np.any(mask):
+        return q
+    count = len(q)
+    payload = _sampling_payload(rig, q)
+    payload['contactFootTracks'] = native_foot_tracks
+    payload['_nativeFootGeometryForSampling'] = native_foot_geometry
+    payload['_nativeFootScaleForSampling'] = float(foot_scale)
+    from .rig_playback import sample_rig
+    _, axes = sample_rig(payload, np.arange(count, dtype=float),
+                         wrap=cyclic, return_side_axes=True)
+    side_axis = np.asarray(axes[side], dtype=float)
+    points = rig.decode(q)
+    world = rig.global_rotations(q)
+    foot_i = rig.names.index(f'{side}_foot')
+    ankle_i = rig.names.index(f'{side}_ankle')
+    parent = rig.parents[foot_i]
+    slot = rig.slots[foot_i]
+    geometry = validated_native_foot_geometry(native_foot_geometry)
+    pitch = (float(rest_pitch_radians[side]) if side in (rest_pitch_radians or {}) else None)
+    up = np.array([0., 1., 0.])
+    ring = np.asarray(sorted(_NATIVE_SHOE_SOLE_RING_VERTICES), dtype=int)
+    minimal = (target_clearance is not None and floor_y is not None
+               and np.isfinite(float(target_clearance))
+               and np.isfinite(float(floor_y)))
+    target_height = (float(floor_y) + float(target_clearance)) if minimal else None
+    for frame in np.flatnonzero(mask):
+        rendered = np.asarray(shoe_vertices(
+            points[frame, ankle_i], points[frame, foot_i], side_axis[frame],
+            pitch, float(foot_scale), native_geometry=geometry['sides'][side]),
+            dtype=float)
+        sole = rendered[ring]
+        centered = sole - sole.mean(axis=0, keepdims=True)
+        try:
+            normal = np.linalg.svd(centered, full_matrices=False)[2][-1]
+        except np.linalg.LinAlgError:
+            continue
+        if float(np.dot(normal, up)) < 0.:
+            normal = -normal
+        cross = np.cross(normal, up)
+        cross_length = float(np.linalg.norm(cross))
+        if cross_length <= 1e-12:
+            continue
+        angle = np.arctan2(cross_length, float(np.clip(np.dot(normal, up), -1., 1.)))
+        axis = cross / cross_length
+        if minimal:
+            # Smallest sole pitch that lifts the lowest rendered vertex to the
+            # clearance target. Full leveling over-rotates a swing foot and
+            # moves the toe joint enough to read as shake; the minimal angle
+            # clears the same floor while preserving as much source pose as
+            # possible.
+            ankle = points[frame, ankle_i].copy()
+            relative = rendered - ankle
+            if float(np.min(rendered[:, 1])) >= target_height:
+                continue
+
+            def lowest(sample_angle):
+                trial = Rotation.from_rotvec(axis * sample_angle).as_matrix()
+                return float(np.min((trial @ relative.T).T[:, 1] + ankle[1]))
+
+            if lowest(angle) < target_height:
+                sample_angle = angle
+            else:
+                low, high = 0., angle
+                for _ in range(40):
+                    middle = .5 * (low + high)
+                    if lowest(middle) >= target_height:
+                        high = middle
+                    else:
+                        low = middle
+                sample_angle = high
+        else:
+            sample_angle = angle
+        rotation = Rotation.from_rotvec(axis * sample_angle).as_matrix()
+        new_foot_world = rotation @ world[foot_i][frame]
+        q[frame, slot:slot + 3] = Rotation.from_matrix(
+            world[parent][frame].T @ new_foot_world).as_rotvec()
+    return q
+
+
+def _align_inferred_material_anchors(rig, encoded, tracks, native_foot_geometry,
+                                     foot_scale, rest_pitch_radians, cyclic,
+                                     iterations=4):
+    """Place the emitted material point exactly on its inferred world target.
+
+    ``resign_inferred_material_targets`` re-expresses the *target* from the baked
+    pose, but the baked foot orientation can still leave the per-key material
+    point up to a millimetre off that target. The strict keyframe stationarity
+    contract measures exactly that point. This applies the minimal rigid foot
+    rotation about the unmoved ankle that maps the current material point onto
+    the episode target, so the published target is achievable by the published
+    pose. Root, knee, ankle height, bone lengths and every contact episode stay
+    unchanged; only the free rotation of the foot about its own ankle moves, and
+    only for inferred stationary episodes (observed anchors are never touched).
+    """
+    from scipy.spatial.transform import Rotation
+    from .contact_interpolation import _native_material_point
+    from .foot_geometry import _sample_material_foot_geometry
+    from .native_foot_geometry import validated_native_foot_geometry
+
+    if not (isinstance(tracks, dict) and tracks.get('version') == 2
+            and native_foot_geometry is not None
+            and getattr(rig, 'material_frames', None) is not None):
+        return None
+    geometry = validated_native_foot_geometry(native_foot_geometry)
+    if geometry is None:
+        return None
+    try:
+        scale = float(foot_scale)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    if not np.isfinite(scale) or scale <= 0.:
+        return None
+    names = list(rig.names)
+    q = np.asarray(encoded, dtype=float).copy()
+    count = len(q)
+    episodes_by_side = {}
+    for side in ('left', 'right'):
+        track = tracks.get(side)
+        if not isinstance(track, dict):
+            continue
+        episodes = [
+            episode for episode in track.get('episodes') or []
+            if isinstance(episode, dict)
+            and str(episode.get('anchorId') or '').startswith('inferred-')
+            and str(episode.get('mode')) == 'stationary'
+            and 'targetWorld' in episode
+            and side in (geometry.get('sides') or {})]
+        if episodes:
+            episodes_by_side[side] = episodes
+    if not episodes_by_side:
+        return None
+    alignments = 0
+    for _ in range(max(1, int(iterations))):
+        points = rig.decode(q)
+        from .controlled_motion import _sampling_payload
+        payload = {
+            'fixedRig': _sampling_payload(rig, q),
+            'jointNames': names,
+            'frames': [{'joints': dict(zip(names, row))} for row in points],
+            'loop': {'enabled': bool(cyclic)},
+            'nativeFootGeometry': native_foot_geometry,
+            'footRestPitchRadians': dict(rest_pitch_radians or {}),
+        }
+        sampled = _sample_material_foot_geometry(
+            payload, np.arange(count, dtype=float), points)
+        world = rig.global_rotations(q)
+        changed = False
+        for side, episodes in episodes_by_side.items():
+            ankle_i = names.index(f'{side}_ankle')
+            foot_i = names.index(f'{side}_foot')
+            parent = rig.parents[foot_i]
+            slot = rig.slots[foot_i]
+            axes = np.asarray(sampled[side]['lateral'], dtype=float)
+            for episode in episodes:
+                target = np.asarray(episode['targetWorld'], dtype=float)
+                if target.shape != (3,) or not np.isfinite(target).all():
+                    continue
+                for frame in range(int(episode['startFrame']),
+                                   int(episode['endFrame']) + 1):
+                    material = _native_material_point(
+                        points[frame, ankle_i], points[frame, foot_i], axes[frame],
+                        episode, geometry['sides'][side], scale)
+                    current_vector = material - points[frame, ankle_i]
+                    target_vector = target - points[frame, ankle_i]
+                    current_length = float(np.linalg.norm(current_vector))
+                    target_length = float(np.linalg.norm(target_vector))
+                    if current_length <= 1e-9 or target_length <= 1e-9:
+                        continue
+                    rotation = Rotation.align_vectors(
+                        (target_vector / target_length)[None],
+                        (current_vector / current_length)[None])[0].as_matrix()
+                    new_foot_world = rotation @ world[foot_i][frame]
+                    q[frame, slot:slot + 3] = Rotation.from_matrix(
+                        world[parent][frame].T @ new_foot_world).as_rotvec()
+                    alignments += 1
+                    changed = True
+        if not changed:
+            break
+    return q if alignments else None
+
+
 def _free_foot_playback_clearance(rig, encoded, native_foot_tracks, native_foot_geometry,
                                   foot_scale, floor_y, rest_pitch_radians, cyclic, *,
-                                  limit, pins=None, iterations=4,
+                                  limit, pins=None, iterations=8,
                                   maximum_lift_meters=0.02):
     """Clear interpolated free-foot outsole penetration at the shipped basis.
 
@@ -1907,14 +3153,90 @@ def _free_foot_playback_clearance(rig, encoded, native_foot_tracks, native_foot_
     only raises non-contact feet whose dense playback path dips below the same
     fixed floor. It never lifts a contact frame, so no anchored sole floats and
     no episode target or plane offset is changed.
+
+    The first pass retracts a single free shin about its knee. A shin that is
+    already near vertical cannot be retracted vertically, so any remaining free
+    dip is removed by leveling that free foot's rendered sole plane. Both
+    mechanisms leave the root, bone lengths, contact targets and planted side
+    untouched, and a result that worsens the worst rendered penetration is
+    rejected.
     """
     if not isinstance(native_foot_tracks, dict) or floor_y is None:
         return np.asarray(encoded, dtype=float).copy(), None
     base = np.asarray(encoded, dtype=float).copy()
     count = len(base)
     total = {side: np.zeros(count, dtype=float) for side in ('left', 'right')}
+    level = {side: np.zeros(count, dtype=bool) for side in ('left', 'right')}
+    protected = {}
+    for side in ('left', 'right'):
+        track = native_foot_tracks.get(side)
+        if not isinstance(track, dict):
+            protected[side] = np.ones(count, dtype=bool)
+            continue
+        active = np.asarray(track.get('active', ()), dtype=bool)
+        if active.shape != (count,):
+            protected[side] = np.ones(count, dtype=bool)
+            continue
+        guard = active.copy()
+        for episode in track.get('episodes') or []:
+            try:
+                start, end = int(episode['startFrame']), int(episode['endFrame'])
+            except (KeyError, TypeError, ValueError):
+                continue
+            guard[max(0, start):min(count, end + 1)] = True
+        if pins is not None:
+            pinned_mask = np.asarray(pins, dtype=bool)
+            if pinned_mask.shape == (count, len(rig.names)):
+                guard |= (pinned_mask[:, rig.names.index(f'{side}_ankle')]
+                          | pinned_mask[:, rig.names.index(f'{side}_foot')])
+        protected[side] = guard
     history = []
     corrected = base
+    baseline_measurement = _native_playback_sole_clearance(
+        rig, base, native_foot_tracks, native_foot_geometry, foot_scale,
+        floor_y, rest_pitch_radians, cyclic)
+    baseline_worst = (0. if baseline_measurement is None else
+                      max((float(np.max(np.maximum(-low, 0.))) for low in
+                           baseline_measurement[1].values()), default=0.))
+    target_clearance = 0.75 * float(limit)
+    # Level free feet first: a minimal sole pitch clears the rendered shoe
+    # without moving the ankle, so a free swing never acquires the shin-lift
+    # acceleration spike that the old capped retraction introduced. Only the
+    # residual a flat sole cannot reach (an ankle genuinely below the floor)
+    # falls through to the shin retraction below.
+    if rig is not None:
+        for _ in range(3):
+            measurement = _native_playback_sole_clearance(
+                rig, corrected, native_foot_tracks, native_foot_geometry, foot_scale,
+                floor_y, rest_pitch_radians, cyclic)
+            if measurement is None:
+                break
+            cursors, clearance = measurement
+            added = False
+            for side, low in clearance.items():
+                if side not in protected:
+                    continue
+                guard = protected[side]
+                first = np.floor(cursors).astype(int)
+                last = np.ceil(cursors).astype(int) % count
+                # At touchdown/liftoff only the free endpoint may move. Requiring
+                # both endpoints to be free leaves transition dips unowned.
+                free_cursor = (low < -target_clearance) & ~(guard[first] & guard[last])
+                for index in np.flatnonzero(free_cursor):
+                    for frame in (int(first[index]), int(last[index])):
+                        if guard[frame] or frame in (0, count - 1):
+                            continue
+                        if not level[side][frame]:
+                            level[side][frame] = True
+                            added = True
+            if not added:
+                break
+            for side in ('left', 'right'):
+                corrected = _level_free_foot_frames(
+                    rig, corrected, side, level[side], native_foot_tracks,
+                    native_foot_geometry, foot_scale, rest_pitch_radians, cyclic,
+                    target_clearance=target_clearance, floor_y=floor_y)
+    smoothed_base = corrected.copy()
     for iteration in range(int(iterations)):
         measurement = _native_playback_sole_clearance(
             rig, corrected, native_foot_tracks, native_foot_geometry, foot_scale,
@@ -1925,29 +3247,18 @@ def _free_foot_playback_clearance(rig, encoded, native_foot_tracks, native_foot_
         applied = False
         worst = 0.
         for side, low in clearance.items():
-            track = native_foot_tracks.get(side)
-            if not isinstance(track, dict):
+            if side not in protected:
                 continue
-            active = np.asarray(track.get('active', ()), dtype=bool)
-            if active.shape != (count,):
-                continue
-            side_pinned = np.zeros(count, dtype=bool)
-            if pins is not None:
-                pinned_mask = np.asarray(pins, dtype=bool)
-                if pinned_mask.shape == (count, len(rig.names)):
-                    side_pinned = (pinned_mask[:, rig.names.index(f'{side}_ankle')]
-                                   | pinned_mask[:, rig.names.index(f'{side}_foot')])
+            guard = protected[side]
+            first = np.floor(cursors).astype(int)
+            last = np.ceil(cursors).astype(int) % count
             worst = max(worst, float(-np.min(low)))
-            target_clearance = 0.75 * float(limit)
-            free_cursor = low < -target_clearance
+            free_cursor = (low < -target_clearance) & ~(guard[first] & guard[last])
             for index in np.flatnonzero(free_cursor):
-                first = int(np.floor(cursors[index]))
-                last = int(np.ceil(cursors[index])) % count
+                a, b = int(first[index]), int(last[index])
                 deficit = float(-low[index]) * 1.05
-                for frame in (first, last):
-                    # Loop endpoints carry the seam translation; lifting only one
-                    # would create a step the source-owned wrap already defers.
-                    if active[frame] or side_pinned[frame] or frame in (0, count - 1):
+                for frame in (a, b):
+                    if guard[frame] or frame in (0, count - 1):
                         continue
                     updated = min(maximum_lift_meters, total[side][frame] + deficit)
                     if updated > total[side][frame] + 1e-12:
@@ -1957,12 +3268,61 @@ def _free_foot_playback_clearance(rig, encoded, native_foot_tracks, native_foot_
                         'applied': bool(applied)})
         if not applied:
             break
-        corrected = base.copy()
+        corrected = smoothed_base.copy()
         for side in ('left', 'right'):
             corrected = _lift_free_foot_frames(rig, corrected, side, total[side])
+    # Residual dips that the shin retraction cannot reach (near-vertical shin)
+    # are removed by leveling the free foot's rendered sole plane. A fixture
+    # without a rig has no geometry to level and keeps the lifted estimate.
+    for _ in range(3 if rig is not None else 0):
+        measurement = _native_playback_sole_clearance(
+            rig, corrected, native_foot_tracks, native_foot_geometry, foot_scale,
+            floor_y, rest_pitch_radians, cyclic)
+        if measurement is None:
+            break
+        cursors, clearance = measurement
+        added = False
+        for side, low in clearance.items():
+            if side not in protected:
+                continue
+            guard = protected[side]
+            first = np.floor(cursors).astype(int)
+            last = np.ceil(cursors).astype(int) % count
+            free_cursor = (low < -target_clearance) & ~(guard[first] & guard[last])
+            for index in np.flatnonzero(free_cursor):
+                for frame in (int(first[index]), int(last[index])):
+                    if guard[frame] or frame in (0, count - 1):
+                        continue
+                    if not level[side][frame]:
+                        level[side][frame] = True
+                        added = True
+        if not added:
+            break
+        corrected = smoothed_base.copy()
+        for side in ('left', 'right'):
+            corrected = _lift_free_foot_frames(rig, corrected, side, total[side])
+            corrected = _level_free_foot_frames(
+                rig, corrected, side, level[side], native_foot_tracks,
+                native_foot_geometry, foot_scale, rest_pitch_radians, cyclic,
+                target_clearance=target_clearance, floor_y=floor_y)
+    # A correction that does not strictly reduce the worst rendered sole
+    # penetration must never be returned: an ineffective retraction can drag a
+    # different vertex below the floor. Reject it and keep the true residual.
+    final_measurement = _native_playback_sole_clearance(
+        rig, corrected, native_foot_tracks, native_foot_geometry, foot_scale,
+        floor_y, rest_pitch_radians, cyclic)
+    final_worst = (baseline_worst if final_measurement is None else
+                   max((float(np.max(np.maximum(-low, 0.))) for low in
+                        final_measurement[1].values()), default=0.))
+    rejected = bool(final_worst > baseline_worst + 1e-9)
+    if rejected:
+        corrected = base
     report = {
         'iterations': len(history),
         'history': history,
+        'baselineWorstPenetrationMeters': float(baseline_worst),
+        'finalWorstPenetrationMeters': float(final_worst),
+        'rejectedRegression': rejected,
         'maximumLiftMetersBySide': {side: float(np.max(total[side], initial=0.))
                                     for side in ('left', 'right')},
         'liftedFrameCountBySide': {side: int(np.count_nonzero(total[side] > 1e-9))
@@ -1971,12 +3331,25 @@ def _free_foot_playback_clearance(rig, encoded, native_foot_tracks, native_foot_
             side: [{'frame': int(frame), 'liftMeters': float(total[side][frame])}
                    for frame in np.flatnonzero(total[side] > 1e-9)]
             for side in ('left', 'right')},
+        'leveledFrameCountBySide': {
+            side: int(np.count_nonzero(level[side])) for side in ('left', 'right')},
+        'leveledFramesBySide': {
+            side: [int(frame) for frame in np.flatnonzero(level[side])]
+            for side in ('left', 'right')},
     }
     return corrected, report
 
 
 def _encode_native_fullsole_material_twists(rig, coordinates, orientations):
-    """Align native material lateral axes without moving solved foot points."""
+    """Align physical sole normals without moving solved foot points.
+
+    With fixed ankle/foot endpoints, axial roll generally is not a feasible
+    full-sole degree of freedom. Plane-normal encoding removes that roll but
+    preserves feasible heading changes already selected by the trajectory.
+    Legacy orientation records without physical normals retain their exact
+    lateral-axis contract. Stationarity and anchor checks remain mandatory:
+    plane alignment alone does not establish a stationary material patch.
+    """
     encoded = np.asarray(coordinates, dtype=float).copy()
     if not isinstance(orientations, dict):
         return encoded
@@ -1985,7 +3358,8 @@ def _encode_native_fullsole_material_twists(rig, coordinates, orientations):
         try:
             frames = np.asarray(values['frames'], dtype=int)
             desired_world = np.asarray(values['worldRotations'], dtype=float)
-            local_axes = np.asarray(values['localMaterialAxes'], dtype=float)
+            local_axes = np.asarray(values.get(
+                'localSoleNormals', values['localMaterialAxes']), dtype=float)
         except (KeyError, TypeError, ValueError):
             continue
         if (frames.ndim != 1 or desired_world.shape != (len(frames), 3, 3)
@@ -2034,11 +3408,36 @@ def _make_specs(names, points, pinned, targets, reference, *,
                 rest_pitch_radians=None, foot_scale=None, side_axis_by_side=None, fps=30.,
                 direction_authority=None, native_projection_targets=None,
                 fixed_foot_lengths=None, native_foot_geometry=None,
-                inferred_ground_support=None):
+                inferred_ground_support=None, ankle_height_episodes=None,
+                observed_sole_plane=None):
     index = {name: i for i, name in enumerate(names)}
     native_sides = ((native_foot_geometry or {}).get('sides')
                     if isinstance(native_foot_geometry, dict) else None) or {}
     specs, preflight = [], {}
+    height_frames_by_side, height_values_by_side = {}, {}
+    for episode in ankle_height_episodes or []:
+        if not isinstance(episode, dict):
+            continue
+        side = str(episode.get('side') or '')
+        if side not in ('left', 'right'):
+            continue
+        try:
+            joint = int(episode['jointIndex'])
+            start = int(episode['startFrame'])
+            end = int(episode['endFrame'])
+        except (KeyError, TypeError, ValueError, OverflowError):
+            continue
+        if not (0 <= start <= end < len(points)) or not 0 <= joint < len(names):
+            continue
+        fixed = episode.get('heightMeters')
+        height = (float(fixed) if fixed is not None
+                  else float(np.mean(points[start:end + 1, joint, 1])))
+        if not np.isfinite(height):
+            continue
+        height_frames_by_side.setdefault(
+            side, np.zeros(len(points), dtype=bool))[start:end + 1] = True
+        height_values_by_side.setdefault(
+            side, np.full(len(points), np.nan))[start:end + 1] = height
     directions = (None if desired_world_foot_directions is None else
                   np.asarray(desired_world_foot_directions, dtype=float))
     if directions is not None and directions.shape != (len(points), 2, 3):
@@ -2066,7 +3465,12 @@ def _make_specs(names, points, pinned, targets, reference, *,
         hip_i, knee_i, ankle_i, toe_i = (index[name] for name in labels)
         ankle_pin, toe_pin = pinned[:, ankle_i], pinned[:, toe_i]
         owned = ankle_pin | toe_pin
-        if not np.any(owned):
+        sole_rows = np.zeros(len(points), dtype=bool)
+        if observed_sole_plane is not None and floor_y is not None:
+            sole_rows = np.asarray(observed_sole_plane, dtype=bool)[:, toe_i] & ~owned
+        height_mask = height_frames_by_side.get(side)
+        if (not np.any(owned) and not np.any(sole_rows)
+                and (height_mask is None or not np.any(height_mask))):
             continue
         knee_spec = next(row for row in ARTICULATIONS if row[0] == f'{side}_knee')
         source_knee_angles = angles(reference[:, hip_i], reference[:, knee_i], reference[:, ankle_i])
@@ -2185,6 +3589,40 @@ def _make_specs(names, points, pinned, targets, reference, *,
                 delta = _episode_targets(entry['episode'], material) - material
                 target_ankle[rows] += delta
                 target_toe[rows] += delta
+        # A stationary ankle-height episode is a normal-axis obligation with
+        # no resolved world height and no tangential anchor. Anchor its ankle
+        # at the episode's single shared height while letting the horizontal
+        # placement follow the common root, so a root shift demanded by the
+        # opposite leg's material support cannot drag this ankle vertically.
+        # Fully anchored rows keep their observed/material target untouched.
+        ankle_follows_mask = np.zeros((len(points), 3), dtype=bool)
+        toe_follows_mask = np.zeros((len(points), 3), dtype=bool)
+        height_only_rows = np.zeros(len(points), dtype=bool)
+        if height_mask is not None:
+            height_only_rows = ~owned & height_mask
+            if np.any(height_only_rows):
+                target_ankle[height_only_rows, 1] = height_values_by_side[
+                    side][height_only_rows]
+                target_toe[height_only_rows] = (
+                    target_ankle[height_only_rows]
+                    + source_vector[height_only_rows])
+                ankle_follows_mask[height_only_rows] = (True, False, True)
+                toe_follows_mask[height_only_rows] = (True, False, True)
+        if np.any(sole_rows):
+            # Transient normal-axis targets only. Preserve the rigid shoe vector
+            # (including a heel-up pivot), and let XZ follow the common root.
+            # Material/XYZ-owned rows above are never rewritten.
+            from .foot_geometry import shoe_vertices
+            vertices = shoe_vertices(
+                target_ankle[sole_rows], target_toe[sole_rows],
+                side_axes[sole_rows, side_index], rest_pitch_radians.get(side),
+                foot_scale, native_geometry=native_sides.get(side))
+            shift = float(floor_y) - vertices[:, :, 1].min(axis=1)
+            target_ankle[sole_rows, 1] += shift
+            target_toe[sole_rows, 1] += shift
+            ankle_follows_mask[sole_rows] = (True, False, True)
+            toe_follows_mask[sole_rows] = (True, False, True)
+            height_only_rows |= sole_rows
         target_vector = target_toe - target_ankle
         target_length = np.linalg.norm(target_vector, axis=1)
         source_knee = angles(reference[:, hip_i], reference[:, knee_i], reference[:, ankle_i])
@@ -2193,6 +3631,13 @@ def _make_specs(names, points, pinned, targets, reference, *,
         source_ankle = angles(reference[:, knee_i], reference[:, ankle_i], source_foot)
         poles = _source_knee_poles(points[:, hip_i], points[:, knee_i], points[:, ankle_i])
         if np.any(np.linalg.norm(poles, axis=1) <= 1e-5):
+            if (not np.any(owned) and height_mask is not None
+                    and np.any(~owned & height_mask)):
+                # A height-only leg whose source knee bend is undefined cannot
+                # be rebuilt as a closed chain; keep the source pose and report
+                # the unresolved height episode instead of failing the plant.
+                preflight[f'{side}HeightOnlyPoleUnresolved'] = True
+                continue
             return None, {'feasible': False, 'reason': f'{side}_source_knee_pole_unresolved'}
         body_axes = body_orientation_axes(points, names)
         body_basis = frame_basis(body_axes[:, 1], body_axes[:, 0]) if body_axes.shape[1] else np.tile(
@@ -2213,6 +3658,7 @@ def _make_specs(names, points, pinned, targets, reference, *,
         pair_error = float(np.max(np.abs(target_length[both] - fixed_foot_length), initial=0.))
         preflight[side] = {
             'activeFrames': int(owned.sum()), 'bothEndpointsPinnedFrames': int(both.sum()),
+            'observedSolePlaneTargetFrames': int(sole_rows.sum()),
             'sourceDirectionFrameCount': int(qualified.sum()),
             'fixedRigFootLengthMeters': fixed_foot_length,
             'maxPinnedPairLengthErrorMeters': pair_error,
@@ -2257,9 +3703,25 @@ def _make_specs(names, points, pinned, targets, reference, *,
             'targetAnkle': target_ankle, 'targetToe': target_toe,
             'activeContact': owned.copy(),
             # Released pose targets carry source motion and clearance, not support.
-            'activePoseTarget': np.ones(len(points), dtype=bool),
+            # A leg admitted only by an ankle-height episode is active exactly on
+            # that episode's frames; its other frames stay source-relative to the
+            # common root.
+            # Joint pins alone do not own released world-space articulation.
+            # Keep the existing whole-path policy when geometry/floor or a
+            # supplied direction trajectory requires it; otherwise only actual
+            # contact/height rows may replace the source-relative leg pose.
+            'activePoseTarget': (
+                np.ones(len(points), dtype=bool)
+                if np.any(owned) and (
+                    floor_y is not None
+                    or bool((native_projection_targets or {}).get(side))
+                    or directions is not None)
+                else owned | height_only_rows),
             'ankleFollowsRoot': np.zeros(len(points), dtype=bool),
             'toeFollowsRoot': np.zeros(len(points), dtype=bool),
+            'ankleFollowsRootMask': ankle_follows_mask,
+            'toeFollowsRootMask': toe_follows_mask,
+            'ankleHeightEpisodeMask': height_only_rows.copy(),
             'thigh': np.linalg.norm(points[:, knee_i] - points[:, hip_i], axis=1),
             'shin': np.linalg.norm(points[:, ankle_i] - points[:, knee_i], axis=1),
             'pole': _unit(poles), 'sourceAxis': source_axis,
@@ -2421,6 +3883,7 @@ def _root_track(specs, count, deadline, cyclic, fps, *, _cache_frame_state=True,
             if not feasible_offsets:
                 margins = [np.min(frame_state(frame, result.x)[0]) for result in attempts]
                 return None, {'feasible': False, 'frame': frame,
+                              'feasiblePrefixOffsetsMeters': translations[:frame].tolist(),
                               'bestMinimumMarginDegrees': float(np.rad2deg(max(margins)))}
             translations[frame] = min(feasible_offsets, key=cost)
 
@@ -2753,6 +4216,87 @@ def native_floor_body_height_gauge(rig, points, reference, pinned, contact_targe
     }
 
 
+
+def _ankle_height_episodes(evidence, names, count):
+    """Measured stationary ankle-height episodes from shared source evidence.
+
+    One record per original episode, preserving the source side, joint and
+    frame clock.  These are normal-axis obligations only: no world height and
+    no tangential stationarity are asserted here.
+    """
+    from .contact_constraints import ankle_height_only_stationary_episodes
+    try:
+        episodes, _unmatched = ankle_height_only_stationary_episodes(
+            evidence, names, count)
+    except (TypeError, ValueError, KeyError, AttributeError):
+        return []
+    result = []
+    for episode in episodes:
+        if not isinstance(episode, dict):
+            continue
+        joint_name = str(episode.get('observedJoint') or '')
+        if joint_name not in names:
+            continue
+        try:
+            start = int(episode['startFrame'])
+            end = int(episode['endFrame'])
+        except (KeyError, TypeError, ValueError, OverflowError):
+            continue
+        # A single frame carries no stationarity measurement; the shared
+        # contract treats it the same way.  Longer unresolved runs become one
+        # normal-axis obligation with a single height scalar.
+        if end - start < 1 or not 0 <= start <= end < count:
+            continue
+        result.append({
+            'side': str(episode.get('side')),
+            'jointIndex': int(names.index(joint_name)),
+            'startFrame': start,
+            'endFrame': end,
+            'source': episode.get('source'),
+            'fixedHeightMeters': episode.get('fixedHeightMeters'),
+        })
+    return result
+
+
+def _resolve_ankle_height_episodes(episodes, points):
+    """Attach the one shared episode height measured on these keyframe points."""
+    resolved = []
+    values = np.asarray(points, dtype=float)
+    for episode in episodes or []:
+        record = dict(episode)
+        joint = int(record['jointIndex'])
+        start, end = int(record['startFrame']), int(record['endFrame'])
+        if not (0 <= start <= end < len(values)):
+            continue
+        fixed = record.get('fixedHeightMeters')
+        record['heightMeters'] = (float(fixed) if fixed is not None
+                                  else float(np.mean(values[start:end + 1, joint, 1])))
+        resolved.append(record)
+    return resolved
+
+
+def _ankle_height_episode_report(points, episodes):
+    """Frame-wise signed residuals of each episode's shared scalar."""
+    values = np.asarray(points, dtype=float)
+    report = []
+    for episode in episodes or []:
+        record = dict(episode)
+        joint = int(record['jointIndex'])
+        start, end = int(record['startFrame']), int(record['endFrame'])
+        height = record.get('heightMeters')
+        if height is None or not (0 <= start <= end < len(values)):
+            continue
+        residual = values[start:end + 1, joint, 1] - float(height)
+        record.update({
+            'heightMeters': float(height),
+            'frameCount': int(end - start + 1),
+            'maxAbsResidualMeters': float(np.max(np.abs(residual), initial=0.)),
+            'residualRangeMeters': float(np.ptp(residual)),
+        })
+        report.append(record)
+    return report
+
+
 def initialize_joint_plant_coordinates(rig, coordinates, pinned, contact_targets, *,
                                        articulation_reference, fps, cyclic=False, deadline,
                                        desired_world_foot_directions=None,
@@ -2764,12 +4308,16 @@ def initialize_joint_plant_coordinates(rig, coordinates, pinned, contact_targets
                                        native_foot_tracks=None,
                                        native_foot_mirror_required=False,
                                        source_projection_constraint=None,
+                                       region_observations=None,
                                        canonical_execution=None,
                                        native_fullsole_constraint_capture=None,
                                        diagnostic_stage_capture=None,
                                        failure_capture=None,
                                        root_track_offsets=None,
-                                       inferred_ground_support=None):
+                                       inferred_ground_support=None,
+                                       height_evidence=None,
+                                       sole_plane_evidence=None,
+                                       ankle_height_episodes=None):
     """Solve planted poses with bounded root travel and only supported-leg articulation."""
     baseline = np.asarray(coordinates, dtype=float)
     pins = np.asarray(pinned, dtype=bool)
@@ -2780,6 +4328,20 @@ def initialize_joint_plant_coordinates(rig, coordinates, pinned, contact_targets
             or reference.shape != targets.shape):
         return None, {'feasible': False, 'reason': 'incompatible_initializer_inputs'}
     points = rig.decode(baseline)
+    from .contact_constraints import (observed_sole_plane_mask,
+                                      observed_sole_ground_mask)
+    sole_evidence = (sole_plane_evidence if sole_plane_evidence is not None
+                     else height_evidence)
+    observed_sole_plane = observed_sole_plane_mask(
+        sole_evidence, rig.names, len(points))
+    # Lowest-sole-vertex transient targets may also use the bounded
+    # occluded-heel toe tier. Flat-sole/material re-signing stays on the
+    # visible plane mask below.
+    observed_sole_ground = observed_sole_ground_mask(
+        sole_evidence, rig.names, len(points))
+    if ankle_height_episodes is None and height_evidence is not None:
+        ankle_height_episodes = _ankle_height_episodes(
+            height_evidence, rig.names, len(points))
 
     if inferred_ground_support is None and isinstance(native_foot_tracks, dict):
         # Identify mesh-derived stance coverage from its labelled episode
@@ -2792,7 +4354,8 @@ def initialize_joint_plant_coordinates(rig, coordinates, pinned, contact_targets
             mask = np.zeros(len(points), dtype=bool)
             for episode in track.get('episodes') or []:
                 anchor = str((episode or {}).get('anchorId') or '')
-                if not anchor.startswith('inferred-mesh-sole:'):
+                if not anchor.startswith(('inferred-mesh-sole:',
+                                          'inferred-qualified-stationary:')):
                     continue
                 try:
                     start = int(episode['startFrame'])
@@ -2882,7 +4445,8 @@ def initialize_joint_plant_coordinates(rig, coordinates, pinned, contact_targets
         material = _native_material_point_solver_constraints(
             rig, points, baseline, pins, targets,
             native_foot_tracks=native_foot_tracks,
-            excluded_pins=candidate['pins'])
+            excluded_pins=candidate['pins'],
+            ankle_height_episodes=ankle_height_episodes)
         derived = np.zeros_like(np.asarray(pins, dtype=bool))
         if material['coverage']:
             derived = np.asarray(material['pins'], dtype=bool) & ~np.asarray(
@@ -2899,6 +4463,7 @@ def initialize_joint_plant_coordinates(rig, coordinates, pinned, contact_targets
         else:
             candidate['solvedCoverage'] = candidate['coverage']
         candidate['materialDerivedPins'] = derived
+        candidate['materialCoverage'] = material['coverage']
 
     attach_material_constraints(fullsole)
     if fullsole['report'].get('reason'):
@@ -2915,18 +4480,20 @@ def initialize_joint_plant_coordinates(rig, coordinates, pinned, contact_targets
             native_foot_tracks, candidate['solvedCoverage'])
 
     def capture_native_stage(stage, stage_coordinates):
-        """Expose opt-in, production-evaluated full-sole metrics at encode stages."""
-        if not callable(diagnostic_stage_capture) or not fullsole['coverage']:
+        """Capture every ownership mode; full-sole metrics apply only to its rows."""
+        if not callable(diagnostic_stage_capture):
             return None
-        check_scale = foot_scale
-        if check_scale is None:
-            from .foot_geometry import foot_scale_from_pose
-            check_scale = foot_scale_from_pose(points[0], rig.names)
-        postcheck = _native_fullsole_encoded_check(
-            rig, stage_coordinates, fullsole['coverage'], native_foot_tracks,
-            native_foot_geometry, check_scale)
+        postcheck = {'required': False, 'reason': 'no_fullsole_coverage'}
+        if fullsole['coverage']:
+            check_scale = foot_scale
+            if check_scale is None:
+                from .foot_geometry import foot_scale_from_pose
+                check_scale = foot_scale_from_pose(points[0], rig.names)
+            postcheck = _native_fullsole_encoded_check(
+                rig, stage_coordinates, fullsole['coverage'], native_foot_tracks,
+                native_foot_geometry, check_scale)
         diagnostic_stage_capture(
-            str(stage), np.asarray(stage_coordinates, dtype=float).copy(), postcheck)
+            str(stage), np.asarray(stage_coordinates, dtype=float).copy(), deepcopy(postcheck))
         return postcheck
 
     capture_native_stage('before_root_adjusted_pose_encode', baseline)
@@ -2948,12 +4515,17 @@ def initialize_joint_plant_coordinates(rig, coordinates, pinned, contact_targets
             foot_scale=foot_scale, side_axis_by_side=side_axis_by_side, fps=fps,
             direction_authority=getattr(rig, "source_direction_authority", None),
             native_projection_targets=native_projection_targets,
+            ankle_height_episodes=ankle_height_episodes,
+            observed_sole_plane=observed_sole_ground,
             fixed_foot_lengths={
                 side: float(np.linalg.norm(rig.offsets[rig.names.index(f'{side}_foot')]))
                 for side in ('left', 'right')
                 if f'{side}_foot' in rig.names},
             native_foot_geometry=native_foot_geometry,
             inferred_ground_support=inferred_ground_support)
+        report['observedSolePlaneFrameCount'] = int(observed_sole_plane.sum())
+        report['observedToeSupportFrameCount'] = int(
+            np.count_nonzero(observed_sole_ground & ~observed_sole_plane))
         if result and native_projection_targets:
             from .contact_heel_repair import _encode_targets
             from .contact_interpolation import project_supported_material_contact
@@ -3072,6 +4644,9 @@ def initialize_joint_plant_coordinates(rig, coordinates, pinned, contact_targets
                 'worldRotations': world_rotations.copy(),
                 'localMaterialAxes': local_axes.copy(),
             }
+            if 'localSoleNormals' in orientation:
+                orientation_targets[side]['localSoleNormals'] = np.asarray(
+                    orientation['localSoleNormals'], dtype=float).copy()
         native_fullsole_constraint_capture({
             'pinned': handoff_pins.copy(),
             'materialSeedPins': material_seed_pins.copy(),
@@ -3080,19 +4655,98 @@ def initialize_joint_plant_coordinates(rig, coordinates, pinned, contact_targets
             'materialSeedPinnedFrameCount': int(np.count_nonzero(
                 material_seed_pins)),
         })
-    offsets, root_report = _root_track(
-        specs, len(points), deadline, cyclic, fps,
-        seed_offsets=root_track_offsets)
+    material_trajectory_owned = bool(
+        fullsole['materialCoverage'] and native_foot_geometry is not None
+        and floor_y is not None)
+    if material_trajectory_owned:
+        # Native material transitions have one trajectory owner even when a
+        # root-only prefix happens to be feasible. Do not select incompatible
+        # keys first and wait for a later floor/contact repair to reject them.
+        offsets, root_report = None, {'reason': 'single_material_trajectory_owner'}
+    else:
+        offsets, root_report = _root_track(
+            specs, len(points), deadline, cyclic, fps,
+            seed_offsets=root_track_offsets)
+    coupled_encoded = None
+    if material_trajectory_owned:
+        from .supported_contact_rig import project_supported_native_foot_coordinates
+        from .foot_geometry import foot_scale_from_pose
+
+        def project_material_seed(value, trajectory_tracks=None):
+            projection = projection_track_copy(fullsole)
+            if trajectory_tracks is not None:
+                # Only the coupled owner may revise explicitly inferred anchor
+                # placement; binding, observations and plane authority stay put.
+                for side in ('left', 'right'):
+                    selected = {
+                        entry['anchorId']: entry['targetWorld']
+                        for entry in trajectory_tracks.get(side, {}).get('episodes', [])
+                        if str(entry.get('anchorId', '')).startswith('inferred-')
+                        and entry.get('worldXyzObserved') is not True
+                        and 'targetWorld' in entry}
+                    for entry in projection.get(side, {}).get('episodes', []):
+                        if entry.get('anchorId') in selected:
+                            entry['targetWorld'] = selected[entry['anchorId']]
+            projected = project_supported_native_foot_coordinates(
+                rig, value, projection, {},
+                current_knee_pivot=True, joint_pins=pins)
+            if fullsole['orientations']:
+                projected = _encode_native_fullsole_material_twists(
+                    rig, projected, fullsole['orientations'])
+            return projected
+
+        coupled_encoded, offsets, coupled_report = _coupled_material_seed(
+            rig, baseline, specs, fullsole['materialCoverage'], pins, targets,
+            geometry=native_foot_geometry,
+            scale=(foot_scale if foot_scale is not None
+                   else foot_scale_from_pose(points[0], rig.names)),
+            floor_y=floor_y, deadline=deadline, project=project_material_seed,
+            root_prefix=root_report.get('feasiblePrefixOffsetsMeters', ()),
+            ankle_height_episodes=ankle_height_episodes,
+            projection_tracks=projection_track_copy(fullsole), cyclic=cyclic,
+            playback_tracks=native_foot_tracks,
+            region_observations=region_observations, fps=fps)
+        root_report = {**coupled_report, 'endpointSeedAttempt': root_report}
+        if coupled_encoded is not None:
+            native_foot_tracks = coupled_report['trajectoryContactTracks']
+            for coverage_name in ('coverage', 'materialCoverage'):
+                for side, entries in fullsole[coverage_name].items():
+                    revised = {
+                        episode['anchorId']: episode for episode in
+                        native_foot_tracks.get(side, {}).get('episodes', [])}
+                    for entry in entries:
+                        episode = entry['episode']
+                        anchor = str(episode.get('anchorId', ''))
+                        if (anchor.startswith('inferred-') and anchor in revised
+                                and episode.get('worldXyzObserved') is not True):
+                            entry['episode'] = {**episode,
+                                'targetWorld': revised[anchor]['targetWorld']}
     if offsets is None:
         capture_failure('root_track', baseline, {'preflight': preflight, 'root': root_report})
         return None, {'feasible': False, 'preflight': preflight, 'root': root_report,
                       'nativeFloorBodyHeightGauge': native_floor_gauge}
-    smoothed_offsets = _smooth_plant_knees(specs, offsets, cyclic=cyclic, deadline=deadline)
+    # Root-only smoothing would invalidate the jointly solved foot orientation.
+    # Temporal acceptance below still evaluates the complete emitted trajectory.
+    smoothed_offsets = (offsets if coupled_encoded is not None else
+                        _smooth_plant_knees(specs, offsets, cyclic=cyclic, deadline=deadline))
     root_report['kneeTemporalAdjusted'] = not np.array_equal(smoothed_offsets, offsets)
     offsets = smoothed_offsets
     if monotonic() >= deadline:
         raise TimeoutError('joint plant encoding exceeded deadline')
-    encoded, initialized, margins = _encode_root_adjusted_pose(rig, baseline, specs, offsets)
+    if coupled_encoded is not None:
+        encoded, initialized = coupled_encoded, rig.decode(coupled_encoded)
+        margins = np.empty((len(points), 2 * len(specs)))
+        for index, spec in enumerate(specs):
+            hip, knee, ankle, toe = spec['indices']
+            knee_angle = angles(initialized[:, hip], initialized[:, knee], initialized[:, ankle])
+            ankle_angle = angles(initialized[:, knee], initialized[:, ankle], initialized[:, toe])
+            margins[:, 2 * index] = np.minimum(
+                knee_angle - spec['kneeLower'], spec['kneeUpper'] - knee_angle)
+            margins[:, 2 * index + 1] = (
+                spec['ankleTolerance'] - np.deg2rad(_INTERIOR_MARGIN_DEGREES)
+                - np.abs(ankle_angle - spec['referenceAnkleAngle']))
+    else:
+        encoded, initialized, margins = _encode_root_adjusted_pose(rig, baseline, specs, offsets)
     if monotonic() >= deadline:
         raise TimeoutError('joint plant encoding exceeded deadline')
     if encoded is None:
@@ -3101,7 +4755,7 @@ def initialize_joint_plant_coordinates(rig, coordinates, pinned, contact_targets
         return None, {'feasible': False, 'preflight': preflight, 'root': root_report,
                       'reason': 'closed_chain_encoding_failed'}
     capture_native_stage('after_root_adjusted_pose_encode', encoded)
-    if native_foot_tracks is not None:
+    if native_foot_tracks is not None and coupled_encoded is None:
         from .supported_contact_rig import project_supported_native_foot_coordinates
         # Observed joint pins own joint positions: the projector keeps every
         # pinned ankle/knee bit-exact and applies only the material-patch
@@ -3111,7 +4765,7 @@ def initialize_joint_plant_coordinates(rig, coordinates, pinned, contact_targets
             rig, encoded, projection_track_copy(fullsole),
             {}, current_knee_pivot=True, joint_pins=pins)
     capture_native_stage('after_native_track_projection', encoded)
-    if fullsole['orientations']:
+    if fullsole['orientations'] and coupled_encoded is None:
         encoded = _encode_native_fullsole_material_twists(
             rig, encoded, fullsole['orientations'])
         if encoded is None:
@@ -3126,26 +4780,19 @@ def initialize_joint_plant_coordinates(rig, coordinates, pinned, contact_targets
     actual = rig.decode(encoded)
     material_check = None
     if np.any(fullsole['materialDerivedPins']):
-        derived_material_error = float(np.max(np.linalg.norm(
-            (actual - fullsole['targets'])[fullsole['materialDerivedPins']],
-            axis=-1), initial=0.))
-        material_check = {
-            'passed': bool(
-                derived_material_error <= _NATIVE_FULLSOLE_TOLERANCE_METERS),
-            'maximumEndpointErrorMeters': derived_material_error,
-            'derivedFrameCount': int(np.count_nonzero(
-                fullsole['materialDerivedPins'])),
-            'toleranceMeters': _NATIVE_FULLSOLE_TOLERANCE_METERS,
-        }
+        from .foot_geometry import foot_scale_from_pose
+        material_check = _native_material_seed_check(
+            rig, encoded, fullsole['materialCoverage'], native_foot_geometry,
+            foot_scale if foot_scale is not None else foot_scale_from_pose(points[0], rig.names))
         if not material_check['passed']:
-            capture_failure('native_material_derived_endpoint_postcheck', encoded,
+            capture_failure('native_material_anchor_postcheck', encoded,
                             {'preflight': preflight, 'root': root_report,
                              'nativeMaterial': material_check})
             return None, {'feasible': False, 'preflight': preflight,
                           'root': root_report,
                           'nativeFullsole': {
                               **fullsole['report'], 'materialPostcheck': material_check},
-                          'reason': 'native_material_derived_endpoint_postcheck_failed'}
+                          'reason': 'native_material_anchor_postcheck_failed'}
     fullsole_check = None
     if fullsole['coverage']:
         check_scale = foot_scale
@@ -3180,7 +4827,8 @@ def initialize_joint_plant_coordinates(rig, coordinates, pinned, contact_targets
         except (KeyError, TypeError, ValueError, IndexError):
             playback_tracks = native_foot_tracks
     free_foot_clearance = None
-    if floor_y is not None and isinstance(native_foot_tracks, dict):
+    if (coupled_encoded is None and floor_y is not None
+            and isinstance(native_foot_tracks, dict)):
         from .rig_playback import PLAYBACK_FLOOR_LIMIT_METERS
         if monotonic() >= deadline:
             raise TimeoutError('joint plant free-foot clearance exceeded deadline')
@@ -3198,8 +4846,9 @@ def initialize_joint_plant_coordinates(rig, coordinates, pinned, contact_targets
                               'root': root_report,
                               'reason': 'free_foot_clearance_contact_drift',
                               'maximumContactErrorMeters': float(np.max(correction, initial=0.))}
+    capture_native_stage('after_free_foot_playback_clearance', encoded)
     from .physical_validation import hinge_direction_events
-    hinge_events = hinge_direction_events(
+    hinge_events = [] if coupled_encoded is not None else hinge_direction_events(
         actual, rig.names, reference, fps=fps,
         direction_authority=getattr(rig, 'source_direction_authority', None))
     if hinge_events:
@@ -3288,6 +4937,9 @@ def initialize_joint_plant_coordinates(rig, coordinates, pinned, contact_targets
             geometry_payload['nativeFootGeometry'] = native_foot_geometry
         geometry = _sample_material_foot_geometry(geometry_payload, cursors, sampled)
         floor_violations = {}
+        sole_plane_errors = {}
+        first = np.floor(cursors).astype(int) % len(actual)
+        last = np.ceil(cursors).astype(int) % len(actual)
         from .foot_geometry import foot_scale_from_pose
         material_scale = float(foot_scale) if foot_scale is not None else foot_scale_from_pose(actual[0], rig.names)
         for side in ('left', 'right'):
@@ -3304,7 +4956,12 @@ def initialize_joint_plant_coordinates(rig, coordinates, pinned, contact_targets
                 native_geometry=geometry[side].get('nativeGeometry'))
             penetration = max(0., float(floor_y) - float(np.min(surface[:, :, 1])))
             floor_violations[side] = penetration
+            active = (observed_sole_ground[first, toe_i]
+                      & observed_sole_ground[last, toe_i])
+            sole_plane_errors[side] = float(np.max(np.abs(
+                surface[active, :, 1].min(axis=1) - float(floor_y)), initial=0.))
         maximum_floor_penetration = max(floor_violations.values(), default=0.)
+        maximum_sole_plane_error = max(sole_plane_errors.values(), default=0.)
         # A vertical gauge that clears the deepest foot must not silently lift a
         # genuinely owned contact. Measure the signed sole clearance on every
         # pinned side/frame instead of only the non-penetration limit.
@@ -3329,11 +4986,16 @@ def initialize_joint_plant_coordinates(rig, coordinates, pinned, contact_targets
             'maximumSurfacePenetrationMeters': maximum_floor_penetration,
             'limitMeters': PLAYBACK_FLOOR_LIMIT_METERS,
             'bySideMeters': floor_violations,
+            'observedSolePlaneErrorBySideMeters': sole_plane_errors,
+            'maximumObservedSolePlaneErrorMeters': maximum_sole_plane_error,
             'bySidePinnedSoleClearanceMeters': pinned_clearance,
             'maximumPinnedSoleClearanceMeters': max(pinned_clearance.values(), default=0.),
-            'passed': bool(floor_violations) and maximum_floor_penetration <= PLAYBACK_FLOOR_LIMIT_METERS,
+            'passed': (bool(floor_violations)
+                       and max(maximum_floor_penetration, maximum_sole_plane_error)
+                       <= PLAYBACK_FLOOR_LIMIT_METERS),
             'needsPlaybackFloorRefinement': (
-                maximum_floor_penetration > PLAYBACK_FLOOR_LIMIT_METERS),
+                max(maximum_floor_penetration, maximum_sole_plane_error)
+                > PLAYBACK_FLOOR_LIMIT_METERS),
             'playbackSamplingFallback': floor_playback_fallback,
         }
     else:
@@ -3348,9 +5010,155 @@ def initialize_joint_plant_coordinates(rig, coordinates, pinned, contact_targets
             'minimumKneeMarginDegrees': float(np.rad2deg(np.min(knee_margins[:, side_index]))),
             'minimumAnkleMarginDegrees': float(np.rad2deg(np.min(ankle_margins[:, side_index]))),
         })
+    # A coupled path has already been admitted with these precise anchors.
+    # Refresh derived frames, but do not realign, resign, or level it afterward.
+    native_material_tracks = playback_tracks if coupled_encoded is not None else None
+    inferred_target_resign = None
+    if (coupled_encoded is None and isinstance(native_foot_tracks, dict)
+            and native_foot_tracks.get('version') == 2
+            and native_foot_geometry is not None):
+        try:
+            from .contact_interpolation import (refresh_contact_foot_tracks,
+                                                resign_inferred_material_targets)
+            from .foot_geometry import (foot_scale_from_pose,
+                                        _sample_material_foot_geometry)
+            resign_scale = (float(foot_scale) if foot_scale is not None
+                            else float(foot_scale_from_pose(actual[0], rig.names)))
+            resign_payload = {
+                'frames': [{'joints': dict(zip(rig.names, row))} for row in actual],
+                'jointNames': list(rig.names),
+                'footRestPitchRadians': rest_pitch_radians or {},
+                'renderFloorY': floor_y,
+                'loop': {'enabled': bool(cyclic)},
+                'nativeFootGeometry': native_foot_geometry,
+            }
+            resign_geometry = _sample_material_foot_geometry(
+                resign_payload, np.arange(len(actual), dtype=float), actual)
+            resign_axes = {side: frame['lateral']
+                           for side, frame in resign_geometry.items()
+                           if side in ('left', 'right')}
+            # The stored direction keyframes were captured before the
+            # closed-chain solve. Re-derive them (and the transported side
+            # axes) from the exact emitted pose first, otherwise playback
+            # interpolates the pre-fit foot rotation between solved keys and
+            # reintroduces the source twitch as subframe ankle-height bob.
+            # Side axes must use the same material-frame transport the
+            # serialized playback reads; a pose-only fallback would give the
+            # legacy sampler a different shoe basis between keys.
+            from .support_geometry import _native_side_axes_for_coordinates
+            emitted_axes = _native_side_axes_for_coordinates(
+                rig, encoded, {'_nativeFootMaterialTracks': native_foot_tracks})
+            if emitted_axes is None:
+                emitted_axes = resign_axes
+            from .contact_interpolation import refresh_native_contact_side_axes
+            playback_tracks = refresh_contact_foot_tracks(
+                rig, actual, native_foot_tracks)
+            playback_tracks = refresh_native_contact_side_axes(
+                playback_tracks, emitted_axes)
+            native_material_tracks, inferred_target_resign = (
+                resign_inferred_material_targets(
+                    playback_tracks, actual, rig.names,
+                    side_axes=emitted_axes,
+                    native_geometry=native_foot_geometry,
+                    foot_scale=resign_scale,
+                    sole_plane_mask=observed_sole_plane))
+            aligned_coordinates = _align_inferred_material_anchors(
+                rig, encoded, native_material_tracks, native_foot_geometry,
+                resign_scale, rest_pitch_radians, cyclic)
+            if aligned_coordinates is not None:
+                encoded = aligned_coordinates
+                actual = rig.decode(encoded)
+                aligned_tracks = refresh_contact_foot_tracks(
+                    rig, actual, native_material_tracks)
+                aligned_axes = _native_side_axes_for_coordinates(
+                    rig, encoded,
+                    {'_nativeFootMaterialTracks': native_material_tracks})
+                if aligned_axes is not None:
+                    aligned_tracks = refresh_native_contact_side_axes(
+                        aligned_tracks, aligned_axes)
+                native_material_tracks = aligned_tracks
+                inferred_target_resign = {
+                    **(inferred_target_resign or {}),
+                    'anchorAlignment': {
+                        'applied': True,
+                        'policy': 'minimal_foot_rotation_about_ankle',
+                    },
+                }
+        except (KeyError, TypeError, ValueError, IndexError) as error:
+            native_material_tracks = None
+            inferred_target_resign = {
+                'available': False,
+                'reason': f'{type(error).__name__}: {error}'}
+    final_free_foot_clearance = None
+    if (coupled_encoded is None and floor_y is not None and native_foot_geometry is not None
+            and isinstance(native_material_tracks, dict)):
+        direction_axes = body_orientation_axes(points, rig.names)
+        encoded, native_material_tracks, final_free_foot_clearance = (
+            _final_playback_floor_correction(
+                rig, encoded, native_material_tracks, native_foot_geometry,
+                foot_scale, floor_y, rest_pitch_radians, cyclic,
+                observed_sole_ground, pins, deadline=deadline,
+                articulation_reference=reference,
+                source_basis=frame_basis(direction_axes[:, 1], direction_axes[:, 0])))
+        actual = rig.decode(encoded)
+        contact_error = np.linalg.norm((actual - targets)[pins], axis=-1)
+        hinge_events = hinge_direction_events(
+            actual, rig.names, reference, fps=fps,
+            direction_authority=getattr(rig, 'source_direction_authority', None))
+        if (not np.isfinite(actual).all()
+                or np.max(contact_error, initial=0.) > 1e-5 or hinge_events):
+            return None, {
+                'feasible': False, 'reason': 'final_free_foot_postcheck_failed',
+                'maximumContactErrorMeters': float(np.max(contact_error, initial=0.)),
+                'hingeEvents': hinge_events, 'root': root_report,
+            }
+    if fullsole['materialCoverage']:
+        from .foot_geometry import foot_scale_from_pose
+        # Clearance correction and track refresh are consumers too: check the
+        # final artifact against the original owner, not a re-signed target.
+        material_check = _native_material_seed_check(
+            rig, encoded, fullsole['materialCoverage'], native_foot_geometry,
+            foot_scale if foot_scale is not None else foot_scale_from_pose(points[0], rig.names))
+        axes = body_orientation_axes(points, rig.names)
+        basis = frame_basis(axes[:, 1], axes[:, 0])
+        direction_errors = {}
+        for side, entries in fullsole['materialCoverage'].items():
+            rows = np.unique(np.concatenate([entry['frames'] for entry in entries]))
+            ankle, toe = (rig.names.index(f'{side}_{part}') for part in ('ankle', 'foot'))
+            pose = _foot_pose_report(
+                np.einsum('fji,fj->fi', basis[rows],
+                          reference[rows, toe] - reference[rows, ankle]),
+                np.einsum('fji,fj->fi', basis[rows],
+                          actual[rows, toe] - actual[rows, ankle]))
+            allowed = next(float(row[4]) for row in ARTICULATIONS
+                           if row[0] == side + '_ankle')
+            direction_errors[side] = max(
+                float(np.max(np.abs(pose[key]), initial=0.)) - allowed
+                for key in ('headingDeltaDegrees', 'pitchDeltaDegrees'))
+        material_check['sourceDirectionExcessDegreesBySide'] = direction_errors
+        if (not material_check['passed']
+                or (coupled_encoded is None
+                    and max(direction_errors.values(), default=0.) > 1e-8)):
+            return None, {
+                'feasible': False, 'reason': 'final_material_seed_postcheck_failed',
+                'root': root_report, 'nativeMaterial': material_check,
+            }
+    # Inferred-anchor alignment above rotates the emitted foot and refreshes
+    # its playback tracks. The earlier floor proof describes the pre-alignment
+    # artifact and cannot authorize render readiness for these final values.
+    if (floor_y is not None and native_foot_geometry is not None
+            and isinstance(native_foot_tracks, dict)):
+        floor_report = _final_native_floor_report(
+            rig, encoded, native_material_tracks, native_foot_geometry, foot_scale,
+            floor_y, rest_pitch_radians, cyclic, observed_sole_ground, pins)
+    capture_native_stage('final_initializer', encoded)
     return encoded, {
         'feasible': True, 'strategy': 'bounded_joint_root_and_closed_chain_legs',
         'preflight': preflight, 'root': root_report,
+        'nativeMaterialTracks': native_material_tracks,
+        'inferredMaterialTargetResign': inferred_target_resign,
+        'ankleHeightEpisodes': _ankle_height_episode_report(
+            actual, _resolve_ankle_height_episodes(ankle_height_episodes, actual)),
         'nativeFullsole': {
             **fullsole['report'], 'postcheck': fullsole_check,
             'materialPostcheck': material_check,
@@ -3359,6 +5167,7 @@ def initialize_joint_plant_coordinates(rig, coordinates, pinned, contact_targets
                 floor_y, native_foot_tracks)},
         'materialFloor': floor_report,
         'freeFootPlaybackClearance': free_foot_clearance,
+        'finalFreeFootPlaybackClearance': final_free_foot_clearance,
         'nativeFloorBodyHeightGauge': native_floor_gauge,
         'initializerFeasible': True,
         'renderReady': bool(floor_report['passed']),

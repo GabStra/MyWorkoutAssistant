@@ -912,7 +912,9 @@ def verified_source_timeline_mapping(
             local_start = optional_float(span.get("startSeconds")) if isinstance(span, dict) else None
             if (not clock_source_path.is_file()
                     or sha256_file(clock_source_path) != clock_source_sha
-                    or clock_source_path != motion_clock_source_path
+                    # Both clocks were reopened and verified above. Distinct
+                    # retained paths may be byte-identical source copies; path
+                    # equality is not an exposure identity requirement.
                     or clock_source_sha != parent_clock_sha
                     or selected_crop is None or selected_clock_origin is None
                     or local_start is None

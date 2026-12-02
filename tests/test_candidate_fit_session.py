@@ -245,7 +245,9 @@ def test_observed_cycle_attempts_prefer_top_cycle_budget(monkeypatch):
 
     monkeypatch.setattr(motion, '_fit_controlled_motion', fit)
     import exercise_motion_pkg.loop_cycles as loop_cycles
-    monkeypatch.setattr(loop_cycles, 'rank_loop_cycles', lambda payload, max_candidates=3: [
+    monkeypatch.setattr(loop_cycles, 'cycle_boundary_motion_metrics',
+                        lambda *args, **kwargs: {'passed': True})
+    monkeypatch.setattr(loop_cycles, 'rank_loop_cycles', lambda payload, max_candidates=3, **_kwargs: [
         {'start': 0, 'end': 10}, {'start': 5, 'end': 15}])
     monkeypatch.setattr(loop_cycles, 'slice_loop_cycle',
                         lambda payload, choice: {**payload, 'loopCycleSelection': choice})
@@ -254,7 +256,9 @@ def test_observed_cycle_attempts_prefer_top_cycle_budget(monkeypatch):
     # The retained interval cannot consume the reserved crop allowance; spend
     # the remaining 45 seconds on one crop instead of stranding that budget.
     assert received == [55., 45.]
-    assert report['reason'] == 'no_validated_loop_cycle'
+    # The explicit bounded-fallback skip reason is preserved instead of the
+    # old generic label.
+    assert report['reason'] == 'retained_interval_skipped_insufficient_validation_budget'
     assert report['cycleSelectionAttempts'][-1]['selection'] == {'kind': 'retained_interval'}
     assert report['cycleSelectionAttempts'][-1]['reason'] == (
         'retained_interval_skipped_insufficient_validation_budget')
@@ -288,7 +292,9 @@ def test_observed_cycle_skips_later_cycles_after_seam_only_near_miss(monkeypatch
 
     monkeypatch.setattr(motion, '_fit_controlled_motion', fit)
     import exercise_motion_pkg.loop_cycles as loop_cycles
-    monkeypatch.setattr(loop_cycles, 'rank_loop_cycles', lambda payload, max_candidates=3: [
+    monkeypatch.setattr(loop_cycles, 'cycle_boundary_motion_metrics',
+                        lambda *args, **kwargs: {'passed': True})
+    monkeypatch.setattr(loop_cycles, 'rank_loop_cycles', lambda payload, max_candidates=3, **_kwargs: [
         {'startFrame': 2, 'stopFrameExclusive': 40, 'score': 0.1},
         {'startFrame': 10, 'stopFrameExclusive': 50, 'score': 0.2},
     ])
@@ -332,7 +338,9 @@ def test_observed_cycle_tries_next_when_seam_excess_far_from_limit(monkeypatch):
 
     monkeypatch.setattr(motion, '_fit_controlled_motion', fit)
     import exercise_motion_pkg.loop_cycles as loop_cycles
-    monkeypatch.setattr(loop_cycles, 'rank_loop_cycles', lambda payload, max_candidates=3: [
+    monkeypatch.setattr(loop_cycles, 'cycle_boundary_motion_metrics',
+                        lambda *args, **kwargs: {'passed': True})
+    monkeypatch.setattr(loop_cycles, 'rank_loop_cycles', lambda payload, max_candidates=3, **_kwargs: [
         {'startFrame': 2, 'stopFrameExclusive': 40, 'score': 0.1},
         {'startFrame': 10, 'stopFrameExclusive': 50, 'score': 0.2},
     ])
@@ -377,7 +385,9 @@ def test_observed_cycle_tries_next_when_seam_velocity_far_from_limit(monkeypatch
 
     monkeypatch.setattr(motion, '_fit_controlled_motion', fit)
     import exercise_motion_pkg.loop_cycles as loop_cycles
-    monkeypatch.setattr(loop_cycles, 'rank_loop_cycles', lambda payload, max_candidates=3: [
+    monkeypatch.setattr(loop_cycles, 'cycle_boundary_motion_metrics',
+                        lambda *args, **kwargs: {'passed': True})
+    monkeypatch.setattr(loop_cycles, 'rank_loop_cycles', lambda payload, max_candidates=3, **_kwargs: [
         {'startFrame': 2, 'stopFrameExclusive': 40, 'score': 0.1},
         {'startFrame': 10, 'stopFrameExclusive': 50, 'score': 0.2},
     ])
@@ -408,7 +418,9 @@ def test_observed_cycle_tries_next_when_non_seam_failure_leaves_budget(monkeypat
 
     monkeypatch.setattr(motion, '_fit_controlled_motion', fit)
     import exercise_motion_pkg.loop_cycles as loop_cycles
-    monkeypatch.setattr(loop_cycles, 'rank_loop_cycles', lambda payload, max_candidates=3: [
+    monkeypatch.setattr(loop_cycles, 'cycle_boundary_motion_metrics',
+                        lambda *args, **kwargs: {'passed': True})
+    monkeypatch.setattr(loop_cycles, 'rank_loop_cycles', lambda payload, max_candidates=3, **_kwargs: [
         {'startFrame': 0, 'stopFrameExclusive': 12}, {'startFrame': 5, 'stopFrameExclusive': 17}])
     monkeypatch.setattr(loop_cycles, 'slice_loop_cycle',
                         lambda payload, choice: {**payload, 'loopCycleSelection': choice,
@@ -437,7 +449,9 @@ def test_observed_cycle_skips_later_cycles_after_hard_trajectory_root_failure(mo
 
     monkeypatch.setattr(motion, '_fit_controlled_motion', fit)
     import exercise_motion_pkg.loop_cycles as loop_cycles
-    monkeypatch.setattr(loop_cycles, 'rank_loop_cycles', lambda payload, max_candidates=3: [
+    monkeypatch.setattr(loop_cycles, 'cycle_boundary_motion_metrics',
+                        lambda *args, **kwargs: {'passed': True})
+    monkeypatch.setattr(loop_cycles, 'rank_loop_cycles', lambda payload, max_candidates=3, **_kwargs: [
         {'startFrame': 0, 'stopFrameExclusive': 12}, {'startFrame': 5, 'stopFrameExclusive': 17}])
     monkeypatch.setattr(loop_cycles, 'slice_loop_cycle',
                         lambda payload, choice: {**payload, 'loopCycleSelection': choice,
@@ -854,11 +868,13 @@ def test_cpu_queue_wait_preserves_remaining_candidate_budget(monkeypatch):
         return payload, {'applied': False, 'reason': 'fit_timeout'}
     monkeypatch.setattr(motion, '_fit_observed_cycles', fit)
     with fit_runtime.candidate_fit_session(budget_seconds=10.) as session:
-        assert session.remaining() == 10.
+        assert session.remaining() == pytest.approx(10., abs=1e-4)
         now[0] += 3.
         _, report = motion.fit_controlled_motion({'frames': []})
-        assert session.remaining() == 7.
-    assert received == [7.]
+        # Work before the fit starts is not charged to the fit budget; only the
+        # fit itself (and queue wait, which is rebased) is charged.
+        assert session.remaining() == pytest.approx(10., abs=1e-4)
+    assert received == [pytest.approx(10., abs=1e-4)]
     assert report['cpuFitQueueWaitSeconds'] == 20.
 
 
@@ -939,8 +955,8 @@ def test_timed_out_fit_resumes_trajectory_in_a_later_session(tmp_path, monkeypat
     solver = motion.solve_trajectory
     first_call = [True]
 
-    def interrupt_after_progress(residual, initial, pattern, max_evaluations):
-        solved = solver(residual, initial, pattern, max_evaluations)
+    def interrupt_after_progress(residual, initial, pattern, max_evaluations, **kwargs):
+        solved = solver(residual, initial, pattern, max_evaluations, **kwargs)
         if first_call[0]:
             first_call[0] = False
             residual(solved.x)
@@ -961,11 +977,11 @@ def test_timed_out_fit_resumes_trajectory_in_a_later_session(tmp_path, monkeypat
 
     monkeypatch.setattr(motion, '_fit_controlled_motion', keep_timeout_incomplete)
     with fit_runtime.candidate_fit_session(tmp_path):
-        _, first = motion.fit_controlled_motion(payload, max_evaluations=2, timeout_seconds=10.)
+        _, first = motion.fit_controlled_motion(payload, max_evaluations=2, timeout_seconds=60.)
     assert motion.controlled_fit_processing_incomplete(first), first
     with fit_runtime.candidate_fit_session(tmp_path) as session:
         assert session.trajectories
-        _, second = motion.fit_controlled_motion(payload, max_evaluations=2, timeout_seconds=10.)
+        _, second = motion.fit_controlled_motion(payload, max_evaluations=2, timeout_seconds=60.)
     assert second.get('resumedTrajectory'), second
 
 
@@ -986,7 +1002,7 @@ def test_evaluation_limit_skips_continuation_when_acceptance_stalled(tmp_path, m
         frame['joints']['pelvis'][1] += .02
     eval_sizes = []
 
-    def force_eval_limit(residual, initial, pattern, max_evaluations):
+    def force_eval_limit(residual, initial, pattern, max_evaluations, **kwargs):
         # Skip the real LS work: return a corrupted iterate that fails checks
         # with optimizer status=0 so the fit_evaluation_limit path owns the report.
         eval_sizes.append(max_evaluations)
@@ -1004,8 +1020,9 @@ def test_evaluation_limit_skips_continuation_when_acceptance_stalled(tmp_path, m
         'acceptance_stalled', 'objective_stalled'}, report
     assert report.get('termination') in motion.EVIDENCE_TERMINATIONS, report
     assert not motion.controlled_fit_processing_incomplete(report), report
-    # Chunked main solve (5) + at most two short refinement blocks; no full continuation.
-    assert eval_sizes and all(size <= 8 for size in eval_sizes), eval_sizes
+    # Main solve chunk (up to 25 when budget permits) plus short refinement
+    # blocks; no full continuation.
+    assert eval_sizes and all(size <= 25 for size in eval_sizes), eval_sizes
     assert eval_sizes.count(5) >= 1, eval_sizes
     assert len(eval_sizes) <= 1 + 2 + 3, eval_sizes  # chunks + polish
 

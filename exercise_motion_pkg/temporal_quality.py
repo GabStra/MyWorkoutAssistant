@@ -491,11 +491,19 @@ def transport_corrected_bone_sides(previous_frames: list[dict[str, Any]], payloa
                 axis = np.asarray(frame["boneSides"][key], dtype=float)
                 source_frame = previous_frames[frame_index] if frame_index < len(previous_frames) else frame
                 forward = np.asarray(source_frame["joints"][end], dtype=float) - np.asarray(source_frame["joints"][start], dtype=float)
+                unit_forward = _unit(forward) if np.isfinite(forward).all() else None
                 if (axis.shape != (3,) or not np.isfinite(axis).all()
-                        or not np.isfinite(forward).all()
                         or abs(float(np.linalg.norm(axis)) - 1.0) > 1e-4
-                        or np.linalg.norm(forward) <= 1e-12
-                        or abs(float(np.dot(axis, _unit(forward)))) > 1e-4):
+                        or unit_forward is None):
+                    raise ValueError
+                # The side is a model-pose estimate, not an exact function of the
+                # reference joints: grounding, fit and timing passes legitimately
+                # move the bones after it was produced, so a usable side is only
+                # approximately perpendicular to the reference axis. Reject only
+                # genuine malformation (a side parallel to the bone, which carries
+                # no roll); the projection below re-orthonormalizes a stale side
+                # instead of aborting the whole payload.
+                if abs(float(np.dot(axis, unit_forward))) > 1.0 - 1e-6:
                     raise ValueError
             except (KeyError, TypeError, ValueError):
                 raise ValueError(f"Malformed qualified bone side for {key}.")
@@ -710,8 +718,27 @@ def rendered_leg_sides(frames: list[dict[str, Any]]) -> list[dict[str, list[floa
     return result
 
 
-def rendered_bone_roll_metrics(payload: dict[str, Any]) -> dict[str, Any]:
+def rendered_bone_roll_metrics(payload: dict[str, Any], *, use_fixed_rig=True) -> dict[str, Any]:
     frames = payload.get("frames", [])
+    rig = payload.get("fixedRig")
+    if use_fixed_rig and frames and isinstance(rig, dict) and "materialFrames" in rig:
+        # The renderer replaces serialized native foot axes (and joint poses)
+        # with fixed-rig playback. A pose repair may leave those derived frame
+        # fields stale; auditing them can both hide real roll and invent roll.
+        # Resolve the same owner without mutating evidence or calibration.
+        from .rig_playback import _native_sampling_rig, sample_rig
+        sampling = _native_sampling_rig(payload)
+        points, axes = sample_rig(
+            sampling, np.arange(len(frames), dtype=float),
+            wrap=(payload.get("loop") or {}).get("enabled") is True,
+            return_side_axes=True)
+        frames = [
+            {**frame, "joints": dict(zip(rig["jointNames"], points[index].tolist())),
+             "boneSides": {
+                 **frame.get("boneSides", {}),
+                 **{f"{side}_ankle->{side}_foot": values[index].tolist()
+                    for side, values in axes.items()}}}
+            for index, frame in enumerate(frames)]
     resolved = rendered_leg_sides(frames)
     metrics = bone_roll_metrics({**payload, "frames": [
         {**frame, "boneSides": {**frame.get("boneSides", {}), **sides}}
