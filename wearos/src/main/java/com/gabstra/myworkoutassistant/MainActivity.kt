@@ -93,6 +93,7 @@ import com.gabstra.myworkoutassistant.scheduling.WorkoutAlarmScheduler
 import com.gabstra.myworkoutassistant.screens.LoadingScreen
 import com.gabstra.myworkoutassistant.screens.FreeformRecordingScreen
 import com.gabstra.myworkoutassistant.screens.WorkoutDetailScreen
+import com.gabstra.myworkoutassistant.screens.LastSessionExercisesScreen
 import com.gabstra.myworkoutassistant.screens.WorkoutExercisesScreen
 import com.gabstra.myworkoutassistant.screens.WorkoutScreen
 import com.gabstra.myworkoutassistant.screens.WorkoutSelectionScreen
@@ -759,6 +760,13 @@ fun WearApp(
                                     sourceViewModel = appViewModel,
                                     hapticsViewModel = hapticsViewModel,
                                 )
+                                )
+                            }
+                            composable(Screen.LastSessionExercises.route) {
+                                LastSessionExercisesScreen(
+                                    navController = navController,
+                                    sourceViewModel = appViewModel,
+                                    hapticsViewModel = hapticsViewModel,
                             }
                             composable(Screen.Workout.route) {
                                 WorkoutScreen(

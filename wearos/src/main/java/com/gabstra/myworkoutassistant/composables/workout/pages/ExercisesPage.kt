@@ -766,10 +766,19 @@ fun ExercisesPage(
     hapticsViewModel: HapticsViewModel,
     currentExercise: Exercise,
     showAllAsCompleted: Boolean = false,
+    /** Optional whitelist used by read-only views to render only exercises with recorded data. */
+    includedExerciseIds: Set<UUID>? = null,
     onPageSelected: (Exercise, UUID?) -> Unit
 ) {
-    val pageItems = remember(viewModel.allWorkoutStates.size, viewModel.supersetIdByExerciseId, viewModel.exercisesBySupersetId) {
-        buildExercisesPageItems(viewModel)
+    val pageItems = remember(
+        viewModel.allWorkoutStates.size,
+        viewModel.supersetIdByExerciseId,
+        viewModel.exercisesBySupersetId,
+        includedExerciseIds,
+    ) {
+        buildExercisesPageItems(viewModel).filter { pageItem ->
+            includedExerciseIds == null || pageItem.representativeExercise.id in includedExerciseIds
+        }
     }
     val activeWorkoutState = remember(workoutState, viewModel.allWorkoutStates.size) {
         resolveExercisesPageActiveState(

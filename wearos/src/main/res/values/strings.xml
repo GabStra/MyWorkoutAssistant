@@ -24,6 +24,10 @@
 <string name="wear_start">Start</string>
 <string name="wear_view_exercises_cd">View workout exercises</string>
 <string name="wear_exercises">Exercises</string>
+<string name="wear_last_session">Last session</string>
+<string name="wear_last_session_cd">View exercises from the last completed session</string>
+<string name="wear_last_session_loading">Loading last session</string>
+<string name="wear_last_session_empty">No completed session yet</string>
 <string name="wear_discard_workout_cd">Discard incomplete workout</string>
 <string name="wear_discard_workout">Discard workout</string>
 <string name="wear_discard_workout_message">This workout will not be saved.</string>

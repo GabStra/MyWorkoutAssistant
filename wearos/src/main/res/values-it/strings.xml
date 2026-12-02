@@ -25,6 +25,10 @@
     <string name="wear_start">Avvia</string>
     <string name="wear_view_exercises_cd">Visualizza gli esercizi dell\'allenamento</string>
     <string name="wear_exercises">Esercizi</string>
+<string name="wear_last_session">Ultima sessione</string>
+<string name="wear_last_session_cd">Visualizza gli esercizi dell\'ultima sessione completata</string>
+<string name="wear_last_session_loading">Caricamento ultima sessione</string>
+<string name="wear_last_session_empty">Nessuna sessione completata</string>
     <string name="wear_discard_workout_cd">Scarta allenamento incompleto</string>
     <string name="wear_discard_workout">Elimina allenamento</string>
     <string name="wear_discard_workout_message">Questo allenamento non verrà salvato.</string>

@@ -25,7 +25,10 @@ import com.gabstra.myworkoutassistant.shared.setdata.TimedDurationSetData
 import com.gabstra.myworkoutassistant.shared.setdata.RestSetData
 import com.gabstra.myworkoutassistant.shared.ExerciseInfo
 import com.gabstra.myworkoutassistant.shared.ExerciseSessionProgression
+import com.gabstra.myworkoutassistant.shared.SetHistory
 import com.gabstra.myworkoutassistant.shared.WorkoutHistory
+import com.gabstra.myworkoutassistant.screens.LastCompletedSession
+import com.gabstra.myworkoutassistant.screens.selectLastCompletedSession
 import com.gabstra.myworkoutassistant.shared.WorkoutHistoryOrigin
 import com.gabstra.myworkoutassistant.shared.WorkoutHistoryStore
 import com.gabstra.myworkoutassistant.shared.WorkoutPlan
@@ -1966,6 +1969,27 @@ open class AppViewModel : WorkoutViewModel() {
         if (!workoutHistory.isDone) return null
         return UUID.randomUUID().toString().also { registerPendingSyncTransaction(it, workoutHistory.id) }
     }
+
+    /**
+     * Loads the most recent normally completed prior session for the selected logical workout.
+     *
+     * The active/in-progress history id is excluded even though [selectLastCompletedSession] already
+     * requires a completed record, so an in-progress session can never be shown as "last session".
+     * Only rows from the active profile database are read; nothing is written.
+     */
+    internal suspend fun loadLastCompletedSessionSnapshot(workoutGlobalId: UUID): LastCompletedSession? =
+        withContext(Dispatchers.IO) {
+            val activeHistoryId = currentWorkoutHistory?.id ?: _workoutRecord?.workoutHistoryId
+            val history = selectLastCompletedSession(
+                histories = workoutHistoryDao.getAllWorkoutHistoriesByIsDone(),
+                workoutGlobalId = workoutGlobalId,
+                currentWorkoutHistoryId = activeHistoryId,
+            ) ?: return@withContext null
+            LastCompletedSession(
+                history = history,
+                setHistories = setHistoryDao.getSetHistoriesByWorkoutHistoryIdOrdered(history.id),
+            )
+        }
 
     private fun showSyncFailedToastIfInactive(context: Context) {
         if (!isWorkoutActive()) {

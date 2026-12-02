@@ -477,6 +477,21 @@ fun WorkoutDetailScreen(
                                 }
                             )
                         }
+                        item {
+                            val lastSessionCd = stringResource(R.string.wear_last_session_cd)
+                            ButtonWithText(
+                                modifier = Modifier
+                                    .semantics { contentDescription = lastSessionCd }
+                                    .fillMaxWidth()
+                                    .transformedHeight(this, spec),
+                                transformation = SurfaceTransformation(spec),
+                                text = stringResource(R.string.wear_last_session),
+                                onClick = {
+                                    hapticsViewModel.doGentleVibration()
+                                    navController.navigate(Screen.LastSessionExercises.route)
+                                }
+                            )
+                        }
                     }
 
                     if (hasWorkoutRecord) {
