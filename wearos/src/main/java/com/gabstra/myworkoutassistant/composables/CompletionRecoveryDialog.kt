@@ -20,7 +20,34 @@ import androidx.wear.compose.material3.Text
 import com.gabstra.myworkoutassistant.R
 
 @Composable
-internal fun CompletionRecoveryDialog(confirmKeep: Boolean, onRetry: () -> Unit, onKeep: () -> Unit, onBack: () -> Unit) {
+internal fun CompletionRecoveryDialog(
+    confirmKeep: Boolean,
+    explicitApply: Boolean,
+    onRetry: () -> Unit,
+    onApplyRecorded: () -> Unit,
+    onKeep: () -> Unit,
+    onBack: () -> Unit,
+) {
+    val titleRes = when {
+        confirmKeep -> R.string.completion_recovery_keep_title
+        explicitApply -> R.string.completion_recovery_apply_title
+        else -> R.string.completion_recovery_title
+    }
+    val messageRes = when {
+        confirmKeep -> R.string.completion_recovery_keep_message
+        explicitApply -> R.string.completion_recovery_apply_message
+        else -> R.string.completion_recovery_message
+    }
+    val primaryLabelRes = when {
+        confirmKeep -> R.string.completion_recovery_keep
+        explicitApply -> R.string.completion_recovery_apply
+        else -> R.string.completion_recovery_retry
+    }
+    val onPrimary = when {
+        confirmKeep -> onKeep
+        explicitApply -> onApplyRecorded
+        else -> onRetry
+    }
     Dialog(onDismissRequest = {}, properties = DialogProperties(dismissOnBackPress = false, usePlatformDefaultWidth = false)) {
         Column(
             modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
@@ -28,12 +55,11 @@ internal fun CompletionRecoveryDialog(confirmKeep: Boolean, onRetry: () -> Unit,
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(stringResource(if (confirmKeep) R.string.completion_recovery_keep_title else R.string.completion_recovery_title),
+            Text(stringResource(titleRes),
                 style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-            Text(stringResource(if (confirmKeep) R.string.completion_recovery_keep_message else R.string.completion_recovery_message),
+            Text(stringResource(messageRes),
                 style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
-            WearPrimaryButton(text = stringResource(if (confirmKeep) R.string.completion_recovery_keep else R.string.completion_recovery_retry),
-                onClick = if (confirmKeep) onKeep else onRetry)
+            WearPrimaryButton(text = stringResource(primaryLabelRes), onClick = onPrimary)
             ButtonWithText(text = stringResource(if (confirmKeep) R.string.components_action_not_now else R.string.completion_recovery_keep),
                 onClick = onBack)
         }

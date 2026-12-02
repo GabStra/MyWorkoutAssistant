@@ -441,12 +441,15 @@ fun WearApp(
 
         var initialized by remember { mutableStateOf(false) }
         val completionRecoveryPending by appViewModel.completionRecoveryPending.collectAsState()
+        val completionRecoveryNeedsExplicitApply by appViewModel.completionRecoveryNeedsExplicitApply.collectAsState()
         var confirmKeepCompletion by remember { mutableStateOf(false) }
 
         if (completionRecoveryPending.isNotEmpty()) {
             CompletionRecoveryDialog(
                 confirmKeep = confirmKeepCompletion,
+                explicitApply = completionRecoveryNeedsExplicitApply,
                 onRetry = { appViewModel.resolveCompletionRecovery(localContext, false) },
+                onApplyRecorded = { appViewModel.applyCompletionRecovery(localContext) },
                 onKeep = { confirmKeepCompletion = false; appViewModel.resolveCompletionRecovery(localContext, true) },
                 onBack = { confirmKeepCompletion = !confirmKeepCompletion },
             )
@@ -463,16 +466,14 @@ fun WearApp(
         LaunchedEffect(Unit) {
             try {
                 val recoveryProfile = Profiles.activeProfileId(localContext)
-                val (workoutStore, recoveryPending) = withContext(Dispatchers.IO) {
-                    val pending = com.gabstra.myworkoutassistant.shared.workout.persistence.CompletionRecoveryService(
-                        com.gabstra.myworkoutassistant.shared.AppDatabase.getDatabase(localContext, recoveryProfile).workoutHistoryDao(),
-                        workoutStoreRepository
-                    ).recoverPending()
-                    workoutStoreRepository.getWorkoutStore() to pending
+                val (workoutStore, recoveryPending, needsExplicitApply) = withContext(Dispatchers.IO) {
+                    val service = com.gabstra.myworkoutassistant.shared.workout.persistence.CompletionRecoveryService.forDatabase(com.gabstra.myworkoutassistant.shared.AppDatabase.getDatabase(localContext, recoveryProfile), workoutStoreRepository)
+                    val pending = service.recoverPending()
+                    Triple(workoutStoreRepository.getWorkoutStore(), pending, service.hasAmbiguousLegacyPending())
                 }
 
                 appViewModel.updateWorkoutStore(workoutStore)
-                appViewModel.setCompletionRecoveryPending(recoveryProfile, recoveryPending)
+                appViewModel.setCompletionRecoveryPending(recoveryProfile, recoveryPending, needsExplicitApply)
 
             } catch (exception: Exception) {
                 Log.e("MainActivity", "Failed to load workout repository", exception)
@@ -760,13 +761,13 @@ fun WearApp(
                                     sourceViewModel = appViewModel,
                                     hapticsViewModel = hapticsViewModel,
                                 )
-                                )
                             }
                             composable(Screen.LastSessionExercises.route) {
                                 LastSessionExercisesScreen(
                                     navController = navController,
                                     sourceViewModel = appViewModel,
                                     hapticsViewModel = hapticsViewModel,
+                                )
                             }
                             composable(Screen.Workout.route) {
                                 WorkoutScreen(

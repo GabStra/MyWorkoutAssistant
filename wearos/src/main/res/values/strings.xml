@@ -372,5 +372,8 @@
 <string name="completion_recovery_keep">Keep current workout</string>
 <string name="completion_recovery_keep_title">Keep current workout?</string>
 <string name="completion_recovery_keep_message">Pending exercise updates will be discarded. Workout history stays saved.</string>
+<string name="completion_recovery_apply_title">Apply recorded session?</string>
+<string name="completion_recovery_apply_message">The session may have changed sets you later edited. Applying uses recorded results and can replace later edits. History stays saved.</string>
+<string name="completion_recovery_apply">Apply recorded session</string>
 <string name="wear_freeform_samsung_unavailable">Samsung Health is unavailable. Select the watch sensor or another source for freeform sessions.</string>
 </resources>

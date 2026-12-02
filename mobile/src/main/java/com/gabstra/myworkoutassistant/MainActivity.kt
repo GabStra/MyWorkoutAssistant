@@ -575,6 +575,7 @@ fun MyWorkoutAssistantNavHost(
     val initialDataLoaded by appViewModel.isInitialDataLoaded.collectAsState(initial = false)
     val workoutStoreValidationError by appViewModel.workoutStoreValidationError.collectAsState(initial = null)
     val completionRecoveryPending by appViewModel.completionRecoveryPending.collectAsState()
+    val completionRecoveryNeedsExplicitApply by appViewModel.completionRecoveryNeedsExplicitApply.collectAsState()
     var confirmKeepCompletionWorkout by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
@@ -1153,6 +1154,18 @@ fun MyWorkoutAssistantNavHost(
                 onConfirm = { confirmKeepCompletionWorkout = false; appViewModel.resolveCompletionRecovery(true) },
                 dismissText = context.getString(R.string.common_cancel),
                 onDismissButton = { confirmKeepCompletionWorkout = false },
+            )
+        } else if (completionRecoveryNeedsExplicitApply) {
+            // A legacy row may hold values that are indistinguishable from a post-session edit.
+            // Only an explicit, informed choice may apply it.
+            StandardDialog(
+                onDismissRequest = {},
+                title = context.getString(R.string.completion_recovery_apply_title),
+                body = { Text(context.getString(R.string.completion_recovery_apply_message)) },
+                confirmText = context.getString(R.string.completion_recovery_apply),
+                onConfirm = { appViewModel.applyCompletionRecovery() },
+                dismissText = context.getString(R.string.completion_recovery_keep),
+                onDismissButton = { confirmKeepCompletionWorkout = true },
             )
         } else {
             StandardDialog(

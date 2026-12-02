@@ -235,27 +235,59 @@ internal fun shouldClearRecoveryCheckpointForDiscardedWorkout(
 open class AppViewModel : WorkoutViewModel() {
     private val _completionRecoveryPending = MutableStateFlow<List<UUID>>(emptyList())
     val completionRecoveryPending = _completionRecoveryPending.asStateFlow()
+    private val _completionRecoveryNeedsExplicitApply = MutableStateFlow(false)
+    val completionRecoveryNeedsExplicitApply = _completionRecoveryNeedsExplicitApply.asStateFlow()
     private var completionRecoveryProfile: String? = null
 
-    fun setCompletionRecoveryPending(profile: String, ids: List<UUID>) {
+    fun setCompletionRecoveryPending(profile: String, ids: List<UUID>, needsExplicitApply: Boolean = false) {
         completionRecoveryProfile = profile
         _completionRecoveryPending.value = ids
+        _completionRecoveryNeedsExplicitApply.value = needsExplicitApply
     }
+
+    private data class RecoveryReload(
+        val repository: WorkoutStoreRepository,
+        val store: WorkoutStore,
+        val unresolved: List<UUID>,
+        val needsExplicitApply: Boolean,
+    )
 
     fun resolveCompletionRecovery(context: Context, keepCurrent: Boolean) {
         val profile = completionRecoveryProfile ?: return
         val ids = _completionRecoveryPending.value
         viewModelScope.launch {
-            val (remaining, store) = withContext(Dispatchers.IO) {
+            val (remaining, store, needsExplicitApply) = withContext(Dispatchers.IO) {
                 val repository = WorkoutStoreRepository(Profiles.directory(context, profile).apply { mkdirs() }, context.filesDir)
-                val service = com.gabstra.myworkoutassistant.shared.workout.persistence.CompletionRecoveryService(
-                    AppDatabase.getDatabase(context, profile).workoutHistoryDao(), repository
-                )
+                val service = com.gabstra.myworkoutassistant.shared.workout.persistence.CompletionRecoveryService.forDatabase(AppDatabase.getDatabase(context, profile), repository)
                 if (keepCurrent) service.keepCurrentWorkout(ids)
-                service.recoverPending() to repository.getWorkoutStore()
+                // Safe retry only: legacy ambiguous rows stay pending for an explicit choice.
+                val pending = service.recoverPending()
+                Triple(pending, repository.getWorkoutStore(), service.hasAmbiguousLegacyPending())
             }
             if (Profiles.activeProfileId(context) == profile) {
                 _completionRecoveryPending.value = remaining
+                _completionRecoveryNeedsExplicitApply.value = needsExplicitApply
+                updateWorkoutStore(store)
+            }
+        }
+    }
+
+    /**
+     * Explicit user choice to apply the recorded session, including ambiguous legacy rows whose
+     * values may overwrite edits made after the session finished.
+     */
+    fun applyCompletionRecovery(context: Context) {
+        val profile = completionRecoveryProfile ?: return
+        viewModelScope.launch {
+            val (remaining, store, needsExplicitApply) = withContext(Dispatchers.IO) {
+                val repository = WorkoutStoreRepository(Profiles.directory(context, profile).apply { mkdirs() }, context.filesDir)
+                val service = com.gabstra.myworkoutassistant.shared.workout.persistence.CompletionRecoveryService.forDatabase(AppDatabase.getDatabase(context, profile), repository)
+                val pending = service.recoverPending(allowLegacyApply = true)
+                Triple(pending, repository.getWorkoutStore(), service.hasAmbiguousLegacyPending())
+            }
+            if (Profiles.activeProfileId(context) == profile) {
+                _completionRecoveryPending.value = remaining
+                _completionRecoveryNeedsExplicitApply.value = needsExplicitApply
                 updateWorkoutStore(store)
             }
         }
@@ -401,16 +433,15 @@ open class AppViewModel : WorkoutViewModel() {
         profileReloadJob?.cancel()
         profileReloadJob = viewModelScope.launch {
             try {
-                val (repository, store, unresolved) = withContext(Dispatchers.IO) {
+                val (repository, store, unresolved, needsExplicitApply) = withContext(Dispatchers.IO) {
                     val activeRepository = WorkoutStoreRepository(Profiles.directory(context, profileId).apply { mkdirs() }, context.filesDir)
-                    val pending = com.gabstra.myworkoutassistant.shared.workout.persistence.CompletionRecoveryService(
-                        AppDatabase.getDatabase(context, profileId).workoutHistoryDao(), activeRepository
-                    ).recoverPending()
-                    Triple(activeRepository, activeRepository.getWorkoutStore(), pending)
+                    val service = com.gabstra.myworkoutassistant.shared.workout.persistence.CompletionRecoveryService.forDatabase(AppDatabase.getDatabase(context, profileId), activeRepository)
+                    val pending = service.recoverPending()
+                    RecoveryReload(activeRepository, activeRepository.getWorkoutStore(), pending, service.hasAmbiguousLegacyPending())
                 }
                 // A later switch may have superseded this reload while it was reading.
                 if (Profiles.activeProfileId(context) != profileId) return@launch
-                setCompletionRecoveryPending(profileId, unresolved)
+                setCompletionRecoveryPending(profileId, unresolved, needsExplicitApply)
                 initExerciseHistoryDao(context)
                 initRestHistoryDao(context)
                 initWorkoutHistoryDao(context)
@@ -1939,6 +1970,27 @@ open class AppViewModel : WorkoutViewModel() {
         }
     }
 
+    /**
+     * Loads the most recent normally completed prior session for the selected logical workout.
+     *
+     * The active/in-progress history id is excluded even though [selectLastCompletedSession] already
+     * requires a completed record, so an in-progress session can never be shown as "last session".
+     * Only rows from the active profile database are read; nothing is written.
+     */
+    internal suspend fun loadLastCompletedSessionSnapshot(workoutGlobalId: UUID): LastCompletedSession? =
+        withContext(Dispatchers.IO) {
+            val activeHistoryId = currentWorkoutHistory?.id ?: _workoutRecord?.workoutHistoryId
+            val history = selectLastCompletedSession(
+                histories = workoutHistoryDao.getAllWorkoutHistoriesByIsDone(),
+                workoutGlobalId = workoutGlobalId,
+                currentWorkoutHistoryId = activeHistoryId,
+            ) ?: return@withContext null
+            LastCompletedSession(
+                history = history,
+                setHistories = setHistoryDao.getSetHistoriesByWorkoutHistoryIdOrdered(history.id),
+            )
+        }
+
     private suspend fun buildWorkoutHistoryStoreForSelectedWorkout(
         workoutHistory: com.gabstra.myworkoutassistant.shared.WorkoutHistory
     ): WorkoutHistoryStore {
@@ -1969,27 +2021,6 @@ open class AppViewModel : WorkoutViewModel() {
         if (!workoutHistory.isDone) return null
         return UUID.randomUUID().toString().also { registerPendingSyncTransaction(it, workoutHistory.id) }
     }
-
-    /**
-     * Loads the most recent normally completed prior session for the selected logical workout.
-     *
-     * The active/in-progress history id is excluded even though [selectLastCompletedSession] already
-     * requires a completed record, so an in-progress session can never be shown as "last session".
-     * Only rows from the active profile database are read; nothing is written.
-     */
-    internal suspend fun loadLastCompletedSessionSnapshot(workoutGlobalId: UUID): LastCompletedSession? =
-        withContext(Dispatchers.IO) {
-            val activeHistoryId = currentWorkoutHistory?.id ?: _workoutRecord?.workoutHistoryId
-            val history = selectLastCompletedSession(
-                histories = workoutHistoryDao.getAllWorkoutHistoriesByIsDone(),
-                workoutGlobalId = workoutGlobalId,
-                currentWorkoutHistoryId = activeHistoryId,
-            ) ?: return@withContext null
-            LastCompletedSession(
-                history = history,
-                setHistories = setHistoryDao.getSetHistoriesByWorkoutHistoryIdOrdered(history.id),
-            )
-        }
 
     private fun showSyncFailedToastIfInactive(context: Context) {
         if (!isWorkoutActive()) {

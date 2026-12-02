@@ -728,4 +728,7 @@
 <string name="completion_recovery_keep">Mantieni allenamento attuale</string>
 <string name="completion_recovery_keep_title">Mantenere l’allenamento attuale?</string>
 <string name="completion_recovery_keep_message">Gli aggiornamenti degli esercizi in sospeso saranno eliminati. La cronologia dell’allenamento completato rimarrà salvata.</string>
+<string name="completion_recovery_apply_title">Applicare la sessione registrata?</string>
+<string name="completion_recovery_apply_message">Questa sessione completata potrebbe aver modificato serie che hai poi cambiato. Applicandola ora si usano i risultati registrati e si possono sostituire le modifiche successive. La cronologia dell’allenamento resta comunque salvata.</string>
+<string name="completion_recovery_apply">Applica sessione registrata</string>
 </resources>

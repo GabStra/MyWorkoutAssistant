@@ -384,6 +384,8 @@ class AppViewModel(
     private val _workoutStoreValidationError = MutableStateFlow<WorkoutStoreValidationException?>(null)
     private val _completionRecoveryPending = MutableStateFlow<List<UUID>>(emptyList())
     val completionRecoveryPending = _completionRecoveryPending.asStateFlow()
+    private val _completionRecoveryNeedsExplicitApply = MutableStateFlow(false)
+    val completionRecoveryNeedsExplicitApply = _completionRecoveryNeedsExplicitApply.asStateFlow()
     private var completionRecoveryProfile: String? = null
     private var _userAge = mutableIntStateOf(0)
     private var pendingExternalPage: String? = null
@@ -400,14 +402,14 @@ class AppViewModel(
                 val repo = WorkoutStoreRepository(
                     com.gabstra.myworkoutassistant.shared.profile.Profiles.directory(app, recoveryProfileId).apply { mkdirs() }, app.filesDir
                 )
-                val (store, pending) = withContext(Dispatchers.IO) {
-                    val unresolved = com.gabstra.myworkoutassistant.shared.workout.persistence.CompletionRecoveryService(
-                        AppDatabase.getDatabase(app, recoveryProfileId).workoutHistoryDao(), repo
-                    ).recoverPending()
-                    repo.getWorkoutStore() to unresolved
+                val (store, pending, needsExplicitApply) = withContext(Dispatchers.IO) {
+                    val service = com.gabstra.myworkoutassistant.shared.workout.persistence.CompletionRecoveryService.forDatabase(AppDatabase.getDatabase(app, recoveryProfileId), repo)
+                    val unresolved = service.recoverPending()
+                    Triple(repo.getWorkoutStore(), unresolved, service.hasAmbiguousLegacyPending())
                 }
                 completionRecoveryProfile = recoveryProfileId
                 _completionRecoveryPending.value = pending
+                _completionRecoveryNeedsExplicitApply.value = needsExplicitApply
                 validateWorkoutStoreForRuntimeUse(store)
                 _workoutStoreValidationError.value = null
                 setWorkoutStoreState(
@@ -435,16 +437,39 @@ class AppViewModel(
         val ids = _completionRecoveryPending.value
         viewModelScope.launch {
             val app = getApplication<Application>()
-            val (remaining, store) = withContext(Dispatchers.IO) {
+            val (remaining, store, needsExplicitApply) = withContext(Dispatchers.IO) {
                 val repository = WorkoutStoreRepository(Profiles.directory(app, profile).apply { mkdirs() }, app.filesDir)
-                val service = com.gabstra.myworkoutassistant.shared.workout.persistence.CompletionRecoveryService(
-                    AppDatabase.getDatabase(app, profile).workoutHistoryDao(), repository
-                )
+                val service = com.gabstra.myworkoutassistant.shared.workout.persistence.CompletionRecoveryService.forDatabase(AppDatabase.getDatabase(app, profile), repository)
                 if (keepCurrent) service.keepCurrentWorkout(ids)
-                service.recoverPending() to repository.getWorkoutStore()
+                // Safe retry only: legacy ambiguous rows stay pending for an explicit choice.
+                val pending = service.recoverPending()
+                Triple(pending, repository.getWorkoutStore(), service.hasAmbiguousLegacyPending())
             }
             if (Profiles.activeProfileId(app) == profile) {
                 _completionRecoveryPending.value = remaining
+                _completionRecoveryNeedsExplicitApply.value = needsExplicitApply
+                setWorkoutStoreState(store, triggerSend = false, repairPlanOnlyMembership = true)
+            }
+        }
+    }
+
+    /**
+     * Explicit user choice to apply the recorded session, including ambiguous legacy rows whose
+     * values may overwrite edits made after the session finished.
+     */
+    fun applyCompletionRecovery() {
+        val profile = completionRecoveryProfile ?: return
+        viewModelScope.launch {
+            val app = getApplication<Application>()
+            val (remaining, store, needsExplicitApply) = withContext(Dispatchers.IO) {
+                val repository = WorkoutStoreRepository(Profiles.directory(app, profile).apply { mkdirs() }, app.filesDir)
+                val service = com.gabstra.myworkoutassistant.shared.workout.persistence.CompletionRecoveryService.forDatabase(AppDatabase.getDatabase(app, profile), repository)
+                val pending = service.recoverPending(allowLegacyApply = true)
+                Triple(pending, repository.getWorkoutStore(), service.hasAmbiguousLegacyPending())
+            }
+            if (Profiles.activeProfileId(app) == profile) {
+                _completionRecoveryPending.value = remaining
+                _completionRecoveryNeedsExplicitApply.value = needsExplicitApply
                 setWorkoutStoreState(store, triggerSend = false, repairPlanOnlyMembership = true)
             }
         }

@@ -721,4 +721,7 @@
 <string name="completion_recovery_keep">Keep current workout</string>
 <string name="completion_recovery_keep_title">Keep current workout?</string>
 <string name="completion_recovery_keep_message">The pending exercise updates will be discarded. Your completed workout history will remain saved.</string>
+<string name="completion_recovery_apply_title">Apply recorded session?</string>
+<string name="completion_recovery_apply_message">This completed session may have changed sets you later edited. Applying it now uses the recorded session results and can replace those later edits. Your workout history is kept either way.</string>
+<string name="completion_recovery_apply">Apply recorded session</string>
 </resources>
