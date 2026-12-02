@@ -5,6 +5,9 @@ import androidx.room.Room
 import androidx.room.withTransaction
 import androidx.test.core.app.ApplicationProvider
 import com.gabstra.myworkoutassistant.shared.AppDatabase
+import com.gabstra.myworkoutassistant.shared.CompletionRecovery
+import com.gabstra.myworkoutassistant.shared.CompletionSyncJournal
+import com.gabstra.myworkoutassistant.shared.backupGson
 import com.gabstra.myworkoutassistant.shared.ExerciseType
 import com.gabstra.myworkoutassistant.shared.HeartRateSource
 import com.gabstra.myworkoutassistant.shared.IWorkoutStoreRepository
@@ -479,6 +482,53 @@ class WorkoutPersistenceCoordinatorTest {
     }
 
     @Test
+    fun completedPushBaselinesRecoveryAgainstPersistedDefinitionWhenSelectedWorkoutIsHydrated() = runBlocking {
+        val fixture = oneSetFixture()
+        val persistedWorkout = fixture.snapshot.selectedWorkout
+        val persistedExercise = persistedWorkout.workoutComponents
+            .filterIsInstance<Exercise>()
+            .single()
+        // Session hydration legitimately changes set values on the selected workout without
+        // changing the persisted definition. Recovery must compare against the latter.
+        val hydratedExercise = persistedExercise.copy(
+            sets = persistedExercise.sets.map { set ->
+                if (set is WeightSet) set.copy(weight = 105.0) else set
+            }
+        )
+        val hydratedWorkout = persistedWorkout.copy(
+            workoutComponents = persistedWorkout.workoutComponents.map { component ->
+                if (component is Exercise) hydratedExercise else component
+            }
+        )
+        val hydratedSetHistories = fixture.snapshot.executedSetsHistory.map { history ->
+            val data = history.setData as WeightSetData
+            history.copy(setData = data.copy(actualWeight = 105.0, volume = 525.0))
+        }
+        val snapshot = fixture.snapshot.copy(
+            selectedWorkout = hydratedWorkout,
+            executedSetsHistory = hydratedSetHistories,
+        )
+
+        val completed = coordinator.pushWorkoutData(
+            snapshot = snapshot,
+            isDone = true,
+            updateWorkoutStore = {},
+        )
+
+        assertTrue(completed.isDone)
+        assertNull(
+            "A session-hydrated selected workout must not leave a false conflict behind",
+            database.workoutHistoryDao().getCompletionRecovery(completed.id)
+        )
+        val storedWorkout = workoutStoreRepository.getWorkoutStore().workouts
+            .single { it.id == persistedWorkout.id }
+        val storedExercise = storedWorkout.workoutComponents
+            .filterIsInstance<Exercise>()
+            .single()
+        assertEquals(105.0, (storedExercise.sets.single() as WeightSet).weight, 0.0)
+    }
+
+    @Test
     fun keepingCurrentWorkoutRetainsCompletedHistoryAndDoesNotChangeTemplate() = runBlocking {
         val fixture = oneSetFixture()
         val failing = createCoordinator(repository = FailingOnceSaveRepository(workoutStoreRepository))
@@ -500,10 +550,195 @@ class WorkoutPersistenceCoordinatorTest {
         val current = workoutStoreRepository.getWorkoutStore()
         val edited = current.copy(workouts = current.workouts.map { it.copy(workoutComponents = emptyList()) })
         workoutStoreRepository.saveWorkoutStore(edited)
-        val unresolved = CompletionRecoveryService(database.workoutHistoryDao(), workoutStoreRepository).recoverPending()
+        val unresolved = CompletionRecoveryService(
+            database.workoutHistoryDao(),
+            workoutStoreRepository,
+            database.setHistoryDao(),
+            database.restHistoryDao(),
+        ).recoverPending()
         assertEquals(listOf(fixture.preferredHistoryId), unresolved)
         assertEquals(edited.workouts, workoutStoreRepository.getWorkoutStore().workouts)
         assertTrue(database.workoutHistoryDao().getCompletionRecovery(fixture.preferredHistoryId) != null)
+    }
+
+    @Test
+    fun legacyHydratedCompletionRecoveryIsReconciledFromPersistedSessionEvidence() = runBlocking {
+        val fixture = oneSetFixture(actualWeight = 105.0)
+        val failing = createCoordinator(repository = FailingOnceSaveRepository(workoutStoreRepository))
+        try { failing.pushWorkoutData(fixture.snapshot, isDone = true, updateWorkoutStore = {}) } catch (_: Exception) { }
+        writeLegacyHydratedRecovery(fixture.preferredHistoryId, hydratedBaselineWeight = 110.0)
+        assertEquals(100.0, storedWorkSetWeight(fixture), 0.0)
+
+        // Controlled replay of the pre-fix comparison: the hydrated baseline is not the stored
+        // definition, so the recovery reports a false conflict and the template stays unchanged.
+        val legacyUnresolved = CompletionRecoveryService(database.workoutHistoryDao(), workoutStoreRepository).recoverPending()
+        assertEquals(listOf(fixture.preferredHistoryId), legacyUnresolved)
+        assertEquals(100.0, storedWorkSetWeight(fixture), 0.0)
+
+        val reconciled = CompletionRecoveryService(
+            database.workoutHistoryDao(),
+            workoutStoreRepository,
+            database.setHistoryDao(),
+            database.restHistoryDao(),
+        )
+        assertTrue(reconciled.recoverPending(allowLegacyApply = true).isEmpty())
+        assertNull(database.workoutHistoryDao().getCompletionRecovery(fixture.preferredHistoryId))
+        assertEquals(105.0, storedWorkSetWeight(fixture), 0.0)
+        assertEquals(
+            "Reconciliation must never duplicate the completed session",
+            1,
+            database.workoutHistoryDao().getAllWorkoutHistories().size
+        )
+        assertEquals(
+            "Reconciliation must never duplicate session set rows",
+            1,
+            database.setHistoryDao().getSetHistoriesByWorkoutHistoryId(fixture.preferredHistoryId).size
+        )
+    }
+
+    @Test
+    fun legacyHydratedCompletionRecoveryKeepsConflictWhenWorkoutWasStructurallyEdited() = runBlocking {
+        val fixture = oneSetFixture(actualWeight = 105.0)
+        val failing = createCoordinator(repository = FailingOnceSaveRepository(workoutStoreRepository))
+        try { failing.pushWorkoutData(fixture.snapshot, isDone = true, updateWorkoutStore = {}) } catch (_: Exception) { }
+        writeLegacyHydratedRecovery(fixture.preferredHistoryId, hydratedBaselineWeight = 110.0)
+
+        // A genuine post-completion edit that removes the session's exercises must not be
+        // overwritten by legacy reconciliation.
+        val current = workoutStoreRepository.getWorkoutStore()
+        val edited = current.copy(workouts = current.workouts.map { it.copy(workoutComponents = emptyList()) })
+        workoutStoreRepository.saveWorkoutStore(edited)
+
+        val unresolved = CompletionRecoveryService(
+            database.workoutHistoryDao(),
+            workoutStoreRepository,
+            database.setHistoryDao(),
+            database.restHistoryDao(),
+        ).recoverPending(allowLegacyApply = true)
+
+        assertEquals(listOf(fixture.preferredHistoryId), unresolved)
+        assertEquals(edited.workouts, workoutStoreRepository.getWorkoutStore().workouts)
+        assertTrue(database.workoutHistoryDao().getCompletionRecovery(fixture.preferredHistoryId) != null)
+    }
+
+    @Test
+    fun legacyValueOnlyPerformedSetEditIsNotOverwrittenAutomatically() = runBlocking {
+        val fixture = oneSetFixture(actualWeight = 105.0)
+        val failing = createCoordinator(repository = FailingOnceSaveRepository(workoutStoreRepository))
+        try { failing.pushWorkoutData(fixture.snapshot, isDone = true, updateWorkoutStore = {}) } catch (_: Exception) { }
+        writeLegacyHydratedRecovery(fixture.preferredHistoryId, hydratedBaselineWeight = 110.0)
+
+        // The user edits the performed set's value after finishing (same set id, new value).
+        editStoredWorkSetWeight(fixture, 103.0)
+
+        val service = CompletionRecoveryService(
+            database.workoutHistoryDao(),
+            workoutStoreRepository,
+            database.setHistoryDao(),
+            database.restHistoryDao(),
+        )
+
+        // Automatic recovery must not guess: the value stays, the row stays pending.
+        assertEquals(listOf(fixture.preferredHistoryId), service.recoverPending())
+        assertEquals(103.0, storedWorkSetWeight(fixture), 0.0)
+        assertTrue(service.hasAmbiguousLegacyPending())
+        assertTrue(database.workoutHistoryDao().getCompletionRecovery(fixture.preferredHistoryId) != null)
+
+        // Only an explicit user choice applies the recorded result.
+        assertTrue(service.recoverPending(allowLegacyApply = true).isEmpty())
+        assertEquals(105.0, storedWorkSetWeight(fixture), 0.0)
+        assertNull(database.workoutHistoryDao().getCompletionRecovery(fixture.preferredHistoryId))
+        assertEquals(
+            "Explicit apply must never duplicate the completed session",
+            1,
+            database.workoutHistoryDao().getAllWorkoutHistories().size
+        )
+        assertEquals(
+            "Explicit apply must never duplicate session set rows",
+            1,
+            database.setHistoryDao().getSetHistoriesByWorkoutHistoryId(fixture.preferredHistoryId).size
+        )
+    }
+
+    @Test
+    fun legacyRecoveryPreservesSyncJournalUntilExplicitApply() = runBlocking {
+        val fixture = oneSetFixture(actualWeight = 105.0)
+        val failing = createCoordinator(repository = FailingOnceSaveRepository(workoutStoreRepository))
+        try { failing.pushWorkoutData(fixture.snapshot, isDone = true, updateWorkoutStore = {}) } catch (_: Exception) { }
+        writeLegacyHydratedRecovery(fixture.preferredHistoryId, hydratedBaselineWeight = 110.0)
+        val stored = database.workoutHistoryDao().getCompletionRecovery(fixture.preferredHistoryId)
+            ?: error("Expected a pending recovery row")
+        database.workoutHistoryDao().saveCompletionSyncJournal(
+            CompletionSyncJournal(fixture.preferredHistoryId, stored.desired)
+        )
+
+        val service = CompletionRecoveryService(
+            database.workoutHistoryDao(),
+            workoutStoreRepository,
+            database.setHistoryDao(),
+            database.restHistoryDao(),
+        )
+
+        assertEquals(listOf(fixture.preferredHistoryId), service.recoverPending())
+        assertEquals(
+            "Automatic recovery must not drop an unsynced completion",
+            1,
+            database.workoutHistoryDao().getCompletionSyncJournal()
+                .count { it.historyId == fixture.preferredHistoryId }
+        )
+
+        assertTrue(service.recoverPending(allowLegacyApply = true).isEmpty())
+        assertEquals(
+            "An explicit apply keeps the completion queued for the phone",
+            1,
+            database.workoutHistoryDao().getCompletionSyncJournal()
+                .count { it.historyId == fixture.preferredHistoryId }
+        )
+    }
+
+    @Test
+    fun completionWithoutPersistedBaselineIsStampedLegacyAndRepairsFromEvidence() = runBlocking {
+        val fixture = oneSetFixture(actualWeight = 105.0)
+        val original = workoutStoreRepository.getWorkoutStore()
+        // No persisted definition: the producer must fall back to the hydrated snapshot but label
+        // the row legacy, otherwise the v1 path can never repair it.
+        workoutStoreRepository.saveWorkoutStore(original.copy(workouts = emptyList()))
+
+        try { coordinator.pushWorkoutData(fixture.snapshot, isDone = true, updateWorkoutStore = {}) } catch (_: Exception) { }
+
+        val recovery = database.workoutHistoryDao().getCompletionRecovery(fixture.preferredHistoryId)
+            ?: error("Expected a pending recovery row")
+        assertEquals(
+            "A hydrated fallback baseline must not be labelled as a persisted v1 baseline",
+            CompletionRecovery.LEGACY_HYDRATED_BASELINE_VERSION,
+            recovery.producerVersion
+        )
+
+        // The workout reappears; automatic recovery still refuses to guess, explicit apply repairs.
+        workoutStoreRepository.saveWorkoutStore(original)
+        val service = CompletionRecoveryService(
+            database.workoutHistoryDao(),
+            workoutStoreRepository,
+            database.setHistoryDao(),
+            database.restHistoryDao(),
+        )
+        assertEquals(listOf(fixture.preferredHistoryId), service.recoverPending())
+        assertEquals(100.0, storedWorkSetWeight(fixture), 0.0)
+        assertTrue(service.recoverPending(allowLegacyApply = true).isEmpty())
+        assertEquals(105.0, storedWorkSetWeight(fixture), 0.0)
+        assertNull(database.workoutHistoryDao().getCompletionRecovery(fixture.preferredHistoryId))
+    }
+
+    @Test
+    fun normalCompletionStillAppliesWithoutLeavingARecoveryRow() = runBlocking {
+        val fixture = oneSetFixture(actualWeight = 105.0)
+        val completed = coordinator.pushWorkoutData(fixture.snapshot, isDone = true, updateWorkoutStore = {})
+        assertTrue(completed.isDone)
+        assertNull(
+            "A clean completion must not leave a recovery row behind",
+            database.workoutHistoryDao().getCompletionRecovery(completed.id)
+        )
+        assertEquals(105.0, storedWorkSetWeight(fixture), 0.0)
     }
 
     @Test
@@ -855,13 +1090,81 @@ class WorkoutPersistenceCoordinatorTest {
         )
     }
 
+    /**
+     * Rewrites the just-written recovery row into the pre-v1881 shape: the baseline is the
+     * session-hydrated copy, while the desired definition still carries the real session result.
+     */
+    private suspend fun writeLegacyHydratedRecovery(historyId: UUID, hydratedBaselineWeight: Double) {
+        val stored = database.workoutHistoryDao().getCompletionRecovery(historyId)
+            ?: error("Expected a pending recovery row")
+        val gson = backupGson()
+        val desiredWorkout = gson.fromJson(stored.desired, Workout::class.java)
+        val hydratedBaseline = desiredWorkout.copy(
+            workoutComponents = desiredWorkout.workoutComponents.map { component ->
+                if (component is Exercise) {
+                    component.copy(
+                        sets = component.sets.map { set ->
+                            if (set is WeightSet) set.copy(weight = hydratedBaselineWeight) else set
+                        }
+                    )
+                } else {
+                    component
+                }
+            }
+        )
+        database.workoutHistoryDao().saveCompletionRecovery(
+            CompletionRecovery(
+                historyId = historyId,
+                baseline = gson.toJson(hydratedBaseline),
+                desired = stored.desired,
+                producerVersion = CompletionRecovery.LEGACY_HYDRATED_BASELINE_VERSION,
+            )
+        )
+    }
+
+    private fun storedWorkSetWeight(fixture: OneSetFixture): Double =
+        workoutStoreRepository.getWorkoutStore().workouts
+            .single { it.id == fixture.snapshot.selectedWorkout.id }
+            .workoutComponents
+            .filterIsInstance<Exercise>()
+            .single()
+            .sets
+            .filterIsInstance<WeightSet>()
+            .single()
+            .weight
+
+    /** Simulates a post-completion value-only edit of the performed set in the stored workout. */
+    private fun editStoredWorkSetWeight(fixture: OneSetFixture, newWeight: Double) {
+        val current = workoutStoreRepository.getWorkoutStore()
+        val edited = current.copy(
+            workouts = current.workouts.map { workout ->
+                if (workout.id != fixture.snapshot.selectedWorkout.id) {
+                    workout
+                } else {
+                    workout.copy(
+                        workoutComponents = workout.workoutComponents.map { component ->
+                            when (component) {
+                                is Exercise -> component.copy(
+                                    sets = component.sets.map { set ->
+                                        if (set is WeightSet) set.copy(weight = newWeight) else set
+                                    }
+                                )
+                                else -> component
+                            }
+                        }
+                    )
+                }
+            }
+        )
+        workoutStoreRepository.saveWorkoutStore(edited)
+    }
     private data class OneSetFixture(
         val exerciseId: UUID,
         val preferredHistoryId: UUID,
         val snapshot: WorkoutPersistenceCoordinator.PushWorkoutDataSnapshot,
     )
 
-    private suspend fun oneSetFixture(): OneSetFixture {
+    private suspend fun oneSetFixture(actualWeight: Double = 100.0): OneSetFixture {
         val exerciseId = UUID.randomUUID()
         val workSetId = UUID.randomUUID()
         val workout = workout(exerciseId = exerciseId, workSetId = workSetId)
@@ -887,8 +1190,8 @@ class WorkoutPersistenceCoordinatorTest {
                     end = sessionStart.plusMinutes(2),
                     setData = WeightSetData(
                         actualReps = 5,
-                        actualWeight = 100.0,
-                        volume = 500.0,
+                        actualWeight = actualWeight,
+                        volume = actualWeight * 5,
                         subCategory = SetSubCategory.WorkSet
                     )
                 )

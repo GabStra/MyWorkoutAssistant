@@ -68,7 +68,7 @@ class CompletionRecoveryMigrationTest {
             raw.close()
 
             val migrated = Room.databaseBuilder(context, AppDatabase::class.java, name)
-                .addMigrations(AppDatabase.MIGRATION_73_74, AppDatabase.MIGRATION_74_75, AppDatabase.MIGRATION_75_76).allowMainThreadQueries().build()
+                .addMigrations(AppDatabase.MIGRATION_73_74, AppDatabase.MIGRATION_74_75, AppDatabase.MIGRATION_75_76, AppDatabase.MIGRATION_76_77).allowMainThreadQueries().build()
             val history = migrated.workoutHistoryDao().getWorkoutHistoryById(historyId)!!
             assertEquals(100, history.duration)
             assertNull(history.completionSessionStart)

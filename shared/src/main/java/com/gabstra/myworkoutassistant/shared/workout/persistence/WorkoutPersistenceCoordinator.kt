@@ -549,6 +549,12 @@ internal class WorkoutPersistenceCoordinator(
             // File-backed reads must happen outside the Room transaction: they cannot be
             // rolled back with it. Capture the store once; nothing mutates it until commit.
             val workoutStoreForComparison = workoutStoreRepository().getWorkoutStore()
+            // [selectedWorkoutSnapshot] is session-hydrated (progression/history change set
+            // values), so it is not a valid baseline for deciding whether the persisted definition
+            // was edited. Use the definition actually stored right now; otherwise every hydrated
+            // session looks like a conflicting newer edit and its completion can never persist.
+            val persistedWorkoutForCompletion = workoutStoreForComparison.workouts
+                .singleOrNull { it.id == selectedWorkoutSnapshot.id }
 
             if (completionCoreAlreadyCommitted) {
                 Log.d(
@@ -560,7 +566,13 @@ internal class WorkoutPersistenceCoordinator(
                 // set/rest rows, and so a retry never sees partially applied progression
                 // counters. No file or in-memory state is mutated inside this block.
                 runInTransaction {
-                    val recovery = createCompletionRecovery(workoutHistoryForThisPush.id, selectedWorkoutSnapshot, exercises, mergeByExerciseId)
+                    val recovery = createCompletionRecovery(
+                        historyId = workoutHistoryForThisPush.id,
+                        selectedWorkoutSnapshot = selectedWorkoutSnapshot,
+                        persistedWorkout = persistedWorkoutForCompletion,
+                        exercises = exercises,
+                        mergeByExerciseId = mergeByExerciseId,
+                    )
                     workoutHistoryDaoRef.saveCompletionRecovery(recovery)
                     if (journalCompletionForSync()) {
                         workoutHistoryDaoRef.saveCompletionSyncJournal(CompletionSyncJournal(recovery.historyId, recovery.desired))
@@ -826,7 +838,7 @@ internal class WorkoutPersistenceCoordinator(
             }
 
             workoutHistoryDaoRef.getCompletionRecovery(workoutHistoryForThisPush.id)?.let {
-                CompletionRecoveryService(workoutHistoryDaoRef, workoutStoreRepository()).apply(it, updateWorkoutStore)
+                CompletionRecoveryService(workoutHistoryDaoRef, workoutStoreRepository(), setHistoryDao(), restHistoryDao()).apply(it, updateWorkoutStore)
             }
         }
 
@@ -938,9 +950,15 @@ internal class WorkoutPersistenceCoordinator(
     private fun createCompletionRecovery(
         historyId: UUID,
         selectedWorkoutSnapshot: Workout,
+        persistedWorkout: Workout?,
         exercises: List<Exercise>,
         mergeByExerciseId: Map<UUID, CompletedExerciseSessionMerge>,
     ): CompletionRecovery {
+        // Merge the session results into the hydrated session copy, but compare against the
+        // persisted definition so recovery only reports a conflict when the stored template was
+        // actually changed. A missing persisted definition keeps the previous behavior; recovery
+        // will report the missing workout when it applies.
+        val baselineWorkout = persistedWorkout ?: selectedWorkoutSnapshot
         val finalizedComponents = CompletedSessionWorkoutMerger.merge(
             selectedWorkoutSnapshot.workoutComponents,
             exercises,
@@ -948,7 +966,21 @@ internal class WorkoutPersistenceCoordinator(
         )
 
         val gson = backupGson()
-        return CompletionRecovery(historyId, gson.toJson(selectedWorkoutSnapshot), gson.toJson(selectedWorkoutSnapshot.copy(workoutComponents = finalizedComponents)))
+        // When the store no longer holds the workout, [baselineWorkout] falls back to the
+        // session-hydrated copy. That copy is not a persisted definition, so the row must be
+        // stamped legacy; labelling it v1 would disable the evidence-based repair and leave the
+        // completion permanently stuck on the hydrated baseline.
+        val producerVersion = if (persistedWorkout == null) {
+            CompletionRecovery.LEGACY_HYDRATED_BASELINE_VERSION
+        } else {
+            CompletionRecovery.CURRENT_PRODUCER_VERSION
+        }
+        return CompletionRecovery(
+            historyId,
+            gson.toJson(baselineWorkout),
+            gson.toJson(baselineWorkout.copy(workoutComponents = finalizedComponents)),
+            producerVersion = producerVersion,
+        )
     }
 
 

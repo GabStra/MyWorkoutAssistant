@@ -51,7 +51,7 @@ import java.util.concurrent.ConcurrentHashMap
         IncomingSyncFence::class,
         RetiredSyncSender::class
     ],
-    version = 76,
+    version = 77,
     exportSchema = false
 )
 @TypeConverters(
@@ -89,6 +89,13 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun motionCaptureSyncDao(): MotionCaptureSyncDao
 
     companion object {
+        internal val MIGRATION_76_77 = object : Migration(76, 77) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // Existing rows were written from the session-hydrated workout, so they must keep
+                // the legacy marker (0). Only rows written from now on carry version 1.
+                db.execSQL("ALTER TABLE completion_recovery ADD COLUMN producerVersion INTEGER NOT NULL DEFAULT 0")
+            }
+        }
         internal val MIGRATION_75_76 = object : Migration(75, 76) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("CREATE TABLE IF NOT EXISTS retired_sync_sender (sender TEXT NOT NULL PRIMARY KEY)")
@@ -373,7 +380,7 @@ abstract class AppDatabase : RoomDatabase() {
                     MIGRATION_60_61, MIGRATION_61_62, MIGRATION_62_63, MIGRATION_63_64,
                     MIGRATION_64_65, MIGRATION_65_66, MIGRATION_66_67, MIGRATION_67_68,
                     MIGRATION_68_69, MIGRATION_69_70, MIGRATION_70_71, MIGRATION_71_72,
-                    MIGRATION_72_73, MIGRATION_73_74, MIGRATION_74_75, MIGRATION_75_76
+                    MIGRATION_72_73, MIGRATION_73_74, MIGRATION_74_75, MIGRATION_75_76, MIGRATION_76_77
                 )
                 .fallbackToDestructiveMigration(dropAllTables = true)
                 .addCallback(object : RoomDatabase.Callback() {
