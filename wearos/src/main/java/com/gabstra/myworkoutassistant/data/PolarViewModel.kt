@@ -118,6 +118,8 @@ class PolarViewModel : BaseExternalHeartRateViewModel(HeartRateSource.POLAR_BLE)
         disposables.clear()
 
         val api = api
+        // Invalidate ownership before disconnect/shutdown can synchronously deliver callbacks.
+        this.api = null
         if (api == null) {
             deviceId = null
             _deviceConnectionState.value = null

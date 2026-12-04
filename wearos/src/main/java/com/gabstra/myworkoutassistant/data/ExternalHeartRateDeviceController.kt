@@ -213,6 +213,15 @@ abstract class BaseExternalHeartRateViewModel(
             return
         }
 
+        // A failed subscription does not necessarily disconnect its transport. Reconnecting
+        // that still-live transport can be a no-op (and never deliver feature-ready again).
+        // All providers must release the failed attempt before constructing a replacement.
+        if (state is ExternalHeartRateConnectionState.Error) {
+            releaseDeviceConnection()
+            _hrBpm.value = null
+            _rrMs.value = emptyList()
+        }
+
         heartRateLastReceivedAtMs = nowMs()
         receivedSampleSinceConnect = false
         val attemptId = ++connectionAttemptId
