@@ -137,6 +137,51 @@ def test_height_only_native_projection_keeps_source_hinge_and_plane_consistent()
     assert not pinned.any()
 
 
+def test_serialized_local_playback_replays_wrap_and_anchor_changes(monkeypatch):
+    from exercise_motion_pkg import rig_playback
+    from exercise_motion_pkg.controlled_motion import _sampling_payload
+    from exercise_motion_pkg.coupled_trajectory_initialization import _SerializedPlaybackReplay
+    from exercise_motion_pkg.native_material_frames import freeze_material_frames
+
+    _, rig, coordinates, _, _, _, tracks, native, scale, _, _ = _case(
+        'stationary', bent_knees=True)
+    rig.material_frames = freeze_material_frames(
+        rig, tracks, {side: tracks[side]['sideAxes'] for side in ('left', 'right')})
+    seed = {
+        **_sampling_payload(rig, coordinates),
+        'contactFootTracks': tracks,
+        '_nativeFootGeometryForSampling': native,
+        '_nativeFootScaleForSampling': float(scale),
+    }
+    seed = json.loads(json.dumps(
+        seed, default=lambda value: value.tolist(), allow_nan=False))
+    assert 'materialFrames' in seed
+    oracle = rig_playback.sample_rig
+    calls = []
+
+    def tracked(rig_payload, clock, **kwargs):
+        calls.append(len(clock))
+        return oracle(rig_payload, clock, **kwargs)
+
+    monkeypatch.setattr(rig_playback, 'sample_rig', tracked)
+    replay = _SerializedPlaybackReplay()
+    changed = copy.deepcopy(seed)
+    changed['coordinates'][0][0] += .0001
+    moved_anchor = copy.deepcopy(changed)
+    moved_anchor['contactFootTracks']['right']['episodes'][0]['targetWorld'][0] += .0001
+    for subdivisions, offset in ((64, 0.), (127, .5)):
+        clock = (np.arange(len(coordinates) * subdivisions) + offset) / subdivisions
+        replay(seed, clock, wrap=True, return_side_axes=True)
+        for candidate in (changed, moved_anchor):
+            expected, expected_axes = oracle(candidate, clock, wrap=True, return_side_axes=True)
+            actual, axes = replay(candidate, clock, wrap=True, return_side_axes=True)
+            np.testing.assert_array_equal(actual, expected)
+            assert axes.keys() == expected_axes.keys()
+            for side in axes:
+                np.testing.assert_array_equal(axes[side], expected_axes[side])
+        assert calls[-3:] == [len(clock), 4 * subdivisions, len(clock)]
+
+
 @pytest.mark.parametrize("left_mode, left_owned", [
     ("stationary", True),
     ("verticalOnly", False),

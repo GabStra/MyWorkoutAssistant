@@ -265,6 +265,7 @@ def _source_pose_on_motion_clock(
     source_pose_reference_path: Path | None,
     source_frame_clock_path: Path | None,
     input_video_path: Path,
+    source_workspace_path: Path | None = None,
 ) -> tuple[dict[str, Any] | None, dict[str, Any] | None, str | None]:
     """Bind cut-local pose samples to the exact parent exposures used by motion.
 
@@ -287,10 +288,12 @@ def _source_pose_on_motion_clock(
         clock_path = source_frame_clock_path or source_frame_clock_path_for_video(input_video_path)
         receipt = load_verified_source_frame_clock(clock_path, expected_video_path=input_video_path)
         mapping = verified_source_timeline_mapping(
-            workspace=source_pose_reference_path.expanduser().resolve().parent.parent,
+            workspace=(source_workspace_path or
+                       source_pose_reference_path.expanduser().resolve().parent.parent),
             source_pose=source_pose,
             clock_receipt=receipt,
             expected_motion_video_path=input_video_path,
+            source_pose_reference_path=source_pose_reference_path,
         )
         if mapping is None:
             return None, None, "source_timeline_mapping_unavailable"
@@ -311,6 +314,7 @@ def retain_source_camera_for_passthrough(
     source_pose_reference_path: Path | None,
     source_frame_clock_path: Path | None,
     input_video_path: Path,
+    source_workspace_path: Path | None = None,
 ) -> tuple[MotionClip, dict[str, Any]]:
     """Attach verified camera calibration metadata without changing motion.
 
@@ -318,7 +322,10 @@ def retain_source_camera_for_passthrough(
     source-camera checks still need a calibrated projection tied to the exact
     source-pose timeline. Reuse the same pose/clock verifier and camera
     calibration owner as the normal tuned path; the returned clip shares the
-    input frames unchanged.
+    input frames unchanged. An external refreshed observation receipt may use
+    the original source workspace for video/selection/clock provenance. The clip
+    must still be immutable pre-cleanup calibration geometry, not a fitted
+    candidate whose errors could steer the camera.
     """
     if source_pose_reference_path is None or not source_pose_reference_path.is_file():
         return clip, {"available": False, "reason": "source_pose_reference_unavailable"}
@@ -333,6 +340,7 @@ def retain_source_camera_for_passthrough(
         source_pose_reference_path=source_pose_reference_path,
         source_frame_clock_path=source_frame_clock_path,
         input_video_path=input_video_path,
+        source_workspace_path=source_workspace_path,
     )
     if not isinstance(mapped_pose, dict) or not isinstance(mapping, dict):
         return clip, {

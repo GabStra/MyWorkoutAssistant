@@ -321,6 +321,10 @@ def selected_fit_receipt_problem(
 ) -> str | None:
     """Reject applied selected fits whose current strategy receipt is stale or invalid."""
     report = payload.get("controlledMotionFit")
+    if isinstance(report, dict) and report.get("reason") in {
+        "post_fit_pose_requires_validation", "immutable_validation_binding_mismatch",
+    }:
+        return "controlled_motion_fit_receipt_invalid"
     if not isinstance(report, dict) or report.get("applied") is not True:
         return None
     if report.get("strategy") != expected_strategy:

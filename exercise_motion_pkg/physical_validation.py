@@ -232,7 +232,8 @@ def torso_bend_floor(proximal, hinge, distal, *, source_conditioned=True):
     return np.minimum(absolute, angles(proximal, hinge, distal) - np.deg2rad(1.))
 
 
-def anatomical_structure_residuals(points, names, *, pose_only=False, margin=0., reference=None):
+def anatomical_structure_residuals(points, names, *, pose_only=False, margin=0., reference=None,
+                                   signed=False):
     """Source-independent limits for our simplified exercise rig.
 
     These dimensionless model limits are not clinical ROM claims. They allow
@@ -244,6 +245,8 @@ def anatomical_structure_residuals(points, names, *, pose_only=False, margin=0.,
     (or support-corrected) pose instead of demanding an upright 145° angle that
     prone/supported exercises cannot and should not satisfy.
     """
+    if signed and margin != 0.:
+        raise ValueError("signed anatomy constraints require the exact unsoftened boundary")
     index = {name: i for i, name in enumerate(names)}
     rows, labels = [], []
     reference_points = None
@@ -254,6 +257,11 @@ def anatomical_structure_residuals(points, names, *, pose_only=False, margin=0.,
 
     def add(label, value):
         labels.append(label)
+        if signed:
+            # Positive means violated; negative retains genuine clearance.
+            # Clipping here destroys boundary normals for hard restoration.
+            rows.append(value)
+            return
         bounded = value + margin
         if margin > 0.:
             # Fitting needs a continuous derivative at its safety boundary.
@@ -430,7 +438,30 @@ def hinge_direction_mask(authority, names):
                      for _, a, b, c, _ in specs], axis=1)
 
 
-def hinge_direction_events(points, names, reference, *, fps=30., direction_authority=None):
+class PreparedHingeContext:
+    """One bounded grid cache, invalidated by exact immutable-context content."""
+
+    def __init__(self):
+        self.identity = None
+        self.blocks = {}
+
+    def bind(self, names, reference, fps, authority):
+        names = tuple(names)
+        old = self.identity
+        if old is None or not (
+                old[0] == names and old[2] == fps
+                and np.array_equal(old[1], reference)
+                and ((old[3] is None and authority is None) or
+                     (old[3] is not None and authority is not None
+                      and np.array_equal(old[3], authority)))):
+            self.identity = (names, np.asarray(reference).copy(), fps,
+                             None if authority is None else np.asarray(authority).copy())
+            self.blocks.clear()
+            self.source_frames = None
+
+
+def hinge_direction_events(points, names, reference, *, fps=30., direction_authority=None,
+                           constraint_out=None, prepared=None):
     """Preserve reliable observed knee bend planes as well as hinge branches."""
     index = {name: i for i, name in enumerate(names)}
     events = []
@@ -439,40 +470,103 @@ def hinge_direction_events(points, names, reference, *, fps=30., direction_autho
         _body_local_frame, _local_hinge_bend, _source_branch_is_temporally_supported,
         _transport_hinge_bend,
     )
-    source_frames=[MotionFrame(i/fps,dict(zip(names,map(tuple,f)))) for i,f in enumerate(reference)]
-    target_frames=[MotionFrame(i/fps,dict(zip(names,map(tuple,f)))) for i,f in enumerate(points)]
+    if prepared is not None:
+        prepared.bind(names, reference, fps, direction_authority)
+    if prepared is not None and prepared.source_frames is not None:
+        source_frames, source_body = prepared.source_frames, prepared.source_body
+    else:
+        source_frames=[MotionFrame(i/fps,dict(zip(names,map(tuple,f)))) for i,f in enumerate(reference)]
+        source_body = [_body_local_frame(frame) for frame in source_frames]
+        if prepared is not None:
+            prepared.source_frames, prepared.source_body = source_frames, source_body
+    # Missing source bases permit candidate-torso fallback: do not claim
+    # triple-local reuse for that branch.
+    if any(body is None for body in source_body):
+        prepared = None
+    # Construct only frames whose candidate bend is actually consumed. A color
+    # probe often changes few triples; unreliable/source-unsupported rows use
+    # the sentinel and need no candidate geometry. Keep the complete frame for
+    # the missing-source-basis fallback (which may read the candidate torso).
+    target_frames = {}
     # One shared torso frame per row: the candidate may legitimately differ in
     # torso/arm placement from the source (e.g. an initializer baseline), which
     # must not be reported as a knee-plane change. Limb directions still come
     # from each pose, so genuine torso-relative bend motion remains detectable.
-    source_body = [_body_local_frame(frame) for frame in source_frames]
     for label,a,h,b,tolerance in ARTICULATIONS:
         if not label.endswith(('_knee','_elbow')) or not all(n in index for n in (a,h,b)):
             continue
-        source_track=[_local_hinge_bend(f,a,h,b,body=source_body[i])
-                      for i,f in enumerate(source_frames)]
-        proposed_track=[_local_hinge_bend(f,a,h,b,body=source_body[i])
-                        for i,f in enumerate(target_frames)]
+        block = None if prepared is None else prepared.blocks.get(label)
+        if block is None:
+            source_track=[_local_hinge_bend(f,a,h,b,body=source_body[i])
+                          for i,f in enumerate(source_frames)]
+            support = np.array([
+                value is not None and _source_branch_is_temporally_supported(
+                    source_track, i, max(1, round(fps*.1)))
+                for i, value in enumerate(source_track)])
+            block = dict(source=source_track, support=support, previous=None,
+                         proposed=[None]*len(points), margins=np.full(len(points), np.pi),
+                         events=[[] for _ in points])
+            if prepared is not None:
+                prepared.blocks[label] = block
+        source_track = block["source"]
+        selected = points[:, [index[n] for n in (a, h, b)]]
+        changed = (np.ones(len(points), bool) if block["previous"] is None else
+                   np.any(selected != block["previous"], axis=(1, 2)))
+        proposed_track = block["proposed"]
+        block["previous"] = selected.copy()
         reliable=(np.sin(angles(*(reference[:,index[n]] for n in (a,h,b))))>np.sin(np.deg2rad(15.))) & (
             np.sin(angles(*(points[:,index[n]] for n in (a,h,b))))>np.sin(np.deg2rad(15.)))
         if direction_authority is not None:
             reliable &= np.all(np.asarray(direction_authority)[:, [index[n] for n in (a, h, b)]], axis=1)
-        for frame in np.flatnonzero(reliable):
+        margins = block["margins"]
+        for frame in np.flatnonzero(changed):
+            margins[frame] = np.pi
+            row_events = block["events"][frame] = []
+            if not reliable[frame]:
+                continue
+            if source_track[frame] is None or not block["support"][frame]:
+                continue
+            if frame not in target_frames:
+                target_frames[frame] = MotionFrame(
+                    frame/fps, dict(zip(names, map(tuple, points[frame]))))
+            proposed_track[frame] = _local_hinge_bend(
+                target_frames[frame], a, h, b, body=source_body[frame])
             source_bend,proposed_bend=source_track[frame],proposed_track[frame]
-            if source_bend is None or proposed_bend is None or not _source_branch_is_temporally_supported(
-                source_track,int(frame),max(1,round(fps*.1))
-            ):
+            if source_bend is None or proposed_bend is None or not block["support"][frame]:
                 continue
             transported=_transport_hinge_bend(source_bend[1],source_bend[0],proposed_bend[0])
             cosine = float(np.clip(np.dot(transported, proposed_bend[1]), -1., 1.))
+            margins[frame] = (np.deg2rad(tolerance) if label.endswith('_knee')
+                              else np.pi/2.) - np.arccos(cosine)
             if label.endswith('_knee') and cosine < np.cos(np.deg2rad(tolerance)):
-                events.append({'reason': 'repair_hinge_direction_distortion',
+                row_events.append({'reason': 'repair_hinge_direction_distortion',
                                'joint': label, 'frameIndex': int(frame),
                                'changeDegrees': float(np.rad2deg(np.arccos(cosine))),
                                'toleranceDegrees': float(tolerance)})
             if cosine < 0.:
-                events.append({'reason':'repair_hinge_branch_flip','joint':label,'frameIndex':int(frame)})
+                row_events.append({'reason':'repair_hinge_branch_flip','joint':label,'frameIndex':int(frame)})
+        events.extend(dict(event) for row in block["events"] for event in row)
+        if constraint_out is not None:
+            constraint_out['repair_hinge_direction:' + label] = margins.copy()
     return events
+
+
+def articulation_repair_margins(points, names, reference):
+    """Signed margins of the immutable repair budget, in degrees.
+
+    These are the final validator's bounds, not the tighter initializer search
+    envelope and not a reconstructed 3-D target to be made exact.
+    """
+    index = {name: i for i, name in enumerate(names)}
+    result = {}
+    for label, parent, joint, child, tolerance in ARTICULATIONS:
+        if not all(name in index for name in (parent, joint, child)):
+            continue
+        columns = [index[name] for name in (parent, joint, child)]
+        values = np.rad2deg(angles(*(points[:, i] for i in columns)))
+        baseline = np.rad2deg(angles(*(reference[:, i] for i in columns)))
+        result[label] = tolerance + .25 - np.abs(values-baseline)
+    return result
 
 
 def validate_physical_motion(
@@ -484,6 +578,8 @@ def validate_physical_motion(
     fps=30.,
     support_mask=None,
     direction_authority=None,
+    signed_margins_out=None,
+    _prepared_hinge=None,
 ):
     """Evaluate final coordinates, independently of optimizer success/cost."""
     if not np.isfinite(points).all():
@@ -494,7 +590,11 @@ def validate_physical_motion(
     structure, labels = anatomical_structure_residuals(
         points, names,
         reference=reference if anatomy_reference is None else anatomy_reference,
+        signed=signed_margins_out is not None,
     )
+    if signed_margins_out is not None:
+        for column, label in enumerate(labels):
+            signed_margins_out[label] = 1e-6 - structure[:, column]
     for frame, column in np.argwhere(structure > 1e-6):
         reason, joint = labels[column].split(':', 1)
         events.append({'reason': reason, 'joint': joint, 'frameIndex': int(frame)})
@@ -505,15 +605,23 @@ def validate_physical_motion(
             continue
         lengths = np.linalg.norm(points[:, index[name]]-points[:, index[SMPL_JOINT_NAMES[parent]]], axis=-1)
         median = float(np.median(lengths))
-        for frame in np.flatnonzero(abs(lengths-median) > max(.005, median*.015)):
+        margin = max(.005, median*.015) - abs(lengths-median)
+        if signed_margins_out is not None:
+            signed_margins_out[f'anatomy_bone_length_variation:{name}'] = margin
+        for frame in np.flatnonzero(margin < 0.):
             events.append({'reason': 'anatomy_bone_length_variation', 'joint': name, 'frameIndex': int(frame)})
     # Girdle span rigidity: see SPAN_TOLERANCE_RATIO for the tolerance basis.
     for label, (deviation, median) in span_rigidity_violations(points, names).items():
-        for frame in np.flatnonzero(deviation > max(SPAN_TOLERANCE_METERS, median*SPAN_TOLERANCE_RATIO)):
+        margin = max(SPAN_TOLERANCE_METERS, median*SPAN_TOLERANCE_RATIO) - deviation
+        if signed_margins_out is not None:
+            signed_margins_out[f'anatomy_span_variation:{label}'] = margin
+        for frame in np.flatnonzero(margin < 0.):
             events.append({'reason': 'anatomy_span_variation', 'span': label,
                            'frameIndex': int(frame), 'deviationMeters': float(deviation[frame])})
     if reference is not None:
-        events.extend(hinge_direction_events(points, names, reference, fps=fps, direction_authority=direction_authority))
+        events.extend(hinge_direction_events(
+            points, names, reference, fps=fps, direction_authority=direction_authority,
+            prepared=_prepared_hinge))
         for a,b in body_bones(names):
             lengths=np.linalg.norm(reference[:,a]-reference[:,b],axis=1)
             changes=np.abs(np.linalg.norm(points[:,a]-points[:,b],axis=1)-lengths)
@@ -524,10 +632,14 @@ def validate_physical_motion(
         output_head = body_local_head_direction(points, names)
         if source_head is not None and output_head is not None:
             changes = np.rad2deg(np.arccos(np.clip(np.sum(source_head * output_head, axis=1), -1., 1.)))
+            if signed_margins_out is not None:
+                signed_margins_out['repair_head_articulation_distortion:head'] = 15.25 - changes
             # Source-relative repair budget, not an absolute human neck limit.
             for frame in np.flatnonzero(changes > 15.25):
                 events.append({'reason': 'repair_head_articulation_distortion', 'joint': 'head',
                                'frameIndex': int(frame), 'changeDegrees': float(changes[frame])})
+    repair_margins = (articulation_repair_margins(points, names, reference)
+                      if reference is not None else {})
     for label, parent, joint, child, tolerance in ARTICULATIONS:
         if not all(n in index for n in (parent, joint, child)):
             continue
@@ -535,14 +647,22 @@ def validate_physical_motion(
         values = np.rad2deg(angles(*(points[:, i] for i in cols)))
         if label.endswith('_ankle'):
             # Conservative repair policy: extreme collapse is never auto-approved.
+            if signed_margins_out is not None:
+                signed_margins_out[f'ankle_collapse:{label}'] = np.minimum(
+                    values - 35., 165. - values)
             bad = (values < 35.) | (values > 165.)
             for frame in np.flatnonzero(bad):
                 events.append({'reason': 'ankle_collapse', 'joint': label, 'frameIndex': int(frame), 'degrees': float(values[frame])})
         if reference is not None:
             baseline = np.rad2deg(angles(*(reference[:, i] for i in cols)))
-            for frame in np.flatnonzero(np.abs(values-baseline) > tolerance + .25):
+            if signed_margins_out is not None:
+                signed_margins_out[f'repair_articulation_distortion:{label}'] = repair_margins[label]
+            for frame in np.flatnonzero(repair_margins[label] < 0.):
                 events.append({'reason': 'repair_articulation_distortion', 'joint': label, 'frameIndex': int(frame), 'changeDegrees': float(values[frame]-baseline[frame])})
     clearances, labels = collision_clearances(points, names, scale)
+    if signed_margins_out is not None:
+        for column, label in enumerate(labels):
+            signed_margins_out[f'body_self_intersection:{label}'] = clearances[:, column] + .003
     for frame, pair in np.argwhere(clearances < -.003):
         events.append({'reason': 'body_self_intersection', 'pair': labels[pair], 'frameIndex': int(frame), 'penetrationMeters': float(-clearances[frame, pair])})
     balance, outside = support_balance(points, names, fps, support_mask)
@@ -593,6 +713,23 @@ def source_articulation_reference_field(frames):
         if any(field in frame for frame in frames):
             return field
     return 'joints'
+
+
+def immutable_articulation_context(payload, names):
+    """Carry final-playback reference identity into a numerical owner unchanged."""
+    frames = payload.get('frames') or []
+    field = source_articulation_reference_field(frames)
+    reference = _joint_array_from_frames(frames, field, names)
+    if reference is None or not np.isfinite(reference).all():
+        raise ValueError('immutable articulation reference unavailable')
+    anatomy = reference.copy()
+    if payload.get('anatomicalSourceRepair'):
+        anatomy = np.asarray([
+            [frame.get('correctedAnatomicalReferenceJoints', frame[field])[name]
+             for name in names] for frame in frames], dtype=float)
+    return dict(reference=reference, anatomyReference=anatomy,
+                directionAuthority=source_hinge_direction_authority(payload, names),
+                sourceField=field)
 
 
 def physical_metrics_from_payload(payload):

@@ -513,7 +513,7 @@ def support_contact_readiness(payload, *, evidence=None, source_pose=None, sourc
                     'unqualifiedFrames': [index for index in range(len(states))
                                           if index not in set(qualified)],
                 }
-    if source_pose is not None:
+    if source_pose is not None and answer is not None:
         from .body_support_observation import _has_timed_regional_direct_contact
         pose = source_pose.get('pose') if isinstance(source_pose.get('pose'), dict) else source_pose
         coverage_sides = set(required)
@@ -591,6 +591,7 @@ def support_contact_readiness(payload, *, evidence=None, source_pose=None, sourc
         state = str(contact.get('contactState') or '').casefold()
         if (name.endswith('_ankle')
                 and contact.get('supportKind') == 'observed_stationary_ankle_restraint'
+                and answer is not None
                 and str(contact.get('sourceVideoSha256') or '').casefold() == observed_digest
                 and answer.get(f'{side}Ankle') == 'stationary_support'
                 and contact.get('surfaceKind') == answer.get(f'{side}AnkleContactSurface')):
@@ -679,8 +680,9 @@ def support_contact_readiness(payload, *, evidence=None, source_pose=None, sourc
             # and cannot join distinct replants into one immutable stance.
             changed_anchor = any(len({value for value in anchor_ids[:, names.index(f'{side}_{part}')]
                                       if value is not None}) > 1 for part in ('ankle', 'foot'))
-            continuous = (answer.get(f'{side}FootContactContinuity') == 'continuous'
-                          or side in stationary_required_sides)
+            continuous = (side in stationary_required_sides
+                          or (answer is not None
+                              and answer.get(f'{side}FootContactContinuity') == 'continuous'))
             if not np.any(active) or (continuous and (not np.all(active) or changed_anchor)):
                 supported.discard(side)
     from .material_region_support import observed_region_sides
@@ -699,6 +701,33 @@ def support_contact_readiness(payload, *, evidence=None, source_pose=None, sourc
     # contradictory source. Explicit same-time disagreement is evaluated
     # separately by source_support_contact_conflicts below.
     conflict = source_support_contact_conflicts(evidence, timeline_rows)
+    # A presence-only contract does not need a measurement of which endpoint
+    # bears load. Keep both readings and grant neither a material anchor.
+    # Contacts that disagree about presence/surface, or about a required
+    # material mode, remain blocking.
+    presence_only = (
+        explicit_support is not None
+        and not explicit_support['required']
+        and not explicit_support['prohibited']
+        and not explicit_support['bilateralExecution'].get('stance')
+        and exercise_motion_contract.get('groundContactMode') == 'continuous'
+        and (evidence.get('footPatchEvidence') or {}).get('available') is True
+        and not required
+    )
+    ambiguous_regions = [
+        item for item in conflict
+        if presence_only
+        and {item['visualState'], item['patchState']} == {'heel_only', 'toe_only'}
+        and any(row.get('side') == item['side']
+                and row.get('landmark', 'foot') == 'foot'
+                and row.get('visible') is True
+                and row.get('surface') == 'ground'
+                and row.get('contactState') == item['visualState']
+                and _same_source_time(row.get('sourceTimeSec'), item['sourceTimeSec'])
+                and row.get('reviewOnly') is not True
+                for row in timeline_rows)
+    ]
+    blocking_conflicts = [item for item in conflict if item not in ambiguous_regions]
     # Disagreement between two observation channels is inconclusive evidence,
     # not proof that the source violates an exercise requirement. This gate
     # does not own the verified, time-scoped contract needed to make that call.
@@ -707,12 +736,12 @@ def support_contact_readiness(payload, *, evidence=None, source_pose=None, sourc
     either_foot_satisfied = bool(supported.intersection({'left', 'right'}))
     either_foot_unresolved = bool(required_any_foot) and not either_foot_satisfied
     result = _support_readiness_result(
-        status='ready' if not unresolved and not conflict and not either_foot_unresolved else 'incomplete',
+        status='ready' if not unresolved and not blocking_conflicts and not either_foot_unresolved else 'incomplete',
         required_sides=required,
-        resolved_sides=(required - set(unresolved)) if not conflict else (),
-        unresolved_sides=(unresolved if not conflict else required),
+        resolved_sides=(required - set(unresolved)) if not blocking_conflicts else (),
+        unresolved_sides=(unresolved if not blocking_conflicts else required),
         reason='source_support_contact_evidence_incomplete'
-        if unresolved or conflict or either_foot_unresolved else None)
+        if unresolved or blocking_conflicts or either_foot_unresolved else None)
     if required_any_foot:
         result['required'] = True
         result['requiredContactRequirements'] = [dict(row) for row in required_any_foot]
@@ -720,6 +749,12 @@ def support_contact_readiness(payload, *, evidence=None, source_pose=None, sourc
             result['unresolvedContactRequirements'] = [dict(row) for row in required_any_foot]
     if conflict:
         result['evidenceDisagreements'] = conflict
+    if ambiguous_regions:
+        result['unresolvedGroundContactRegions'] = [
+            {**item, 'sourceVideoSha256': evidence['sourceVideoSha256'],
+             'materialRegionResolved': False, 'stationarityEstablished': False}
+            for item in ambiguous_regions
+        ]
     result['stationaryContactCoverage'] = coverage
     result['raisedFootRegionSupportSides'] = sorted(regional_foot_sides)
     return result
@@ -776,6 +811,81 @@ def _same_source_time(left, right):
     except (TypeError, ValueError, OverflowError):
         return False
     return np.isfinite(left) and np.isfinite(right) and abs(left - right) <= 1e-6
+
+
+def inferred_rolling_ground_support(payload, evidence):
+    """Offer geometry, not observations, for observed moving ground support."""
+    from .body_support_observation import validated_body_support_contact_timeline
+
+    contract = payload.get('exerciseMotionContract') or {}
+    explicit = _validated_structured_definition_support(contract)
+    camera_reference = payload.get('sourcePoseCameraReference') or {}
+    if (contract.get('groundContactMode') != 'continuous' or explicit is None
+            or explicit['required'] or explicit['prohibited']
+            or explicit['bilateralExecution'].get('stance')
+            or (camera_reference.get('camera') or {}).get('bilateralAssignment') != 'identity'):
+        return {}
+    if not support_contact_readiness(payload, evidence=evidence)['passed']:
+        return {}
+    observed = evidence.get('bodySupportObservation') or {}
+    patch = evidence.get('footPatchEvidence') or {}
+    digest = evidence.get('sourceVideoSha256')
+    if (not digest or observed.get('sourceVideoSha256') != digest
+            or patch.get('sourceVideoSha256') != digest):
+        return {}
+    rows = validated_body_support_contact_timeline(observed)
+    times = patch.get('sourceTimesSec')
+    frames = payload.get('frames') or []
+    if not rows or not isinstance(times, list) or len(times) != len(frames) or len(times) < 2:
+        return {}
+    mapping = camera_reference.get('sourceTimelineMapping') or {}
+    lineage = mapping.get('selectedFrameLineage') or []
+    timeline = observed.get('contactTimeline') or {}
+    clock_sha = mapping.get('selectedFrameClockReceiptSha256')
+    response_sha = timeline.get('responseSha256')
+    if (mapping.get('verified') is not True or mapping.get('selectedSegmentSha256') != digest
+            or not isinstance(clock_sha, str) or len(clock_sha) != 64
+            or not isinstance(response_sha, str) or len(response_sha) != 64
+            or len(lineage) != len(frames)
+            or not all(isinstance(t, (int, float)) and np.isfinite(t) for t in times)
+            or not np.all(np.diff(times) > 0)):
+        return {}
+    if any(frame.get('syntheticLoopBridge')
+           or row.get('selectedFrameIndex') != index
+           or frame.get('sourceFrameIndex') != row.get('parentSourceFrameIndex')
+           or not _same_source_time(frame.get('sourceTimeSec'), row.get('parentSourceTimeSec'))
+           or not _same_source_time(time, row.get('selectedFrameTimeSec'))
+           for index, (frame, row, time) in enumerate(zip(frames, lineage, times))):
+        return {}
+    answer = observed.get('observation') or {}
+    result = {}
+    grounded = {'heel_only', 'toe_only', 'forefoot', 'full_sole'}
+    for side in ('left', 'right'):
+        side_rows = [row for row in rows if row.get('side') == side
+                     and row.get('landmark', 'foot') == 'foot']
+        states = (((patch.get('feet') or {}).get(side) or {}).get('states') or [])
+        if (answer.get(f'{side}FootContactContinuity') != 'continuous'
+                or answer.get(f'{side}FootSurfaceMotion') != 'moving'
+                or answer.get(f'{side}FootSurface') != 'ground'
+                or len(states) != len(times)
+                or any(state not in grounded | {'unknown'} for state in states)
+                or not side_rows
+                # Review-only moving frames can corroborate an *inferred*
+                # interval but cannot establish a stationary contact.
+                or any(row.get('surface') != 'ground' or row.get('visible') is not True
+                       or row.get('contactState') not in grounded
+                       for row in side_rows)
+                or not all(any(_same_source_time(row['sourceTimeSec'], endpoint)
+                               for row in side_rows) for endpoint in (times[0], times[-1]))):
+            continue
+        result[side] = {
+            'kind': 'inferred_rolling_ground_support',
+            'sourceVideoSha256': digest,
+            'sourceTimelineResponseSha256': response_sha,
+            'sourceFrameClockReceiptSha256': clock_sha,
+            'sourceTimeRangeSec': [times[0], times[-1]],
+        }
+    return result
 
 
 def source_support_contact_conflicts(evidence, timeline_rows):
@@ -863,11 +973,83 @@ def _support_readiness_result(*, status, required_sides, reason=None,
     return result
 
 
+def reviewed_source_support_veto(evidence, source_video_path):
+    """Evaluate native visual exclusions only; never supply positive contact."""
+    if not isinstance(evidence, dict) or 'reviewedNegativeSupport' not in evidence:
+        return None
+    from .body_support_observation import validated_body_support_answer
+    from .source_frame_clock import (
+        load_verified_source_frame_clock, source_frame_clock_path_for_video,
+    )
+
+    review = evidence['reviewedNegativeSupport']
+    try:
+        if not isinstance(review, dict) or type(review.get('schemaVersion')) is not int or review['schemaVersion'] != 1:
+            raise ValueError('unsupported negative support review')
+        video = Path(source_video_path)
+        clock_path = source_frame_clock_path_for_video(video)
+        clock = load_verified_source_frame_clock(clock_path, expected_video_path=video)
+        if (review['videoSha256'] != evidence['sourceVideoSha256']
+                or review['videoSha256'] != clock['outputVideoSha256']
+                or review['clockSha256'] != hashlib.sha256(clock_path.read_bytes()).hexdigest()):
+            raise ValueError('review does not bind to selected cut and clock')
+        frames = clock['frames']
+        feet = review['feet']
+        if not isinstance(feet, dict) or not feet or not feet.keys() <= {'left', 'right'}:
+            raise ValueError('invalid reviewed sides')
+        answer = validated_body_support_answer(evidence.get('bodySupportObservation')) or {}
+        dense = (evidence.get('stationarySoleIntervalReview') or {}).get('feet') or {}
+        findings = {}
+        for side, rows in feet.items():
+            if not isinstance(rows, list) or len(rows) != len(frames):
+                raise ValueError('incomplete native review')
+            for index, (row, frame) in enumerate(zip(rows, frames)):
+                if (type(row['outputFrameIndex']) is not int or row['outputFrameIndex'] != index
+                        or type(row['sourceFrameIndex']) is not int
+                        or row['sourceFrameIndex'] != frame['sourceFrameIndex']
+                        or row['heel'] not in {'clear', 'unresolved'}
+                        or row['surface'] not in {'same_floor_no_local_riser', 'unresolved'}):
+                    raise ValueError('invalid native visual exclusion')
+            coarse = [index for index, row in enumerate(rows)
+                      if row['heel'] == 'clear' and answer.get(f'{side}Foot') == 'stationary_full_sole']
+            conflicts = []
+            for claim in dense.get(side, {}).get('frameObservations', []):
+                index = claim['outputFrameIndex']
+                if type(index) is not int or not 0 <= index < len(rows):
+                    raise ValueError('invalid dense claim frame')
+                row = rows[index]
+                if claim['sourceFrameIndex'] != row['sourceFrameIndex']:
+                    raise ValueError('dense claim does not bind to reviewed exposure')
+                state = claim['contactState']
+                if not isinstance(state, str):
+                    raise ValueError('invalid dense claim state')
+                reasons = []
+                if row['heel'] == 'clear' and state.startswith(('full_sole_', 'heel_only_')):
+                    reasons.append('heel_visibly_clear')
+                if row['surface'] == 'same_floor_no_local_riser' and state.endswith('_raised_surface'):
+                    reasons.append('no_local_riser')
+                if reasons:
+                    conflicts.append({'frame': index, 'claim': state, 'reasons': reasons})
+            findings[side] = {'coarseFullSoleConflictFrames': coarse, 'denseConflicts': conflicts}
+    except (OSError, ValueError, TypeError, KeyError, AttributeError) as error:
+        return {'reason': 'native_floor_review_unverified', 'bindingError': str(error)}
+    if any(side['coarseFullSoleConflictFrames'] or side['denseConflicts'] for side in findings.values()):
+        return {'reason': 'native_floor_review_contradicts_support', 'feet': findings}
+    return None
+
+
 def pre_reconstruction_source_support_readiness(
         source_evidence, *, source_frames=None, ground_contact_mode=None,
         source_pose=None, source_video_path=None, exercise_motion_contract=None):
     """Join contact points and required ground authority before reconstruction."""
     evidence = source_evidence if isinstance(source_evidence, dict) else {}
+    veto = reviewed_source_support_veto(evidence, source_video_path)
+    if veto is not None:
+        return {
+            **_support_readiness_result(
+                status='incomplete', required_sides=(), reason=veto['reason']),
+            'reviewedNegativeSupportVeto': veto,
+        }
     payload = {'sourceFootSupportEvidence': evidence, 'groundContactMode': ground_contact_mode}
     if exercise_motion_contract is not None:
         payload['exerciseMotionContract'] = exercise_motion_contract
@@ -2160,9 +2342,11 @@ def _material_sole_plane_error(ankle, toe, normal, rest_pitch):
 
 
 def validate_support_geometry(payload, points=None, names=None, *, frame_positions=None,
-                              evidence_override=None, native_side_axes=None):
+                              evidence_override=None, native_side_axes=None,
+                              dense_margins_out=None):
     from .material_region_support import native_region_geometry
-    material = native_region_geometry(payload, points=points, cursors=frame_positions)
+    material = native_region_geometry(payload, points=points, cursors=frame_positions,
+                                      dense_margins_out=dense_margins_out)
     skeletal = _validate_skeletal_support_geometry(
         payload, points, names, frame_positions=frame_positions,
         evidence_override=evidence_override, native_side_axes=native_side_axes)

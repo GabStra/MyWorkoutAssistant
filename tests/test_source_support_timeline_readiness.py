@@ -7,7 +7,56 @@ from exercise_motion_pkg import body_support_observation as bso
 from exercise_motion_pkg import foot_contact_observation as fco
 from exercise_motion_pkg import source_support_stage as stage
 from exercise_motion_pkg import support_geometry
+from exercise_motion_pkg import source_frame_clock
 from exercise_motion_pkg.source_support_tracking import FOOT_MATERIAL_POLICY_VERSION
+
+
+@pytest.mark.parametrize(
+    "receipt_problem, expected_reason",
+    [
+        (None, "native_floor_review_contradicts_support"),
+        ("clock", "native_floor_review_unverified"),
+        ("missing_rows", "native_floor_review_unverified"),
+    ],
+)
+def test_native_floor_review_vetoes_retained_source_claims(
+    tmp_path, monkeypatch, receipt_problem, expected_reason,
+):
+    video = tmp_path / "source.mp4"
+    video.write_bytes(b"selected source")
+    digest = hashlib.sha256(video.read_bytes()).hexdigest()
+    clock_path = source_frame_clock.source_frame_clock_path_for_video(video)
+    clock_path.write_bytes(b"verified clock fixture")
+    monkeypatch.setattr(
+        source_frame_clock, "load_verified_source_frame_clock",
+        lambda path, *, expected_video_path: {
+            "outputVideoSha256": digest, "frames": [{"sourceFrameIndex": 11}],
+        },
+    )
+    evidence = {
+        "sourceVideoSha256": digest,
+        "stationarySoleIntervalReview": {"feet": {"right": {"frameObservations": [{
+            "outputFrameIndex": 0, "sourceFrameIndex": 11,
+            "contactState": "full_sole_stationary_raised_surface",
+        }]}}},
+        "reviewedNegativeSupport": {
+            "schemaVersion": 1,
+            "videoSha256": digest,
+            "clockSha256": ("0" * 64 if receipt_problem == "clock"
+                            else hashlib.sha256(clock_path.read_bytes()).hexdigest()),
+            "feet": {"right": [] if receipt_problem == "missing_rows" else [{
+                "outputFrameIndex": 0, "sourceFrameIndex": 11,
+                "heel": "clear", "surface": "same_floor_no_local_riser",
+            }]},
+        },
+    }
+
+    result = support_geometry.pre_reconstruction_source_support_readiness(
+        evidence, source_video_path=video, ground_contact_mode="continuous",
+    )
+
+    assert not result["passed"]
+    assert result["rejectionReasons"] == [expected_reason]
 
 
 @pytest.mark.parametrize("persist,save_succeeds", [(False, True), (True, True), (True, False)])

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import hashlib
 from pathlib import Path
 
 from exercise_motion_pkg.smpl_joint_names import SMPL_JOINT_NAMES, SMPL_JOINT_PARENTS
@@ -63,6 +64,7 @@ def build_reconstruction_retarget_source_payload(
         "schemaVersion": 1,
         "source": "RECONSTRUCTION",
         "resultsPath": str(reconstruction_results_pkl),
+        "reconstructionSha256": hashlib.sha256(reconstruction_results_pkl.read_bytes()).hexdigest(),
         "coordinateSpace": coordinate_space,
         "bodyModel": "smpl",
         "fps": fps,

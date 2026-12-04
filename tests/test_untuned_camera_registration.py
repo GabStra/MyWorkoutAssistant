@@ -10,6 +10,39 @@ from exercise_motion_pkg.models import MotionClip, MotionFrame
 from exercise_motion_pkg.pose_fidelity import source_timeline_mapping_identity
 
 
+def test_external_pose_receipt_keeps_original_workspace_authority(monkeypatch, tmp_path):
+    from exercise_motion_pkg import source_frame_clock, pose_fidelity
+
+    workspace = tmp_path / "original"
+    reference = tmp_path / "refresh" / "exact_source_pose_reference.json"
+    video = workspace / "input" / "selected_segment.mp4"
+    clock = workspace / "input" / "selected_segment.source_frame_clock.json"
+    source, receipt, mapping = {"frames": []}, {"verified": True}, {"verified": True}
+    seen = []
+    monkeypatch.setattr(source_frame_clock, "load_verified_source_frame_clock",
+                        lambda *args, **kwargs: receipt)
+
+    def verify(**kwargs):
+        seen.append(kwargs)
+        return mapping
+
+    monkeypatch.setattr(source_frame_clock, "verified_source_timeline_mapping", verify)
+    monkeypatch.setattr(pose_fidelity, "_canonical_source_pose_timeline",
+                        lambda pose, payload: (pose, None))
+    result = pipeline._source_pose_on_motion_clock(
+        source, source_pose_reference_path=reference, source_frame_clock_path=clock,
+        input_video_path=video, source_workspace_path=workspace)
+    assert result == (source, mapping, None)
+    assert seen == [{
+        "workspace": workspace, "source_pose": source, "clock_receipt": receipt,
+        "expected_motion_video_path": video, "source_pose_reference_path": reference,
+    }]
+    bake.verified_source_timeline_mapping(
+        workspace=workspace, source_pose=source, clock_receipt=receipt,
+        expected_motion_video_path=video, source_pose_reference_path=reference)
+    assert seen[1] == seen[0]
+
+
 def test_passthrough_camera_calibration_is_metadata_only_and_loadable(monkeypatch, tmp_path: Path):
     joint_names = [
         "left_shoulder", "right_shoulder", "left_hip", "right_hip",

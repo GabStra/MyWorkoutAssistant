@@ -7,6 +7,11 @@ INTERPOLATION = 'limited_quaternion_hermite_v2'
 
 def frame_boundary_velocity_jump(sample, knots, fps):
     """Compare one-sided knot derivatives without counting smooth curvature."""
+    return float(np.max(frame_boundary_velocity_jumps(sample, knots, fps), initial=0.))
+
+
+def frame_boundary_velocity_jumps(sample, knots, fps):
+    """Return one measurement per knot and joint, before gate reduction."""
     epsilon = 1e-4
     offsets = np.array([-2., -1., 0., 1., 2.])*epsilon
     cursors = np.asarray(knots)[:, None]+offsets
@@ -16,7 +21,7 @@ def frame_boundary_velocity_jump(sample, knots, fps):
     incoming = 3.*centers-4.*before+before_two
     outgoing = -3.*centers+4.*after-after_two
     difference = (outgoing-incoming)*fps/(2.*epsilon)
-    return float(np.max(np.linalg.norm(difference, axis=-1), initial=0.))
+    return np.linalg.norm(difference, axis=-1)
 
 
 def limited_tangents(values, *, wrap, quaternion=False, smooth_limiter=True):

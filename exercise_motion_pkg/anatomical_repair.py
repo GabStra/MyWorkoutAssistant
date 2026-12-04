@@ -443,17 +443,24 @@ def torso_directions(points, names):
 
 
 def repair_residuals(points, names, span_targets=None, *, reference=None, head_reference=None,
-                     margin=0.):
+                     margin=0., signed=False):
     """Compose the anatomy repair rows, optionally softening the fit hinges.
 
     ``margin`` is forwarded only to :func:`anatomical_structure_residuals` and
     defaults to ``0.`` so validation and repair acceptance keep the exact
     original sharp threshold. Fitting passes ``ANATOMY_FIT_MARGIN`` so the
     active-set hinge boundary has a continuous derivative.
+
+    ``signed=True`` retains negative safety clearance for hard-constraint
+    linearization. Positive violations and the feasible set are unchanged.
     """
     structure, labels = anatomical_structure_residuals(
-        points, names, reference=reference, margin=margin)
+        points, names, reference=reference, margin=margin, signed=signed)
     rows = [structure]
+
+    def append_constraint(value):
+        rows.append((value if signed else np.maximum(value, 0.))[:, None])
+
     from .temporal_quality import body_local_head_direction
     head_source = reference if head_reference is None else head_reference
     if head_source is not None:
@@ -461,17 +468,17 @@ def repair_residuals(points, names, span_targets=None, *, reference=None, head_r
         current_direction = body_local_head_direction(points, names)
         if source_direction is not None and current_direction is not None:
             change = np.arccos(np.clip(np.sum(source_direction * current_direction, axis=1), -1., 1.))
-            rows.append(np.maximum(change - np.deg2rad(14.), 0.)[:, None])
+            append_constraint(change - np.deg2rad(14.))
             labels.append('repair_head_articulation_distortion:head')
     for side in ('left', 'right'):
         joints = [side+'_'+n for n in ('knee', 'ankle', 'foot')]
         value = angles(*(points[:, names.index(n)] for n in joints))
-        rows.append(np.maximum(np.maximum(np.deg2rad(35.1)-value, value-np.deg2rad(164.9)), 0.)[:, None])
+        append_constraint(np.maximum(np.deg2rad(35.1)-value, value-np.deg2rad(164.9)))
         labels.append('anatomy_ankle_collapse:'+side+'_ankle')
     from .physical_validation import (SPAN_TOLERANCE_METERS, SPAN_TOLERANCE_RATIO,
                                       span_rigidity_violations)
     for label, (deviation, target) in span_rigidity_violations(points, names, span_targets).items():
-        rows.append(np.maximum(deviation-max(SPAN_TOLERANCE_METERS, target*SPAN_TOLERANCE_RATIO), 0.)[:, None])
+        append_constraint(deviation-max(SPAN_TOLERANCE_METERS, target*SPAN_TOLERANCE_RATIO))
         labels.append('anatomy_span_variation:'+label)
     return np.concatenate(rows, axis=1), labels
 

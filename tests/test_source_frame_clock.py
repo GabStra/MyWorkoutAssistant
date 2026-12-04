@@ -724,6 +724,31 @@ def test_source_clock_tracks_actual_ffmpeg_fps_filter_frames_with_trim_origin(
         workspace=copied_workspace, source_pose=source_pose, clock_receipt=receipt)
     assert copied_mapping is not None
     assert copied_mapping["selectedFrameClockReceiptSha256"] == original_selected_clock_sha
+    copied_selection_path = copied_workspace / "segment_detection" / "segment_selection.json"
+    previous_selection = copied_selection_path.read_text(encoding="utf-8")
+    local_selection = json.loads(previous_selection)
+    local_duration = len(selected_indices) / output_fps
+    local_selection.update(
+        selectedSegmentPath=str(copied_selected_video.resolve()),
+        selectedSegmentMaterialization="source_copy_full_range",
+        selectedSegmentSourceVideoPath=str(selected_video.resolve()),
+        selectedSegmentSourceVideoSha256=selected_sha,
+        selectedSegmentCropStartSeconds=0.0,
+        selectedSegmentCropEndSeconds=local_duration,
+        selectedSpanInOriginalSource={"startSeconds": 0.0, "endSeconds": local_duration},
+    )
+    copied_selection_path.write_text(json.dumps(local_selection), encoding="utf-8")
+    local_mapping = verified_source_timeline_mapping(
+        workspace=copied_workspace, source_pose=source_pose, clock_receipt=receipt)
+    assert local_mapping is not None
+    assert local_mapping["originSeconds"] == camera_mapping["originSeconds"]
+    assert local_mapping["selectedFrameLineage"] == camera_mapping["selectedFrameLineage"]
+    assert local_mapping["selectedFrameClockReceiptSha256"] == original_selected_clock_sha
+    local_selection["selectedSegmentCropEndSeconds"] = 1.0 / output_fps
+    copied_selection_path.write_text(json.dumps(local_selection), encoding="utf-8")
+    assert verified_source_timeline_mapping(
+        workspace=copied_workspace, source_pose=source_pose, clock_receipt=receipt) is None
+    copied_selection_path.write_text(previous_selection, encoding="utf-8")
     copied_cleaned_path = copied_workspace / "cleaned" / "motion.cleaned.json"
     copied_cleaned = json.loads(copied_cleaned_path.read_text(encoding="utf-8"))
     copied_camera = copied_cleaned["metadata"]["structuralRefinement"][
@@ -778,6 +803,9 @@ def test_source_clock_tracks_actual_ffmpeg_fps_filter_frames_with_trim_origin(
     camera_mapping = verified_source_timeline_mapping(
         workspace=workspace, source_pose=source_pose, clock_receipt=receipt)
     assert camera_mapping is not None
+    assert camera_mapping["selectedFrameLineage"] == relocated_mapping["selectedFrameLineage"]
+    assert camera_mapping["originSeconds"] == relocated_mapping["originSeconds"]
+    assert camera_mapping["parentSourceSha256"] == source_video_sha
     relocated_parent.write_bytes(b"different source bytes")
     assert verified_source_timeline_mapping(
         workspace=workspace, source_pose=source_pose, clock_receipt=receipt) is None

@@ -44,6 +44,43 @@ def root_relative_seam_errors(points, root_index):
 SEAM_EVENT_DISTAL_SUFFIXES = ('elbow', 'wrist', 'hand', 'ankle', 'foot')
 
 
+def loop_motion_constraint_rows(points, names, reference, *, fps, scale):
+    """Expose the actual seam/intra-clip detector margins on the knot clock.
+
+    Uses the detector's coordination and source-vector branches, not a proxy
+    right-leg speed cap or a stricter, absolute-only whole-body seam score.
+    """
+    from .temporal_quality import loop_motion_window, track_discontinuity_metrics
+
+    doubled = np.concatenate((points, points), axis=0)
+    tracks = {name: doubled[:, i] for i, name in enumerate(names)}
+    reference_tracks = None
+    if reference is not None:
+        repeated = np.concatenate((reference, reference, reference[:1]), axis=0)
+        reference_tracks = {name: repeated[:, i] for i, name in enumerate(names)}
+    constraints = {}
+    metrics = track_discontinuity_metrics(
+        tracks, root_joint='pelvis', fps=fps, body_height=scale,
+        reference_tracks=reference_tracks, reference_fps=fps,
+        constraint_out=constraints)
+    if not metrics['available']:
+        raise ValueError('loop constraint detector unavailable')
+    seam_time, tolerance = loop_motion_window(len(points), fps, metrics['evaluationFps'])
+    columns = []
+    labels = []
+    for name, constraint in constraints.items():
+        times = constraint['times']
+        seam = abs(times-seam_time) <= tolerance
+        intra = times < seam_time-tolerance
+        rows = np.ones(len(points))
+        locations = np.rint(times*fps).astype(int) % len(points)
+        np.minimum.at(rows, locations[seam], constraint['absolute'][seam])
+        np.minimum.at(rows, locations[intra], constraint['introduced'][intra])
+        columns.append(rows)
+        labels.append('loop_motion:' + name)
+    return np.column_stack(columns), labels
+
+
 def seam_closure_acceptance_score(points, names, *, scale):
     """Worst defect the playback seam-event gate rejects absolutely at a wrap.
 

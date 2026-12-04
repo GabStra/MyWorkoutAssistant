@@ -13,6 +13,29 @@ import kotlin.math.hypot
 
 class FixedRigPlaybackTest {
     @Test
+    fun unsupportedPhaseTrackCannotFallBackToLegacy() {
+        val sourceHash = "a".repeat(64)
+        val payload = JsonParser.parseString("""
+            {
+                "sourcePoseCameraReference":{"sourcePose":{"sourceVideoSha256":"$sourceHash"}},
+                "loop":{"enabled":false},
+                "frames":[
+                    {"sourceFrameIndex":10,"sourceTimeSec":0.0},
+                    {"sourceFrameIndex":11,"sourceTimeSec":0.1}
+                ]
+            }
+        """).asJsonObject
+        val rig = fixture().getAsJsonObject("rig")
+        FixedRigPlayback.parse(rig, 2, phasePayload = payload)
+        rig.add("materialPhaseTrack", JsonParser.parseString("""
+            {"version":3,"sourceBinding":{"sourceVideoSha256":"$sourceHash","keys":[[10,0.0],[11,0.1]]}}
+        """))
+        val failure = runCatching { FixedRigPlayback.parse(rig, 2, phasePayload = payload) }.exceptionOrNull()
+        assertTrue(failure is IllegalArgumentException)
+        assertEquals("Unsupported material phase track", failure?.message)
+    }
+
+    @Test
     fun retainedProductionRollingContactMatchesPythonAtKeysFractionsAndSeam() {
         val data = JsonParser.parseString(checkNotNull(javaClass.classLoader?.getResource(
             "fixed-rig-rolling-contact-parity.json")).readText()).asJsonObject

@@ -48,7 +48,8 @@ def _metric_grid_samples(points, native_fps):
 
 
 def track_discontinuity_metrics(joint_tracks, *, root_joint, fps=30., body_height=None,
-                                reference_tracks=None, reference_fps=None):
+                                reference_tracks=None, reference_fps=None,
+                                constraint_out=None):
     """Distinguish a local motion discontinuity from a smooth speed maximum.
 
     Evaluate on a common time grid that never subsamples the input: inputs at
@@ -146,6 +147,8 @@ def track_discontinuity_metrics(joint_tracks, *, root_joint, fps=30., body_heigh
         # interpolation); that path is source-relative only, so it can never
         # manufacture a seam event.
         candidates = (steps > limits) & (changes > .01)
+        absolute_margin = np.maximum(limits-steps, .01-changes)
+        introduced_margin = absolute_margin
         introduced_mask = np.zeros(len(steps), dtype=bool)
         if reference_meters is not None:
             excess = residual_meters - reference_meters
@@ -167,7 +170,16 @@ def track_discontinuity_metrics(joint_tracks, *, root_joint, fps=30., body_heigh
             introduced_mask = (changes > .01) & (
                 (excess > np.maximum(reference_meters/3., .003*safe_scale))
                 | (vector_excess > np.maximum(1.4*reference_meters, .015*safe_scale)))
+            introduced_margin = np.maximum(
+                .01-changes,
+                np.minimum(
+                    (np.maximum(reference_meters/3., .003*safe_scale)-excess)/safe_scale,
+                    (np.maximum(1.4*reference_meters, .015*safe_scale)-vector_excess)/safe_scale))
             candidates = candidates | introduced_mask
+        if constraint_out is not None:
+            constraint_out[name] = dict(
+                times=times[2:-1].copy(), absolute=absolute_margin,
+                introduced=introduced_margin)
         for index in np.flatnonzero(candidates):
             event = {'joint': name, 'timeSec': float(times[index+2]),
                      'metricSampleIndex': int(index),
@@ -792,6 +804,12 @@ def introduced_joint_spikes(payload: dict[str, Any]) -> dict[str, Any]:
                 events.append({"joint": name, "frameIndex": i, "before": residuals[0], "after": residuals[1]})
     return {"severe": bool(events), "events": events}
 
+def loop_motion_window(knot_count, fps, evaluation_fps):
+    """Shared wrap window for detector verdicts and numerical constraints."""
+    return (float(knot_count)/float(fps),
+            max(1.5/float(fps), 1.5/float(evaluation_fps)))
+
+
 def split_loop_motion_events(metrics, *, knot_count, fps):
     """Split one loop-motion metric into its seam / intra-clip / source buckets.
 
@@ -804,8 +822,7 @@ def split_loop_motion_events(metrics, *, knot_count, fps):
     """
     metric_fps = float(metrics.get('evaluationFps')
                        or metrics.get('referenceFps') or 30.)
-    seam_time = float(knot_count) / float(fps)
-    seam_tolerance = max(1.5 / float(fps), 1.5 / metric_fps)
+    seam_time, seam_tolerance = loop_motion_window(knot_count, fps, metric_fps)
     events = metrics.get('events') or []
     seam_events = [
         event for event in events

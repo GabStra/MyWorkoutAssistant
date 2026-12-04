@@ -39,13 +39,12 @@ class ContactFootIKUnreachable(ValueError):
         return self
 
     def evidence(self):
-        rows = []
-        for index in self.samples[:32]:
+        def row(index):
             i = int(index)
             distance = float(self.distance[i])
             minimum = float(self.minimum[i])
             maximum = float(self.maximum[i])
-            rows.append({
+            result = {
                 'sampleIndex': i,
                 'sampleIndexBasis': 'local_solve_batch',
                 'hipTargetMeters': self.hip[i].tolist(),
@@ -55,15 +54,21 @@ class ContactFootIKUnreachable(ValueError):
                 'maximumReachMeters': maximum,
                 'lowerReachDeficitMeters': max(0., minimum - distance),
                 'upperReachExcessMeters': max(0., distance - maximum),
-            })
+            }
             if self.query_indexes is not None:
-                rows[-1]['queryIndex'] = int(self.query_indexes[i])
-                rows[-1]['frameCursor'] = float(self.frame_cursors[i])
+                result['queryIndex'] = int(self.query_indexes[i])
+                result['frameCursor'] = float(self.frame_cursors[i])
+            return result
+
+        rows = [row(index) for index in self.samples[:32]]
+        deficits = np.maximum(self.minimum - self.distance, self.distance - self.maximum)
+        worst = self.samples[np.argmax(deficits[self.samples])] if len(self.samples) else None
         return {
             'side': self.side,
             'unreachableSampleCount': int(len(self.samples)),
             'samplesTruncated': bool(len(self.samples) > len(rows)),
             'samples': rows,
+            'worstSample': None if worst is None else row(worst),
         }
 
 
@@ -843,8 +848,8 @@ def _native_visible_rolling_interval_ids(evidence, side, count):
 
 def build_native_foot_contact_tracks(rig, keypoints, pinned_mask, side_axes, evidence,
                                      native_geometry, *, floor=None, rest_pitches=None,
-                                     cyclic=False):
-    """Bind one inferred native shoe point per stationary source contact episode."""
+                                     cyclic=False, inferred_rolling=None):
+    """Bind native material episodes from stationary or rolling support evidence."""
     from .body_surface_geometry import (native_shoe_region_candidates,
                                         select_native_shoe_material_point)
     from .contact_constraints import (contact_frame_bounds, is_observed_ground_contact,
@@ -911,6 +916,36 @@ def build_native_foot_contact_tracks(rig, keypoints, pinned_mask, side_axes, evi
         contact_spans = {}
         rolling_interval_ids = _native_visible_rolling_interval_ids(evidence, side, count)
         ordered_contacts = _priority_ordered_native_contacts(contacts, foot_name, count)
+        rolling = (inferred_rolling or {}).get(side)
+        if (rolling and foot_name not in planes
+                and not (evidence.get('elevatedSupportSurfaces') or [])
+                and not any(
+                    contact.get('jointName') == ankle_name and is_stationary_contact(contact)
+                    for contact in contacts)
+                and all(source_contact_is_ankle_height_only(contact)
+                        for _, contact, _, _ in ordered_contacts)):
+            if floor is None or not np.isfinite(floor):
+                raise ValueError(f'{side} native contact has no authoritative support plane')
+            identity = (f"inferred-rolling:{side}:{rolling['sourceVideoSha256']}:"
+                        f"{rolling['sourceFrameClockReceiptSha256']}:"
+                        f"{rolling['sourceTimelineResponseSha256']}")
+            normal = np.array([0., 1., 0.])
+            for frame in range(count):
+                binding = _bind_native_material_episode(
+                    vertices, triangles, points, current_side_axes, np.array([frame]),
+                    ankle_i, foot_i, 'full_sole', normal, float(floor),
+                    side_geometry, side, vertical_only=True)
+                binding.pop('targetWorld')
+                binding.update(
+                    startFrame=frame, endFrame=frame, anchorId=f'{identity}:{frame}',
+                    supportIntervalId=identity, regionRole='full_sole', mode='verticalOnly',
+                    primitiveId=f'wearShoe:{ankle_name}->{foot_name}')
+                side_episodes.append(binding)
+                identities[frame] = binding['anchorId']
+            owned[:, foot_i] = True
+            episodes_by_side[side] = side_episodes
+            ids_by_side[side] = identities
+            continue
         # Unknown frames inside an independently verified stationary ankle
         # interval are not proof that contact ceased. When observed ground
         # full-sole rows sit inside such an interval, bind one continuous
@@ -2188,9 +2223,12 @@ def _native_interval_contact_mask(start_active, end_active, first, last,
     or an incompatible plane breaks the interval instead of blending it.
     """
     same = np.zeros(len(first), dtype=bool)
-    for index in np.flatnonzero(np.asarray(start_active, dtype=bool)
-                                & np.asarray(end_active, dtype=bool)):
-        start_frame, end_frame = int(first[index]), int(last[index])
+    queries = np.flatnonzero(np.asarray(start_active, dtype=bool)
+                             & np.asarray(end_active, dtype=bool))
+    edges, inverse = np.unique(
+        np.column_stack((first[queries], last[queries])), axis=0, return_inverse=True)
+    same_edge = np.zeros(len(edges), dtype=bool)
+    for index, (start_frame, end_frame) in enumerate(edges):
         start_episode = episode_by_frame.get(start_frame)
         end_episode = episode_by_frame.get(end_frame)
         if start_episode is None or end_episode is None:
@@ -2210,15 +2248,16 @@ def _native_interval_contact_mask(start_active, end_active, first, last,
             # support interval without merging their material-point identity.
             # This is what lets fractional playback measure the moving sole
             # instead of only the stored keys.
-            same[index] = bool(
+            same_edge[index] = bool(
                 same_episode
                 or native_rolling_interval_continues(start_episode, end_episode)
                 or (anchor_start is not None and anchor_end is not None
                     and str(anchor_start) == str(anchor_end)))
             continue
-        same[index] = bool(
+        same_edge[index] = bool(
             anchor_start is not None and anchor_end is not None
             and str(anchor_start) == str(anchor_end))
+    same[queries] = same_edge[inverse]
     return same
 
 
@@ -2481,7 +2520,7 @@ def suppress_native_foot_pins(pinned, names, tracks, *, support_evidence=None):
     result = np.asarray(pinned, dtype=bool).copy()
     if not isinstance(tracks, dict) or tracks.get('version') != 2:
         return result
-    if set(tracks) - {'version', 'left', 'right'}:
+    if set(tracks) - {'version', 'left', 'right', 'projectionMode'}:
         raise ValueError('contactFootTracks has unsupported fields')
     for side in ('left', 'right'):
         track = tracks.get(side)
@@ -2937,7 +2976,8 @@ def project_supported_material_contact(support_point, intermediate_joint, bone_e
 
 def sample_contact_foot_tracks(rig, cursors, points, *, wrap=False, preserve_keys=True,
                                native_foot_geometry=None, foot_scale=None,
-                               return_side_axes=False, sampled_coordinates=None):
+                               return_side_axes=False, sampled_coordinates=None,
+                               _contact_reach_out=None):
     """Apply optional contact foot tracks to already sampled fixed-rig points.
 
     Exact key samples are returned unchanged. Between keys, a contacted toe
@@ -2950,6 +2990,11 @@ def sample_contact_foot_tracks(rig, cursors, points, *, wrap=False, preserve_key
     frames, episode targets, and the original rig clock remain unchanged.
     """
     tracks = rig.get('contactFootTracks')
+    if _contact_reach_out is not None:
+        _contact_reach_out.clear()
+        _contact_reach_out.update(
+            margins=np.zeros((len(cursors), 2, 2)),
+            active=np.zeros((len(cursors), 2), dtype=bool))
     if tracks is None:
         sampled = np.asarray(points, dtype=float).copy()
         from .native_material_frames import material_axes
@@ -2961,12 +3006,15 @@ def sample_contact_foot_tracks(rig, cursors, points, *, wrap=False, preserve_key
     if tracks.get('version') == 2 and type(tracks.get('version')) is not int:
         raise ValueError('contactFootTracks has an unsupported or malformed version')
     if tracks['version'] == 2:
-        if set(tracks) - {'version', 'left', 'right'}:
+        if set(tracks) - {'version', 'left', 'right', 'projectionMode'}:
             raise ValueError('contactFootTracks has unsupported fields')
+        if tracks.get('projectionMode', 'key_preserving') not in ('key_preserving', 'continuous'):
+            raise ValueError('contactFootTracks has unsupported projectionMode')
         return _sample_native_material_contact_tracks(
             rig, cursors, points, wrap=wrap, preserve_keys=preserve_keys,
             native_foot_geometry=native_foot_geometry, foot_scale=foot_scale,
-            return_side_axes=return_side_axes, sampled_coordinates=sampled_coordinates)
+            return_side_axes=return_side_axes, sampled_coordinates=sampled_coordinates,
+            _contact_reach_out=_contact_reach_out)
 
     cursors = np.asarray(cursors, dtype=float).reshape(-1)
     count = len(rig.get('coordinates', ()))
@@ -3081,11 +3129,45 @@ def _native_mirrored_leg_sampling_authority(rig, tracks):
     return driver, exact_mirror
 
 
+def _legacy_contact_query_frames(raw_bone, raw_axis, forward, lateral, weight, episodes, side):
+    """Blend each fixed-length native frame with its contact projection weight."""
+    def dot(left, right):
+        # Match the scalar dot/norm arithmetic used by signed-margin probes.
+        return (left[:, None, :] @ right[:, :, None])[:, 0]
+
+    def unit(vectors):
+        length = np.sqrt(dot(vectors, vectors))
+        return vectors / np.maximum(length, 1e-100), length[:, 0]
+
+    w = weight[:, None]
+    raw_forward, raw_length = unit(raw_bone)
+    blended_forward, forward_length = unit((1.-w)*raw_forward + w*forward)
+    raw_lateral, lateral_length = unit(raw_axis - raw_forward*dot(raw_axis, raw_forward))
+    blended_lateral = (1.-w)*raw_lateral + w*lateral
+    blended_lateral, blended_length = unit(
+        blended_lateral - blended_forward*dot(blended_lateral, blended_forward))
+    invalid = (
+        (np.fromiter((episode is None for episode in episodes), dtype=bool, count=len(episodes)),
+         'active native contact query has no episode'),
+        (raw_length <= 1e-10, 'legacy support query has a zero-length foot bone'),
+        (forward_length <= 1e-10, 'legacy contact foot direction is undefined'),
+        (lateral_length <= 1e-10, 'legacy support query has a degenerate side axis'),
+        (blended_length <= 1e-10, 'legacy contact side axis is degenerate'),
+    )
+    errors = [(int(rows[0]), order, message) for order, (mask, message) in enumerate(invalid)
+              if (rows := np.flatnonzero(mask)).size]
+    if errors:
+        # Preserve query-first validation and error reporting.
+        raise ValueError(f'{side} {min(errors)[2]}')
+    return blended_forward, blended_lateral, np.cross(blended_lateral, blended_forward)
+
+
 def _sample_native_material_contact_tracks(rig, cursors, points, *, wrap, preserve_keys,
                                            native_foot_geometry=None, foot_scale=None,
                                            return_side_axes=False, measure_unprotected_reach=False,
                                            signed_reach_margins=False,
-                                           sampled_coordinates=None):
+                                           sampled_coordinates=None,
+                                           _contact_reach_out=None):
     cursors = np.asarray(cursors, dtype=float).reshape(-1)
     count = len(rig.get('coordinates', ()))
     names = list(rig['jointNames'])
@@ -3177,8 +3259,17 @@ def _sample_native_material_contact_tracks(rig, cursors, points, *, wrap, preser
                                    np.where(end_active, smooth, 0.)))
         same_contact = _native_interval_contact_mask(
             start_active, end_active, first, last, episode_by_frame, anchor_ids)
-        weight[start_active & end_active & ~same_contact] = 0.
-        if preserve_keys:
+        if 'materialPhaseTrack' in rig:
+            # Endpoint bindings do not authorize a fractional contact across
+            # conflicting anchor/plane/mode episodes, even when both are active.
+            weight[~exact_key & ~same_contact] = 0.
+        if tracks.get('projectionMode') != 'continuous':
+            weight[start_active & end_active & ~same_contact] = 0.
+        # A continuous-contact producer retracts its stored keys onto the
+        # same material manifold. Fading its correction at every source key
+        # introduces artificial slip; only contact activity may fade it.
+        # Legacy artifacts retain the key-preserving contract by default.
+        if preserve_keys and tracks.get('projectionMode') != 'continuous':
             # Exact keys keep their stored pose. Fade only the between-key
             # contact projection to zero at both endpoints so the sampled path
             # meets those keys continuously (with zero correction slope).
@@ -3209,24 +3300,29 @@ def _sample_native_material_contact_tracks(rig, cursors, points, *, wrap, preser
             shoes = shoe_vertices(
                 sampled[:, ankle_i], mesh_ball, axes, None, foot_scale,
                 native_geometry=geometry['sides'][side])
-            for query in np.flatnonzero(cache_queries):
-                episode = episode_for_query[query]
-                if episode is None:
-                    raise ValueError(f'{side} active native contact query has no episode')
-                triangle_index = int(episode['triangleIndex'])
-                if triangle_index >= len(triangles):
-                    raise ValueError(f'{side} native contact triangle is outside shoe topology')
-                bary = np.asarray(episode['barycentric'], dtype=float)
-                local = np.asarray(episode['materialOffsetLocalMeters'], dtype=float)
-                reference_length = float(episode['referenceLengthMeters'])
-                forward, lateral, up, current_length = native_foot_bone_frame(
-                    sampled[query, ankle_i], mesh_ball[query], axes[query])
-                actual = bary @ shoes[query, triangles[triangle_index]]
-                offset = ((forward * local[0] + lateral * local[1] + up * local[2])
-                          * (float(current_length[0]) / reference_length))
-                expected = sampled[query, ankle_i] + offset
-                if not np.allclose(actual, expected, atol=1e-7, rtol=0.):
-                    raise ValueError(f'{side} native contact cache differs from its mesh binding')
+            binding_queries = np.flatnonzero(cache_queries)
+            # The frame convention already supports batches. Compute only this
+            # invocation's queried frames once, without changing ordered binding
+            # validation or retaining any geometry across poses/probes.
+            forward, lateral, up, current_lengths = native_foot_bone_frame(
+                sampled[binding_queries, ankle_i], mesh_ball[binding_queries],
+                axes[binding_queries])
+            bindings = [episode_for_query[query] for query in binding_queries]
+            if any(episode is None for episode in bindings):
+                raise ValueError(f'{side} active native contact query has no episode')
+            triangle_indices = np.asarray([episode['triangleIndex'] for episode in bindings], dtype=int)
+            if np.any(triangle_indices >= len(triangles)):
+                raise ValueError(f'{side} native contact triangle is outside shoe topology')
+            bary = np.asarray([episode['barycentric'] for episode in bindings], dtype=float)
+            local = np.asarray([episode['materialOffsetLocalMeters'] for episode in bindings], dtype=float)
+            reference = np.asarray([episode['referenceLengthMeters'] for episode in bindings], dtype=float)
+            vertices = shoes[binding_queries[:, None], triangles[triangle_indices]]
+            actual = (bary[:, None, :] @ vertices)[:, 0]
+            offset = ((forward * local[:, :1] + lateral * local[:, 1:2] + up * local[:, 2:])
+                      * (current_lengths / reference[:, None]))
+            expected = sampled[binding_queries, ankle_i] + offset
+            if not np.allclose(actual, expected, atol=1e-7, rtol=0.):
+                raise ValueError(f'{side} native contact cache differs from its mesh binding')
         if not np.any(active_queries):
             continue
         hip_i, knee_i = indices['hip'], indices['knee']
@@ -3357,54 +3453,14 @@ def _sample_native_material_contact_tracks(rig, cursors, points, *, wrap, preser
             # rolling observations can share one ``shoe_vertices`` call per side.
             # Validation order and messages mirror the former scalar loop and
             # every derived array stays invocation-local (no cross-pose cache).
-            legacy_episodes = []
-            legacy_raw_ankle = ankle[legacy_queries].copy()
-            legacy_blended_forward = np.zeros_like(legacy_raw_ankle)
-            legacy_blended_lateral = np.zeros_like(legacy_raw_ankle)
-            legacy_blended_up = np.zeros_like(legacy_raw_ankle)
-            for local_index, query in enumerate(legacy_queries):
-                episode = episode_for_query[query]
-                if episode is None:
-                    raise ValueError(f'{side} active native contact query has no episode')
-                weight_at_query = float(weight[query])
-                raw_ankle = ankle[query]
-                raw_bone = foot[query] - raw_ankle
-                raw_length = float(np.linalg.norm(raw_bone))
-                if raw_length <= 1e-10:
-                    raise ValueError(f'{side} legacy support query has a zero-length foot bone')
-                raw_forward = raw_bone / raw_length
-                # The stored key pose and the intended material contact can use
-                # different foot directions. Blend the correction frame with the
-                # same projection weight so both the ankle shift and the foot
-                # heading approach the raw pose as that weight vanishes. The
-                # distal bone length stays fixed, so blending the frame cannot
-                # shorten a bone the way interpolating output points would.
-                blended_forward = ((1. - weight_at_query) * raw_forward
-                                   + weight_at_query * forward[query])
-                blended_forward_length = float(np.linalg.norm(blended_forward))
-                if blended_forward_length <= 1e-10:
-                    raise ValueError(f'{side} legacy contact foot direction is undefined')
-                blended_forward /= blended_forward_length
-                raw_axis = original_side_axes[side][query]
-                raw_lateral = raw_axis - raw_forward * float(np.dot(raw_axis, raw_forward))
-                raw_lateral_length = float(np.linalg.norm(raw_lateral))
-                if raw_lateral_length <= 1e-10:
-                    raise ValueError(f'{side} legacy support query has a degenerate side axis')
-                raw_lateral /= raw_lateral_length
-                blended_lateral = ((1. - weight_at_query) * raw_lateral
-                                   + weight_at_query * lateral[query])
-                blended_lateral -= blended_forward * float(
-                    np.dot(blended_lateral, blended_forward))
-                blended_lateral_length = float(np.linalg.norm(blended_lateral))
-                if blended_lateral_length <= 1e-10:
-                    raise ValueError(f'{side} legacy contact side axis is degenerate')
-                blended_lateral /= blended_lateral_length
-                sampled_side_axes[side][query] = blended_lateral
-                legacy_episodes.append(episode)
-                legacy_raw_ankle[local_index] = raw_ankle
-                legacy_blended_forward[local_index] = blended_forward
-                legacy_blended_lateral[local_index] = blended_lateral
-                legacy_blended_up[local_index] = np.cross(blended_lateral, blended_forward)
+            legacy_episodes = [episode_for_query[query] for query in legacy_queries]
+            legacy_raw_ankle = ankle[legacy_queries]
+            (legacy_blended_forward, legacy_blended_lateral,
+             legacy_blended_up) = _legacy_contact_query_frames(
+                foot[legacy_queries] - legacy_raw_ankle, original_side_axes[side][legacy_queries],
+                forward[legacy_queries], lateral[legacy_queries], weight[legacy_queries],
+                legacy_episodes, side)
+            sampled_side_axes[side][legacy_queries] = legacy_blended_lateral
             rolling_local = np.asarray(
                 [is_native_rolling_interval_episode(episode) for episode in legacy_episodes],
                 dtype=bool)
@@ -3428,6 +3484,47 @@ def _sample_native_material_contact_tracks(rig, cursors, points, *, wrap, preser
                     rolling_normal[int(local_index)] = normal
             for local_index, query in enumerate(legacy_queries):
                 weight_at_query = float(weight[query])
+                if tracks.get('projectionMode') == 'continuous':
+                    # Interpolate the two endpoint contact *operators*, not
+                    # their solved knees. A stationary-to-plane handoff must
+                    # not disable projection for the entire interval.
+                    def displacement(episode):
+                        normal = np.asarray(episode['surfaceNormal'], dtype=float)
+                        if is_native_rolling_interval_episode(episode):
+                            cached_episode = legacy_episodes[local_index]
+                            if (rolling_local[local_index]
+                                    and episode.get('regionRole') == cached_episode.get('regionRole')
+                                    and np.array_equal(normal, cached_episode['surfaceNormal'])):
+                                material = rolling_lowest[local_index]
+                            else:
+                                material, _ = native_lowest_admissible_sole_point(
+                                    legacy_raw_ankle[local_index],
+                                    legacy_raw_ankle[local_index]
+                                    + legacy_blended_forward[local_index]*bone_length,
+                                    legacy_blended_lateral[local_index], episode,
+                                    geometry['sides'][side], foot_scale)
+                        else:
+                            local = np.asarray(episode['materialOffsetLocalMeters'])
+                            material = legacy_raw_ankle[local_index] + (
+                                legacy_blended_forward[local_index]*local[0]
+                                + legacy_blended_lateral[local_index]*local[1]
+                                + legacy_blended_up[local_index]*local[2]
+                            ) * bone_length / float(episode['referenceLengthMeters'])
+                        shift = (np.asarray(episode['targetWorld'])-material
+                                 if episode['mode'] == 'stationary' else
+                                 normal*(episode['planeOffsetMeters']-normal@material))
+                        return shift, material
+                    start_episode = episode_by_frame.get(int(first[query]))
+                    end_episode = episode_by_frame.get(int(last[query]))
+                    shift, pivot = displacement(start_episode or end_episode)
+                    if start_active[query] and end_active[query]:
+                        end_shift, end_pivot = displacement(end_episode)
+                        shift = (1.-smooth[query])*shift + smooth[query]*end_shift
+                        pivot = (1.-smooth[query])*pivot + smooth[query]*end_pivot
+                    ankle[query] = legacy_raw_ankle[local_index] + weight_at_query*shift
+                    foot[query] = ankle[query] + legacy_blended_forward[local_index]*bone_length
+                    material_pivots[query] = pivot + weight_at_query*shift
+                    continue
                 if rolling_local[local_index]:
                     episode = legacy_episodes[local_index]
                     lowest = rolling_lowest[local_index]
@@ -3460,7 +3557,7 @@ def _sample_native_material_contact_tracks(rig, cursors, points, *, wrap, preser
                                + legacy_blended_forward[local_index] * bone_length)
                 material_pivots[query] = target
         if np.any(legacy_active_queries):
-            if measure_unprotected_reach:
+            if measure_unprotected_reach or _contact_reach_out is not None:
                 side_index = ('left', 'right').index(side)
                 distance = np.linalg.norm(
                     ankle[legacy_active_queries] - sampled[legacy_active_queries, hip_i], axis=1)
@@ -3471,11 +3568,14 @@ def _sample_native_material_contact_tracks(rig, cursors, points, *, wrap, preser
                 # successful fallback onto the reach sphere is not evidence
                 # of a differentiable contact trajectory.
                 reach_rows[legacy_active_queries, side_index, 0] = (
-                    lower if signed_reach_margins else np.maximum(-lower, 0.))
+                    lower if signed_reach_margins or _contact_reach_out is not None
+                    else np.maximum(-lower, 0.))
                 reach_rows[legacy_active_queries, side_index, 1] = (
-                    upper if signed_reach_margins else np.maximum(-upper, 0.))
+                    upper if signed_reach_margins or _contact_reach_out is not None
+                    else np.maximum(-upper, 0.))
                 reach_active[legacy_active_queries, side_index] = True
-                continue
+                if measure_unprotected_reach:
+                    continue
             try:
                 knee, effective_ankle, effective_foot, effective_axis = _solve_interpolated_contact_leg(
                     sampled[legacy_active_queries, hip_i], sampled[legacy_active_queries, knee_i],
@@ -3495,6 +3595,10 @@ def _sample_native_material_contact_tracks(rig, cursors, points, *, wrap, preser
 
     if measure_unprotected_reach:
         return reach_rows, reach_active
+    if _contact_reach_out is not None:
+        # Capture before mirrored-leg postprocessing; these are the signed
+        # pre-repair distances, not a certificate for the corrected playback.
+        _contact_reach_out.update(margins=reach_rows, active=reach_active)
 
     execution = rig.get('_canonicalExecutionForSampling') or {}
     authority = (None if execution.get('legs') != 'mirrored' else
@@ -3520,7 +3624,18 @@ def _sample_native_material_contact_tracks(rig, cursors, points, *, wrap, preser
         else:
             unilateral = left_active ^ right_active
         if preserve_keys:
-            unilateral &= ~exact_key
+            mirror_at_key = np.zeros(len(cursors), dtype=bool)
+            if exact_mirror_pair and 'materialPhaseTrack' in rig:
+                # The phase curve can move the two raw legs independently.
+                # Where both incident intervals already use the same inferred
+                # mirror, omitting it at the key alone creates a point jump.
+                # This does not grant support to a previously unknown interval.
+                previous = (first - 1) % count if wrap else np.maximum(first - 1, 0)
+                interior = np.ones(len(cursors), dtype=bool) if wrap else (
+                    (first > 0) & (first < count - 1))
+                mirror_at_key = (interior & driver_active[previous]
+                                 & driver_active[first] & driver_active[last])
+            unilateral &= ~exact_key | mirror_at_key
         if np.any(unilateral):
             from .foot_geometry import transport_sides
             left_hip_i = names.index('left_hip')
@@ -3736,7 +3851,7 @@ def native_material_playback_residuals(points, names, offsets, tracks, positions
         same_contact = _native_interval_contact_mask(
             start_active, end_active, first, last, episode_by_frame, anchor_ids)
         weight[start_active & end_active & ~same_contact] = 0.
-        if np.any(weight > 0.):
+        if np.any(weight > 0.) and tracks.get('projectionMode') != 'continuous':
             envelope = 16. * alpha**2 * (1. - alpha)**2
             weight = np.where(exact_key, weight, weight * envelope)
         key_frames = np.rint(normalized).astype(int)
@@ -3793,6 +3908,11 @@ def native_material_playback_residuals(points, names, offsets, tracks, positions
         }
         query_indices = np.flatnonzero(query)
         episodes_at = [None] * len(cursors)
+        episode_geometry_modes = {}
+        key_geometry_indices = []
+        rolling_indices = []
+        pose_indices = []
+        analytic_indices = []
         for query_index in query_indices:
             key_clock = bool(exact_key[query_index])
             if key_clock:
@@ -3803,35 +3923,34 @@ def native_material_playback_residuals(points, names, offsets, tracks, positions
                            else episode_by_frame.get(b))
             if episode is None:
                 raise ValueError(f'{side} active native material query has no episode')
-            local = np.asarray(episode['materialOffsetLocalMeters'], dtype=float)
-            reference = float(episode['referenceLengthMeters'])
-            if (local.shape != (3,) or not np.isfinite(local).all()
-                    or not np.isfinite(reference) or reference <= 0.):
-                raise ValueError(f'{side} native material episode offset is invalid')
+            identity = id(episode)
+            if identity not in episode_geometry_modes:
+                local = np.asarray(episode['materialOffsetLocalMeters'], dtype=float)
+                reference = float(episode['referenceLengthMeters'])
+                if (local.shape != (3,) or not np.isfinite(local).all()
+                        or not np.isfinite(reference) or reference <= 0.):
+                    raise ValueError(f'{side} native material episode offset is invalid')
+                episode_geometry_modes[identity] = (
+                    is_native_rolling_interval_episode(episode),
+                    str(episode['mode']) in ('verticalOnly', 'stationary'),
+                )
+            rolling, material_key = episode_geometry_modes[identity]
             episodes_at[query_index] = episode
+            if (key_geometry is not None and rolling
+                    and (not key_clock or tracks.get('projectionMode') == 'continuous')):
+                rolling_indices.append(int(query_index))
+            elif key_clock and key_geometry is not None and material_key:
+                key_geometry_indices.append(int(query_index))
+            elif playback_axes is not None:
+                pose_indices.append(int(query_index))
+            else:
+                analytic_indices.append(int(query_index))
         # Split the queries by geometry authority and evaluate each group with
         # one batched shoe call. The per-query episode identity, triangle,
         # barycentric anchor, region role and normal are carried unchanged, so
         # clipping, first-tie selection and the native physical cage match the
         # previous scalar path exactly. All geometry is invocation-local.
         material_at_query = np.zeros((len(cursors), 3), dtype=float)
-        key_geometry_indices = []
-        rolling_indices = []
-        pose_indices = []
-        analytic_indices = []
-        for query_index in query_indices:
-            episode = episodes_at[query_index]
-            key_clock = bool(exact_key[query_index])
-            if (key_clock and key_geometry is not None
-                    and str(episode['mode']) in ('verticalOnly', 'stationary')):
-                key_geometry_indices.append(int(query_index))
-            elif (not key_clock and key_geometry is not None
-                  and is_native_rolling_interval_episode(episode)):
-                rolling_indices.append(int(query_index))
-            elif playback_axes is not None:
-                pose_indices.append(int(query_index))
-            else:
-                analytic_indices.append(int(query_index))
         if key_geometry_indices:
             indices = np.asarray(key_geometry_indices, dtype=int)
             # A dense production clock may include stored keys. Its actual
@@ -3889,16 +4008,19 @@ def native_material_playback_residuals(points, names, offsets, tracks, positions
                 target = np.asarray(episode['targetWorld'], dtype=float)
             correction = weight[query_index] * (material - target)
             residual[query_index] = correction
-            side_maximum = max(side_maximum, float(np.linalg.norm(correction)))
-            side_count += 1
-            kind = (('keyframe' if key_clock else 'playback')
-                    + ('Height' if str(episode['mode']) == 'verticalOnly'
-                       else 'Stationary'))
-            side_totals[kind]['sampleCount'] += 1
-            side_totals[kind]['maximumErrorMeters'] = max(
-                side_totals[kind]['maximumErrorMeters'],
-                float(np.linalg.norm(correction)))
+            if return_metrics:
+                error = float(np.linalg.norm(correction))
+                side_maximum = max(side_maximum, error)
+                side_count += 1
+                kind = (('keyframe' if key_clock else 'playback')
+                        + ('Height' if str(episode['mode']) == 'verticalOnly'
+                           else 'Stationary'))
+                side_totals[kind]['sampleCount'] += 1
+                side_totals[kind]['maximumErrorMeters'] = max(
+                    side_totals[kind]['maximumErrorMeters'], error)
         columns.append(residual)
+        if not return_metrics:
+            continue
         metrics['bySide'][side] = {
             'sampleCount': int(side_count),
             'maximumErrorMeters': float(side_maximum),
@@ -4144,15 +4266,18 @@ def native_material_key_sample_requirements(tracks):
     return required
 
 
-def _sample_track_directions(directions, first, last, alpha, *, wrap, smooth_limiter):
+def _unwrapped_track_yaw(directions, *, wrap):
     raw_yaw = np.arctan2(directions[:, 0], directions[:, 2])
+    return np.unwrap(np.tile(raw_yaw, 3) if wrap else raw_yaw)
+
+
+def _sample_track_directions(directions, first, last, alpha, *, wrap, smooth_limiter):
+    yaw = _unwrapped_track_yaw(directions, wrap=wrap)[:, None]
     if wrap:
-        count = len(raw_yaw)
-        yaw = np.unwrap(np.tile(raw_yaw, 3))[:, None]
+        count = len(directions)
         yaw_first, yaw_last = first + count, last + count
         yaw_last += (last <= first) * count
     else:
-        yaw = np.unwrap(raw_yaw)[:, None]
         yaw_first, yaw_last = first, last
     pitch = np.arctan2(directions[:, 1],
                        np.linalg.norm(directions[:, [0, 2]], axis=1))[:, None]

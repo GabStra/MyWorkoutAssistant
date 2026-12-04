@@ -54,3 +54,47 @@ def test_source_seed_refuses_conditioned_fallback():
     del original["frames"][1]["sourceJoints"]
     with pytest.raises(ValueError, match="requires sourceJoints"):
         source_initialized_candidate(original)
+
+
+def test_source_seed_publishes_immutable_full_fk_material_axes():
+    from exercise_motion_pkg.native_material_frames import material_axes
+
+    original = candidate()
+    names = original["jointNames"]
+    points = np.asarray([[f["joints"][n] for n in names]
+                         for f in original["frames"]])
+    rig = FixedRig(points, names)
+    original["fixedRig"].update(
+        jointNames=names, parents=list(rig.parents), order=list(rig.order),
+        rotationJointNames=[names[j] for j in rig.active])
+    # Deliberately different side calibrations: publication is not permission
+    # to mirror an unobserved side or erase source-supported asymmetry.
+    sides = {}
+    for side, axis in (("left", [1., 0., 0.]), ("right", [1., .2, 0.])):
+        key = f"{side}_ankle->{side}_foot"
+        sides[key] = [axis] * len(points)
+        for frame in original["frames"]:
+            frame.setdefault("boneSides", {})[key] = axis.copy()
+    original["fixedRig"]["materialFrames"] = {
+        "version": 1, "referenceCoordinates": rig.initial.tolist(),
+        "referenceBoneSides": sides,
+    }
+    source_q = rig.initial.copy()
+    slot = rig.slots[names.index("left_ankle")]
+    source_q[:, slot:slot + 3] += [0., .3, .2]
+    for frame, row in zip(original["frames"], rig.decode(source_q)):
+        frame["sourceJoints"] = dict(zip(names, row.tolist()))
+    before = deepcopy(original)
+    result = source_initialized_candidate(original)
+    expected = material_axes(result["fixedRig"], np.arange(len(points)))
+    assert original == before
+    assert result["fixedRig"]["materialFrames"] == before["fixedRig"]["materialFrames"]
+    assert result["sourceFootSupportEvidence"] == before["sourceFootSupportEvidence"]
+    for side in ("left", "right"):
+        key = f"{side}_ankle->{side}_foot"
+        np.testing.assert_allclose(
+            [f["boneSides"][key] for f in result["frames"]], expected[side],
+            atol=1e-10)
+        np.testing.assert_allclose(
+            [f["shoeOrientation"][side]["side"] for f in result["frames"]],
+            expected[side], atol=1e-10)

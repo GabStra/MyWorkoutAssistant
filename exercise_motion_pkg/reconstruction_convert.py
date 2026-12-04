@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 import math
+import hashlib
 
 from exercise_motion_pkg.legacy_smpl_compat import ensure_legacy_smpl_runtime_compat
 from exercise_motion_pkg.models import MotionClip, MotionFrame
@@ -108,9 +109,12 @@ def convert_reconstruction_results_to_motion_clip(
     resolved_subject_id, payload = select_reconstruction_subject(raw_results, subject_id=subject_id)
     pose_key, translation_key = resolve_reconstruction_coordinate_keys(coordinate_space)
 
-    pose = torch.as_tensor(payload.get(pose_key), dtype=torch.float32)
-    translation = torch.as_tensor(payload.get(translation_key), dtype=torch.float32)
-    betas = torch.as_tensor(payload.get("betas"), dtype=torch.float32)
+    # Conversion feeds double-precision fixed-rig FK and its strict stored-pose
+    # parity contract. Do not introduce float32 accumulation/quantization here,
+    # even when the inference artifact itself contains float32 parameters.
+    pose = torch.as_tensor(payload.get(pose_key), dtype=torch.float64)
+    translation = torch.as_tensor(payload.get(translation_key), dtype=torch.float64)
+    betas = torch.as_tensor(payload.get("betas"), dtype=torch.float64)
     frame_ids = payload.get("frame_ids")
 
     if pose.ndim != 2 or pose.shape[1] != 72:
@@ -131,6 +135,7 @@ def convert_reconstruction_results_to_motion_clip(
         model_type="smpl",
         gender="neutral",
         batch_size=frame_count,
+        dtype=torch.float64,
     )
     with torch.no_grad():
         output = model(
@@ -209,6 +214,7 @@ def convert_reconstruction_results_to_motion_clip(
         source={
             "extractor": extractor,
             "reconstructionResultsPkl": str(reconstruction_results_pkl),
+            "reconstructionSha256": hashlib.sha256(reconstruction_results_pkl.read_bytes()).hexdigest(),
             "coordinateSpace": coordinate_space,
             "subjectId": str(resolved_subject_id),
             "outputRotationDegrees": output_rotation_degrees,
@@ -334,8 +340,8 @@ def _named_foot_marker_prior(model, betas, reconstruction_path, model_root, cloc
         return None
     with torch.no_grad():
         neutral = model(
-            global_orient=torch.zeros(1, 3), body_pose=torch.zeros(1, 69),
-            betas=betas, transl=torch.zeros(1, 3), return_verts=True)
+            global_orient=betas.new_zeros(1, 3), body_pose=betas.new_zeros(1, 69),
+            betas=betas, transl=betas.new_zeros(1, 3), return_verts=True)
     vertices, joints = neutral.vertices[0].cpu().numpy(), neutral.joints[0].cpu().numpy()
     owners = model.lbs_weights.argmax(dim=1).cpu().numpy()
     sides = {}

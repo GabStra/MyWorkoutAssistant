@@ -315,7 +315,7 @@ def support_surface_for_region(contact):
             'geometryUncertainty': contact.get('geometryUncertainty')}
 
 
-def native_region_geometry(payload, points=None, cursors=None):
+def native_region_geometry(payload, points=None, cursors=None, *, dense_margins_out=None):
     """Evaluate stored or dense playback with the renderer's complete keyframe context."""
     from .foot_geometry import _sample_material_foot_geometry, foot_scale_from_pose, shoe_vertices
     from .shoe_floor import native_shoe_material_context
@@ -357,6 +357,11 @@ def native_region_geometry(payload, points=None, cursors=None):
     penetration = float(np.max(-rows[:, 1], initial=0.))
     from .support_geometry import TOLERANCE_METERS
     from .rig_playback import PLAYBACK_FLOOR_LIMIT_METERS
+    if dense_margins_out is not None:
+        for index, (contact, residuals) in enumerate(zip(contacts, errors, strict=True)):
+            identity = f"materialRegion:{index}:{contact['side']}"
+            dense_margins_out[f"{identity}:surface"] = TOLERANCE_METERS - abs(residuals[:, 0])
+            dense_margins_out[f"{identity}:penetration"] = PLAYBACK_FLOOR_LIMIT_METERS + residuals[:, 1]
     passed = maximum <= TOLERANCE_METERS and penetration <= PLAYBACK_FLOOR_LIMIT_METERS
     reasons = [] if passed else ['material_region_surface_geometry_mismatch']
     projected_error = None
@@ -368,10 +373,15 @@ def native_region_geometry(payload, points=None, cursors=None):
             reasons.append('material_region_source_surface_camera_unavailable')
         else:
             source = payload['sourcePoseCameraReference']['sourcePose']
-            projected_error = max(float(np.max(np.abs(source_surface_projection_errors(
-                contact, contact['sourceImageRegion'], constraint,
-                float(source['imageWidth'])/float(source['imageHeight']),
-                image_height=source['imageHeight'])))) for contact in contacts)
+            projection_rows = [
+                np.abs(source_surface_projection_errors(
+                    contact, contact['sourceImageRegion'], constraint,
+                    float(source['imageWidth'])/float(source['imageHeight']),
+                    image_height=source['imageHeight'])) for contact in contacts]
+            projected_error = max(float(values.max()) for values in projection_rows)
+            if dense_margins_out is not None:
+                for index, values in enumerate(projection_rows):
+                    dense_margins_out[f"materialRegion:{index}:sourceSurface"] = 1e-9 - values.ravel()
             if projected_error > 1e-9:
                 reasons.append('material_region_source_surface_image_mismatch')
     return {'required': True,

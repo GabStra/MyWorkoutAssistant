@@ -1,9 +1,14 @@
 import copy
 
 import numpy as np
+import pytest
 
 from exercise_motion_pkg.models import MotionClip, MotionFrame
-from exercise_motion_pkg.pose_fidelity import materialized_camera_placement_transform
+from exercise_motion_pkg.pose_fidelity import (
+    exact_preview_frame_placement,
+    exact_preview_placement_for_payload,
+    materialized_camera_placement_transform,
+)
 from exercise_motion_pkg.preview import build_wear_skeleton_payload
 
 
@@ -65,3 +70,38 @@ def test_python_export_retains_rigid_camera_basis_without_aliasing_fitted_joints
     assert materialized_camera_placement_transform(pose, payload)["reason"] == (
         "source_camera_placement_reference_unavailable"
     )
+
+
+def test_exact_preview_transport_keeps_per_exposure_origin_and_rejects_stale_pairs():
+    names = ("pelvis", "hip", "knee", "foot")
+    points = np.vstack((np.zeros(3), np.eye(3)))
+    rotation = np.array([[0., 0., -1.], [0., 1., 0.], [1., 0., 0.]])
+    origins = np.array([[1., 2., 3.], [1., 2.2, 3.]])
+    source, placed = [], []
+    for i, origin in enumerate(origins):
+        clock = dict(sourceFrameIndex=44 + i, inferenceFrameIndex=37 + i,
+                     sourceTimeSec=(44 + i) / 30)
+        source.append(dict(**clock, joints=dict(zip(names, points.tolist()))))
+        placed.append(dict(**clock, cameraPlacementReferenceJoints=dict(
+            zip(names, (points @ rotation + origin).tolist()))))
+
+    actual_rotation, actual_origins = exact_preview_frame_placement(source, placed, names)
+    np.testing.assert_allclose(actual_rotation, rotation, atol=1e-12)
+    np.testing.assert_allclose(actual_origins, origins, atol=1e-12)
+    changed = copy.deepcopy(placed)
+    changed[1]["inferenceFrameIndex"] += 1
+    with pytest.raises(ValueError, match="clocks differ"):
+        exact_preview_frame_placement(source, changed, names)
+    payload = {
+        "frames": placed[1:], "jointNames": names,
+        "sourcePoseCameraReference": {"coordinateReference": {"frames": source}},
+    }
+    _, selected_offsets = exact_preview_placement_for_payload(payload)
+    np.testing.assert_allclose(selected_offsets, origins[1:], atol=1e-12)
+    payload["frames"] = changed[1:]
+    with pytest.raises(ValueError, match="missing exact preview reference exposure"):
+        exact_preview_placement_for_payload(payload)
+    changed = copy.deepcopy(placed)
+    changed[1]["cameraPlacementReferenceJoints"]["foot"][0] += .02
+    with pytest.raises(ValueError, match="not_rigid"):
+        exact_preview_frame_placement(source, changed, names)

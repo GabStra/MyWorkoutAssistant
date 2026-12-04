@@ -1030,14 +1030,18 @@ def test_scene_placement_levels_consistent_supported_stance_once():
     assert validate_rig_playback(placed)['passed']
 
 
-def test_unreachable_contact_ik_is_structured_as_failed_unverified_playback(monkeypatch):
+@pytest.mark.parametrize('probe', ['playback_grid', 'boundary_velocity'])
+def test_unreachable_contact_ik_is_structured_as_failed_unverified_playback(monkeypatch, probe):
     from exercise_motion_pkg.contact_interpolation import _solve_knee
     from exercise_motion_pkg.controlled_motion import playback_validation_checks
     import exercise_motion_pkg.rig_playback as rig_playback_module
 
     payload = export(rig_payload(8))
+    sample_rig = rig_playback_module.sample_rig
 
-    def sample_with_unreachable_contact(*_args, **_kwargs):
+    def sample_with_unreachable_contact(rig, cursors, **kwargs):
+        if probe == 'boundary_velocity' and kwargs.get('return_side_axes'):
+            return sample_rig(rig, cursors, **kwargs)
         hip = np.zeros((1, 3))
         knee = np.array([[0., -0.4, 0.]])
         ankle = np.array([[0., -0.8, 0.]])
@@ -1049,9 +1053,11 @@ def test_unreachable_contact_ik_is_structured_as_failed_unverified_playback(monk
 
     assert playback['passed'] is False
     assert playback['reason'] == 'contact_foot_ik_unreachable'
+    assert playback['contactFootIKUnreachable']['probe'] == probe
     assert playback['contactFootIKUnreachable']['side'] == 'right'
     assert playback['contactFootIKUnreachable']['samples'][0] == {
         'sampleIndex': 0,
+        'sampleIndexBasis': 'local_solve_batch',
         'hipTargetMeters': [0., 0., 0.],
         'ankleTargetMeters': [.9, 0., 0.],
         'hipToAnkleTargetDistanceMeters': pytest.approx(.9),
@@ -1463,6 +1469,137 @@ def test_introduced_wrist_spike_rejects_playback_through_the_closed_grid():
     assert motion['intraClipEventCount'] > 0, motion['intraClipEvents']
     assert all(event['introducedByProcessing'] is True
                for event in motion['intraClipEvents'])
+
+
+def test_temporal_repair_cannot_trade_production_playback_events():
+    from exercise_motion_pkg.controlled_motion import temporal_repair_trial_retainable
+
+    def measured(spikes):
+        rig = rig_payload(30)
+        reference = export(rig)
+        coordinates = np.asarray(rig['coordinates'])
+        elbow = 3 + 3 * rig['rotationJointNames'].index('right_elbow')
+        coordinates[spikes, elbow:elbow + 3] += [.4, .4, .4]
+        rig['coordinates'] = coordinates.tolist()
+        candidate = export(rig)
+        for frame, source in zip(candidate['frames'], reference['frames'], strict=True):
+            frame['controlledSourceJoints'] = source['joints']
+        temporal = {}
+        playback = validate_rig_playback(
+            json.loads(json.dumps(candidate)), temporal_margins_out=temporal)
+        assert {key for key, (_, margin) in temporal.items() if margin < 0.} == {
+            tuple(row) for row in playback['failedAdmissionRows']
+            if row[0] in ('intraClipEvents', 'seamEvents')}
+        return {'checks': {'contacts': True, 'playback': playback['passed']},
+                'playback': playback}
+
+    baseline, proposal = measured([7, 14]), measured([20])
+    for report in (baseline, proposal):
+        assert report['checks']['playback'] is False
+    merit_before, trial_merit = [
+        report['playback']['loopMotionDiscontinuity']['intraClipEventCount']
+        for report in (baseline, proposal)]
+    assert 0 < trial_merit < merit_before
+    arguments = dict(
+        trial_merit=trial_merit, merit_before=merit_before,
+        accepted_dense_torso_excess=None, trial_dense_torso_excess=None,
+    )
+    assert temporal_repair_trial_retainable(baseline, proposal, **arguments) == (
+        False, 'playback_admission_row_regressed')
+    clock = proposal['playback']['admissionClock']['knotTimes']
+    clock[1] = clock[0]
+    assert temporal_repair_trial_retainable(baseline, proposal, **arguments) == (
+        False, 'playback_admission_unverified')
+
+
+def test_serialized_floor_rows_reject_relocated_failure():
+    from exercise_motion_pkg.controlled_motion import playback_path_admission_regressions
+
+    reference = export(rig_payload(12))
+    floor = min(position[1] for position in reference['frames'][0]['joints'].values())
+
+    def measured(spikes):
+        rig = rig_payload(12)
+        coordinates = np.asarray(rig['coordinates'])
+        coordinates[spikes, 1] -= .015
+        rig['coordinates'] = coordinates.tolist()
+        payload = export(rig)
+        payload['renderFloorY'] = floor
+        for frame, source in zip(payload['frames'], reference['frames'], strict=True):
+            frame['controlledSourceJoints'] = source['joints']
+        margins = {}
+        report = validate_rig_playback(
+            json.loads(json.dumps(payload)), dense_margins_out=margins)
+        failures = {tuple(row) for row in report['failedAdmissionRows'] if row[0] == 'dense'}
+        assert failures == {
+            ('dense', label, sample) for label, values in margins.items()
+            for sample in np.flatnonzero(values < 0)}
+        return report, {row for row in failures if row[1].startswith('floor:')}
+
+    before, old_floor = measured([2, 4])
+    after, new_floor = measured([8])
+    assert not before['admissionChecks']['floor'] and not after['admissionChecks']['floor']
+    assert 0 < len(new_floor) < len(old_floor)
+    assert new_floor - old_floor
+    assert 'playback_admission_row_regressed' in playback_path_admission_regressions(before, after)
+
+
+def test_scipy_retains_serialized_playback_rows_on_shifted_holdout(tmp_path):
+    from time import monotonic
+
+    from scipy.sparse import eye
+    from exercise_motion_pkg.controlled_motion import playback_path_admission_regressions
+    from exercise_motion_pkg.coupled_solver_execution import SolverEvidence, measured_least_squares
+
+    rig = rig_payload(12)
+    reference = export(rig)
+    floor = min(position[1] for position in reference['frames'][0]['joints'].values())
+    base = np.asarray(rig['coordinates']).copy()
+
+    def serialized(value):
+        coordinates = base.copy()
+        coordinates[[2, 4], 1] -= .015 * (1. - value[0])
+        coordinates[8, 1] -= .015 * value[1]
+        candidate = export({**rig, 'coordinates': coordinates.tolist()})
+        candidate['renderFloorY'] = floor
+        for frame, source in zip(candidate['frames'], reference['frames'], strict=True):
+            frame['controlledSourceJoints'] = source['joints']
+        return json.dumps(candidate, allow_nan=False)
+
+    grid = dict(subdivisions=7, sample_offset=.5)
+    initial = np.zeros(2)
+    baseline = validate_rig_playback(json.loads(serialized(initial)), **grid)
+    assert baseline['admissionClock']['sampleOffset'] == .5
+    assert baseline['sampleCount'] == 12 * 7
+    crossing = validate_rig_playback(json.loads(serialized(np.ones(2))), **grid)
+    def floor_failures(report):
+        return {tuple(row) for row in report['failedAdmissionRows']
+                if row[0] == 'dense' and row[1].startswith('floor:')}
+    assert len(floor_failures(crossing)) < len(floor_failures(baseline))
+    assert floor_failures(crossing) - floor_failures(baseline)
+    assert playback_path_admission_regressions(baseline, crossing)
+
+    def guard(value):
+        trial = validate_rig_playback(json.loads(serialized(value)), **grid)
+        return not playback_path_admission_regressions(baseline, trial)
+
+    result = measured_least_squares(
+        lambda value: value - 1., initial, (-np.ones(2), np.full(2, 2.)),
+        eye(2, format='csr'), monotonic()+30., SolverEvidence(tmp_path),
+        max_nfev=12, trial_feasible=guard)
+    events = [json.loads(line) for line in (tmp_path / 'phases.jsonl').read_text().splitlines()]
+    assert any(event['event'] == 'trial_rejected' for event in events)
+    import pickle
+    with (tmp_path / 'checkpoint.pkl').open('rb') as stream:
+        checkpoint = pickle.load(stream)
+    assert checkpoint['kind'] == 'iteration'
+    np.testing.assert_array_equal(checkpoint['value'], result.x)
+    assert result.cost < 1.
+    accepted = validate_rig_playback(json.loads(serialized(result.x)), **grid)
+    assert not playback_path_admission_regressions(baseline, accepted)
+    missing = {**accepted, 'admissionClock': {}}
+    assert playback_path_admission_regressions(baseline, missing) == [
+        'playback_admission_unverified']
 
 
 def test_high_fps_wrap_event_on_the_metric_grid_is_not_dropped():

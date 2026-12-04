@@ -2,8 +2,7 @@
 
 The portable cases synthesise a receipt and stub only the raw-response parser,
 so the consumer's binding, reparse-equality, prompt and sample-coverage logic is
-exercised without a model, GPU, or external scratch artifact. The optional
-host-retained case skips when the review workspace is absent.
+exercised without a model, GPU, or external scratch artifact.
 """
 from __future__ import annotations
 
@@ -16,15 +15,6 @@ import pytest
 
 import exercise_motion_pkg.bake_and_rank as br
 
-REPO = Path(__file__).resolve().parents[1]
-HOST_WORKSPACE = (
-    REPO
-    / ".scratch"
-    / "prepared-definition-authority-v36"
-    / "replay"
-    / "workspace"
-    / "dumbbell-woodchopper-001-rf-2l8z40dg"
-)
 CHILD_ID = "D-RETN-1"
 EXERCISE_NAME = "Dumbbell Woodchopper"
 TIMESTAMPS = [0.0, 0.82265, 1.52778, 1.88035, 2.35043, 2.703]
@@ -269,21 +259,29 @@ def test_receipt_correction_response_reparse_is_considered(tmp_path, monkeypatch
     assert evidence["authority"] == "exact_child_semantic_review"
 
 
-@pytest.mark.skipif(
-    not (HOST_WORKSPACE / "segment_detection" / "segment_selection.json").is_file(),
-    reason="retained host review workspace is not present",
+@pytest.mark.parametrize(
+    ("policy_version", "reason"),
+    [
+        (br.SOURCE_SELECTION_POLICY_VERSION - 1, "source_selection_policy_or_lineage_stale"),
+        (br.SOURCE_SELECTION_POLICY_VERSION, "source_selection_validation_evidence_stale_or_incomplete"),
+    ],
 )
-def test_host_retained_wood_child_receipt_requires_v2_refresh():
-    manifest = json.loads(
-        (HOST_WORKSPACE / "segment_detection" / "segment_selection.json").read_text(
-            encoding="utf-8"
-        )
+def test_source_selection_requires_current_policy_and_evidence(tmp_path, policy_version, reason):
+    video = tmp_path / "input" / "selected_segment.mp4"
+    video.parent.mkdir()
+    video.write_bytes(b"selected source bytes")
+    manifest_path = tmp_path / "segment_detection" / "segment_selection.json"
+    manifest_path.parent.mkdir()
+    manifest_path.write_text(
+        json.dumps({
+            "sourceSelectionPolicyVersion": policy_version,
+            "preReconstructionSourceValidationEnabled": True,
+            "sourcePrepReason": "pre_reconstruction_source_window_choice",
+            "selectedSegmentPath": str(video),
+            "selectedSegmentSha256": _sha256_bytes(video.read_bytes()),
+        }),
+        encoding="utf-8",
     )
-    clearance = br.source_selection_clearance_for_workspace(
-        HOST_WORKSPACE,
-        required=True,
-        expected_exercise_name=manifest.get("exerciseName"),
-        expected_contract=manifest.get("exerciseMotionContract"),
-    )
+    clearance = br.source_selection_clearance_for_workspace(tmp_path, required=True)
     assert clearance["status"] == "needs_source_review", clearance
-    assert clearance["reason"] == "source_selection_validation_evidence_stale_or_incomplete", clearance
+    assert clearance["reason"] == reason, clearance

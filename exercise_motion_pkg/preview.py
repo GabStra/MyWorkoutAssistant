@@ -9691,12 +9691,78 @@ def _build_html(
       if (frames.length === 0) {{
         throw new Error("Cannot review an empty baked Wear payload.");
       }}
+      const digest = exportPayload.sourcePoseCameraReference?.sourcePose?.sourceVideoSha256;
+      const exposureKeys = frames.map(frame => [frame.sourceFrameIndex, frame.sourceTimeSec]);
+      const validExposureKeys = keys => JSON.stringify(keys) === JSON.stringify(exposureKeys)
+        && exposureKeys.every(([index, time], i) => Number.isInteger(index) && index >= 0
+          && Number.isFinite(time) && (!i || index > exposureKeys[i-1][0] && time > exposureKeys[i-1][1]));
+      function validatePhaseBinding(binding) {{
+        if (!/^[a-f0-9]{{64}}$/.test(digest ?? "") || binding?.sourceVideoSha256 !== digest
+            || !validExposureKeys(binding.keys)) {{
+          throw new Error("Material phase source binding mismatch");
+        }}
+      }}
+      if (Object.hasOwn(exportPayload.fixedRig ?? {{}}, "materialPhaseTrack")) {{
+        const track = exportPayload.fixedRig.materialPhaseTrack;
+        validatePhaseBinding(track?.sourceBinding);
+        const cyclic = exportPayload.loop?.enabled;
+        const count = frames.length, slots = exportPayload.fixedRig.rotationJointNames.length;
+        const intervals = cyclic ? count : count - 1;
+        const vector = (row, width) => Array.isArray(row) && row.length === width
+          && row.every(Number.isFinite);
+        const rows = (data, validRow) => Array.isArray(data) && data.length === intervals
+          && data.every(interval => Array.isArray(interval) && interval.length === 4 && interval.every(validRow));
+        if (typeof cyclic !== "boolean" || track.cyclic !== cyclic || intervals < 1 || slots < 1
+            || !rows(track.coefficients, row => vector(row, 3 + 4 * slots))
+            || (track.version === 1
+              ? Object.hasOwn(track, "rotationDelta") || Object.hasOwn(track, "rotationTopology")
+              : track.version !== 2 || !rows(track.rotationDelta, row => Array.isArray(row)
+                && row.length === slots && row.every(entry => vector(entry, 3))))) {{
+          throw new Error("Invalid material phase track");
+        }}
+        if (track.version === 2) {{
+          const rig = exportPayload.fixedRig;
+          const slotByName = new Map(rig.rotationJointNames.map((name, slot) => [name, slot]));
+          const inherited = new Map(), expectedParents = new Map();
+          for (const joint of rig.order) {{
+            const parent = inherited.get(rig.parents[joint]) ?? -1;
+            const slot = slotByName.get(rig.jointNames[joint]);
+            inherited.set(joint, slot ?? parent);
+            if (slot != null) expectedParents.set(slot, parent);
+          }}
+          if (!Array.isArray(track.rotationTopology) || track.rotationTopology.some(entry =>
+            !Array.isArray(entry) || entry.length !== 2 || expectedParents.get(entry[0]) !== entry[1])) {{
+            throw new Error("Invalid compact phase rotation topology");
+          }}
+        }}
+        sampleSerializedMaterialPhase(track, 0, cyclic, count, 3 + 4 * slots);
+      }}
+      const object = exportPayload.equipmentConstraints?.sharedObject;
+      const grasp = object?.inferredGrasp;
+      if (grasp) {{
+        const keys = ["sourceVideoSha256", "candidateSha256", "clockSha256"];
+        if (keys.some(key => !/^[0-9a-f]{{64}}$/.test(grasp.sourceBinding?.[key] ?? "")
+              || grasp.sourceBinding[key] !== exportPayload.sourceObjectBinding?.[key])
+            || !validExposureKeys(grasp.sourceClock))
+          throw new Error("Inferred grasp source identity/clock mismatch");
+      }}
+      if (Object.hasOwn(object ?? {{}}, "materialPhaseTrack")) {{
+        if (!exportPayload.fixedRig) throw new Error("Object phase requires fixed-rig playback");
+        validateSerializedObjectPhase(object, exportPayload.loop?.enabled, frames.length);
+        const phase = object.materialPhaseTrack;
+        if (Object.hasOwn(phase, "sourceBinding")) validatePhaseBinding(phase.sourceBinding);
+        else if (grasp) {{
+          if (Object.entries(grasp.sourceBinding).some(([key, value]) => object.sourceBinding?.[key] !== value))
+            throw new Error("Object phase source identity mismatch");
+        }} else validatePhaseBinding(exportPayload.fixedRig.materialPhaseTrack?.sourceBinding);
+      }}
       renderingBakedWearPayload = true;
       bakedWearGroundContactMode = String(
         exportPayload?.groundContactMode ?? "unknown"
       ).trim().toLowerCase();
       setWearNativeFootGeometry(exportPayload.nativeFootGeometry);
       playbackState = {{ frames, boundsFrames: frames, loopable: exportPayload.loop?.enabled === true,
+        sharedObject: exportPayload.equipmentConstraints?.sharedObject ?? null,
         fixedRig: exportPayload.fixedRig ? {{ ...exportPayload.fixedRig,
           _canonicalExecutionForSampling: exportPayload.canonicalExecution
             ?? exportPayload.bakedWearPayload?.canonicalExecution ?? {{}} }} : null,
@@ -10016,6 +10082,11 @@ def _build_html(
       inspectFixedRigFrame(cursor) {{
         const rig = playbackState.fixedRig;
         if (!rig) return null;
+        if (Object.hasOwn(rig, "materialPhaseTrack")
+            && (!Number.isFinite(cursor) || (!playbackState.loopable
+              && (cursor < 0 || cursor > rig.coordinates.length - 1)))) {{
+          throw new Error("Invalid material phase cursor");
+        }}
         const requested = Number(cursor) || 0;
         const value = playbackState.loopable
           ? ((requested % rig.coordinates.length) + rig.coordinates.length) % rig.coordinates.length
@@ -10823,6 +10894,7 @@ def _build_html(
           if (frame.boneSides?.[key]) sides.set(key, new THREE.Vector3(...frame.boneSides[key]));
         }}
         wearApplyExportedSoleSides(frame, sides);
+        wearApplyInferredGraspSides(joints, sides, playbackState.sharedObject?.inferredGrasp);
         const mesh = wearBuildHumanoid(joints, sides, wearStableBodyAxesByFrame?.[index], playbackState.footRestPitchRadians ?? {{}}, frame.shoeOrientation ?? {{}});
         points.push(...(mesh?.vertices ?? Object.values(joints)));
       }});
@@ -11312,6 +11384,9 @@ def _build_html(
       }}
       if (contactFootTracks != null) {{
         const contactVersion = contactFootTracks.version;
+        if (!['key_preserving', 'continuous'].includes(contactFootTracks.projectionMode ?? 'key_preserving')) {{
+          throw new Error('Unsupported native contact projectionMode');
+        }}
         if (![1, 2].includes(contactVersion) || !contactFootTracks.left && !contactFootTracks.right
             || (contactVersion === 2 && !activeNativeFootGeometry)) {{
           throw new Error('contactFootTracks has an unsupported or malformed version');
@@ -11559,6 +11634,7 @@ def _build_html(
         const normal = points[rightHip].clone().sub(points[leftHip]);
         if (normal.length() <= 1e-9) {{ value = false; break; }}
         normal.normalize();
+        const reconstructed = new Map([[leftHip, points[leftHip]], [rightHip, points[rightHip]]]);
         for (const part of [['knee', 'hip'], ['ankle', 'knee'], ['foot', 'ankle']]) {{
           const left = rig.jointNames.indexOf(`left_${{part[0]}}`);
           const leftParent = rig.jointNames.indexOf(`left_${{part[1]}}`);
@@ -11568,7 +11644,21 @@ def _build_html(
           const leftBone = points[left].clone().sub(points[leftParent]);
           const rightBone = points[right].clone().sub(points[rightParent]);
           rightBone.addScaledVector(normal, -2 * rightBone.dot(normal));
-          if (leftBone.distanceTo(rightBone) > 5e-4) {{ value = false; break; }}
+          if (!Object.hasOwn(rig, "materialPhaseTrack")) {{
+            if (leftBone.distanceTo(rightBone) > 5e-4) {{ value = false; break; }}
+            continue;
+          }}
+          const length = (leftBone.length() + rightBone.length()) / 2;
+          const shared = leftBone.add(rightBone).multiplyScalar(0.5);
+          if (shared.length() <= 1e-9) {{ value = false; break; }}
+          shared.setLength(length);
+          const reconstructedLeft = reconstructed.get(leftParent).clone().add(shared);
+          const reconstructedRight = reconstructed.get(rightParent).clone().add(shared)
+            .addScaledVector(normal, -2 * shared.dot(normal));
+          if (points[left].distanceTo(reconstructedLeft) > 5e-4
+              || points[right].distanceTo(reconstructedRight) > 5e-4) {{ value = false; break; }}
+          reconstructed.set(left, reconstructedLeft);
+          reconstructed.set(right, reconstructedRight);
         }}
       }}
       mirroredLegSourceAuthorityCache.set(rig, {{
@@ -11587,6 +11677,9 @@ def _build_html(
         return angle < 1e-12 ? new THREE.Quaternion() : new THREE.Quaternion().setFromAxisAngle(axis.multiplyScalar(1 / angle), angle);
       }};
       const useHermite = ['limited_quaternion_hermite_v1', 'limited_quaternion_hermite_v2'].includes(rig.interpolation);
+      const phase = Object.hasOwn(rig, "materialPhaseTrack")
+        ? sampleSerializedMaterialPhase(rig.materialPhaseTrack, first + alpha,
+            playbackState.loopable, rig.coordinates.length, 3 + 4 * slots.size) : null;
       const spline = useHermite || rig.contactFootTracks != null || Object.prototype.hasOwnProperty.call(rig, 'materialFrames') ? rigSpline(rig, quaternion) : null;
       const sampleIsExactKey = Math.abs(alpha) <= 1e-12;
       // Serialized order is parent-first, independent of external joint order.
@@ -11594,12 +11687,15 @@ def _build_html(
         const name = rig.jointNames[index], parent = rig.parents[index];
         const slot = slots.get(name);
         const rotationIndex = slot == null ? -1 : (slot - 3) / 3;
-        const local = slot == null ? new THREE.Quaternion() : useHermite
+        const phaseSlot = 3 + 4 * rotationIndex;
+        const local = slot == null ? new THREE.Quaternion()
+          : phase ? new THREE.Quaternion(...phase.slice(phaseSlot, phaseSlot + 4)) : useHermite
           ? new THREE.Quaternion(...rigHermite(spline.rotations[rotationIndex], spline.rotationTangents[rotationIndex], first, last, alpha, true))
           : quaternion(a, slot).slerp(quaternion(b, slot), alpha);
         rotations[index] = parent < 0 ? local : rotations[parent].clone().multiply(local);
         positions[index] = parent < 0
-          ? (useHermite ? new THREE.Vector3(...rigHermite(spline.roots, spline.rootTangents, first, last, alpha, false))
+          ? (phase ? new THREE.Vector3(...phase.slice(0, 3))
+                   : useHermite ? new THREE.Vector3(...rigHermite(spline.roots, spline.rootTangents, first, last, alpha, false))
                     : new THREE.Vector3(...a.slice(0, 3)).lerp(new THREE.Vector3(...b.slice(0, 3)), alpha))
           : new THREE.Vector3(...rig.offsets[index]).applyQuaternion(rotations[index]).add(positions[parent]);
         joints[name] = positions[index].toArray();
@@ -11645,15 +11741,17 @@ def _build_html(
           ? interpolateBoneSides(current, next, originalJoints, alpha)[`${{side}}_ankle->${{side}}_foot`] : null;
         return orientation || boneSide ? new THREE.Vector3(...(orientation ?? boneSide)) : fallback.clone();
       }};
-      // Python's native v2 sampler fades between-key contact projection with
+      // Python's legacy native v2 sampler fades between-key contact projection with
       // 16*a^2*(1-a)^2 so the correction meets preserved keys with zero slope.
-      // Exact keys keep their stored weight; only the between-key samples fade.
+      // Continuous-contact producers already retract keys onto the manifold;
+      // their correction fades only with contact activity, not at every key.
       const nativeContactProjectionWeight = (track, exactKey) => {{
         const smooth = alpha * alpha * (3 - 2 * alpha);
         const bothActive = track.active[first] && track.active[last];
         const raw = bothActive ? 1
           : track.active[first] ? 1 - smooth : track.active[last] ? smooth : 0;
-        if (track.version !== 2 || exactKey || raw <= 0) return raw;
+        if (track.version !== 2 || exactKey || raw <= 0
+            || rig.contactFootTracks?.projectionMode === 'continuous') return raw;
         return raw * 16 * alpha * alpha * (1 - alpha) * (1 - alpha);
       }};
       // Support continuity is separate from material-point identity: adjacent
@@ -11715,7 +11813,9 @@ def _build_html(
           if (!track) continue;
           if (alpha <= 1e-12 && track.version === 1) continue;
           const startActive = track.active[first], endActive = track.active[last];
-          const weight = nativeContactProjectionWeight(track, sampleIsExactKey);
+          const weight = phase && track.version === 2 && !sampleIsExactKey
+            && !(startActive && endActive && sameNativeContactInterval(track, first, last))
+            ? 0 : nativeContactProjectionWeight(track, sampleIsExactKey);
           if (weight <= 0) continue;
           let goalToe = null;
           let yawFirst = first + track.yawOffset, yawLast = last + track.yawOffset;
@@ -11741,7 +11841,8 @@ def _build_html(
           let protectedEpisodeId = null;
           if (track.version === 2) {{
             const firstEpisode = track.episodeByFrame[first], lastEpisode = track.episodeByFrame[last];
-            if (startActive && endActive && !sameNativeContactInterval(track, first, last)) continue;
+            if (startActive && endActive && !sameNativeContactInterval(track, first, last)
+                && rig.contactFootTracks?.projectionMode !== 'continuous') continue;
             const episode = startActive ? firstEpisode : lastEpisode;
             if (!episode) throw new Error(`${{side}} active contact has no bound episode`);
             const kneeName = `${{side}}_knee`;
@@ -11887,6 +11988,28 @@ def _build_html(
               const blendedTargetPoint = blendedMaterialPoint.clone().lerp(blendedTarget, weight);
               materialPivot = blendedTargetPoint.clone();
               ankle = blendedTargetPoint.sub(blendedOffset);
+              if (rig.contactFootTracks?.projectionMode === 'continuous' && startActive && endActive) {{
+                const projection = contact => {{
+                  const local = contact.materialOffsetLocalMeters.map(
+                    value => value * track.footLength / contact.referenceLengthMeters);
+                  let point = rawAnkle.clone().addScaledVector(blendedForward, local[0])
+                    .addScaledVector(blendedLateral, local[1]).addScaledVector(blendedUp, local[2]);
+                  if (contact.mode === 'verticalOnly' && contact.supportIntervalId) {{
+                    point = rollingSolePoint(track, contact, rawAnkle,
+                      rawAnkle.clone().addScaledVector(blendedForward, track.footLength), blendedLateral);
+                  }}
+                  const normal = new THREE.Vector3(...contact.surfaceNormal);
+                  const shift = contact.mode === 'stationary'
+                    ? new THREE.Vector3(...contact.targetWorld).sub(point)
+                    : normal.multiplyScalar(contact.planeOffsetMeters - normal.dot(point));
+                  return {{point, shift}};
+                }};
+                const a = projection(firstEpisode), b = projection(lastEpisode);
+                const blend = alpha * alpha * (3 - 2 * alpha);
+                const shift = a.shift.lerp(b.shift, blend);
+                ankle = rawAnkle.clone().add(shift);
+                materialPivot = a.point.lerp(b.point, blend).add(shift);
+              }}
               toe.set(...ankle.clone().addScaledVector(blendedForward, track.footLength).toArray());
               sampledSide.copy(blendedLateral);
             }}
@@ -11965,6 +12088,8 @@ def _build_html(
       const nativeContactWeight = side => {{
         const track = spline?.contactFeet?.[side];
         if (track?.version !== 2) return 0;
+        if (phase && !sampleIsExactKey
+            && Boolean(track.active[first]) !== Boolean(track.active[last])) return 0;
         if (track.active[first] && track.active[last]
             && !sameNativeContactInterval(track, first, last)) return 0;
         return nativeContactProjectionWeight(track, sampleIsExactKey);
@@ -11973,6 +12098,14 @@ def _build_html(
       const rightContactWeight = nativeContactWeight('right');
       const mirroredLegAuthority = rig._canonicalExecutionForSampling?.legs === 'mirrored'
         && mirroredLegSourceAuthority(rig, quaternion);
+      // For a phase path, one owner must govern the entire clip. An opposing
+      // episode or activity elsewhere in the clock cannot grant local authority.
+      const hasPhaseMirrorOwner = !phase || (() => {{
+        const left = spline?.contactFeet?.left, right = spline?.contactFeet?.right;
+        const leftOwns = left?.version === 2 && left.active.some(Boolean);
+        const rightOwns = right?.version === 2 && right.active.some(Boolean);
+        return leftOwns !== rightOwns && !(leftOwns ? right : left)?.episodes?.length;
+      }})();
       const contactTouches = side => {{
         const track = spline?.contactFeet?.[side];
         return track?.version === 2 && Boolean(track.active[first] || track.active[last]);
@@ -11983,7 +12116,15 @@ def _build_html(
       }};
       const leftDrives = mirroredLegAuthority ? contactTouches('left') : leftContactWeight > 0;
       const rightDrives = mirroredLegAuthority ? contactTouches('right') : rightContactWeight > 0;
-      if (!sampleIsExactKey && rig._canonicalExecutionForSampling?.legs === 'mirrored'
+      const driverActive = spline?.contactFeet?.[leftDrives ? 'left' : 'right']?.active;
+      const oppositeTrack = spline?.contactFeet?.[leftDrives ? 'right' : 'left'];
+      const count = rig.coordinates.length;
+      const mirrorAtKey = sampleIsExactKey && phase && mirroredLegAuthority
+        && (spline.wrap || first > 0 && first < count - 1)
+        && driverActive?.[(first + count - 1) % count]
+        && driverActive[first] && driverActive[last]
+        && !oppositeTrack?.active?.some(Boolean) && !oppositeTrack?.episodes?.length;
+      if (hasPhaseMirrorOwner && (!sampleIsExactKey || mirrorAtKey) && rig._canonicalExecutionForSampling?.legs === 'mirrored'
           && leftDrives !== rightDrives) {{
         const activeSide = leftDrives ? 'left' : 'right';
         const driverTrack = spline.contactFeet[activeSide];
@@ -12391,9 +12532,102 @@ def _build_html(
       }};
     }}
 
+      function updateInferredSharedObject(frameTranslation) {{
+        // Render the independently serialized object, never a hand-following
+        // proxy. Markers/segment display inferred local attachment geometry;
+        // they do not claim measured dumbbell dimensions.
+        if (!updateInferredSharedObject.group) {{
+          const group = new THREE.Group();
+          const material = new THREE.MeshBasicMaterial({{ color: 0xffb347 }});
+          for (let i = 0; i < 2; i++) {{
+            group.add(new THREE.Mesh(new THREE.SphereGeometry(0.012, 10, 8), material));
+          }}
+          group.add(new THREE.Line(
+            new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
+            new THREE.LineBasicMaterial({{ color: 0xffb347 }})));
+          scene.add(group);
+          updateInferredSharedObject.group = group;
+        }}
+        const group = updateInferredSharedObject.group;
+        const object = playbackState.sharedObject;
+        group.visible = Boolean(object && object.geometryProvenance === "inferred"
+          && object.poses?.length === playbackState.frames.length);
+        if (!group.visible) return;
+        const count = object.poses.length;
+        const cursor = playbackState.loopable
+          ? ((frameCursor % count) + count) % count
+          : Math.max(0, Math.min(count - 1, frameCursor));
+        const first = Math.floor(cursor);
+        const last = playbackState.loopable ? (first + 1) % count : Math.min(count - 1, first + 1);
+        const fraction = cursor - first;
+        const a = object.poses[first], b = object.poses[last];
+        const phase = Object.hasOwn(object, "materialPhaseTrack")
+          ? sampleSerializedMaterialPhase(object.materialPhaseTrack, cursor, playbackState.loopable, count, 7)
+          : null;
+        const position = phase ? new THREE.Vector3(...phase.slice(0, 3))
+          : new THREE.Vector3().fromArray(a.translation)
+          .lerp(new THREE.Vector3().fromArray(b.translation), fraction);
+        const rotation = phase ? new THREE.Quaternion(...phase.slice(3))
+          : new THREE.Quaternion().fromArray(a.quaternionXYZW)
+          .slerp(new THREE.Quaternion().fromArray(b.quaternionXYZW), fraction);
+        const points = Object.values(object.localContacts).map((local) => {{
+          const point = new THREE.Vector3().fromArray(local).applyQuaternion(rotation).add(position);
+          return toWorldPoint(point.toArray(), frameTranslation);
+        }});
+        if (points.length !== 2) {{ group.visible = false; return; }}
+        points.forEach((point, i) => group.children[i].position.copy(point));
+        group.children[2].geometry.setFromPoints(points);
+        // Optional explicit inferred capsule union. No dimensions are guessed
+        // by the renderer and no hand-following correction is applied.
+        const solid = object.solidGeometry;
+        if (group.userData.solid !== solid) {{
+          while (group.children.length > 3) {{
+            const old = group.children[group.children.length - 1];
+            old.geometry.dispose();
+            old.material.dispose();
+            group.remove(old);
+          }}
+          group.userData.solid = solid;
+          if (solid?.version === 1 && solid.provenance === "inferred"
+              && typeof solid.inferenceBasis === "string" && solid.inferenceBasis.trim()
+              && Array.isArray(solid.capsules)) {{
+            for (const capsule of solid.capsules) {{
+              if (![capsule.start, capsule.end].every(v => Array.isArray(v)
+                  && v.length === 3 && v.every(Number.isFinite))
+                  || !Number.isFinite(capsule.radiusMeters) || capsule.radiusMeters <= 0) continue;
+              const mesh = new THREE.Mesh(new THREE.CapsuleGeometry(1, 1, 4, 12),
+                new THREE.MeshStandardMaterial({{ color: 0xffb347, roughness: .75 }}));
+              mesh.userData.capsule = capsule;
+              group.add(mesh);
+            }}
+          }}
+        }}
+        const worldLocal = local => toWorldPoint(new THREE.Vector3().fromArray(local)
+          .applyQuaternion(rotation).add(position).toArray(), frameTranslation);
+        for (const mesh of group.children.slice(3)) {{
+          const capsule = mesh.userData.capsule;
+          const start = worldLocal(capsule.start), end = worldLocal(capsule.end);
+          const radius = worldLocal([capsule.start[0] + capsule.radiusMeters,
+            capsule.start[1], capsule.start[2]]).distanceTo(start);
+          const length = start.distanceTo(end);
+          // Rebuild only if dimensions change; endpoint pose changes just the
+          // rigid transform. Capsule ends match the consumer's local centers.
+          const key = `${{radius.toFixed(12)}}:${{length.toFixed(12)}}`;
+          if (mesh.userData.dimensions !== key) {{
+            mesh.geometry.dispose();
+            mesh.geometry = new THREE.CapsuleGeometry(radius, length, 4, 12);
+            mesh.userData.dimensions = key;
+          }}
+          mesh.position.copy(start).lerp(end, .5);
+          mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0),
+            length > 1e-12 ? end.clone().sub(start).normalize() : new THREE.Vector3(0, 1, 0));
+        }}
+      }}
+
       function updateSceneForFrame(frame) {{
         activeRenderFrame = frame;
         const frameTranslation = getFrameTranslation(frame);
+        updateInferredSharedObject(frameTranslation);
         hideConnectedSkeleton();
         if (wearHumanoidParityEnabled) {{
           proceduralBodyMeshes.forEach((mesh) => {{

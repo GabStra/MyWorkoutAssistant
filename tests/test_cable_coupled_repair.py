@@ -40,6 +40,13 @@ def test_intermediate_repair_requires_actual_trial_checks():
 def playback(*, physical_reasons=(REASON,), passed=False, **overrides):
     result = {
         'passed': passed,
+        'sampleCount': 48,
+        'subdivisions': 4,
+        'admissionClock': {'fps': 30., 'cyclic': True,
+                           'knotTimes': [index / 30. for index in range(12)]},
+        'admissionChecks': {'physical': not physical_reasons},
+        'failedAdmissionRows': [
+            ['physical', reason, 'spine', None, 4] for reason in physical_reasons],
         'maximumSamplePoseMismatchMeters': 1e-16,
         'maximumContactErrorMeters': 2.1e-5,
         'maximumStoredFrameContactErrorMeters': 6e-6,
@@ -181,7 +188,7 @@ def test_intermediate_acceptance_rejects_scope_escape():
     retained, reason = temporal_repair_trial_retainable(
         accepted, trial, trial_merit=.06, merit_before=.08,
         accepted_dense_torso_excess=.001, trial_dense_torso_excess=.0009)
-    assert not retained and reason == 'outside_repair_scope'
+    assert not retained and reason == 'playback_admission_row_regressed'
 
 
 def test_intermediate_acceptance_rejects_dense_torso_regression_and_missing_measurement():

@@ -26,6 +26,8 @@ internal class FixedRigPlayback private constructor(
     private val materialFrames: MaterialFrames? = null,
     private val nativeFootGeometry: WearNativeFootGeometry? = null,
     private val canonicalFootScale: Double = 0.0,
+    private val continuousContactProjection: Boolean = false,
+    private val phaseTrack: MaterialPhaseTrack? = null,
 ) {
     private val roots = coordinates.map { it.copyOfRange(0, 3) }.toTypedArray()
     private fun rotationTracks(values: Array<DoubleArray>) = rotationSlots.map { slot ->
@@ -84,18 +86,32 @@ internal class FixedRigPlayback private constructor(
         originalMaterialSideAxes: Map<String, DoubleArray> = emptyMap(),
     ): FixedRigPose {
         val count = coordinates.size
-        val bounded = if (wrap) ((cursor % count) + count) % count else cursor.coerceIn(0.0, count - 1.0)
+        val phase = phaseTrack?.sample(cursor, wrap)
+        val bounded = if (phase != null && !wrap) cursor else if (wrap) ((cursor % count) + count) % count else cursor.coerceIn(0.0, count - 1.0)
         val first = bounded.toInt()
         val last = if (wrap) (first + 1) % count else (first + 1).coerceAtMost(count - 1)
         val alpha = bounded - first
         val a = coordinates[first]
         val b = coordinates[last]
-        val rotations = globalRotations(coordinates,quaternionTracks,first,last,alpha,wrap)
+        val rotations = if (phase == null) {
+            globalRotations(coordinates, quaternionTracks, first, last, alpha, wrap)
+        } else {
+            val world = Array(jointNames.size) { RigQuaternion.Identity }
+            for (joint in order) {
+                val slot = rotationSlots[joint]
+                val index = 3 + (slot - 3) / 3 * 4
+                val local = if (slot < 0) RigQuaternion.Identity else
+                    RigQuaternion(phase[index], phase[index + 1], phase[index + 2], phase[index + 3])
+                world[joint] = if (parents[joint] < 0) local else world[parents[joint]] * local
+            }
+            world
+        }
         val points = Array(jointNames.size) { DoubleArray(3) }
         for (joint in order) {
             val parent = parents[joint]
             points[joint] = if (parent < 0) {
-                if (continuousVelocity) interpolateRigTrack(roots, first, last, alpha, wrap, false, smoothLimiter)
+                if (phase != null) phase.copyOfRange(0, 3)
+                else if (continuousVelocity) interpolateRigTrack(roots, first, last, alpha, wrap, false, smoothLimiter)
                 else DoubleArray(3) { a[it] * (1 - alpha) + b[it] * alpha }
             } else {
                 val offset = rotations[joint].rotate(offsets[joint])
@@ -147,15 +163,26 @@ internal class FixedRigPlayback private constructor(
                 )
             }
         }
-        if (canonicalExecution?.get("legs")?.asString == "mirrored" && alpha > 1e-12 && alpha < 1.0 - 1e-12) {
+        val phaseDriver = if (phase != null) phaseMirrorDriver else null
+        val driverTrack = contactFootTracks[phaseDriver]
+        val exactPhaseMirror = driverTrack != null && phaseMirroredKeys
+        val exactKeyMirror = exactPhaseMirror && alpha <= 1e-12 &&
+            (wrap || first > 0 && first < count - 1) &&
+            checkNotNull(driverTrack).active[(first + count - 1) % count] &&
+            driverTrack.active[first] && driverTrack.active[last]
+        if (canonicalExecution?.get("legs")?.asString == "mirrored" &&
+            (phase == null || phaseDriver != null) &&
+            (exactKeyMirror || alpha > 1e-12 && alpha < 1.0 - 1e-12)) {
             val leftWeight = mirrorContactWeight(contactFootTracks["left"], first, last, alpha)
             val rightWeight = mirrorContactWeight(contactFootTracks["right"], first, last, alpha)
-            val leftActive = leftWeight > 0.0
-            val rightActive = rightWeight > 0.0
+            val touches = exactPhaseMirror &&
+                (checkNotNull(driverTrack).active[first] || driverTrack.active[last])
+            val leftActive = if (exactPhaseMirror) touches && phaseDriver == "left" else leftWeight > 0.0
+            val rightActive = if (exactPhaseMirror) touches && phaseDriver == "right" else rightWeight > 0.0
             if (leftActive xor rightActive) {
                 val driver = if (leftActive) "left" else "right"
                 val opposite = if (leftActive) "right" else "left"
-                val mirrorWeight = if (leftActive) leftWeight else rightWeight
+                val mirrorWeight = if (exactPhaseMirror) 1.0 else if (leftActive) leftWeight else rightWeight
                 val oppositeAnkleProtected = protectedSupportId("${opposite}_ankle", first, last, alpha) != null
                 val oppositeFootProtected = protectedSupportId("${opposite}_foot", first, last, alpha) != null
                 if (!oppositeAnkleProtected && !oppositeFootProtected) {
@@ -233,6 +260,47 @@ internal class FixedRigPlayback private constructor(
         return FixedRigPose(jointNames.indices.associate { jointNames[it] to points[it] }, contactSideAxes)
     }
 
+    private val phaseMirrorDriver by lazy {
+        if (canonicalExecution?.get("legs")?.asString != "mirrored") null else {
+            val active = contactFootTracks.filterValues { it.version == 2 && it.active.any { on -> on } }
+                .keys.singleOrNull()
+            val opposite = contactFootTracks[if (active == "left") "right" else "left"]
+            active.takeUnless { opposite?.episodeByFrame?.any { episode -> episode != null } == true }
+        }
+    }
+
+    private val phaseMirroredKeys by lazy {
+        val parts = listOf("hip", "knee", "ankle", "foot")
+        val left = parts.map { jointNames.indexOf("left_$it") }
+        val right = parts.map { jointNames.indexOf("right_$it") }
+        left.all { it >= 0 } && right.all { it >= 0 } && coordinates.indices.all keyMatches@{ key ->
+            val rotations = globalRotations(coordinates, quaternionTracks, key, key, 0.0, false)
+            val points = Array(jointNames.size) { DoubleArray(3) }
+            for (joint in order) {
+                val parent = parents[joint]
+                points[joint] = if (parent < 0) roots[key]
+                    else add(points[parent], rotations[joint].rotate(offsets[joint]))
+            }
+            var targetLeft = points[left[0]]
+            var targetRight = points[right[0]]
+            val separation = subtract(targetRight, targetLeft)
+            if (length(separation) <= 1e-9) return@keyMatches false
+            val axis = normalized(separation, "mirror authority hip axis")
+            fun reflect(vector: DoubleArray) = subtract(vector, scale(axis, 2 * dot(vector, axis)))
+            (1..3).all segmentMatches@{ segment ->
+                val a = subtract(points[left[segment]], points[left[segment - 1]])
+                val b = subtract(points[right[segment]], points[right[segment - 1]])
+                val meanDirection = scale(add(a, reflect(b)), 0.5)
+                if (length(meanDirection) <= 1e-9) return@segmentMatches false
+                val shared = scale(normalized(meanDirection, "mirror authority segment"), (length(a) + length(b)) / 2)
+                targetLeft = add(targetLeft, shared)
+                targetRight = add(targetRight, reflect(shared))
+                length(subtract(targetLeft, points[left[segment]])) <= 5e-4 &&
+                    length(subtract(targetRight, points[right[segment]])) <= 5e-4
+            }
+        }
+    }
+
     private fun protectedSupportId(joint: String, first: Int, last: Int, alpha: Double): String? {
         val ids = supportJointTracks[joint] ?: return null
         val start = ids[first]
@@ -241,8 +309,9 @@ internal class FixedRigPlayback private constructor(
 
     /**
      * Mirrored propagation uses the driver's real native projection weight.
-     * The interior envelope vanishes at both keys, so the blended opposite
-     * chain meets the untouched exact-key pose without a jump.
+     * Legacy artifacts retain their interior key-preserving envelope.
+     * Continuous-contact producers retract keys onto the contact manifold;
+     * they use contact activity alone, without artificial per-key releases.
      */
     private fun mirrorContactWeight(track: ContactFootTrack?, first: Int, last: Int, alpha: Double): Double {
         if (track == null || track.version != 2) return 0.0
@@ -255,6 +324,9 @@ internal class FixedRigPlayback private constructor(
             else -> 1.0 - smoothStep(alpha)
         }
         if (transition <= 0.0) return 0.0
+        if (phaseTrack != null && alpha > 1e-12 &&
+            !(firstActive && lastActive && sameMirrorContact(track, first, last))) return 0.0
+        if (continuousContactProjection) return transition
         if (firstActive && lastActive && !sameMirrorContact(track, first, last)) return 0.0
         return transition * 16.0 * alpha * alpha * (1.0 - alpha) * (1.0 - alpha)
     }
@@ -424,7 +496,7 @@ internal class FixedRigPlayback private constructor(
         val rawToe = points[footIndex].copyOf()
         val rawAnkle = points[ankleIndex].copyOf()
         val rawDirection = normalized(subtract(rawToe, rawAnkle), "$side raw foot direction")
-        if (track.version == 2 && firstActiveAndDifferent(track, first, last)) return null
+        if (track.version == 2 && !continuousContactProjection && firstActiveAndDifferent(track, first, last)) return null
         if (track.version == 2 && protectedSupportId != null) {
             val episode = track.episodeByFrame[firstActiveIndex(track, first, last)]
                 ?: error("$side active contact has no bound episode")
@@ -527,7 +599,7 @@ internal class FixedRigPlayback private constructor(
                 direction[it] * local[0] + projectedSide[it] * local[1] + up[it] * local[2]
             }
             val materialPoint: DoubleArray
-            val materialOffset: DoubleArray
+            var materialOffset: DoubleArray
             if (episode.isRollingInterval && first != last) {
                 // The blended shoe frame owns this query. Re-evaluate its lowest
                 // admissible sole point (shared JS/Python rolling semantics) rather
@@ -550,7 +622,29 @@ internal class FixedRigPlayback private constructor(
                 val shift = episode.planeOffsetMeters - dot(normal, materialPoint)
                 DoubleArray(3) { materialPoint[it] + normal[it] * shift }
             }
-            val targetAnkle = subtract(target, materialOffset)
+            var targetAnkle = subtract(target, materialOffset)
+            if (continuousContactProjection && track.active[first] && track.active[last]) {
+                fun projection(contact: ContactEpisode): Pair<DoubleArray, DoubleArray> {
+                    val localPoint = scale(contact.materialOffsetLocalMeters, footLength / contact.referenceLengthMeters)
+                    val point = if (contact.isRollingInterval) {
+                        nativeLowestAdmissibleSolePoint(
+                            side, rawAnkle, add(rawAnkle, scale(direction, footLength)),
+                            projectedSide, contact.regionRole, checkNotNull(contact.surfaceNormal),
+                        )
+                    } else add(rawAnkle, DoubleArray(3) {
+                        direction[it] * localPoint[0] + projectedSide[it] * localPoint[1] + up[it] * localPoint[2]
+                    })
+                    val normal = checkNotNull(contact.surfaceNormal)
+                    val shift = if (contact.mode == "stationary") subtract(checkNotNull(contact.targetWorld), point)
+                        else scale(normal, contact.planeOffsetMeters - dot(normal, point))
+                    return point to shift
+                }
+                val a = projection(checkNotNull(track.episodeByFrame[first]))
+                val b = projection(checkNotNull(track.episodeByFrame[last]))
+                val blend = smoothStep(alpha)
+                targetAnkle = DoubleArray(3) { rawAnkle[it] + a.second[it] * (1.0 - blend) + b.second[it] * blend }
+                materialOffset = DoubleArray(3) { a.first[it] * (1.0 - blend) + b.first[it] * blend - rawAnkle[it] }
+            }
             ankle = DoubleArray(3) { rawAnkle[it] + weight * (targetAnkle[it] - rawAnkle[it]) }
             toe = DoubleArray(3) { ankle[it] + direction[it] * footLength }
             materialPivot = add(ankle, materialOffset)
@@ -583,7 +677,9 @@ internal class FixedRigPlayback private constructor(
             frameCount: Int,
             nativeFootGeometry: WearNativeFootGeometry? = null,
             canonicalExecution: JsonObject? = null,
+            phasePayload: JsonObject? = null,
         ): FixedRigPlayback {
+
             require(!value.has("version") || value.get("version").asInt == 1) { "Unsupported fixed rig version" }
             val names = value.getAsJsonArray("jointNames").map { it.asString }
             val parents = value.getAsJsonArray("parents").map { it.asInt }.toIntArray()
@@ -605,6 +701,23 @@ internal class FixedRigPlayback private constructor(
             }
             val slots = IntArray(names.size) { -1 }
             rotationNames.forEachIndexed { index, name -> slots[names.indexOf(name)] = 3 + index * 3 }
+            val phaseTrack = value.get("materialPhaseTrack")?.let {
+                val payload = requireNotNull(phasePayload)
+                val phase = it.asJsonObject
+                MaterialPhaseTrack.validateSourceBinding(payload, phase)
+                val loop = payload.getAsJsonObject("loop").getAsJsonPrimitive("enabled")
+                require(loop.isBoolean) { "Invalid material phase loop mode" }
+                val rotationParents = IntArray(rotationNames.size)
+                for (joint in order) {
+                    if (slots[joint] < 0) continue
+                    var parent = parents[joint]
+                    while (parent >= 0 && slots[parent] < 0) parent = parents[parent]
+                    rotationParents[(slots[joint] - 3) / 3] = if (parent < 0) -1 else (slots[parent] - 3) / 3
+                }
+                MaterialPhaseTrack.parse(phase, frameCount, rotationParents).also { track ->
+                    require(track.cyclic == loop.asBoolean) { "Material phase loop mode mismatch" }
+                }
+            }
             val interpolation = value.get("interpolation")?.asString
             val smoothLimiter = interpolation == "limited_quaternion_hermite_v2"
             val continuous = smoothLimiter || interpolation == "limited_quaternion_hermite_v1"
@@ -622,7 +735,9 @@ internal class FixedRigPlayback private constructor(
                 nativeFootGeometry, canonicalFootScale,
             )
             val material = parseMaterialFrames(value.get("materialFrames"), names, parents, offsets, coordinates)
-            val result = FixedRigPlayback(names, parents, order, offsets, slots, coordinates, continuous, smoothLimiter, contactTracks, canonicalExecution, supportTracks, material, nativeFootGeometry, canonicalFootScale)
+            val continuousContactProjection =
+                value.getAsJsonObject("contactFootTracks")?.get("projectionMode")?.asString == "continuous"
+            val result = FixedRigPlayback(names, parents, order, offsets, slots, coordinates, continuous, smoothLimiter, contactTracks, canonicalExecution, supportTracks, material, nativeFootGeometry, canonicalFootScale, continuousContactProjection, phaseTrack)
             if (material != null) {
                 for (index in coordinates.indices) {
                     val reference = result.globalRotations(material.coordinates,checkNotNull(result.referenceQuaternionTracks),index,index,0.0,false)
@@ -795,6 +910,10 @@ private fun parseContactFootTracks(
     if (value == null) return emptyMap()
     val version = value.get("version")?.asInt
     require(version == 1 || version == 2) { "Unsupported contact foot track version" }
+    val projectionMode = value.get("projectionMode")?.asString ?: "key_preserving"
+    require(projectionMode == "key_preserving" || projectionMode == "continuous") {
+        "Unsupported native contact projectionMode"
+    }
     require(version != 2 || nativeFootGeometry != null) { "Native material contact requires nativeFootGeometry" }
     require(version != 2 || canonicalFootScale.isFinite() && canonicalFootScale >= 0.0) {
         "Native material contact requires the canonical rig foot scale"

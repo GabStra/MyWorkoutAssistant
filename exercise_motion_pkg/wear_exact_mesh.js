@@ -1,3 +1,138 @@
+    // Runtime cursor and polynomial order match material_phase_playback.py.
+    function sampleSerializedMaterialPhase(track, cursor, cyclic, count, width) {
+      const intervals = cyclic ? count : count - 1;
+      if (![1, 2].includes(track?.version) || track.cyclic !== cyclic || !Number.isFinite(cursor)
+          || intervals < 1 || track.coefficients?.length !== intervals) {
+        throw new Error("Invalid material phase track");
+      }
+      if (cyclic) cursor = ((cursor % count) + count) % count;
+      else if (cursor < 0 || cursor > intervals) throw new Error("Outside nonloop phase clock");
+      const index = Math.min(Math.floor(cursor), intervals - 1);
+      const u = cursor - index;
+      const rows = track.coefficients[index];
+      if (!Array.isArray(rows) || rows.length !== 4
+          || !rows.every(row => Array.isArray(row) && row.length === width
+              && row.every(Number.isFinite))) throw new Error("Invalid material phase coefficients");
+      const [a, b, c, d] = rows;
+      const values = d.map((value, i) => ((a[i] * u + b[i]) * u + c[i]) * u + value);
+      if (!values.every(Number.isFinite)) throw new Error("Nonfinite material phase sample");
+      for (let i = 3; i < width; i += 4) {
+        const norm = Math.hypot(...values.slice(i, i + 4));
+        if (!Number.isFinite(norm) || norm < 1e-8) throw new Error("Degenerate material phase rotation");
+        for (let j = i; j < i + 4; j++) values[j] /= norm;
+      }
+      if (track.version === 2) {
+        const slots = (width - 3) / 4;
+        const delta = track.rotationDelta?.[index];
+        const topology = track.rotationTopology;
+        if (track.rotationDelta?.length !== intervals || delta?.length !== 4
+            || !delta.every(row => Array.isArray(row) && row.length === slots
+              && row.every(v => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite)))
+            || !Array.isArray(topology) || topology.length !== slots) {
+          throw new Error("Invalid compact phase rotations");
+        }
+        const multiply = ([x, y, z, w], [a, b, c, d]) => [
+          w*a+x*d+y*c-z*b, w*b-x*c+y*d+z*a, w*c+x*b-y*a+z*d, w*d-x*a-y*b-z*c,
+        ];
+        const world = new Map();
+        const baseWorld = new Map();
+        for (const [slot, parent] of topology) {
+          if (!Number.isInteger(slot) || slot < 0 || slot >= slots || world.has(slot)
+              || (parent !== -1 && !world.has(parent))) {
+            throw new Error("Invalid compact phase rotation topology");
+          }
+          const v = delta[3][slot].map((d, j) =>
+            ((delta[0][slot][j]*u+delta[1][slot][j])*u+delta[2][slot][j])*u+d);
+          const angle = Math.hypot(...v);
+          if (!Number.isFinite(angle)) throw new Error("Nonfinite compact phase rotations");
+          const scale = angle === 0 ? 0.5 : Math.sin(angle/2)/angle;
+          const offset = 3 + 4*slot;
+          const residual = values.slice(offset, offset+4);
+          const base = parent === -1 ? residual : multiply(baseWorld.get(parent), residual);
+          baseWorld.set(slot, base);
+          const q = multiply([...v.map(x => x*scale), Math.cos(angle/2)], base);
+          world.set(slot, q);
+          const local = parent === -1 ? q : multiply(
+            world.get(parent).map((x, j) => j === 3 ? x : -x), q);
+          values.splice(offset, 4, ...local);
+        }
+      }
+      return values;
+    }
+
+    function validateSerializedObjectPhase(object, cyclic, count) {
+      const track = object.materialPhaseTrack;
+      const vector = (v, size) => Array.isArray(v) && v.length === size
+        && v.every(x => Number.isFinite(x) && Number.isFinite(Math.fround(x)));
+      const intervals = cyclic ? count : count - 1;
+      if (![1, 2].includes(track?.version) || typeof cyclic !== "boolean" || track.cyclic !== cyclic
+          || (track.version === 1
+            ? Object.hasOwn(track, "rotationDelta") || Object.hasOwn(track, "rotationTopology")
+            : JSON.stringify(track.rotationTopology) !== "[[0,-1]]"
+              || !Array.isArray(track.rotationDelta) || track.rotationDelta.length !== intervals)
+          || object.geometryProvenance !== "inferred"
+          || typeof object.inferenceBasis !== "string" || !object.inferenceBasis.trim()
+          || !Array.isArray(object.poses) || object.poses.length !== count
+          || !Array.isArray(track.coefficients) || track.coefficients.length !== intervals
+          || count < 2)
+        throw new Error("Unsupported rigid object phase");
+      const keys = object.poses.map(({ translation, quaternionXYZW }) => {
+        if (!vector(translation, 3) || !vector(quaternionXYZW, 4)
+            || Math.abs(Math.hypot(...quaternionXYZW) - 1) > 1e-6)
+          throw new Error("Invalid rigid object pose key");
+        return [...translation, ...quaternionXYZW];
+      });
+      for (let i = 0; i < intervals; i++) {
+        const rows = track.coefficients[i];
+        const bounded = (row, size) => vector(row, size)
+          && row.every(x => Math.abs(x) <= 3.4028234663852886e38 / 16);
+        const delta = track.rotationDelta?.[i];
+        if (!Array.isArray(rows) || rows.length !== 4 || !rows.every(row => bounded(row, 7))
+            || track.version === 2 && (!Array.isArray(delta) || delta.length !== 4
+              || !delta.every(row => Array.isArray(row) && row.length === 1 && bounded(row[0], 3))))
+          throw new Error("Invalid rigid object coefficients");
+        const [a, b, c, d] = rows;
+        const derivativeBound = a.slice(3).reduce((sum, x, j) =>
+          sum + 3 * Math.abs(x) + 2 * Math.abs(b[j+3]) + Math.abs(c[j+3]), 0);
+        function verify(left, right, depth) {
+          const u = (left + right) / 2;
+          const norm = Math.hypot(...a.slice(3).map((x, j) =>
+            ((x * u + b[j+3]) * u + c[j+3]) * u + d[j+3]));
+          if (norm < 1e-8) throw new Error("Degenerate object phase rotation");
+          if (norm - (right - left) * derivativeBound / 2 >= 1e-8) return;
+          if (depth >= 16) throw new Error("Cannot bound object phase rotation away from zero");
+          verify(left, u, depth+1);
+          verify(u, right, depth+1);
+        }
+        verify(0, 1, 0);
+        for (const u of [0, 1]) {
+          // A single noncyclic interval exposes its right endpoint even on a cyclic seam.
+          const sample = sampleSerializedMaterialPhase({
+            version: track.version, cyclic: false, coefficients: [rows],
+            rotationDelta: delta && [delta], rotationTopology: track.rotationTopology,
+          }, u, false, 2, 7);
+          const key = keys[(i + u) % count];
+          const sign = sample.slice(3).reduce((dot, q, j) => dot + q * key[j+3], 0) < 0 ? -1 : 1;
+          if (sample.some((x, j) => Math.abs(x - key[j] * (j < 3 ? 1 : sign)) > 1e-6))
+            throw new Error("Object phase does not reproduce its pose keys");
+        }
+      }
+      const contacts = Object.entries(object.localContacts ?? {});
+      if (Array.isArray(object.localContacts) || contacts.length !== 2
+          || contacts.some(([name, v]) => !name.trim() || !vector(v, 3)))
+        throw new Error("Unsupported object contact geometry");
+      if (Object.hasOwn(object, "solidGeometry")) {
+        const solid = object.solidGeometry;
+        if (solid?.version !== 1 || solid.provenance !== "inferred"
+            || typeof solid.inferenceBasis !== "string" || !solid.inferenceBasis.trim()
+            || !Array.isArray(solid.capsules) || !solid.capsules.length
+            || solid.capsules.some(c => !vector(c?.start, 3) || !vector(c.end, 3)
+              || !Number.isFinite(Math.fround(c.radiusMeters)) || !Number.isFinite(c.radiusMeters)
+              || Math.fround(c.radiusMeters) <= 0))
+          throw new Error("Unsupported object solid geometry");
+      }
+    }
+
     // Direct JavaScript port of buildSingleLowPolyMesh in SkeletonMotionPreview.kt.
     const wearExactGeometry = new THREE.BufferGeometry();
     const wearExactMesh = new THREE.Mesh(
@@ -1230,6 +1365,215 @@
       wearFan(mesh, toeTip, [...toeRing].reverse(), fill);
     }
 
+    function wearTriangleCapsuleDistance(a, b, c, start, end) {
+      // Segment/triangle distance: endpoints, three edge pairs, and a
+      // segment piercing the face interior. Vertex tests alone miss the last
+      // two cases. Ray queries are clipped to the finite capsule axis.
+      const triangle = new THREE.Triangle(a, b, c);
+      const closest = new THREE.Vector3();
+      let distance = Math.min(
+        triangle.closestPointToPoint(start, closest).distanceTo(start),
+        triangle.closestPointToPoint(end, closest).distanceTo(end));
+      const axis = end.clone().sub(start);
+      const length = axis.length();
+      if (length > 0) {
+        const ray = new THREE.Ray(start, axis.multiplyScalar(1 / length));
+        const hit = ray.intersectTriangle(a, b, c, false, new THREE.Vector3());
+        if (hit && hit.distanceTo(start) <= length) return 0;
+        const onRay = new THREE.Vector3(), onEdge = new THREE.Vector3();
+        for (const [first, last] of [[a, b], [b, c], [c, a]]) {
+          const squared = ray.distanceSqToSegment(first, last, onRay, onEdge);
+          if (onRay.distanceTo(start) <= length) {
+            distance = Math.min(distance, Math.sqrt(Math.max(0, squared)));
+          }
+        }
+      }
+      return distance;
+    }
+
+    function wearConvexSurfaceContains(vertices, faces, points) {
+      const finite = v => v && v.toArray().every(Number.isFinite);
+      if (!Array.isArray(vertices) || vertices.length < 4 || !vertices.every(finite)
+          || !Array.isArray(faces) || !faces.length || !points.every(finite))
+        throw new Error("Invalid closed convex surface");
+      const triangles = [];
+      for (const face of faces) {
+        if (!Array.isArray(face) || face.length < 3 || face.some(i =>
+          !Number.isInteger(i) || i < 0 || i >= vertices.length))
+          throw new Error("Invalid containment topology");
+        for (let i = 1; i < face.length - 1; i++)
+          triangles.push([face[0], face[i], face[i+1]]);
+      }
+      const edges = new Map(), used = new Set();
+      for (const [a,b,c] of triangles) {
+        [a,b,c].forEach(i => used.add(i));
+        for (const [x,y] of [[a,b],[b,c],[c,a]]) {
+          const key = `${Math.min(x,y)}:${Math.max(x,y)}`;
+          edges.set(key, (edges.get(key) ?? 0) + 1);
+        }
+      }
+      if ([...edges.values()].some(n => n !== 2) || used.size !== vertices.length)
+        throw new Error("Containment requires a closed indexed surface");
+      const center = vertices.reduce((sum,v) => sum.add(v), new THREE.Vector3())
+        .multiplyScalar(1 / vertices.length);
+      const size = new THREE.Box3().setFromPoints(vertices).getSize(new THREE.Vector3());
+      const tolerance = 1e-10 * Math.max(1, size.x, size.y, size.z);
+      const inside = points.map(() => true);
+      for (const triangle of triangles) {
+        const [a,b,c] = triangle.map(i => vertices[i]);
+        const normal = b.clone().sub(a).cross(c.clone().sub(a));
+        if (normal.lengthSq() === 0) throw new Error("Degenerate containment face");
+        normal.normalize();
+        const toward = center.clone().sub(a).dot(normal);
+        if (Math.abs(toward) <= tolerance) throw new Error("No strict containment interior");
+        if (toward > 0) normal.negate();
+        if (vertices.some(v => v.clone().sub(a).dot(normal) > tolerance))
+          throw new Error("Containment surface is not convex");
+        points.forEach((v,i) => { inside[i] &&= v.clone().sub(a).dot(normal) <= tolerance; });
+      }
+      return inside;
+    }
+
+    function wearContactOverlapAllowed(shared, handName, primitiveIndex) {
+      const grasp = shared?.inferredGrasp;
+      if (grasp?.contactMeshOverlapAllowed !== true) return false;
+      const primitive = shared.solidGeometry?.capsules?.[primitiveIndex];
+      if (!primitive) return false;
+      return Object.entries(grasp.contacts ?? {}).some(([name, contact]) => {
+        return `${contact.side}_hand` === handName && !!shared.localContacts?.[name];
+      });
+    }
+
+    function wearHandSolidEvidence(mesh, capsules, shared = null) {
+      let maximumPenetration = 0;
+      let witness = null;
+      let maximumSurfacePenetration = 0;
+      let surfaceWitness = null;
+      let surfaceChecks = 0;
+      let containmentEstablished = true;
+      let containmentWitness = null;
+      let maximumUnpermittedPenetration = 0;
+      const penetrationLocations = [];
+      let nonexemptPairCount = 0;
+      let invalidGeometry = !Array.isArray(capsules) || !capsules.length
+        || !(mesh.handContactVolumes?.length);
+      const finitePoint = point => point && [point.x, point.y, point.z].every(Number.isFinite);
+      if (invalidGeometry || capsules.some(capsule =>
+        !finitePoint(capsule.start) || !finitePoint(capsule.end)
+        || !Number.isFinite(capsule.radius) || capsule.radius <= 0)) {
+        return { passed: false, status: "unresolved", reason: "invalid or missing collision geometry",
+          completeNonpenetrationEstablished: false };
+      }
+      for (const hand of mesh.handContactVolumes ?? []) {
+        nonexemptPairCount += capsules.filter((_,i) =>
+          !wearContactOverlapAllowed(shared, hand.name, i)).length;
+        if (!hand.vertices?.length || !hand.vertices.every(finitePoint) || !hand.faces?.length) {
+          invalidGeometry = true;
+          containmentEstablished = false;
+          continue;
+        }
+        try {
+          const inside = wearConvexSurfaceContains(hand.vertices, hand.faces,
+            capsules.flatMap(capsule => [capsule.start, capsule.end]));
+          inside.forEach((value,i) => {
+            if (value) {
+              const primitiveIndex = Math.floor(i/2);
+              containmentWitness = {hand: hand.name, primitiveIndex, axisEndpoint: i%2};
+              if (!wearContactOverlapAllowed(shared, hand.name, primitiveIndex))
+                maximumUnpermittedPenetration = Math.max(
+                  maximumUnpermittedPenetration, capsules[primitiveIndex].radius);
+            }
+          });
+        } catch (_) {
+          // Open or nonconvex geometry is not replaced with a convex hull.
+          containmentEstablished = false;
+        }
+        for (const [vertexIndex, vertex] of hand.vertices.entries()) {
+          for (const [primitiveIndex, capsule] of capsules.entries()) {
+            const axis = capsule.end.clone().sub(capsule.start);
+            const lengthSquared = axis.lengthSq();
+            const t = lengthSquared > 0
+              ? Math.max(0, Math.min(1, vertex.clone().sub(capsule.start).dot(axis) / lengthSquared)) : 0;
+            const distance = vertex.distanceTo(capsule.start.clone().addScaledVector(axis, t));
+            const penetration = capsule.radius - distance;
+            if (penetration > maximumPenetration) {
+              maximumPenetration = penetration;
+              witness = { hand: hand.name, vertexIndex, primitiveIndex, point: vertex.toArray() };
+            }
+          }
+        }
+        for (const [faceIndex, face] of hand.faces.entries()) {
+          // Match the face fan emitted by updateWearExactMesh.
+          if (!Array.isArray(face) || face.length < 3 || face.some(index =>
+            !Number.isInteger(index) || index < 0 || index >= hand.vertices.length)) {
+            invalidGeometry = true;
+            continue;
+          }
+          for (let corner = 1; corner < face.length - 1; corner++) {
+            const [a, b, c] = [face[0], face[corner], face[corner + 1]].map(i => hand.vertices[i]);
+            if (b.clone().sub(a).cross(c.clone().sub(a)).lengthSq() === 0) {
+              invalidGeometry = true;
+              continue;
+            }
+            for (const [primitiveIndex, capsule] of capsules.entries()) {
+              const distance = wearTriangleCapsuleDistance(a, b, c, capsule.start, capsule.end);
+              surfaceChecks++;
+              if (!Number.isFinite(distance)) {
+                invalidGeometry = true;
+                continue;
+              }
+              const penetration = capsule.radius - distance;
+              if (penetration > 0) {
+                const allowed = wearContactOverlapAllowed(shared, hand.name, primitiveIndex);
+                if (!allowed) maximumUnpermittedPenetration = Math.max(
+                  maximumUnpermittedPenetration, penetration);
+                penetrationLocations.push({hand: hand.name, primitiveIndex, faceIndex,
+                  triangleCorner: corner, penetration, authorizedContactOverlap: allowed});
+              }
+              if (penetration > maximumSurfacePenetration) {
+                maximumSurfacePenetration = penetration;
+                surfaceWitness = { hand: hand.name, faceIndex, triangleCorner: corner, primitiveIndex };
+              }
+            }
+          }
+        }
+      }
+      return {
+        passed: nonexemptPairCount === 0 && !invalidGeometry,
+        status: nonexemptPairCount === 0 && !invalidGeometry
+          ? "authorized_contact_overlap"
+          : maximumUnpermittedPenetration > 0 ? "penetration_witness" : "unresolved",
+        maximumVertexPenetration: maximumPenetration, witness,
+        maximumSurfacePenetration, surfaceWitness, surfaceChecks, invalidGeometry,
+        containmentEstablished, containmentWitness,
+        maximumUnpermittedPenetration, penetrationLocations,
+        nonexemptPairCount,
+        continuousTimeEstablished: nonexemptPairCount === 0 && !invalidGeometry,
+        continuousTimeScope: "non_exempt_hand_object_pairs_only",
+        requiresVisibleGraspReview: true,
+        collisionGeometry: "analytic_capsule_envelope",
+        reason: "sampled containment does not prove contact topology or continuous-time safety",
+        geometryProvenance: "inferred_render_surface", measuredFingerContacts: false,
+        completeNonpenetrationEstablished: false,
+      };
+    }
+
+    function wearDisplayJointPositions(joints, shoulderWidth, axes = wearAxes(joints)) {
+      // This mapping is part of the geometry contract, not the serialized rig.
+      // Equipment validators must not confuse these centers with rig anchors.
+      const offset = wearUnit(
+        joints.left_shoulder.clone().sub(joints.right_shoulder), axes.side.clone().negate()
+      ).multiplyScalar(shoulderWidth * .075);
+      const display = { ...joints };
+      for (const [side, sign] of [["left", 1], ["right", -1]]) {
+        for (const jointName of ["shoulder", "elbow", "wrist", "hand"]) {
+          const name = `${side}_${jointName}`;
+          if (display[name]) display[name] = display[name].clone().addScaledVector(offset, sign);
+        }
+      }
+      return display;
+    }
+
     function wearBuildHumanoid(joints, preferredLimbSides = null, preferredBodyAxes = null, footRestPitches = {}, shoeOrientation = {}, nativeFootGeometry = (typeof activeNativeFootGeometry === "undefined" ? null : activeNativeFootGeometry)) {
       if (!wearStableBodyProportions) {
         // Standalone consumers (Node anatomy tests, offline tools) may build a
@@ -1259,16 +1603,7 @@
           ?? joints[startName].distanceTo(joints[endName]);
       };
       // Widen the display rig without stretching the arm bones or changing saved joints.
-      const shoulderOffset = wearUnit(
-        joints.left_shoulder.clone().sub(joints.right_shoulder), axes.side.clone().negate()
-      ).multiplyScalar(shoulderWidth * .075);
-      joints = { ...joints };
-      for (const [side, sign] of [["left", 1], ["right", -1]]) {
-        for (const jointName of ["shoulder", "elbow", "wrist", "hand"]) {
-          const name = `${side}_${jointName}`;
-          if (joints[name]) joints[name] = joints[name].clone().addScaledVector(shoulderOffset, sign);
-        }
-      }
+      joints = wearDisplayJointPositions(joints, shoulderWidth, axes);
       const displayShoulderWidth = shoulderWidth * 1.15;
       const displayHipWidth = Math.max(hipWidth * 1.25, displayShoulderWidth * .56);
       const pelvisDepth = Math.max(hipWidth * .36, shoulderWidth * .18);
@@ -1564,12 +1899,23 @@
           handLength * .42
         );
         const palmWidth = Math.max(wristWidth * 1.10, handLength * .50);
+        const firstHandVertex = mesh.vertices.length;
+        const firstHandFace = mesh.faces.length;
         wearSegment(
           mesh, wrist, hand, axes,
           wristWidth, palmWidth * .65, .36, primary,
-          wearClearance(wristName, wristWidth), 0, null,
+          wearClearance(wristName, wristWidth), 0,
+          preferredLimbSides?.get(`${wristName}->${handName}`) ?? null,
           1.12, .58, true
         );
+        mesh.handContactVolumes ??= [];
+        mesh.handContactVolumes.push({
+          name: handName, provenance: "inferred_render_surface",
+          measuredFingerContacts: false,
+          vertices: mesh.vertices.slice(firstHandVertex),
+          faces: mesh.faces.slice(firstHandFace).map(face =>
+            face.indices.map(index => index - firstHandVertex)),
+        });
       };
       addHand("left_wrist", "left_hand", "left_elbow");
       addHand("right_wrist", "right_hand", "right_elbow");
@@ -1640,6 +1986,48 @@
       }
     }
 
+    function wearApplyInferredGraspSides(joints, sides, grasp) {
+      if (!grasp) return;
+      if (grasp.version !== 1 || grasp.provenance !== "inferred"
+          || grasp.measuredFingerContacts !== false
+          || grasp.orientationModel !== "arm_bend_plane_v1")
+        throw new Error("Unsupported inferred hand orientation");
+      for (const side of ["left", "right"]) {
+        const shoulder = joints[`${side}_shoulder`], elbow = joints[`${side}_elbow`];
+        const wrist = joints[`${side}_wrist`], hand = joints[`${side}_hand`];
+        if (![shoulder, elbow, wrist, hand].every(v => v && v.toArray().every(Number.isFinite)))
+          throw new Error("Invalid inferred hand kinematics");
+        const direction = hand.clone().sub(wrist);
+        if (direction.length() <= .0001) throw new Error("Degenerate inferred hand direction");
+        direction.normalize();
+        const lateral = elbow.clone().sub(shoulder).cross(wrist.clone().sub(elbow));
+        lateral.addScaledVector(direction, -lateral.dot(direction));
+        if (lateral.length() <= .0001) throw new Error("Unresolved inferred hand bend plane");
+        sides.set(`${side}_wrist->${side}_hand`, lateral.normalize());
+      }
+    }
+
+    function wearGraspContactPoints(mesh, grasp) {
+      const points = {};
+      for (const [name, contact] of Object.entries(grasp.contacts ?? {})) {
+        const surface = mesh.handContactVolumes?.find(hand => hand.name === `${contact.side}_hand`);
+        const triangles = surface?.faces.flatMap(face =>
+          face.slice(1, -1).map((_, i) => [face[0], face[i+1], face[i+2]]));
+        const weights = contact.barycentric;
+        if (!surface || !Number.isInteger(contact.triangle)
+            || contact.triangle < 0 || contact.triangle >= triangles.length
+            || !Array.isArray(weights) || weights.length !== 3
+            || !weights.every(w => Number.isFinite(w) && w >= 0)
+            || Math.abs(weights.reduce((a,b) => a+b, 0)-1) > 1e-12)
+          throw new Error("Invalid fixed barycentric grasp contact");
+        const point = new THREE.Vector3();
+        triangles[contact.triangle].forEach((index, i) =>
+          point.addScaledVector(surface.vertices[index], weights[i]));
+        points[name] = point;
+      }
+      return points;
+    }
+
     function updateWearExactMesh(frame, frameTranslation) {
       wearBindClipDimensions(playbackState.frames);
       if (wearStableFrames !== playbackState.frames) {
@@ -1667,18 +2055,53 @@
         }
       }
       for (const side of ["left", "right"]) {
-        const start = `${side}_elbow`, end = `${side}_wrist`, key = `${start}->${end}`;
-        const exported = frame.boneSides?.[key];
-        const reference = exported ? new THREE.Vector3(...exported)
-          : smplBoneCrossSectionReference(frame, start, end, frameTranslation);
-        if (reference) stableSides.set(key, reference);
+        for (const [startJoint, endJoint] of [["elbow", "wrist"], ["wrist", "hand"]]) {
+          const start = `${side}_${startJoint}`, end = `${side}_${endJoint}`, key = `${start}->${end}`;
+          const exported = frame.boneSides?.[key];
+          const reference = exported ? new THREE.Vector3(...exported)
+            : smplBoneCrossSectionReference(frame, start, end, frameTranslation);
+          if (reference) stableSides.set(key, reference);
+        }
       }
       wearApplyExportedSoleSides(frame, stableSides);
+      wearApplyInferredGraspSides(joints, stableSides, playbackState.sharedObject?.inferredGrasp);
       const stableBodyAxes = wearStableBodyAxesByFrame[resolvedFrameIndex] ?? null;
       const generated = wearBuildHumanoid(joints, stableSides, stableBodyAxes, playbackState.footRestPitchRadians ?? {}, frame.shoeOrientation ?? {});
       if (!generated) {
         wearExactMesh.visible = false;
         return;
+      }
+      if (typeof updateInferredSharedObject !== "undefined") {
+        const group = updateInferredSharedObject.group;
+        const capsules = group?.visible ? group.children.slice(3).map(mesh => {
+          const height = mesh.geometry.parameters.length;
+          const direction = new THREE.Vector3(0, 1, 0).applyQuaternion(mesh.quaternion);
+          return {
+            start: mesh.position.clone().addScaledVector(direction, -height / 2),
+            end: mesh.position.clone().addScaledVector(direction, height / 2),
+            radius: mesh.geometry.parameters.radius,
+          };
+        }) : [];
+        // Check the rendered hand's triangle interiors as well as vertices.
+        // The analytic capsule encloses its tessellation; overlap is a
+        // conservative rejection, not measured finger or rendered-solid contact.
+        window.exerciseMotionHandContactEvidence = wearHandSolidEvidence(
+          generated, capsules, playbackState.sharedObject);
+        const grasp = playbackState.sharedObject?.inferredGrasp;
+        if (grasp) {
+          const anchors = wearGraspContactPoints(generated, grasp);
+          const names = Object.keys(playbackState.sharedObject.localContacts);
+          if (names.length !== 2 || names.some(name => !anchors[name]))
+            throw new Error("Grasp topology differs from object contacts");
+          window.exerciseMotionHandContactEvidence.surfaceAttachment = {
+            maximumErrorMeters: Math.max(...names.map((name, i) =>
+              anchors[name].distanceTo(group.children[i].position))),
+            measuredFingerContacts: false, geometryProvenance: "inferred",
+            sourceAdmissionEstablished: false,
+            orientationUncertaintyRadians: grasp.orientationUncertaintyRadians,
+            contactUncertaintyMeters: grasp.contactUncertaintyMeters,
+          };
+        }
       }
       const appearance = wearHumanoidGeometry.appearance ?? {};
       const ambientLight = Number(appearance.ambientLightLevel ?? .48);

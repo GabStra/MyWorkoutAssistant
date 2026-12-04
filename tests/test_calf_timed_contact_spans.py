@@ -108,13 +108,15 @@ def _install_verified_pose_loader(monkeypatch, video, digest, pose):
 
 
 def _caption(**kwargs):
-    sample_ids = sorted(
-        set(kwargs["response_schema"]["properties"]) - {"heelMotion", "forefootMotion"},
-        key=int,
-    )
-    labels = {sample_id: ("full_sole_ground" if int(sample_id) < 6 else "unresolved")
-              for sample_id in sample_ids}
-    return json.dumps({**labels, "heelMotion": "moving", "forefootMotion": "stationary"})
+    labels = {}
+    for field in kwargs["response_schema"]["properties"]:
+        if field.startswith("heelMotion"):
+            labels[field] = "moving"
+        elif field.startswith("forefootMotion"):
+            labels[field] = "stationary"
+        else:
+            labels[field] = "full_sole_ground" if int(field) < 6 else "unresolved"
+    return json.dumps(labels)
 
 
 def _payload(evidence, frames):

@@ -324,6 +324,47 @@ def _write_pose_reference(tmp_path, rows: list[dict]) -> tuple[dict, dict]:
     return pose, metrics
 
 
+@pytest.mark.parametrize("planar", [True, False])
+def test_torso_projection_uncertainty_blocks_without_claiming_contradiction(planar) -> None:
+    summary = b.source_pose_endpoint_feature_summary({
+        "coordinateSpace": "normalized_image_xy" if planar else "world",
+        "frames": _sampled_boundary_frames(
+            start_torso_dx=0.0975, end_torso_dx=0.0752,
+        ),
+    })
+    validation = b.validate_source_pose_endpoints_against_contract(
+        summary, _generated_return_contract(),
+    )
+    consistency = validation["returnEndpointConsistency"]
+    assert consistency["inconsistentFields"] == ["torsoOrientation"]
+    assert consistency["unresolvedFields"] == (["torsoOrientation"] if planar else [])
+    assert consistency["contradictedFields"] == ([] if planar else ["torsoOrientation"])
+    blocker, = validation["blockingMismatches"]
+    assert blocker["observed"] == (
+        "unresolved_end_state" if planar else "different_end_state"
+    )
+    metrics = {
+        "required": True, "passed": True, "hasCompleteMajorCycle": True,
+        "sourcePoseEndpointContractValidation": validation,
+    }
+    assert not b.exact_source_validation_effectively_passed(metrics)
+    reasons = b.exact_source_phase_validation_rejection_reasons(metrics)
+    assert reasons == [
+        "source_cut_pose_endpoint_evidence_unresolved"
+        if planar else "source_cut_pose_contract_mismatch"
+    ]
+    assert b.source_cut_confirmation_failure_class(metrics, reasons) == (
+        "pose_evidence_unresolved" if planar else "complete_phase_other_gate_failed"
+    )
+    # A separate real mismatch must not be hidden by torso uncertainty.
+    metrics["sourcePoseEndpointContractValidation"]["blockingMismatches"].append({
+        "field": "stance", "passed": False,
+    })
+    assert b.exact_source_phase_validation_rejection_reasons(metrics) == [
+        "source_cut_pose_contract_mismatch"
+    ]
+
+
 def test_stale_endpoint_validation_is_recomputed_from_exact_retained_pose(
     tmp_path,
 ) -> None:
@@ -616,7 +657,7 @@ def test_retained_source_cycle_authority_accepts_authentic_consistent_endpoints(
     ("start_torso_dx", "end_torso_dx"),
     [(0.108, 0.036), (0.30, 0.0)],
 )
-def test_retained_source_cycle_authority_rejects_genuine_torso_differences(
+def test_retained_source_cycle_authority_rejects_unresolved_planar_torso_differences(
     tmp_path,
     start_torso_dx: float,
     end_torso_dx: float,
@@ -634,7 +675,9 @@ def test_retained_source_cycle_authority_rejects_genuine_torso_differences(
 
     assert authority["authoritative"] is False
     assert authority["reason"] == "retained_source_exact_validation_not_passed"
-    assert "source_cut_pose_contract_mismatch" in authority["rejectionReasons"]
+    # Both remain rejected, but the authenticated planar fixture supplies no
+    # depth evidence that could establish a hard 3-D posture contradiction.
+    assert "source_cut_pose_endpoint_evidence_unresolved" in authority["rejectionReasons"]
 
 
 def test_retained_source_cycle_authority_does_not_fall_back_on_tampered_pose_sha(

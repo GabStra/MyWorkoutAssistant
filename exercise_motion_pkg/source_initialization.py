@@ -6,6 +6,7 @@ import numpy as np
 from . import controlled_motion as motion
 from .foot_geometry import shoe_orientation_tracks
 from .heel_contacts import resolved_foot_side_axes
+from .native_material_frames import publish_material_frames
 
 
 def source_initialized_candidate(candidate):
@@ -50,5 +51,10 @@ def source_initialized_candidate(candidate):
             side: {"forward": values["forward"][index].tolist(),
                    "side": values["side"][index].tolist()}
             for side, values in orientations.items()}
+    if "materialFrames" in proposed["fixedRig"]:
+        # Full-FK playback owns the shoe frame. Point-only transport above
+        # cannot reproduce axial twist from the retained immutable binding.
+        # A source seed must not recalibrate that binding or infer symmetry.
+        publish_material_frames(proposed, canonicalize_reference=False)
     motion.refresh_motion_bounds(proposed)
     return proposed

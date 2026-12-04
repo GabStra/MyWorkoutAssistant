@@ -268,12 +268,16 @@ def test_reconstruction_retarget_source_describes_preserved_smpl_rotations(
         },
     )
 
+    # The loader is mocked above; identity still binds the actual input bytes.
+    (tmp_path / "reconstruction_output.pkl").write_bytes(b"mocked reconstruction")
     payload = reconstruction_retarget_source_module.build_reconstruction_retarget_source_payload(
         reconstruction_results_pkl=tmp_path / "reconstruction_output.pkl",
         coordinate_space="world",
     )
 
     assert payload["poseEncoding"] == "smpl_local_axis_angle"
+    import hashlib
+    assert payload["reconstructionSha256"] == hashlib.sha256(b"mocked reconstruction").hexdigest()
     assert payload["poseUnits"] == "radians"
     assert payload["poseJointNames"] == list(SMPL_JOINT_NAMES)
     assert payload["poseJointParents"] == list(SMPL_JOINT_PARENTS)

@@ -468,6 +468,7 @@ def test_bake_checkpoint_key_scopes_code_hash_to_bake_path(tmp_path, monkeypatch
     skeleton = tmp_path / "skeleton.json"
     video = tmp_path / "review.webm"
     captured = {}
+    source_camera = None
     real_cache_key = stage_cache.cache_key
 
     def capture_cache_key(settings, inputs):
@@ -476,6 +477,7 @@ def test_bake_checkpoint_key_scopes_code_hash_to_bake_path(tmp_path, monkeypatch
         return real_cache_key(settings, inputs)
 
     monkeypatch.setattr(stage_cache, "cache_key", capture_cache_key)
+    monkeypatch.setattr(bake, "load_baked_source_camera_reference", lambda *_: source_camera)
 
     def generate(*args, **kwargs):
         skeleton.write_text('{"frames": []}')
@@ -489,6 +491,12 @@ def test_bake_checkpoint_key_scopes_code_hash_to_bake_path(tmp_path, monkeypatch
     digest = captured["settings"]["bakePathCodeDigest"]
     assert digest["version"] == 1
     assert digest["sha256"]
+    assert Path(bake.__file__).with_name("source_frame_clock.py") in captured["inputs"]
+    original_identity = captured["settings"]["sourceFitInputIdentity"]
+    source_camera = {"sourceTimelineMapping": {"verified": True, "originSeconds": 1.5}}
+    bake.bake_preview_loops_with_playwright(
+        preview, [bake.EligibleLoop(0, {}, 1, 0, 1)], tmp_path, 6)
+    assert captured["settings"]["sourceFitInputIdentity"] != original_identity
 
 
 def test_cached_review_frames_regenerate_when_image_missing(tmp_path):

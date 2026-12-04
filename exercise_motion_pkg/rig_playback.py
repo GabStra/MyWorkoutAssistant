@@ -283,6 +283,13 @@ def sample_rig_coordinates(rig, cursors, *, wrap=False):
     """Interpolate stored coordinates before enforcing the playback socket guard."""
     values=np.asarray(rig['coordinates'],dtype=float)
     cursors=np.asarray(cursors,dtype=float)
+    if 'materialPhaseTrack' in rig:
+        from .material_phase_playback import sample_phase_track
+        joint_count = (values.shape[1]-3)//3
+        sampled = sample_phase_track(rig['materialPhaseTrack'], cursors, wrap=wrap,
+                                     count=len(values), width=3+4*joint_count)
+        rotations = Rotation.from_quat(sampled[:, 3:].reshape(-1, 4)).as_rotvec()
+        return np.concatenate((sampled[:, :3], rotations.reshape(len(cursors), -1)), axis=1)
     cursors=np.mod(cursors,len(values)) if wrap else np.clip(cursors,0,len(values)-1)
     first=np.floor(cursors).astype(int);last=(first+1)%len(values) if wrap else np.minimum(first+1,len(values)-1)
     alpha=cursors-first
@@ -319,10 +326,67 @@ def sample_rig_pose_coordinates(rig, cursors, *, wrap=False):
     from .physical_validation import SOCKET_ALIGNMENT_MAX_LATERAL_RATIO
     names = list(rig['jointNames'])
     active = [names.index(name) for name in rig['rotationJointNames']]
-    coordinates = project_neck_attachment_values(
-        coordinates, np.asarray(rig['offsets'], dtype=float), names, active,
-        SOCKET_ALIGNMENT_MAX_LATERAL_RATIO - ANATOMY_FIT_MARGIN)
+    limit = SOCKET_ALIGNMENT_MAX_LATERAL_RATIO - ANATOMY_FIT_MARGIN
+    required = ('neck', 'head', 'left_collar', 'right_collar')
+    if (all(name in names for name in required)
+            and len({rig['parents'][names.index(name)]
+                     for name in ('neck', 'left_collar', 'right_collar')}) == 1):
+        coordinates = _project_sampled_sibling_socket(rig, coordinates, limit)
+    else:
+        coordinates = project_neck_attachment_values(
+            coordinates, np.asarray(rig['offsets'], dtype=float), names, active, limit)
     return coordinates
+
+
+def _project_sampled_sibling_socket(rig, coordinates, maximum_lateral_ratio):
+    """Clamp against posed sibling collars, not their neutral offset plane."""
+    from .controlled_motion import align_vectors
+
+    names = rig['jointNames']
+    slots = {name: 3 + 3*i for i, name in enumerate(rig['rotationJointNames'])}
+    if 'neck' not in slots or 'head' not in slots:
+        return coordinates
+    values = coordinates.copy()
+    offsets = np.asarray(rig['offsets'], dtype=float)
+
+    def rotation(name):
+        if name not in slots:
+            return Rotation.identity(len(values))
+        slot = slots[name]
+        return Rotation.from_rotvec(values[:, slot:slot+3])
+
+    def vector(name):
+        return rotation(name).apply(np.tile(offsets[names.index(name)], (len(values), 1)))
+
+    left, right, neck = (vector(name) for name in
+                         ('left_collar', 'right_collar', 'neck'))
+    span = right-left
+    width = np.linalg.norm(span, axis=1)
+    lateral = span / np.maximum(width[:, None], 1e-12)
+    center = np.sum((left+right)*.5*lateral, axis=1)
+    component = np.sum(neck*lateral, axis=1)
+    limit = maximum_lateral_ratio*width
+    active = (width > 1e-12) & (abs(component-center) > limit)
+    if not np.any(active):
+        return coordinates
+    length = np.linalg.norm(offsets[names.index('neck')])
+    corrected = np.clip(center + np.clip(component-center, -limit, limit),
+                        -length, length)
+    orthogonal = neck-component[:, None]*lateral
+    magnitude = np.linalg.norm(orthogonal, axis=1)
+    fallback = np.cross(lateral, np.eye(3)[np.argmin(abs(lateral), axis=1)])
+    fallback /= np.maximum(np.linalg.norm(fallback, axis=1)[:, None], 1e-12)
+    direction = np.where((magnitude > 1e-12)[:, None],
+                         orthogonal/np.maximum(magnitude[:, None], 1e-12), fallback)
+    target = (direction*np.sqrt(np.maximum(length**2-corrected**2, 0.))[:, None]
+              + corrected[:, None]*lateral)
+    old_neck, old_head = rotation('neck'), rotation('head')
+    new_neck = Rotation.from_rotvec(align_vectors(neck[active], target[active])) * old_neck[active]
+    neck_slot, head_slot = slots['neck'], slots['head']
+    values[active, neck_slot:neck_slot+3] = new_neck.as_rotvec()
+    values[active, head_slot:head_slot+3] = (
+        new_neck.inv()*old_neck[active]*old_head[active]).as_rotvec()
+    return values
 
 
 def sample_contact_reach_margins(rig, cursors, *, wrap=False):
@@ -348,7 +412,7 @@ def sample_contact_reach_margins(rig, cursors, *, wrap=False):
 
 
 def sample_rig(rig, cursors, *, wrap=False, native_foot_geometry=None, foot_scale=None,
-               return_side_axes=False):
+               return_side_axes=False, _contact_reach_out=None):
     coordinates = sample_rig_pose_coordinates(rig, cursors, wrap=wrap)
     points = decode_rig(rig, coordinates)
     from .contact_interpolation import sample_contact_foot_tracks
@@ -359,7 +423,8 @@ def sample_rig(rig, cursors, *, wrap=False, native_foot_geometry=None, foot_scal
     return sample_contact_foot_tracks(
         rig, cursors, points, wrap=wrap,
         native_foot_geometry=native_foot_geometry, foot_scale=foot_scale,
-        return_side_axes=return_side_axes)
+        sampled_coordinates=coordinates if 'materialPhaseTrack' in rig else None,
+        return_side_axes=return_side_axes, _contact_reach_out=_contact_reach_out)
 
 
 def final_pose_contract_state(rig, coordinates, contract, *, cyclic=False,
@@ -1024,8 +1089,50 @@ def _playback_loop_reference_tracks(payload, names):
     return {name: doubled[:, index].tolist() for index, name in enumerate(names)}
 
 
-def validate_rig_playback(payload, *, subdivisions=4):
+def _unreachable_playback(error, *, probe):
+    return {
+        'passed': False,
+        'reason': 'contact_foot_ik_unreachable',
+        'physicalReasons': ['contact_foot_ik_unreachable'],
+        'contactFootIKUnreachable': {**error.evidence(), 'probe': probe},
+        'validationStatusByCheck': {
+            'rigSampling': 'failed',
+            'contactReachability': 'failed',
+            **dict.fromkeys((
+                'contactAnchors', 'heelContact', 'floorClearance', 'anatomy',
+                'physicalMotion', 'boneLengthVariation', 'velocityContinuity',
+                'loopSeam', 'equipment', 'bodySupport', 'shoeOrientation',
+            ), 'unverified'),
+        },
+    }
+
+
+def validate_rig_playback(payload, *, subdivisions=4, dense_margins_out=None,
+                          sample_offset=0., temporal_margins_out=None, _prepared_hinge=None,
+                          _sample_playback=None):
+    """Validate playback on the nominal grid or a separate subframe holdout.
+
+    The offset is measured in sample steps. A shifted holdout does not replace
+    nominal admission: stored-knot checks still use the original knot clock.
+    """
+    if (not isinstance(subdivisions, (int, np.integer)) or subdivisions < 1
+            or not np.isfinite(sample_offset) or not 0. <= sample_offset < 1.):
+        raise ValueError('invalid playback sampling grid')
+    dense_margins = {}
+    sample = sample_rig if _sample_playback is None else _sample_playback
     rig=_native_sampling_rig(payload);names=rig['jointNames'];count=len(rig['coordinates']);fps=float(payload['fps'])
+    phase = 'materialPhaseTrack' in rig or 'materialPhaseTrack' in (
+        (payload.get('equipmentConstraints') or {}).get('sharedObject') or {})
+    if phase:
+        from .material_phase_playback import validate_rigid_object_phase, validate_source_binding
+        try:
+            validate_source_binding(payload)
+        except (KeyError, TypeError, ValueError) as error:
+            return {'passed': False, 'reason': 'invalid_material_phase_source', 'error': str(error)}
+        try:
+            validate_rigid_object_phase(payload)
+        except (KeyError, TypeError, ValueError) as error:
+            return {'passed': False, 'reason': 'invalid_material_phase_object', 'error': str(error)}
     from .body_support_observation import materialize_stationary_sole_support
     materialized_support = materialize_stationary_sole_support(payload)
     contact_tracks = rig.get('contactFootTracks')
@@ -1041,36 +1148,20 @@ def validate_rig_playback(payload, *, subdivisions=4):
     from .support_geometry import support_contact_readiness
     support_readiness = support_contact_readiness(payload, evidence=materialized_support)
     cyclic=bool((payload.get("loop") or {}).get("enabled"))
-    cursors=np.arange(count*subdivisions if cyclic else (count-1)*subdivisions+1)/subdivisions
+    sample_count = (count if cyclic else count - 1) * subdivisions
+    cursors = (np.arange(sample_count + (not cyclic and sample_offset == 0.))
+               + sample_offset) / subdivisions
     from .contact_interpolation import ContactFootIKUnreachable
     try:
-        points, playback_side_axes = sample_rig(
+        points, playback_side_axes = sample(
             rig, cursors, wrap=cyclic, return_side_axes=True)
+        sampled_keys = (sample(rig, np.arange(count), wrap=cyclic)
+                        if sample_offset else points[::subdivisions])
     except ContactFootIKUnreachable as error:
-        return {
-            'passed': False,
-            'reason': 'contact_foot_ik_unreachable',
-            'physicalReasons': ['contact_foot_ik_unreachable'],
-            'contactFootIKUnreachable': error.evidence(),
-            'validationStatusByCheck': {
-                'rigSampling': 'failed',
-                'contactReachability': 'failed',
-                'contactAnchors': 'unverified',
-                'heelContact': 'unverified',
-                'floorClearance': 'unverified',
-                'anatomy': 'unverified',
-                'physicalMotion': 'unverified',
-                'boneLengthVariation': 'unverified',
-                'velocityContinuity': 'unverified',
-                'loopSeam': 'unverified',
-                'equipment': 'unverified',
-                'bodySupport': 'unverified',
-                'shoeOrientation': 'unverified',
-            },
-        }
+        return _unreachable_playback(error, probe='playback_grid')
     scale=body_scale(points,names)
     originals=np.asarray([[f['joints'][n] for n in names] for f in payload['frames']],dtype=float)
-    sample_error=float(np.max(abs(points[::subdivisions]-originals)))
+    sample_error=float(np.max(abs(sampled_keys-originals)))
     pinned=contact_mask(payload,names,count,support_evidence=materialized_support)
     if pinned is None:
         return {'passed':False,'reason':'unrepresented_heel_contact'}
@@ -1105,7 +1196,13 @@ def validate_rig_playback(payload, *, subdivisions=4):
     first=np.floor(cursors).astype(int);last=np.ceil(cursors).astype(int)%count
     anchor_ids = stationary_contact_anchor_ids(materialized_support, names, count)
     active = interpolated_contact_mask(pinned, first, last, anchor_ids)
-    contact_error=float(np.max(np.linalg.norm((points-anchors[first])[active],axis=-1),initial=0.))
+    contact_distances = np.linalg.norm(points-anchors[first], axis=-1)
+    contact_error = float(np.max(contact_distances[active], initial=0.))
+    for column, name in enumerate(names):
+        if np.any(active[:, column]):
+            dense_margins[f'contact:{name}'] = np.where(
+                active[:, column],
+                PLAYBACK_CONTACT_LIMIT_METERS - contact_distances[:, column], np.nan)
     frame_contact_error=float(np.max(np.linalg.norm((originals-anchors)[pinned],axis=-1),initial=0.))
     height_contract = height_only_contact_contract(
         unplaced, materialized_support, names, floor=fitting_floor,
@@ -1113,9 +1210,8 @@ def validate_rig_playback(payload, *, subdivisions=4):
     vertical_mask = height_contract['absoluteMask'] | height_contract['relativeMask']
     absolute_mask = height_contract['absoluteMask']
     absolute_active = absolute_mask[first] & absolute_mask[last]
-    vertical_error_absolute = float(np.max(np.abs(
-        points[:, :, 1][absolute_active] - anchors[first, :, 1][absolute_active]
-    ), initial=0.))
+    absolute_errors = np.abs(points[:, :, 1] - anchors[first, :, 1])
+    vertical_error_absolute = float(np.max(absolute_errors[absolute_active], initial=0.))
     frame_vertical_error_absolute = float(np.max(np.abs(
         originals[:, :, 1][absolute_mask] - anchors[:, :, 1][absolute_mask]
     ), initial=0.))
@@ -1132,12 +1228,20 @@ def validate_rig_playback(payload, *, subdivisions=4):
     vertical_error_relative = 0.
     if np.any(relative_active):
         episode_at_sample = episode_index[first]
-        baseline = np.empty_like(points[:, :, 1])
+        baseline = np.zeros_like(points[:, :, 1])
         for episode_id, height in episode_heights.items():
             baseline[episode_at_sample == episode_id] = height
-        vertical_error_relative = float(np.max(np.abs(
-            points[:, :, 1][relative_active] - baseline[relative_active]),
-            initial=0.))
+        relative_errors = np.abs(points[:, :, 1] - baseline)
+        vertical_error_relative = float(np.max(relative_errors[relative_active], initial=0.))
+    else:
+        relative_errors = np.zeros_like(absolute_errors)
+    for label, mask, errors in (
+            ('absolute', absolute_active, absolute_errors),
+            ('relative', relative_active, relative_errors)):
+        for column, name in enumerate(names):
+            if mask[:, column].any():
+                dense_margins[f'height_only:{label}:{name}'] = np.where(
+                    mask[:, column], PLAYBACK_FLOOR_LIMIT_METERS - errors[:, column], np.nan)
     frame_vertical_error_relative = 0.
     if np.any(relative_mask):
         baseline = np.empty_like(originals[:, :, 1])
@@ -1155,9 +1259,11 @@ def validate_rig_playback(payload, *, subdivisions=4):
     key_material_axes = None
     if 'materialFrames' in rig:
         from .native_material_frames import material_axes
-        key_material_axes = material_axes(rig, np.arange(count))
-        reference_axes = material_axes(
-            {**rig, 'coordinates': rig['materialFrames']['referenceCoordinates']}, np.arange(count))
+        key_material_axes = material_axes(
+            rig, np.arange(count), wrap=cyclic if phase else False)
+        reference_rig = {**rig, 'coordinates': rig['materialFrames']['referenceCoordinates']}
+        reference_rig.pop('materialPhaseTrack', None)
+        reference_axes = material_axes(reference_rig, np.arange(count))
         heel_side_axes = ({side: rotation.inv().apply(axes) for side, axes in reference_axes.items()}
                           if placement.get('version') == 1 else reference_axes)
     heel_contacts = heel_contact_tracks(
@@ -1167,10 +1273,17 @@ def validate_rig_playback(payload, *, subdivisions=4):
     if placement.get('version') == 1 and heel_contacts.pairs:
         shape = heel_contacts.targets.shape
         heel_contacts.targets = rotation.apply(heel_contacts.targets.reshape(-1, 3)).reshape(shape) - origin
-    heel_error = float(np.max(np.linalg.norm(
+    heel_distances = np.linalg.norm(
         heel_contacts.residual(points, first, last, side_axes=(
             [playback_side_axes[names[ankle].split('_')[0]] for ankle, _ in heel_contacts.pairs]
-            if key_material_axes is not None else None)), axis=-1), initial=0.))
+            if key_material_axes is not None else None)), axis=-1)
+    heel_error = float(np.max(heel_distances, initial=0.))
+    heel_active = heel_contacts.active[first] & heel_contacts.active[last]
+    for column, (ankle, _) in enumerate(heel_contacts.pairs):
+        if heel_active[:, column].any():
+            dense_margins[f'heel:{names[ankle]}'] = np.where(
+                heel_active[:, column],
+                PLAYBACK_CONTACT_LIMIT_METERS - heel_distances[:, column], np.nan)
     heel_frame_error = float(np.max(np.linalg.norm(heel_contacts.residual(originals, side_axes=(
         [key_material_axes[names[ankle].split('_')[0]] for ankle, _ in heel_contacts.pairs]
         if key_material_axes is not None else None)), axis=-1), initial=0.))
@@ -1178,22 +1291,24 @@ def validate_rig_playback(payload, *, subdivisions=4):
     frame_contact_error = max(frame_contact_error, heel_frame_error)
     floor=payload.get('renderFloorY')
     floor_error=0. if floor is None else max(0.,float(floor)-float(points[:,:,1].min()))
+    if floor is not None:
+        for column, name in enumerate(names):
+            dense_margins[f'floor:{name}'] = (
+                PLAYBACK_FLOOR_LIMIT_METERS - (float(floor) - points[:, column, 1]))
     # Match keyframe anatomy authority: torso-bend floors follow the observed
     # articulation reference. For mid-samples, use the more flexed enclosing
     # keyframe so hermite interpolation of a legal hinge is not rejected.
-    from .physical_validation import source_articulation_reference_field, _joint_array_from_frames
-    source_field = source_articulation_reference_field(payload['frames'])
-    articulation = _joint_array_from_frames(payload['frames'], source_field, names)
-    if articulation is None:
+    from .physical_validation import immutable_articulation_context
+    try:
+        articulation_context = immutable_articulation_context(payload, names)
+    except ValueError:
         return {'passed': False, 'reason': 'fixed_rig_reference_unavailable',
                 'physicalReasons': ['fixed_rig_reference_unavailable'], 'physicalEvents': []}
-    anatomy_articulation = articulation
-    if payload.get('anatomicalSourceRepair'):
-        anatomy_articulation = np.asarray([
-            [frame.get('correctedAnatomicalReferenceJoints', frame[source_field])[name] for name in names]
-            for frame in payload['frames']], dtype=float)
+    articulation = articulation_context['reference']
+    anatomy_articulation = articulation_context['anatomyReference']
     # The spatial support target is not anatomy authority. The actual stored
     # and dense candidate still face support readiness/geometry checks below.
+    physical_margins = {}
     if (articulation.shape == (count, len(names), 3)
             and np.isfinite(articulation).all()):
         alpha = cursors - first
@@ -1212,10 +1327,13 @@ def validate_rig_playback(payload, *, subdivisions=4):
             points, names, reference=reference_samples,
             anatomy_reference=anatomy_reference_samples, fps=fps * subdivisions,
             support_mask=support_mask,
-            direction_authority=source_hinge_direction_authority(payload, names)[first]
-                & source_hinge_direction_authority(payload, names)[last])
+            signed_margins_out=physical_margins,
+            _prepared_hinge=_prepared_hinge,
+            direction_authority=articulation_context['directionAuthority'][first]
+                & articulation_context['directionAuthority'][last])
     else:
-        physical = validate_physical_motion(points, names, fps=fps * subdivisions)
+        physical = validate_physical_motion(
+            points, names, fps=fps * subdivisions, signed_margins_out=physical_margins)
     # Fixed-rig bone lengths are checked via maximumBoneLengthVariationMeters;
     # all source-relative articulation checks use the time-aligned reference.
     _playback_ignore = {'repair_bone_length_distortion'}
@@ -1229,7 +1347,13 @@ def validate_rig_playback(payload, *, subdivisions=4):
         'anatomy_chest_attachment',
         'anatomy_neck_fold',
     }
-    knot_frames = set(range(0, len(points), subdivisions))
+    knot_frames = set() if sample_offset else set(range(0, len(points), subdivisions))
+    knot_mask = np.zeros(len(points), dtype=bool)
+    knot_mask[list(knot_frames)] = True
+    for label, margin in physical_margins.items():
+        if label.split(':', 1)[0] in _structure_mid_only:
+            margin = np.where(knot_mask, margin, np.nan)
+        dense_margins[f'physical:{label}'] = margin
     physical = dict(physical)
     physical['events'] = [
         event for event in physical.get('events') or []
@@ -1247,26 +1371,28 @@ def validate_rig_playback(payload, *, subdivisions=4):
     seam_velocity_jump = None
     seam_velocity_limit = None
     velocity_continuous = True
-    if cyclic:
-        from .rig_interpolation import frame_boundary_velocity_jump
-        seam_velocity_jump = frame_boundary_velocity_jump(
-            lambda query: sample_rig(rig, query, wrap=True), [0], fps)
-        if rig.get('interpolation') in (INTERPOLATION, LEGACY_INTERPOLATION):
-            knots = np.arange(count)
-            velocity_jump = frame_boundary_velocity_jump(
-                lambda query: sample_rig(rig, query, wrap=True), knots, fps)
-            velocity_continuous = velocity_jump < .001 * scale
-            seam_velocity_limit = .001 * scale
-        else:
-            from .loop_seam import MAX_VELOCITY_MISMATCH_BODY_RATIO
-            seam_velocity_limit = MAX_VELOCITY_MISMATCH_BODY_RATIO * scale
-    elif rig.get('interpolation') in (INTERPOLATION, LEGACY_INTERPOLATION):
-        from .rig_interpolation import frame_boundary_velocity_jump
-        knots = np.arange(1, count-1)
+    boundary_jumps = None
+    from .rig_interpolation import frame_boundary_velocity_jumps
+    c1_interpolation = phase or rig.get('interpolation') in (INTERPOLATION, LEGACY_INTERPOLATION)
+    knots = (np.arange(count) if cyclic else np.arange(1, count-1)) if c1_interpolation else np.array([])
+    try:
         if len(knots):
-            velocity_jump = frame_boundary_velocity_jump(
-                lambda query: sample_rig(rig, query, wrap=False), knots, fps)
-        velocity_continuous = velocity_jump is None or velocity_jump < .001 * scale
+            boundary_jumps = frame_boundary_velocity_jumps(
+                lambda query: sample(rig, query, wrap=cyclic), knots, fps)
+            velocity_jump = float(boundary_jumps.max(initial=0.))
+            velocity_continuous = velocity_jump < .001 * scale
+        if cyclic:
+            if boundary_jumps is not None:
+                seam_velocity_jump = float(boundary_jumps[0].max(initial=0.))
+                seam_velocity_limit = .001 * scale
+            else:
+                from .loop_seam import MAX_VELOCITY_MISMATCH_BODY_RATIO
+                seam_velocity_limit = MAX_VELOCITY_MISMATCH_BODY_RATIO * scale
+                seam_velocity_jump = float(frame_boundary_velocity_jumps(
+                    lambda query: sample(rig, query, wrap=True), [0], fps
+                ).max(initial=0.))
+    except ContactFootIKUnreachable as error:
+        return _unreachable_playback(error, probe='boundary_velocity')
     from .loop_seam import seam_closure_acceptance_score, seam_quality_metrics
     seam_metrics = seam_quality_metrics(
         originals, fps=fps, scale=scale, rendered_velocity_jump=seam_velocity_jump,
@@ -1303,8 +1429,10 @@ def validate_rig_playback(payload, *, subdivisions=4):
         loop_reference = _playback_loop_reference_tracks(payload, names)
         reference_kwargs = ({'reference_tracks': loop_reference, 'reference_fps': fps}
                             if loop_reference is not None else {})
+        temporal_constraints = {} if temporal_margins_out is not None else None
         loop_motion = track_discontinuity_metrics(
             tracks, root_joint='pelvis', fps=fps, body_height=scale,
+            constraint_out=temporal_constraints,
             **reference_kwargs)
         from .motion_placement import root_motion_quality
         loop_motion['rootContinuity'] = root_motion_quality(
@@ -1314,7 +1442,7 @@ def validate_rig_playback(payload, *, subdivisions=4):
         # Seam owns only the wrap; the first copy is the unique intra-clip set.
         # The split is shared with the reduced-feasibility admission so both
         # owners judge exactly the same events.
-        from .temporal_quality import split_loop_motion_events
+        from .temporal_quality import loop_motion_window, split_loop_motion_events
         seam_events, intra_clip_events, source_explained_events = (
             split_loop_motion_events(
                 loop_motion, knot_count=len(originals), fps=fps))
@@ -1326,6 +1454,20 @@ def validate_rig_playback(payload, *, subdivisions=4):
         loop_motion['sourceExplainedIntraClipEventCount'] = len(source_explained_events)
         loop_motion['seamSevere'] = bool(seam_events)
         loop_motion['intraClipSevere'] = bool(intra_clip_events)
+        if temporal_constraints:
+            seam_time, tolerance = loop_motion_window(
+                count, fps, loop_motion['evaluationFps'])
+            for name, constraint in temporal_constraints.items():
+                times = constraint['times']
+                for branch, mask, margins in (
+                        ('seamEvents', abs(times-seam_time) <= tolerance,
+                         constraint['absolute']),
+                        ('intraClipEvents', times < seam_time-tolerance,
+                         constraint['introduced'])):
+                    temporal_margins_out.update({
+                        (branch, name, int(index)): (float(times[index]), float(margins[index]))
+                        for index in np.flatnonzero(mask)
+                    })
         # Seam evidence owns only the wrap. Keep its report self-consistent:
         # severe/events are the seam verdict, while dense intra-clip events are
         # reported separately and reject playback below instead of being
@@ -1337,14 +1479,21 @@ def validate_rig_playback(payload, *, subdivisions=4):
             and loop_motion['rootContinuity'].get('passed') is True)
     seam_safe = seam_metrics['seamContinuous']
     from .equipment_constraints import validate_grip
-    equipment = validate_grip(points, names, payload.get('equipmentConstraints') or {})
+    equipment = validate_grip(
+        points, names, payload.get('equipmentConstraints') or {},
+        cursors=cursors, wrap=cyclic, frame_count=count,
+        source_binding=payload.get('sourceObjectBinding'),
+        payload=payload, dense_margins_out=dense_margins,
+        display_shoulder_width=float(np.linalg.norm(
+            originals[0, names.index('left_shoulder')] -
+            originals[0, names.index('right_shoulder')])))
     from .support_geometry import validate_support_geometry, validate_supported_shoe_orientation
     # Evaluate support both on exported knots and on the rendered path. Timed
     # contact evidence is mapped by cursor for dense samples; untimed observed
     # torso/hand geometry still receives its whole-clip check.
     stored_body_support = validate_support_geometry(payload, originals, names)
     dense_body_support = validate_support_geometry(
-        payload, points, names, frame_positions=cursors)
+        payload, points, names, frame_positions=cursors, dense_margins_out=dense_margins)
     stored_shoe_orientation = validate_supported_shoe_orientation(payload)
     dense_shoe_orientation = validate_supported_shoe_orientation(
         payload, points=points, cursors=cursors)
@@ -1362,13 +1511,24 @@ def validate_rig_playback(payload, *, subdivisions=4):
     }
     from .foot_geometry import (
         canonical_material_shoe_evidence, canonical_shoe_calibration_evidence,
-        validate_material_shoes,
+        validate_material_shoes, _sample_material_foot_geometry,
     )
     canonical_shoes = canonical_shoe_calibration_evidence(payload)
-    canonical_material_shoes = canonical_material_shoe_evidence(payload, points, cursors)
+    # Both shoe checks used to rerun contact IK for the side axes on this
+    # exact grid. Reuse this invocation's sampler, not solver-supplied state.
+    native_side_axes = (playback_side_axes if isinstance(contact_tracks, dict)
+                        and contact_tracks.get('version') == 2 else None)
+    dense_material_geometry = (
+        _sample_material_foot_geometry(
+            payload, cursors, points, side_axes_override=native_side_axes)
+        if native_side_axes is not None and payload.get('renderFloorY') is not None
+        else None)
+    canonical_material_shoes = canonical_material_shoe_evidence(
+        payload, points, cursors, _sampled_side_axes=native_side_axes)
     material_shoes = validate_material_shoes(
         payload, points, cursors, floor_limit=PLAYBACK_FLOOR_LIMIT_METERS,
-        contact_limit=PLAYBACK_CONTACT_LIMIT_METERS)
+        contact_limit=PLAYBACK_CONTACT_LIMIT_METERS, dense_margins_out=dense_margins,
+        _sampled_geometry=dense_material_geometry)
     native_height_material = {
         'applicable': False, 'available': False, 'passed': True,
         'sampleCount': 0, 'storedFrameSampleCount': 0,
@@ -1379,7 +1539,7 @@ def validate_rig_playback(payload, *, subdivisions=4):
                     for side in ('left', 'right')
                     for episode in (contact_tracks.get(side) or {}).get('episodes', []))):
         from .contact_interpolation import native_height_material_plane_residuals
-        from .foot_geometry import _sample_material_foot_geometry, foot_scale_from_pose
+        from .foot_geometry import foot_scale_from_pose
         native_height_material['applicable'] = True
         material_scale = float(foot_scale_from_pose(originals[0], names))
         stored_geometry = _sample_material_foot_geometry(
@@ -1390,8 +1550,10 @@ def validate_rig_playback(payload, *, subdivisions=4):
                        for side, values in stored_geometry.items()},
             native_geometry=payload.get('nativeFootGeometry'),
             foot_scale=material_scale, return_metrics=True)
-        dense_geometry = _sample_material_foot_geometry(
-            payload, cursors, points, side_axes_override=playback_side_axes)
+        dense_geometry = dense_material_geometry
+        if dense_geometry is None:
+            dense_geometry = _sample_material_foot_geometry(
+                payload, cursors, points, side_axes_override=playback_side_axes)
         _, dense_metrics = native_height_material_plane_residuals(
             points, names, contact_tracks, cursors,
             side_axes={side: values['lateral']
@@ -1426,19 +1588,76 @@ def validate_rig_playback(payload, *, subdivisions=4):
     mirrored_arms = mirrored_arm_policy_evidence(payload, points)
     canonical_execution = canonical_execution_policy_evidence(
         payload, points, sample_positions=cursors, side_axes=playback_side_axes)
-    passed=(sample_error<1e-7 and physical['passed'] and support_readiness['passed']
-            and contact_error<=PLAYBACK_CONTACT_LIMIT_METERS
-            and vertical_error<=PLAYBACK_FLOOR_LIMIT_METERS
-            and frame_vertical_error<=PLAYBACK_FLOOR_LIMIT_METERS
-            and floor_error<=PLAYBACK_FLOOR_LIMIT_METERS and variation<RIG_NUMERICAL_CONSISTENCY_METERS
-            and equipment['passed'] and body_support['passed']
-            and shoe_orientation['passed'] and material_shoes['passed'] and canonical_shoes['passed']
-            and canonical_material_shoes['passed']
-            and native_height_material['passed']
-            and alignment['passed'] and mirrored_arms['passed']
-            and canonical_execution['passed'] and velocity_continuous
-            and loop_motion.get('intraClipSevere') is not True)
-    return {'passed':bool(passed),'sampleCount':len(points),'subdivisions':subdivisions,
+    from .source_support_timeline import validate_inferred_support
+    inferred_support = validate_inferred_support(
+        payload, cursors, contact_limit=PLAYBACK_CONTACT_LIMIT_METERS,
+        dense_margins_out=dense_margins)
+    checks = {
+        'storedPose': sample_error < 1e-7,
+        'physical': physical['passed'],
+        'supportReadiness': support_readiness['passed'],
+        'contact': contact_error <= PLAYBACK_CONTACT_LIMIT_METERS,
+        'heightOnlyContact': vertical_error <= PLAYBACK_FLOOR_LIMIT_METERS,
+        'storedHeightOnlyContact': frame_vertical_error <= PLAYBACK_FLOOR_LIMIT_METERS,
+        'floor': floor_error <= PLAYBACK_FLOOR_LIMIT_METERS,
+        'boneVariation': variation < RIG_NUMERICAL_CONSISTENCY_METERS,
+        'equipment': equipment['passed'],
+        'bodySupport': body_support['passed'],
+        'inferredSupport': inferred_support['passed'],
+        'shoeOrientation': shoe_orientation['passed'],
+        'materialShoes': material_shoes['passed'],
+        'canonicalShoes': canonical_shoes['passed'],
+        'canonicalMaterialShoes': canonical_material_shoes['passed'],
+        'nativeHeightOnlyMaterial': native_height_material['passed'],
+        'supportAlignment': alignment['passed'],
+        'mirroredArms': mirrored_arms['passed'],
+        'canonicalExecution': canonical_execution['passed'],
+        'velocity': velocity_continuous,
+        'intraClipMotion': loop_motion.get('intraClipSevere') is not True,
+    }
+    passed = all(checks.values())
+    failed_rows = [
+        ['physical', event['reason'], event.get('joint'),
+         event.get('pair', event.get('span')),
+         event.get('frameIndex')] for event in physical['events']
+    ]
+    boundary_margins = None if boundary_jumps is None else .001 * scale - boundary_jumps
+    if boundary_margins is not None:
+        # This gate is strict; a zero margin fails, unlike clearance.
+        failed_rows.extend(
+            ['velocityBoundary', names[column], int(knots[row])]
+            for row, column in zip(*np.where(boundary_margins <= 0.)))
+    failed_rows.extend(
+        [branch, event.get('joint'), event.get('metricSampleIndex')]
+        for branch in ('intraClipEvents', 'seamEvents')
+        for event in loop_motion.get(branch, ())
+    )
+    row_coverage = {}
+    for label, margins in sorted(dense_margins.items()):
+        qualified = ~np.isnan(margins)
+        row_coverage[label] = np.packbits(qualified).tobytes().hex()
+        failed_rows.extend(
+            ['dense', label, int(sample)]
+            for sample in np.flatnonzero(qualified & ((margins < 0) | ~np.isfinite(margins))))
+        if dense_margins_out is not None:
+            dense_margins_out[label] = margins
+    return {'passed':bool(passed and not phase),'sampleCount':len(points),'subdivisions':subdivisions,
+            'admissionChecks': {name: bool(value) for name, value in checks.items()},
+            'failedAdmissionRows': failed_rows,
+            'boundaryVelocityAdmission': (
+                None if boundary_margins is None else {
+                    'knotIndices': knots.tolist(), 'jointNames': names,
+                    'marginsMetersPerSecond': boundary_margins.tolist(),
+                }),
+            'sampledAdmissionCoverage': row_coverage,
+            'admissionClock': {'fps': fps, 'cyclic': cyclic, 'sampleOffset': float(sample_offset),
+                               'knotTimes': [frame.get('timeSec') for frame in payload['frames']],
+                               'sourceFrameIndices': [frame.get('sourceFrameIndex')
+                                                      for frame in payload['frames']],
+                               'sourceTimes': [frame.get('sourceTimeSec')
+                                               for frame in payload['frames']]},
+            **({'reason': 'material_phase_wear_playback_unsupported',
+                'diagnosticPhysicalPlaybackPassed': bool(passed)} if phase else {}),
             'maximumSamplePoseMismatchMeters':sample_error,'maximumContactErrorMeters':contact_error,
             'maximumHeightOnlyContactErrorMeters':vertical_error,
             'maximumAbsoluteHeightOnlyContactErrorMeters':vertical_error_absolute,
@@ -1459,6 +1678,7 @@ def validate_rig_playback(payload, *, subdivisions=4):
             'maximumHeelContactErrorMeters':heel_error,
             'equipment': equipment,
             'bodySupport': body_support,
+            'inferredSupport': inferred_support,
             'supportContactReadiness': support_readiness,
             'shoeOrientation': shoe_orientation,
             'materialShoes': material_shoes,

@@ -67,7 +67,10 @@ def test_distinct_region_measurements_on_same_clock_are_not_discarded(monkeypatc
                   positionsPixels=[[0., 0.], [1., 0.]], uncertaintyRadiusPixels=[.1, .1],
                   sourceVideoSha256="source", reference="registered_scene")
     other = {**region, "positionsPixels": [[0., 0.], [-1., 0.]]}
-    payload = dict(frames=[dict(sourceTimeSec=t) for t in (0., .1)],
+    def frames_on_clock(times):
+        return [dict(sourceTimeSec=t, joints={"pelvis": [0., 0., 0.]}) for t in times]
+
+    payload = dict(frames=frames_on_clock((0., .1)),
                    sourcePoseReference={},
                    sourcePoseCameraReference=dict(camera=dict(
                        cameraRotation=np.eye(3).tolist(), cameraImageTransform=[1., 0., 0., 0.])),
@@ -79,4 +82,34 @@ def test_distinct_region_measurements_on_same_clock_are_not_discarded(monkeypatc
     before = deepcopy(payload)
     observed = owner.source_region_observations(payload)
     assert len(observed["regions"]) == 2
+    assert payload == before
+
+    selected, parent = "a" * 64, "b" * 64
+    payload["sourcePoseCameraReference"]["sourceTimelineMapping"] = dict(
+        schemaVersion=1, verified=True, mappingKind="selected_segment_to_parent_source",
+        selectedFrameClockReceiptSha256="c" * 64, selectedSegmentSha256=selected,
+        parentSourceSha256=parent, selectedFrameCount=4,
+        selectedFrameLineage=[
+            dict(selectedFrameIndex=i, selectedFrameTimeSec=i / 10,
+                 parentSourceFrameIndex=20 + i, parentSourceTimeSec=t)
+            for i, t in enumerate((2., 2.15, 2.27, 2.44))
+        ],
+    )
+    payload["frames"] = frames_on_clock((2.15, 2.27))
+    evidence = payload["sourceFootSupportEvidence"]
+    evidence["sourceVideoSha256"] = selected
+    evidence["footPatchEvidence"].update(sourceVideoSha256=selected, sourceFps=10.)
+    region = dict(region, sourceVideoSha256=selected, sourceTimesSec=[0., .1, .2, .3],
+                  positionsPixels=[[0., 0.], [1., 0.], [2., 0.], [3., 0.]],
+                  uncertaintyRadiusPixels=[.1, .2, .3, .4],
+                  supportStates=["unknown", "toe_only", "unknown", "unknown"])
+    evidence["sourceRegionMaterialStationarityEvidence"]["episodes"] = [
+        dict(regionMotionTrajectory=region)]
+    before = deepcopy(payload)
+    observed, = owner.source_region_observations(payload)["regions"]
+    np.testing.assert_array_equal(observed["cursors"], [0., 1.])
+    assert observed["sourceTimesSec"] == [.1, .2]
+    assert observed["positionsPixels"] == [[1., 0.], [2., 0.]]
+    assert observed["uncertaintyRadiusPixels"] == [.2, .3]
+    assert observed["supportStates"] == ["toe_only", "unknown"]
     assert payload == before

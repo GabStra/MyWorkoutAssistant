@@ -644,6 +644,7 @@ def verified_source_timeline_mapping(
     source_pose: dict[str, Any],
     clock_receipt: dict[str, Any],
     expected_motion_video_path: Path | None = None,
+    source_pose_reference_path: Path | None = None,
 ) -> dict[str, Any] | None:
     """Prove exact selected-cut pose exposure lineage against a parent clock.
 
@@ -658,7 +659,11 @@ def verified_source_timeline_mapping(
     workspace = workspace.expanduser().resolve()
     selection_path = workspace / "segment_detection" / "segment_selection.json"
     selected_video_path = workspace / "input" / "selected_segment.mp4"
-    reference_path = workspace / "segment_detection" / "exact_source_pose_reference.json"
+    reference_path = (
+        source_pose_reference_path.expanduser().resolve()
+        if source_pose_reference_path is not None
+        else workspace / "segment_detection" / "exact_source_pose_reference.json"
+    )
 
     def optional_float(value: Any) -> float | None:
         try:
@@ -675,6 +680,13 @@ def verified_source_timeline_mapping(
         except (TypeError, ValueError, OverflowError):
             return None
         return number if number == value else None
+
+    copy_clock_fields = (
+        "schemaVersion", "sourceVideoSha256", "sourceFps", "sourceFrameCount",
+        "sourceOriginTimeSec", "outputVideoSha256", "outputFps", "outputFrameCount",
+        "cropStartSeconds", "cropEndSeconds", "sourcePtsVerification",
+        "outputPtsVerification", "frames",
+    )
 
     def original_clock_authority_for_copy(
         selected_clock: dict[str, Any],
@@ -696,13 +708,7 @@ def verified_source_timeline_mapping(
                 original_receipt_path, expected_video_path=original_video)
         except (OSError, ValueError, TypeError, AttributeError):
             return None
-        semantic_fields = (
-            "schemaVersion", "sourceVideoSha256", "sourceFps", "sourceFrameCount",
-            "sourceOriginTimeSec", "outputVideoSha256", "outputFps", "outputFrameCount",
-            "cropStartSeconds", "cropEndSeconds", "sourcePtsVerification",
-            "outputPtsVerification", "frames",
-        )
-        if any(original_clock.get(key) != selected_clock.get(key) for key in semantic_fields):
+        if any(original_clock.get(key) != selected_clock.get(key) for key in copy_clock_fields):
             return None
         return original_receipt_path.resolve(), sha256_file(original_receipt_path)
 
@@ -861,6 +867,7 @@ def verified_source_timeline_mapping(
 
     nested_materialization: dict[str, Any] | None = None
     shared_source: dict[str, Any] | None = None
+    copied_parent_end: float | None = None
     try:
         selection_bytes = selection_path.read_bytes()
         selection = loads_reconstruction_metadata(selection_bytes.decode("utf-8-sig"))
@@ -906,10 +913,40 @@ def verified_source_timeline_mapping(
         clock_source_path = Path(str(selected_clock.get("sourceVideoPath") or "")).expanduser().resolve()
         clock_source_sha = str(selected_clock.get("sourceVideoSha256") or "").casefold()
         motion_clock_source_path = Path(str(parent_clock.get("sourceVideoPath") or "")).expanduser().resolve()
-        if (clock_source_path != parent_video_path or clock_source_sha != parent_video_sha):
+        # A relocated byte-identical parent is the same exposure domain, not
+        # an intermediate crop. Enter ancestor-clock reconciliation only for
+        # different content; otherwise it incorrectly applies discovery-span
+        # timing to an explicitly recorded immediate materialization parent.
+        if clock_source_sha != parent_video_sha:
             selected_crop = optional_float(selected_clock.get("cropStartSeconds"))
             selected_clock_origin = optional_float(selected_clock.get("sourceOriginTimeSec"))
             local_start = optional_float(span.get("startSeconds")) if isinstance(span, dict) else None
+            copied_materialization = (
+                materialization_parent
+                and selection.get("selectedSegmentMaterialization") == "source_copy_full_range"
+                and selection.get("selectedSegmentSourceVideoSha256") == selected_video_sha == parent_video_sha
+            )
+            if copied_materialization:
+                # Selection is local to the already-cut video, but byte copies
+                # retain the cut's clock in the original exposure domain.
+                materialization_clock_path = source_frame_clock_path_for_video(parent_video_path)
+                materialization_clock = load_verified_source_frame_clock(
+                    materialization_clock_path, expected_video_path=parent_video_path)
+                fps = optional_float(selected_clock.get("outputFps"))
+                frame_count = optional_int(selected_clock.get("outputFrameCount"))
+                local_end = optional_float(selection.get("selectedSegmentCropEndSeconds"))
+                ancestor_end = optional_float(selected_clock.get("cropEndSeconds"))
+                if (
+                    any(materialization_clock.get(key) != selected_clock.get(key) for key in copy_clock_fields)
+                    or optional_float(selection.get("selectedSegmentCropStartSeconds")) != 0.0
+                    or not fps or not frame_count or local_end is None
+                    or local_end <= (frame_count - 1) / fps
+                    or ancestor_end is None or selected_clock_origin is None
+                    or selected_crop is None or origin != 0.0
+                ):
+                    return None
+                origin = local_start = selected_crop + selected_clock_origin
+                copied_parent_end = ancestor_end + selected_clock_origin
             if (not clock_source_path.is_file()
                     or sha256_file(clock_source_path) != clock_source_sha
                     # Both clocks were reopened and verified above. Distinct
@@ -936,9 +973,12 @@ def verified_source_timeline_mapping(
             if nested_materialization is not None:
                 origin = nested_materialization["originSeconds"]
         original_clock_authority = original_clock_authority_for_copy(selected_clock)
-        if original_clock_authority is not None:
+        if copied_parent_end is not None:
+            selected_clock_receipt_path = materialization_clock_path.resolve()
+            selected_clock_sha = sha256_file(materialization_clock_path)
+        elif original_clock_authority is not None:
             selected_clock_receipt_path, selected_clock_sha = original_clock_authority
-        if materialization_parent:
+        if materialization_parent and copied_parent_end is None:
             crop_start = optional_float(selection.get("selectedSegmentCropStartSeconds"))
             clock_origin = optional_float(selected_clock.get("sourceOriginTimeSec"))
             if crop_start is None or clock_origin is None:
@@ -1083,7 +1123,8 @@ def verified_source_timeline_mapping(
         "parentSourceFrameCount": lineage_parent_frame_count,
         "parentSourceTimeOriginSec": optional_float(parent_clock.get("sourceOriginTimeSec")) or 0.0,
         "selectedEndSeconds": (
-            nested_materialization["endSeconds"] if nested_materialization is not None
+            copied_parent_end if copied_parent_end is not None
+            else nested_materialization["endSeconds"] if nested_materialization is not None
             else optional_float(span.get("endSeconds")) if isinstance(span, dict) else None
         ),
         "nestedMaterialization": nested_materialization,

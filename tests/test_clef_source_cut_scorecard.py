@@ -1515,18 +1515,24 @@ def test_production_caller_wires_expanded_child_review_and_rejected_child_fails(
         return ranking, 0.0, 0.0
 
     def fake_render(**kwargs):
+        from PIL import Image
+
         output_dir = kwargs["output_dir"]
         output_dir.mkdir(parents=True, exist_ok=True)
-        sheet = output_dir / "child_sheet.jpg"
-        sheet.write_bytes(b"child review sheet")
+        timestamps = [0.25, 0.75, 1.25, 1.75, 2.22]
+        frame = Image.new("RGB", (64, 64), (125, 100, 75))
+        for number in range(1, len(timestamps) + 1):
+            frame.save(output_dir / f"frame_{number:04d}.jpg")
+        sheet = output_dir / "contact_sheet_01.jpg"
+        frame.save(sheet)
         (output_dir / "contact_sheet_evidence.json").write_text(
             json.dumps({
                 "sheets": {
                     sheet.name: {
                         "sha256": hashlib.sha256(sheet.read_bytes()).hexdigest(),
                         "frames": [
-                            {"number": 1, "timestampSeconds": 0.25},
-                            {"number": 2, "timestampSeconds": 2.0},
+                            {"number": number, "timestampSeconds": timestamp}
+                            for number, timestamp in enumerate(timestamps, start=1)
                         ],
                     },
                 },
@@ -1546,6 +1552,10 @@ def test_production_caller_wires_expanded_child_review_and_rejected_child_fails(
                 "finishBoundaryClean": False,
                 "setupOrFiller": False,
                 "namedEquipmentEngagedStatus": "not_applicable",
+                    "identityMatch": "match",
+                    "identityEvidence": "The athlete lowers into a squat.",
+                    "boundaryEvidence": "The cut ends before the athlete returns to standing.",
+                    "qualityEvidence": "",
                 "reject": ["partial_movement"],
                 "note": "rejected child",
             }],
@@ -1572,7 +1582,12 @@ def test_production_caller_wires_expanded_child_review_and_rejected_child_fails(
             payload=payload,
         ), 0.0
 
-    from exercise_motion_pkg import pose_prefilter
+    from exercise_motion_pkg import pose_prefilter, source_frame_clock
+
+    monkeypatch.setattr(
+        source_frame_clock, "_read_decoded_frame_timestamps",
+        lambda *args, **kwargs: ([index / 100 for index in range(300)], 0.01),
+    )
 
     monkeypatch.setattr(pose_prefilter, "refresh_legacy_spread_pose_evidence", fake_refresh)
     monkeypatch.setattr(bake, "expand_detection_source_for_kinematic_cut", lambda **kwargs: None)

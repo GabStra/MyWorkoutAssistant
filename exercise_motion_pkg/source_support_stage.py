@@ -436,6 +436,15 @@ def persist_exact_source_support_evidence(
         prior_candidates, source_video_sha256=source_video_sha256)
     if prior is None:
         prior = prior_candidates[0]
+    # A model refresh is not authorized to discard independent reviewed evidence.
+    for candidate in prior_candidates:
+        if (isinstance(candidate, dict)
+                and candidate.get("sourceVideoSha256") == source_video_sha256
+                and "reviewedNegativeSupport" in candidate):
+            support_evidence = dict(support_evidence)
+            support_evidence.setdefault("reviewedNegativeSupport", candidate["reviewedNegativeSupport"])
+            if support_evidence["reviewedNegativeSupport"] != candidate["reviewedNegativeSupport"]:
+                return False
     merged = _merge_exact_source_support_evidence(
         prior, support_evidence, source_video_sha256=source_video_sha256)
     if merged is None:
@@ -1110,6 +1119,21 @@ def observe_source_support_stage(
         )
 
     source_digest = hashlib.sha256(selected_video.read_bytes()).hexdigest()
+    if "reviewedNegativeSupport" in evidence:
+        reviewed_readiness = support_geometry.pre_reconstruction_source_support_readiness(
+            evidence, source_frames=(source_pose or {}).get("frames"),
+            ground_contact_mode=ground_contact_mode, source_pose=source_pose_reference,
+            source_video_path=selected_video, exercise_motion_contract=contract,
+        )
+        if "reviewedNegativeSupportVeto" in reviewed_readiness:
+            return _stage_result(
+                evidence=evidence, readiness=reviewed_readiness,
+                contract_status=contract_status_fn(
+                    contract, evidence, source_pose=source_pose,
+                    selected_video_path=selected_video,
+                ),
+                refreshed=False, persisted=False, steps=["reviewed_negative_support_veto"],
+            )
     body_support_dir = candidate_workspace / "segment_detection" / "body_support"
     stance_cache_dir = (
         Path(stance_review_cache_dir)

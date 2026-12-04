@@ -1,11 +1,12 @@
 package com.gabstra.myworkoutassistant.motionrenderer
 
 import android.content.Context
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
-import android.util.Log
 import android.view.Choreographer
 import android.view.Surface
 import android.view.TextureView
@@ -137,6 +138,7 @@ private data class WearSkeleton(
     val displayTransform: WearSkeletonDisplayCoordinateTransform = WearSkeletonDisplayCoordinateTransform.None,
     val footRestPitchRadians: Map<String, Float> = emptyMap(),
     val nativeFootGeometry: WearNativeFootGeometry? = null,
+    val sharedObject: SharedObjectPlayback? = null,
 )
 
 internal data class WearNativeFootGeometry(
@@ -1064,7 +1066,7 @@ private class WearSkeletonFilamentRenderer(
 
     init {
         WearSkeletonFilamentRuntime.ensureInitialized()
-        engine = Engine.create(Engine.Backend.OPENGL)
+        engine = createSkeletonPreviewEngine(context)
         renderer = engine.createRenderer()
         scene = engine.createScene()
         view = engine.createView()
@@ -1189,23 +1191,28 @@ private class WearSkeletonFilamentRenderer(
 
         if (poseChanged || paletteChanged) {
             val posedFrame = skeleton.frameAt(frameCursor)
+            val sides = skeleton.sidesAt(frameCursor)
             val generatedMesh = buildSingleLowPolyMesh(
                 joints = posedFrame.joints,
                 palette = palette,
-                stableLimbSides = skeleton.sidesAt(frameCursor),
+                stableLimbSides = sides,
                 stableBodyAxes = if (skeleton.fixedRig != null) posedFrame.joints.toBodyAxes() else skeleton.bodyAxesByFrame.getOrNull(resolvedFrameIndex),
                 boneSides = posedFrame.boneSides,
                 shoeOrientation = posedFrame.shoeOrientation,
                 bodyProportions = skeleton.stableBodyProportions(),
                 footRestPitches = skeleton.footRestPitchRadians,
                 nativeFootGeometry = skeleton.nativeFootGeometry,
+                inferredHandOrientation = skeleton.sharedObject?.inferredHandOrientation == true,
             ) ?: GeneratedLowPolyMesh()
+            skeleton.appendSharedObject(generatedMesh, frameCursor)
             val reuseTopology = bodyEntity != 0 &&
                 generatedMesh.vertices.size == bodyVertexCount &&
                 bodyVertexCount > 0
             val includeColors = !reuseTopology || paletteChanged || skeletonChanged
             val mesh = generatedMesh.toShadedMesh(
-                modelBounds = skeleton.bounds.toStableFilamentBounds(),
+                modelBounds = if (skeleton.sharedObject != null) {
+                    lastBounds ?: skeleton.bounds.toStableFilamentBounds()
+                } else skeleton.bounds.toStableFilamentBounds(),
                 includeColors = includeColors,
                 includeIndices = !reuseTopology,
             )
@@ -1647,6 +1654,25 @@ private data class CameraProjectionBounds(
     val top: Double,
 )
 
+private fun createSkeletonPreviewEngine(context: Context): Engine {
+    val packageManager = context.packageManager
+    // The Wear emulator's OpenGL translator can stall on shader-link uniform queries
+    // before submitting the first buffer. Vulkan bypasses that translator.
+    if (Build.HARDWARE == "ranchu" &&
+        packageManager.hasSystemFeature(PackageManager.FEATURE_WATCH) &&
+        packageManager.hasSystemFeature(PackageManager.FEATURE_VULKAN_HARDWARE_VERSION, VulkanVersion1_1)
+    ) {
+        try {
+            return Engine.create(Engine.Backend.VULKAN)
+        } catch (_: IllegalStateException) {
+            // Filament may reject the driver even when Android advertises Vulkan.
+        }
+    }
+    return Engine.create(Engine.Backend.OPENGL)
+}
+
+private const val VulkanVersion1_1 = 0x00401000
+
 private fun createVertexColorMaterial(context: Context, engine: Engine): Material {
     val materialBytes = context.resources
         .openRawResource(R.raw.wear_skeleton)
@@ -1915,7 +1941,7 @@ private fun WearSkeleton.toStableRenderedSceneCameraFrame(
     val bodyProportions = stableBodyProportions()
     frames.indices.forEach { frameIndex ->
         val frame = frameAt(frameIndex.toDouble())
-        val meshVertices = buildSingleLowPolyMesh(
+        val mesh = buildSingleLowPolyMesh(
             joints = frame.joints,
             palette = palette,
             stableLimbSides = sidesAt(frameIndex.toDouble()),
@@ -1925,7 +1951,10 @@ private fun WearSkeleton.toStableRenderedSceneCameraFrame(
             bodyProportions = bodyProportions,
             footRestPitches = footRestPitchRadians,
             nativeFootGeometry = nativeFootGeometry,
-        )?.vertices.orEmpty()
+            inferredHandOrientation = sharedObject?.inferredHandOrientation == true,
+        ) ?: GeneratedLowPolyMesh()
+        appendSharedObject(mesh, frameIndex.toDouble())
+        val meshVertices = mesh.vertices
         meshVertices.forEach(::includeInBounds)
         frameVertices += meshVertices
     }
@@ -2054,6 +2083,7 @@ private fun buildSingleLowPolyMesh(
     bodyProportions: StableBodyProportions,
     footRestPitches: Map<String, Float> = emptyMap(),
     nativeFootGeometry: WearNativeFootGeometry? = null,
+    inferredHandOrientation: Boolean = false,
 ): GeneratedLowPolyMesh? {
     val pelvis = joints["pelvis"] ?: return null
     val neck = joints["neck"] ?: return null
@@ -2476,7 +2506,7 @@ private fun buildSingleLowPolyMesh(
             depthScale = 0.36f,
             fill = palette.limbFill,
             startInset = jointCapClearance(wristName, wristWidth),
-            preferredSide = exportedBoneSide(wristName, handName),
+            preferredSide = if (inferredHandOrientation) boneSides[LimbKey(wristName, handName)] else null,
             muscleBulgeScale = 1.12f,
             muscleBulgePosition = 0.58f,
             roundEnd = true,
@@ -3532,7 +3562,56 @@ private fun WearSkeleton.frameAt(cursor: Double): WearSkeletonFrame {
             }
         }
     }
+    if (sharedObject?.inferredHandOrientation == true) {
+        for (side in listOf("left", "right")) {
+            val shoulder = joints.getValue("${side}_shoulder")
+            val elbow = joints.getValue("${side}_elbow")
+            val wristName = "${side}_wrist"
+            val handName = "${side}_hand"
+            val wrist = joints.getValue(wristName)
+            val hand = joints.getValue(handName)
+            val handDirection = hand - wrist
+            require(handDirection.length() > 0.0001f) { "Degenerate inferred hand direction" }
+            val axis = handDirection * (1f / handDirection.length())
+            val normal = (elbow - shoulder).cross(wrist - elbow)
+            val lateral = normal - axis * normal.dot(axis)
+            require(lateral.length() > 0.0001f) { "Unresolved inferred hand bend plane" }
+            sides[LimbKey(wristName, handName)] = lateral * (1f / lateral.length())
+        }
+    }
     return WearSkeletonFrame(joints, sides, shoeOrientation)
+}
+
+private fun WearSkeleton.appendSharedObject(mesh: GeneratedLowPolyMesh, cursor: Double) {
+    val objectPlayback = sharedObject ?: return
+    val pose = objectPlayback.sample(cursor, loopable)
+    val fill = Color(0xFFFFB347)
+    fun point(local: DoubleArray): WearSkeletonVec3 {
+        val (x, y, z) = pose.transformPoint(local)
+        return displayTransform.apply(WearSkeletonVec3(x.toFloat(), y.toFloat(), z.toFloat()))
+    }
+    val xAxis = WearSkeletonVec3(1f, 0f, 0f)
+    val yAxis = WearSkeletonVec3(0f, 1f, 0f)
+    val zAxis = WearSkeletonVec3(0f, 0f, 1f)
+    if (objectPlayback.capsules.isEmpty()) {
+        for (local in objectPlayback.localContacts.values) {
+            addLowPolySphere(mesh, point(local), yAxis, xAxis, zAxis, 0.008f, fill)
+        }
+    }
+    for (capsule in objectPlayback.capsules) {
+        val start = point(capsule.start)
+        val end = point(capsule.end)
+        val radius = capsule.radius
+        addLowPolySphere(mesh, start, yAxis, xAxis, zAxis, radius, fill)
+        if (capsule.start.contentEquals(capsule.end)) continue
+        addLowPolySphere(mesh, end, yAxis, xAxis, zAxis, radius, fill)
+        val up = (end - start).normalizedOr(yAxis)
+        val side = up.cross(if (abs(up.y) < 0.9f) yAxis else zAxis).normalizedOr(xAxis)
+        val depth = side.cross(up)
+        val lower = addMeshRing(mesh, start, side, depth, radius, radius, 8)
+        val upper = addMeshRing(mesh, end, side, depth, radius, radius, 8)
+        addMeshStrip(mesh, lower, upper, fill)
+    }
 }
 
 private fun WearSkeleton.sidesAt(cursor: Double): Map<LimbKey, WearSkeletonVec3> {
@@ -3570,6 +3649,7 @@ private fun WearSkeleton.sidesAt(cursor: Double): Map<LimbKey, WearSkeletonVec3>
 
 private fun parseWearSkeleton(json: String): WearSkeleton {
     val root = JsonParser.parseString(json).asJsonObject
+    val sharedObject = SharedObjectPlayback.parse(root)
     val boundsObject = root.getAsJsonObject("bounds")
     // Browser exports keep coordinates canonical; restore removed preview-only transforms when drawing.
     val displayCoordinateTransform = root.toWearSkeletonDisplayCoordinateTransform()
@@ -3626,8 +3706,9 @@ private fun parseWearSkeleton(json: String): WearSkeleton {
     val loopable = root.optionalJsonObject("loop")?.optionalBoolean("enabled") ?: true
     val nativeFootGeometry = parseNativeFootGeometry(root)
     val fixedRig = root.optionalJsonObject("fixedRig")?.let {
-        FixedRigPlayback.parse(it, frames.size, nativeFootGeometry, root.optionalJsonObject("canonicalExecution"))
+        FixedRigPlayback.parse(it, frames.size, nativeFootGeometry, root.optionalJsonObject("canonicalExecution"), root)
     }
+    require(sharedObject == null || fixedRig != null) { "Object phase requires fixed-rig playback" }
     val playbackFrames = if (fixedRig == null) smoothJointTracks(frames, loopable) else frames.mapIndexed { index, frame ->
         val pose = fixedRig.samplePose(index.toDouble(), wrap = loopable)
         val joints = pose.joints.mapValues { (_, point) ->
@@ -3669,6 +3750,7 @@ private fun parseWearSkeleton(json: String): WearSkeleton {
                 ?.let { side to it }
         }.toMap(),
         nativeFootGeometry = nativeFootGeometry,
+        sharedObject = sharedObject,
     )
 }
 

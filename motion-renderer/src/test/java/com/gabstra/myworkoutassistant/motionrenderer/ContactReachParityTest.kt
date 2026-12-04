@@ -52,6 +52,17 @@ class ContactReachParityTest {
         assertProductionSamples(fixture("fixed-rig-conditioned-reach-parity.json"))
     }
 
+    @Test
+    fun continuousContactExactRetainedCandidateMatchesPython() {
+        val path = System.getenv("MOTION_CONTINUOUS_CONTACT_FIXTURE")
+        org.junit.Assume.assumeNotNull(path)
+        val data = JsonParser.parseString(java.io.File(checkNotNull(path)).readText()).asJsonObject
+        assertEquals("continuous",
+            data.getAsJsonObject("rig").getAsJsonObject("contactFootTracks")
+                .get("projectionMode").asString)
+        assertProductionSamples(data)
+    }
+
     private fun assertProductionSamples(data: JsonObject) {
         val rig = FixedRigPlayback.parse(
             data.getAsJsonObject("rig"), data.get("frameCount").asInt,

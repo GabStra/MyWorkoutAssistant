@@ -1,0 +1,2014 @@
+"""Process boundary and evidence for the coupled solver (no motion generation).
+
+The worker receives only a locally generated pickle, never an external artifact.
+The stdin gate lets the supervisor establish ownership before any solver work.
+"""
+from contextlib import contextmanager, nullcontext
+import hashlib
+import json
+import os
+from pathlib import Path
+import pickle
+import signal
+import subprocess
+import sys
+import tempfile
+from time import monotonic
+
+
+def atomic_pickle(path, value):
+    path = Path(path)
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as stream:
+            temporary = Path(stream.name)
+            pickle.dump(value, stream, protocol=pickle.HIGHEST_PROTOCOL)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, path)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+
+
+def restoration_block_basis(margins, jacobian, row_layout):
+    """Propose a small whole-chart search space, NOT a translated derivative.
+
+    One regularized direction per deficient family balances column units locally.
+    Historical models may suggest this space, but callers must differentiate
+    and separate every row at their actual new base. No observed zero establishes
+    structural sparsity. Row-L1 normalization keeps a reduced infinity trust box
+    inside the same full-coordinate box.
+    """
+    import numpy as np
+
+    margins = np.asarray(margins, float)
+    if (margins.ndim != 1 or jacobian.shape[0] != margins.size
+            or sum(count for _, count in row_layout) != margins.size
+            or not np.isfinite(margins).all()
+            or not np.isfinite(jacobian.data).all()):
+        raise ValueError("invalid block restoration model")
+    directions, offset = [], 0
+    for _, count in row_layout:
+        indices = np.flatnonzero(margins[offset:offset + count] < 0) + offset
+        offset += count
+        if not len(indices):
+            continue
+        block = jacobian[indices].toarray()
+        scale = np.linalg.norm(block, axis=0)
+        scale[scale == 0] = 1.
+        normalized = block / scale
+        gram = normalized.T @ normalized
+        ridge = max(float(np.trace(gram)) / gram.shape[0], 1.) * 1e-6
+        direction = np.linalg.solve(
+            gram + ridge * np.eye(gram.shape[0]),
+            normalized.T @ (-margins[indices])) / scale
+        maximum = float(np.max(abs(direction)))
+        if maximum > 0:
+            directions.append(direction / maximum)
+    if not directions:
+        raise ValueError("no deficient-family search direction")
+    u, singular, _ = np.linalg.svd(np.column_stack(directions), full_matrices=False)
+    rank = int(np.sum(singular > np.finfo(float).eps * max(u.shape) * singular[0]))
+    basis = u[:, :rank]
+    basis /= np.max(np.sum(abs(basis), axis=1))
+    if not np.isfinite(basis).all() or not rank:
+        raise ValueError("invalid restoration search basis")
+    return basis
+
+
+def run_owned_process(command, *, directory, deadline, cwd=None, memory_limit_bytes=None):
+    """Wait only to the absolute deadline; always reap the exact owned child.
+
+    On Windows the existing kill-on-close Job owns descendants too. On POSIX a
+    dedicated session owns the process group. Cleanup is also run on interruption.
+    """
+    from .child_process import ChildProcessOwner
+
+    if monotonic() >= deadline:
+        return "deadline", None
+    owner = None
+    with (Path(directory) / "worker.log").open("wb") as log:
+        process = subprocess.Popen(
+            command, stdin=subprocess.PIPE, stdout=log, stderr=log,
+            cwd=cwd,
+            start_new_session=os.name != "nt",
+            creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0)
+        try:
+            owner = (ChildProcessOwner(process) if memory_limit_bytes is None else
+                     ChildProcessOwner(process, memory_limit_bytes=memory_limit_bytes))
+            try:
+                process.communicate(b"go\n", timeout=max(0., deadline-monotonic()))
+                outcome = "completed"
+            except subprocess.TimeoutExpired:
+                outcome = "deadline"
+        finally:
+            if owner is not None:
+                owner.close()
+            if os.name != "nt":
+                try:
+                    os.killpg(process.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+            if process.poll() is None:
+                process.kill()
+            process.wait(timeout=5.)
+            if process.stdin is not None:
+                process.stdin.close()
+        return outcome, process.returncode
+
+
+def supervise_source_conic(problem, initial, bounds, *, directory, runtime,
+                           seconds, memory_limit_bytes, trial_guard=None, **policy):
+    """Run the actual source chart in an owned, pinned, bounded CPU worker.
+
+    Requests are trusted local pickles. A nonzero exit or deadline never loads
+    a result. Callers must still establish source admission independently.
+    """
+    import math
+    import shutil
+    if not math.isfinite(seconds) or seconds <= 0:
+        raise ValueError("finite positive source conic budget required")
+    if type(memory_limit_bytes) is not int or memory_limit_bytes <= 0:
+        raise ValueError("positive source conic memory budget required")
+    directory = Path(directory).resolve()
+    directory.mkdir(exist_ok=False, parents=True)
+    runtime = Path(runtime).resolve()
+    started = monotonic()
+    deadline = started+seconds
+    package = Path(__file__).resolve().parent
+    snapshot = directory / "producer-snapshot" / package.name
+    shutil.copytree(package, snapshot, ignore=shutil.ignore_patterns("__pycache__"))
+    snapshot_hashes = _source_conic_snapshot_hashes(snapshot)
+    atomic_pickle(directory / "request.pkl", dict(
+        problem=problem, initial=initial, bounds=bounds, deadline=deadline,
+        trial_guard=trial_guard, policy=policy, runtime=str(runtime),
+        snapshot_hashes=snapshot_hashes))
+    code = ("import sys; from pathlib import Path; "
+            "sys.path.insert(0, str(Path(sys.argv[1]) / 'producer-snapshot')); "
+            "from exercise_motion_pkg.coupled_solver_execution import "
+            "_source_conic_worker; _source_conic_worker()")
+    outcome, returncode = run_owned_process(
+        [sys.executable, "-B", "-c", code, str(directory)], directory=directory,
+        deadline=deadline, memory_limit_bytes=memory_limit_bytes)
+    receipt = dict(outcome=outcome, returncode=returncode,
+                   seconds=monotonic()-started, wallBudgetSeconds=seconds,
+                   memoryLimitBytes=memory_limit_bytes, runtime=str(runtime),
+                   admitted=False)
+    (directory / "supervisor.json").write_text(json.dumps(receipt), encoding="utf-8")
+    if outcome != "completed" or returncode != 0:
+        return None
+    with (directory / "result.pkl").open("rb") as stream:
+        return pickle.load(stream)
+
+
+def _source_conic_snapshot_hashes(package):
+    return {
+        path.relative_to(package).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
+        for path in sorted(package.rglob("*")) if path.is_file()
+    }
+
+
+def _source_conic_worker():
+    if sys.stdin.buffer.readline() != b"go\n":
+        raise RuntimeError("source conic ownership gate not released")
+    directory = Path(sys.argv[1])
+    package = directory / "producer-snapshot" / "exercise_motion_pkg"
+    if Path(__file__).resolve().parent != package:
+        raise RuntimeError("source conic worker did not load from its producer snapshot")
+    with (directory / "request.pkl").open("rb") as stream:
+        request = pickle.load(stream)
+    snapshot_hashes = request.pop("snapshot_hashes")
+
+    def verify_snapshot():
+        if _source_conic_snapshot_hashes(package) != snapshot_hashes:
+            raise RuntimeError("source conic producer snapshot changed")
+        for name, module in tuple(sys.modules.items()):
+            if name == "exercise_motion_pkg" or name.startswith("exercise_motion_pkg."):
+                origin = getattr(module, "__file__", None)
+                if origin is None or not Path(origin).resolve().is_relative_to(package):
+                    raise RuntimeError(f"source conic package import escaped snapshot: {name}")
+
+    verify_snapshot()
+    sources = {path.name: path.read_bytes() for path in package.glob("*.py")}
+    atomic_pickle(directory / "producer-sources.pkl", sources)
+    (directory / "producer-hashes.json").write_text(json.dumps({
+        name: hashlib.sha256(content).hexdigest() for name, content in sources.items()
+    }), encoding="utf-8")
+    runtime = Path(request.pop("runtime"))
+    sys.path.insert(1, str(runtime))
+    import clarabel
+    if (clarabel.__version__ != "0.11.1"
+            or not Path(clarabel.__file__).resolve().is_relative_to(runtime)):
+        raise RuntimeError("isolated pinned Clarabel 0.11.1 required")
+    problem = request.pop("problem")
+    policy = request.pop("policy")
+    policy["require_final_replay"] = True
+    result = problem.restore_conic_contract(
+        **request, **policy, evidence=SolverEvidence(directory))
+    verify_snapshot()
+    result["producerSnapshot"] = {
+        "root": str(package),
+        "sha256": hashlib.sha256(
+            json.dumps(snapshot_hashes, sort_keys=True).encode()).hexdigest(),
+    }
+    atomic_pickle(directory / "result.pkl", result)
+
+
+class SolverEvidence:
+    def __init__(self, directory, *, checkpoint_name="checkpoint.pkl"):
+        self.directory = Path(directory)
+        self.checkpoint_name = checkpoint_name
+        self.started = monotonic()
+        self.totals = {}
+        self.counts = {}
+
+    def event(self, event, **fields):
+        with (self.directory / "phases.jsonl").open("a", encoding="utf-8") as stream:
+            stream.write(json.dumps(dict(event=event, seconds=monotonic()-self.started,
+                                         monotonicSeconds=monotonic(), pid=os.getpid(),
+                                         **fields)) + "\n")
+            stream.flush()
+
+    @contextmanager
+    def phase(self, name):
+        start = monotonic()
+        self.event("begin", phase=name)
+        try:
+            yield
+        finally:
+            seconds = monotonic()-start
+            self.totals[name] = self.totals.get(name, 0.) + seconds
+            self.counts[name] = self.counts.get(name, 0) + 1
+            self.event("end", phase=name, elapsedSeconds=seconds)
+
+    def checkpoint(self, value, kind, **metadata):
+        atomic_pickle(self.directory / self.checkpoint_name,
+                      dict(value=value.copy(), kind=kind, **metadata))
+        self.event("checkpoint", kind=kind, **metadata)
+
+
+class ProfileComplete(Exception):
+    """The first linearization was measured; no trial trajectory was evaluated."""
+
+
+class InitialFeasibilityRequired(ValueError):
+    """The seed needs restoration; this is not an infeasibility certificate."""
+
+
+def _colored_csr_difference(probe, x, base, bounds, pattern, groups, rows):
+    """Write nonzero differences into CSR storage without a dense/COO assembly."""
+    import numpy as np
+    from scipy.optimize._numdiff import _adjust_scheme_to_bounds, _compute_absolute_step
+    from scipy.sparse import csr_matrix
+
+    stencil = pattern[rows].tocsr()
+    columns = stencil.indices
+    samples = np.repeat(rows, np.diff(stencil.indptr))
+    colors = groups[columns]
+    order = np.argsort(colors, kind="stable")
+    partitions = np.searchsorted(colors[order], np.arange(groups.max()+2))
+    steps = _compute_absolute_step(None, x, base, "2-point")
+    steps, _ = _adjust_scheme_to_bounds(x, steps, 1, "1-sided", *bounds)
+    data = np.empty(len(columns), dtype=float)
+    for color, (start, end) in enumerate(zip(partitions[:-1], partitions[1:])):
+        if start == end:
+            continue
+        indices = order[start:end]
+        # Columns outside every sampled row's stencil have no modeled
+        # influence on those rows and need not invalidate playback intervals.
+        changed = np.unique(columns[indices])
+        trial = x.copy()
+        trial[changed] += steps[changed]
+        values = probe(trial)
+        sample = samples[indices]
+        column = columns[indices]
+        data[indices] = (values[sample]-base[sample])/(trial[column]-x[column])
+    counts = np.zeros(len(base), dtype=stencil.indptr.dtype)
+    counts[rows] = np.diff(stencil.indptr)
+    indptr = np.r_[0, np.cumsum(counts, dtype=counts.dtype)]
+    result = csr_matrix((data, columns, indptr), shape=pattern.shape)
+    result.eliminate_zeros()
+    return result
+
+
+def restore_feasibility(margins, initial, bounds, sparse, deadline, evidence,
+                        *, checkpoint_value=lambda x: x, max_nfev=60,
+                        trial_guard=None, row_layout=None, norm_constraints=None,
+                        difference_replay=None, coloring_stencil=None, linearization_feedback=None,
+                        phase_local_direction=None, family_width=None):
+    """Restore deficits without trading away any initially satisfied hard row.
+
+    Restoration iterates are diagnostic, not feasible checkpoints. The caller
+    owns margin units/limits and the production sampling clock. A bounded stop
+    without all margins satisfied is not evidence that the problem is infeasible.
+    Signed-margin linearizations constrain protected rows before proposing a
+    step. Exact nonlinear rejection remains authoritative.
+    ``trial_guard`` optionally vetoes nonlinear trials using independent
+    serialized checks; it is never evaluated as a finite-difference residual.
+    ``norm_constraints`` reads the latest margins evaluation's (row_ids, data),
+    with data columns (vx, vy, vz, lower_length, upper_length). Bounds may
+    depend on the parameters. It must describe the exact scalar production
+    rows; it does not supply alternative admission thresholds.
+    """
+    import numpy as np
+
+    def checked(x):
+        if monotonic() >= deadline:
+            raise TimeoutError("coupled restoration deadline")
+        result = np.asarray(margins(x), dtype=float).ravel()
+        if not np.isfinite(result).all():
+            raise ValueError("nonfinite hard constraint margins")
+        return result
+
+    seed = checked(initial)
+    if np.all(seed >= 0.):
+        return initial.copy() if trial_guard is None or trial_guard(initial) else None
+    protected = seed >= 0.
+    evidence.event("restoration_required", violatedRows=int((~protected).sum()),
+                   minimumMargin=float(seed.min()))
+    restoration = SolverEvidence(evidence.directory, checkpoint_name="restoration.pkl")
+    restoration.totals = evidence.totals
+    restoration.counts = evidence.counts
+
+    def preserves_satisfied_rows(current):
+        rejected = np.flatnonzero(protected & (current < 0.))
+        if rejected.size:
+            worst = rejected[np.argsort(current[rejected])[:16]]
+            evidence.event(
+                "restoration_protected_rejection", violatedRows=int(rejected.size),
+                worstRows=worst.tolist(), margins=current[worst].tolist())
+        return not rejected.size
+
+    try:
+        fit = _constrained_restoration(
+            checked, initial, bounds, sparse, deadline, restoration,
+            protected, preserves_satisfied_rows, checkpoint_value, max_nfev,
+            trial_guard=trial_guard, row_layout=row_layout,
+            norm_constraints=norm_constraints, difference_replay=difference_replay,
+            coloring_stencil=coloring_stencil, linearization_feedback=linearization_feedback,
+            phase_local_direction=phase_local_direction, family_width=family_width)
+    except TimeoutError:
+        evidence.event("restoration_stopped", reason="deadline", feasible=False)
+        raise
+    remaining = checked(fit.x)
+    feasible = bool(np.all(remaining >= 0.)
+                    and (trial_guard is None or trial_guard(fit.x)))
+    evidence.event("restoration_stopped", reason=str(fit.message), feasible=feasible,
+                   violatedRows=int((remaining < 0.).sum()),
+                   minimumMargin=float(remaining.min()))
+    return fit.x.copy() if feasible else None
+
+
+def restoration_family_regressions(before, after, row_layout):
+    """Report every family whose worst or total deficit increased."""
+    import numpy as np
+
+    before, after = np.asarray(before), np.asarray(after)
+    if before.shape != after.shape or before.ndim != 1:
+        raise ValueError("family rows must have identical vector shape")
+    offset, regressions = 0, []
+    for name, count in row_layout:
+        if not isinstance(count, (int, np.integer)) or count <= 0:
+            raise ValueError("invalid family row count")
+        old = np.maximum(-before[offset:offset+count], 0.)
+        new = np.maximum(-after[offset:offset+count], 0.)
+        if len(old) != count or not np.isfinite(old).all() or not np.isfinite(new).all():
+            raise ValueError("invalid family rows")
+        if new.sum() > old.sum() or new.max() > old.max():
+            regressions.append(name)
+        offset += count
+    if offset != len(before):
+        raise ValueError("family layout must cover every production row")
+    return regressions
+
+
+def restoration_tradeoff_filter(before, after, row_layout, relative_budget, family_weights=None):
+    """Dimensionless local feasibility filter, never a final-motion tolerance.
+
+    Normalize each failing family's sum and peak by the immutable trial base.
+    Require aggregate normalized improvement and bound every family's temporary
+    regression. Previously passing rows are still exact hard constraints.
+    """
+    import numpy as np
+
+    if not np.isfinite(relative_budget) or not 0 < relative_budget <= 1:
+        raise ValueError("tradeoff budget must be in (0, 1]")
+    restoration_family_regressions(before, after, row_layout)
+    before, after = np.asarray(before), np.asarray(after)
+    ratios, offset = [], 0
+    for name, count in row_layout:
+        old = np.maximum(-before[offset:offset+count], 0.)
+        new = np.maximum(-after[offset:offset+count], 0.)
+        if old.sum() > 0:
+            ratios.append((name, float(new.sum()/old.sum()), float(new.max()/old.max())))
+        offset += count
+    protected_failures = int(np.sum((before >= 0) & (after < 0)))
+    weights = family_weights or {}
+    mean_total = float(np.average([r[1] for r in ratios],
+                                  weights=[weights.get(r[0], 1.) for r in ratios])) if ratios else 0.
+    worst_peak = max((r[2] for r in ratios), default=0.)
+    within_budget = all(max(total, peak) <= 1+relative_budget
+                        for _, total, peak in ratios)
+    improves = mean_total < 1.
+    return dict(
+        passed=bool(not protected_failures and within_budget and improves),
+        relativeBudget=float(relative_budget), normalizedMeanTotal=mean_total,
+        normalizedWorstPeak=worst_peak, protectedRowFailures=protected_failures,
+        withinBudget=within_budget, familyRatios=ratios,
+        finalMotionAdmission=False)
+
+
+class RetryableConicProposalError(RuntimeError):
+    """A trust box failed to yield a proposal, not a proof of infeasibility."""
+
+
+def bounded_nonlinear_acceptance(base, base_margins, protected, propose, predict,
+                                 separate, *, identity, expected_identity,
+                                 deadline, evidence, radius=.1, max_trials=6,
+                                 trial_guard=None, row_layout=None,
+                                 failed_family_tradeoff=0., model_step_guard=None,
+                                 trust_step_size=None, refine_rejected_model=None,
+                                 max_ray_contractions=0, family_weights=None):
+    """Try bounded models at one immutable reference, never promote a motion.
+
+    ``propose(radius)`` returns a displacement for that infinity-norm box.
+    Numerical bound overshoot is contracted before prediction and separation.
+    ``predict(step)`` must separate the complete saved model, not its working
+    set. ``separate`` must return every production row in the bound identity's
+    order. Identity includes reference, producer, clock and row provenance.
+    A returned restoration step requires relinearization before another step
+    and independent serialized admission before becoming usable motion.
+    """
+    import numpy as np
+
+    x = np.asarray(base, dtype=float).copy()
+    current = np.asarray(base_margins, dtype=float).copy()
+    protected = np.asarray(protected, dtype=bool).copy()
+    if (x.ndim != 1 or current.ndim != 1 or not current.size
+            or protected.shape != current.shape or not np.isfinite(x).all()
+            or not np.isfinite(current).all() or np.any(current[protected] < 0.)
+            or not np.isfinite(radius) or radius <= 0 or max_trials < 1
+            or type(max_ray_contractions) is not int or max_ray_contractions < 0):
+        raise ValueError("invalid bounded nonlinear reference")
+
+    def check_identity():
+        if identity() != expected_identity:
+            raise ValueError("linearization reference/producer identity changed")
+        if monotonic() >= deadline:
+            raise TimeoutError("bounded nonlinear acceptance deadline")
+
+    def checked_rows(value):
+        rows = np.asarray(value, dtype=float)
+        if rows.shape != current.shape or not np.isfinite(rows).all():
+            raise ValueError("nonfinite or changed production rows")
+        return rows
+
+    check_identity()
+    if not 0 <= failed_family_tradeoff <= 1 or (
+            failed_family_tradeoff and row_layout is None):
+        raise ValueError("invalid failed-family tradeoff policy")
+    reproduced = checked_rows(separate(x.copy()))
+    check_identity()
+    if not np.array_equal(reproduced, current):
+        raise ValueError("saved linearization base margins changed")
+    merit = float(np.maximum(-current, 0.).sum())
+    retry_step = None
+    contractions = 0
+    for iteration in range(max_trials):
+        check_identity()
+        if retry_step is None:
+            contractions = 0
+            try:
+                step = np.asarray(propose(radius), dtype=float).copy()
+            except RetryableConicProposalError as failure:
+                evidence.event("bounded_proposal_retry", iteration=iteration, radius=radius,
+                               reason=str(failure), admitted=False)
+                radius *= .25
+                continue
+        else:
+            step, retry_step = retry_step, None
+        check_identity()
+        if step.shape != x.shape or not np.isfinite(step).all():
+            raise ValueError("invalid bounded proposal")
+        largest = (float(np.max(abs(step), initial=0.)) if trust_step_size is None
+                   else float(trust_step_size(step, radius)))
+        if largest > radius:
+            step *= radius/largest
+            if trust_step_size is None:
+                step = np.clip(step, -radius, radius)
+            evidence.event("bounded_proposal_contraction", maximumRawStep=largest,
+                           radius=radius)
+        prediction = checked_rows(predict(step.copy()))
+        predicted_reduction = merit-float(np.maximum(-prediction, 0.).sum())
+        model_regressions = (restoration_family_regressions(current, prediction, row_layout)
+                             if row_layout is not None else [])
+        model_filter = (restoration_tradeoff_filter(
+            current, prediction, row_layout, failed_family_tradeoff, family_weights)
+            if failed_family_tradeoff else None)
+        if model_filter is not None:
+            predicted_reduction = 1.-model_filter["normalizedMeanTotal"]
+        model_guard_passed = model_step_guard is None or bool(model_step_guard(step.copy()))
+        if (np.any(prediction[protected] < 0.) or predicted_reduction <= 0.
+                or not model_guard_passed
+                or (not model_filter["passed"] if model_filter is not None
+                    else bool(model_regressions))):
+            failures = np.flatnonzero(protected & (prediction < 0.))
+            atomic_pickle(evidence.directory / f"model-rejection-{iteration}.pkl",
+                          dict(base=x.copy(), step=step.copy(), predicted=prediction,
+                               protectedFailures=failures, identity=expected_identity,
+                               familyRegressions=model_regressions,
+                               radius=radius, admitted=False, acceptedRestorationStep=False))
+            evidence.event("bounded_model_rejection", iteration=iteration, radius=radius,
+                           protectedFailures=int(failures.size),
+                           minimumProtectedPrediction=float(prediction[protected].min())
+                           if protected.any() else None,
+                           modelGuardPassed=model_guard_passed,
+                           predictedReduction=predicted_reduction)
+            radius *= .25
+            continue
+        check_identity()
+        trial = x+step
+        candidate = checked_rows(separate(trial.copy()))
+        check_identity()
+        reduction = merit-float(np.maximum(-candidate, 0.).sum())
+        failed = np.flatnonzero(protected & (candidate < 0.))
+        regressions = (restoration_family_regressions(current, candidate, row_layout)
+                       if row_layout is not None else [])
+        candidate_filter = (restoration_tradeoff_filter(
+            current, candidate, row_layout, failed_family_tradeoff, family_weights)
+            if failed_family_tradeoff else None)
+        if candidate_filter is not None:
+            reduction = 1.-candidate_filter["normalizedMeanTotal"]
+        ratio = reduction/predicted_reduction
+        safe = not failed.size and (
+            candidate_filter["passed"] if candidate_filter is not None else not regressions)
+        if safe and reduction > 0. and ratio > .05 and trial_guard is not None:
+            safe = bool(trial_guard(trial.copy())) and safe
+        check_identity()
+        accepted = bool(safe and reduction > 0. and ratio > .05)
+        error = prediction-candidate
+        record = dict(base=x.copy(), value=trial, margins=candidate,
+                      predicted=prediction, radius=radius, ratio=ratio,
+                      predictedReduction=predicted_reduction, actualReduction=reduction,
+                      protectedFailures=failed, familyRegressions=regressions, modelError=error,
+                      modelTradeoffFilter=model_filter, nonlinearTradeoffFilter=candidate_filter,
+                      reductionMetric=("normalized_family_mean" if candidate_filter is not None
+                                       else "sum_deficits"),
+                      identity=expected_identity, acceptedRestorationStep=accepted,
+                      admitted=False, requiresRelinearization=accepted)
+        atomic_pickle(evidence.directory / f"bounded-trial-{iteration}.pkl", record)
+        evidence.event("bounded_nonlinear_trial", iteration=iteration, radius=radius,
+                       protectedFailures=int(failed.size), ratio=ratio,
+                       actualReduction=reduction, predictedReduction=predicted_reduction,
+                       maximumModelError=float(np.max(abs(error))),
+                       acceptedRestorationStep=accepted, admitted=False)
+        if accepted:
+            return record
+        if refine_rejected_model is not None and refine_rejected_model(record):
+            continue
+        # A smaller box reoptimizes the direction and can land on the same
+        # nonlinear boundary again. Try the interior of this particular ray
+        # instead. The retry consumes a normal trial and rechecks every gate.
+        if predicted_reduction > 0. and contractions < max_ray_contractions:
+            contractions += 1
+            retry_step = .5 * step
+            evidence.event("bounded_rejected_ray_contraction", iteration=iteration,
+                           radius=radius, contractions=contractions, admitted=False)
+            continue
+        radius *= .25
+    return None
+
+
+def contract_protected_model(step, predict, protected, *, max_contractions=8):
+    """Find a strictly checked dyadic contraction, without changing tolerances.
+
+    Solver feasibility tolerances do not certify the returned point. Contract
+    toward the already checked base and evaluate every model row again. This
+    does not assume convexity of lower norm bounds and does not certify the
+    nonlinear artifact. If no checked point is found, retain the original
+    proposal for the ordinary fail-closed rejection path.
+    """
+    import numpy as np
+
+    original = np.asarray(step, dtype=float).copy()
+    candidate = original.copy()
+    for count in range(max_contractions + 1):
+        rows = np.asarray(predict(candidate), dtype=float)
+        if rows.shape != protected.shape or not np.isfinite(rows).all():
+            raise ValueError("invalid complete model prediction")
+        if np.all(rows[protected] >= 0.):
+            return candidate, count
+        candidate *= .5
+    return original, None
+
+
+def bounded_conic_restoration(initial, separate, linearize, *, identity,
+                              expected_identity, bounds, deadline, evidence,
+                              trial_guard, radius=.1, max_bases=3,
+                              max_trials=4, max_active_sets=6,
+                              minimum_relative_reduction=.01,
+                              checkpoint_value=lambda value: value,
+                              failed_family_tradeoff=0., model_step_guard=None,
+                              chart_trust_box=None, on_accepted=None,
+                              max_ray_contractions=0, family_weights=None,
+                              exact_guard_cuts=None, initial_guard_cuts=None):
+    """Bounded restoration, with a new model at EVERY accepted base.
+
+    ``linearize(x)`` returns base, margins, jacobian, norm_rows, norm_vectors,
+    norm_jacobian, row_layout and identity. The identity callback must bind all
+    source/producer/row provenance. The caller must run this inside an owned,
+    memory-limited worker: cooperative deadlines cannot interrupt native code.
+    The mandatory guard owns independent serialized checks, not model checks.
+    Returned checkpoints are restoration evidence, never motion admission.
+    """
+    import numpy as np
+
+    if (trial_guard is None or min(max_bases, max_trials, max_active_sets) < 1
+            or not 0 < minimum_relative_reduction < 1):
+        raise ValueError("invalid bounded conic policy")
+    x = np.asarray(initial, dtype=float).copy()
+    lower, upper = np.broadcast_arrays(*bounds, x)[:2]
+
+    def check():
+        if identity() != expected_identity:
+            raise ValueError("source/producer/row identity changed")
+        if monotonic() >= deadline:
+            raise TimeoutError("bounded conic deadline")
+
+    check()
+    current = np.asarray(separate(x.copy()), dtype=float)
+    if (current.ndim != 1 or not current.size or not np.isfinite(current).all()
+            or not np.isfinite(x).all() or np.any(x < lower) or np.any(x > upper)):
+        raise ValueError("invalid conic base")
+    protected = current >= 0.
+    accepted = []
+    for iteration in range(max_bases):
+        check()
+        if np.all(current >= 0.):
+            break
+        with evidence.phase("fresh_conic_linearization"):
+            model = linearize(x.copy())
+        check()
+        if (model["identity"] != expected_identity
+                or not np.array_equal(model["base"], x)
+                or not np.array_equal(model["margins"], current)):
+            raise ValueError("stale conic linearization identity/base")
+        active = restoration_active_rows(current, protected, model["row_layout"])
+        ids = model["norm_rows"]
+        reserve = np.zeros_like(current)
+        refinements = {}
+        cut_base = x.copy()
+        cut_identity = expected_identity
+        exact_planes = (None if initial_guard_cuts is None
+                        else initial_guard_cuts(x.copy(), bounds))
+        check()
+        boundary_planes = {}
+
+        def refine_rejected_model(record):
+            nonlocal exact_planes, cut_base, cut_identity
+            if cut_identity != expected_identity or not np.array_equal(cut_base, x):
+                exact_planes = None
+                cut_base = x.copy()
+                cut_identity = expected_identity
+            if exact_guard_cuts is not None:
+                updated_planes = exact_guard_cuts(x.copy(), bounds)
+                if updated_planes is not None:
+                    exact_planes = updated_planes
+                    evidence.event("conic_guard_cuts_relinearized",
+                                   baseDigest=hashlib.sha256(
+                                       np.asarray(x, dtype=np.float64).tobytes()).hexdigest(),
+                                   cutCount=len(updated_planes[0]), admitted=False)
+                    check()
+                    return True
+            failed = record["protectedFailures"]
+            box = record["radius"]
+            if not len(failed) or refinements.get(box, 0) >= 2:
+                return False
+            # A reserve capped by the available slack cannot repair a row
+            # already on its boundary. Add a directional secant at that
+            # witness instead; unlike a positive reserve it keeps zero
+            # feasible. This is only a search cut, not a certificate.
+            step = record["value"] - x
+            squared_step = float(step @ step)
+            boundary = failed[current[failed] == 0.]
+            cut_rows = []
+            if squared_step > 0.:
+                for row in boundary:
+                    gradient = model["jacobian"][int(row)].toarray().ravel()
+                    mismatch = float(gradient @ step - record["margins"][row])
+                    if mismatch > 0.:
+                        boundary_planes.setdefault(box, []).append(
+                            gradient - (2. * mismatch / squared_step) * step)
+                        cut_rows.append(int(row))
+            previous = reserve[failed]
+            updated = np.minimum(.5 * current[failed], np.maximum(
+                2. * previous, 2. * np.maximum(record["modelError"][failed], 0.)))
+            changed = updated > previous
+            if not changed.any() and not cut_rows:
+                return False
+            rows = failed[changed]
+            reserve[rows] = updated[changed]
+            active[rows] = True
+            refinements[box] = refinements.get(box, 0) + 1
+            evidence.event("conic_nonlinear_model_refinement", base=iteration,
+                           radius=box, rows=rows.tolist(), reserve=reserve[rows].tolist(),
+                           boundaryCutRows=cut_rows,
+                           admitted=False)
+            return True
+
+        def predict(step):
+            rows = np.asarray(current + model["jacobian"] @ step).copy()
+            data = model["norm_vectors"] + np.einsum(
+                "ijk,k->ij", model["norm_jacobian"], step)
+            lengths = np.linalg.norm(data[:, :3], axis=1)
+            norm_margins = np.minimum(data[:, 4]-lengths, lengths-data[:, 3])
+            # An active SOC can return a slightly negative margin at solver
+            # precision. In particular a zero-margin source envelope cannot
+            # reliably be repaired by scaling a tangent step toward zero.
+            # Canonicalize only the proposal model; nonlinear and serialized
+            # rows retain their strict sign and original units.
+            magnitude = np.maximum.reduce((lengths, abs(data[:, 3]), abs(data[:, 4])))
+            dust = protected[ids] & (norm_margins < 0.) & (
+                norm_margins >= -1e-10 * magnitude)
+            rows[ids] = np.where(dust, 0., norm_margins)
+            return rows
+
+        def propose(box):
+            chart_box = None if chart_trust_box is None else chart_trust_box(x, box)
+            step_lo, step_hi = ((None, None) if chart_box is not None else
+                                (np.maximum(lower-x, -box), np.minimum(upper-x, box)))
+            # Keep zero feasible while giving locally nonlinear protected
+            # witnesses some room inside the affine/SOC proposal boundary.
+            guarded_vectors = model["norm_vectors"].copy()
+            guarded_vectors[:, 3] += reserve[ids]
+            guarded_vectors[:, 4] -= reserve[ids]
+            for active_iteration in range(max_active_sets):
+                check()
+                result = conic_restoration_direction(
+                    current-reserve, model["jacobian"], protected, np.flatnonzero(active),
+                    ids, guarded_vectors, model["norm_jacobian"],
+                    step_lo, step_hi, chart_box=chart_box,
+                    seconds=min(30., deadline-monotonic()),
+                    row_layout=model["row_layout"],
+                    rms_envelope=model.get("rms_envelope"),
+                    failed_family_tradeoff=failed_family_tradeoff, family_weights=family_weights,
+                    exact_guard_planes=proposal_planes(box))
+                check()
+                evidence.event("conic_active_set", base=iteration,
+                               selectedRows=int(active.sum()),
+                               diagnostics=result["diagnostics"])
+                atomic_pickle(
+                    evidence.directory / f"conic-subproblem-{iteration}-{active_iteration}.pkl",
+                    dict(result=result, identity=expected_identity, admitted=False,
+                         acceptedRestorationStep=False))
+                status = result["diagnostics"]["status"]
+                if status not in ("Solved", "AlmostSolved"):
+                    if status in ("InsufficientProgress", "NumericalError", "MaxIterations"):
+                        raise RetryableConicProposalError(f"conic status: {status}")
+                    raise RuntimeError(f"conic solve did not complete: {status}")
+                if not np.isfinite(result["step"]).all():
+                    raise ValueError("nonfinite conic proposal")
+                if status == "AlmostSolved":
+                    # A search direction, never a feasibility certificate.
+                    # Full model separation, protected-row contraction, the
+                    # nonlinear filter and independent guard still apply below.
+                    evidence.event("approximate_conic_direction",
+                                   solverCertified=False,
+                                   fullModelAndNonlinearGuardRequired=True)
+                if chart_box is None:
+                    step = np.clip(result["step"], step_lo, step_hi)
+                else:
+                    basis, chart_lo, chart_hi = chart_box
+                    step = result["step"]
+                    correction = basis @ step
+                    # Scaling toward zero preserves cancellation between modes.
+                    # Clipping coefficients does not preserve the mapped box.
+                    outside_hi = correction > chart_hi
+                    outside_lo = correction < chart_lo
+                    if outside_hi.any() or outside_lo.any():
+                        fraction = min(
+                            np.min(chart_hi[outside_hi] / correction[outside_hi], initial=1.),
+                            np.min(chart_lo[outside_lo] / correction[outside_lo], initial=1.))
+                        step = step * np.nextafter(fraction, 0.)
+                rows = predict(step)
+                atomic_pickle(
+                    evidence.directory /
+                    f"conic-proposal-{iteration}-{float(box).hex()}-{active_iteration}.pkl",
+                    dict(result=result, clippedStep=step, predicted=rows,
+                         active=active.copy(), identity=expected_identity,
+                         admitted=False, acceptedRestorationStep=False))
+                # All deficits start active. No omitted negative prediction is
+                # allowed, including individually sampled protected witnesses.
+                omitted = (~active) & (rows < 0.)
+                if not omitted.any():
+                    contracted, count = contract_protected_model(step, predict, protected)
+                    if count:
+                        evidence.event("conic_protected_model_contraction",
+                                       base=iteration, contractions=count,
+                                       scale=2.**-count, admitted=False)
+                    return contracted
+                active[omitted] = True
+            raise RetryableConicProposalError("conic active-set budget exhausted")
+
+        def proposal_planes(box):
+            if box not in boundary_planes:
+                return exact_planes
+            gradients = np.vstack(boundary_planes[box])
+            margins = np.zeros(len(gradients))
+            if exact_planes is not None:
+                margins = np.r_[exact_planes[0], margins]
+                gradients = np.vstack((exact_planes[1], gradients))
+            return margins, gradients
+
+        directory = evidence.directory / f"conic-base-{iteration}"
+        directory.mkdir(exist_ok=False)
+
+        def chart_step_size(step, box):
+            basis, chart_lo, chart_hi = chart_trust_box(x, box)
+            correction = basis @ step
+            magnitude = abs(correction)
+            extent = np.where(correction < 0, -chart_lo, chart_hi)
+            ratio = np.divide(magnitude, extent, out=np.zeros_like(magnitude),
+                              where=extent > 0)
+            ratio[(extent == 0) & (magnitude > 0)] = np.inf
+            return box * np.max(ratio, initial=0.)
+
+        record = bounded_nonlinear_acceptance(
+            x, current, protected, propose, predict, separate,
+            identity=identity, expected_identity=expected_identity,
+            deadline=deadline, evidence=SolverEvidence(directory),
+            radius=radius, max_trials=max_trials, trial_guard=trial_guard,
+            row_layout=model["row_layout"],
+            trust_step_size=None if chart_trust_box is None else chart_step_size,
+            model_step_guard=(None if model_step_guard is None else
+                              lambda step: model_step_guard(model, step)),
+            failed_family_tradeoff=failed_family_tradeoff,
+            refine_rejected_model=refine_rejected_model,
+            max_ray_contractions=max_ray_contractions, family_weights=family_weights)
+        if record is None:
+            break
+        check()
+        merit = float(np.maximum(-current, 0.).sum())
+        x, current = record["value"].copy(), record["margins"].copy()
+        if on_accepted is not None:
+            on_accepted(x.copy())
+        protected |= current >= 0.
+        accepted.append(record)
+        evidence.checkpoint(checkpoint_value(x), "accepted_restoration", admitted=False,
+                            identity=expected_identity, base=iteration)
+        relative_reduction = (record["actualReduction"] if failed_family_tradeoff
+                              else record["actualReduction"] / merit)
+        # A guard-contracted step can yield a small absolute improvement
+        # despite an accurate model. This is not a stationarity test.
+        if relative_reduction < minimum_relative_reduction and record["ratio"] < .75:
+            evidence.event("conic_stopped", reason="tiny_relative_progress",
+                           reduction=relative_reduction, ratio=record["ratio"])
+            break
+        radius = record["radius"]
+        # Deliberately discard the old Jacobian, active set and norm derivatives.
+    return dict(value=x, margins=current, accepted=accepted, admitted=False)
+
+
+def restoration_active_rows(current, protected, row_layout=None):
+    """Keep sample identity, including tied witnesses on either side of zero.
+
+    Families seed a working set only; they never replace individual margins.
+    All deficits are retained, and all omitted protected rows are separated
+    against the complete linear prediction before any nonlinear trial.
+    """
+    import numpy as np
+
+    active = current <= 0.
+    if row_layout is not None:
+        offset = 0
+        for _, count in row_layout:
+            end = offset + count
+            for category in (protected[offset:end], ~protected[offset:end]):
+                indices = np.flatnonzero(category) + offset
+                if indices.size:
+                    active[indices[current[indices] == current[indices].min()]] = True
+            offset = end
+        if offset != len(current):
+            raise ValueError("hard-row layout does not cover every sample")
+    return active
+
+
+def conic_restoration_direction(current, jacobian, protected, selected, norm_rows,
+                                norm_vectors, norm_jacobian, lo, hi, *, seconds=30.,
+                                support_steps=None, row_layout=None, max_iterations=100,
+                                failed_family_tradeoff=0., rms_envelope=None,
+                                chart_box=None, family_weights=None, exact_guard_planes=None):
+    """Solve a zero-curvature elastic/L1 model with SOCs and inner lower planes.
+
+    Optional Clarabel dependency; callers own process lifetime and must separate
+    ALL omitted rows, then run nonlinear admission. This result is not admission.
+    This is the initial saved subproblem, not a replacement for later curvature
+    cuts in the nonlinear restoration loop.
+    No derivative locality is inferred from stored numerical zeros.
+    ``chart_box=(B, lower, upper)`` replaces the coefficient box with
+    ``lower <= B @ step <= upper``. Bounds are in full-chart units;
+    pass None for both lo and hi in this mode.
+    """
+    import clarabel
+    import numpy as np
+    from scipy.sparse import csr_matrix, csc_matrix, hstack, vstack, eye
+
+    current = np.asarray(current)
+    if type(max_iterations) is not int or max_iterations < 1:
+        raise ValueError("positive conic iteration cap required")
+    if not 0 <= failed_family_tradeoff <= 1 or (
+            failed_family_tradeoff and row_layout is None):
+        raise ValueError("invalid failed-family tradeoff policy")
+    selected, norm_rows = np.asarray(selected), np.asarray(norm_rows)
+    if chart_box is None:
+        trust = eye(len(lo), format="csr")
+    else:
+        if lo is not None or hi is not None:
+            raise ValueError("chart and coefficient trust boxes are mutually exclusive")
+        basis, lo, hi = chart_box
+        trust = csr_matrix(basis, dtype=float)
+    lo, hi = np.asarray(lo, float), np.asarray(hi, float)
+    chart_width, n = trust.shape
+    if (not n or not chart_width or lo.shape != (chart_width,) or hi.shape != lo.shape
+            or not np.isfinite(trust.data).all() or not np.isfinite(lo).all()
+            or not np.isfinite(hi).all() or np.any(lo > hi)):
+        raise ValueError("invalid trust box")
+    if (len(np.unique(norm_rows)) != len(norm_rows)
+            or np.any(norm_rows < 0) or np.any(norm_rows >= len(current))
+            or norm_vectors.shape != (len(norm_rows), 5)
+            or norm_jacobian.shape != (len(norm_rows), 5, n)
+            or np.any(norm_vectors[:, 3] > norm_vectors[:, 4])
+            or not np.isfinite(norm_vectors).all()
+            or not np.isfinite(norm_jacobian).all()):
+        raise ValueError("invalid norm constraint domain/identity")
+    lengths = np.linalg.norm(norm_vectors[:, :3], axis=1)
+    if not np.allclose(current[norm_rows], np.minimum(
+            norm_vectors[:, 4]-lengths, lengths-norm_vectors[:, 3]),
+            atol=1e-12, rtol=1e-12):
+        raise ValueError("norm constraints do not match production margins")
+    slack_rows = selected[(current[selected] < 0) & ~protected[selected]]
+    m, total = len(slack_rows), 2*n+len(slack_rows)
+    slack_index = {int(row): i for i, row in enumerate(slack_rows)}
+    def elastic(rows):
+        pairs = [(i, slack_index[int(row)]) for i, row in enumerate(rows)
+                 if int(row) in slack_index]
+        return csr_matrix((-np.ones(len(pairs)),
+                           ([p[0] for p in pairs], [p[1] for p in pairs])),
+                          shape=(len(rows), m))
+    scalar = selected[~np.isin(selected, norm_rows)]
+    scalar_rhs = current[scalar].copy()
+    if row_layout is None:
+        scalar_rhs[np.isin(scalar, slack_rows)] -= 1e-8
+    linear = [hstack((-jacobian[scalar], elastic(scalar), csr_matrix((len(scalar), n))))]
+    rhs = [scalar_rhs]
+    if exact_guard_planes is not None:
+        margins, gradients = map(np.asarray, exact_guard_planes)
+        if (margins.ndim != 1 or gradients.shape != (len(margins), n)
+                or not np.isfinite(gradients).all()
+                or not np.isfinite(margins).all()):
+            raise ValueError("invalid exact guard planes")
+        # A constant nonnegative plane cannot restrict the chart; sending
+        # a zero row with zero slack to the cone only adds degeneracy.
+        moving = np.any(gradients != 0., axis=1)
+        margins, gradients = margins[moving], gradients[moving]
+        linear.append(hstack((-csr_matrix(gradients),
+                              csr_matrix((len(margins), m+n)))))
+        rhs.append(margins)
+    chosen = np.flatnonzero(np.isin(norm_rows, selected))
+    vectors, derivatives = norm_vectors[chosen], norm_jacobian[chosen]
+    normals = vectors[:, :3]/np.maximum(lengths[chosen, None], 1e-300)
+    # ||v|| >= lower is nonconvex: retain the existing conservative center plane.
+    lower_gradient = derivatives[:, 3] - np.einsum("ij,ijk->ik", normals, derivatives[:, :3])
+    lower_rhs = np.einsum("ij,ij->i", normals, vectors[:, :3])-vectors[:, 3]
+    linear.append(hstack((csr_matrix(lower_gradient), elastic(norm_rows[chosen]),
+                         csr_matrix((len(chosen), n)))))
+    rhs.append(lower_rhs)
+    zero = csr_matrix((n, m))
+    trust_padding = csr_matrix((chart_width, m+n))
+    linear.extend([hstack((eye(n), zero, -eye(n))),
+                   hstack((-eye(n), zero, -eye(n))),
+                   hstack((trust, trust_padding)),
+                   hstack((-trust, trust_padding)),
+                   hstack((csr_matrix((m+n, n)), -eye(m+n)))])
+    rhs.extend([np.zeros(n), np.zeros(n), np.asarray(hi), -np.asarray(lo),
+                np.zeros(m+n)])
+    slack_costs = np.ones(m)
+    if row_layout is not None:
+        restoration_family_regressions(current, current, row_layout)
+        offset = 0
+        for name, count in row_layout:
+            family = np.flatnonzero((slack_rows >= offset) & (slack_rows < offset+count))
+            if len(family):
+                old = np.maximum(-current[offset:offset+count], 0.)
+                if failed_family_tradeoff:
+                    slack_costs[family] = 1./old.sum()
+                if family_weights:
+                    weight = family_weights.get(name, 1.)
+                    if not np.isfinite(weight) or weight <= 0.:
+                        raise ValueError("family weights must be positive and finite")
+                    slack_costs[family] *= weight
+                # Elastic variables bound both scalar and SOC violations.
+                # Bound local tradeoffs without allowing a sparse seam to
+                # disappear in thousands of contact rows. Zero preserves the
+                # legacy monotone policy; a positive budget permits coupled
+                # feasibility progress and is checked nonlinearly by the filter.
+                cap = csr_matrix((np.ones(len(family)),
+                                  (np.zeros(len(family), dtype=int), family)),
+                                 shape=(1, m))
+                individual = csr_matrix((np.ones(len(family)),
+                    (np.arange(len(family)), family)), shape=(len(family), m))
+                for matrix, bound in (
+                        (cap, np.array([old.sum()*(1+failed_family_tradeoff)])),
+                        (individual, np.full(len(family), old.max()*(1+failed_family_tradeoff)))):
+                    linear.append(hstack((csr_matrix((matrix.shape[0], n)), matrix,
+                                          csr_matrix((matrix.shape[0], n)))))
+                    rhs.append(bound)
+            offset += count
+    nonnegative = vstack(linear, format="csc")
+    # Each cone is (upper + Ju*d + elastic, v + Jv*d).
+    cone_derivatives = -derivatives[:, [4, 0, 1, 2], :].reshape(-1, n)
+    cone_rows = np.repeat(norm_rows[chosen], 4)
+    cone_elastic = elastic(cone_rows).tolil()
+    for row in range(len(cone_rows)):
+        if row % 4:
+            cone_elastic.rows[row], cone_elastic.data[row] = [], []
+    cones_matrix = hstack((csr_matrix(cone_derivatives), cone_elastic.tocsr(),
+                          csr_matrix((len(cone_rows), n))))
+    A = vstack((nonnegative, cones_matrix), format="csc")
+    b = np.r_[np.concatenate(rhs), vectors[:, [4, 0, 1, 2]].ravel()]
+    q = np.r_[np.zeros(n), slack_costs, np.full(n, 1e-6)]
+    rms_size = 0
+    if rms_envelope is not None:
+        residual, derivative, limit = rms_envelope
+        residual, derivative = np.asarray(residual), np.asarray(derivative)
+        if (residual.ndim != 1 or not residual.size
+                or derivative.shape != (residual.size, n)
+                or not np.isfinite(residual).all() or not np.isfinite(derivative).all()
+                or not np.isfinite(limit) or limit < 0):
+            raise ValueError("invalid affine RMS envelope")
+        if support_steps is not None:
+            raise ValueError("LP comparison does not support the RMS cone")
+        rms_size = 1 + residual.size
+        rms_matrix = hstack((csr_matrix(np.vstack((np.zeros(n), -derivative))),
+                             csr_matrix((rms_size, total-n))))
+        A = vstack((A, rms_matrix), format="csc")
+        b = np.r_[b, limit, residual]
+    if support_steps is not None:
+        # Controlled LP comparator: same variables, objective, lower planes and
+        # bounds, replacing each upper cone by caller-supplied support planes.
+        # Warm cuts are not a warm-started basis and do not certify the cone.
+        from scipy.optimize import linprog
+        projections = []
+        for step in support_steps:
+            modeled = vectors[:, :3] + np.einsum("ijk,k->ij", derivatives[:, :3], step)
+            unit = modeled / np.maximum(np.linalg.norm(modeled, axis=1)[:, None], 1e-300)
+            projections.append(csr_matrix(
+                (np.c_[np.ones(len(chosen)), -unit].ravel(),
+                 (np.repeat(np.arange(len(chosen)), 4), np.arange(4*len(chosen)))),
+                shape=(len(chosen), 4*len(chosen))))
+        if not projections:
+            raise ValueError("LP comparison requires support planes")
+        projection = vstack(projections, format="csr")
+        lp_A = vstack((nonnegative, projection@cones_matrix), format="csc")
+        lp_b = np.r_[np.concatenate(rhs), projection@b[nonnegative.shape[0]:]]
+        started = monotonic()
+        lp = linprog(q, A_ub=lp_A, b_ub=lp_b, bounds=[(None, None)]*total,
+                     method="highs", options={"time_limit": seconds,
+                         "primal_feasibility_tolerance": 1e-9,
+                         "dual_feasibility_tolerance": 1e-9})
+        diagnostics = dict(status=str(lp.message), success=bool(lp.success),
+                           seconds=monotonic()-started)
+        if lp.x is None:
+            return dict(solution=None, diagnostics=diagnostics)
+        z = lp.x
+        dual = -lp.ineqlin.marginals
+        remaining = lp_b-lp_A@z
+        diagnostics.update(objective=float(q@z), dualObjective=float(-lp_b@dual),
+            primalViolation=float(max(0., -remaining.min())),
+            stationarityInfinity=float(np.max(abs(lp_A.T@dual+q))),
+            complementarity=float(abs(remaining@dual)))
+        return dict(solution=z, step=z[:n], slackRows=slack_rows,
+                    selected=selected, diagnostics=diagnostics)
+    cones = [clarabel.NonnegativeConeT(nonnegative.shape[0])]
+    cones.extend(clarabel.SecondOrderConeT(4) for _ in chosen)
+    if rms_size:
+        cones.append(clarabel.SecondOrderConeT(rms_size))
+    settings = clarabel.DefaultSettings()
+    settings.verbose = False
+    settings.time_limit = seconds
+    settings.max_iter = max_iterations
+    settings.max_threads = 1
+    settings.tol_gap_abs = settings.tol_gap_rel = settings.tol_feas = 1e-10
+    solver = clarabel.DefaultSolver(csc_matrix((total, total)), q, A, b, cones, settings)
+    result = solver.solve()
+    z, dual, s = np.asarray(result.x), np.asarray(result.z), np.asarray(result.s)
+    remaining = b-A@z
+    split = nonnegative.shape[0]
+    peak_end = split + 4*len(chosen)
+
+    def cone_violation(values):
+        peak = values[split:peak_end].reshape(-1, 4)
+        violation = np.max(np.linalg.norm(peak[:, 1:], axis=1)-peak[:, 0], initial=0.)
+        if rms_size:
+            violation = max(violation, np.linalg.norm(values[peak_end+1:])-values[peak_end])
+        return violation
+
+    diagnostics = dict(
+        status=str(result.status), seconds=result.solve_time, iterations=result.iterations,
+        objective=float(q@z), dualObjective=float(-b@dual),
+        primalEquationInfinity=float(np.max(abs(A@z+s-b))),
+        stationarityInfinity=float(np.max(abs(A.T@dual+q))),
+        complementarity=float(abs(s@dual)),
+        primalViolation=float(max(0., -remaining[:split].min(),
+            cone_violation(remaining))),
+        dualViolation=float(max(0., -dual[:split].min(),
+            cone_violation(dual))),
+        matrixNonzeros=A.nnz,
+        matrixBytes=A.data.nbytes+A.indices.nbytes+A.indptr.nbytes,
+    )
+    return dict(solution=z, step=z[:n], slackRows=slack_rows, selected=selected,
+                diagnostics=diagnostics)
+
+
+def _constrained_restoration(margins, initial, bounds, sparse, deadline, evidence,
+                            protected, trial_feasible, checkpoint_value, max_nfev,
+                            *, trial_guard=None, row_layout=None, norm_constraints=None,
+                            difference_replay=None, coloring_stencil=None,
+                            linearization_feedback=None, phase_local_direction=None,
+                            family_width=None):
+    """Separated convex vector-norm models with an exact nonlinear barrier.
+
+    Elastic variables belong only to currently violated, unprotected rows.
+    Start with violated and locally near-active rows, then separate against the
+    COMPLETE nonlinear contract. Active-set membership is search policy only.
+    Signed derivatives retain boundary normals; nonlinear model errors tighten
+    protected inequalities without changing their admission threshold.
+    Norm upper bounds use supporting-plane separation, and lower bounds use
+    conservative center planes. Subproblem convergence is only a prediction:
+    every surviving step still goes through the complete nonlinear contract.
+    """
+    import numpy as np
+    from scipy.optimize import linprog, OptimizeResult
+    from scipy.optimize._numdiff import approx_derivative, group_columns
+    from scipy.sparse import csr_matrix, hstack, vstack, eye, save_npz
+
+    x = np.asarray(initial).copy()
+    lower, upper = np.broadcast_arrays(*bounds, x)[:2]
+    with evidence.phase("coloring"):
+        # Only constructors that emit every distinct row stencil may supply
+        # this representation. Differencing still receives the full mask.
+        if coloring_stencil is not None and (
+                sparse is None or coloring_stencil.shape[1] != sparse.shape[1]):
+            raise ValueError("restoration coloring stencil column mismatch")
+        coloring = sparse if coloring_stencil is None else coloring_stencil
+        groups = group_columns(coloring) if coloring is not None else None
+    if sparse is not None:
+        evidence.event("sparsity", rows=sparse.shape[0], columns=sparse.shape[1],
+                       nonzeros=int(sparse.nnz), groups=int(groups.max()+1))
+    else:
+        evidence.event("uncolored_derivatives", columns=len(x),
+                       structuralZerosAssumed=False)
+    current = margins(x)
+    radius = .1
+    evidence.checkpoint(checkpoint_value(x), "initial")
+    best_family_score = None
+    family_budget = None
+
+    def family_deficits(values):
+        deficits = np.maximum(-values.reshape(-1, family_width), 0.)
+        return deficits.max(axis=0), np.sqrt(np.mean(deficits**2, axis=0))
+
+    if family_width is not None:
+        # Intermediate regressions in already failing families are bounded
+        # relative to the entry point, not compounded per accepted step.
+        family_budget = tuple(1.05 * part for part in family_deficits(current))
+
+    def within_family_budget(values):
+        return family_budget is None or all(
+            np.all(part <= limit) for part, limit in
+            zip(family_deficits(values), family_budget, strict=True))
+
+    def retain_family_ranked(value, margins, iteration):
+        nonlocal best_family_score
+        if family_width is None:
+            return
+        worst, rms = family_deficits(margins)
+        score = (int(np.count_nonzero(worst)), float(worst.max()), float(rms.sum()))
+        if best_family_score is None or score < best_family_score:
+            best_family_score = score
+            atomic_pickle(evidence.directory / "best-family-restoration.pkl", {
+                "value": checkpoint_value(value).copy(), "kind": "family_ranked_restoration",
+                "admitted": False, "iteration": int(iteration), "rank": score,
+                "worstNormalizedDeficitByFamily": worst, "rmsNormalizedDeficitByFamily": rms,
+            })
+            evidence.event("best_family_restoration", iteration=int(iteration), rank=list(score))
+
+    retain_family_ranked(x, current, 0)
+    message = "evaluation budget"
+    nfev = 1
+    jac = None
+    jacobian_center = None
+    jacobian_base = None
+    jacobian_reuses = 0
+    phase_fallback_attempted = False
+    active = np.zeros(len(current), dtype=bool)
+    dense_witnesses = np.zeros(len(current), dtype=bool)
+    curvature = np.zeros(len(current))
+    norm_ids = None
+    norm_cuts = []
+    adaptive = sparse is not None and family_width is not None and norm_constraints is None
+    probe_cache = {}
+    probe_cache_bytes = 0
+
+    def adaptive_probe(center, base, rows):
+        nonlocal probe_cache_bytes
+        replay_seeded = False
+
+        def evaluate(value):
+            nonlocal replay_seeded, probe_cache_bytes
+            # Witness extension may use a smaller stencil for a color. Reuse
+            # only identical perturbations at the same linearization center.
+            key = value.tobytes()
+            cached = probe_cache.get(key)
+            if cached is not None:
+                return cached
+            if difference_replay is not None and not replay_seeded:
+                with evidence.phase("difference_residual"):
+                    replayed = margins(center)
+                if not np.array_equal(replayed, base):
+                    raise ValueError("restoration derivative base differs from dense replay")
+                replay_seeded = True
+            with evidence.phase("difference_residual"):
+                result = margins(value)
+            size = len(key) + result.nbytes
+            if probe_cache_bytes + size <= 64 * 1024**2:
+                probe_cache[key] = result.copy()
+                probe_cache_bytes += size
+            return result
+
+        with (nullcontext() if difference_replay is None else difference_replay()):
+            return _colored_csr_difference(evaluate, center, base, bounds, sparse, groups, rows)
+
+    def norm_snapshot(values):
+        nonlocal norm_ids
+        ids, data = norm_constraints()
+        ids, data = np.asarray(ids), np.asarray(data, dtype=float)
+        if (ids.ndim != 1 or ids.dtype.kind not in "iu"
+                or len(np.unique(ids)) != len(ids)
+                or np.any(ids < 0) or np.any(ids >= len(values))
+                or data.shape != (len(ids), 5) or not np.isfinite(data).all()
+                or np.any(data[:, 3] > data[:, 4])):
+            raise ValueError("invalid norm constraint domain/identity")
+        if norm_ids is not None and not np.array_equal(ids, norm_ids):
+            raise ValueError("norm row identity changed")
+        norm_ids = ids.copy()
+        length = np.linalg.norm(data[:, :3], axis=1)
+        actual = np.minimum(data[:, 4]-length, length-data[:, 3])
+        if not np.allclose(actual, values[ids], atol=1e-12, rtol=1e-12):
+            raise ValueError("norm constraints do not match production margins")
+        return data.copy()
+
+    for iteration in range(max_nfev):
+        if np.all(current >= 0.):
+            message = "hard feasible"
+            break
+        if monotonic() >= deadline:
+            raise TimeoutError("coupled restoration deadline")
+        if jac is None:
+            probe_cache.clear()
+            probe_cache_bytes = 0
+            active = restoration_active_rows(current, protected, row_layout) | dense_witnesses
+            if adaptive:
+                # Sample each family's weakest exposure and exact witnesses.
+                by_sample = current.reshape(-1, family_width)
+                weak = np.argmin(by_sample, axis=0)*family_width + np.arange(family_width)
+                active[weak] = True
+                sampled_derivatives = active.copy()
+                derivative_rows = np.flatnonzero(active)
+                evidence.event("adaptive_derivative_rows", sampledRows=len(derivative_rows),
+                               totalRows=len(current), retainedWitnesses=int(dense_witnesses.sum()))
+            # The callback reads the vectors from the SAME production sampling
+            # as margins. No second sampler or inferred dependency mask is used.
+            if norm_constraints is not None:
+                current = margins(x)
+                norm_base = norm_snapshot(current)
+            def probe(value):
+                with evidence.phase("difference_residual"):
+                    values = margins(value)
+                    return (values if norm_constraints is None else
+                            np.r_[values, norm_snapshot(values).ravel()])
+            with evidence.phase("jacobian"):
+                try:
+                    if adaptive:
+                        jac = adaptive_probe(x, current, derivative_rows)
+                    else:
+                        with (nullcontext() if difference_replay is None else difference_replay()):
+                            if difference_replay is not None:
+                                # Seed the replay with the base of finite differences.
+                                probe(x)
+                            jac = approx_derivative(probe, x, method="2-point",
+                                            f0=(current if norm_constraints is None else
+                                                np.r_[current, norm_base.ravel()]),
+                                            bounds=bounds,
+                                            sparsity=(sparse, groups) if sparse is not None and norm_constraints is None else None)
+                    if norm_constraints is not None:
+                        norm_jac = np.asarray(jac[len(current):]).reshape(-1, 5, len(x))
+                        jac = jac[:len(current)]
+                        norm_cuts = []
+                    # Compress only AFTER evaluating every uncolored column.
+                    # Stored numerical zeros never become a dependency pattern.
+                    jac = csr_matrix(jac)
+                except (ValueError, FloatingPointError, ArithmeticError) as error:
+                    evidence.event("derivative_domain_error", detail=str(error))
+                    message = "signed derivative unavailable"
+                    break
+                stored = int(jac.nnz)
+                jac.eliminate_zeros()
+                if not np.isfinite(jac.data).all():
+                    message = "nonfinite signed derivative"
+                    break
+                evidence.event("jacobian_storage", before=stored, after=int(jac.nnz),
+                               denseFloat64Bytes=int(jac.shape[0]*jac.shape[1]*8),
+                               csrBytes=int(jac.data.nbytes+jac.indices.nbytes+jac.indptr.nbytes))
+                save_npz(evidence.directory / f"restoration-jacobian-{iteration}.npz", jac)
+                atomic_pickle(evidence.directory / f"linearization-{iteration}.pkl",
+                              dict(x=x.copy(), margins=current.copy(), iteration=iteration))
+                if linearization_feedback is not None:
+                    linearization_feedback(current, jac, iteration)
+                if norm_constraints is not None:
+                    atomic_pickle(evidence.directory / f"norm-linearization-{iteration}.pkl",
+                                  dict(x=x.copy(), rows=norm_ids, vectors=norm_base,
+                                       jacobian=norm_jac))
+            curvature.fill(0.)
+            jacobian_center = x.copy()
+            jacobian_base = current.copy() if adaptive else None
+            jacobian_reuses = 0
+            phase_fallback_attempted = False
+        elif adaptive and np.any(active & ~sampled_derivatives):
+            # A rejected trial leaves the center unchanged. For a recently
+            # reused model, compute the missing exact rows at its original
+            # center too; do not mix different linearization points.
+            additional = np.flatnonzero(active & ~sampled_derivatives)
+            with evidence.phase("jacobian_witness_extension"):
+                try:
+                    added_jac = adaptive_probe(jacobian_center, jacobian_base, additional)
+                except (ValueError, FloatingPointError, ArithmeticError) as error:
+                    evidence.event("derivative_domain_error", detail=str(error))
+                    message = "signed witness derivative unavailable"
+                    break
+                if not np.isfinite(added_jac.data).all():
+                    message = "nonfinite witness derivative"
+                    break
+                jac = jac + added_jac
+                sampled_derivatives[additional] = True
+                save_npz(evidence.directory / f"restoration-jacobian-{iteration}.npz", jac)
+                atomic_pickle(evidence.directory / f"linearization-{iteration}.pkl",
+                              dict(x=jacobian_center.copy(), margins=jacobian_base.copy(),
+                                   iteration=iteration))
+                evidence.event("adaptive_derivative_witness_extension", rows=additional.tolist())
+        lo = np.maximum(lower-x, -radius)
+        hi = np.minimum(upper-x, radius)
+        # A small fraction of local linear reach initializes the working set.
+        # This is NOT a certificate that omitted rows cannot be threatened.
+        reach = np.asarray(abs(jac) @ np.maximum(abs(lo), abs(hi))).ravel()
+        active |= current <= .01*reach
+        selected = np.flatnonzero(active)
+        violated = (current[selected] < 0.) & ~protected[selected]
+        slack_rows = np.flatnonzero(violated)
+        elastic = csr_matrix((np.ones(len(slack_rows)),
+                              (slack_rows, np.arange(len(slack_rows)))),
+                             shape=(len(selected), len(slack_rows)))
+        n = len(x)
+        matrix = vstack((
+            hstack((-jac[selected], -elastic, csr_matrix((len(selected), n)))),
+            hstack((eye(n), csr_matrix((n, len(slack_rows))), -eye(n))),
+            hstack((-eye(n), csr_matrix((n, len(slack_rows))), -eye(n))),
+        ), format="csr")
+        rhs = current[selected].copy()
+        rhs -= curvature[selected]*radius**2
+        # Interior target only for deficits; never relax any hard bound.
+        rhs[violated] -= 1e-8
+        if norm_constraints is not None:
+            # Replace scalar norm tangents rather than accidentally intersecting
+            # the convex vector model with an abs/norm branch linearization.
+            norm_selected = np.isin(selected, norm_ids)
+            if norm_selected.any():
+                matrix = matrix.tolil()
+                for row in np.flatnonzero(norm_selected):
+                    matrix.rows[row], matrix.data[row] = [], []
+                matrix = matrix.tocsr()
+                rhs[norm_selected] = 0.
+            # Upper bounds are enforced by separated supporting planes of
+            # ||v + Jv d||. The lower bound uses the center's supporting plane,
+            # a conservative inner approximation, never the tangent of abs().
+            normals = norm_base[:, :3] / np.maximum(
+                np.linalg.norm(norm_base[:, :3], axis=1)[:, None], 1e-300)
+            if not norm_cuts:
+                norm_cuts = [(i, normal.copy(), sign)
+                             for i, normal in enumerate(normals)
+                             for sign in (1, -1)]
+            row_to_slack = {int(selected[row]): j for j, row in enumerate(slack_rows)}
+            selected_set = set(selected.tolist())
+            cut_gradients, cut_rhs, cut_slack_rows, cut_slack_columns = [], [], [], []
+            for i, normal, sign in norm_cuts:
+                row = int(norm_ids[i])
+                # Only violated, unprotected rows can own elastic allowance.
+                if row not in selected_set:
+                    continue
+                bound_column = 4 if sign == 1 else 3
+                gradient = sign*(normal @ norm_jac[i, :3] - norm_jac[i, bound_column])
+                limit = sign*(norm_base[i, bound_column] - normal @ norm_base[i, :3])
+                if row in row_to_slack:
+                    cut_slack_rows.append(len(cut_gradients))
+                    cut_slack_columns.append(row_to_slack[row])
+                cut_gradients.append(gradient)
+                cut_rhs.append(limit-curvature[row]*radius**2)
+            if cut_gradients:
+                # Elastic variables are row-local. Do not materialize their
+                # quadratic-sized zero block for a full production grid.
+                cut_elastic = csr_matrix(
+                    (-np.ones(len(cut_slack_rows)),
+                     (cut_slack_rows, cut_slack_columns)),
+                    shape=(len(cut_gradients), len(slack_rows)))
+                cut_matrix = hstack((
+                    csr_matrix(np.asarray(cut_gradients)), cut_elastic,
+                    csr_matrix((len(cut_gradients), n))), format="csr")
+                matrix = vstack((matrix, cut_matrix), format="csr")
+            full_rhs = np.r_[rhs, np.zeros(2*n), cut_rhs]
+        else:
+            full_rhs = np.r_[rhs, np.zeros(2*n)]
+        remaining = deadline-monotonic()
+        if remaining <= 0.:
+            raise TimeoutError("coupled restoration deadline")
+        with evidence.phase("constrained_linear_direction"):
+            result = linprog(
+                np.r_[np.zeros(n), np.ones(len(slack_rows)), np.full(n, 1e-6)],
+                A_ub=matrix, b_ub=full_rhs,
+                bounds=list(zip(lo, hi)) + [(0., None)]*(len(slack_rows)+n),
+                method="highs",
+                options={"time_limit": min(30., remaining),
+                         "primal_feasibility_tolerance": 1e-9,
+                         "dual_feasibility_tolerance": 1e-9})
+        evidence.event("linear_direction", status=int(result.status),
+                       constrainedRows=len(selected), elasticRows=len(slack_rows),
+                       radius=radius)
+        if not result.success:
+            message = "bounded linear direction failed: " + result.message
+            radius *= .25
+            if radius < 1e-10:
+                break
+            continue
+        # A recovered LP failure is not the eventual stopping reason if the
+        # bounded loop later exhausts its iterations during separation.
+        message = "evaluation budget"
+        step = result.x[:len(x)]
+        trial = x+step
+        # Persist the actual optimizer output before separation can reject it.
+        # This is model evidence only, never a nonlinear/admitted checkpoint.
+        atomic_pickle(evidence.directory / f"pending-linear-direction-{iteration}.pkl",
+                      dict(x=x.copy(), step=step.copy(), selected=selected.copy(),
+                           slackRows=selected[slack_rows].copy(),
+                           solution=result.x.copy(), objective=float(result.fun),
+                           radius=radius, status=int(result.status),
+                           iteration=iteration, nonlinearEvaluated=False,
+                           admitted=False))
+        predicted = current+jac@step
+        if norm_constraints is not None:
+            model = norm_base + np.einsum("ijk,k->ij", norm_jac, step)
+            lengths = np.linalg.norm(model[:, :3], axis=1)
+            predicted[norm_ids] = np.minimum(model[:, 4]-lengths, lengths-model[:, 3])
+            # Separate every norm row, including rows omitted from the LP.
+            allowance = np.zeros(len(current))
+            allowance[selected[slack_rows]] = result.x[n:n+len(slack_rows)]
+            failed = predicted[norm_ids] + allowance[norm_ids] < -1e-10
+            if np.any(failed):
+                for i in np.flatnonzero(failed):
+                    active[norm_ids[i]] = True
+                    if lengths[i] > 0.:
+                        norm_cuts.append((int(i), model[i, :3]/lengths[i], 1))
+                evidence.event("norm_separation", addedRows=int(failed.sum()), radius=radius)
+                continue
+        atomic_pickle(evidence.directory / f"linear-direction-{iteration}.pkl",
+                      dict(x=x.copy(), step=step.copy(), selected=selected,
+                           predicted=predicted, radius=radius, status=int(result.status)))
+        # A known linear violation is a missing working-set constraint, not
+        # evidence of nonlinear curvature. Separate before sampling the trial
+        # so unrelated satisfied branch/sentinel changes cannot shrink this box.
+        # The complete nonlinear contract still guards every candidate that
+        # survives this model-only check; no Jacobian entries are omitted.
+        missing = protected & (predicted < 0.) & ~active
+        candidate = None
+        if np.any(missing) or (adaptive and difference_replay is not None):
+            active |= missing
+            evidence.event("linear_separation", addedRows=int(missing.sum()),
+                           radius=radius)
+            if difference_replay is not None and norm_constraints is None:
+                # The dense linear model is not a certificate of a nonlinear
+                # violation. Reuse this actual direction at a few fractions
+                # rather than paying for another LP before testing any motion.
+                prior_deficit = float(-np.minimum(current, 0.).sum())
+                def variants():
+                    nonlocal phase_fallback_attempted
+                    if phase_local_direction is not None and not phase_fallback_attempted:
+                        phase_fallback_attempted = True
+                        local_step = phase_local_direction(current, jac, step)
+                        if local_step is not None:
+                            projected = jac @ local_step
+                            for fraction in (.25, .0625):
+                                yield "source_phase", fraction, local_step, projected
+                    fractions = (.25, .125, .0625, .03125) if np.any(missing) else (
+                        1., .25, .0625, .03125)
+                    if adaptive:
+                        fractions += (.015625, .0078125)
+                    for fraction in fractions:
+                        yield "whole_body", fraction, step, predicted-current
+
+                nearest_rejected = None
+                for kind, fraction, direction, predicted_change in variants():
+                    if nfev + 1 >= max_nfev or monotonic() >= deadline:
+                        break
+                    proposed = x + fraction*direction
+                    try:
+                        rows = margins(proposed)
+                    except (ValueError, FloatingPointError, ArithmeticError):
+                        nfev += 1
+                        continue
+                    witnessed = rows < 0.
+                    if not adaptive:
+                        dense_witnesses |= witnessed
+                        active |= witnessed
+                    deficit = float(-np.minimum(rows, 0.).sum())
+                    safe = not np.any(witnessed & protected) and within_family_budget(rows)
+                    evidence.event("dense_direction_backtrack", fraction=fraction, directionKind=kind,
+                                   remainingDeficit=deficit, protected=safe)
+                    if safe and deficit < prior_deficit:
+                        trial, candidate = proposed, rows
+                        predicted = current + fraction*predicted_change
+                        break
+                    # Preserve the actual boundary witness of the contracted
+                    # search, not every distant violation from its full step.
+                    if adaptive and np.any(witnessed & protected):
+                        nearest_rejected = witnessed & protected
+                    nfev += 1
+                if nearest_rejected is not None:
+                    dense_witnesses |= nearest_rejected
+                    active |= nearest_rejected
+            if candidate is None:
+                if adaptive:
+                    radius *= .25
+                continue
+        try:
+            if candidate is None:
+                candidate = margins(trial)
+            if norm_constraints is not None:
+                norm_snapshot(candidate)
+        except (ValueError, FloatingPointError, ArithmeticError) as error:
+            evidence.event("trial_domain_rejection", detail=str(error), radius=radius)
+            radius *= .25
+            nfev += 1
+            if radius < 1e-10:
+                message = "domain trust box exhausted"
+                break
+            continue
+        nfev += 1
+        new_witnesses = (candidate < 0.) & ~dense_witnesses
+        dense_witnesses |= candidate < 0.
+        trial_record = dict(value=checkpoint_value(trial).copy(), kind="unaccepted",
+                            margins=candidate.copy(), predicted=predicted.copy(),
+                            denseWitnessRows=np.flatnonzero(dense_witnesses),
+                            radius=radius, iteration=iteration,
+                            cost=float(np.minimum(candidate, 0.) @ np.minimum(candidate, 0.)))
+        atomic_pickle(evidence.directory / f"trial-{iteration}.pkl", trial_record)
+        atomic_pickle(evidence.directory / "last-trial.pkl", trial_record)
+        old_merit = float(-np.minimum(current, 0.).sum())
+        new_merit = float(-np.minimum(candidate, 0.).sum())
+        # Every proposed point is evaluated densely, including omitted rows.
+        threatened = (candidate < .01*reach) | (predicted < 0.)
+        added = threatened & ~active
+        active |= threatened
+        safe = trial_feasible(candidate) and within_family_budget(candidate)
+        if trial_guard is not None:
+            # Independent production/readback guards are not differentiable
+            # search rows. They still run on every nonlinear trial.
+            safe = bool(trial_guard(trial)) and safe
+        error = np.maximum(predicted-candidate, 0.)
+        curvature[protected] = np.maximum(
+            curvature[protected], 1.5*error[protected]/radius**2)
+        predicted_reduction = old_merit-float(-np.minimum(predicted, 0.).sum())
+        ratio = ((old_merit-new_merit)/predicted_reduction
+                 if predicted_reduction > 0. else -np.inf)
+        evidence.event("dense_separation", addedRows=int(added.sum()),
+                       newDenseWitnessRows=int(new_witnesses.sum()),
+                       retainedDenseWitnessRows=int(dense_witnesses.sum()),
+                       protectedFailures=int(np.sum(protected & (candidate < 0.))),
+                       oldMerit=old_merit, newMerit=new_merit, ratio=float(ratio),
+                       maximumModelError=float(error.max()))
+        if safe and new_merit < old_merit and ratio > .05:
+            x, current = trial, candidate
+            retain_family_ranked(x, current, iteration+1)
+            evidence.checkpoint(checkpoint_value(x), "iteration", iteration=iteration+1,
+                                admitted=False, retainedDenseWitnessRows=int(dense_witnesses.sum()),
+                                nfev=nfev, cost=float(np.minimum(current, 0.) @ np.minimum(current, 0.)))
+            # Only reuse a recent linear model after a measured, very small
+            # step that it predicted accurately. Every subsequent candidate
+            # still executes the complete nonlinear witness and acceptance
+            # checks. Limit both distance from the linearization and reuse count.
+            displacement = float(np.max(np.abs(x - jacobian_center)))
+            if (difference_replay is not None and norm_constraints is None
+                    and ratio > .75 and displacement <= .005 and jacobian_reuses < 2):
+                jacobian_reuses += 1
+                evidence.event("retained_local_linearization", reuse=jacobian_reuses,
+                               maximumDisplacement=displacement, observedRatio=ratio)
+            else:
+                jac = None
+            radius = min(.1, radius*(2. if ratio > .75 else 1.))
+        else:
+            evidence.event("trial_rejected", reason="hard_contract_or_no_progress")
+            radius *= .25
+        if adaptive and np.any(active & ~sampled_derivatives):
+            # A zero-filled unsampled derivative is not a measured zero.
+            # Materialize its derivative before it enters the next LP.
+            dense_witnesses |= active & ~sampled_derivatives
+        if radius < 1e-10:
+            message = "trust box exhausted"
+            break
+    return OptimizeResult(x=x, message=message, nfev=nfev)
+
+
+def measured_least_squares(fun, initial, bounds, sparse, deadline, evidence,
+                           *, checkpoint_value=lambda x: x, max_nfev=60,
+                           profile_only=False, trial_feasible=None):
+    """Measure the installed SciPy path without selecting differentiation probes.
+
+    SciPy calls a callable jacobian as jac(x), not jac(x, f). Its callback uses
+    OptimizeResult only when the parameter is named exactly intermediate_result.
+    """
+    import numpy as np
+    import scipy
+    from scipy.optimize import least_squares
+    from scipy.optimize._numdiff import approx_derivative, group_columns
+    import scipy.optimize._lsq.trf as trf
+
+    evidence.event("solver_configuration", scipyVersion=scipy.__version__,
+                   maxNfev=max_nfev, jacobian="2-point", trustRegionSolver="lsmr")
+
+    def check_deadline():
+        if monotonic() >= deadline:
+            raise TimeoutError("coupled solve deadline")
+
+    check_deadline()
+    if trial_feasible is not None and not trial_feasible(initial):
+        evidence.event("initial_requires_restoration")
+        raise InitialFeasibilityRequired("initial violates hard trial contract")
+    check_deadline()
+    evidence.checkpoint(checkpoint_value(initial), "initial")
+    with evidence.phase("coloring"):
+        groups = group_columns(sparse)
+    evidence.event("sparsity", rows=sparse.shape[0], columns=sparse.shape[1],
+                   nonzeros=int(sparse.nnz), groups=int(groups.max()+1))
+    cached = None
+    differentiating = False
+    checkpointed = np.asarray(initial).copy()
+
+    def residual(x):
+        nonlocal cached
+        check_deadline()
+        if profile_only and not differentiating and cached is not None:
+            evidence.event("profile_stop_before_trial")
+            raise ProfileComplete
+        with evidence.phase("difference_residual" if differentiating else "residual"):
+            result = np.asarray(fun(x))
+        if not np.isfinite(result).all():
+            raise ValueError("nonfinite joint image/physical trajectory residual")
+        if not differentiating:
+            # A trial is evidence, never an accepted checkpoint.
+            atomic_pickle(evidence.directory / "last-trial.pkl",
+                          dict(value=checkpoint_value(x).copy(), kind="unaccepted",
+                               cost=float(result @ result)))
+            if trial_feasible is not None and not trial_feasible(x):
+                check_deadline()
+                evidence.event("trial_rejected", reason="hard_contract",
+                               unconstrainedCost=float(result @ result))
+                # TRF rejects a nonfinite trial before computing its Jacobian
+                # and contracts its trust region. Numerical differentiation
+                # deliberately bypasses this barrier and sees the true residual.
+                return np.full_like(result, np.inf, dtype=float)
+            check_deadline()
+            cached = x.copy(), result.copy()
+        return result
+
+    def jacobian(x):
+        nonlocal differentiating
+        check_deadline()
+        f0 = cached[1] if cached is not None and np.array_equal(cached[0], x) else residual(x)
+        start = monotonic()
+        residual_seconds = evidence.totals.get("difference_residual", 0.)
+        with evidence.phase("jacobian"):
+            differentiating = True
+            try:
+                result = approx_derivative(
+                    residual, x, method="2-point", f0=f0, bounds=bounds,
+                    sparsity=(sparse, groups))
+                # Conservative dependencies remain intact for every future
+                # differentiation. Only omit explicitly stored exact zeros in
+                # this evaluated matrix; never threshold small derivatives.
+                stored = int(result.nnz)
+                with evidence.phase("jacobian_exact_zero_compaction"):
+                    result.eliminate_zeros()
+                evidence.event("jacobian_storage", before=stored, after=int(result.nnz))
+                return result
+            finally:
+                differentiating = False
+                evidence.event(
+                    "jacobian_overhead",
+                    # Includes sparse assembly and differencing bookkeeping,
+                    # not a claim that all this time is sparse assembly.
+                    nonResidualSeconds=max(0., monotonic()-start
+                        - (evidence.totals.get("difference_residual", 0.)-residual_seconds)))
+
+    def callback(intermediate_result):
+        nonlocal checkpointed
+        check_deadline()
+        # TRF may call back after a rejected trial with the unchanged iterate.
+        # This is not a new accepted trajectory or a new checkpoint.
+        if np.array_equal(checkpointed, intermediate_result.x):
+            return
+        if trial_feasible is not None and not trial_feasible(intermediate_result.x):
+            raise RuntimeError("SciPy accepted a hard-contract-invalid trial")
+        check_deadline()
+        evidence.checkpoint(checkpoint_value(intermediate_result.x), "iteration",
+                            cost=float(2*intermediate_result.cost),
+                            nfev=int(intermediate_result.nfev),
+                            iteration=int(intermediate_result.nit))
+        checkpointed = intermediate_result.x.copy()
+        check_deadline()
+
+    # This instrumentation is confined to the isolated worker. Restore even if
+    # SciPy raises; tests also verify this private hook against installed SciPy.
+    original_lsmr = trf.lsmr
+
+    def measured_lsmr(operator, rhs, **options):
+        from scipy.sparse.linalg import LinearOperator, aslinearoperator
+
+        check_deadline()
+        original_operator = aslinearoperator(operator)
+
+        def product(method, value):
+            check_deadline()
+            result = method(value)
+            check_deadline()
+            return result
+
+        operator = LinearOperator(
+            original_operator.shape, dtype=original_operator.dtype,
+            matvec=lambda v: product(original_operator.matvec, v),
+            rmatvec=lambda v: product(original_operator.rmatvec, v))
+        # Match SciPy's existing default, but record an explicit bounded policy.
+        options.setdefault("maxiter", min(operator.shape))
+        evidence.event("linear_start", shape=list(operator.shape),
+                       maxiter=options["maxiter"])
+        with evidence.phase("lsmr"):
+            result = original_lsmr(operator, rhs, **options)
+        evidence.event("linear_end", stopCode=int(result[1]), iterations=int(result[2]))
+        check_deadline()
+        return result
+
+    trf.lsmr = measured_lsmr
+    try:
+        with evidence.phase("least_squares"):
+            return least_squares(
+                residual, initial, jac=jacobian, bounds=bounds, tr_solver="lsmr",
+                callback=callback, max_nfev=max_nfev,
+                ftol=1e-8, xtol=1e-9, gtol=1e-8)
+    finally:
+        trf.lsmr = original_lsmr
+
+
+def supervise_contract_profile(contract, directory, seconds, worker_command):
+    """Profile a locally built, pickleable exact residual contract, never a fit.
+
+    The entrypoint must define the contract's class and call contract_profile_worker.
+    Numerical execution, ownership, deadlines and checkpoints remain shared here.
+    """
+    import numpy as np
+
+    directory = Path(directory)
+    directory.mkdir(parents=True, exist_ok=True)
+    if any(directory.iterdir()):
+        raise ValueError("coupled checkpoint directory must be empty")
+    if not np.isfinite(seconds) or seconds <= 0:
+        raise ValueError("profile budget must be finite and positive")
+    atomic_pickle(directory / "request.pkl", contract)
+    identity = hashlib.sha256((directory / "request.pkl").read_bytes()).hexdigest()
+    atomic_pickle(directory / "input.pkl", dict(value=contract.initial.copy(),
+                  bounds=contract.bounds, requestSha256=identity))
+    evidence = SolverEvidence(directory)
+    evidence.checkpoint(contract.initial, "input", requestSha256=identity)
+    deadline = monotonic() + seconds
+    outcome, code = run_owned_process(
+        [*worker_command, str(directory.resolve()), repr(deadline), identity],
+        directory=directory, deadline=deadline,
+        cwd=str(Path(__file__).resolve().parents[1]))
+    evidence.event("worker_exit", outcome=outcome, returncode=code)
+    with (directory / "checkpoint.pkl").open("rb") as stream:
+        checkpoint = pickle.load(stream)
+    if checkpoint["value"].tobytes() != contract.initial.tobytes():
+        raise AssertionError("profile changed the exact initial checkpoint")
+    report = dict(outcome=outcome, returncode=code, requestSha256=identity,
+                  seconds=monotonic()-evidence.started, budgetSeconds=seconds,
+                  exactSeedCheckpoint=True, admission="not_run", candidateProduced=False)
+    (directory / "supervisor.json").write_text(json.dumps(report, indent=2))
+    return report
+
+
+def contract_profile_worker(*, residual_only=False):
+    """Shared guarded bootstrap for a retained execution contract."""
+    import faulthandler
+    import numpy as np
+
+    if sys.stdin.buffer.readline() != b"go\n":
+        raise RuntimeError("solver worker ownership gate not released")
+    directory, deadline, identity = Path(sys.argv[-3]), float(sys.argv[-2]), sys.argv[-1]
+    request = (directory / "request.pkl").read_bytes()
+    if hashlib.sha256(request).hexdigest() != identity:
+        raise ValueError("solver request identity mismatch")
+    remaining = deadline-monotonic()
+    if remaining <= 0:
+        raise TimeoutError("deadline before worker initialization")
+    with (directory / "stack.log").open("w") as stack:
+        faulthandler.dump_traceback_later(max(.001, remaining*.9), file=stack)
+        evidence = SolverEvidence(directory)
+        try:
+            with evidence.phase("contract_load"):
+                contract = pickle.loads(request)
+            evidence.event("contract_identity", requestSha256=identity,
+                           inputIdentity=contract.input_identity)
+            # Compare the first child residual with the parent's exact retained
+            # residual, not merely the dimensions or the input file names.
+            first = True
+
+            def residual(x):
+                nonlocal first
+                result = contract.residual(x, evidence)
+                if first:
+                    np.testing.assert_array_equal(result, contract.initial_residual)
+                    evidence.event("exact_initial_residual_verified")
+                    first = False
+                return result
+
+            reason = "solver_returned_at_seed"
+            try:
+                if residual_only:
+                    import cProfile
+                    import pstats
+
+                    profiler = cProfile.Profile()
+                    with evidence.phase("profiled_seed_residual"):
+                        profiler.runcall(residual, contract.initial)
+                    profiler.dump_stats(str(directory / "residual.prof"))
+                    with (directory / "residual-profile.txt").open("w") as stream:
+                        stats = pstats.Stats(profiler, stream=stream)
+                        stats.sort_stats("cumulative").print_stats(40)
+                        stats.sort_stats("tottime").print_stats(30)
+                    reason = "seed_residual_profile_complete"
+                else:
+                    measured_least_squares(
+                        residual, contract.initial, contract.bounds, contract.sparse,
+                        deadline, evidence, max_nfev=contract.max_nfev, profile_only=True)
+            except ProfileComplete:
+                reason = "profile_complete_before_trial"
+            except TimeoutError:
+                reason = "deadline"
+            evidence.event("profile_result", reason=reason, totals=evidence.totals,
+                           counts=evidence.counts, candidateProduced=False)
+        finally:
+            faulthandler.cancel_dump_traceback_later()
+
+
+def snapshot_observed_problem(problem):
+    """Detach initializer-only callbacks, retaining every observed-solve input.
+
+    ProductionTrajectory's observed path uses retract_contacts; neither project
+    nor the old initializer's projectEmittedPoints hook is consumed by it.
+    """
+    from copy import copy
+
+    if not problem.regions:
+        raise ValueError("isolated observed solver requires region observations")
+    worker_problem = copy(problem)
+    worker_problem.project = None
+    worker_problem.cache = None
+    if hasattr(problem, "specs"):
+        worker_problem.specs = [
+            {key: value for key, value in spec.items() if key != "projectEmittedPoints"}
+            for spec in problem.specs]
+    return worker_problem
+
+
+def supervise_observed_solve(problem, initial, bounds, deadline, subdivisions,
+                             checkpoint_directory=None, *, coarse_seed=False):
+    directory = Path(checkpoint_directory) if checkpoint_directory else Path(
+        tempfile.mkdtemp(prefix="coupled-solve-"))
+    directory.mkdir(parents=True, exist_ok=True)
+    # Never overwrite an earlier run's evidence or checkpoint.
+    request_path = directory / "request.pkl"
+    if any(directory.iterdir()):
+        raise ValueError("coupled checkpoint directory must be empty")
+    worker_problem = snapshot_observed_problem(problem)
+    request = (worker_problem, initial, bounds, deadline, subdivisions)
+    if coarse_seed:
+        request += (True,)
+    atomic_pickle(request_path, request)
+    identity = hashlib.sha256(request_path.read_bytes()).hexdigest()
+    atomic_pickle(directory / "input.pkl",
+                  dict(value=initial.copy(), bounds=bounds.copy(), requestSha256=identity))
+    evidence = SolverEvidence(directory)
+    evidence.checkpoint(initial, "input", requestSha256=identity)
+    command = [sys.executable, "-m", "exercise_motion_pkg.coupled_solver_execution",
+               str(directory.resolve()), repr(deadline)]
+    outcome, code = run_owned_process(
+        command, directory=directory, deadline=deadline,
+        cwd=str(Path(__file__).resolve().parents[1]))
+    evidence.event("worker_exit", outcome=outcome, returncode=code)
+    if outcome == "completed" and code == 0:
+        with (directory / "result.pkl").open("rb") as stream:
+            q, offsets, report = pickle.load(stream)
+    else:
+        q = offsets = None
+        report = dict(feasible=False, status="bounded_solver_failure",
+                      infeasibilityProven=False,
+                      stopReason="worker_failure" if outcome == "completed" else outcome,
+                      workerReturnCode=code, admission="not_completed")
+        # A terminated process cannot return its aggregate timings. Recover
+        # completed phases from the journal, without deserializing a pose as
+        # a result or treating a partial phase as complete.
+        open_phases = {}
+        for line in (directory / "phases.jsonl").read_text(encoding="utf-8").splitlines():
+            try:
+                event = json.loads(line)
+            except json.JSONDecodeError:
+                continue  # The worker may have died during its last write.
+            phase = event.get("phase")
+            phase_key = (event["pid"], phase)
+            if event["event"] == "begin":
+                open_phases[phase_key] = event["monotonicSeconds"]
+            elif event["event"] == "end":
+                open_phases.pop(phase_key, None)
+                evidence.totals[phase] = evidence.totals.get(phase, 0.) + event["elapsedSeconds"]
+                evidence.counts[phase] = evidence.counts.get(phase, 0) + 1
+        report.update(solverPhaseSeconds=evidence.totals,
+                      solverPhaseCounts=evidence.counts,
+                      unfinishedSolverPhases=[
+                          dict(phase=phase, elapsedSeconds=max(0., monotonic() - started))
+                          for (_, phase), started in open_phases.items()])
+        for name in ("checkpoint", "restoration"):
+            path = directory / f"{name}.pkl"
+            if path.exists():
+                with path.open("rb") as stream:
+                    saved = pickle.load(stream)
+                report[f"{name}Kind"] = saved["kind"]
+    report.update(checkpointDirectory=str(directory.resolve()), inputSha256=identity)
+    return q, offsets, report
+
+
+def _main():
+    if sys.stdin.buffer.readline() != b"go\n":
+        raise RuntimeError("solver worker ownership gate not released")
+    directory = Path(sys.argv[1])
+    import faulthandler
+    deadline = float(sys.argv[2])
+    remaining = deadline-monotonic()
+    if remaining <= 0:
+        raise TimeoutError("deadline before worker initialization")
+    with (directory / "stack.log").open("w") as stack:
+        # Windows access violations coincided with incomplete asynchronous
+        # watchdog dumps. Keep native-fault logging and the supervisor's
+        # absolute deadline, without that secondary asynchronous stack walk.
+        watchdog = os.name != "nt"
+        faulthandler.enable(file=stack)
+        if watchdog:
+            faulthandler.dump_traceback_later(max(.001, remaining*.9), file=stack)
+        try:
+            evidence = SolverEvidence(directory)
+            evidence.event("worker_stack_diagnostics", asyncWatchdog=watchdog, nativeFaults=True)
+            with evidence.phase("worker_import_and_input"):
+                with (directory / "request.pkl").open("rb") as stream:
+                    problem, initial, bounds, saved_deadline, subdivisions, *options = pickle.load(stream)
+                if saved_deadline != deadline:
+                    raise ValueError("solver request deadline mismatch")
+                if options not in ([], [True]):
+                    raise ValueError("unsupported observed solver options")
+                from .coupled_trajectory_initialization import _solve_observed_trajectory_in_process
+            result = _solve_observed_trajectory_in_process(
+                problem, initial, bounds, deadline, subdivisions=subdivisions,
+                evidence=evidence, **({"coarse_seed": True} if options else {}))
+            atomic_pickle(directory / "result.pkl", result)
+        finally:
+            if watchdog:
+                faulthandler.cancel_dump_traceback_later()
+            faulthandler.disable()
+
+
+if __name__ == "__main__":
+    _main()

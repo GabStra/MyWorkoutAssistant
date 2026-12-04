@@ -25,6 +25,50 @@ def test_pre_reconstruction_ground_mode_requires_observed_contact(mode, passed):
         assert readiness['rejectionReasons'] == ['stationary_contact_evidence_unavailable']
 
 
+@pytest.mark.parametrize('with_source_pose', [False, True])
+def test_required_stationary_feet_remain_unresolved_without_observations(with_source_pose):
+    from exercise_motion_pkg.support_geometry import pre_reconstruction_source_support_readiness
+    from exercise_motion_pkg.youtube import EXERCISE_MOTION_CONTRACT_POLICY_VERSION
+
+    requirements = {
+        'required': [{'region': 'foot', 'side': 'both', 'surface': 'ground',
+                      'contactMode': 'stationary'}],
+        'prohibited': [],
+    }
+    execution = {'stance': 'stationary_bilateral'}
+    contract = {
+        'contractScope': 'definition_only',
+        'contractPolicyVersion': EXERCISE_MOTION_CONTRACT_POLICY_VERSION,
+        'actionDefinitionAuthority': 'structured_definition',
+        'bilateralExecutionAuthority': 'structured_definition',
+        'bilateralExecution': execution,
+        'bodySupportRequirements': requirements,
+        'motionContext': {'exerciseDefinition': {
+            'review': {'status': 'approved'},
+            'definingAction': 'Raise and lower the hips with both feet planted.',
+            'completionMode': 'return_to_start',
+            'bilateralExecution': execution,
+            'bodySupportRequirements': requirements,
+        }},
+    }
+    frames = [{'sourceTimeSec': index / 25} for index in range(3)]
+    readiness = pre_reconstruction_source_support_readiness(
+        {}, source_frames=frames, ground_contact_mode='continuous',
+        source_pose={'frames': frames} if with_source_pose else None,
+        exercise_motion_contract=contract,
+    )
+
+    assert readiness['status'] == 'incomplete'
+    assert readiness['required'] is True
+    assert readiness['available'] is readiness['passed'] is False
+    assert readiness['requiredSides'] == readiness['unresolvedSides'] == ['left', 'right']
+    assert readiness['resolvedSides'] == readiness['raisedFootRegionSupportSides'] == []
+    assert readiness['rejectionReasons'] == ['source_support_contact_evidence_incomplete']
+    assert readiness['stationaryContactCoverage'] == {
+        side: {'coveredFrames': 0, 'requiredFrames': len(frames)} for side in ('left', 'right')
+    }
+
+
 def test_stationary_unobserved_sole_is_not_promoted_to_ground_contact():
     joints = {'left_hip': [.4, .5, 0], 'right_hip': [.6, .5, 0],
               'left_knee': [.4, .6, 0], 'right_knee': [.6, .7, 0],
@@ -155,8 +199,17 @@ def test_observed_stationary_ankle_restraint_counts_as_support_coverage(tmp_path
     }
 
 
-def test_same_time_observer_patch_disagreement_is_unresolved_not_source_rejection():
+@pytest.mark.parametrize('visual,patch,approved,passed', [
+    ('full_sole', 'airborne', False, False),
+    ('heel_only', 'airborne', True, False),
+    ('heel_only', 'toe_only', False, False),
+    ('heel_only', 'toe_only', True, True),
+])
+def test_same_time_observer_patch_disagreement_is_unresolved_not_source_rejection(
+    visual, patch, approved, passed,
+):
     from exercise_motion_pkg.support_geometry import pre_reconstruction_source_support_readiness
+    from exercise_motion_pkg.youtube import EXERCISE_MOTION_CONTRACT_POLICY_VERSION
 
     digest = 'a' * 64
     observation = {
@@ -171,7 +224,7 @@ def test_same_time_observer_patch_disagreement_is_unresolved_not_source_rejectio
             'sourceVideoSha256': digest,
             'samples': [{'sampleId': 'left-0', 'sourceTimeSec': 1.0, 'side': 'left',
                          'sourceFrameIndex': 30, 'sourcePoseFrameIndex': 30, 'sourceFps': 30.0,
-                         'contactState': 'full_sole', 'surface': 'ground', 'visible': True,
+                         'contactState': visual, 'surface': 'ground', 'visible': True,
                          'sourceTrackStationary': True}],
         },
     }
@@ -181,7 +234,7 @@ def test_same_time_observer_patch_disagreement_is_unresolved_not_source_rejectio
         'footPatchEvidence': {
             'available': True, 'sourceVideoSha256': digest,
             'sourceTimeBasis': 'absolute_source_video', 'sourceTimesSec': [1.0],
-            'feet': {'left': {'states': ['airborne']}, 'right': {'states': ['unknown']}},
+            'feet': {'left': {'states': [patch]}, 'right': {'states': ['unknown']}},
         },
         'contacts': [{
             'jointName': 'left_foot', 'contactMotion': 'stationary',
@@ -190,13 +243,117 @@ def test_same_time_observer_patch_disagreement_is_unresolved_not_source_rejectio
             'contactTimelineSourceVideoSha256': digest, 'sourceTimeSec': 1.0,
         }],
     }
-    readiness = pre_reconstruction_source_support_readiness(evidence)
-    assert readiness['status'] == 'incomplete'
-    assert readiness['rejectionReasons'] == ['source_support_contact_evidence_incomplete']
+    contract = {
+        'contractScope': 'definition_only',
+        'contractPolicyVersion': EXERCISE_MOTION_CONTRACT_POLICY_VERSION,
+        'actionDefinitionAuthority': 'structured_definition',
+        'bilateralExecutionAuthority': 'structured_definition',
+        'groundContactMode': 'continuous',
+        'bilateralExecution': {},
+        'bodySupportRequirements': {'required': [], 'prohibited': []},
+        'motionContext': {'exerciseDefinition': {
+            'review': {'status': 'approved'},
+            'definingAction': 'Stand and rotate the torso, then return.',
+            'completionMode': 'return_to_start',
+            'bilateralExecution': {},
+        }},
+    } if approved else None
+    before = deepcopy(evidence)
+    readiness = pre_reconstruction_source_support_readiness(
+        evidence, exercise_motion_contract=contract)
+    assert readiness['passed'] is passed, readiness
+    assert readiness['rejectionReasons'] == (
+        [] if passed else ['source_support_contact_evidence_incomplete'])
     assert readiness['evidenceDisagreements'] == [{
         'side': 'left', 'rigSide': 'left', 'sourceTimeSec': 1.0,
-        'visualState': 'full_sole', 'patchState': 'airborne',
+        'visualState': visual, 'patchState': patch,
     }]
+    if passed:
+        ambiguity, = readiness['unresolvedGroundContactRegions']
+        assert ambiguity['sourceVideoSha256'] == digest
+        assert ambiguity['materialRegionResolved'] is ambiguity['stationarityEstablished'] is False
+    assert evidence == before
+
+
+def test_rolling_ground_inference_requires_exact_exposures_and_preserves_observations():
+    from exercise_motion_pkg.support_geometry import inferred_rolling_ground_support
+    from exercise_motion_pkg.youtube import EXERCISE_MOTION_CONTRACT_POLICY_VERSION
+
+    digest, clock, response = 'a' * 64, 'b' * 64, 'c' * 64
+    times = [0., 1 / 30]
+    samples = [{
+        'sampleId': f'left-{i}', 'sourceTimeSec': time, 'side': 'left',
+        'sourceFrameIndex': i, 'sourcePoseFrameIndex': i, 'sourceFps': 30.,
+        'contactState': state, 'surface': 'ground', 'visible': True,
+        'sourceTrackStationary': False, 'reviewOnly': True,
+    } for i, (time, state) in enumerate(zip(times, ['heel_only', 'forefoot']))]
+    evidence = {
+        'sourceVideoSha256': digest,
+        'bodySupportObservation': {
+            'status': 'observed', 'source': 'exact_source_visual_support_observation',
+            'sourceVideoSha256': digest, 'policyVersion': POLICY_VERSION,
+            'observation': {'leftFoot': 'moving', 'leftFootSurface': 'ground',
+                            'leftFootSurfaceMotion': 'moving',
+                            'leftFootContactContinuity': 'continuous',
+                            'rightFoot': 'moving', 'rightFootSurface': 'unknown'},
+            'contactTimeline': {
+                'schemaVersion': 1, 'policyVersion': CONTACT_TIMELINE_POLICY_VERSION,
+                'source': 'exact_source_visual_contact_timeline',
+                'sourceClock': 'video_frame_zero_seconds', 'status': 'observed',
+                'sourceVideoSha256': digest, 'responseSha256': response,
+                'samples': samples,
+            },
+        },
+        'footPatchEvidence': {
+            'available': True, 'sourceVideoSha256': digest,
+            'sourceTimeBasis': 'absolute_source_video', 'sourceTimesSec': times,
+            'feet': {'left': {'states': ['unknown', 'toe_only']}},
+        },
+    }
+    payload = {
+        'exerciseMotionContract': {
+            'contractScope': 'definition_only',
+            'contractPolicyVersion': EXERCISE_MOTION_CONTRACT_POLICY_VERSION,
+            'actionDefinitionAuthority': 'structured_definition',
+            'bilateralExecutionAuthority': 'structured_definition',
+            'groundContactMode': 'continuous', 'bilateralExecution': {},
+            'bodySupportRequirements': {'required': [], 'prohibited': []},
+            'motionContext': {'exerciseDefinition': {
+                'review': {'status': 'approved'}, 'definingAction': 'Rotate and return.',
+                'completionMode': 'return_to_start', 'bilateralExecution': {},
+            }},
+        },
+        'frames': [{'sourceFrameIndex': 30 + i, 'sourceTimeSec': 1 + time}
+                   for i, time in enumerate(times)],
+        'sourcePoseCameraReference': {
+            'camera': {'bilateralAssignment': 'identity'},
+            'sourceTimelineMapping': {
+                'verified': True, 'selectedSegmentSha256': digest,
+                'selectedFrameClockReceiptSha256': clock,
+                'selectedFrameLineage': [
+                    {'selectedFrameIndex': i, 'selectedFrameTimeSec': time,
+                     'parentSourceFrameIndex': 30 + i, 'parentSourceTimeSec': 1 + time}
+                    for i, time in enumerate(times)
+                ],
+            },
+        },
+    }
+    original = deepcopy(evidence)
+    assert inferred_rolling_ground_support(payload, evidence) == {'left': {
+        'kind': 'inferred_rolling_ground_support',
+        'sourceVideoSha256': digest,
+        'sourceTimelineResponseSha256': response,
+        'sourceFrameClockReceiptSha256': clock,
+        'sourceTimeRangeSec': times,
+    }}
+    assert evidence == original
+    samples[-1]['contactState'] = 'airborne'
+    samples[-1]['surface'] = 'none'
+    assert inferred_rolling_ground_support(payload, evidence) == {}
+    samples[-1]['contactState'] = 'forefoot'
+    samples[-1]['surface'] = 'ground'
+    payload['frames'][-1]['sourceFrameIndex'] += 1
+    assert inferred_rolling_ground_support(payload, evidence) == {}
 
 
 def test_timed_contact_readiness_maps_source_side_to_swapped_rig_side():

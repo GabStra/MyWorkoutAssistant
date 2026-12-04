@@ -112,7 +112,9 @@ def material_axes(rig, cursors, *, wrap=False, coordinates=None):
     current = sample_rig_coordinates(rig, positions, wrap=wrap) if coordinates is None else np.asarray(coordinates)
     if current.shape != (len(positions), reference.shape[1]):
         raise ValueError('materialFrames sampled coordinates do not match cursor count')
-    ref = sample_rig_coordinates({**rig, 'coordinates': reference}, positions, wrap=wrap)
+    reference_rig = {**rig, 'coordinates': reference}
+    reference_rig.pop('materialPhaseTrack', None)
+    ref = sample_rig_coordinates(reference_rig, positions, wrap=wrap)
     current_world, reference_world = world_rotations(rig, current), world_rotations(rig, ref)
     result = {}
     for key, source in binding['referenceBoneSides'].items():

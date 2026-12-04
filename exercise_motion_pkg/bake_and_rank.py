@@ -942,7 +942,7 @@ EXACT_SOURCE_PHASE_VALIDATION_POLICY_VERSION = 63
 # source-phase clock. Bump when their producer semantics change so a stored
 # validation computed by older endpoint logic is recomputed from the exact
 # retained pose instead of being trusted or accepted.
-SOURCE_POSE_ENDPOINT_EVIDENCE_POLICY_VERSION = 2
+SOURCE_POSE_ENDPOINT_EVIDENCE_POLICY_VERSION = 3
 EXACT_SOURCE_POSE_MEASUREMENT_SCHEMA_VERSION = 1
 EXACT_SOURCE_POSE_MEASUREMENT_POLICY_VERSION = 3
 EXACT_SOURCE_POSE_MEASUREMENT_SAMPLING_POLICY_VERSION = 3
@@ -13914,10 +13914,24 @@ def load_pre_reconstruction_exact_source_phase_metrics(
         candidates.append(dict(selected_metrics))
     if not candidates:
         return None
-    return max(
+    current = max(
         candidates,
         key=lambda value: parse_optional_int(value.get("validationPolicyVersion")) or 0,
     )
+    support = current.get("sourceFootSupportEvidence")
+    source_digest = current.get("sourceVideoSha256")
+    for candidate in candidates:
+        prior_support = candidate.get("sourceFootSupportEvidence")
+        if (source_digest and candidate.get("sourceVideoSha256") == source_digest
+                and isinstance(prior_support, dict)
+                and "reviewedNegativeSupport" in prior_support):
+            support = dict(support or {})
+            review = prior_support["reviewedNegativeSupport"]
+            if support.setdefault("reviewedNegativeSupport", review) != review:
+                support["reviewedNegativeSupport"] = None
+    if support is not current.get("sourceFootSupportEvidence"):
+        current["sourceFootSupportEvidence"] = support
+    return current
 
 
 def pre_reconstruction_exact_source_phase_reference_metrics(
@@ -14278,6 +14292,13 @@ def pre_reconstruction_source_foot_support_evidence(
     selected_video = candidate_workspace / "input" / "selected_segment.mp4"
     if not isinstance(evidence, dict):
         return None
+    if "reviewedNegativeSupport" in evidence:
+        from .support_geometry import reviewed_source_support_veto
+
+        # Compare against the retained claims before a policy refresh can
+        # replace them. The stage must see the same veto as direct readback.
+        if reviewed_source_support_veto(evidence, selected_video) is not None:
+            return dict(evidence)
     unresolved = {
         "source": "exact_selected_source_video_yolo_pose",
         "reason": "source_support_evidence_stale_source_identity_unverified",
@@ -14330,6 +14351,8 @@ def pre_reconstruction_source_foot_support_evidence(
             from .body_support_observation import validated_body_support_answer
             if validated_body_support_answer(old_body_support) is not None:
                 refreshed["bodySupportObservation"] = old_body_support
+        if "reviewedNegativeSupport" in evidence:
+            refreshed["reviewedNegativeSupport"] = evidence["reviewedNegativeSupport"]
         evidence = refreshed
         patch_evidence = None
         support_refreshed = True
@@ -14403,6 +14426,22 @@ def preflight_candidate_body_support(
             and (contract.get("groundContactMode") in SOURCE_STAGE_GROUND_CONTACT_MODES
                  or discovery_hints_requested))
     )
+    if not source_stage_required:
+        # A reviewed veto applies even when this contract would otherwise
+        # skip the shared source-stage observation.
+        metrics = load_pre_reconstruction_exact_source_phase_metrics(candidate_workspace)
+        retained = metrics.get("sourceFootSupportEvidence") if isinstance(metrics, dict) else None
+        if isinstance(retained, dict) and "reviewedNegativeSupport" in retained:
+            from .support_geometry import pre_reconstruction_source_support_readiness
+
+            exact_video = candidate_workspace / "input" / "selected_segment.mp4"
+            readiness = pre_reconstruction_source_support_readiness(retained, source_video_path=exact_video)
+            if "reviewedNegativeSupportVeto" in readiness:
+                return retained, {
+                    "status": "insufficient_evidence",
+                    "failures": readiness["rejectionReasons"],
+                    "sourceContactReadiness": readiness,
+                }
     if not contract_support_required and not source_stage_required:
         return None, {"status": "not_required", "failures": []}
 
@@ -15706,6 +15745,15 @@ def source_pose_return_endpoint_consistency(
             torso_projection = source_pose_torso_projection_evidence(start, end)
             if torso_projection is not None:
                 comparison["torsoProjectionEvidence"] = torso_projection
+                if (
+                    not compatible
+                    and not torso_projection["hardThreeDimensionalClassificationSupported"]
+                ):
+                    # Preserve the measured label difference and fail closed,
+                    # but do not promote projection ambiguity to a proven
+                    # different 3-D endpoint state.
+                    comparison["unresolved"] = True
+                    comparison["reason"] = "planar_torso_classification_unresolved"
         comparisons.append(comparison)
     root_displacement_ratios = source_pose_endpoint_root_displacement_ratios(
         start,
@@ -15768,6 +15816,14 @@ def source_pose_return_endpoint_consistency(
             if not item["passed"]
         ],
         "samplingAmbiguousFields": sorted(set(sampling_ambiguous_fields)),
+        "unresolvedFields": [
+            str(item["field"]) for item in comparisons if item.get("unresolved")
+        ],
+        "contradictedFields": [
+            str(item["field"])
+            for item in comparisons
+            if not item["passed"] and not item.get("unresolved")
+        ],
     }
 
 
@@ -16151,6 +16207,15 @@ def validate_source_pose_endpoints_against_contract(
             "passed": False,
             "inconsistentFields": return_endpoint_consistency.get("inconsistentFields", []),
         }
+        unresolved_fields = return_endpoint_consistency.get("unresolvedFields", [])
+        if unresolved_fields:
+            return_mismatch["unresolvedFields"] = unresolved_fields
+            return_mismatch["contradictedFields"] = return_endpoint_consistency.get(
+                "contradictedFields", []
+            )
+            if not return_mismatch["contradictedFields"]:
+                return_mismatch["observed"] = "unresolved_end_state"
+                return_mismatch["unresolved"] = True
         comparisons.append(return_mismatch)
         mismatches.append(return_mismatch)
         blocking_mismatches.append(return_mismatch)
@@ -16254,7 +16319,9 @@ def validate_source_pose_endpoints_against_contract(
                 blocking_mismatches.append(row)
                 blocking_signatures.add(signature)
     return {
-        "available": bool(comparisons),
+        # A return-only contract can have no explicit endpoint-label rows.
+        # Its measured return comparison still constitutes endpoint evidence.
+        "available": bool(comparisons) or bool(return_endpoint_consistency.get("available")),
         "passed": not blocking_mismatches,
         "comparisons": comparisons,
         "mismatches": mismatches,
@@ -16935,23 +17002,33 @@ def materialized_source_pose_fidelity_metrics(
         and comparable_ratio >= MATERIALIZED_SOURCE_FIDELITY_MIN_COMPARABLE_FRAME_RATIO
     )
     rejection_reasons: list[str] = []
+    signed_margins = {
+        "comparableFrameRatio": comparable_ratio
+        - MATERIALIZED_SOURCE_FIDELITY_MIN_COMPARABLE_FRAME_RATIO,
+    }
+    endpoint_checks = {}
     if required and not gate_applied:
         rejection_reasons.append("materialized_source_pose_fidelity_unavailable")
     if gate_applied:
         if required and any(metric.get("comparisonUnresolved") for metric in metrics.get("perAngleEndpointMetrics", {}).values()):
             rejection_reasons.append("materialized_source_pose_fidelity_unavailable")
-        if any(
-            materialized_source_endpoint_mismatch_is_decisive(metrics, name, metric)
+        endpoint_checks = {
+            name: not materialized_source_endpoint_mismatch_is_decisive(metrics, name, metric)
             for name, metric in metrics.get("perAngleEndpointMetrics", {}).items()
-        ):
+        }
+        if not all(endpoint_checks.values()):
             rejection_reasons.append("materialized_source_endpoint_pose_mismatch")
         p90_joint_error = parse_optional_float(metrics.get("p90JointErrorBodyRatio"))
         median_lower_error = parse_optional_float(
             metrics.get("medianLowerJointErrorBodyRatio")
         )
-        p90_angle_error = parse_optional_float(
-            metrics.get("p90JointAngleErrorDegrees")
-        )
+        if p90_joint_error is not None:
+            signed_margins["p90JointErrorBodyRatio"] = (
+                MATERIALIZED_SOURCE_FIDELITY_MAX_P90_JOINT_ERROR_BODY_RATIO - p90_joint_error)
+        if median_lower_error is not None:
+            signed_margins["medianLowerJointErrorBodyRatio"] = (
+                MATERIALIZED_SOURCE_FIDELITY_MAX_MEDIAN_LOWER_JOINT_ERROR_BODY_RATIO
+                - median_lower_error)
         if (
             p90_joint_error is not None
             and p90_joint_error
@@ -16975,6 +17052,8 @@ def materialized_source_pose_fidelity_metrics(
         "passed": not rejection_reasons,
         "rejectionReasons": rejection_reasons,
         "gateApplied": gate_applied,
+        "signedSourceMargins": signed_margins,
+        "sourceEndpointChecks": endpoint_checks,
         "thresholds": {
             "minComparableFrameRatio": MATERIALIZED_SOURCE_FIDELITY_MIN_COMPARABLE_FRAME_RATIO,
             "maxP90JointErrorBodyRatio": (
@@ -18450,15 +18529,17 @@ def source_confirmed_support_stationarity_metrics(
                 interval_range_threshold = min(interval_range_threshold, patch_threshold)
                 interval_endpoint_threshold = min(interval_endpoint_threshold, patch_threshold)
                 support_plane_range_threshold = min(support_plane_range_threshold, patch_threshold)
-            stationary = bool(
-                vertical_range_ratio <= support_plane_range_threshold
-                and (
-                    (interval.get("verticalOnly") is True and interval.get("contactState") != "heel_only")
-                    or range_ratio <= interval_range_threshold
-                    or (joint_name.endswith("_ankle")
-                        and endpoint_displacement_ratio <= interval_endpoint_threshold)
-                )
-            )
+            stationarity_margins = {
+                "verticalRange": support_plane_range_threshold - vertical_range_ratio,
+            }
+            if not (interval.get("verticalOnly") is True
+                    and interval.get("contactState") != "heel_only"):
+                range_margin = interval_range_threshold - range_ratio
+                if joint_name.endswith("_ankle"):
+                    range_margin = max(
+                        range_margin, interval_endpoint_threshold - endpoint_displacement_ratio)
+                stationarity_margins["rangeOrQualifiedEndpoint"] = range_margin
+            stationary = all(margin >= 0. for margin in stationarity_margins.values())
             from .contact_constraints import is_observed_ground_contact
             source_ground_patch = is_observed_ground_contact(interval, source_foot_support_evidence)
             floor_error_ratio = (
@@ -18472,6 +18553,7 @@ def source_confirmed_support_stationarity_metrics(
                 {
                     "evaluated": True,
                     "stationary": stationary,
+                    "stationarityMarginsBodyRatio": stationarity_margins,
                     "floorErrorBodyRatio": floor_error_ratio,
                     "onSupportPlane": floor_error_ratio <= .06 if floor_error_ratio is not None else None,
                     "rangeRatio": range_ratio,
@@ -18498,7 +18580,9 @@ def source_confirmed_support_stationarity_metrics(
             passed = spread <= SOURCE_POSE_CONTACT_LOCAL_RANGE_RATIO_THRESHOLD
             anchor_group_metrics.append({"anchorGroupId": group_id, "jointName": joint_name,
                                          "airborneEpoch": airborne_epoch,
-                                         "rangeBodyRatio": spread, "passed": passed})
+                                         "rangeBodyRatio": spread, "passed": passed,
+                                         "marginBodyRatio":
+                                             SOURCE_POSE_CONTACT_LOCAL_RANGE_RATIO_THRESHOLD - spread})
             if not passed:
                 rejection_reasons.append(f"{side}_source_confirmed_anchor_relocated")
         side_metrics[side] = {
@@ -28154,6 +28238,16 @@ def process_ranked_candidate(
                 == (source_foot_support_evidence or {}).get("sourceVideoSha256")):
             source_foot_support_evidence = dict(source_foot_support_evidence or {})
             source_foot_support_evidence["bodySupportObservation"] = preflight_observation
+        if (isinstance(source_support_preflight_evidence, dict)
+                and "reviewedNegativeSupport" in source_support_preflight_evidence):
+            source_foot_support_evidence = dict(source_foot_support_evidence or {})
+            preflight_review = source_support_preflight_evidence["reviewedNegativeSupport"]
+            retained_review = source_foot_support_evidence.setdefault(
+                "reviewedNegativeSupport", preflight_review,
+            )
+            if retained_review != preflight_review:
+                # Conflicting receipts must not silently replace each other.
+                source_foot_support_evidence["reviewedNegativeSupport"] = None
         result_payload["sourceFootSupportEvidence"] = source_foot_support_evidence
         support_contract_evidence = body_support_contract_evidence_status(
             preview_exercise_motion_contract, source_foot_support_evidence,
@@ -28170,8 +28264,9 @@ def process_ranked_candidate(
             record_timing_seconds(result_payload, "totalSeconds", candidate_started)
             write_candidate_bake_manifest(candidate_workspace, result_payload)
             return result_payload
-        if (support_contract_evidence["status"] == "not_required"
-                and "sourceContactReadiness" in source_support_preflight):
+        if ((support_contract_evidence["status"] == "not_required"
+                and "sourceContactReadiness" in source_support_preflight)
+                or "reviewedNegativeSupport" in (source_foot_support_evidence or {})):
             # The shared source-stage owner already admitted this candidate with
             # validated ground support. Verify the retained evidence still
             # satisfies the same readiness authority after the source pipeline
@@ -32385,7 +32480,12 @@ def exact_source_phase_validation_rejection_reasons(
         if isinstance(reason, str)
     )
     if exact_source_endpoint_mismatch_is_hard_reject(validation):
-        reasons.append("source_cut_pose_contract_mismatch")
+        blockers = validation["sourcePoseEndpointContractValidation"].get("blockingMismatches")
+        reasons.append(
+            "source_cut_pose_endpoint_evidence_unresolved"
+            if blockers and all(row.get("unresolved") is True for row in blockers)
+            else "source_cut_pose_contract_mismatch"
+        )
     return dedupe_text(reasons)
 
 
@@ -32427,6 +32527,7 @@ def source_cut_confirmation_failure_class(
             "insufficient_source_pose_samples",
         }
         or "source_pose_reference_unreliable" in local_reasons
+        or "source_cut_pose_endpoint_evidence_unresolved" in local_reasons
         or (
             isinstance(audit, dict)
             and audit.get("unresolved") is True
@@ -34642,7 +34743,17 @@ def confirm_pre_reconstruction_named_equipment(
             "passed": False,
             "reason": "equipment_observation_frames_missing",
         }
-    if cache_path.is_file():
+    # Use the same code-owned reviewer identity as support observation. Source
+    # bytes alone cannot make one reviewer's receipt an independent review.
+    from .body_support_observation import _review_model_identity
+
+    review_identity = _review_model_identity(caption_images)
+    # Anonymous wrappers carry only a prompt-policy version. Their underlying
+    # provider may change without changing the wrapper or the source pixels.
+    # Such observations remain usable for this call, but cannot authorize reuse.
+    reviewer_identified = bool(
+        review_identity.get("sourceReviewer") or review_identity.get("llama_cpp_model"))
+    if reviewer_identified and cache_path.is_file():
         try:
             cached = loads_reconstruction_metadata(cache_path.read_text(encoding="utf-8"))
             if (
@@ -34652,6 +34763,8 @@ def confirm_pre_reconstruction_named_equipment(
                 and cached.get("requiredEquipmentNames") == normalized_requirements
                 and cached.get("inputFrameSha256") == input_frame_sha256
                 and cached.get("preparedFrameSha256") == prepared_frame_sha256
+                and "reviewIdentity" in cached
+                and cached["reviewIdentity"] == review_identity
             ):
                 return cached
         except Exception:
@@ -34711,6 +34824,7 @@ def confirm_pre_reconstruction_named_equipment(
     }
     result["inputFrameSha256"] = input_frame_sha256
     result["preparedFrameSha256"] = prepared_frame_sha256
+    result["reviewIdentity"] = review_identity
     cache_path.parent.mkdir(parents=True, exist_ok=True)
     cache_path.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     return result
@@ -36782,16 +36896,36 @@ def finalize_controlled_motion_result(
     *,
     fit_input_pose_digest: str,
     fit_input_source_evidence_digest: str,
+    immutable_source_input_digest: str | None = None,
 ) -> dict[str, Any]:
     """Attach the fitter's report without changing its validated geometry."""
+    from .fit_context import _jsonable
+
+    if fit_report.get("applied") is True and (
+        immutable_source_input_digest is not None
+        or fit_report.get("validationOnly") is True
+        or "immutableValidationBinding" in fit_report
+    ):
+        from .controlled_motion import canonical_solver_input_digest, immutable_fit_output_digest
+
+        binding = fit_report.get("immutableValidationBinding")
+        expected = {
+            "sourceInputDigest": immutable_source_input_digest,
+            "proposalDigest": canonical_solver_input_digest(payload),
+            "outputDigest": canonical_solver_input_digest(fitted),
+            "artifactDigest": immutable_fit_output_digest(fitted),
+        }
+        if None in expected.values() or binding != expected:
+            fit_report.update(applied=False, reason="immutable_validation_binding_mismatch")
+
     # An unsuccessful initialization/fit must not replace the caller's pose.
     result = fitted if fit_report.get("applied") else copy.deepcopy(payload)
-    result["controlledMotionFit"] = {
+    result["controlledMotionFit"] = _jsonable({
         **fit_report,
         "fitInputPoseDigest": fit_input_pose_digest,
         "fitSourceEvidenceDigest": fit_report.get("fitSourceEvidenceDigest")
         or fit_input_source_evidence_digest,
-    }
+    })
     return result
 
 
@@ -37605,7 +37739,10 @@ def constrain_baked_payload_to_source_articulation(
                 SAME_INVOCATION_GENERATION_FIT_REPORT,
                 canonical_solver_input_digest,
                 capture_rejected_fit_candidate,
+                capture_source_registration,
+                source_registration_matches_input,
             )
+            from .fit_context import _jsonable
 
             # The failed fit's exact child is the repair input. Capturing it is
             # local to this boundary; the diagnostic file stays optional.
@@ -37616,6 +37753,7 @@ def constrain_baked_payload_to_source_articulation(
                 'solverInput': None,
                 'solverInputPayloadDigest': None,
             }
+            child_registrations = {}
 
             def save_rejected_candidate(candidate, rejected_report, solver_input):
                 if not repair_capture['active']:
@@ -37643,9 +37781,14 @@ def constrain_baked_payload_to_source_articulation(
                     'solverInputPayloadDigest': solver_input_digest,
                     'candidatePayloadDigest': candidate_digest,
                     'candidatePoseDigest': pose_digest(candidate),
-                    'fitReport': rejected_report,
+                    'fitReport': _jsonable(rejected_report),
                     'candidatePayload': candidate,
                 }
+                registration = child_registrations.get(solver_input_digest)
+                if registration is not None:
+                    registration_record, registration_reference = registration
+                    if source_registration_matches_input(registration_record, solver_input):
+                        diagnostic['sourceRegistrationDiagnostic'] = registration_reference
                 if solver_input_digest != fit_input_receipt['solverInputPayloadDigest']:
                     diagnostic['solverInputPayload'] = solver_input
                 write_json_atomic(diagnostic_path, diagnostic)
@@ -37658,7 +37801,32 @@ def constrain_baked_payload_to_source_articulation(
                     'inputReceiptSha256': fit_input_receipt['sha256'],
                 }
 
-            with capture_rejected_fit_candidate(save_rejected_candidate):
+            def save_source_registration(record):
+                encoded = json.dumps(record, sort_keys=True, allow_nan=False).encode("utf-8")
+                digest = hashlib.sha256(encoded).hexdigest()
+                path = fit_input_capture_directory / (
+                    f"source-registration-{variant_hash}-{digest[:20]}.json")
+                write_json_atomic(path, record)
+                reference = {
+                    "path": str(path.resolve()),
+                    "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+                    "solverInputPayloadDigest": record["solverInputPayloadDigest"],
+                    "sourceAdmissionEstablished": False,
+                }
+                input_digest = record["solverInputPayloadDigest"]
+                entry = (json.loads(encoded), reference)
+                if input_digest not in child_registrations:
+                    child_registrations[input_digest] = entry
+                elif child_registrations[input_digest] != entry:
+                    # Several different registrations for the same input are
+                    # not evidence that any one belongs to this rejection.
+                    child_registrations[input_digest] = None
+                return reference
+
+            registration_writer = (
+                save_source_registration if fit_input_capture_directory is not None else None)
+            with (capture_rejected_fit_candidate(save_rejected_candidate),
+                  capture_source_registration(registration_writer)):
                 if validation_candidate is None:
                     fitted, fit_report = fit_controlled_motion(working, **fit_kwargs)
                 else:
@@ -37674,7 +37842,8 @@ def constrain_baked_payload_to_source_articulation(
                         working, validation_candidate,
                         timeout_seconds=timeout_seconds,
                         root_travel_target_meters=root_travel_target_meters,
-                        root_travel_target_authority=root_travel_target_authority)
+                        root_travel_target_authority=root_travel_target_authority,
+                        trajectory_input_digest=solver_input_payload_digest)
             # The outer payload is the fit-input receipt owner, but cycle and
             # retained routes fit a sliced copy. Only a report that provably
             # owns the capture may claim that captured identity; an aggregate
@@ -37802,6 +37971,8 @@ def constrain_baked_payload_to_source_articulation(
             fitted, fit_report,
             fit_input_pose_digest=fit_input_pose_digest,
             fit_input_source_evidence_digest=fit_input_source_evidence_digest,
+            **({"immutable_source_input_digest": solver_input_payload_digest}
+               if validation_candidate is not None and fit_report.get("applied") else {}),
         )
         if fit_report.get('applied'):
             previous_state = payload.get('artifactState')
@@ -37845,6 +38016,8 @@ def constrain_baked_payload_to_source_articulation(
         # authorization record; it remains fail-closed otherwise.
         result, sole_roll_report = _apply_source_sole_roll_at_production_boundary(result)
         metadata["sourceSoleRollAlignment"] = _source_sole_roll_metadata(sole_roll_report)
+        from .controlled_motion import invalidate_changed_controlled_motion_receipt
+        result = invalidate_changed_controlled_motion_receipt(result)
         return result, metadata
     constrained_clip, post_ik_spike_metadata = suppress_post_ik_anatomical_spikes(
         constrained_clip
@@ -37996,6 +38169,8 @@ def constrain_baked_payload_to_source_articulation(
     # grounded vertex, mirror symmetry or an exercise name.
     payload, sole_roll_report = _apply_source_sole_roll_at_production_boundary(payload)
     metadata["sourceSoleRollAlignment"] = _source_sole_roll_metadata(sole_roll_report)
+    from .controlled_motion import invalidate_changed_controlled_motion_receipt
+    payload = invalidate_changed_controlled_motion_receipt(payload)
     return payload, metadata
 
 
@@ -38258,6 +38433,12 @@ def bake_preview_loops_with_playwright(
         "maxVariants": max_adaptive_preview_settings, "exercise": exercise_name,
         "contract": exercise_motion_contract, "support": source_foot_support_evidence,
         "rawMotionFallbackEvidence": raw_motion_fallback_evidence,
+        "sourceFitInputIdentity": selected_section_fit_input_identity(
+            source_pose_reference=source_pose,
+            source_camera_reference=load_baked_source_camera_reference(candidate_workspace, source_pose),
+            source_support_evidence=source_foot_support_evidence,
+            exercise_motion_contract=exercise_motion_contract,
+        ),
         "bakePathCodeDigest": _bake_path_code_digest(),
     }
     key = cache_key(settings, [preview_html_path,
@@ -38302,6 +38483,7 @@ def bake_preview_loops_with_playwright(
                               Path(__file__).with_name("loop_cycles.py"),
                               Path(__file__).with_name("loop_seam.py"),
                               Path(__file__).with_name("repetition_phase.py"),
+                              Path(__file__).with_name("source_frame_clock.py"),
                               Path(__file__).with_name("pose_fidelity.py"),
                               Path(__file__).with_name("artifact_state.py")])
     def cached_eligible_inventory(
@@ -38911,6 +39093,21 @@ def _bake_preview_loops_with_playwright_uncached(
                         )
                     if source_camera_reference is not None:
                         baked['sourcePoseCameraReference'] = source_camera_reference
+                    if explicit_frame_range and source_camera_reference is not None:
+                        from .pose_fidelity import exact_preview_placement_for_payload
+
+                        try:
+                            _, offsets = exact_preview_placement_for_payload(baked)
+                        except ValueError as exc:
+                            loop_diagnostics["exactPreviewPlacement"] = {
+                                "available": False, "reason": str(exc),
+                            }
+                        else:
+                            loop_diagnostics["exactPreviewPlacement"] = {
+                                "available": True,
+                                "frameCount": len(offsets),
+                                "translationRangeMeters": (offsets.max(axis=0) - offsets.min(axis=0)).tolist(),
+                            }
                     elapsed = time.perf_counter() - export_started
                     preview_bake_diagnostics["bakeExportSeconds"] += elapsed
                     loop_diagnostics["exportCount"] += 1
@@ -40479,6 +40676,11 @@ def pre_render_deterministic_gate(
                          + support_geometry.get("rejectionReasons", [])
                          + support_rejections
                          + class_gate["rejectionReasons"]
+                         + (["material_phase_wear_playback_unsupported"]
+                            if "materialPhaseTrack" in (payload.get("fixedRig") or {})
+                            or "materialPhaseTrack" in (
+                                (payload.get("equipmentConstraints") or {}).get("sharedObject") or {})
+                            else [])
                          + (["materialized_support_contact_contradiction"]
                             if cleanup_support.get("supportContactContradiction") else [])
                          + (["materialized_unrendered_elevated_support_surface"]
@@ -40577,6 +40779,7 @@ def verified_source_timeline_mapping(
     source_pose: dict[str, Any],
     clock_receipt: dict[str, Any],
     expected_motion_video_path: Path | None = None,
+    source_pose_reference_path: Path | None = None,
 ) -> dict[str, Any] | None:
     """Compatibility wrapper for the shared source-clock provenance verifier."""
     from .source_frame_clock import verified_source_timeline_mapping as verify_mapping
@@ -40586,6 +40789,7 @@ def verified_source_timeline_mapping(
         source_pose=source_pose,
         clock_receipt=clock_receipt,
         expected_motion_video_path=expected_motion_video_path,
+        source_pose_reference_path=source_pose_reference_path,
     )
 
 
@@ -50637,9 +50841,13 @@ def attach_materialized_source_interval(
     if not isinstance(interval, dict) or not isinstance(loop, dict):
         return False
     fit_report = movement_payload.get("controlledMotionFit")
+    immutable_fit = isinstance(fit_report, dict) and (
+        fit_report.get("validationOnly") is True
+        or "immutableValidationBinding" in fit_report
+    )
     fit_pose_digest = None
     fit_source_evidence_digest = None
-    if isinstance(fit_report, dict) and fit_report.get("applied") is True:
+    if not immutable_fit and isinstance(fit_report, dict) and fit_report.get("applied") is True:
         from .sequence_stabilization import pose_digest
         from .controlled_motion import controlled_motion_fit_source_evidence_digest
 
@@ -50651,6 +50859,12 @@ def attach_materialized_source_interval(
         "sourceStartTimeSec": interval.get("startTimeSec"),
         "sourceEndTimeSec": interval.get("endTimeSec"),
     })
+    if immutable_fit:
+        from .controlled_motion import invalidate_changed_controlled_motion_receipt
+
+        checked = invalidate_changed_controlled_motion_receipt(movement_payload)
+        movement_payload["controlledMotionFit"] = checked["controlledMotionFit"]
+        return True
     if (
         isinstance(fit_report, dict)
         and fit_report.get("applied") is True

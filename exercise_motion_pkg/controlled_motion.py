@@ -491,6 +491,67 @@ def rejected_fit_candidate_capture_active():
     return _REJECTED_FIT_CANDIDATE_CAPTURE.get() is not None
 
 
+_SOURCE_REGISTRATION_CAPTURE = ContextVar('source_registration_capture', default=None)
+
+
+@contextmanager
+def capture_source_registration(writer):
+    """Capture source registration from the exact child invocation, not its aggregate."""
+    token = _SOURCE_REGISTRATION_CAPTURE.set(writer)
+    try:
+        yield
+    finally:
+        _SOURCE_REGISTRATION_CAPTURE.reset(token)
+
+
+def source_registration_matches_input(record, solver_input):
+    """Verify a registration's child identity, without granting source admission."""
+    return registered_source_frame_translations(record, solver_input) is not None
+
+
+def registered_source_frame_translations(record, solver_input):
+    """Recover only the proven child-input-to-registered translation.
+
+    An upstream object must already be in the exact child-input gauge. A
+    matching source clock does not prove a raw-camera-to-child transform.
+    """
+    if not isinstance(record, dict) or not isinstance(solver_input, dict):
+        return None
+    names = solver_input.get('jointNames')
+    frames = solver_input.get('frames')
+    registration = record.get('registration')
+    digest = canonical_solver_input_digest(solver_input)
+    if (record.get('schemaVersion') != 1
+            or record.get('kind') != 'same_invocation_registered_source_reference'
+            or record.get('sourceAdmissionEstablished') is not False
+            or not digest or record.get('solverInputPayloadDigest') != digest
+            or not isinstance(registration, dict)
+            or registration.get('cyclic') is not bool((solver_input.get('loop') or {}).get('enabled'))
+            or not isinstance(names, list) or not names or record.get('jointNames') != names
+            or not isinstance(frames, list) or not frames):
+        return None
+    try:
+        clock = [[frame['sourceFrameIndex'], frame['sourceTimeSec']] for frame in frames]
+        registered = np.asarray(record['registeredSourceJoints'], dtype=float)
+        original = np.asarray([[frame['joints'][name] for name in names] for frame in frames],
+                              dtype=float)
+    except (KeyError, TypeError, ValueError):
+        return None
+    if (record.get('sourceClock') != clock
+            or any(type(index) is not int or index < 0
+                   or type(time) not in (int, float) or not math.isfinite(time)
+                   for index, time in clock)
+            or any(b[0] <= a[0] or b[1] <= a[1] for a, b in zip(clock, clock[1:]))
+            or registered.shape != (len(frames), len(names), 3)
+            or original.shape != registered.shape
+            or not np.isfinite(registered).all() or not np.isfinite(original).all()):
+        return None
+    shift = registered - original
+    if not np.isfinite(shift).all() or not np.allclose(shift, shift[:, :1], rtol=0., atol=1e-10):
+        return None
+    return shift[:, 0].copy()
+
+
 def retain_bounded_rejected_fit_candidate(
         candidate, report, input_payload, *, fit_context_factory=None,
         diagnostics=None, captured_count=0,
@@ -3395,6 +3456,27 @@ def native_typed_material_reuse_proof(payload):
         return False
 
 
+def invalidate_changed_controlled_motion_receipt(payload):
+    """Keep the original proof as provenance, not as proof for edited geometry."""
+    report = payload.get('controlledMotionFit')
+    if not isinstance(report, dict) or report.get('applied') is not True:
+        return payload
+    current_digest = pose_digest(payload)
+    if (report.get('outputPoseDigest') == current_digest
+            and _immutable_output_binding_matches(payload, report)):
+        return payload
+    return {
+        **payload,
+        'controlledMotionFit': {
+            'applied': False,
+            'strategy': report.get('strategy'),
+            'reason': 'post_fit_pose_requires_validation',
+            'unvalidatedPoseDigest': current_digest,
+            'upstreamFitReceipt': deepcopy(report),
+        },
+    }
+
+
 def can_reuse_controlled_motion(payload):
     from .support_geometry import validate_support_geometry, validate_supported_shoe_orientation
     from .support_alignment import validate_payload_alignment
@@ -3406,6 +3488,8 @@ def can_reuse_controlled_motion(payload):
             or source_foot_patch_pose_binding_failure(payload)):
         return False
     report = payload.get('controlledMotionFit') or {}
+    if not _immutable_output_binding_matches(payload, report):
+        return False
     if (report.get('sourceSupportAuthority') or {}).get('status') == 'unresolved':
         return False
     checks = report.get('checks') or {}
@@ -3624,6 +3708,10 @@ def controlled_motion_fit_source_evidence(payload):
         'renderFloorY': payload.get('renderFloorY'),
         'elevatedSupportSurfaces': payload.get('elevatedSupportSurfaces'),
         'equipmentConstraints': payload.get('equipmentConstraints'),
+        'sourceObjectBinding': payload.get('sourceObjectBinding'),
+        'inferredSupportTimeline': payload.get('inferredSupportTimeline'),
+        'inferredSupportMapping': payload.get('inferredSupportMapping'),
+        'inferredSupportModel': payload.get('inferredSupportModel'),
         'footRestPitchRadians': payload.get('footRestPitchRadians'),
         'postBakeForefootContactConstraint': payload.get('postBakeForefootContactConstraint'),
     }
@@ -4546,6 +4634,11 @@ def temporal_repair_trial_retainable(
     trial_failed = set(failed_check_names((trial_report or {}).get('checks')))
     if not trial_failed <= accepted_failed:
         return False, 'new_failure_identity'
+    if 'playback' in accepted_report or 'playback' in trial_report:
+        regressions = playback_path_admission_regressions(
+            accepted_report.get('playback') or {}, trial_report.get('playback') or {})
+        if regressions:
+            return False, regressions[0]
     if trial_report.get('applied'):
         return True, 'applied'
     if not contact_tangent_temporal_repair_eligible(
@@ -9180,6 +9273,62 @@ def _playback_nested_failures(playback):
     if playback.get('physicalReasons'):
         fails.add('physical')
     return fails
+
+
+def playback_path_admission_regressions(before, after, *, lost_rows_out=None):
+    """Compare exact production playback verdicts, not repair-objective scores."""
+    for measurement in (before, after):
+        if not isinstance(measurement, dict):
+            return ['playback_admission_unverified']
+        clock = measurement.get('admissionClock') or {}
+        if not isinstance(clock, dict):
+            return ['playback_admission_unverified']
+        times = clock.get('knotTimes')
+        fps = clock.get('fps')
+        checks = measurement.get('admissionChecks')
+        rows = measurement.get('failedAdmissionRows')
+        subdivisions = measurement.get('subdivisions')
+        offset = clock.get('sampleOffset', 0.)
+        if (not isinstance(checks, dict) or not checks
+                or any(type(value) is not bool for value in checks.values())
+                or not isinstance(rows, list)
+                or any(not isinstance(row, list) or not row
+                       or any(value is not None and type(value) not in (str, int)
+                              for value in row) for row in rows)
+                or type(subdivisions) is not int or subdivisions <= 0
+                or not isinstance(offset, (float, int)) or not 0 <= offset < 1
+                or type(clock.get('cyclic')) is not bool
+                or not isinstance(fps, (float, int)) or not math.isfinite(fps) or fps <= 0
+                or not isinstance(times, list) or not times
+                or any(not isinstance(value, (int, float)) or not math.isfinite(value)
+                       for value in times)
+                or any(b <= a for a, b in zip(times, times[1:]))):
+            return ['playback_admission_unverified']
+        expected_count = (len(times) * subdivisions if clock['cyclic']
+                          else (len(times) - 1) * subdivisions + (offset == 0.))
+        if expected_count <= 0 or measurement.get('sampleCount') != expected_count:
+            return ['playback_admission_unverified']
+    if any(before.get(key) != after.get(key)
+           for key in ('sampleCount', 'subdivisions', 'admissionClock')):
+        return ['playback_admission_clock_changed']
+    if before.get('sampledAdmissionCoverage') != after.get('sampledAdmissionCoverage'):
+        return ['playback_admission_coverage_changed']
+    old_checks, new_checks = before['admissionChecks'], after['admissionChecks']
+    if old_checks.keys() != new_checks.keys():
+        return ['playback_admission_checks_changed']
+    failures = [
+        f'playback_check_regressed:{key}'
+        for key in old_checks if old_checks[key] and not new_checks[key]
+    ]
+    if before.get('seamContinuous') is True and after.get('seamContinuous') is not True:
+        failures.append('playback_check_regressed:loopSeam')
+    old_rows = {tuple(row) for row in before['failedAdmissionRows']}
+    lost_rows = [row for row in after['failedAdmissionRows'] if tuple(row) not in old_rows]
+    if lost_rows:
+        failures.append('playback_admission_row_regressed')
+        if lost_rows_out is not None:
+            lost_rows_out.extend(lost_rows)
+    return failures
 
 
 def playback_path_repair_eligible(report, *, skip_hard_only):
@@ -22738,6 +22887,25 @@ def canonical_solver_input_digest(payload):
     return hashlib.sha256(encoded).hexdigest()
 
 
+def immutable_fit_output_digest(payload):
+    """Hash the validated artifact independently of its report and lineage envelope."""
+    return canonical_solver_input_digest({
+        key: value for key, value in payload.items()
+        if key not in ('controlledMotionFit', 'artifactState')
+    })
+
+
+def _immutable_output_binding_matches(payload, report):
+    binding = report.get('immutableValidationBinding')
+    if binding is None:
+        return report.get('validationOnly') is not True
+    return (
+        isinstance(binding, dict)
+        and _solver_digest_text(binding.get('artifactDigest'))
+        and binding['artifactDigest'] == immutable_fit_output_digest(payload)
+    )
+
+
 def _solver_digest_text(value):
     return bool(
         isinstance(value, str)
@@ -22875,6 +23043,9 @@ def root_travel_authority_from_generation_fit_report(
                            fit_report.get('trajectoryFitTargetSourceDigest'),
                            fit_report.get('trajectoryFitTargetOuterSourceDigest'))):
         authority['trajectoryFitTarget'] = deepcopy(fit_report['trajectoryFitTarget'])
+        if fit_report.get('trajectoryFitTargetProvenance') is not None:
+            authority['trajectoryFitTargetProvenance'] = deepcopy(
+                fit_report['trajectoryFitTargetProvenance'])
         authority['trajectoryFitInputDigests'] = [
             value for value in (
                 fit_report.get('trajectoryFitTargetInputDigest'),
@@ -22886,6 +23057,17 @@ def root_travel_authority_from_generation_fit_report(
     return authority
 
 
+def _trajectory_fit_clock_digest(payload):
+    """Bind the fit rows to their ordered playback and source sample identities."""
+    fields = ('timeSec', 'sourceFrameIndex', 'sourceTimeSec',
+              'cycleSourceFrameIndex', 'cycleSourceTimeSec', 'inferenceFrameIndex')
+    return canonical_solver_input_digest({
+        'fps': payload.get('fps'),
+        'frames': [[frame.get(field) for field in fields]
+                   for frame in payload.get('frames') or []],
+    })
+
+
 def _trajectory_fit_target_from_authority(authority, payload, shape, *, input_digest=None):
     """Resolve the generation target only when it belongs to this fitting input."""
     if not isinstance(authority, dict):
@@ -22895,6 +23077,11 @@ def _trajectory_fit_target_from_authority(authority, payload, shape, *, input_di
     allowed = authority.get('trajectoryFitInputDigests') or []
     if (not digest or not isinstance(allowed, list)
             or (input_digest or canonical_solver_input_digest(payload)) not in (digest, *allowed)):
+        return None
+    target_provenance = authority.get('trajectoryFitTargetProvenance')
+    if target_provenance is not None and (
+            not isinstance(target_provenance, dict)
+            or target_provenance.get('fitClockDigest') != _trajectory_fit_clock_digest(payload)):
         return None
     try:
         target = np.asarray(authority.get('trajectoryFitTarget'), dtype=float)
@@ -23131,6 +23318,7 @@ def validate_controlled_motion_candidate(payload, candidate, *, timeout_seconds=
         payload, trajectory_input_digest)
     if binding_failure is not None:
         return _rejected_trajectory_input_digest_result(candidate, binding_failure)
+    proposal_digest = canonical_solver_input_digest(candidate)
     validated, report = fit_controlled_motion(
         payload, max_evaluations=0, timeout_seconds=timeout_seconds,
         _validation_candidate=deepcopy(candidate),
@@ -23158,8 +23346,18 @@ def validate_controlled_motion_candidate(payload, candidate, *, timeout_seconds=
                           'reason': 'native_foot_geometry_changed'})
         return _rejected_immutable_validation_result(candidate, report)
     try:
-        return _preserve_immutable_validation_candidate(
-            payload, candidate, validated, report), report
+        if (proposal_digest is None or proposal_digest != canonical_solver_input_digest(candidate)
+                or actual_digest != canonical_solver_input_digest(payload)):
+            raise ValueError('source or proposal changed during validation')
+        preserved = _preserve_immutable_validation_candidate(
+            payload, candidate, validated, report)
+        report['immutableValidationBinding'] = {
+            'sourceInputDigest': actual_digest,
+            'proposalDigest': proposal_digest,
+            'outputDigest': canonical_solver_input_digest(preserved),
+            'artifactDigest': immutable_fit_output_digest(preserved),
+        }
+        return preserved, report
     except (ValueError, KeyError, TypeError, OverflowError) as error:
         report = deepcopy(report)
         report.update(applied=False, reason='immutable_candidate_preservation_failed',
@@ -23334,6 +23532,10 @@ def _preserve_immutable_validation_candidate(payload, candidate, validated, repo
 
     # The final report must bind the preserved serialization and its refreshed
     # current evidence rather than the validator's epsilon-different export.
+    candidate_equipment = candidate.get('equipmentConstraints') or {}
+    if ('sharedObject' in candidate_equipment
+            and result.get('equipmentConstraints') != candidate_equipment):
+        raise ValueError('validated candidate object motion changed')
     report['outputPoseDigest'] = pose_digest(result)
     report['fitSourceEvidenceDigest'] = controlled_motion_fit_source_evidence_digest(result)
     report['immutableCandidateUnchanged'] = True
@@ -23423,6 +23625,33 @@ def _immutable_candidate_source_identity(payload, candidate):
     if (expected.get('camera', {}).get('cameraRotation')
             != actual.get('camera', {}).get('cameraRotation')):
         raise ValueError('Immutable candidate source camera differs')
+    _immutable_candidate_object_binding(payload, candidate)
+
+
+def _immutable_candidate_object_binding(payload, candidate):
+    """Source owns evidence and geometry; the submitted artifact owns motion."""
+    source_equipment = payload.get('equipmentConstraints') or {}
+    candidate_equipment = candidate.get('equipmentConstraints') or {}
+    shared = source_equipment.get('sharedObject')
+    submitted = candidate_equipment.get('sharedObject')
+    if shared is None and submitted is None:
+        return
+    motion_fields = {'poses', 'materialPhaseTrack'}
+    separately_bound = motion_fields | {'sourceObservations'}
+    if (not isinstance(shared, dict) or not isinstance(submitted, dict)
+            or {k: v for k, v in source_equipment.items() if k != 'sharedObject'}
+            != {k: v for k, v in candidate_equipment.items() if k != 'sharedObject'}
+            or {k: v for k, v in shared.items() if k not in separately_bound}
+            != {k: v for k, v in submitted.items() if k not in separately_bound}
+            # Source observations can be native tuples before serialization.
+            # Compare their canonical JSON, not the in-memory container type.
+            or ('sourceObservations' in shared) != ('sourceObservations' in submitted)
+            or _binding_digest(shared.get('sourceObservations'))
+            != _binding_digest(submitted.get('sourceObservations'))
+            or any(payload.get(k) != candidate.get(k) for k in (
+                'sourceObjectBinding', 'inferredSupportTimeline',
+                'inferredSupportMapping', 'inferredSupportModel'))):
+        raise ValueError('Immutable candidate object or inferred support evidence differs')
 
 
 def _immutable_candidate_coordinates(payload, candidate, rig):
@@ -24226,8 +24455,12 @@ def fit_controlled_motion(payload, *, max_evaluations=None, timeout_seconds=None
                           _root_travel_target_authority=None,
                           _trajectory_input_digest=None,
                           retained_interval_reserve_seconds=0.,
-                          cycle_only=False):
+                          cycle_only=False, periodic_proposal=None):
     """Schedule numerical fitting separately from concurrent browser/review work."""
+    if periodic_proposal is not None and (
+            _validation_candidate is not None or warm_start_candidate is not None
+            or _candidate_repair or cycle_only):
+        raise ValueError('periodic proposal requires a cold registered source fit')
     if _trajectory_input_digest is not None:
         _, binding_failure = _trajectory_input_digest_binding(
             payload, _trajectory_input_digest)
@@ -24395,6 +24628,11 @@ def fit_controlled_motion(payload, *, max_evaluations=None, timeout_seconds=None
                     root_travel_target_meters=_root_travel_target_meters,
                     root_travel_target_authority=_root_travel_target_authority,
                     trajectory_input_digest=trajectory_input_digest)
+            elif periodic_proposal is not None:
+                result, report = _fit_controlled_motion(
+                    payload, max_evaluations=max_evaluations, timeout_seconds=fit_timeout,
+                    trajectory_input_digest=trajectory_input_digest,
+                    periodic_proposal=periodic_proposal)
             elif _validation_candidate is None:
                 result, report = _fit_candidate_motion(
                     payload, max_evaluations=max_evaluations, timeout_seconds=fit_timeout,
@@ -25449,12 +25687,23 @@ def _fit_observed_cycles(payload, *, max_evaluations=None, timeout_seconds=None,
     )
     if (source_confirmed_first and first_is_full_interval
             and timeout_seconds >= SOURCE_CONFIRMED_CYCLE_MINIMUM_BUDGET_SECONDS):
-        # The complete interval is itself the retained source movement. Fund
-        # its bounded cyclic fit before optional crops; reserving a second
-        # retained-interval attempt here lets minor overhead starve this route.
-        choice, choices = choices[0], choices[1:]
         remaining = max(0., timeout_seconds - (monotonic() - started))
-        source_confirmed_budget = remaining
+        # A cyclic fit and a retained fit have different endpoint constraints.
+        # Reserve the retained validation pot when both routes can be funded;
+        # otherwise prefer the source-confirmed cyclic route. A caller-owned
+        # pot is outside this timeout and must not be reserved again here.
+        fund_both = (
+            not cycle_only
+            and external_retained_budget <= 0.
+            and remaining >= (
+                SOURCE_CONFIRMED_CYCLE_MINIMUM_BUDGET_SECONDS
+                + retained_interval_minimum_budget
+            )
+        )
+        choice, choices = choices[0], choices[1:]
+        source_confirmed_budget = (
+            remaining - retained_interval_minimum_budget if fund_both else remaining
+        )
         candidate, report, attempt_elapsed = fit_attempt(
             slice_loop_cycle(payload, choice), source_confirmed_budget)
         attempts.append({'selection': choice, 'reason': report.get('reason'),
@@ -25909,7 +26158,8 @@ def _fit_controlled_motion(payload, *, max_evaluations=None, timeout_seconds=Non
                            root_travel_target_meters=None,
                            root_travel_target_authority=None,
                            trajectory_input_digest=None,
-                           candidate_repair=False):
+                           candidate_repair=False,
+                           use_inferred_rolling_support=False, periodic_proposal=None):
     """Fit with one local, motion-space view of materialized support evidence."""
     if warm_start_candidate is not None:
         if validation_candidate is not None or candidate_repair:
@@ -25940,11 +26190,43 @@ def _fit_controlled_motion(payload, *, max_evaluations=None, timeout_seconds=Non
                 root_travel_target_authority=root_travel_target_authority,
                 trajectory_input_digest=trajectory_input_digest,
                 candidate_repair=candidate_repair,
+                use_inferred_rolling_support=use_inferred_rolling_support,
+                periodic_proposal=periodic_proposal,
             )
     # Bind the persisted fit to canonical evidence after the scoped fit-only
     # materialization has been removed. The scope can contain transient support
     # edits made while solving; those are not source authority and must not
     # poison the reusable fit identity.
+    episode = report.get('serializedEpisodeFit') or {}
+    if report.get('applied') and episode.get('requiresIndependentReadback'):
+        from .bake_and_rank import pre_render_deterministic_gate
+        from .coupled_trajectory_initialization import ProductionTrajectory
+
+        try:
+            encoded = json.dumps(result, sort_keys=True, separators=(',', ':'), allow_nan=False)
+            readback = json.loads(encoded)
+            _, comparison = ProductionTrajectory.from_retained_payload(
+                readback, source_pose=payload.get('sourcePoseReference'))
+            rows = comparison.serialized_contract(readback)
+            if not (comparison.last_report['passed']
+                    and all(np.all(np.asarray(row) >= 0.) for row in rows.values())):
+                raise ValueError('serialized source or playback admission rejected')
+            gate = pre_render_deterministic_gate(
+                readback, payload['sourcePoseReference'],
+                exercise_motion_contract=payload.get('exerciseMotionContract'))
+            if not gate['passed']:
+                episode['preRenderRejectionReasons'] = gate['rejectionReasons']
+                raise ValueError('serialized pre-render admission rejected')
+        except (KeyError, TypeError, ValueError) as error:
+            episode.update(admitted=False, reason='independent_episode_readback_rejected',
+                           error=str(error))
+            report.update(applied=False, reason='episode_readback_validation_failed')
+            retain_rejected_fit_candidate(result, report, payload)
+            record_rejected_candidate_identity(result, payload, report)
+            return payload, report
+        episode.update(
+            admitted=True, reason='independent_episode_readback_passed',
+            readbackPayloadSha256=hashlib.sha256(encoded.encode('utf-8')).hexdigest())
     if report.get('applied'):
         report['fitSourceEvidenceDigest'] = controlled_motion_fit_source_evidence_digest(result)
     return result, report
@@ -26066,12 +26348,17 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                                 root_travel_target_meters=None,
                                 root_travel_target_authority=None,
                                 trajectory_input_digest=None,
-                                candidate_repair=False):
+                                candidate_repair=False,
+                                use_inferred_rolling_support=False, periodic_proposal=None):
     """Return only a validated fit; otherwise retain the input with a report."""
     if warm_start and (validation_candidate is None or candidate_repair):
         raise ValueError(
             'warm_start requires a candidate-bound fit without candidate repair')
     from .fit_runtime import fit_input_key
+    registration_writer = _SOURCE_REGISTRATION_CAPTURE.get()
+    registration_input_digest = (
+        canonical_solver_input_digest(payload)
+        if registration_writer is not None and validation_candidate is None else None)
     # Calibration below writes the derived ``footRestPitchRadians`` onto the
     # working payload. It is not a source input, so hashing it would give the
     # same source a different resumable identity on the second session (the
@@ -26250,6 +26537,11 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
     native_foot_tracks = None
     native_foot_owned = np.zeros_like(pinned)
     native_foot_binding_pending = False
+    from .support_geometry import inferred_rolling_ground_support
+    inferred_rolling = (inferred_rolling_ground_support(payload, fit_support_evidence)
+                        if use_inferred_rolling_support and validation_candidate is None
+                        and payload.get('nativeFootGeometry')
+                        else {})
     if payload.get('nativeFootGeometry') is not None:
         from .foot_geometry import foot_scale_from_pose
         existing_tracks = (
@@ -26285,7 +26577,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     {'jointNames': names}, points, pinned, side_axes, fit_support_evidence,
                     payload.get('nativeFootGeometry'), floor=payload.get('renderFloorY'),
                     rest_pitches=payload.get('footRestPitchRadians'),
-                    cyclic=bool((payload.get('loop') or {}).get('enabled')))
+                    cyclic=bool((payload.get('loop') or {}).get('enabled')),
+                    inferred_rolling=inferred_rolling)
             except (KeyError, TypeError, ValueError, IndexError) as error:
                 if 'no authoritative support plane' in str(error):
                     native_foot_binding_pending = True
@@ -26396,6 +26689,28 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         points, height_shift = align_registered_contacts_above_floor(
             points, pinned, [names.index(n) for n in ('left_foot', 'right_foot')], payload.get('renderFloorY'))
     registration['floorHeightGaugeCorrectionMeters'] = height_shift
+    if registration_input_digest is not None:
+        times = [frame.get('sourceTimeSec') for frame in frames]
+        indices = [frame.get('sourceFrameIndex') for frame in frames]
+        shift = points - pre_registration_points
+        if (all(isinstance(time, (int, float)) and math.isfinite(time) for time in times)
+                and all(b > a for a, b in zip(times, times[1:]))
+                and all(type(index) is int and index >= 0 for index in indices)
+                and np.isfinite(points).all()
+                and np.allclose(shift, shift[:, :1], rtol=0., atol=1e-10)):
+            try:
+                report['sourceRegistrationDiagnostic'] = registration_writer({
+                    'schemaVersion': 1,
+                    'kind': 'same_invocation_registered_source_reference',
+                    'solverInputPayloadDigest': registration_input_digest,
+                    'jointNames': list(names),
+                    'sourceClock': list(zip(indices, times)),
+                    'registeredSourceJoints': points.tolist(),
+                    'registration': registration,
+                    'sourceAdmissionEstablished': False,
+                })
+            except (OSError, TypeError, ValueError) as error:
+                report['sourceRegistrationDiagnosticError'] = str(error)
     if (native_foot_tracks is not None and validation_candidate is None
             and not np.array_equal(points, pre_registration_points)):
         # Native material episodes are bound in the pre-registration pose. The
@@ -26444,7 +26759,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 {'jointNames': names}, points, pinned, side_axes, fit_support_evidence,
                 payload.get('nativeFootGeometry'), floor=payload.get('renderFloorY'),
                 rest_pitches=payload.get('footRestPitchRadians'),
-                cyclic=bool((payload.get('loop') or {}).get('enabled')))
+                cyclic=bool((payload.get('loop') or {}).get('enabled')),
+                inferred_rolling=inferred_rolling)
         except (KeyError, TypeError, ValueError, IndexError) as error:
             return payload, {**report, 'reason': 'native_foot_contact_binding_unresolved',
                              'nativeFootContactError': str(error)}
@@ -26860,8 +27176,14 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             'unresolvedSides': unresolved_source_contact_sides,
             'elapsedSeconds': monotonic() - started,
         }
-    from .equipment_constraints import calibrated_grip_constraint, grip_residual, validate_grip
-    equipment = calibrated_grip_constraint(payload, points, names)
+    from .equipment_constraints import (
+        calibrated_grip_constraint, grip_residual, validate_grip_keyframes,
+    )
+    equipment_payload = payload
+    if (validation_candidate is not None
+            and 'sharedObject' in (payload.get('equipmentConstraints') or {})):
+        equipment_payload = validation_candidate
+    equipment = calibrated_grip_constraint(equipment_payload, points, names)
     from .material_region_support import observed_region_sides, calibrate_material_regions
     material_region_observed = observed_region_sides(payload)
     if material_region_observed:
@@ -26879,6 +27201,16 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         rig.initial[:] = region_coordinates
     from .support_geometry import support_evidence, calibrate_support_pose, validate_support_geometry, geometry_constraint_errors, geometry_dependencies
     body_support = support_evidence(payload)
+    if periodic_proposal is not None:
+        from .source_coupled_inference import run_registered_periodic_proposal
+
+        # This branch replaces the stock numerical initializer, not any of
+        # the admission gates. Its persisted result is a proposal only.
+        return payload, {**report, **run_registered_periodic_proposal(
+            periodic_proposal, payload=payload, rig=rig, tracks=native_foot_tracks,
+            source_points=points, projection=source_foot_projection_constraint,
+            source_digest=trajectory_input_digest, deadline=started + timeout_seconds,
+        ), 'elapsedSeconds': monotonic() - started}
     if native_foot_tracks is not None:
         body_support['_nativeFootMaterialTracks'] = native_foot_tracks
         body_support['_nativeFootScale'] = fit_support_evidence['_nativeFootScale']
@@ -27054,7 +27386,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         if plant_deadline <= monotonic():
             report['supportInitializationTimedOut'] = True
             report['supportInitializationSeconds'] = monotonic() - stage_started
-            return None, 'timed_out'
+            return None, 'support_initialization_timed_out'
         from .joint_plant_initialization import initialize_joint_plant_coordinates
         from .coupled_trajectory_initialization import source_region_observations
         from .foot_geometry import foot_scale_from_pose, _sample_material_foot_geometry
@@ -27108,14 +27440,22 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 {'reason': 'timed_out'})
             report['supportInitializationTimedOut'] = True
             report['supportInitializationSeconds'] = monotonic() - stage_started
-            return None, 'timed_out'
+            return None, 'support_initialization_timed_out'
         report['supportInitializationSolver'] = initialization_report
         report['supportInitializationSeconds'] = monotonic() - stage_started
         if initialized_coordinates is None:
             capture_joint_initializer_failure(
                 'joint_plant_initializer_rejected', initialization_coordinates,
                 initialization_report)
-            return None, 'infeasible'
+            # The coupled root solver can finish its hard postcheck and return
+            # a rejection receipt after exhausting its deadline, without raising.
+            root_report = initialization_report.get('root') or {}
+            if root_report.get('stopReason') == 'deadline':
+                report['supportInitializationTimedOut'] = True
+                return None, 'support_initialization_timed_out'
+            if root_report.get('infeasibilityProven') is False:
+                return None, 'support_initialization_joint_plant_unresolved'
+            return None, 'support_initialization_joint_plant_infeasible'
         if native_fullsole_fit_constraints is not None:
             initializer_native = initialization_report.get('nativeFullsole') or {}
             material_report = initializer_native.get('material') or {}
@@ -27242,6 +27582,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         if (payload.get('loop') or {}).get('enabled') and validation_candidate is None
         else None)
 
+    independent_timeout_target_basis = None
     native_material_admission = (
         not pinned_foot_contact_owned
         and active_native_stationary_material_episode(
@@ -27256,9 +27597,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             rig.initial.copy(), support_started,
             root_seed_admission=root_seed_admission)
         if failure:
-            reason = ('support_initialization_timed_out' if failure == 'timed_out'
-                      else 'support_initialization_joint_plant_infeasible')
-            return payload, {**report, 'reason': reason,
+            return payload, {**report, 'reason': failure,
                              'elapsedSeconds': monotonic() - started}
         rig.initial[:] = initialized_coordinates
         initialized_points = rig.decode(rig.initial)
@@ -27444,9 +27783,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     initialization_coordinates, support_started,
                     root_seed_admission=root_seed_admission)
                 if failure:
-                    reason = ('support_initialization_timed_out' if failure == 'timed_out'
-                              else 'support_initialization_joint_plant_infeasible')
-                    return payload, {**report, 'reason': reason,
+                    return payload, {**report, 'reason': failure,
                                      'elapsedSeconds': monotonic() - started}
                 initialization_coordinates = initialized_coordinates
                 if native_fullsole_admission:
@@ -27464,6 +27801,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             report['supportInitializationStrategy'] = 'bounded_joint_root_and_closed_chain_legs'
             support_calibration['strategy'] = 'bounded_joint_root_and_closed_chain_legs'
         else:
+            # Support initialization can mutate its warm start before timing out.
+            source_basis = rig.decode(rig.initial)
             try:
                 initialized_points = initialize_supported_motion(
                     rig, points, body_support, support_pose, support_calibration,
@@ -27475,6 +27814,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 report['supportInitializationSeconds'] = monotonic()-support_started
                 report['supportInitializationStrategy'] = 'supported_motion_ls'
             except TimeoutError:
+                independent_timeout_target_basis = source_basis
                 report['supportInitializationSeconds'] = monotonic()-support_started
                 report['supportInitializationTimedOut'] = True
                 report['supportInitializationStrategy'] = 'supported_motion_ls'
@@ -27490,7 +27830,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             native_side_axes=support_reference_native_side_axes(
                 rig.initial, initialized_points))
         report['supportReferenceAlignment'] = validate_alignment(initialized_points, alignment_source, names, body_support)
-        report['supportReferenceEquipment'] = validate_grip(initialized_points, names, equipment)
+        report['supportReferenceEquipment'] = validate_grip_keyframes(
+            payload, initialized_points, names, equipment)
         reference_contact_error = float(np.max(
             np.linalg.norm((initialized_points-contact_targets)[pinned], axis=-1), initial=0.))
         report['supportReferenceContacts'] = {
@@ -27632,7 +27973,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                         rig.initial, initialized_points))
                 report['supportReferenceAlignment'] = validate_alignment(
                     initialized_points, alignment_source, names, body_support)
-                report['supportReferenceEquipment'] = validate_grip(initialized_points, names, equipment)
+                report['supportReferenceEquipment'] = validate_grip_keyframes(
+                    payload, initialized_points, names, equipment)
                 reference_contact_error = float(np.max(
                     np.linalg.norm((initialized_points - contact_targets)[pinned], axis=-1), initial=0.))
                 report['supportReferenceContacts'] = {
@@ -27758,13 +28100,14 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         # Estimated rigid-pair spacing must follow the supported geometry. A
         # pre-support reconstruction distance becomes an unreachable target once
         # support rewrites hand placement, and the main solve then fails equipment.
-        if equipment.get('handRelationship') == 'rigid_pair' and equipment.get('distanceSource') != 'explicit':
+        if equipment.get('distanceSource') == 'robust_reconstruction_estimate':
             equipment = calibrated_grip_constraint(
                 {**payload, 'equipmentConstraints': {
                     **(payload.get('equipmentConstraints') or {}),
                     'handRelationship': 'rigid_pair', 'distanceMeters': None}},
                 reference, names)
-            report['supportReferenceEquipment'] = validate_grip(reference, names, equipment)
+            report['supportReferenceEquipment'] = validate_grip_keyframes(
+                payload, reference, names, equipment)
         # Reconstruction often leaves tens of centimeters of rigid-pair variance.
         # Hard-project arm DOFs onto the calibrated spacing before the main solve.
         if (equipment.get('handRelationship') == 'rigid_pair' and equipment.get('available')
@@ -28048,8 +28391,10 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
     from .physical_validation import SOCKET_ALIGNMENT_MAX_LATERAL_RATIO
     rig.project_neck_attachment(
         maximum_lateral_ratio=SOCKET_ALIGNMENT_MAX_LATERAL_RATIO - ANATOMY_FIT_MARGIN)
-    registered_root = rig.decode(rig.initial)[:, rig.root].copy()
-    target, _, evidence = controlled_target(rig.decode(rig.initial), names, fps)
+    target_basis = (rig.decode(rig.initial) if independent_timeout_target_basis is None
+                    else independent_timeout_target_basis)
+    registered_root = target_basis[:, rig.root].copy()
+    target, _, evidence = controlled_target(target_basis, names, fps)
     target, heading_conditioning = canonical_stance_heading_target(
         target, names, payload.get('canonicalExecution'), contact_targets)
     if heading_conditioning['required']:
@@ -28201,6 +28546,13 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         report['trajectoryFitTarget'] = target.tolist()
         report['trajectoryFitTargetInputDigest'] = canonical_solver_input_digest(payload)
         report['trajectoryFitTargetSourceDigest'] = trajectory_input_digest
+        if independent_timeout_target_basis is not None:
+            report['trajectoryFitTargetProvenance'] = {
+                'kind': 'registered_fixed_rig_before_support_ls',
+                'fitClockDigest': _trajectory_fit_clock_digest(payload),
+                'fitFrameCount': len(frames),
+                'sourcePoseAuthority': 'conditioned_reconstruction_not_independent_observation',
+            }
         trajectory_fit_target = target
     else:
         trajectory_fit_target = _trajectory_fit_target_from_authority(
@@ -28210,6 +28562,9 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             report['trajectoryFitTarget'] = trajectory_fit_target.tolist()
             report['trajectoryFitTargetInputDigest'] = trajectory_input_digest
             report['trajectoryFitTargetSourceDigest'] = trajectory_input_digest
+            if root_travel_target_authority.get('trajectoryFitTargetProvenance') is not None:
+                report['trajectoryFitTargetProvenance'] = deepcopy(
+                    root_travel_target_authority['trajectoryFitTargetProvenance'])
     # Registration owns root placement; a second contact-average translation
     # would introduce jumps whenever the active contact set changes.
     scale = body_scale(points, names)
@@ -29062,7 +29417,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
     equipment_polish_weight = 1.
     grip_fit_weight = GRIP_FIT_WEIGHT
     if (equipment.get('handRelationship') == 'rigid_pair' and equipment.get('available')
-            and not validate_grip(rig.decode(rig.initial), names, equipment)['passed']):
+            and not validate_grip_keyframes(
+                payload, rig.decode(rig.initial), names, equipment)['passed']):
         # Source/reconstruction often has large rigid-pair variance; give grip
         # room to compete with pose/contact before Stage-A polish.
         grip_fit_weight = GRIP_FIT_WEIGHT_WHEN_REFERENCE_FAILS
@@ -33302,7 +33658,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                          and source_support_initial['passed']
                          and playback_anchored and floor_clear
                          and validate_physical_motion(initial_points,names,fps=fps)['passed']
-                         and validate_grip(initial_points,names,equipment)['passed'])
+                         and validate_grip_keyframes(payload, initial_points, names, equipment)['passed'])
         geometry_ready = supported_geometry_ready_for_skip_soft_solve(
             anchored=anchored, playback_anchored=playback_anchored, floor_clear=floor_clear,
             points=initial_points, names=names, equipment=equipment, payload=payload,
@@ -34610,7 +34966,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                   'rootContinuity':root_quality['passed'],
                   'sourceFootPatchClock': patch_clock_failure is None,
                   'sourceFootContactArticulation': report['sourceFootContactArticulation']['passed']}
-        equipment_report = validate_grip(result,names,equipment)
+        equipment_report = validate_grip_keyframes(payload, result, names, equipment)
         checks['equipment'] = equipment_report['passed']
         report['bodySupport'] = validate_support_geometry(
             payload, result, names, evidence_override=body_support)
@@ -34899,7 +35255,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         candidate.setdefault('loop',{'enabled':False})
         from .rig_playback import validate_rig_playback
         try:
-            playback = validate_rig_playback(candidate)
+            playback = validate_rig_playback(json.loads(json.dumps(candidate, allow_nan=False)))
         except Exception as exc:
             # Preserve the solved candidate and let normal failed-fit handling
             # retain its report/artifacts instead of losing it to a validator
@@ -35850,6 +36206,90 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
     )
     report['initialValidationSeconds'] = monotonic() - validation_started
     report['polishUntilSeconds'] = float(polish_until - started)
+
+    def attempt_serialized_episode_fit():
+        nonlocal solved, candidate, report
+        if (report.get('applied') or not allow_refinement
+                or validation_candidate is not None or not isinstance(candidate, dict)):
+            return
+        source = payload.get('sourcePoseReference')
+        if source is None and not payload.get('sourcePoseCameraReference'):
+            return
+        from .coupled_trajectory_initialization import (
+            ProductionTrajectory, restore_episode_reach, solve_episode_trajectory,
+        )
+        from .contact_heel_repair import _ROOT_LIMIT_METERS
+
+        evidence = {'attempted': False, 'admitted': False}
+        report['serializedEpisodeFit'] = evidence
+        native = candidate.get('fixedRig') or {}
+        tracks = native.get('contactFootTracks') or {}
+        if not any((tracks.get(side) or {}).get('episodes') for side in ('left', 'right')):
+            evidence['reason'] = 'no_material_contact_episode'
+            return
+        if native.get('supportJointTracks'):
+            evidence['reason'] = 'unsupported_support_joint_track_owner'
+            return
+        deadline = min(polish_until, started + timeout_seconds - validation_reserve)
+        if monotonic() >= deadline or fit_should_yield_for_priority():
+            evidence['reason'] = 'no_episode_solve_budget'
+            return
+        try:
+            owner, comparison = ProductionTrajectory.from_retained_payload(
+                candidate, source_pose=source)
+            texture_count = owner.texture_vertex_count * len(owner.regions)
+            initial = np.zeros(owner.anchor_end + texture_count)
+            bounds = np.r_[np.tile(
+                np.r_[np.full(3, _ROOT_LIMIT_METERS), np.full(owner.width - 3, np.pi)],
+                owner.count), np.full(owner.anchor_end - owner.pose_size, _ROOT_LIMIT_METERS),
+                np.full(texture_count, 8.)]
+
+            evidence['attempted'] = True
+            start_value, reach = restore_episode_reach(
+                comparison, initial, deadline=min(deadline, monotonic() + (deadline - monotonic()) / 2.))
+            evidence['reachConditioning'] = reach
+            if reach['reason'] not in {'reach_already_feasible', 'reach_feasible_seed'}:
+                evidence['reason'] = 'episode_reach_unresolved'
+                return
+            value, numerical = solve_episode_trajectory(
+                owner, start_value, bounds, comparison.clock,
+                complete_contract=comparison.episode_contract, deadline=deadline,
+                serialized_comparison=comparison, should_yield=fit_should_yield_for_priority,
+                modes=1, max_evaluations=256, preflight_jacobian_budget=True)
+            evidence.update(numerical)
+            if not numerical.get('contractFeasible') or np.array_equal(value, initial):
+                evidence['reason'] = 'no_new_feasible_episode'
+                return
+            state = owner.evaluate(value, 64)
+            proposal = comparison.materialize(value, state)
+            # The normal fitter still owns its source-relative range, anatomy,
+            # alignment and conditioning checks. Revalidate without repairs so
+            # those checks cannot certify a different trajectory.
+            trial = SimpleNamespace(x=state[1].ravel(), nfev=0, status=1)
+            checked, checked_report = validate_solution(
+                trial, project_playback_plants=False, allow_repairs=False,
+                contact_foot_tracks=proposal['fixedRig']['contactFootTracks'])
+            if not checked_report.get('applied'):
+                evidence['reason'] = 'fit_checks_rejected_episode'
+                evidence['failedFitChecks'] = failed_check_names(checked_report.get('checks'))
+                return
+            if owner.regions:
+                checked['episodeRegionCorrespondence'] = proposal['episodeRegionCorrespondence']
+            # Read back the candidate that will actually be returned, not the
+            # numerical callback's candidate or its cached validator result.
+            final_rows = comparison.serialized_contract(checked)
+            if not (comparison.last_report['passed']
+                    and all(np.all(np.asarray(row) >= 0.) for row in final_rows.values())):
+                evidence['reason'] = 'independent_episode_readback_rejected'
+                return
+            evidence.update(requiresIndependentReadback=True,
+                            reason='episode_candidate_pending_unscoped_readback')
+            checked_report['serializedEpisodeFit'] = evidence
+            solved, candidate, report = trial, checked, checked_report
+        except (KeyError, TypeError, ValueError, TimeoutError) as error:
+            evidence.update(reason='episode_contract_unavailable', error=str(error))
+
+    attempt_serialized_episode_fit()
     contact_heel_repair_attempted = False
 
     def camera_ray_contact_repair_eligible():
@@ -36188,7 +36628,6 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 and (not skip_hard_only or np.any(pinned))
                 and not refinement.get('playbackPathRepair')):
             previous_coordinates = solved.x.copy()
-            previous_failed = set(failed_checks)
             previous_contact = float(report.get('maximumContactErrorMeters') or 0.)
             previous_play = float((report.get('playback') or {}).get('maximumContactErrorMeters') or 0.)
             previous_jerk = report.get('jerkAfter')
@@ -36202,19 +36641,27 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             kept_play = previous_play
             kept_nested = previous_nested
 
-            def _accept_path(trial, label):
+            def _accept_path(trial, label, deadline):
                 nonlocal kept, kept_play, kept_nested, solved, candidate, report, failed_checks
                 previous_playback = report.get('playback') or {}
                 previous_equipment = previous_playback.get('equipment') or {}
-                solved = SimpleNamespace(
-                    x=trial.ravel(), nfev=solved.nfev, status=getattr(solved, 'status', 1))
-                candidate, report = validate_solution(solved, project_playback_plants=False)
-                contact_after = float(report.get('maximumContactErrorMeters') or 0.)
-                play_after = float((report.get('playback') or {}).get('maximumContactErrorMeters') or 0.)
-                nested_after = _playback_nested_failures(report.get('playback'))
-                failed_after = set(failed_check_names(report.get('checks')))
-                trial_equipment = (report.get('playback') or {}).get('equipment') or {}
-                reject_reasons = []
+                trial_solved = SimpleNamespace(
+                    x=trial.ravel().copy(), nfev=solved.nfev, status=getattr(solved, 'status', 1))
+                initial_before, offsets_before = rig.initial.copy(), rig.offsets.copy()
+                try:
+                    trial_candidate, trial_report = validate_solution(
+                        trial_solved, project_playback_plants=False, allow_repairs=False)
+                    trial_initial, trial_offsets = rig.initial.copy(), rig.offsets.copy()
+                finally:
+                    rig.initial[:] = initial_before
+                    rig.offsets[:] = offsets_before
+                trial_playback = trial_report.get('playback') or {}
+                contact_after = float(trial_report.get('maximumContactErrorMeters') or 0.)
+                play_after = float(trial_playback.get('maximumContactErrorMeters') or 0.)
+                nested_after = _playback_nested_failures(trial_playback)
+                failed_after = set(failed_check_names(trial_report.get('checks')))
+                trial_equipment = trial_playback.get('equipment') or {}
+                reject_reasons = playback_path_admission_regressions(previous_playback, trial_playback)
                 # Never keep a trial that reopens the playback plant gate.
                 if contact_after >= 0.0005:
                     reject_reasons.append('keyframe_contact_regressed')
@@ -36222,15 +36669,34 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     reject_reasons.append('playback_contact_regressed')
                 if play_after > max(previous_play * 1.5, 0.00075) + 1e-9:
                     reject_reasons.append('playback_contact_error_increased')
-                if not failed_after <= previous_failed:
+                if not failed_after <= set(failed_check_names(report.get('checks'))):
                     reject_reasons.append('new_acceptance_failures')
-                jerk_regressed = polish_worsened_jerk(report, previous_jerk)
+                jerk_regressed = polish_worsened_jerk(trial_report, previous_jerk)
                 if jerk_regressed:
                     reject_reasons.append('jerk_regressed')
+                holdout_lost_rows = []
+                if not reject_reasons:
+                    if monotonic() >= deadline:
+                        reject_reasons.append('playback_holdout_budget_exhausted')
+                    else:
+                        try:
+                            grid = {'subdivisions': 127, 'sample_offset': .5}
+                            holdout_before = validate_rig_playback(
+                                json.loads(json.dumps(candidate, allow_nan=False)), **grid)
+                            holdout_trial = validate_rig_playback(
+                                json.loads(json.dumps(trial_candidate, allow_nan=False)), **grid)
+                            reject_reasons.extend(
+                                f'holdout:{reason}' for reason in playback_path_admission_regressions(
+                                    holdout_before, holdout_trial, lost_rows_out=holdout_lost_rows))
+                            if monotonic() >= deadline:
+                                reject_reasons.append('playback_holdout_budget_exhausted')
+                        except (KeyError, TypeError, ValueError, OverflowError):
+                            reject_reasons.append('playback_holdout_unverified')
                 attempt_record = {
                     'method': label,
                     'retained': False,
                     'rejectionReasons': reject_reasons,
+                    'holdoutLostAdmissionRows': holdout_lost_rows,
                     'failedChecks': sorted(failed_after),
                     'nestedPlaybackFailures': sorted(nested_after),
                     'maximumContactErrorMeters': contact_after,
@@ -36240,7 +36706,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     'trialEquipmentSpacingErrorMeters': trial_equipment.get(
                         'maximumSpacingErrorMeters'),
                     'previousJerkAfter': previous_jerk,
-                    'trialJerkAfter': report.get('jerkAfter'),
+                    'trialJerkAfter': trial_report.get('jerkAfter'),
                     'jerkRegressed': jerk_regressed,
                 }
                 if reject_reasons:
@@ -36254,7 +36720,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     'equipment' in (kept_nested | previous_nested)
                     and 'equipment' not in nested_after)
                 improved = (
-                    report.get('applied')
+                    trial_report.get('applied')
                     or (not nested_after and previous_nested)
                     or cleared_velocity
                     or (cleared_equipment and 'velocity' not in nested_after)
@@ -36268,7 +36734,11 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 refinement.setdefault('playbackPathRepairAttempts', []).append(
                     attempt_record)
                 if improved:
-                    kept = trial.copy()
+                    solved, candidate, report = trial_solved, trial_candidate, trial_report
+                    rig.initial[:] = trial_initial
+                    rig.offsets[:] = trial_offsets
+                    report['boundedRefinement'] = refinement
+                    kept = solved.x.copy()
                     kept_play = play_after
                     kept_nested = nested_after
                     refinement['blocks'].append({
@@ -36298,7 +36768,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                         trial = project_interval_playback_plants(
                             trial, rig, pinned, contact_targets, cyclic=cyclic,
                             floor=floor, max_nfev=12, deadline=min(started + timeout_seconds, grip_deadline), spike_reference=spike_reference, fps=fps)
-                if _accept_path(trial, 'playback_grip_repair'):
+                if _accept_path(trial, 'playback_grip_repair',
+                                min(started + timeout_seconds, grip_deadline)):
                     projected = kept.reshape(count, rig.width)
                     if report.get('applied'):
                         refinement['playbackPathRepair'] = True
@@ -36320,7 +36791,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     deadline=min(started + timeout_seconds, path_deadline), floor=floor, spike_reference=spike_reference, fps=fps)
                 # Keep the velocity/plant win first — mid-sample anatomy polish must
                 # not discard a cleared C1 jump when it fails or reopens plants.
-                _accept_path(trial, 'playback_velocity_repair')
+                _accept_path(trial, 'playback_velocity_repair',
+                             min(started + timeout_seconds, path_deadline))
                 if (report.get('applied')
                         or ('physical' not in set(kept_nested))
                         or monotonic() >= path_deadline):
@@ -36349,7 +36821,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                                         anatomy_trial, rig, pinned, contact_targets,
                                         cyclic=cyclic, floor=floor, max_nfev=12,
                                         deadline=min(started + timeout_seconds, path_deadline), spike_reference=spike_reference, fps=fps)
-                            if not _accept_path(anatomy_trial, 'playback_anatomy_repair'):
+                            if not _accept_path(anatomy_trial, 'playback_anatomy_repair',
+                                                min(started + timeout_seconds, path_deadline)):
                                 rig.initial[:] = previous_initial
                                 rig.offsets[:] = previous_offsets
                         else:

@@ -191,7 +191,8 @@ def canonical_shoe_calibration_evidence(payload):
     return result
 
 
-def canonical_material_shoe_evidence(payload, points=None, cursors=None):
+def canonical_material_shoe_evidence(payload, points=None, cursors=None, *,
+                                     _sampled_side_axes=None):
     """Verify the rendered material shoes are reflection-symmetric on mirrored legs."""
     if (payload.get('canonicalExecution') or {}).get('legs') != 'mirrored':
         return {'required': False, 'passed': True}
@@ -237,9 +238,10 @@ def canonical_material_shoe_evidence(payload, points=None, cursors=None):
                 cursors = np.arange(len(frames), dtype=float)
             cursors = np.asarray(cursors, dtype=float).reshape(-1)
             sampling = 'explicitPlaybackSamples'
-            side_axes = None
+            side_axes = _sampled_side_axes
             rig = payload.get('fixedRig')
-            if isinstance(rig, dict) and rig.get('contactFootTracks', {}).get('version') == 2:
+            if (side_axes is None and isinstance(rig, dict)
+                    and rig.get('contactFootTracks', {}).get('version') == 2):
                 from .rig_playback import _native_sampling_rig, sample_rig
                 _, side_axes = sample_rig(
                     _native_sampling_rig(payload), cursors,
@@ -1312,7 +1314,9 @@ def sample_material_foot_points(payload, cursors, *, points=None):
             for side, values in geometry.items()}
 
 
-def validate_material_shoes(payload, points, cursors, *, floor_limit, contact_limit):
+def validate_material_shoes(payload, points, cursors, *, floor_limit, contact_limit,
+                            _sampled_geometry=None, vertex_margins_out=None,
+                            dense_margins_out=None):
     """Check material soles at the same interpolated poses as rig playback."""
     pitches = payload.get('footRestPitchRadians') or {}
     floor = payload.get('renderFloorY')
@@ -1323,13 +1327,17 @@ def validate_material_shoes(payload, points, cursors, *, floor_limit, contact_li
     from .rig_playback import _native_sampling_rig, sample_rig
     rig = payload.get('fixedRig')
     side_axes = None
-    if isinstance(rig, dict) and rig.get('contactFootTracks', {}).get('version') == 2:
+    if (_sampled_geometry is None and isinstance(rig, dict)
+            and rig.get('contactFootTracks', {}).get('version') == 2):
         _, side_axes = sample_rig(
             _native_sampling_rig(payload), cursors,
             wrap=bool((payload.get('loop') or {}).get('enabled')),
             return_side_axes=True)
-    geometry = _sample_material_foot_geometry(
+    # Internal same-evaluation reuse only. Independent validation leaves this
+    # unset and samples the serialized artifact itself.
+    geometry = (_sample_material_foot_geometry(
         payload, cursors, points, side_axes_override=side_axes)
+        if _sampled_geometry is None else _sampled_geometry)
     first = np.floor(cursors).astype(int)
     last = np.ceil(cursors).astype(int) % len(frames)
     evidence = motion_space_support_evidence(payload)
@@ -1366,12 +1374,21 @@ def validate_material_shoes(payload, points, cursors, *, floor_limit, contact_li
         vertices = shoe_vertices(points[:, ankle], points[:, toe], axes, pitch, scale,
                                  orientation=geometry[side]['orientation'],
                                  native_geometry=geometry[side].get('nativeGeometry'))
+        if vertex_margins_out is not None:
+            vertex_margins_out[side] = vertices[:, :, 1] - float(floor) + floor_limit
         lowest = vertices[:, :, 1].min(axis=1)
+        if dense_margins_out is not None:
+            dense_margins_out[f'materialShoeFloor:{side}'] = (
+                floor_limit - (float(floor) - lowest))
         penetration = max(penetration, float(floor) - float(lowest.min()))
         active = (full[first, toe] & full[last, toe]
                   & resolved_ground[first, toe] & resolved_ground[last, toe])
         if np.any(active):
             heel, forefoot = geometry[side]['heel'], geometry[side]['toe']
+            if dense_margins_out is not None:
+                for part, track in (('heel', heel), ('toe', forefoot)):
+                    dense_margins_out[f'fullSole:{side}:{part}'] = np.where(
+                        active, contact_limit - np.abs(track[:, 1] - float(floor)), np.nan)
             contact_error = max(contact_error, float(np.max(np.abs(
                 np.stack([heel[active, 1], forefoot[active, 1]]) - float(floor)))))
         # Contact-presence floor: every frame the evidence confirms as an
@@ -1383,6 +1400,9 @@ def validate_material_shoes(payload, points, cursors, *, floor_limit, contact_li
         resting_ground = resolved_ground | sole_ground
         resting = resting_ground[first, toe] & resting_ground[last, toe]
         if np.any(resting):
+            if dense_margins_out is not None:
+                dense_margins_out[f'supportSurface:{side}'] = np.where(
+                    resting, contact_limit - np.abs(lowest - float(floor)), np.nan)
             support_error = max(support_error, float(np.max(np.abs(
                 lowest[resting] - float(floor)))))
     return {'required': True, 'passed': bool(evaluated_sides) and penetration <= floor_limit

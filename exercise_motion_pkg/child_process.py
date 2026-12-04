@@ -45,10 +45,15 @@ class _ExtendedLimitInformation(ctypes.Structure):
 class ChildProcessOwner:
     """Kill an owned child tree if its Windows owner exits unexpectedly."""
 
-    def __init__(self, process: object) -> None:
+    def __init__(self, process: object, *, memory_limit_bytes: int | None = None) -> None:
         self._handle = None
         self._close_handle = None
+        if memory_limit_bytes is not None and (
+                type(memory_limit_bytes) is not int or memory_limit_bytes <= 0):
+            raise ValueError("positive integer process memory limit required")
         if os.name != "nt":
+            if memory_limit_bytes is not None:
+                raise NotImplementedError("hard memory ownership requires Windows Job limits")
             return
 
         kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
@@ -69,6 +74,10 @@ class ChildProcessOwner:
             raise ctypes.WinError(ctypes.get_last_error())
         limits = _ExtendedLimitInformation()
         limits.BasicLimitInformation.LimitFlags = 0x2000  # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+        if memory_limit_bytes is not None:
+            limits.BasicLimitInformation.LimitFlags |= 0x100 | 0x200
+            limits.ProcessMemoryLimit = memory_limit_bytes
+            limits.JobMemoryLimit = memory_limit_bytes
         try:
             if not kernel32.SetInformationJobObject(
                 handle, 9, ctypes.byref(limits), ctypes.sizeof(limits)

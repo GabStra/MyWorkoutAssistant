@@ -10,6 +10,24 @@ from exercise_motion_pkg.contact_interpolation import (
 )
 
 
+def test_legacy_contact_batch_reports_first_invalid_query():
+    from exercise_motion_pkg.contact_interpolation import _legacy_contact_query_frames
+
+    forward = np.tile([1., 0., 0.], (2, 1))
+    lateral = np.tile([0., 1., 0.], (2, 1))
+    # A missing episode on a later query must not mask the first query's
+    # malformed foot; reversing the order reverses the failure.
+    raw_bones = forward.copy()
+    raw_bones[0] = 0.
+    episodes = [{}, None]
+    with pytest.raises(ValueError, match="zero-length foot bone"):
+        _legacy_contact_query_frames(
+            raw_bones, lateral, forward, lateral, np.ones(2), episodes, "left")
+    with pytest.raises(ValueError, match="active native contact query has no episode"):
+        _legacy_contact_query_frames(
+            raw_bones[::-1], lateral, forward, lateral, np.ones(2), episodes[::-1], "left")
+
+
 def test_unreachable_contact_retains_filtered_batch_clock_and_geometry():
     error = ContactFootIKUnreachable(
         'left', [1], np.zeros((3, 3)), np.ones((3, 3)),

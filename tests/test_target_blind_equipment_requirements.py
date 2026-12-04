@@ -120,3 +120,81 @@ def test_fixed_pullup_bar_aliases_remain_distinct_from_barbell() -> None:
 
     assert bake.normalize_observed_equipment_name("barbell") == "barbell"
     assert not bake.equipment_names_are_motion_equivalent("Pull-Up Station", "barbell")
+
+
+def test_equipment_cache_does_not_substitute_a_different_reviewers_evidence(
+    tmp_path: Path, monkeypatch
+) -> None:
+    frame = tmp_path / "frame.jpg"
+    frame.write_bytes(b"unchanged exact source pixels")
+    monkeypatch.setattr(
+        bake, "prepare_pre_reconstruction_equipment_observation_frames",
+        lambda _paths, *, output_dir: [frame],
+    )
+
+    class Reviewer:
+        def __init__(self, identity, equipment):
+            self.source_review_identity = {
+                "provider": identity, "reviewProtocolVersion": 1,
+            }
+            self.equipment = equipment
+            self.calls = 0
+
+        def caption(self, **_kwargs):
+            self.calls += 1
+            return json.dumps({"visibleEquipment": [self.equipment],
+                               "evidence": "Independent observation."})
+
+    monkeypatch.setattr(
+        bake, "call_caption_images_json",
+        lambda callback, **kwargs: callback(**kwargs),
+    )
+    kwargs = dict(
+        exercise_name="Unused target", frame_paths=[frame],
+        cache_path=tmp_path / "equipment.json", request_timeout_seconds=1.,
+        required_equipment_names=["dumbbell"],
+    )
+    first_reviewer = Reviewer("reviewer-a", "dumbbell")
+    second_reviewer = Reviewer("reviewer-b", "none")
+    first = bake.confirm_pre_reconstruction_named_equipment(
+        **kwargs, caption_images=first_reviewer.caption)
+    assert first["passed"]
+    assert bake.confirm_pre_reconstruction_named_equipment(
+        **kwargs, caption_images=first_reviewer.caption) == first
+    assert first_reviewer.calls == 1
+    second = bake.confirm_pre_reconstruction_named_equipment(
+        **kwargs, caption_images=second_reviewer.caption)
+    assert second_reviewer.calls == 1
+    assert not second["passed"]
+    assert second["reviewIdentity"] != first["reviewIdentity"]
+
+
+def test_equipment_cache_does_not_identify_anonymous_callbacks_by_prompt_policy(
+    tmp_path: Path, monkeypatch
+) -> None:
+    frame = tmp_path / "frame.jpg"
+    frame.write_bytes(b"unchanged exact source pixels")
+    monkeypatch.setattr(
+        bake, "prepare_pre_reconstruction_equipment_observation_frames",
+        lambda _paths, *, output_dir: [frame],
+    )
+    calls = []
+
+    def caption(**_kwargs):
+        calls.append(True)
+        equipment = "dumbbell" if len(calls) == 1 else "none"
+        return json.dumps({"visibleEquipment": [equipment], "evidence": "Observation"})
+
+    monkeypatch.setattr(
+        bake, "call_caption_images_json", lambda callback, **kwargs: callback(**kwargs),
+    )
+    kwargs = dict(
+        exercise_name="Unused target", frame_paths=[frame], caption_images=caption,
+        cache_path=tmp_path / "equipment.json", request_timeout_seconds=1.,
+        required_equipment_names=["dumbbell"],
+    )
+    assert bake.confirm_pre_reconstruction_named_equipment(**kwargs)["passed"]
+    # A wrapper can change the underlying model without changing its code or
+    # source pixels. A prompt-policy version does not identify that reviewer.
+    assert not bake.confirm_pre_reconstruction_named_equipment(**kwargs)["passed"]
+    assert len(calls) == 2

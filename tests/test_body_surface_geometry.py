@@ -91,6 +91,21 @@ def test_native_shoulder_cap_is_renderer_surface_while_pelvis_moves():
     assert not np.allclose(cap["vertices"][0], cap["vertices"][1])
 
 
+def test_native_elbow_and_wrist_caps_follow_the_display_arm_chain():
+    names, points = _poses()
+    # Rotate the shoulder span on the second sample while preserving its width.
+    points[1] = points[1][:, [2, 1, 0]]
+    meshes = body_surface_primitive_meshes(points, names, binding={"shoulderWidth": .5})
+    span = points[:, names.index("left_shoulder")] - points[:, names.index("right_shoulder")]
+    offset = span / np.linalg.norm(span, axis=1, keepdims=True) * .5 * .075
+    for side, sign in (("left", 1), ("right", -1)):
+        for part in ("elbow", "wrist"):
+            name = f"{side}_{part}"
+            poles = meshes[f"wearSphere:{name}"]["vertices"][:, :2]
+            np.testing.assert_allclose(
+                poles.mean(axis=1), points[:, names.index(name)] + sign * offset, atol=1e-12)
+
+
 def test_patch_sampler_rejects_unknown_mesh_and_invalid_coordinates():
     names, points = _poses()
     meshes = body_surface_primitive_meshes(points, names)

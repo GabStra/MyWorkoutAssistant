@@ -264,26 +264,26 @@ def _segment_mesh(points, start, end, widths, depths, sides, start_insets, end_i
 
 
 def _sphere_mesh(points, centers, axes, radii):
-    frame_vertices, faces = [], None
-    for center, frame, radius in zip(centers, axes, radii):
-        if radius <= 0 or not np.isfinite(radius):
-            raise ValueError("wearSphere radius must be finite and positive")
-        side, up, forward = frame
-        vertices = [center - up * radius, center + up * radius]
-        for h in (-.5, .5):
-            ring_center = center + up * (h * radius)
-            vertices.extend([ring_center + side * (np.cos(j * np.pi / 4) * radius * .866)
-                             + forward * (np.sin(j * np.pi / 4) * radius * .866) for j in range(8)])
-        frame_vertices.append(vertices)
-        if faces is None:
-            bottom, top = 0, 1
-            lower, upper = list(range(2, 10)), list(range(10, 18))
-            faces = [[bottom, lower[j], lower[(j + 1) % 8]] for j in range(8)]
-            faces.extend(_strip_triangles(lower, upper))
-            reversed_upper = list(reversed(upper))
-            faces.extend([[top, reversed_upper[j], reversed_upper[(j + 1) % 8]]
-                          for j in range(8)])
-    return np.asarray(frame_vertices, dtype=float), _triangulate(faces)
+    if np.any((radii <= 0) | ~np.isfinite(radii)):
+        raise ValueError("wearSphere radius must be finite and positive")
+    side, up, forward = np.moveaxis(axes, 1, 0)
+    angles = np.arange(8) * np.pi / 4
+    lateral = side[:, None, :] * (np.cos(angles) * radii[:, None] * .866)[..., None]
+    sagittal = forward[:, None, :] * (np.sin(angles) * radii[:, None] * .866)[..., None]
+    rings = [
+        (centers + up * (height * radii[:, None]))[:, None, :] + lateral + sagittal
+        for height in (-.5, .5)
+    ]
+    poles = up * radii[:, None]
+    vertices = np.concatenate(((centers - poles)[:, None], (centers + poles)[:, None], *rings), axis=1)
+    bottom, top = 0, 1
+    lower, upper = list(range(2, 10)), list(range(10, 18))
+    faces = [[bottom, lower[j], lower[(j + 1) % 8]] for j in range(8)]
+    faces.extend(_strip_triangles(lower, upper))
+    reversed_upper = list(reversed(upper))
+    faces.extend([[top, reversed_upper[j], reversed_upper[(j + 1) % 8]]
+                  for j in range(8)])
+    return vertices, _triangulate(faces)
 
 
 def _ankle_ball_mesh(centers, axes, radii):
@@ -308,6 +308,72 @@ def _ankle_ball_mesh(centers, axes, radii):
     upper = list(reversed(rings[-1]))
     faces.extend([[bottom + 1, upper[j], upper[(j + 1) % sides]] for j in range(sides)])
     return np.asarray(vertices), _triangulate(faces)
+
+
+def playback_arm_surface_binding(frames, points, names, cursors, *, wrap):
+    """Reconstruct Wear's stored-key arm roll, not query-order transport."""
+    from .render_geometry import leg_roll_closure_angle, material_body_axes
+    from .foot_geometry import transport_sides
+
+    names = list(names)
+    keys = np.asarray([[frame["joints"][name] for name in names] for frame in frames])
+    cursors = np.asarray(cursors, dtype=float)
+    if wrap:
+        cursors = cursors % len(frames)
+    else:
+        cursors = np.clip(cursors, 0, len(frames) - 1)
+    first = np.floor(cursors).astype(int)
+    last = (first + 1) % len(frames) if wrap else np.minimum(first + 1, len(frames) - 1)
+    alpha = (cursors - first)[:, None]
+
+    def at(name):
+        return keys[:, names.index(name)]
+
+    side = _unit(at("right_hip") - at("left_hip"), np.array([1., 0., 0.]))
+    up = _unit(at("neck") - at("pelvis"), np.array([0., 1., 0.]))
+    forward = _unit(np.cross(side, up), np.array([0., 0., 1.]))
+    raw_axes = np.stack((side, up, forward), axis=1)
+    tracks = {}
+    for start, end, *_ in _LIMBS:
+        if not start.endswith(("_shoulder", "_elbow")) or not {start, end} <= set(names):
+            continue
+        key = f"{start}->{end}"
+        directions = _unit(at(end) - at(start), np.zeros(3))
+        sides = []
+        for direction, axes in zip(directions, raw_axes, strict=True):
+            fallback = _native_side(direction, axes)
+            if not sides:
+                sides.append(fallback)
+                continue
+            previous = sides[-1]
+            transported = previous - direction * np.dot(previous, direction)
+            current = (_unit(transported, fallback)
+                       if np.dot(transported, transported) > 1e-8 else fallback)
+            sides.append(current if np.dot(current, previous) >= 0 else -current)
+        sides = np.asarray(sides)
+        if wrap and len(sides) > 1:
+            angle = leg_roll_closure_angle(sides[-1], sides[0], directions[-1], directions[0])
+            phase = (angle * np.arange(len(sides)) / len(sides))[:, None]
+            sides = sides * np.cos(phase) + np.cross(directions, sides) * np.sin(phase)
+        sampled = _unit((1. - alpha) * sides[first] + alpha * sides[last], sides[first])
+        if start.endswith("_elbow"):
+            exported = [frame.get("boneSides", {}).get(key) for frame in frames]
+            present = np.asarray([row is not None for row in exported])
+            vectors = np.asarray([row if row is not None else [0., 0., 0.] for row in exported])
+            knots = (alpha[:, 0] == 0.) & present[first]
+            sampled[knots] = vectors[first[knots]]
+            blend = (alpha[:, 0] > 0.) & present[first] & present[last]
+            a, b = first[blend], last[blend]
+            axis = _unit(points[blend, names.index(end)] - points[blend, names.index(start)],
+                         directions[a])
+            v = transport_sides(vectors[a], directions[a], axis, sampled[blend])
+            w = transport_sides(vectors[b], directions[b], axis, sampled[blend])
+            angle = np.arctan2(np.sum(axis * np.cross(v, w), axis=1),
+                               np.sum(v * w, axis=1))[:, None] * alpha[blend]
+            sampled[blend] = v * np.cos(angle) + np.cross(axis, v) * np.sin(angle)
+        tracks[key] = sampled
+    return dict(limbSides=tracks, bodyAxes=material_body_axes(keys, names)[first],
+                segmentLengths=_stable_lengths(keys, names, {}))
 
 
 def body_surface_primitive_meshes(points, names, frames=None, binding=None):
@@ -434,11 +500,8 @@ def body_surface_primitive_meshes(points, names, frames=None, binding=None):
             sphere_axes = axes
         if radius <= .0001:
             continue
-        centers = points[:, names.index(joint)].copy()
-        if part == "shoulder":
-            # Renderer shifts both shoulder/arm chains outward before meshing.
-            offset = _unit(points[:, names.index("left_shoulder")] - points[:, names.index("right_shoulder")], -axes[:, 0]) * shoulder_width * .075
-            centers += offset if side_name == "left" else -offset
+        # Wear emits caps and limb segments from the same widened display rig.
+        centers = display_points[:, names.index(joint)]
         if part == "ankle":
             verts, tris = _ankle_ball_mesh(centers, sphere_axes, np.full(len(points), radius))
         else:

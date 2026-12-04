@@ -1157,11 +1157,11 @@ def test_observed_cycle_scheduler_funds_complete_interval_before_crop_budget(mon
 
     _, report = motion._fit_observed_cycles(current, timeout_seconds=239.35)
 
-    assert calls == [(full_interval, 239.35)]
+    assert calls == [(full_interval, pytest.approx(119.35))]
     assert report['applied'] is True
     assert report['cycleSelectionAttempts'][0]['completeIntervalFirst'] is True
-    # Failure after consuming the caller's budget must not launch a crop or a
-    # second retained fit with an unfunded validation phase.
+    # Exhausting the cyclic allocation must not spend the retained budget on
+    # another crop; the original interval still gets its own fresh fit.
     calls.clear()
     fake_time[0] = 0.
     def exhaust_complete_interval(fit_payload, *, max_evaluations, timeout_seconds, shared_support):
@@ -1170,8 +1170,14 @@ def test_observed_cycle_scheduler_funds_complete_interval_before_crop_budget(mon
         return fit_payload, {'applied': False, 'reason': 'fit_validation_failed',
                              'checks': {'trajectoryFit': False}, 'elapsedSeconds': timeout_seconds}
     monkeypatch.setattr(motion, '_fit_controlled_motion', exhaust_complete_interval)
-    motion._fit_observed_cycles(current, timeout_seconds=239.35)
-    assert calls == [(full_interval, 239.35)]
+    _, report = motion._fit_observed_cycles(current, timeout_seconds=239.35)
+    assert calls == [(full_interval, pytest.approx(119.35)), (None, 120.)]
+    assert report['cycleSelectionAttempts'][-1]['selection'] == {'kind': 'retained_interval'}
+
+    calls.clear()
+    fake_time[0] = 0.
+    motion._fit_observed_cycles(current, timeout_seconds=229.)
+    assert calls == [(full_interval, 229.)]
 
 
 def test_unresolved_parent_phase_coverage_routes_to_review_before_retained_fit(monkeypatch):
@@ -8319,7 +8325,8 @@ def test_joint_plant_initializer_uses_available_fit_window_and_keeps_timeout_dis
 
 
 @pytest.mark.parametrize('initializer_outcome', [
-    'ready', 'needs_articulation_refinement', 'needs_hinge_refinement', 'timeout', 'infeasible'])
+    'ready', 'needs_articulation_refinement', 'needs_hinge_refinement',
+    'timeout', 'reported_deadline', 'bounded_failure', 'infeasible'])
 def test_timed_foot_contacts_without_body_support_reach_joint_plant_initializer(
         monkeypatch, initializer_outcome):
     from time import monotonic
@@ -8355,6 +8362,14 @@ def test_timed_foot_contacts_without_body_support_reach_joint_plant_initializer(
         initializer['coordinates'] = coordinates.copy()
         if initializer_outcome == 'timeout':
             raise TimeoutError
+        if initializer_outcome == 'reported_deadline':
+            return None, {'feasible': False, 'root': {
+                'stopReason': 'deadline', 'infeasibilityProven': False,
+            }}
+        if initializer_outcome == 'bounded_failure':
+            return None, {'feasible': False, 'root': {
+                'stopReason': 'evaluation_budget', 'infeasibilityProven': False,
+            }}
         if initializer_outcome == 'infeasible':
             return None, {'feasible': False, 'reason': 'no_valid_plant'}
         return coordinates.copy(), {'feasible': True}
@@ -8401,9 +8416,15 @@ def test_timed_foot_contacts_without_body_support_reach_joint_plant_initializer(
             assert initializer['hinge_projected']
     else:
         _, report = motion._fit_controlled_motion_impl(current, timeout_seconds=120.)
-        expected_reason = ('support_initialization_timed_out' if initializer_outcome == 'timeout'
-                           else 'support_initialization_joint_plant_infeasible')
+        timed_out = initializer_outcome in ('timeout', 'reported_deadline')
+        expected_reason = {
+            'timeout': 'support_initialization_timed_out',
+            'reported_deadline': 'support_initialization_timed_out',
+            'bounded_failure': 'support_initialization_joint_plant_unresolved',
+            'infeasible': 'support_initialization_joint_plant_infeasible',
+        }[initializer_outcome]
         assert report['reason'] == expected_reason
+        assert report.get('supportInitializationTimedOut', False) is timed_out
 
 
 def test_active_native_fullsole_admission_requires_valid_stationary_episode():
