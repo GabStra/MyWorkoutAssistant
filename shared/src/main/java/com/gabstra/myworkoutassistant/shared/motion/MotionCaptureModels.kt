@@ -11,13 +11,15 @@ enum class MotionSensorType {
     STEP_COUNTER,
     GRAVITY,
     LINEAR_ACCELERATION,
-    PRESSURE
+    PRESSURE,
+    /** x = watts, y = cadence rpm or NaN, z = left balance percent or NaN; w absent. */
+    CYCLING_POWER
 }
 
 /**
  * Provenance of one captured sample. [UNSPECIFIED] is the legacy value: v2 chunks and every
- * non-heart-rate sample carry no source identity. Heart-rate samples written by freeform capture
- * set the exact collector that produced them so simultaneous sources are never conflated.
+ * legacy non-heart-rate sample carry no source identity. External samples written by freeform
+ * capture set their collector identity so power can never be confused with heart rate.
  *
  * The declaration order is the on-disk MCF3 source byte and must not be reordered.
  */
@@ -26,7 +28,8 @@ enum class MotionSampleSource {
     WATCH_SENSOR,
     SAMSUNG_HEALTH,
     POLAR_BLE,
-    WHOOP_BLE
+    WHOOP_BLE,
+    BLE_CYCLING_POWER
 }
 
 fun ExerciseType.supportsRepAnnotations(): Boolean = when (this) {
@@ -43,7 +46,7 @@ data class MotionSensorSample(
     val y: Float,
     val z: Float,
     val w: Float? = null,
-    /** Collector identity for heart-rate samples; legacy/unspecified otherwise. */
+    /** Collector identity for external/heart-rate samples; legacy/unspecified otherwise. */
     val source: MotionSampleSource = MotionSampleSource.UNSPECIFIED
 )
 

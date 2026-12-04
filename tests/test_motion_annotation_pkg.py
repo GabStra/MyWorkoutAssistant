@@ -70,6 +70,18 @@ def test_binary_chunk_decoder_matches_kotlin_encoder_layout(tmp_path: Path) -> N
     )
 
 
+def test_v3_cycling_power_keeps_units_and_is_not_heart_rate() -> None:
+    decoded = _decode_binary_chunk(_encode_binary_chunk([
+        (8, 1000, 1000000000, 0, 5, 250.0, 90.0, 49.0, None),
+        (3, 1000, 1000000000, 3, 4, 70.0, np.nan, np.nan, None),
+    ], version=3))
+    assert list(decoded["sensorType"]) == ["CYCLING_POWER", "HEART_RATE"]
+    assert list(decoded["sampleSource"]) == ["BLE_CYCLING_POWER", "WHOOP_BLE"]
+    assert decoded["x"][0] == 250.0
+    assert decoded["y"][0] == 90.0
+    assert decoded["z"][0] == 49.0
+
+
 def test_v3_chunk_source_column_and_multi_source_frames_never_conflate(tmp_path: Path) -> None:
     samples = [
         (0, 1_000, 1_000_000_000, 3, 0, 0.0, 0.0, 9.81, None),

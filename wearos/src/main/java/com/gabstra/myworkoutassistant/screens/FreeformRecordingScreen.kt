@@ -820,6 +820,22 @@ internal fun FreeformRecordingStatusPage(
                 }
             }
 
+            if (state.cyclingPowerSelected && state.status == FreeformRecordingStatus.RECORDING) {
+                item {
+                    val power = state.cyclingPowerReading
+                    Text(
+                        modifier = Modifier.fillMaxWidth().transformedListItem(this, spec),
+                        text = if (power == null) stringResource(state.cyclingPowerStatus.labelRes())
+                        else stringResource(R.string.wear_cycling_power_reading,
+                            power.measurement.watts,
+                            power.cadenceRpm?.toInt()?.toString() ?: "—",
+                            power.measurement.leftBalancePercent?.toString() ?: "—"),
+                        textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
+
             // Preserve the compact timer while making the selected link truthful: an external
             // Polar/WHOOP session shows its connecting, streaming, unavailable, or disconnected
             // message instead of looking like the watch sensor (or a live zero-BPM reading).

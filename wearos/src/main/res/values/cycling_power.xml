@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wear_cycling_power">Cycling power (BLE)</string>
+    <string name="wear_cycling_power_setup_note">Optional freeform data: watts, cadence and left balance — not heart rate. For Assioma DUO, use the combined/default Bluetooth channel, not separate L/R channels. Activate, set crank length and calibrate in the Favero app first. Wake the pedals and disconnect other BLE apps before scanning. Settings apply to the next recording.</string>
+    <string name="wear_cycling_power_scan">Find power meter</string>
+    <string name="wear_cycling_power_forget">Forget power meter</string>
+    <string name="wear_power_idle">Power meter: scan to select</string>
+    <string name="wear_power_scanning">Searching for cycling power…</string>
+    <string name="wear_power_connecting">Connecting power meter…</string>
+    <string name="wear_power_waiting">Power meter connected; waiting for data</string>
+    <string name="wear_power_streaming">Cycling power streaming</string>
+    <string name="wear_power_retrying">Power meter disconnected; retrying…</string>
+    <string name="wear_power_permission">Power meter needs Nearby devices permission</string>
+    <string name="wear_power_bluetooth">Power meter unavailable: enable Bluetooth</string>
+    <string name="wear_power_unsupported">Device does not provide Bluetooth Cycling Power</string>
+    <string name="wear_power_failed">Power meter unavailable; restart recording to retry</string>
+    <string name="wear_cycling_power_reading">Cycling power: %1$d W\nCadence: %2$s rpm · Left: %3$s%%</string>
+</resources>

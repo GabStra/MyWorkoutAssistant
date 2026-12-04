@@ -129,6 +129,7 @@ internal data class FreeformCaptureSensorPlan(
     val enabledSensors: Set<MotionSensorType> = emptySet(),
     val captureSensors: Set<MotionSensorType> = emptySet(),
     val heartRateEnabled: Boolean = false,
+    val cyclingPowerEnabled: Boolean = false,
     val failure: FreeformCaptureFailure? = null,
 )
 
@@ -261,10 +262,11 @@ internal fun planFreeformCaptureSensors(
         return FreeformCaptureSensorPlan(failure = FreeformCaptureFailure.NO_SENSORS_SELECTED)
     }
     val enabled = selectedSensors intersect availableSensors intersect
-        (FREEFORM_CAPTURE_SENSOR_TYPES + MotionSensorType.HEART_RATE)
-    val captureSensors = enabled - MotionSensorType.HEART_RATE
+        (FREEFORM_CAPTURE_SENSOR_TYPES + MotionSensorType.HEART_RATE + MotionSensorType.CYCLING_POWER)
+    val captureSensors = enabled - MotionSensorType.HEART_RATE - MotionSensorType.CYCLING_POWER
     val heartRateEnabled = MotionSensorType.HEART_RATE in enabled
-    if (captureSensors.isEmpty() && !heartRateEnabled) {
+    val cyclingPowerEnabled = MotionSensorType.CYCLING_POWER in enabled
+    if (captureSensors.isEmpty() && !heartRateEnabled && !cyclingPowerEnabled) {
         return FreeformCaptureSensorPlan(
             enabledSensors = enabled,
             heartRateEnabled = false,
@@ -275,6 +277,7 @@ internal fun planFreeformCaptureSensors(
         enabledSensors = enabled,
         captureSensors = captureSensors,
         heartRateEnabled = heartRateEnabled,
+        cyclingPowerEnabled = cyclingPowerEnabled,
     )
 }
 
@@ -470,7 +473,9 @@ class MotionCaptureCoordinator(
      * chooser and the recording service so a heart-rate-only session resolves consistently.
      */
     private fun freeformAvailableSensors(): Set<MotionSensorType> {
-        val motionSensors = sensorRepository.availableSensors()
+        val motionSensors = sensorRepository.availableSensors() +
+            if (CyclingPowerPreferences.device(context) != null) setOf(MotionSensorType.CYCLING_POWER)
+            else emptySet()
         val heartRateAvailable =
             FreeformHeartRateSourceCatalog.availableSources(context).isNotEmpty()
         return if (heartRateAvailable) {
@@ -790,15 +795,19 @@ class MotionCaptureCoordinator(
             val baseConfig =
                 MotionCaptureDetailLevel.FULL.toSensorConfig(MotionCaptureSampleRate.HZ_50)
             val resolvedConfig =
-                FreeformSensorPreferences.applySelection(baseConfig, plan.enabledSensors)
+                FreeformSensorPreferences.applySelection(baseConfig, plan.enabledSensors).let {
+                    if (plan.cyclingPowerEnabled)
+                        it.copy(enabledSensors = it.enabledSensors + MotionSensorType.CYCLING_POWER)
+                    else it
+                }
             // Heart rate is collected once, by the recording service. Keeping it out of the
             // motion capture stream avoids a second registration of the same sensor.
             val captureConfig = resolvedConfig.copy(
                 enabledSensors = resolvedConfig.enabledSensors.filter {
-                    it != MotionSensorType.HEART_RATE
+                    it != MotionSensorType.HEART_RATE && it != MotionSensorType.CYCLING_POWER
                 }
             )
-            if (captureConfig.enabledSensors.isEmpty() && !plan.heartRateEnabled) {
+            if (captureConfig.enabledSensors.isEmpty() && !plan.heartRateEnabled && !plan.cyclingPowerEnabled) {
                 Log.e(TAG, "Freeform capture not started - no capturable motion sensors")
                 _uiState.value = _uiState.value.copy(
                     freeformStartFailure = FreeformCaptureFailure.SENSORS_UNAVAILABLE
@@ -862,7 +871,7 @@ class MotionCaptureCoordinator(
                 // Heart rate samples arrive from the recording service through this channel. It
                 // is created only for a freeform session whose plan includes heart rate, so the
                 // service remains the single collector and the capture coroutine the single writer.
-                externalSampleChannel = if (plan.heartRateEnabled) {
+                externalSampleChannel = if (plan.heartRateEnabled || plan.cyclingPowerEnabled) {
                     Channel(Channel.UNLIMITED)
                 } else {
                     null
@@ -1010,6 +1019,12 @@ class MotionCaptureCoordinator(
      */
     fun submitFreeformHeartRateSample(sample: MotionSensorSample): Boolean {
         if (sample.sensorType != MotionSensorType.HEART_RATE) return false
+        return submitFreeformExternalSample(sample)
+    }
+
+    fun submitFreeformExternalSample(sample: MotionSensorSample): Boolean {
+        if (sample.sensorType !in setOf(MotionSensorType.HEART_RATE, MotionSensorType.CYCLING_POWER)) return false
+        if (activeSession?.sensorConfig?.enabledSensors?.contains(sample.sensorType) != true) return false
         val channel = externalSampleChannel ?: return false
         return channel.trySend(sample).isSuccess
     }
@@ -1727,7 +1742,7 @@ class MotionCaptureCoordinator(
      *   row) or waits until the session is cleared and performs no write, so a write can never
      *   be launched after finalization or resurrect a discarded row.
      * - [chunkFlushMutex] keeps the read-modify-write atomic against in-flight
-     *   [markHeartRateObserved] metadata flushes, so the checkpoint never overwrites newer
+     *   [markExternalSensorsObserved] metadata flushes, so the checkpoint never overwrites newer
      *   heart-rate metadata and is never clobbered by a stale-base copy.
      *
      * [sessionId] optionally pins the producer's session: a checkpoint for a session that is no
@@ -1822,15 +1837,18 @@ class MotionCaptureCoordinator(
     }
 
     /**
-     * Records that the service actually delivered heart rate, not merely that the user selected
-     * it. Metadata therefore never claims an observed heart-rate stream that never produced data.
+     * Records only external sensor types that actually delivered samples. HR provenance remains
+     * separate from cycling power and never advertises an unobserved stream.
      */
-    private suspend fun markHeartRateObserved(
+    private suspend fun markExternalSensorsObserved(
         session: MotionCaptureSessionRecord,
         samples: List<MotionSensorSample>,
     ) {
         val heartRateSamples = samples.filter { it.sensorType == MotionSensorType.HEART_RATE }
-        if (heartRateSamples.isEmpty()) return
+        val externalTypes = samples.map { it.sensorType }.filter {
+            it == MotionSensorType.HEART_RATE || it == MotionSensorType.CYCLING_POWER
+        }.toSet()
+        if (externalTypes.isEmpty()) return
         val sourceNames = heartRateSamples
             .map { it.source }
             .filter { it != MotionSampleSource.UNSPECIFIED }
@@ -1840,17 +1858,15 @@ class MotionCaptureCoordinator(
         // [session]. Copying from the stale reference would silently drop newer metadata
         // (runSummary) with the next insert.
         val base = activeSession?.takeIf { it.id == session.id } ?: session
-        val hadObservedHeartRate = base.sensorConfig.observedSensors
-            ?.contains(MotionSensorType.HEART_RATE) == true
         val sourcesChanged = observedHeartRateSources.addAll(sourceNames)
         val observed = (
             base.sensorConfig.observedSensors
                 ?: sensorRepository.observedSensors(base.sensorConfig)
-            ) + MotionSensorType.HEART_RATE
+            ) + externalTypes
         val knownSources = base.sensorConfig.heartRateSources.orEmpty().toSet()
-        if (hadObservedHeartRate &&
-            !sourcesChanged &&
-            knownSources.containsAll(observedHeartRateSources)
+        if (!sourcesChanged &&
+            knownSources.containsAll(observedHeartRateSources) &&
+            base.sensorConfig.observedSensors.orEmpty().containsAll(externalTypes)
         ) {
             return
         }
@@ -2158,8 +2174,9 @@ class MotionCaptureCoordinator(
                         segmentDao.insert(updated.toEntity())
                         activeSegment = updated
                     }
-                    if (samples.any { it.sensorType == MotionSensorType.HEART_RATE }) {
-                        markHeartRateObserved(session, samples)
+                    if (samples.any { it.sensorType == MotionSensorType.HEART_RATE ||
+                            it.sensorType == MotionSensorType.CYCLING_POWER }) {
+                        markExternalSensorsObserved(session, samples)
                     }
                     false
                 }

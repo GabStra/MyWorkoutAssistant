@@ -59,7 +59,8 @@ class MotionCaptureChunkFormatTest {
                 "STEP_COUNTER",
                 "GRAVITY",
                 "LINEAR_ACCELERATION",
-                "PRESSURE"
+                "PRESSURE",
+                "CYCLING_POWER"
             ),
             MotionSensorType.entries.map { it.name }
         )
@@ -89,7 +90,7 @@ class MotionCaptureChunkFormatTest {
     @Test
     fun `source ordinals are pinned for the v3 chunk format`() {
         assertEquals(
-            listOf("UNSPECIFIED", "WATCH_SENSOR", "SAMSUNG_HEALTH", "POLAR_BLE", "WHOOP_BLE"),
+            listOf("UNSPECIFIED", "WATCH_SENSOR", "SAMSUNG_HEALTH", "POLAR_BLE", "WHOOP_BLE", "BLE_CYCLING_POWER"),
             MotionSampleSource.entries.map { it.name }
         )
         assertEquals(0, MotionSampleSource.UNSPECIFIED.ordinal)
@@ -97,6 +98,7 @@ class MotionCaptureChunkFormatTest {
         assertEquals(2, MotionSampleSource.SAMSUNG_HEALTH.ordinal)
         assertEquals(3, MotionSampleSource.POLAR_BLE.ordinal)
         assertEquals(4, MotionSampleSource.WHOOP_BLE.ordinal)
+        assertEquals(5, MotionSampleSource.BLE_CYCLING_POWER.ordinal)
     }
 
     @Test

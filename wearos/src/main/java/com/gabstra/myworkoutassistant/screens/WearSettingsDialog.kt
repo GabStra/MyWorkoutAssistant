@@ -303,6 +303,7 @@ fun WearSettingsDialog(
                             color = MaterialTheme.colorScheme.tertiaryContent,
                         )
                     }
+                    item { CyclingPowerSettings() }
                     FreeformSensorPreferences.SELECTABLE_SENSORS.forEach { sensorType ->
                         item {
                             SensorToggleRow(
@@ -478,6 +479,7 @@ private fun MotionSensorType.labelRes(): Int = when (this) {
     MotionSensorType.PRESSURE -> R.string.wear_sensor_pressure
     MotionSensorType.HEART_RATE -> R.string.wear_sensor_heart_rate
     MotionSensorType.STEP_COUNTER -> R.string.wear_sensor_step_counter
+    MotionSensorType.CYCLING_POWER -> R.string.wear_cycling_power
 }
 
 private fun TransformingLazyColumnScope.heartRateSourceItems(

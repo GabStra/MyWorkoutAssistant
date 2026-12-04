@@ -31,6 +31,11 @@ import com.gabstra.myworkoutassistant.data.FreeformHeartRateSourceCatalog
 import com.gabstra.myworkoutassistant.data.FreeformHeartRatePermissions
 import com.gabstra.myworkoutassistant.samsung.probeSamsungHeartRate
 import com.gabstra.myworkoutassistant.data.FreeformSensorPreferences
+import com.gabstra.myworkoutassistant.data.CyclingPowerPreferences
+import com.gabstra.myworkoutassistant.shared.cycling.BleCyclingPowerSource
+import com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerDevice
+import com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerReading
+import com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerStatus
 import com.gabstra.myworkoutassistant.data.MotionCaptureCoordinator
 import com.gabstra.myworkoutassistant.data.PolarViewModel
 import com.gabstra.myworkoutassistant.data.WhoopHeartRateViewModel
@@ -134,6 +139,9 @@ internal enum class FreeformHeartRatePreparationResult {
 }
 
 data class FreeformRecordingState(
+    val cyclingPowerSelected: Boolean = false,
+    val cyclingPowerStatus: CyclingPowerStatus = CyclingPowerStatus.IDLE,
+    val cyclingPowerReading: CyclingPowerReading? = null,
     val status: FreeformRecordingStatus = FreeformRecordingStatus.IDLE,
     /** Start of the live session; null once the session has been saved. */
     val startedAtEpochMs: Long? = null,
@@ -500,6 +508,9 @@ class FreeformRecordingService : Service() {
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var coordinator: MotionCaptureCoordinator? = null
+    private var cyclingPowerSource: BleCyclingPowerSource? = null
+    private var cyclingPowerStatusJob: Job? = null
+    private var cyclingPowerDeviceForSession: CyclingPowerDevice? = null
     private var observingCoordinator = false
     private var startJob: Job? = null
     /** Coordinator-side start attempt; cancelled when a stop must not leave an orphan session. */
@@ -583,7 +594,7 @@ class FreeformRecordingService : Service() {
     }
 
     override fun onDestroy() {
-        stopGpsTracking()
+        stopAuxiliaryRecordingSources()
         val destroyedState = mutableState.value
         if (destroyedState.isActive && discardRequestedForSession) {
             startJob?.cancel()
@@ -643,7 +654,7 @@ class FreeformRecordingService : Service() {
         stopJob?.cancel()
         discardRequestedForSession = false
         // A previous attempt's collector must never feed the new session's snapshot.
-        stopGpsTracking()
+        stopAuxiliaryRecordingSources()
         runningGpsForSession = FreeformSensorPreferences.isRunningGpsEnabled(applicationContext)
         gpsDistance = FreeformGpsDistanceAccumulator()
         movementTracker = FreeformMovementPaceTracker()
@@ -666,7 +677,10 @@ class FreeformRecordingService : Service() {
             calorieTracker.reset(profile = null)
             ++calorieProfileGenerationForSession
         }
-        val selectedSensors = FreeformSensorPreferences.enabledSensors(applicationContext)
+        cyclingPowerDeviceForSession = CyclingPowerPreferences.device(applicationContext)
+            .takeIf { CyclingPowerPreferences.enabled(applicationContext) }
+        val selectedSensors = FreeformSensorPreferences.enabledSensors(applicationContext) +
+            if (cyclingPowerDeviceForSession != null) setOf(MotionSensorType.CYCLING_POWER) else emptySet()
         val externalConfigs = FreeformExternalHeartRateSources.configured(applicationContext)
         val availableHeartRateSources = FreeformHeartRateSourceCatalog.availableSources(
             context = applicationContext,
@@ -682,7 +696,7 @@ class FreeformRecordingService : Service() {
         externalHeartRateConfigsForSession = externalConfigs
             .filterKeys { it in heartRateSourcesForSession && it.isExternalDevice }
         val availableMotionSensors = MotionSensorRepository(applicationContext).availableSensors()
-        heartRateOnlyForSession = heartRateSelectedForSession &&
+        heartRateOnlyForSession = heartRateSelectedForSession && cyclingPowerDeviceForSession == null &&
             selectedSensors.none { it != MotionSensorType.HEART_RATE && it in availableMotionSensors }
         lastAcceptedHeartRateElapsedNanos.clear()
         pendingHeartRateSamples.clear()
@@ -714,6 +728,7 @@ class FreeformRecordingService : Service() {
                 runningGpsEnabled = runningGpsForSession,
                 heartRateSelected = heartRateSelectedForSession,
                 heartRateSource = activeSource,
+                cyclingPowerSelected = cyclingPowerDeviceForSession != null,
                 heartRateSources = heartRateSourcesForSession,
                 heartRateSourceStates = initialStates,
                 heartRateStatus = activeSource?.let { initialStates[it]?.status }
@@ -746,6 +761,22 @@ class FreeformRecordingService : Service() {
         val captureCoordinator = ensureCoordinator()
         observeCoordinator(captureCoordinator)
         startJob = serviceScope.launch {
+            if (cyclingPowerDeviceForSession != null) {
+                if (BleCyclingPowerSource.missingPermissions(applicationContext).isNotEmpty()) {
+                    failStartWith(FreeformRecordingFailure.PERMISSION_REQUIRED)
+                    return@launch
+                }
+                startCyclingPower()
+                // A power-only session must receive a real notification before creating its writer.
+                val powerOnly = !heartRateSelectedForSession &&
+                    selectedSensors.none { it in availableMotionSensors }
+                if (powerOnly && withTimeoutOrNull(60_000) {
+                        cyclingPowerSource?.reading?.first { it != null }
+                    } == null) {
+                    failStartWith(FreeformRecordingFailure.NO_SAMPLES)
+                    return@launch
+                }
+            }
             // Reading the JSON store can parse and migrate files; keep it off the service main
             // thread. It runs before collectors and capture, so the first sample already has a
             // validated profile without delaying start readiness.
@@ -990,7 +1021,7 @@ class FreeformRecordingService : Service() {
         }
         if (discardRequestedForSession) return
         startForegroundWithNotification(stoppingState)
-        stopGpsTracking()
+        stopAuxiliaryRecordingSources()
         stopHeartRateMeasurement()
 
         if (captureCoordinator == null) {
@@ -1054,7 +1085,7 @@ class FreeformRecordingService : Service() {
      */
     private fun requestDiscard() {
         discardRequestedForSession = true
-        stopGpsTracking()
+        stopAuxiliaryRecordingSources()
         val captureCoordinator = coordinator
         // Publish the discard intent before cancelling anything so a stop that is already inside
         // the coordinator cannot enqueue this session for sync after we decided to discard it.
@@ -1100,7 +1131,7 @@ class FreeformRecordingService : Service() {
     }
 
     private fun finishDiscarded(success: Boolean) {
-        stopGpsTracking()
+        stopAuxiliaryRecordingSources()
         stopHeartRateMeasurement()
         // Buffered warm-up readings belong to the discarded session and must never leak into the
         // next recording.
@@ -1227,7 +1258,7 @@ class FreeformRecordingService : Service() {
     }
 
     private fun finishFailedStartTerminal() {
-        stopGpsTracking()
+        stopAuxiliaryRecordingSources()
         stopHeartRateMeasurement()
         releaseRecordingWakeLock()
         FreeformRecordingNotifications.cancel(this)
@@ -1236,7 +1267,7 @@ class FreeformRecordingService : Service() {
     }
 
     private fun finishSaved(startedAtEpochMs: Long? = null) {
-        stopGpsTracking()
+        stopAuxiliaryRecordingSources()
         val startedAt = startedAtEpochMs ?: mutableState.value.startedAtEpochMs
         stopHeartRateMeasurement()
         releaseRecordingWakeLock()
@@ -1260,7 +1291,7 @@ class FreeformRecordingService : Service() {
     }
 
     private fun finishNoSamples() {
-        stopGpsTracking()
+        stopAuxiliaryRecordingSources()
         stopHeartRateMeasurement()
         releaseRecordingWakeLock()
         val applied = synchronized(stateTransitionLock) {
@@ -1324,7 +1355,7 @@ class FreeformRecordingService : Service() {
                 if (hadSamples && !captureCoordinator.enqueueFreeformSyncIfNotDiscarded()) {
                     return@collect
                 }
-                stopGpsTracking()
+                stopAuxiliaryRecordingSources()
                 stopHeartRateMeasurement()
                 releaseRecordingWakeLock()
                 synchronized(stateTransitionLock) {
@@ -2110,6 +2141,49 @@ class FreeformRecordingService : Service() {
         stepTrackingStarted = false
     }
 
+    private fun startCyclingPower() {
+        val device = cyclingPowerDeviceForSession ?: return
+        val source = BleCyclingPowerSource(applicationContext, ::publishCyclingPower)
+        cyclingPowerSource = source
+        cyclingPowerStatusJob = serviceScope.launch {
+            source.status.collect { status ->
+                synchronized(stateTransitionLock) {
+                    if (cyclingPowerSource === source && mutableState.value.isActive) {
+                        mutableState.value = mutableState.value.copy(
+                            cyclingPowerStatus = status,
+                            cyclingPowerReading = if (status == CyclingPowerStatus.STREAMING)
+                                mutableState.value.cyclingPowerReading else null,
+                        )
+                    }
+                }
+            }
+        }
+        source.connect(device.address)
+    }
+
+    private fun publishCyclingPower(reading: CyclingPowerReading) {
+        synchronized(stateTransitionLock) {
+            val current = mutableState.value
+            if (current.status != FreeformRecordingStatus.RECORDING) return
+            if (coordinator?.submitFreeformExternalSample(reading.toMotionSample()) == true) {
+                mutableState.value = current.copy(cyclingPowerReading = reading,
+                    cyclingPowerStatus = CyclingPowerStatus.STREAMING)
+            }
+        }
+    }
+
+    private fun stopCyclingPower() {
+        cyclingPowerStatusJob?.cancel()
+        cyclingPowerStatusJob = null
+        cyclingPowerSource?.close()
+        cyclingPowerSource = null
+    }
+
+    private fun stopAuxiliaryRecordingSources() {
+        stopCyclingPower()
+        stopGpsTracking()
+    }
+
     @Synchronized
     private fun stopGpsTracking() {
         ++gpsGeneration
@@ -2210,7 +2284,9 @@ class FreeformRecordingService : Service() {
         if (permittedSources.any { !it.isExternalDevice }) {
             type = type or ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH
         }
-        if (permittedSources.any { it.isExternalDevice }) {
+        if (permittedSources.any { it.isExternalDevice } ||
+            (cyclingPowerDeviceForSession != null &&
+                BleCyclingPowerSource.missingPermissions(applicationContext).isEmpty())) {
             type = type or ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
         }
         if (runningGpsForSession &&
@@ -2445,9 +2521,9 @@ class FreeformRecordingService : Service() {
         }
 
         /**
-         * Everything a freeform start must request: the normal workout permission set plus the
-         * union of permissions for every enabled heart-rate source. The watch-sensor entry is used
-         * only as the workout baseline; every selected source contributes its own requirements, so
+         * Everything a freeform start must request: notifications plus the permissions for the
+         * selected collectors. A power-only or motion-only session must not require permission
+         * to read heart rate. Every selected source contributes its own requirements, so
          * a start can never launch a collector whose permission was denied. Home/recording screens
          * should request exactly this list before [start].
          */
@@ -2458,7 +2534,10 @@ class FreeformRecordingService : Service() {
                 missingWorkoutPermissions(
                     context = context,
                     heartRateSource = HeartRateSource.WATCH_SENSOR,
-                ) + (if (heartRateEnabled) missingHeartRatePermissions(context) else emptyList()) +
+                ).filter { it == Manifest.permission.POST_NOTIFICATIONS } +
+                (if (heartRateEnabled) missingHeartRatePermissions(context) else emptyList()) +
+                (if (CyclingPowerPreferences.enabled(context))
+                    BleCyclingPowerSource.missingPermissions(context) else emptyList()) +
                 (if (FreeformSensorPreferences.isRunningGpsEnabled(context) &&
                     ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) !=
                     PackageManager.PERMISSION_GRANTED
