@@ -65,6 +65,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
@@ -77,6 +78,21 @@ import java.util.Calendar
 import java.util.UUID
 import kotlin.coroutines.coroutineContext
 import kotlin.math.roundToInt
+
+/** Waits only on readings accepted by the collector's existing BPM/quality validation. */
+internal suspend fun awaitFreeformHeartRateReadiness(
+    bpmBySource: StateFlow<Map<FreeformHeartRateSource, Int>>,
+    permittedSources: Set<FreeformHeartRateSource>,
+    heartRateOnly: Boolean,
+): Boolean {
+    // Cold optical sensors can need over 30s to acquire valid BPM. HR-only sessions have no
+    // motion fallback, so allow a bounded warmup without accepting zero/low-quality readings.
+    val timeoutMs = if (heartRateOnly) 60_000L else 5_000L
+    return withTimeoutOrNull(timeoutMs) {
+        bpmBySource.first { readings -> permittedSources.any { it in readings } }
+        true
+    } == true
+}
 
 enum class FreeformRecordingStatus {
     IDLE,
@@ -822,17 +838,11 @@ class FreeformRecordingService : Service() {
             }
         }
         startHeartRateMeasurement()
-        val timeoutMs = if (heartRateOnlyForSession) {
-            HEART_RATE_ONLY_READY_TIMEOUT_MS
-        } else {
-            HEART_RATE_READY_TIMEOUT_MS
-        }
-        val ready = withTimeoutOrNull(timeoutMs) {
-            mutableHeartRateBpmBySource.first { bpmBySource ->
-                permittedSources.any { it in bpmBySource }
-            }
-            true
-        } == true
+        val ready = awaitFreeformHeartRateReadiness(
+            bpmBySource = mutableHeartRateBpmBySource,
+            permittedSources = permittedSources,
+            heartRateOnly = heartRateOnlyForSession,
+        )
         return when {
             ready -> FreeformHeartRatePreparationResult.READY
             // Without motion there is no fallback source: fail before creating an empty session.
@@ -928,6 +938,8 @@ class FreeformRecordingService : Service() {
             // startHeartRateMeasurement refuses a state that a winning stop already made STOPPING,
             // and a collector it does launch is cancelled by that stop's stopHeartRateMeasurement.
             if (recordingStarted) {
+                // Preparation proves availability only. Record the next real notification with
+                // its original timestamps, never re-date a sample from before the session.
                 startHeartRateMeasurement()
                 startGpsTracking()
             }
@@ -2223,8 +2235,6 @@ class FreeformRecordingService : Service() {
         private const val START_JOIN_TIMEOUT_MS = 12_000L
         private const val START_CLEANUP_TIMEOUT_MS = 5_000L
         private const val HEART_RATE_RETRY_MS = 5_000L
-        private const val HEART_RATE_READY_TIMEOUT_MS = 5_000L
-        private const val HEART_RATE_ONLY_READY_TIMEOUT_MS = 20_000L
         private const val HEART_RATE_ONLY_SESSION_START_TIMEOUT_MS = 3_000L
         private const val HEART_RATE_SESSION_POLL_MS = 50L
         private const val HEART_RATE_CONNECTION_POLL_MS = 1_000L
