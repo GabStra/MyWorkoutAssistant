@@ -1,14 +1,15 @@
 /*
  * Parcelable ServiceDataPoint of Samsung Health Platform (HealthPlatform 1.7.00.05).
  *
- * Copied verbatim from the jadx decompile of com.samsung.android.service.health
+ * Based on the jadx decompile of com.samsung.android.service.health
  * (class com.samsung.android.service.health.tracking.data.ServiceDataPoint, creator
  * extracted by jadx into data/a.java). Wire layout: long timestamp (epoch millis),
  * then List<ServiceValue> written with Parcel.writeList (self-describing).
  *
  * The convert*ToDataPoint() methods below are Samsung's own ServiceDataPoint ->
  * DataPoint(ValueKey) decoders; they are the authoritative per-tracker value list
- * layouts for this firmware and are used by SamsungHealthClientImpl.
+ * layouts for this firmware and are used by SamsungHealthClientImpl. The shared
+ * conversion helper also propagates the packet's timestamp into the decoded point.
  */
 package com.samsung.android.service.health.tracking.data;
 
@@ -96,8 +97,8 @@ public final class ServiceDataPoint implements Parcelable {
     // ---------------------------------------------------------------------------------------------
     // Samsung's own decoders: ServiceDataPoint -> DataPoint keyed by ValueKey. These encode the
     // exact position of each field in the values list, as written by the matching server-side
-    // tracker in the same APK. Bodies are semantically identical to the decompile; the MfBia
-    // reflection helper is inlined.
+    // tracker in the same APK. Value decoding matches the decompile; the MfBia reflection helper
+    // is inlined and dataPoint() preserves acquisition time for the app's direct binder client.
     // ---------------------------------------------------------------------------------------------
 
     public DataPoint convertAccToDataPoint() {
@@ -255,7 +256,10 @@ public final class ServiceDataPoint implements Parcelable {
         return dataPoint(map);
     }
 
-    private static DataPoint dataPoint(HashMap<ValueKey, Value> map) {
-        return new DataPoint(map);
+    private DataPoint dataPoint(HashMap<ValueKey, Value> map) {
+        DataPoint result = new DataPoint(map);
+        // The raw service packet owns acquisition time; conversion must not discard it.
+        result.setTimestamp(timestamp);
+        return result;
     }
 }
