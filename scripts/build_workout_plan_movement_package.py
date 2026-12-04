@@ -86,11 +86,6 @@ def load_json_file(path: Path) -> Any:
         return json.load(handle)
 
 
-def read_text_file(path: Path) -> str:
-    with path.open("r", encoding="utf-8-sig") as handle:
-        return handle.read()
-
-
 def normalize_key(value: Any) -> str:
     return str(value).strip().lower()
 
@@ -228,10 +223,22 @@ def validate_selected_movement(
     summary_path: Path,
     summary: dict[str, Any],
 ) -> dict[str, Any]:
+    payload, _ = _validated_selected_movement_snapshot(
+        selected_path, summary_item, summary_path=summary_path, summary=summary)
+    return payload
+
+
+def _validated_selected_movement_snapshot(
+    selected_path: Path,
+    summary_item: dict[str, Any],
+    *,
+    summary_path: Path,
+    summary: dict[str, Any],
+) -> tuple[dict[str, Any], bytes]:
+    movement_bytes = selected_path.read_bytes()
     try:
-        movement_json = read_text_file(selected_path)
-        movement_payload = json.loads(movement_json)
-    except json.JSONDecodeError as exc:
+        movement_payload = json.loads(movement_bytes.decode("utf-8-sig"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise ValueError(f"Selected wear skeleton is not valid JSON: {selected_path}") from exc
     if not isinstance(movement_payload, dict) or not isinstance(movement_payload.get("frames"), list):
         raise ValueError(f"Selected wear skeleton has no frame array: {selected_path}")
@@ -365,12 +372,12 @@ def validate_selected_movement(
         raise ValueError(f"Selection identity differs from final render review: {manifest_path}")
     expected_hash = review_identity.get("sha256")
     expected_frame_count = review_identity.get("frameCount")
-    actual_hash = hashlib.sha256(selected_path.read_bytes()).hexdigest()
+    actual_hash = hashlib.sha256(movement_bytes).hexdigest()
     if expected_hash != actual_hash or expected_frame_count != len(movement_payload["frames"]):
         raise ValueError(
             f"Selected skeleton differs from the final reviewed artifact: {selected_path}"
         )
-    return movement_payload
+    return movement_payload, movement_bytes
 
 
 def movement_id_for(prefix: str, exercise_id: Any, exercise_name: Any) -> str:
@@ -380,10 +387,10 @@ def movement_id_for(prefix: str, exercise_id: Any, exercise_name: Any) -> str:
     return f"{prefix}:{raw_key}"
 
 
-def gzip_base64(data: str) -> str:
+def gzip_base64(data: bytes) -> str:
     output = io.BytesIO()
     with gzip.GzipFile(fileobj=output, mode="wb", mtime=0) as gzip_file:
-        gzip_file.write(data.encode("utf-8"))
+        gzip_file.write(data)
     return base64.b64encode(output.getvalue()).decode("ascii")
 
 
@@ -768,7 +775,7 @@ def main() -> int:
             )
             continue
 
-        movement_payload = validate_selected_movement(
+        movement_payload, movement_bytes = _validated_selected_movement_snapshot(
             selected_path,
             summary_item,
             summary_path=summary_path,
@@ -792,15 +799,14 @@ def main() -> int:
             reference_audit.append({key: value for key, value in binding.items()
                                     if key not in {"sourceDefinition", "targetDefinition"}} | {
                 "sourceExerciseName": exercise_name, "selectionManifestPath": str(manifest_path),
-                "selectedSkeletonSha256": hashlib.sha256(selected_path.read_bytes()).hexdigest(),
+                "selectedSkeletonSha256": hashlib.sha256(movement_bytes).hexdigest(),
             })
-        movement_json = read_text_file(selected_path)
         packaged_artifact_state = build_packaged_artifact_state(
             movement_payload["artifactState"],
             package_class="packaged_movement",
         )
 
-        content_hash = hashlib.sha256(movement_json.encode("utf-8")).hexdigest()
+        content_hash = hashlib.sha256(movement_bytes).hexdigest()
         movement_id = movement_id_for(args.movement_id_prefix, attachment_id, exercise_name)
         movement_ref = {
             "movementId": movement_id,
@@ -816,7 +822,7 @@ def main() -> int:
         movement_backups[(movement_id, content_hash)] = {
             "movementRef": movement_ref,
             "packagedArtifactState": packaged_artifact_state,
-            "compressedJsonBase64": gzip_base64(movement_json),
+            "compressedJsonBase64": gzip_base64(movement_bytes),
             "compression": MOVEMENT_COMPRESSION,
         }
 

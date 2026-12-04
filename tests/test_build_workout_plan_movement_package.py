@@ -1,3 +1,5 @@
+import base64
+import gzip
 import hashlib
 import importlib.util
 import json
@@ -128,7 +130,7 @@ def write_reviewed_movement(movement_path: Path, manifest_path: Path) -> dict:
         "sampling": {"policy": "evenly_spaced_v1", "requestedFrameCount": 2},
         "selection": artifact_review_selection(payload["artifactState"], payload),
     }
-    movement_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    movement_path.write_bytes(json.dumps(payload, indent=2).replace("\n", "\r\n").encode("utf-8"))
     review_identity = {
         "sha256": hashlib.sha256(movement_path.read_bytes()).hexdigest(),
         "frameCount": len(payload["frames"]),
@@ -250,6 +252,9 @@ def test_library_definition_can_receive_movement_ref_and_backup(tmp_path, monkey
     movement_ref = output["exerciseDefinitions"][0]["movementRef"]
     assert movement_ref["movementId"] == "exercise-motion:definition-a"
     assert output["exerciseMovements"][0]["movementRef"] == movement_ref
+    compressed = output["exerciseMovements"][0]["compressedJsonBase64"]
+    assert gzip.decompress(base64.b64decode(compressed)) == movement_path.read_bytes()
+    assert movement_ref["contentHash"] == hashlib.sha256(movement_path.read_bytes()).hexdigest()
     packaged_state = output["exerciseMovements"][0]["packagedArtifactState"]
     validate_packaged_artifact_state(
         packaged_state,
