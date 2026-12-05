@@ -14,6 +14,7 @@ from .youtube import (
     ExerciseEntry,
     exercise_motion_context_action_definition,
     extract_workout_plan_exercises,
+    normalize_demonstration_members,
 )
 
 
@@ -26,7 +27,14 @@ def _has_trusted_explicit_definition(motion_context: dict[str, Any]) -> bool:
     if not isinstance(definition, dict):
         return False
     review = definition.get("review")
-    if exercise_motion_context_action_definition(motion_context) is None:
+    trusted_definition = exercise_motion_context_action_definition(motion_context)
+    if trusted_definition is None:
+        return False
+    try:
+        from .youtube import normalize_demonstration_members
+        if "demonstrationMembers" in definition:
+            normalize_demonstration_members(definition["demonstrationMembers"])
+    except ValueError:
         return False
     if "bilateralExecution" not in definition:
         return False
@@ -108,7 +116,7 @@ def _target_is_exactly_reviewed(
     reviewed_definition = review.get("definition")
     if not isinstance(reviewed_definition, dict):
         return False, "approved_definition_review_proposal_missing", None
-    if set(reviewed_definition) - {"definingAction", "completionMode", "variantQualifiers", "requiredPhases", "bilateralExecution", "bodySupportRequirements"}:
+    if set(reviewed_definition) - {"definingAction", "completionMode", "variantQualifiers", "requiredPhases", "bilateralExecution", "bodySupportRequirements", "demonstrationMembers"}:
         return False, "approved_definition_review_proposal_invalid", None
     normalized_reviewed_definition = exercise_motion_context_action_definition(
         {"exerciseDefinition": reviewed_definition}
@@ -119,6 +127,17 @@ def _target_is_exactly_reviewed(
         if normalized_reviewed_definition.get(key, [] if key in {"variantQualifiers", "requiredPhases"} else None) != approved_definition.get(
                 key, [] if key in {"variantQualifiers", "requiredPhases"} else None):
             return False, "approved_definition_differs_from_reviewed_proposal", None
+    reviewed_has_members = "demonstrationMembers" in reviewed_definition
+    approved_has_members = "demonstrationMembers" in approved_definition
+    if reviewed_has_members != approved_has_members:
+        return False, "approved_definition_differs_from_reviewed_proposal", None
+    try:
+        if (reviewed_has_members
+                and normalize_demonstration_members(reviewed_definition["demonstrationMembers"])
+                != normalize_demonstration_members(approved_definition["demonstrationMembers"])):
+            return False, "approved_definition_differs_from_reviewed_proposal", None
+    except ValueError:
+        return False, "approved_definition_differs_from_reviewed_proposal", None
     if (review.get("proposalContractSha256")
             != approval.get("proposalContractSha256")):
         return False, "approval_proposal_fingerprint_mismatch", None

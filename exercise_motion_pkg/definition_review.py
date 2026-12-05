@@ -11,6 +11,7 @@ from .youtube import (
     extract_exercise_name,
     load_workout_plan_exercises,
     normalize_bilateral_execution,
+    normalize_demonstration_members,
     normalize_body_support_requirements,
 )
 
@@ -89,7 +90,8 @@ def export_definition_review(*, plan_path: Path, candidates_path: Path | None = 
         },
     }
     existing_definition = target.motion_context.get("exerciseDefinition") or {}
-    support_value = existing_definition.get("bodySupportRequirements", contract.get("bodySupportRequirements"))
+    support_value = existing_definition.get(
+        "bodySupportRequirements", contract.get("bodySupportRequirements"))
     if support_value is not None:
         requirements = normalize_body_support_requirements(support_value)
         if requirements is None:
@@ -99,6 +101,9 @@ def export_definition_review(*, plan_path: Path, candidates_path: Path | None = 
         review["definition"]["bilateralExecution"] = normalize_bilateral_execution(
             existing_definition["bilateralExecution"]
         )
+    if "demonstrationMembers" in existing_definition:
+        review["definition"]["demonstrationMembers"] = normalize_demonstration_members(
+            existing_definition["demonstrationMembers"])
     proposed_phases = contract.get("requiredPhases")
     if isinstance(proposed_phases, list) and proposed_phases:
         review["definition"]["requiredPhases"] = proposed_phases
@@ -122,8 +127,8 @@ def approve_definition_review(*, plan_path: Path, exercise_id: str,
     raw = review.get("definition")
     if not isinstance(raw, dict):
         raise ValueError("Review needs a definition object")
-    if set(raw) - {"definingAction", "completionMode", "variantQualifiers", "requiredPhases", "bilateralExecution", "bodySupportRequirements"}:
-        raise ValueError("Definition supports only definingAction, completionMode, variantQualifiers, requiredPhases, bilateralExecution, and bodySupportRequirements")
+    if set(raw) - {"definingAction", "completionMode", "variantQualifiers", "requiredPhases", "bilateralExecution", "bodySupportRequirements", "demonstrationMembers"}:
+        raise ValueError("Definition contains unsupported fields")
     action = raw.get("definingAction")
     qualifiers = raw.get("variantQualifiers", [])
     if not isinstance(action, str) or not action.strip() or len(action.strip()) > 512:
@@ -139,6 +144,8 @@ def approve_definition_review(*, plan_path: Path, exercise_id: str,
         raise ValueError("requiredPhases must contain at most eight nonempty strings of at most 180 characters")
     if "bilateralExecution" in raw:
         normalize_bilateral_execution(raw["bilateralExecution"])
+    if "demonstrationMembers" in raw:
+        normalize_demonstration_members(raw["demonstrationMembers"])
     normalized = exercise_motion_context_action_definition({"exerciseDefinition": raw})
     if normalized is None:
         raise ValueError("Definition needs a supported completionMode")
@@ -149,6 +156,9 @@ def approve_definition_review(*, plan_path: Path, exercise_id: str,
         definition["requiredPhases"] = normalized.get("requiredPhases", [])
     if "bilateralExecution" in raw:
         definition["bilateralExecution"] = normalized["bilateralExecution"]
+    if "demonstrationMembers" in raw:
+        definition["demonstrationMembers"] = normalize_demonstration_members(
+            raw["demonstrationMembers"])
     if "bodySupportRequirements" in raw:
         definition["bodySupportRequirements"] = normalized["bodySupportRequirements"]
     definition["review"] = {

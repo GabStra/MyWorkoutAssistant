@@ -185,6 +185,55 @@ def test_transition_sequence_does_not_promote_a_whole_action_to_its_phase_graph(
     assert module.exercise_motion_action_definition_review_reason(reconciled) == "target_action_phase_graph_unresolved"
 
 
+def test_reconcile_strips_stale_demonstration_member_authority_and_reattaches_current_definition(target):
+    proposed = {
+        "demonstrationMembers": {"semantics": "performer_relative", "members": [
+            {"id": "stale", "role": "left", "playback": "loop"},
+        ]},
+        "demonstrationMembersAuthority": "structured_definition",
+    }
+    reconciled = module.reconcile_exercise_motion_contract_definition(proposed, target)
+    assert "demonstrationMembers" not in reconciled
+    assert "demonstrationMembersAuthority" not in reconciled
+
+    current = {
+        "definingAction": "Move the implement through the reviewed sequence.",
+        "completionMode": "return_to_start",
+        "bilateralExecution": {},
+        "demonstrationMembers": {"semantics": "performer_relative", "members": [
+            {"id": "current", "role": "right", "playback": "once"},
+        ]},
+        "review": {"status": "approved", "reviewArtifactSha256": "current-review"},
+    }
+    reviewed_target = module.ExerciseEntry(
+        exercise_id=target.exercise_id, slug=target.slug, name=target.name,
+        motion_context={"exerciseDefinition": current},
+    )
+    reconciled = module.reconcile_exercise_motion_contract_definition(proposed, reviewed_target)
+    assert reconciled["demonstrationMembers"] == current["demonstrationMembers"]
+    assert reconciled["demonstrationMembersAuthority"] == "structured_definition"
+
+
+@pytest.mark.parametrize("value", [None, {}, {"semantics": "screen_relative", "members": [
+    {"id": "duplicate", "role": "left", "playback": "loop"},
+    {"id": "duplicate", "role": "right", "playback": "loop"},
+]}])
+def test_explicit_demonstration_member_declaration_must_be_valid(target, value):
+    target = module.ExerciseEntry(
+        exercise_id=target.exercise_id, slug=target.slug, name=target.name,
+        motion_context={"exerciseDefinition": {
+            "definingAction": "Move the implement.", "completionMode": "return_to_start",
+            "demonstrationMembers": value,
+        }},
+    )
+    contract = module.normalize_definition_exercise_motion_contract_response(
+        {"movementType": "repetition", "completionMode": "return_to_start"},
+        exercise=target, source="llm",
+    )
+    assert "demonstrationMembers" not in contract
+    assert "demonstrationMembersAuthority" not in contract
+
+
 def test_explicit_reviewed_transition_phase_graph_overrides_model_proposal(target):
     approved_phases = ["Push-up from plank", "Row on each side", "Squat clean", "Overhead press"]
     target = module.ExerciseEntry(

@@ -157,7 +157,9 @@ def test_definition_review_before_discovery_preserves_plan_and_covers_repeated_o
     plan.write_text(json.dumps(changed_dose))
     assert _target_fingerprint(plan, load_workout_plan_exercises(plan)[0]) == fingerprint
     review["definition"] = {"definingAction": "Press the bar overhead and return under control.",
-                            "completionMode": "return_to_start", "variantQualifiers": []}
+                            "completionMode": "return_to_start", "variantQualifiers": [],
+                            "bilateralExecution": {}}
+    review["definition"]["bodySupportRequirements"] = {"required": [], "prohibited": []}
     review_path.write_text(json.dumps(review))
     output = tmp_path / "approved.json"
     result = approve_definition_review(plan_path=plan, exercise_id="press", review_path=review_path, output_path=output)
@@ -252,6 +254,7 @@ def test_bilateral_execution_review_round_trip(files, intent):
     review = export_definition_review(**arguments)
     if intent is not None:
         review["definition"]["bilateralExecution"] = intent
+    review["definition"]["bodySupportRequirements"] = {"required": [], "prohibited": []}
     arguments["review_path"].write_text(json.dumps(review))
     approve_definition_review(
         **{key: value for key, value in arguments.items() if key != "candidates_path"}, output_path=output,
@@ -259,17 +262,22 @@ def test_bilateral_execution_review_round_trip(files, intent):
     _effective, entries, report = prepare_workout_plan_definition_readiness(
         plan_path=arguments["plan_path"], approved_registry_path=output,
     )
-    assert report["readyCount"] == 1
-    definition = entries[0].motion_context["exerciseDefinition"]
+    registry_definition = json.loads(output.read_text())["exerciseDefinitions"][0][
+        "motionContext"]["exerciseDefinition"]
+    definition = registry_definition
     contract = normalize_definition_exercise_motion_contract_response({
         "movementType": "repetition", "completionMode": "return_to_start",
         "bilateralExecution": {"legs": "mirrored"}, "bilateralExecutionAuthority": "structured_definition",
     }, exercise=entries[0], source="llm")
     if intent is None:
+        assert report["readyCount"] == 0
+        assert report["readinessByExerciseId"]["pull"]["reason"] == "model_execution_intent_unresolved"
         assert "bilateralExecution" not in definition
         assert "bilateralExecution" not in contract
         assert "bilateralExecutionAuthority" not in contract
     else:
+        assert report["readyCount"] == 1
+        definition = _effective["exerciseDefinitions"][0]["motionContext"]["exerciseDefinition"]
         assert definition["bilateralExecution"] == intent
         assert contract["bilateralExecution"] == intent
         assert contract["bilateralExecutionAuthority"] == "structured_definition"
@@ -290,4 +298,102 @@ def test_invalid_bilateral_execution_review_is_rejected(files, intent):
         approve_definition_review(
             **{key: value for key, value in arguments.items() if key != "candidates_path"}, output_path=output,
         )
+    assert not output.exists()
+
+
+def test_approved_demonstration_member_intent_round_trips_as_performer_relative(files):
+    arguments, output = files
+    review = export_definition_review(**arguments)
+    review["definition"]["bilateralExecution"] = {}
+    review["definition"]["bodySupportRequirements"] = {"required": [], "prohibited": []}
+    review["definition"]["demonstrationMembers"] = {
+        "semantics": "performer_relative",
+        "members": [
+            {"id": "outbound", "role": "left", "playback": "once", "startingHip": "left"},
+            {"id": "return", "role": "right", "playback": "loop", "startingHip": "right"},
+        ],
+    }
+    arguments["review_path"].write_text(json.dumps(review))
+    approve_definition_review(
+        **{key: value for key, value in arguments.items() if key != "candidates_path"},
+        output_path=output,
+    )
+    from exercise_motion_pkg.definition_ingestion import prepare_workout_plan_definition_readiness
+    _, entries, report = prepare_workout_plan_definition_readiness(
+        plan_path=arguments["plan_path"], approved_registry_path=output)
+    assert report["readyCount"] == 1
+    assert entries[0].motion_context["exerciseDefinition"]["demonstrationMembers"] == review[
+        "definition"]["demonstrationMembers"]
+
+
+@pytest.mark.parametrize("mutation", ["insert", "delete", "change", "null"])
+def test_registry_demonstration_members_must_match_hash_bound_review(files, mutation):
+    from exercise_motion_pkg.definition_ingestion import prepare_workout_plan_definition_readiness
+
+    arguments, output = files
+    review = export_definition_review(**arguments)
+    members = {"semantics": "performer_relative", "members": [
+        {"id": "outbound", "role": "left", "playback": "once"},
+    ]}
+    if mutation in {"delete", "change"}:
+        review["definition"]["demonstrationMembers"] = members
+    review["definition"]["bilateralExecution"] = {}
+    review["definition"]["bodySupportRequirements"] = {"required": [], "prohibited": []}
+    arguments["review_path"].write_text(json.dumps(review))
+    approve_definition_review(
+        **{key: value for key, value in arguments.items() if key != "candidates_path"},
+        output_path=output,
+    )
+    registry = json.loads(output.read_text())
+    approved = registry["exerciseDefinitions"][0]["motionContext"]["exerciseDefinition"]
+    if mutation == "insert":
+        approved["demonstrationMembers"] = members
+    elif mutation == "delete":
+        approved.pop("demonstrationMembers")
+    elif mutation == "change":
+        approved["demonstrationMembers"] = {
+            "semantics": "performer_relative", "members": [
+                {"id": "replacement", "role": "right", "playback": "loop"},
+            ],
+        }
+    else:
+        approved["demonstrationMembers"] = None
+    output.write_text(json.dumps(registry))
+
+    _, _, report = prepare_workout_plan_definition_readiness(
+        plan_path=arguments["plan_path"], approved_registry_path=output,
+    )
+    assert report["readinessByExerciseId"]["pull"]["reason"] == (
+        "approved_definition_differs_from_reviewed_proposal"
+    )
+
+
+def test_demonstration_member_review_rejects_duplicate_ids_separately(files):
+    arguments, output = files
+    review = export_definition_review(**arguments)
+    review["definition"]["demonstrationMembers"] = {
+        "semantics": "performer_relative",
+        "members": [{"id": "same", "role": "left", "playback": "loop"},
+                    {"id": "same", "role": "right", "playback": "loop"}],
+    }
+    arguments["review_path"].write_text(json.dumps(review))
+    with pytest.raises(ValueError, match="demonstration member identity"):
+        approve_definition_review(
+            **{key: value for key, value in arguments.items() if key != "candidates_path"},
+            output_path=output)
+    assert not output.exists()
+
+
+def test_demonstration_intent_rejects_unknown_semantics(files):
+    arguments, output = files
+    review = export_definition_review(**arguments)
+    review["definition"]["demonstrationMembers"] = {
+        "semantics": "screen_relative",
+        "members": [{"id": "valid", "role": "left", "playback": "loop"}],
+    }
+    arguments["review_path"].write_text(json.dumps(review))
+    with pytest.raises(ValueError, match="performer_relative"):
+        approve_definition_review(
+            **{key: value for key, value in arguments.items() if key != "candidates_path"},
+            output_path=output)
     assert not output.exists()

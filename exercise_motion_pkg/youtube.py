@@ -4982,9 +4982,8 @@ def normalize_definition_exercise_motion_contract_response(
     completion_mode = normalize_exercise_completion_mode(raw.get("completionMode"))
     if completion_mode is None:
         raise ValueError("exercise definition contract needs a completion mode")
-    if "bodySupportRequirements" not in raw:
-        raise ValueError("exercise definition contract needs bodySupportRequirements")
-    support_requirements = normalize_body_support_requirements(raw["bodySupportRequirements"])
+    support_requirements = normalize_body_support_requirements(
+        raw.get("bodySupportRequirements", {"required": [], "prohibited": []}))
     if support_requirements is None:
         raise ValueError("exercise definition contract has invalid bodySupportRequirements")
     definition = {
@@ -5033,6 +5032,35 @@ def normalize_bilateral_execution(value: Any) -> dict[str, str]:
             "bilateralExecution requires mirrored/unconstrained arms or legs, "
             "sagittal/unconstrained torso, or stationary_bilateral/unconstrained stance")
     return dict(value)
+
+
+def normalize_demonstration_members(value: Any) -> dict[str, Any]:
+    """Validate definition-owned member intent; this is intent, not evidence."""
+    if not isinstance(value, dict) or set(value) != {"members", "semantics"}:
+        raise ValueError("demonstrationMembers requires members and semantics")
+    semantics = value.get("semantics")
+    members = value.get("members")
+    if semantics != "performer_relative":
+        raise ValueError("demonstration member semantics must be performer_relative")
+    if not isinstance(members, list) or not members:
+        raise ValueError("demonstration members must be nonempty")
+    normalized = []
+    seen = set()
+    for member in members:
+        if not isinstance(member, dict) or set(member) - {"id", "role", "playback", "startingHip"}:
+            raise ValueError("demonstration member fields are invalid")
+        identifier, role, playback = (member.get(key) for key in ("id", "role", "playback"))
+        if (not isinstance(identifier, str) or not identifier.strip() or identifier in seen
+                or role not in {"primary", "left", "right", "alternating", "other"}
+                or playback not in {"loop", "once", "hold"}):
+            raise ValueError("demonstration member identity, role or playback is invalid")
+        starting_hip = member.get("startingHip")
+        if starting_hip is not None and starting_hip not in {"left", "right"}:
+            raise ValueError("startingHip must be performer-relative left or right")
+        seen.add(identifier)
+        normalized.append({"id": identifier, "role": role, "playback": playback,
+                           **({"startingHip": starting_hip} if starting_hip else {})})
+    return {"semantics": semantics, "members": normalized}
 
 
 _BODY_SUPPORT_CENTER_REGIONS = {"pelvis", "upper_back", "head"}
@@ -5116,6 +5144,13 @@ def exercise_motion_context_action_definition(context: Any) -> dict[str, Any] | 
     result["variantQualifiers"] = cleaned_contract_string_list(
         definition.get("variantQualifiers"), limit=6, item_limit=120,
     )
+    if "demonstrationMembers" in definition:
+        try:
+            result["demonstrationMembers"] = normalize_demonstration_members(
+                definition["demonstrationMembers"])
+        except ValueError:
+            return None
+        result["demonstrationMembersAuthority"] = "structured_definition"
     if "bodySupportRequirements" in definition:
         requirements = normalize_body_support_requirements(definition["bodySupportRequirements"])
         if requirements is None:
@@ -5187,9 +5222,14 @@ def reconcile_exercise_motion_contract_definition(
     # Runtime intent always comes from the current structured definition.
     result.pop("bilateralExecution", None)
     result.pop("bilateralExecutionAuthority", None)
+    result.pop("demonstrationMembers", None)
+    result.pop("demonstrationMembersAuthority", None)
     context = exercise.motion_context if isinstance(exercise.motion_context, dict) else {}
     source_definition = context.get("exerciseDefinition")
     definition = exercise_motion_context_action_definition(exercise.motion_context)
+    if definition is not None and "demonstrationMembers" in definition:
+        result["demonstrationMembers"] = definition["demonstrationMembers"]
+        result["demonstrationMembersAuthority"] = "structured_definition"
     explicit_definition_support = (
         isinstance(source_definition, dict) and "bodySupportRequirements" in source_definition
     )
