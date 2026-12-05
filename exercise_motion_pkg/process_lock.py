@@ -472,19 +472,36 @@ def lock_age_seconds(path: Path) -> float:
 
 
 def process_is_running(pid: int) -> bool:
+    """Return False only on confirmed exit; inaccessible processes retain leases."""
     if os.name == "nt":
         try:
-            result = subprocess.run(
-                ["tasklist", "/FI", f"PID eq {pid}", "/NH"],
-                capture_output=True,
-                text=True,
-                check=False,
-                timeout=5,
-            )
-        except (OSError, subprocess.TimeoutExpired):
+            import ctypes
+            from ctypes import wintypes
+
+            kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+            open_process = kernel32.OpenProcess
+            open_process.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
+            open_process.restype = wintypes.HANDLE
+            get_exit_code = kernel32.GetExitCodeProcess
+            get_exit_code.argtypes = (wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD))
+            get_exit_code.restype = wintypes.BOOL
+            close_handle = kernel32.CloseHandle
+            close_handle.argtypes = (wintypes.HANDLE,)
+            close_handle.restype = wintypes.BOOL
+            handle = open_process(0x1000, False, pid)
+            if not handle:
+                # Access denial and other probe failures are not proof of death.
+                # ERROR_INVALID_PARAMETER is Windows' nonexistent-PID result.
+                return ctypes.get_last_error() != 87
+            try:
+                exit_code = wintypes.DWORD()
+                if not get_exit_code(handle, ctypes.byref(exit_code)):
+                    return True
+                return exit_code.value == 259  # STILL_ACTIVE
+            finally:
+                close_handle(handle)
+        except (AttributeError, OSError, ValueError):
             return True
-        output = result.stdout.lower()
-        return str(pid) in output and "no tasks are running" not in output
     try:
         os.kill(pid, 0)
     except ProcessLookupError:

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 import subprocess
 import sys
@@ -13,7 +14,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Iterator
 
-from exercise_motion_pkg.process_lock import InterProcessFileLock
+from exercise_motion_pkg.process_lock import (
+    InterProcessFileLock,
+    process_identity,
+    process_is_running,
+)
 
 
 GPU_LOCK_ENABLED_ENV_VAR = "EXERCISE_MOTION_GPU_LOCK"
@@ -197,7 +202,7 @@ GPU_COOLING_POLL_SECONDS = 2.0
 _TEMPERATURE_WARNING_SHOWN = False
 
 
-def query_gpu_temperature_c() -> int | None:
+def query_gpu_temperature_c() -> float | None:
     """Read the hottest NVIDIA GPU; model layers may span both cards."""
     try:
         result = subprocess.run(
@@ -205,7 +210,9 @@ def query_gpu_temperature_c() -> int | None:
             capture_output=True, text=True, timeout=5.0,
         )
         if result.returncode == 0:
-            return max(int(line.strip()) for line in result.stdout.splitlines())
+            temperatures = [float(line.strip()) for line in result.stdout.splitlines()]
+            if temperatures and all(math.isfinite(value) and value >= 0 for value in temperatures):
+                return max(temperatures)
     except (OSError, subprocess.SubprocessError, ValueError):
         pass
     return None
@@ -729,67 +736,11 @@ def gpu_lock_is_stale(lock_path: Path, *, timeout_seconds: float) -> bool:
     return False
 
 
-def process_identity(pid: int) -> int | None:
-    """Return an OS process-start identity so recycled PIDs do not retain locks."""
-    if os.name == "nt":
-        process_query_limited_information = 0x1000
-        handle = ctypes.windll.kernel32.OpenProcess(
-            process_query_limited_information,
-            False,
-            pid,
-        )
-        if not handle:
-            return None
-        try:
-            creation = ctypes.c_ulonglong()
-            exit_time = ctypes.c_ulonglong()
-            kernel = ctypes.c_ulonglong()
-            user = ctypes.c_ulonglong()
-            if not ctypes.windll.kernel32.GetProcessTimes(
-                handle,
-                ctypes.byref(creation),
-                ctypes.byref(exit_time),
-                ctypes.byref(kernel),
-                ctypes.byref(user),
-            ):
-                return None
-            return int(creation.value)
-        finally:
-            ctypes.windll.kernel32.CloseHandle(handle)
-    try:
-        return int(Path(f"/proc/{pid}/stat").read_text(encoding="utf-8").split()[21])
-    except (OSError, IndexError, ValueError):
-        return None
-
-
 def lock_age_seconds(lock_path: Path) -> float:
     try:
         return max(0.0, time.time() - lock_path.stat().st_mtime)
     except OSError:
         return 0.0
-
-
-def process_is_running(pid: int) -> bool:
-    if os.name == "nt":
-        try:
-            result = subprocess.run(
-                ["tasklist", "/FI", f"PID eq {pid}", "/NH"],
-                capture_output=True,
-                text=True,
-                check=False,
-                timeout=5,
-            )
-        except (OSError, subprocess.TimeoutExpired):
-            return True
-        output = result.stdout.lower()
-        return str(pid) in output and "no tasks are running" not in output
-    try:
-        os.kill(pid, 0)
-    except ProcessLookupError:
-        return False
-    except PermissionError:
-        return True
-    return True
 
 
 def lock_payload(path: Path | None = None) -> dict[str, Any] | None:

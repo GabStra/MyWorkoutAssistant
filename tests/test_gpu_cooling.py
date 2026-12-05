@@ -149,7 +149,28 @@ def test_cooling_failure_does_not_send_or_restart_llama_request(monkeypatch):
         client.close()
 
 
-@pytest.mark.parametrize("output, expected", [("75\n81\n", 81), ("N/A\n75\n", None), ("", None)])
+@pytest.mark.parametrize("output, expected", [
+    ("75\n81\n", 81),
+    ("49.42\n", 49.42),
+    ("74.01\n80.25\n", 80.25),
+    ("N/A\n75\n", None),
+    ("nan\n75\n", None),
+    ("75\ninf\n", None),
+    ("-1\n75\n", None),
+    ("", None),
+])
 def test_temperature_probe_checks_both_cards(monkeypatch, output, expected):
     monkeypatch.setattr(gpu_lock.subprocess, "run", lambda *args, **kwargs: SimpleNamespace(returncode=0, stdout=output))
     assert _temperature_probe() == expected
+
+
+@pytest.mark.parametrize("invalid", ["N/A", "nan", "inf", "-1", ""])
+def test_invalid_probe_cannot_end_active_cooling(monkeypatch, invalid):
+    outputs = iter(["80.25\n", invalid])
+    monkeypatch.setattr(gpu_lock, "query_gpu_temperature_c", _temperature_probe)
+    monkeypatch.setattr(gpu_lock.subprocess, "run", lambda *a, **k: SimpleNamespace(
+        returncode=0, stdout=next(outputs),
+    ))
+    monkeypatch.setattr(gpu_lock.time, "sleep", lambda _: None)
+    with pytest.raises(RuntimeError, match="became unavailable"):
+        gpu_lock.wait_for_gpu_cooling("invalid-probe")

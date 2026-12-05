@@ -17,6 +17,44 @@ from exercise_motion_pkg.gpu_lock import (
 from exercise_motion_pkg.motion_scheduler import set_current_candidate_deadline
 
 
+@pytest.mark.skipif(os.name != "nt", reason="Windows process visibility boundary")
+@pytest.mark.parametrize("error", [5, 1326, 0])
+def test_inaccessible_windows_owner_retains_gpu_lease(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, error: int,
+) -> None:
+    import ctypes
+    import json
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+
+    from exercise_motion_pkg import gpu_lock, process_lock
+
+    native_kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+
+    def inaccessible_process(*args):
+        ctypes.set_last_error(error)
+        return 0
+
+    kernel32 = SimpleNamespace(
+        OpenProcess=Mock(side_effect=inaccessible_process),
+        GetExitCodeProcess=Mock(),
+        GetProcessTimes=Mock(),
+        CloseHandle=native_kernel32.CloseHandle,
+        CreateFileW=native_kernel32.CreateFileW,
+    )
+    monkeypatch.setattr(ctypes, "WinDLL", lambda *a, **k: kernel32)
+    lock_path = tmp_path / "inaccessible.lock"
+    payload = {"pid": 22924, "processIdentity": 42, "stage": "external"}
+    lock_path.write_text(json.dumps(payload), encoding="utf-8")
+    monkeypatch.setenv(GPU_LOCK_PATH_ENV_VAR, str(lock_path))
+    assert process_lock.process_is_running(payload["pid"])
+    assert not gpu_lock.gpu_lock_is_stale(lock_path, timeout_seconds=1)
+    with pytest.raises(TimeoutError):
+        with gpu_lock.GlobalGpuLock(stage="contender", deadline=time.perf_counter() + 0.05):
+            pytest.fail("An inaccessible owner must not be evicted")
+    assert json.loads(lock_path.read_text(encoding="utf-8")) == payload
+
+
 def test_global_gpu_lock_serializes_different_threads_in_same_process(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
