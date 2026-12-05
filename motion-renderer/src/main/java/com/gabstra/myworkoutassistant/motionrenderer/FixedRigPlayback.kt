@@ -1,6 +1,7 @@
 package com.gabstra.myworkoutassistant.motionrenderer
 
 import com.google.gson.JsonObject
+import kotlin.math.abs
 import kotlin.math.acos
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -56,6 +57,58 @@ internal class FixedRigPlayback private constructor(
         return rotations
     }
 
+    /** Match the socket constraint applied by sample_rig_pose_coordinates before contact IK. */
+    private fun projectNeckSocket(rotations: Array<RigQuaternion>) {
+        val neck = jointNames.indexOf("neck")
+        val head = jointNames.indexOf("head")
+        val left = jointNames.indexOf("left_collar")
+        val right = jointNames.indexOf("right_collar")
+        if (minOf(neck, head, left, right) < 0 ||
+            rotationSlots[neck] < 0 || rotationSlots[head] < 0 || parents[head] != neck) return
+        val parent = parents[neck]
+        val parentRotation = if (parent < 0) RigQuaternion.Identity else rotations[parent]
+        val siblings = parents[left] == parent && parents[right] == parent
+        fun collar(index: Int) = if (siblings) rotations[index].rotate(offsets[index])
+            else parentRotation.rotate(offsets[index])
+        val a = collar(left)
+        val b = collar(right)
+        val span = subtract(b, a)
+        val width = length(span)
+        if (width <= 1e-12) return
+        val lateral = scale(span, 1.0 / width)
+        val center = dot(scale(add(a, b), 0.5), lateral)
+        val oldNeck = rotations[neck].rotate(offsets[neck])
+        val component = dot(oldNeck, lateral)
+        // SOCKET_ALIGNMENT_MAX_LATERAL_RATIO minus ANATOMY_FIT_MARGIN.
+        val limit = 0.0599 * width
+        if (abs(component - center) <= limit) return
+        val neckLength = length(offsets[neck])
+        if (neckLength <= 1e-12) return
+        val corrected = (center + (component - center).coerceIn(-limit, limit))
+            .coerceIn(-neckLength, neckLength)
+        val orthogonal = subtract(oldNeck, scale(lateral, component))
+        val direction = if (length(orthogonal) > 1e-12) {
+            normalized(orthogonal, "neck socket direction")
+        } else {
+            val local = parentRotation.inverseRotate(lateral)
+            val basis = DoubleArray(3).also { it[local.indices.minBy { i -> abs(local[i]) }] = 1.0 }
+            normalized(cross(lateral, parentRotation.rotate(basis)), "neck socket fallback")
+        }
+        val target = add(
+            scale(direction, sqrt(max(0.0, neckLength * neckLength - corrected * corrected))),
+            scale(lateral, corrected),
+        )
+        val delta = RigQuaternion.fromUnitVectors(
+            normalized(oldNeck, "neck offset"), normalized(target, "projected neck offset"),
+        )
+        val affected = BooleanArray(jointNames.size)
+        for (joint in order) {
+            val ancestor = parents[joint]
+            affected[joint] = joint == neck || (joint != head && ancestor >= 0 && affected[ancestor])
+            if (affected[joint]) rotations[joint] = delta * rotations[joint]
+        }
+    }
+
     private fun materialAxes(
         rotations: Array<RigQuaternion>, first: Int, last: Int, alpha: Double, wrap: Boolean,
     ): Map<String, DoubleArray> {
@@ -106,6 +159,7 @@ internal class FixedRigPlayback private constructor(
             }
             world
         }
+        projectNeckSocket(rotations)
         val points = Array(jointNames.size) { DoubleArray(3) }
         for (joint in order) {
             val parent = parents[joint]
@@ -496,13 +550,20 @@ internal class FixedRigPlayback private constructor(
         val rawToe = points[footIndex].copyOf()
         val rawAnkle = points[ankleIndex].copyOf()
         val rawDirection = normalized(subtract(rawToe, rawAnkle), "$side raw foot direction")
+        // Between authored phase keys the contact operator owns placement,
+        // not an independently interpolated second material orientation.
+        val phaseOwnsContactFrame = phaseTrack != null && originalMaterialSide != null &&
+            track.version == 2 && alpha > 1e-12 && alpha < 1.0 - 1e-12
         if (track.version == 2 && !continuousContactProjection && firstActiveAndDifferent(track, first, last)) return null
         if (track.version == 2 && protectedSupportId != null) {
             val episode = track.episodeByFrame[firstActiveIndex(track, first, last)]
                 ?: error("$side active contact has no bound episode")
             val axes = checkNotNull(track.sideAxes)
-            val sideAxis = if (first == last) axes[first] else
-                interpolateRigTrack(axes, first, last, alpha, wrap, false, smoothLimiter)
+            val sideAxis = when {
+                phaseOwnsContactFrame -> checkNotNull(originalMaterialSide)
+                first == last -> axes[first]
+                else -> interpolateRigTrack(axes, first, last, alpha, wrap, false, smoothLimiter)
+            }
             val baselineSide = originalMaterialSide ?: sideAxis
             val originalLateral = normalized(
                 DoubleArray(3) { baselineSide[it] - rawDirection[it] * dot(baselineSide, rawDirection) },
@@ -561,7 +622,8 @@ internal class FixedRigPlayback private constructor(
         val yawLast = last + track.frameCount + if (wrap && last <= first) track.frameCount else 0
         val yaw = interpolateRigTrack(track.yaw, yawFirst, yawLast, alpha, false, false, smoothLimiter)[0]
         val pitch = interpolateRigTrack(track.pitch, first, last, alpha, wrap, false, smoothLimiter)[0]
-        val targetDirection = doubleArrayOf(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
+        val targetDirection = if (phaseOwnsContactFrame) rawDirection else
+            doubleArrayOf(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
         val direction = normalized(DoubleArray(3) { rawDirection[it] * (1.0 - weight) + targetDirection[it] * weight }, "$side blended foot direction")
         val footLength = length(offsets[footIndex])
         require(footLength > 1e-8) { "Contact foot track requires a nonzero $side ankle-to-foot length" }
@@ -578,7 +640,8 @@ internal class FixedRigPlayback private constructor(
             val episode = track.episodeByFrame[firstActiveIndex(track, first, last)]
                 ?: error("$side active contact has no bound episode")
             val axes = checkNotNull(track.sideAxes)
-            val sideAxis = interpolateRigTrack(axes, first, last, alpha, wrap, false, smoothLimiter)
+            val sideAxis = if (phaseOwnsContactFrame) checkNotNull(originalMaterialSide) else
+                interpolateRigTrack(axes, first, last, alpha, wrap, false, smoothLimiter)
             val targetSide = normalized(
                 DoubleArray(3) { sideAxis[it] - targetDirection[it] * dot(sideAxis, targetDirection) },
                 "$side target contact side axis",

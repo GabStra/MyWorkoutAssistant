@@ -49338,6 +49338,10 @@ def source_phase_payload_with_unrelated_motion(
                 },
             }
         )
+    # These synthetic clean controls explicitly supply detector confidence;
+    # absent confidence is now unresolved, not implicitly perfect evidence.
+    for frame in frames:
+        frame["jointConfidence"] = {name: 0.9 for name in frame["joints"]}
     joint_names = sorted(frames[0]["joints"])
     return {"rootJoint": "pelvis", "jointNames": joint_names, "frames": frames}
 

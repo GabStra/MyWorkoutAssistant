@@ -7,6 +7,7 @@ import numpy as np
 from scipy.optimize._numdiff import approx_derivative, group_columns
 from scipy.sparse import csr_matrix
 
+from .material_phase_playback import compile_periodic_body_phase, periodic_body_phase_rate_offsets
 from .native_foot_geometry import _normalized_side, native_foot_marker_world
 from .native_material_frames import material_axes, validate_material_frames
 from .rig_playback import decode_rig, sample_rig_coordinates
@@ -88,7 +89,9 @@ class SourceFootMarkerSampler:
             raise ValueError('physical foot sampling requires materialFrames; legacy belongs to caller')
         self.rig, self.observations = dict(rig), tuple(dict(row) for row in observations)
         self.geometry, self.wrap = native_geometry, bool(wrap)
-        self.shape = np.asarray(rig['coordinates']).shape
+        self.base_coordinates = np.array(rig['coordinates'], dtype=float, copy=True)
+        self._phase_rate_offsets = None
+        self.shape = self.base_coordinates.shape
         count, width = self.shape
         cursors = []
         for row in self.observations:
@@ -120,8 +123,12 @@ class SourceFootMarkerSampler:
                 if joint in rotation_slots:
                     slots.update(range(rotation_slots[joint], rotation_slots[joint]+3))
                 joint = rig['parents'][joint]
-            stencil = int(np.floor(cursor)) + np.arange(-1, 3)
-            stencil = stencil % count if wrap else np.clip(stencil, 0, count-1)
+            if rig.get('materialPhaseTrack') is not None:
+                # The periodic C2 base couples every key on this chain.
+                stencil = np.arange(count)
+            else:
+                stencil = int(np.floor(cursor)) + np.arange(-1, 3)
+                stencil = stencil % count if wrap else np.clip(stencil, 0, count-1)
             for frame in np.unique(stencil):
                 for slot in slots:
                     for component in range(4):
@@ -139,6 +146,12 @@ class SourceFootMarkerSampler:
         if not self.observations:
             return {key: np.empty((0, 3)) for key in ('ankle', 'toe', 'heel')}
         rig = {**self.rig, 'coordinates': values}
+        phase = rig.get('materialPhaseTrack')
+        if phase is not None and not np.array_equal(values, self.base_coordinates):
+            if self._phase_rate_offsets is None:
+                self._phase_rate_offsets = periodic_body_phase_rate_offsets(phase, self.base_coordinates)
+            rig['materialPhaseTrack'] = compile_periodic_body_phase(
+                values, self._phase_rate_offsets, phase['sourceBinding'])
         sampled = sample_rig_coordinates(rig, self.cursors, wrap=self.wrap)
         points = decode_rig(rig, sampled)
         axes = material_axes(rig, self.cursors, wrap=self.wrap, coordinates=sampled)

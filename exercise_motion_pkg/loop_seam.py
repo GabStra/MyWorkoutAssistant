@@ -1,4 +1,6 @@
 """Shared geometric seam quantities for cyclic fitting and playback checks."""
+from dataclasses import dataclass
+
 import numpy as np
 
 
@@ -44,7 +46,199 @@ def root_relative_seam_errors(points, root_index):
 SEAM_EVENT_DISTAL_SUFFIXES = ('elbow', 'wrist', 'hand', 'ankle', 'foot')
 
 
-def loop_motion_constraint_rows(points, names, reference, *, fps, scale):
+def root_continuity_rows(roots, *, fps, scale):
+    """Keep every periodic curvature vector under the production root policy."""
+    from .motion_placement import root_motion_quality
+
+    roots = np.asarray(roots, dtype=float)
+    policy = root_motion_quality(np.tile(roots, (2, 1)), fps, scale)
+    if not policy["available"]:
+        raise ValueError("root continuity unavailable")
+    curvature = np.diff(np.concatenate((roots[-1:], roots, roots[:1])),
+                        n=2, axis=0)
+    return (policy["limitMetersAt30Hz"]
+            - np.linalg.norm(curvature, axis=1) * (fps / 30.)**2)
+
+
+@dataclass(frozen=True)
+class SpatialMotionOperands:
+    """Actual knot seam and dense root operands with candidate-owned stature.
+
+    Neighbour selection and curvature norms are evaluated after interpolation
+    of the operands, never by extrapolating their scalar margins.
+    """
+
+    knots: np.ndarray
+    roots: np.ndarray
+    names: tuple
+    fps: float
+    scale: float
+    reference = None
+
+    def __post_init__(self):
+        knots = np.array(self.knots, dtype=float, copy=True)
+        roots = np.array(self.roots, dtype=float, copy=True)
+        names = tuple(self.names)
+        if (knots.ndim != 3 or knots.shape[1:] != (len(names), 3)
+                or len(knots) < 3 or roots.ndim != 2 or roots.shape[1:] != (3,)
+                or len(roots) < 3 or len(set(names)) != len(names)
+                or "pelvis" not in names or not np.isfinite(knots).all()
+                or not np.isfinite(roots).all() or not np.isfinite(self.fps)
+                or self.fps <= 0 or not np.isfinite(self.scale) or self.scale <= 0):
+            raise ValueError("invalid spatial motion operands")
+        knots.flags.writeable = roots.flags.writeable = False
+        object.__setattr__(self, "knots", knots)
+        object.__setattr__(self, "roots", roots)
+        object.__setattr__(self, "names", names)
+
+    def vector(self):
+        return np.r_[self.knots.ravel(), self.roots.ravel(), self.scale]
+
+    def evaluate(self, vector=None):
+        values = self.vector() if vector is None else np.asarray(vector, dtype=float)
+        if (values.shape != (self.knots.size + self.roots.size + 1,)
+                or not np.isfinite(values).all() or values[-1] <= 0):
+            raise ValueError("invalid spatial motion operand vector")
+        knots = values[:self.knots.size].reshape(self.knots.shape)
+        roots = values[self.knots.size:-1].reshape(self.roots.shape)
+        scale = float(values[-1])
+        rows = np.r_[MAX_STEP_EXCESS_BODY_RATIO * scale - seam_errors(knots)[1],
+                     root_continuity_rows(roots, fps=self.fps, scale=scale)]
+        return rows[:, None], ("seam_step_excess", "root_continuity")
+
+    def curvature_guard_operands(self, floors):
+        """Exact root-continuity cones, including periodic endpoints and scale.
+
+        Root curvature has no branch selection or resampling: the affine
+        vector norm is the production constraint itself. Seam-neighbour
+        selection still requires the complete nonlinear operand replay.
+        """
+        from scipy.sparse import csr_matrix
+        from .motion_placement import root_motion_quality
+
+        floors = np.asarray(floors, dtype=float)
+        if (floors.shape != (len(self.names) + len(self.roots), 1)
+                or not np.isfinite(floors).all()):
+            raise ValueError("invalid spatial curvature guard floors")
+        # Obtain the scale coefficient from the owning production policy.
+        limit = root_motion_quality(
+            np.zeros((3, 3)), self.fps, 1.)["limitMetersAt30Hz"]
+        rows, columns, entries = [], [], []
+        count = len(self.roots)
+        for sample in range(count):
+            rows.append(4*sample)
+            columns.append(len(self.vector())-1)
+            entries.append(limit)
+            for component in range(3):
+                for offset, coefficient in ((-1, 1.), (0, -2.), (1, 1.)):
+                    rows.append(4*sample+1+component)
+                    columns.append(self.knots.size + ((sample+offset) % count)*3 + component)
+                    entries.append(coefficient*(self.fps/30.)**2)
+        operator = csr_matrix((entries, (rows, columns)),
+                              shape=(4*count, len(self.vector())))
+        guards = (operator @ self.vector()).reshape(-1, 4)
+        guards[:, 0] -= floors[len(self.names):, 0]
+        return guards, operator
+
+
+@dataclass(frozen=True)
+class LoopMotionOperands:
+    """Rendered vectors, not tangents of already-selected scalar branches.
+
+    The vector includes stature because the production row owner derives it
+    from the candidate. Reference, clock and joint identities remain fixed.
+    Evaluation delegates all resampling, coordination, norms and seam/intra
+    disjunctions to the production owners below.
+    """
+
+    points: np.ndarray
+    names: tuple
+    reference: np.ndarray | None
+    fps: float
+    scale: float
+
+    def __post_init__(self):
+        points = np.array(self.points, dtype=float, copy=True)
+        names = tuple(self.names)
+        reference = (None if self.reference is None
+                     else np.array(self.reference, dtype=float, copy=True))
+        if (points.ndim != 3 or points.shape[1:] != (len(names), 3)
+                or len(points) < 3 or "pelvis" not in names
+                or len(set(names)) != len(names)
+                or not np.isfinite(points).all()
+                or not np.isfinite(self.fps) or self.fps <= 0
+                or not np.isfinite(self.scale) or self.scale <= 0
+                or (reference is not None and
+                    (reference.shape != points.shape or not np.isfinite(reference).all()))):
+            raise ValueError("invalid loop motion operands")
+        points.flags.writeable = False
+        if reference is not None:
+            reference.flags.writeable = False
+        object.__setattr__(self, "points", points)
+        object.__setattr__(self, "names", names)
+        object.__setattr__(self, "reference", reference)
+
+    def vector(self):
+        return np.r_[self.points.ravel(), self.scale]
+
+    def evaluate(self, vector=None, *, branch_out=None):
+        values = self.vector() if vector is None else np.asarray(vector, dtype=float)
+        if (values.shape != (self.points.size + 1,)
+                or not np.isfinite(values).all() or values[-1] <= 0):
+            raise ValueError("invalid loop motion operand vector")
+        return loop_motion_constraint_rows(
+            values[:-1].reshape(self.points.shape), self.names, self.reference,
+            fps=self.fps, scale=float(values[-1]), branch_out=branch_out)
+
+    def curvature_guard_operands(self, floors):
+        """Sufficient exact cones for currently selected curvature branches.
+
+        This affine construction applies only on the native detector clock.
+        Below 30 Hz the production PCHIP resampler is nonlinear; do not pretend
+        that an interpolation matrix represents that path. Other OR branches
+        remain the responsibility of complete detector replay.
+        """
+        from scipy.sparse import csr_matrix
+
+        branches = {}
+        current, labels = self.evaluate(branch_out=branches)
+        floors = np.asarray(floors)
+        if floors.shape != current.shape or not np.isfinite(floors).all():
+            raise ValueError("invalid curvature guard floors")
+        if self.fps < 30.:
+            return np.empty((0, 4)), csr_matrix((0, len(self.vector())))
+        rows, columns, entries = [], [], []
+        count, joint_count, _ = self.points.shape
+        root = self.names.index("pelvis")
+        guard = 0
+        for joint_column, label in enumerate(labels):
+            name = label.removeprefix("loop_motion:")
+            joint = self.names.index(name)
+            branch = branches[name]
+            selected = (
+                (branch["seam"] & (branch["absoluteBranch"] == 1))
+                | (branch["intra"] & (
+                    (branch["introducedBranch"] == 0) if branch["referenceEnabled"]
+                    else (branch["absoluteBranch"] == 1))))
+            for sample in np.flatnonzero(selected):
+                key = branch["locations"][sample]
+                rows.append(4*guard)
+                columns.append(self.points.size)
+                entries.append((.01-floors[key, joint_column])/(self.fps/30.)**3)
+                for component in range(3):
+                    for offset, coefficient in enumerate((.5, -1.5, 1.5, -.5)):
+                        frame = (sample+offset) % count
+                        for member, sign in ((joint, 1.), (root, -1.)):
+                            rows.append(4*guard+1+component)
+                            columns.append((frame*joint_count+member)*3+component)
+                            entries.append(sign*coefficient)
+                guard += 1
+        operator = csr_matrix((entries, (rows, columns)),
+                              shape=(4*guard, len(self.vector())))
+        return (operator @ self.vector()).reshape(-1, 4), operator
+
+
+def loop_motion_constraint_rows(points, names, reference, *, fps, scale, branch_out=None):
     """Expose the actual seam/intra-clip detector margins on the knot clock.
 
     Uses the detector's coordination and source-vector branches, not a proxy
@@ -62,7 +256,7 @@ def loop_motion_constraint_rows(points, names, reference, *, fps, scale):
     metrics = track_discontinuity_metrics(
         tracks, root_joint='pelvis', fps=fps, body_height=scale,
         reference_tracks=reference_tracks, reference_fps=fps,
-        constraint_out=constraints)
+        constraint_out=constraints, constraints_only=True)
     if not metrics['available']:
         raise ValueError('loop constraint detector unavailable')
     seam_time, tolerance = loop_motion_window(len(points), fps, metrics['evaluationFps'])
@@ -78,6 +272,13 @@ def loop_motion_constraint_rows(points, names, reference, *, fps, scale):
         np.minimum.at(rows, locations[intra], constraint['introduced'][intra])
         columns.append(rows)
         labels.append('loop_motion:' + name)
+        if branch_out is not None:
+            branch_out[name] = dict(
+                locations=locations.copy(), seam=seam.copy(), intra=intra.copy(),
+                coordinated=constraint['coordinated'].copy(),
+                absoluteBranch=constraint['absoluteBranch'].copy(),
+                introducedBranch=constraint['introducedBranch'].copy(),
+                referenceEnabled=constraint['referenceEnabled'])
     return np.column_stack(columns), labels
 
 

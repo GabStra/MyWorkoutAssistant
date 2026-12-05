@@ -2084,6 +2084,7 @@ private fun buildSingleLowPolyMesh(
     footRestPitches: Map<String, Float> = emptyMap(),
     nativeFootGeometry: WearNativeFootGeometry? = null,
     inferredHandOrientation: Boolean = false,
+    inspectRegion: ((String, List<WearSkeletonVec3>, List<List<Int>>) -> Unit)? = null,
 ): GeneratedLowPolyMesh? {
     val pelvis = joints["pelvis"] ?: return null
     val neck = joints["neck"] ?: return null
@@ -2512,9 +2513,18 @@ private fun buildSingleLowPolyMesh(
             roundEnd = true,
         )
     }
-    addHand("left_wrist", "left_hand", "left_elbow")
-    addHand("right_wrist", "right_hand", "right_elbow")
-    addShoeBlockFromNames(
+    fun region(name: String, build: () -> Unit) {
+        val firstVertex = mesh.vertices.size
+        val firstFace = mesh.faces.size
+        build()
+        inspectRegion?.invoke(name, mesh.vertices.subList(firstVertex, mesh.vertices.size),
+            mesh.faces.subList(firstFace, mesh.faces.size).map { face ->
+                face.vertexIndices.map { it - firstVertex }
+            })
+    }
+    region("left_hand") { addHand("left_wrist", "left_hand", "left_elbow") }
+    region("right_hand") { addHand("right_wrist", "right_hand", "right_elbow") }
+    region("left_shoe") { addShoeBlockFromNames(
         mesh, resolvedJoints, "left_ankle", "left_foot", bodyAxes, footScale, palette,
         boneSides[LimbKey("left_ankle", "left_foot")]
             ?: coordinatedLegSides[LimbKey("left_ankle", "left_foot")],
@@ -2522,8 +2532,8 @@ private fun buildSingleLowPolyMesh(
         shoeOrientation["left"],
         nativeFootGeometry?.left,
         ankleJointCapRadius(stableSegmentLength("left_knee", "left_ankle") * 0.165f),
-    )
-    addShoeBlockFromNames(
+    ) }
+    region("right_shoe") { addShoeBlockFromNames(
         mesh, resolvedJoints, "right_ankle", "right_foot", bodyAxes, footScale, palette,
         boneSides[LimbKey("right_ankle", "right_foot")]
             ?: coordinatedLegSides[LimbKey("right_ankle", "right_foot")],
@@ -2531,7 +2541,7 @@ private fun buildSingleLowPolyMesh(
         shoeOrientation["right"],
         nativeFootGeometry?.right,
         ankleJointCapRadius(stableSegmentLength("right_knee", "right_ankle") * 0.165f),
-    )
+    ) }
     addJointCapAtNames(mesh, resolvedJoints, "left_elbow", bodyAxes, max(
         segmentScaledWidth("left_shoulder", "left_elbow", 0.225f),
         segmentScaledWidth("left_elbow", "left_wrist", 0.235f),
@@ -2751,10 +2761,11 @@ private fun addShoeBlockFromNames(
     rings.zipWithNext().forEach { (rear, front) ->
         addMeshStrip(mesh, rear, front, fill)
     }
-    val rearTip = addMeshVertex(mesh, mesh.vertices[rings.first()[0]].lerp(mesh.vertices[rings.first()[4]], 0.5f)
-        - footForward * (height * 0.20f))
-    val toeTip = addMeshVertex(mesh, mesh.vertices[rings.last()[0]].lerp(mesh.vertices[rings.last()[4]], 0.5f)
-        + footForward * (height * 0.20f))
+    fun capCenter(ring: List<Int>): WearSkeletonVec3 =
+        (mesh.vertices[ring[0]] + mesh.vertices[ring[3]] +
+            mesh.vertices[ring[4]] + mesh.vertices[ring[7]]) * 0.25f
+    val rearTip = addMeshVertex(mesh, capCenter(rings.first()) - footForward * (height * 0.20f))
+    val toeTip = addMeshVertex(mesh, capCenter(rings.last()) + footForward * (height * 0.20f))
     addMeshFan(mesh, rearTip, rings.first(), fill)
     addMeshFan(mesh, toeTip, rings.last().asReversed(), fill)
 }

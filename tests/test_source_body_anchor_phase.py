@@ -19,7 +19,8 @@ def _anchored_source(with_head):
                   'right_ankle': [.08, .8 + offset, 0.]}
         if with_head:
             joints['nose'] = [0., .2 + offset, 0.]
-        frames.append({'sourceTimeSec': index / 8., 'joints': joints})
+        frames.append({'sourceTimeSec': index / 8., 'joints': joints,
+                       'jointConfidence': {name: .9 for name in joints}})
     return {'rootJoint': 'pelvis', 'jointNames': list(frames[0]['joints']), 'frames': frames}
 
 

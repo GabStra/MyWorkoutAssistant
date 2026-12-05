@@ -7,6 +7,7 @@ import pytest
 from scipy.optimize._numdiff import approx_derivative
 from scipy.spatial.transform import Rotation
 
+from exercise_motion_pkg.material_phase_playback import compile_periodic_body_phase
 from exercise_motion_pkg.native_foot_observations import (
     SourceFootMarkerSampler, foot_markers_from_pose, projected_foot_vectors,
 )
@@ -55,6 +56,27 @@ def test_pure_terminal_twist_changes_physical_observables_not_joint_points():
     assert np.linalg.norm(sampler.vectors(q, projection)-sampler.vectors(rig['coordinates'], projection)) > 1e-5
     # Fit and gate can consume exactly these same projected physical vectors.
     np.testing.assert_array_equal(sampler.vectors(q, projection), projected_foot_vectors(after, projection))
+
+
+def test_fractional_phase_heading_responds_to_nonlocal_key_edit_with_rates_retained():
+    rig, geometry, observations = fixture()
+    q = rig['coordinates']
+    rates = np.zeros_like(q)
+    rates[1, 16] = .08
+    binding = {'test': 'source clock'}
+    rig['materialPhaseTrack'] = compile_periodic_body_phase(q, rates, binding)
+    sampler = SourceFootMarkerSampler(rig, observations, geometry, wrap=True)
+    changed = q.copy()
+    # Key 4 is outside the legacy local stencil [0, 1, 2, 3].
+    changed[4, 16] = .14
+    rebuilt = {**rig, 'coordinates': changed,
+               'materialPhaseTrack': compile_periodic_body_phase(changed, rates, binding)}
+    reference = SourceFootMarkerSampler(rebuilt, observations, geometry, wrap=True)
+    projection = np.array([[.6, .1, -.2], [0., -.7, .05]])
+    actual = sampler.vectors(changed, projection)
+    np.testing.assert_allclose(actual, reference.vectors(changed, projection), atol=1e-14)
+    assert np.linalg.norm(actual[0] - sampler.vectors(q, projection)[0]) > 1e-5
+    assert abs(sampler.jacobian(q, projection)[0, 4*q.shape[1]+16]) > 1e-5
 
 
 def test_fractional_seam_jacobian_and_actual_pose_marker_authority():

@@ -37,6 +37,34 @@ def _poses():
     return names, np.asarray([[base[n] for n in names], [second[n] for n in names]], dtype=float)
 
 
+def test_dependency_cache_preserves_global_calibration_and_owns_results():
+    from exercise_motion_pkg.render_geometry import GeometryDependencyCache, geometry_dependency_scope
+
+    names, points = _poses()
+    changed = points.copy()
+    changed[0, names.index("left_shoulder"), 0] -= .02
+    changed[0, names.index("head"), 1] += .02
+    expected = [body_surface_primitive_meshes(value, names) for value in (points, changed)]
+    # Frame-zero dimensions affect remote head geometry without a local pose change.
+    assert not np.array_equal(expected[0]["wearHeadMaterial:head"]["vertices"][1],
+                              expected[1]["wearHeadMaterial:head"]["vertices"][1])
+    cache = GeometryDependencyCache(maximum_entries=200)
+    with geometry_dependency_scope(cache):
+        for value, reference in zip((points, changed), expected):
+            actual = body_surface_primitive_meshes(value, names)
+            for name in reference:
+                np.testing.assert_array_equal(actual[name]["vertices"], reference[name]["vertices"])
+                np.testing.assert_array_equal(actual[name]["triangles"], reference[name]["triangles"])
+            actual["wearHeadMaterial:head"]["vertices"][:] = 1e8
+        replay = body_surface_primitive_meshes(changed, names)
+        np.testing.assert_array_equal(
+            replay["wearHeadMaterial:head"]["vertices"],
+            expected[1]["wearHeadMaterial:head"]["vertices"])
+    assert cache.hits > 0
+    assert cache.bytes <= cache.maximum_bytes
+    assert len(cache.values) <= cache.maximum_entries
+
+
 def test_native_shin_mesh_tracks_articulated_knee_and_samples_exact_triangle_patch():
     names, points = _poses()
     identity_axes = np.broadcast_to(np.eye(3), (2, 3, 3))
@@ -163,6 +191,29 @@ def test_hand_segment_and_shoe_meshes_match_native_family_dimensions_and_topolog
     np.testing.assert_allclose(shoe["vertices"], expected, atol=1e-12, rtol=0.)
     np.testing.assert_array_equal(shoe["triangles"], shoe_triangles())
     assert shoe["vertices"].shape == (2, 26, 3)
+
+
+def test_calibrated_shoe_batch_preserves_scalar_vertices_and_named_triangles():
+    from exercise_motion_pkg.foot_geometry import shoe_vertices
+    from exercise_motion_pkg.material_region_support import shoe_triangles
+
+    names, points = _poses()
+    geometry = json.loads((Path(__file__).parent / "fixtures" /
+                           "native_foot_geometry_v1.json").read_text())["reference"]
+    side = np.array([0., 0., 1.])
+    meshes = body_surface_primitive_meshes(points, names, binding={
+        "nativeFootGeometry": geometry, "footScale": .2,
+        "limbSides": {f"{s}_ankle->{s}_foot": side for s in ("left", "right")},
+    })
+    for label in ("left", "right"):
+        expected = np.stack([
+            shoe_vertices(row[names.index(f"{label}_ankle")],
+                          row[names.index(f"{label}_foot")], side, None, .2,
+                          native_geometry=geometry["sides"][label])
+            for row in points])
+        actual = meshes[f"wearShoe:{label}_ankle->{label}_foot"]
+        np.testing.assert_allclose(actual["vertices"], expected, atol=1e-14, rtol=0.)
+        np.testing.assert_array_equal(actual["triangles"], shoe_triangles())
 
 
 def test_whole_native_torso_shell_transforms_and_preserves_upper_back_fixture_parity():

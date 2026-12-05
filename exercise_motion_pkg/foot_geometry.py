@@ -742,9 +742,44 @@ def shoe_vertices(ankle, toe, side, rest_pitch, foot_scale, orientation=None,
                          for shift in (1, -1)], axis=-2).reshape(*corners.shape[:-2], 8, 3)
         rings.append(ring)
     _shape_shoe_upper(rings, lateral, up, width, height)
-    rear_tip = (rings[0][..., 0, :] + rings[0][..., 4, :]) * .5 - forward * height * .20
-    toe_tip = (rings[-1][..., 0, :] + rings[-1][..., 4, :]) * .5 + forward * height * .20
+    cap_center = [ring[..., [0, 3, 4, 7], :].mean(axis=-2)
+                  for ring in (rings[0], rings[-1])]
+    rear_tip = cap_center[0] - forward * height * .20
+    toe_tip = cap_center[1] + forward * height * .20
     return np.concatenate([*rings, rear_tip[..., None, :], toe_tip[..., None, :]], axis=-2)
+
+
+def native_shoe_material_motion(ankle, foot, side, ankle_rate, foot_rate, side_rate,
+                                *, foot_scale, native_geometry):
+    """Return production heel, toe and cage vertices with rates for rigid FK.
+
+    The clip-bound scale and bone length are fixed during playback. Rates are
+    evaluated on the current material basis, not on whichever vertex happens
+    to be lowest. The caller must supply the actual side-axis derivative.
+    """
+    from .native_foot_geometry import native_foot_bone_frame
+
+    forward, lateral, up, length = native_foot_bone_frame(ankle, foot, side)
+    bone_rate = foot_rate - ankle_rate
+    axial_rate = np.sum(forward * bone_rate, axis=-1, keepdims=True)
+    if not np.allclose(axial_rate, 0., atol=1e-9, rtol=0.):
+        raise ValueError('native shoe motion requires a fixed FK link length')
+    forward_rate = (bone_rate - forward * axial_rate) / length
+    projection = np.sum(side * forward, axis=-1, keepdims=True)
+    lateral_rate = (side_rate - forward_rate * projection
+                    - forward * np.sum(side_rate * forward + side * forward_rate,
+                                       axis=-1, keepdims=True))
+    lateral_rate -= lateral * np.sum(lateral * lateral_rate, axis=-1, keepdims=True)
+    lateral_rate /= np.linalg.norm(side - projection * forward, axis=-1, keepdims=True)
+    up_rate = np.cross(lateral_rate, forward) + np.cross(lateral, forward_rate)
+    omega = .5 * (np.cross(forward, forward_rate) + np.cross(lateral, lateral_rate)
+                  + np.cross(up, up_rate))
+    heel, toe = material_foot_points(ankle, foot, side, None, native_geometry=native_geometry)
+    vertices = shoe_vertices(ankle, foot, side, None, foot_scale, native_geometry=native_geometry)
+    markers = np.stack((heel, toe), axis=-2)
+    points = np.concatenate((markers, vertices), axis=-2)
+    rates = ankle_rate[..., None, :] + np.cross(omega[..., None, :], points - ankle[..., None, :])
+    return points, rates
 
 
 def free_foot_floor_translation(ankle, toe, *, floor_y, rest_pitch_radians,
@@ -1274,6 +1309,70 @@ def transport_sides(sides, old_axes, new_axes, fallback):
     return transported / np.maximum(length, 1e-12)
 
 
+def sample_projected_shoe_geometry(payload, cursors, *, rig=None):
+    """Sample the exact production joints, axes and material markers together."""
+    from .rig_playback import _native_sampling_rig, sample_rig
+
+    cursors = np.asarray(cursors, dtype=float).reshape(-1)
+    wrap = bool((payload.get('loop') or {}).get('enabled'))
+    points, axes = sample_rig(
+        _native_sampling_rig(payload) if rig is None else rig, cursors,
+        wrap=wrap, return_side_axes=True)
+    feet = _sample_material_foot_geometry(
+        payload, cursors, points, side_axes_override=axes)
+    return points, axes, feet
+
+
+def _sampled_shoe_vertices(points, names, side, geometry, pitches, scale):
+    ankle, foot = (names.index(f'{side}_{part}') for part in ('ankle', 'foot'))
+    return shoe_vertices(
+        points[:, ankle], points[:, foot], geometry['lateral'],
+        float(pitches[side]) if side in pitches else None, scale,
+        orientation=geometry['orientation'], native_geometry=geometry.get('nativeGeometry'))
+
+
+def sample_projected_shoe_motion(payload, cursors, *, step=1e-4):
+    """Replay one-sided position jets of the actual contact-projected shoes.
+
+    Return (positions, incoming rates, outgoing rates, incoming jumps,
+    outgoing jumps) per side, with heel/toe followed by cage vertices.
+    A jump is the extrapolated side limit minus the exact sample; it must
+    not be interpreted as a finite velocity. Neither side freezes the
+    active episode, fade, IK branch or shoe orientation.
+    """
+    cursors = np.asarray(cursors, dtype=float).reshape(-1)
+    if not np.isfinite(cursors).all() or not 1e-10 < step < .01:
+        raise ValueError('invalid projected shoe differentiation clock')
+    offsets = step * np.array([0., -1., -2., -3., 1., 2., 3.])
+    samples = (cursors[:, None] + offsets).ravel()
+    count = len(payload['frames'])
+    if not count:
+        raise ValueError('projected shoe motion requires playback frames')
+    if (payload.get('loop') or {}).get('enabled'):
+        samples %= count
+    else:
+        if np.any((cursors < 0.) | (cursors > count - 1)):
+            raise ValueError('projected shoe cursor is outside nonloop playback')
+        # A nonloop end has a constant extension on its exterior side.
+        samples = np.clip(samples, 0., count - 1)
+    points, _, feet = sample_projected_shoe_geometry(payload, samples)
+    names = payload['jointNames']
+    scale = foot_scale_from_pose(
+        np.asarray([payload['frames'][0]['joints'][name] for name in names]), names)
+    pitches = payload.get('footRestPitchRadians') or {}
+    result = {}
+    for side, geometry in feet.items():
+        vertices = _sampled_shoe_vertices(points, names, side, geometry, pitches, scale)
+        values = np.concatenate(
+            (geometry['heel'][:, None], geometry['toe'][:, None], vertices), axis=1)
+        center, a, b, c, d, e, f = values.reshape(
+            len(cursors), len(offsets), *values.shape[1:]).swapaxes(0, 1)
+        result[side] = (center, (5*a - 8*b + 3*c)/(2*step),
+                        (-5*d + 8*e - 3*f)/(2*step),
+                        3*a - 3*b + c - center, 3*d - 3*e + f - center)
+    return result
+
+
 def sample_material_foot_points(payload, cursors, *, points=None):
     """Return production-rendered material heel and toe positions at cursors.
 
@@ -1285,10 +1384,7 @@ def sample_material_foot_points(payload, cursors, *, points=None):
     cursors = np.asarray(cursors, dtype=float).reshape(-1)
     wrap = bool((payload.get('loop') or {}).get('enabled'))
     if points is None:
-        from .rig_playback import _native_sampling_rig, sample_rig
-        points, side_axes = sample_rig(
-            _native_sampling_rig(payload), cursors, wrap=wrap,
-            return_side_axes=True)
+        _, _, geometry = sample_projected_shoe_geometry(payload, cursors)
     else:
         side_axes = None
         points = np.asarray(points, dtype=float)
@@ -1307,8 +1403,8 @@ def sample_material_foot_points(payload, cursors, *, points=None):
             _, side_axes = sample_rig(
                 _native_sampling_rig(payload), cursors, wrap=wrap,
                 return_side_axes=True)
-    geometry = _sample_material_foot_geometry(
-        payload, cursors, points, side_axes_override=side_axes)
+        geometry = _sample_material_foot_geometry(
+            payload, cursors, points, side_axes_override=side_axes)
     return {side: {'heel': values['heel'], 'toe': values['toe'],
                    'sideAxis': values['lateral'], 'forwardAxis': values['forward']}
             for side, values in geometry.items()}
@@ -1368,12 +1464,9 @@ def validate_material_shoes(payload, points, cursors, *, floor_limit, contact_li
         if side not in geometry:
             continue
         evaluated_sides.append(side)
-        pitch = (float(pitches[side]) if side in pitches else None)
         ankle, toe = names.index(f'{side}_ankle'), names.index(f'{side}_foot')
         axes = geometry[side]['lateral']
-        vertices = shoe_vertices(points[:, ankle], points[:, toe], axes, pitch, scale,
-                                 orientation=geometry[side]['orientation'],
-                                 native_geometry=geometry[side].get('nativeGeometry'))
+        vertices = _sampled_shoe_vertices(points, names, side, geometry[side], pitches, scale)
         if vertex_margins_out is not None:
             vertex_margins_out[side] = vertices[:, :, 1] - float(floor) + floor_limit
         lowest = vertices[:, :, 1].min(axis=1)

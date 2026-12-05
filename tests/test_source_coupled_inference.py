@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
 from exercise_motion_pkg.source_coupled_inference import (
     SourceCoupledInference, _arm_escape_targets, _constructive_checkpoint_improves,
@@ -26,6 +27,19 @@ def test_serialized_checkpoint_rejects_stale_bytes(tmp_path):
     with pytest.raises(ValueError, match="checkpoint bytes changed"):
         _read_serialized_checkpoint(path, encoded)
     assert path.read_bytes() == b'{"value":2}'
+
+
+def test_nonlinear_seam_rejects_different_source_exposure_before_fitting():
+    fit = SourceCoupledInference.__new__(SourceCoupledInference)
+    fit.problem = SimpleNamespace(count=8)
+    fit.payload = {
+        "loop": {"enabled": True},
+        "frames": [{"sourceFrameIndex": i} for i in range(44, 52)],
+    }
+    trial = copy.deepcopy(fit.payload)
+    trial["frames"][-1]["sourceFrameIndex"] += 1
+    with pytest.raises(ValueError, match="changed sourceFrameIndex"):
+        fit.nonlinear_seam_proposal(trial)
 
 
 def test_mapped_bound_preserves_representable_zero_without_relaxing_trust():
@@ -51,14 +65,27 @@ def test_fractional_collision_witness_recruits_both_seam_neighbors():
 def test_arm_escape_recruits_wrist_sphere_and_forearm_by_sample():
     segment = np.array([[.03, 0., 0.], [.01, 0., 0.]])
     sphere = np.array([[0., .01, 0.], [0., .04, 0.]])
+    primitives = {}
     targets = _arm_escape_targets({
         (0, "wearSegment:left_elbow->left_wrist"): segment,
         (1, "wearSphere:left_wrist"): sphere,
         (1, "wearSphere:pelvis"): sphere,
-    }, ["left_elbow", "left_wrist", "pelvis"])
+    }, ["left_elbow", "left_wrist", "pelvis"], primitives_out=primitives)
     assert set(targets) == {"left_elbow", "left_wrist"}
     np.testing.assert_array_equal(targets["left_elbow"], -segment)
     np.testing.assert_array_equal(targets["left_wrist"], -np.stack((segment[0], sphere[1])))
+    np.testing.assert_array_equal(primitives["left_elbow"], [0, 0])
+    np.testing.assert_array_equal(primitives["left_wrist"], [0, 1])
+    combined = _arm_escape_targets({
+        (0, "wearSegment:left_elbow->left_wrist"): segment,
+        (1, "wearSphere:left_wrist"): sphere,
+        (1, "wearSegment:right_knee->right_ankle"): sphere,
+    }, ["left_elbow", "left_wrist", "right_knee", "right_ankle"],
+        separate_primitives=True, include_legs=True)
+    np.testing.assert_array_equal(combined["left_wrist", 0], -segment)
+    np.testing.assert_array_equal(combined["left_wrist", 1], -sphere)
+    np.testing.assert_array_equal(combined["right_knee", 1], -sphere)
+    np.testing.assert_array_equal(combined["right_ankle", 1], -sphere)
 
 
 def test_finite_roll_preserves_material_contacts_offset_from_shaft():
@@ -190,7 +217,12 @@ def test_foot_orientation_track_cannot_move_the_anchor_or_unknown_keys():
 
 
 def test_joint_ik_offers_floor_correction_independently_of_grip():
-    from exercise_motion_pkg.foot_geometry import sample_material_foot_points
+    from exercise_motion_pkg.foot_geometry import (
+        sample_material_foot_points, validate_material_shoes,
+    )
+    from exercise_motion_pkg.rig_playback import (
+        PLAYBACK_FLOOR_LIMIT_METERS, _native_sampling_rig, sample_rig,
+    )
 
     payload, timeline, cameras, pixels, endpoints = fixture()
     cursors = np.arange(len(pixels))
@@ -207,8 +239,11 @@ def test_joint_ik_offers_floor_correction_independently_of_grip():
         value, couple_body=True, seed_source_scale=.001, restore_floor=True).T
 
     def worst_gap(candidate, side):
-        feet = sample_material_foot_points(candidate, cursors)
-        return min(feet[side][part][:, 1].min() for part in ("heel", "toe")) - candidate["renderFloorY"]
+        points = sample_rig(_native_sampling_rig(candidate), cursors, wrap=True)
+        margins = {}
+        validate_material_shoes(candidate, points, cursors, floor_limit=0.,
+                                contact_limit=.005, vertex_margins_out=margins)
+        return margins[side].min()
 
     before = problem.materialize(value)
     for side, support in (("left", left_support), ("right", right_support)):
@@ -219,6 +254,21 @@ def test_joint_ik_offers_floor_correction_independently_of_grip():
         assert after["renderFloorY"] == before["renderFloorY"]
         assert after["equipmentConstraints"] == before["equipmentConstraints"]
         assert after["inferredSupportTimeline"] == before["inferredSupportTimeline"]
+
+    # A sole vertex can fail while both heel/toe proxies pass and this
+    # side has no inferred support target to supply a correction.
+    problem.timeline["frames"][0]["screenLeft"] = "unknown"
+    value = problem.initial.copy()
+    before = problem.materialize(value)
+    proxy = sample_material_foot_points(before, cursors)["left"]
+    proxy_gap = min(proxy[part][:, 1].min() for part in ("heel", "toe")) - before["renderFloorY"]
+    vertex_gap = worst_gap(before, "left")
+    assert vertex_gap < proxy_gap
+    value[-1] += PLAYBACK_FLOOR_LIMIT_METERS + (vertex_gap + proxy_gap) / 2
+    _, support, _, _ = problem.contact_driven_pose_directions(
+        value, couple_body=True, seed_source_scale=.001, restore_floor=True).T
+    assert worst_gap(problem.materialize(value + .25 * support), "left") > worst_gap(
+        problem.materialize(value), "left")
 
 
 def test_contact_directions_follow_moving_grip_without_moving_object_or_feet():
@@ -409,6 +459,40 @@ def test_serialized_hard_rows_detect_fractional_shoe_and_source_regression():
     candidate["frames"][0]["sourceFrameIndex"] -= 1
     with pytest.raises(ValueError, match="changed source evidence or playback clock"):
         replay(candidate)
+
+
+def test_fractional_screen_feeds_back_new_material_shoe_floor_crossing(tmp_path, monkeypatch):
+    from time import monotonic
+    from exercise_motion_pkg import coupled_solver_execution as execution
+
+    payload, timeline, cameras, pixels, endpoints = fixture()
+    payload["loop"] = {"enabled": True}
+    problem = SourceCoupledInference(
+        payload, basis=np.ones((len(pixels), 1)), owners=["spine3"],
+        cameras=cameras, pixels=pixels, confidence=np.ones(pixels.shape[:2]),
+        joint_names=endpoints, support_timeline=timeline,
+        support_mapping={"screenLeft": "left", "screenRight": "right"})
+
+    def consume(initial, separate, linearize, *, trial_guard, exact_guard_cuts, bounds,
+                **options):
+        assert not trial_guard(initial + .2)
+        cuts = exact_guard_cuts(initial, bounds)
+        assert cuts is not None
+        _, slopes = cuts
+        assert np.any(np.isclose(slopes[:, 0], -1.))
+        events = [json.loads(line) for line in (tmp_path / "phases.jsonl").read_text().splitlines()]
+        screen = next(event for event in events if event["event"] == "collocated_clearance_screen")
+        assert any(witness["family"].startswith("shoe_vertex_floor:")
+                   for witness in screen["exactFeedback"])
+        assert not any(event["event"] == "serialized_conic_guard" for event in events)
+        return {"value": initial}
+
+    monkeypatch.setattr(execution, "bounded_conic_restoration", consume)
+    floor = problem.initial[-1]
+    problem.restore_conic_contract(
+        problem.initial, ([floor - .25], [floor + .25]), monotonic() + 60,
+        execution.SolverEvidence(tmp_path), parameter_indices=[problem.initial.size - 1],
+        audit_clearance_band=.025, screen_fractional_clearance=True)
 
 
 def test_reviewed_object_enclosure_is_independent_of_wrist_pixels():

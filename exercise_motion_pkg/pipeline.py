@@ -52,6 +52,7 @@ from exercise_motion_pkg.reconstruction_smpl_preview import (
 )
 from exercise_motion_pkg.video_world_alignment import (
     align_motion_clip_to_video,
+    assess_gvhmr_scene_depth_registration,
     discover_source_pose_reference_path,
     load_source_pose_payload,
 )
@@ -200,6 +201,7 @@ class GenerateRequest:
     non_dominant_damping: float = 1.0
     non_dominant_radius_scale: float = 1.0
     motion_tuning_enabled: bool = True
+    gvhmr_scene_depth_preflight: bool = False
     ground_contact_mode: str = "unknown"
     support_mode_hint: str | None = None
     source_foot_support_evidence: dict[str, Any] | None = None
@@ -372,6 +374,25 @@ def retain_source_camera_for_passthrough(
         "available": True,
         "sourceTimelineMappingIdentity": camera.get("sourceTimelineMappingIdentity"),
     }
+
+
+def record_gvhmr_scene_depth_preflight(
+    *,
+    enabled: bool,
+    backend: str,
+    raw_clip: MotionClip,
+    registered_clip: MotionClip,
+    video_path: Path,
+    clock_path: Path | None,
+    timings: dict[str, Any],
+) -> None:
+    if not enabled or backend != "gvhmr":
+        return
+    started = time.perf_counter()
+    timings["gvhmrSceneDepth"] = assess_gvhmr_scene_depth_registration(
+        raw_clip, registered_clip=registered_clip, video_path=video_path, clock_path=clock_path,
+    )
+    timings["gvhmrSceneDepthPreflightSeconds"] = round(time.perf_counter() - started, 4)
 
 
 def _rebind_normalized_motion_source_frame_clock_paths(
@@ -1479,6 +1500,16 @@ def _run_generation_pipeline_uncached(
         ground_metadata_path = None
         ground_metadata = None
         post_processing_steps = []
+
+    record_gvhmr_scene_depth_preflight(
+        enabled=request.gvhmr_scene_depth_preflight,
+        backend=request.motion_reconstruction_backend,
+        raw_clip=raw_clip,
+        registered_clip=cleaned_clip,
+        video_path=input_video_path,
+        clock_path=prepared_source_frame_clock_path,
+        timings=timings,
+    )
 
     cleaned_motion_json_path = paths.cleaned_dir / "motion.cleaned.json"
     stage_started = time.perf_counter()

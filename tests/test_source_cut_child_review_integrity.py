@@ -210,6 +210,7 @@ def _child_review_alias_row(*, phase_02_frame_id: str = "A:3") -> dict:
 
 def _request_child_review_with_alias_response(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, response_row: dict,
+    *, visual_decision_backend: str = "clef-systemone",
 ) -> tuple[dict | None, dict, dict]:
     source = tmp_path / "source.mp4"
     source.write_bytes(b"source video")
@@ -274,16 +275,27 @@ def _request_child_review_with_alias_response(
         exercise_name="Barbell Hip Thrust",
         candidate_title="Barbell Hip Thrust",
         exercise_motion_contract=_child_review_contract(),
-        caption_images=lambda **kwargs: "unused",
+        caption_images=lambda **kwargs: json.dumps({"candidates": [response_row]}),
         output_dir=tmp_path,
         frame_count=8,
-        visual_decision_backend="clef-systemone",
+        visual_decision_backend=visual_decision_backend,
     )
     receipt_path = (
         tmp_path / f"source_candidate_{_HIP_CHILD_ID}" / "child_semantic_review"
         / f"policy-v{bake.SOURCE_CUT_CHILD_REVIEW_POLICY_VERSION}" / "semantic_review.json"
     )
     return review, json.loads(receipt_path.read_text(encoding="utf-8")), captured
+
+
+def test_child_chat_receipt_does_not_attribute_unused_clef_model(tmp_path, monkeypatch):
+    _, receipt, _ = _request_child_review_with_alias_response(
+        tmp_path, monkeypatch, _child_review_alias_row(),
+        visual_decision_backend="qwen-chat",
+    )
+    # An anonymous callable does not identify its reviewer. The unrelated
+    # default Clef routing parameters are stripped before invoking it.
+    assert receipt["model"] is None
+    assert receipt["reviewIdentity"] == {"structuredResponsePromptPolicyVersion": 1}
 
 
 def test_child_review_prompt_uses_short_aliases_and_trusted_phases(tmp_path):

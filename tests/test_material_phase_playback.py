@@ -30,8 +30,16 @@ def test_three_key_object_reversal_is_c1_for_local_material_points():
 
     legacy = sample([0., 1., 2.])
     assert frame_boundary_velocity_jump(sample, [1.], 30.) > 50.
-    obj["materialPhaseTrack"] = compile_phase_track(
-        np.column_stack((translations, rotations)), wrap=False)
+    fractional = np.array([.37, 1.68])
+    for with_phase in (False, True):
+        if with_phase:
+            obj["materialPhaseTrack"] = compile_phase_track(
+                np.column_stack((translations, rotations)), wrap=False)
+        poses, rates = sample_shared_object_points(obj, fractional, contacts, with_velocity=True)
+        derivative = (sample(fractional + 1e-5) - sample(fractional - 1e-5))/2e-5
+        np.testing.assert_allclose(np.stack(list(poses.values()), axis=1), sample(fractional),
+                                   atol=1e-12)
+        np.testing.assert_allclose(np.stack(list(rates.values()), axis=1), derivative, atol=1e-9)
     np.testing.assert_allclose(sample([0., 1., 2.]), legacy, atol=1e-12)
     assert frame_boundary_velocity_jump(sample, [1.], 30.) < 1e-5
 

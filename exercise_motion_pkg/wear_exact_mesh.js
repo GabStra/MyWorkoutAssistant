@@ -1356,11 +1356,14 @@
       for (let index = 0; index < rings.length - 1; index += 1) {
         wearStrip(mesh, rings[index], rings[index + 1], fill);
       }
-      const rearTip = wearVertex(mesh, mesh.vertices[rings[0][0]].clone()
-        .lerp(mesh.vertices[rings[0][4]], .5).addScaledVector(footForward, -height * .20));
+      const capCenter = ring => mesh.vertices[ring[0]].clone()
+        .add(mesh.vertices[ring[3]]).add(mesh.vertices[ring[4]])
+        .add(mesh.vertices[ring[7]]).multiplyScalar(.25);
+      const rearTip = wearVertex(mesh, capCenter(rings[0])
+        .addScaledVector(footForward, -height * .20));
       const toeRing = rings[rings.length - 1];
-      const toeTip = wearVertex(mesh, mesh.vertices[toeRing[0]].clone()
-        .lerp(mesh.vertices[toeRing[4]], .5).addScaledVector(footForward, height * .20));
+      const toeTip = wearVertex(mesh, capCenter(toeRing)
+        .addScaledVector(footForward, height * .20));
       wearFan(mesh, rearTip, rings[0], fill);
       wearFan(mesh, toeTip, [...toeRing].reverse(), fill);
     }

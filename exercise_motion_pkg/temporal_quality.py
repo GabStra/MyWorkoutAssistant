@@ -49,8 +49,11 @@ def _metric_grid_samples(points, native_fps):
 
 def track_discontinuity_metrics(joint_tracks, *, root_joint, fps=30., body_height=None,
                                 reference_tracks=None, reference_fps=None,
-                                constraint_out=None):
+                                constraint_out=None, constraints_only=False):
     """Distinguish a local motion discontinuity from a smooth speed maximum.
+
+    ``constraints_only`` populates the identical signed constraints but omits
+    diagnostic events/alignment summaries and does not return a verdict.
 
     Evaluate on a common time grid that never subsamples the input: inputs at
     or below 30 Hz share the historical 30 Hz grid, faster inputs are sampled
@@ -81,9 +84,13 @@ def track_discontinuity_metrics(joint_tracks, *, root_joint, fps=30., body_heigh
     points = np.asarray([joint_tracks[name] for name in names]).transpose(1, 0, 2)
     if not np.isfinite(points).all():
         return {'available': False, 'severe': True, 'events': [], 'reason': 'nonfinite_motion'}
-    scale = float(np.median(np.max(np.linalg.norm(points[:, :, None]-points[:, None, :], axis=-1), axis=(1, 2))))
+    if constraints_only and constraint_out is None:
+        raise ValueError("constraint-only evaluation requires a constraint output")
     if body_height is not None and np.isfinite(body_height) and body_height > 0:
         scale = body_height
+    else:
+        scale = float(np.median(np.max(np.linalg.norm(
+            points[:, :, None]-points[:, None, :], axis=-1), axis=(1, 2))))
     native_fps = float(fps)
     grid_fps = max(30., native_fps)
     rate_scale = grid_fps/30.
@@ -94,9 +101,10 @@ def track_discontinuity_metrics(joint_tracks, *, root_joint, fps=30., body_heigh
     reference_residual, reference_evidence = _reference_residual_on_grid(
         reference_tracks, names, root_joint,
         fps if reference_fps is None else reference_fps, times,
-        reference_fps_assumed=reference_fps is None, output_residual=residual)
+        reference_fps_assumed=reference_fps is None,
+        output_residual=None if constraints_only else residual)
     reference_velocity = reference_evidence.pop('_reference_velocity', None)
-    if reference_velocity is not None:
+    if reference_velocity is not None and not constraints_only:
         # Record, never silently trust: the fit must stay within a few percent
         # of the reference's own per-frame travel or every relative threshold
         # below compares residuals from differently scaled clocks.
@@ -179,7 +187,26 @@ def track_discontinuity_metrics(joint_tracks, *, root_joint, fps=30., body_heigh
         if constraint_out is not None:
             constraint_out[name] = dict(
                 times=times[2:-1].copy(), absolute=absolute_margin,
-                introduced=introduced_margin)
+                introduced=introduced_margin,
+                # Solver diagnostics only: never freeze these choices in a
+                # tangent. Norms and disjunctions must be reevaluated together.
+                coordinated=coordinated.copy(),
+                absoluteBranch=np.where(limits-steps >= .01-changes, 0, 1),
+                introducedBranch=(
+                    np.where(
+                        .01-changes >= np.minimum(
+                            (np.maximum(reference_meters/3., .003*safe_scale)-excess)/safe_scale,
+                            (np.maximum(1.4*reference_meters, .015*safe_scale)-vector_excess)/safe_scale),
+                        0,
+                        np.where(
+                            np.maximum(reference_meters/3., .003*safe_scale)-excess
+                            <= np.maximum(1.4*reference_meters, .015*safe_scale)-vector_excess,
+                            1, 2))
+                    if reference_meters is not None else
+                    np.where(limits-steps >= .01-changes, 0, 1)),
+                referenceEnabled=reference_meters is not None)
+        if constraints_only:
+            continue
         for index in np.flatnonzero(candidates):
             event = {'joint': name, 'timeSec': float(times[index+2]),
                      'metricSampleIndex': int(index),
@@ -196,6 +223,11 @@ def track_discontinuity_metrics(joint_tracks, *, root_joint, fps=30., body_heigh
             else:
                 event['introducedByProcessing'] = True
             events.append(event)
+    if constraints_only:
+        # No diagnostic verdict is exposed: consumers must inspect the signed
+        # constraints. This mode skips only discarded reporting work, never
+        # source-relative or coordination branches used by those constraints.
+        return {'available': True, 'evaluationFps': grid_fps}
     result = {'available': True, 'severe': bool(events), 'events': events,
               'policy': 'time_normalized_local_velocity_discontinuity_v1',
               'referenceFps': grid_fps, 'evaluationFps': grid_fps}
@@ -690,6 +722,23 @@ def rendered_leg_sides(frames: list[dict[str, Any]]) -> list[dict[str, list[floa
     coordinateLegSides. Production-JavaScript regression tests verify parity.
     Missing joints break a track instead of carrying an old orientation over it.
     """
+    from .render_geometry import geometry_dependency_value
+    names = [f"{side}_{joint}" for side in ("left", "right")
+             for joint in ("hip", "knee", "ankle", "foot")]
+    keys = [f"{side}_ankle->{side}_foot" for side in ("left", "right")]
+    if not all(all(name in frame.get("joints", {}) for name in names) for frame in frames):
+        return _rendered_leg_sides(frames)
+    points = np.asarray([[frame["joints"][name] for name in names] for frame in frames], float)
+    exported = [
+        tuple(None if frame.get("boneSides", {}).get(key) is None else
+              np.asarray(frame["boneSides"][key], float) for key in keys)
+        for frame in frames]
+    inputs = (points, exported)
+    return geometry_dependency_value(
+        "rendered_leg_sides", inputs, lambda: _rendered_leg_sides(frames))
+
+
+def _rendered_leg_sides(frames):
     previous: dict[str, np.ndarray] = {}
     result = []
     for frame in frames:

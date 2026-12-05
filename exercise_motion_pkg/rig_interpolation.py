@@ -51,7 +51,8 @@ def limited_tangents(values, *, wrap, quaternion=False, smooth_limiter=True):
     return np.where(alignment > 0., tangent, 0.)
 
 
-def hermite_samples(values, first, last, alpha, *, wrap, quaternion=False, smooth_limiter=True):
+def hermite_samples(values, first, last, alpha, *, wrap, quaternion=False,
+                    smooth_limiter=True, with_velocity=False):
     tangents = limited_tangents(values, wrap=wrap, quaternion=quaternion, smooth_limiter=smooth_limiter)
     a, b, ma, mb = values[first], values[last], tangents[first], tangents[last]
     if quaternion:
@@ -59,6 +60,11 @@ def hermite_samples(values, first, last, alpha, *, wrap, quaternion=False, smoot
         b, mb = b*sign, mb*sign
     t = alpha.reshape((-1,)+(1,)*(values.ndim-1))
     result = (2*t**3-3*t**2+1)*a + (t**3-2*t**2+t)*ma + (-2*t**3+3*t**2)*b + (t**3-t**2)*mb
+    if with_velocity:
+        rate = (6*t*t-6*t)*(a-b) + (3*t*t-4*t+1)*ma + (3*t*t-2*t)*mb
     if quaternion:
-        result /= np.maximum(np.linalg.norm(result, axis=-1, keepdims=True), 1e-12)
-    return result
+        norm = np.maximum(np.linalg.norm(result, axis=-1, keepdims=True), 1e-12)
+        result /= norm
+        if with_velocity:
+            rate = (rate - result*np.sum(result*rate, axis=-1, keepdims=True)) / norm
+    return (result, rate) if with_velocity else result

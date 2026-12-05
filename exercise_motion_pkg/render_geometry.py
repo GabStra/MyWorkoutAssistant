@@ -1,6 +1,107 @@
 from __future__ import annotations
 
 import numpy as np
+from collections import OrderedDict
+from contextlib import contextmanager
+from contextvars import ContextVar
+
+
+_geometry_dependencies = ContextVar("geometry_dependencies", default=None)
+
+
+def _geometry_value_key(value):
+    """Exact owned input identity, not a sampled derivative sparsity guess."""
+    if isinstance(value, np.ndarray):
+        return ("array", value.shape, value.dtype.str, value.tobytes())
+    if isinstance(value, dict):
+        return ("dict", tuple((key, _geometry_value_key(item))
+                              for key, item in sorted(value.items())))
+    if isinstance(value, (tuple, list)):
+        return (type(value).__name__, tuple(_geometry_value_key(item) for item in value))
+    if isinstance(value, (float, np.floating)):
+        scalar = np.asarray(value)
+        return (type(value).__name__, scalar.dtype.str, scalar.tobytes())
+    if isinstance(value, (str, int, bool, type(None), np.integer)):
+        return (type(value).__name__, value)
+    raise TypeError("unsupported geometry dependency")
+
+
+def _geometry_storage_size(value):
+    if isinstance(value, np.ndarray):
+        return value.nbytes+128
+    if isinstance(value, bytes):
+        return len(value)+64
+    if isinstance(value, dict):
+        return 128+sum(_geometry_storage_size(k)+_geometry_storage_size(v)
+                       for k, v in value.items())
+    if isinstance(value, (tuple, list)):
+        return 64+sum(_geometry_storage_size(item) for item in value)
+    return 64
+
+
+def _copy_geometry_value(value):
+    if isinstance(value, np.ndarray):
+        return value.copy()
+    if isinstance(value, dict):
+        return {key: _copy_geometry_value(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_copy_geometry_value(item) for item in value]
+    if isinstance(value, tuple):
+        return tuple(_copy_geometry_value(item) for item in value)
+    return value
+
+
+class GeometryDependencyCache:
+    """Bounded per-worker memoization of complete producer read dependencies.
+
+    Full clip calibration and transported axes are evaluated by their owners
+    before dependent meshes are cached. No key/window independence is inferred.
+    Copies prevent a consumer from changing another probe's retained geometry.
+    Ordinary validation runs without this explicitly scoped model-probe cache.
+    """
+
+    def __init__(self, maximum_entries=8192, maximum_bytes=64*1024*1024):
+        if (type(maximum_entries) is not int or maximum_entries < 1
+                or type(maximum_bytes) is not int or maximum_bytes < 1):
+            raise ValueError("positive geometry cache capacity required")
+        self.maximum_entries = maximum_entries
+        self.maximum_bytes = maximum_bytes
+        self.bytes = 0
+        self.values = OrderedDict()
+        self.hits = self.misses = 0
+
+    def evaluate(self, owner, inputs, compute):
+        key = (owner, _geometry_value_key(inputs))
+        if key in self.values:
+            self.hits += 1
+            self.values.move_to_end(key)
+            return _copy_geometry_value(self.values[key][0])
+        self.misses += 1
+        result = compute()
+        size = _geometry_storage_size(key)+_geometry_storage_size(result)
+        if size <= self.maximum_bytes:
+            while (self.values and (len(self.values) >= self.maximum_entries
+                                   or self.bytes+size > self.maximum_bytes)):
+                _, (_, removed) = self.values.popitem(last=False)
+                self.bytes -= removed
+            self.values[key] = (_copy_geometry_value(result), size)
+            self.bytes += size
+        return result
+
+
+@contextmanager
+def geometry_dependency_scope(cache):
+    token = _geometry_dependencies.set(cache)
+    try:
+        yield
+    finally:
+        _geometry_dependencies.reset(token)
+
+
+def geometry_dependency_value(owner, inputs, compute):
+    cache = _geometry_dependencies.get()
+    return compute() if cache is None else cache.evaluate(owner, inputs, compute)
+
 
 
 UNIFORM_CAPSULE_RADIUS = 0.046
@@ -51,6 +152,14 @@ def knee_support_region(points, names, joint, *, lengths=None, side_axes=None, b
 
 def material_body_axes(points, names):
     """Native wearBuildStableBodyAxesByFrame's seven-frame weighted axes."""
+    required = ("right_hip", "left_hip", "neck", "pelvis")
+    dependencies = np.asarray(points)[:, [names.index(name) for name in required]]
+    return geometry_dependency_value(
+        "material_body_axes", dependencies,
+        lambda: _material_body_axes(points, names))
+
+
+def _material_body_axes(points, names):
     unit = lambda a: a / np.maximum(np.linalg.norm(a, axis=-1, keepdims=True), 1e-12)
     side = unit(points[:, names.index('right_hip')]-points[:, names.index('left_hip')])
     up = unit(points[:, names.index('neck')]-points[:, names.index('pelvis')])
@@ -433,8 +542,22 @@ def head_material_vertices(points, names, *, binding=None):
     Callers sampling a clip must pass its full-clip binding. Ordinary geometry is smooth;
     native unit-vector fallbacks retain their existing piecewise behavior.
     """
-    from scipy.spatial.transform import Rotation
     binding = head_material_binding(points, names) if binding is None else binding
+    if _geometry_dependencies.get() is None or not len(points):
+        return _head_material_vertices(points, names, binding=binding)
+    required = ("neck", "head", "right_hip", "left_hip", "pelvis",
+                "left_shoulder", "right_shoulder",
+                "spine3" if "spine3" in names else "spine2")
+    indices = [names.index(name) for name in required]
+    return np.concatenate([
+        geometry_dependency_value(
+            "head_material_vertices", (row[indices], binding),
+            lambda row=row: _head_material_vertices(row[None], names, binding=binding))
+        for row in np.asarray(points)], axis=0)
+
+
+def _head_material_vertices(points, names, *, binding):
+    from scipy.spatial.transform import Rotation
     bind_head_length = binding['headLength']
     bind_shoulder_width = binding['shoulderWidth']
     output = []

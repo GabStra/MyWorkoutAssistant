@@ -574,14 +574,14 @@ SOURCE_CUT_MAX_INCOMPLETE_PHASE_EXPANSIONS = 3
 SOURCE_CUT_MAX_RENDER_WORKERS = 4
 SOURCE_CUT_SCENE_BOUNDARY_EDGE_TOLERANCE_SECONDS = 0.12
 SOURCE_CUT_SCENE_MIN_LENGTH_SECONDS = 0.50
-SOURCE_CUT_SCENE_ANALYSIS_POLICY_VERSION = 1
+SOURCE_CUT_SCENE_ANALYSIS_POLICY_VERSION = 2
 SOURCE_CUT_END_BOUNDARY_SWEEP_MAX_WINDOWS = 9
 RECONSTRUCTION_INFERENCE_CONTEXT_PADDING_SECONDS = 1.25
 SOURCE_CUT_MIN_ESTIMATED_DURATION_RATIO = 1.0
 SOURCE_CUT_ROBUST_MIN_SECONDS = 1.5
 SOURCE_CUT_ROBUST_MIN_ESTIMATED_DURATION_RATIO = 1.0
 ACTIVE_TRAVEL_SOURCE_CUT_MIN_SECONDS = 2.0
-SOURCE_SELECTION_POLICY_VERSION = 83
+SOURCE_SELECTION_POLICY_VERSION = 84
 SOURCE_SELECTION_CLEARANCE_POLICY_VERSION = 2
 
 SOURCE_OVERLAY_VISIBILITY_INSTRUCTIONS = (
@@ -1030,13 +1030,28 @@ def phase_track_signal_evidence(values: list[float]) -> dict[str, Any]:
     )
     baseline = float(statistics.median(endpoint_values))
     baseline_deviations = [abs(value - baseline) for value in endpoint_values]
-    endpoint_noise = float(statistics.median(baseline_deviations)) if baseline_deviations else 0.0
+    endpoint_disagreement = float(statistics.median(baseline_deviations))
+    # Different endpoint levels are signal, not measurement noise. Estimate
+    # within each window separately; this remains a heuristic, not an error bound.
+    endpoint_noise = max(
+        float(statistics.median(abs(value - statistics.median(window)) for value in window))
+        for window in (
+            smoothed_values[:endpoint_sample_count],
+            smoothed_values[-endpoint_sample_count:],
+        )
+    )
 
     residuals = [abs(raw - smooth) for raw, smooth in zip(raw_values, smoothed_values)]
     residual_noise = float(statistics.median(residuals)) if residuals else 0.0
     noise_envelope = endpoint_noise + residual_noise
     turning_excursion = max(abs(value - baseline) for value in smoothed_values)
     resolved = turning_excursion > noise_envelope and turning_excursion > 0.0
+    return_admission_resolved = (
+        turning_excursion > endpoint_disagreement + residual_noise
+        and turning_excursion > 0.0
+    )
+    if complete_repetition(smoothed_values, exactly_one=False)[0]:
+        resolved = resolved and return_admission_resolved
     return {
         "resolved": resolved,
         "reason": "phase_excursion_separates_from_clip_noise" if resolved else "phase_excursion_not_resolved_from_clip_noise",
@@ -1044,6 +1059,12 @@ def phase_track_signal_evidence(values: list[float]) -> dict[str, Any]:
         "endpointSampleCount": endpoint_sample_count,
         "baselineValue": baseline,
         "endpointNoise": endpoint_noise,
+        "endpointDisagreement": endpoint_disagreement,
+        "positionalUncertaintyBound": None,
+        # Preserve the previous admission constraint for returning tracks.
+        # Separating noise must not silently admit previously unresolved cycles.
+        "returnAdmissionResolved": return_admission_resolved,
+        "evidenceScope": "sampled_scalar_track_not_physical_visibility",
         "residualNoise": residual_noise,
         "noiseEnvelope": noise_envelope,
         "turningExcursion": turning_excursion,
@@ -12011,33 +12032,22 @@ def _validate_two_scale_source_uncached(
                     'selectedEventIds': [event['id'] for event in selected],
                     'unresolvedReason': None if selected else 'measured_action_sequence_not_established'}
                 return json.dumps(merged_payload, separators=(',', ':')), merged_payload
-            raw = call_caption_images_json(caption_images, frame_paths=images, prompt=prompt,
-                max_tokens=response_token_budget, disable_reasoning=True, json_response=True,
-                response_schema=schema, temperature=0.0, top_p=1.0, top_k=1)
-            initial_payload = resolve_semantic_evidence(extract_json_object(raw), requirements, frames)
-            correction_raw = None
-            def request_correction(targeted_requirements: list[dict[str, Any]],
-                                   targeted_frames: list[dict[str, Any]],
-                                   correction_prompt: str, correction_schema: dict[str, Any]) -> Any:
-                nonlocal correction_raw
-                correction_budget = evidence_response_token_budget(targeted_requirements, targeted_frames,
-                                                                     semantic_labels=True)
-                correction_raw = call_caption_images_json(caption_images, frame_paths=images,
-                    prompt=(correction_prompt + (
-                        __import__("exercise_motion_pkg.source_evidence", fromlist=[
-                            "source_reference_review_prompt_section",
-                        ]).source_reference_review_prompt_section(source_reference_context)
-                        if source_reference_context is not None else ""
-                    )), max_tokens=correction_budget, disable_reasoning=True,
-                    json_response=True, response_schema=correction_schema, temperature=0.0,
-                    top_p=1.0, top_k=1)
-                return extract_json_object(correction_raw)
-            merged_payload, correction_receipt = correct_incomplete_evidence(
-                initial_payload, requirements, frames, request_correction,
+            from exercise_motion_pkg.source_evidence import request_keyed_evidence
+            raw_responses = []
+
+            def request_observation(observation_prompt, observation_schema, token_budget):
+                raw = call_caption_images_json(caption_images, frame_paths=images,
+                    prompt=observation_prompt, max_tokens=token_budget, disable_reasoning=True,
+                    json_response=True, response_schema=observation_schema,
+                    temperature=0.0, top_p=1.0, top_k=1)
+                raw_responses.append(raw)
+                return extract_json_object(raw)
+
+            merged_payload, correction_receipt = request_keyed_evidence(
+                requirements, frames, request_observation,
                 allow_cyclic_phase_order=allow_cyclic_phase_order,
-                cycle_choices=cycle_choices)
-            correction_receipt = {**correction_receipt, 'mode': 'semantic_requirement_labels',
-                                  'initialRawResponse': raw, 'correctionRawResponse': correction_raw}
+                cycle_choices=cycle_choices, source_reference_context=source_reference_context)
+            correction_receipt['rawResponses'] = raw_responses
             return json.dumps(merged_payload, separators=(',', ':')), merged_payload
         settings = getattr(getattr(caption_images, "__self__", None), "settings", None)
         retained_evidence = (
@@ -12071,9 +12081,43 @@ def _validate_two_scale_source_uncached(
                           **source_visual_spec_identity})
         else:
             raw, payload = operation()
-        evidence = aggregate_evidence(payload, requirements, frames,
-                                      allow_cyclic_phase_order=allow_cyclic_phase_order,
-                                      cycle_choices=cycle_choices)
+        from exercise_motion_pkg.source_evidence import review_bound_phase_sequence
+        sequence_images = list(dict.fromkeys([
+            *images, *role_images, *role_detail_images, *action_review_paths]))
+        # Inventory image indices are local to each sampling group/event.
+        # Bind them to the actual bytes attached to this request.
+        sequence_image_hashes = [file_sha256(path) for path in sequence_images]
+        sequence_frames = [
+            {**frame, 'image': sequence_image_hashes.index(frame['sheetSha256']) + 1}
+            for frame in frames]
+
+        def request_bound_sequence(sequence_prompt, sequence_schema, token_budget):
+            def compute_sequence():
+                answer = call_caption_images_json(
+                    caption_images, frame_paths=sequence_images, prompt=sequence_prompt,
+                    max_tokens=token_budget, disable_reasoning=True, json_response=True,
+                    response_schema=sequence_schema, temperature=0.0, top_p=1.0, top_k=1)
+                return answer, extract_json_object(answer)
+            if settings is None or source_interval is None:
+                return compute_sequence()[1]
+            return answer_question(
+                directory=source_question_cache_dir, name='bound-execution-sequence',
+                frames=sequence_images, prompt=sequence_prompt, max_tokens=token_budget,
+                operation=compute_sequence,
+                reusable=lambda value: isinstance(value, dict)
+                    and set(value) == set(sequence_schema['required'])
+                    and all(item in ('observed', 'not_observed', 'unclear') for item in value.values()),
+                identity={'model': source_review_model_identity(settings),
+                          'sourceEvidencePolicyVersion': EVIDENCE_POLICY_VERSION,
+                          'sourceVideoSha256': file_sha256(current_video),
+                          'boundFrameInventory': sequence_frames,
+                          'contract': specific_contract})[1]
+
+        evidence, sequence_receipt = review_bound_phase_sequence(
+            payload, requirements, sequence_frames, request_bound_sequence,
+            allow_cyclic_phase_order=allow_cyclic_phase_order, cycle_choices=cycle_choices,
+            source_reference_context=source_reference_context)
+        correction_receipt = {**(correction_receipt or {}), 'executionSequence': sequence_receipt}
         pose_grounding = {**pose_grounding, **action_pose_grounding(
             grounding_requirements, verified_pose, frames=frames, observations=evidence['observations'],
             reviewed_phase_ids=reviewed_phase_ids)}
@@ -16699,6 +16743,7 @@ def source_foot_orientation_phase_tracks(
             usable.append((
                 time_value, math.atan2(dy, dx), row.get("sourceFrameIndex"),
                 row.get("sourceParentFrameIndex"),
+                parse_optional_float(row.get("confidence")),
             ))
         usable.sort()
         intervals = [b[0] - a[0] for a, b in zip(usable, usable[1:]) if b[0] > a[0]]
@@ -16725,7 +16770,7 @@ def source_foot_orientation_phase_tracks(
                 or max(intervals) > 3.0 * median_interval):
             continue
         unwrapped = [float(usable[0][1])]
-        for _, angle, _, _ in usable[1:]:
+        for _, angle, _, _, _ in usable[1:]:
             delta = float(angle) - unwrapped[-1]
             delta = (delta + math.pi) % (2.0 * math.pi) - math.pi
             unwrapped.append(unwrapped[-1] + delta)
@@ -16746,6 +16791,7 @@ def source_foot_orientation_phase_tracks(
                         "observationFrameIndexDomain": frame_index_domain,
                         "observationParentFrameIndices": [row[3] for row in usable],
                         "sampleTimesSec": [row[0] for row in usable],
+                        "sampleConfidences": [row[4] for row in usable],
                         "sampleCount": len(values), "minimumRayConfidence": 0.8}
     return tracks
 
@@ -19258,6 +19304,7 @@ def dominant_observable_motion_phase_track(
                 ), "referenceJoint": None,
                 "motionUnit": selected.get("unit") or "aspect_corrected_image_plane_radian",
                 "sourceSampleTimesSec": list(selected.get("sampleTimesSec") or []),
+                "sourceSampleConfidences": list(selected.get("sampleConfidences") or []),
                 "sourceObservationFrameIndices": list(selected.get("observationFrameIndices") or []),
             }
     from .source_observability import associated_observable_moving_regions
@@ -20521,6 +20568,7 @@ def dominant_joint_angle_phase_track(
                 "values": values,
                 "sampleFrameIndices": sample_indices,
                 "selection": "returning_joint_angle",
+                "contributingJoints": [start_joint, mid_joint, end_joint],
             }
         )
     returning = [candidate for candidate in candidates if phase_track_has_return(candidate["values"])]
@@ -33620,7 +33668,17 @@ def request_source_cut_child_semantic_review(
             receipt["requestParameters"] = {
                 "max_tokens": request_kwargs.get("max_tokens"),
             }
-            receipt["model"] = request_kwargs.get("clef_visual_decision_model")
+            # invoke_cut_caption_images strips the Clef routing parameters.
+            # They cannot identify the callback that actually reviews these
+            # pixels. Preserve unknown identity for anonymous callbacks.
+            from .body_support_observation import _review_model_identity
+
+            review_identity = _review_model_identity(caption_images)
+            receipt["reviewIdentity"] = review_identity
+            receipt["model"] = (
+                review_identity.get("llama_cpp_model")
+                or (review_identity.get("sourceReviewer") or {}).get("model")
+            )
             raw = invoke_cut_caption_images(
                 caption_images,
                 frame_paths=frame_paths,
@@ -40596,6 +40654,11 @@ def _selected_interval_source_foot_orientation_tracks(source_pose, observed_sour
             "sampleCount": len(selected_values),
             "sampleFrameIndices": sample_indices,
             "sampleTimesSec": selected_times,
+            "sampleConfidences": [
+                (track.get("sampleConfidences") or [])[index]
+                for index in selected_rows
+                if index < len(track.get("sampleConfidences") or [])
+            ],
             "observationFrameIndices": [observation_indices[index]
                                         for index in selected_rows
                                         if index < len(observation_indices)],
@@ -49453,7 +49516,7 @@ def detect_source_scene_boundaries(
     timeline_window: DetectionWindow,
     cache_path: Path | None = None,
 ) -> dict[str, Any]:
-    """Detect edits/fades once for the parent source interval with PySceneDetect."""
+    """Detect cuts, fades and dissolve spans in one pass over the parent source."""
     started = time.perf_counter()
     start_seconds = max(0.0, float(timeline_window.start_seconds))
     end_seconds = max(start_seconds, float(timeline_window.end_seconds))
@@ -49474,7 +49537,7 @@ def detect_source_scene_boundaries(
         "enabled": True,
         "analysisStartSeconds": round(start_seconds, 3),
         "analysisEndSeconds": round(end_seconds, 3),
-        "detectors": ["AdaptiveDetector", "ThresholdDetector"],
+        "detectors": ["AdaptiveDetector", "ThresholdDetector", "DissolveDetector"],
         "sceneAnalysisPolicyVersion": SOURCE_CUT_SCENE_ANALYSIS_POLICY_VERSION,
         "sourceCacheKey": cache_key,
         "cacheStatus": "generated",
@@ -49492,6 +49555,7 @@ def detect_source_scene_boundaries(
         return result
     try:
         from scenedetect import AdaptiveDetector, SceneManager, ThresholdDetector, open_video  # type: ignore
+        from .source_dissolve import DissolveDetector
     except ImportError as exc:
         return {
             **base_payload,
@@ -49522,6 +49586,8 @@ def detect_source_scene_boundaries(
                 add_final_scene=True,
             )
         )
+        dissolve_detector = DissolveDetector(video.frame_rate)
+        scene_manager.add_detector(dissolve_detector)
         processed_frame_count = scene_manager.detect_scenes(
             video=video,
             end_time=end_seconds,
@@ -49539,6 +49605,7 @@ def detect_source_scene_boundaries(
             **base_payload,
             "status": "ok",
             "boundarySeconds": boundary_seconds,
+            "transitionIntervals": dissolve_detector.intervals,
             "sceneCount": max(1, len(scenes)),
             "processedFrameCount": int(processed_frame_count),
             "elapsedSeconds": elapsed_seconds(started),
@@ -49642,6 +49709,7 @@ def source_camera_stability_cache_key(
         "sourceCacheKey": scene_detection.get("sourceCacheKey"),
         "sourceOffsetSeconds": round(source_offset_seconds, 6),
         "sceneBoundaries": scene_detection.get("boundarySeconds") or [],
+        "transitionIntervals": scene_detection.get("transitionIntervals") or [],
         "poseMaskEvidence": pose_mask_evidence,
     }
     return hashlib.sha256(
@@ -49692,6 +49760,20 @@ def add_source_scene_camera_stability(
     return enriched
 
 
+def source_transition_overlaps(
+    scene_detection: dict[str, Any], start_seconds: float, end_seconds: float,
+) -> list[dict[str, Any]]:
+    return [
+        interval for interval in scene_detection.get("transitionIntervals") or []
+        if isinstance(interval, dict)
+        and isinstance(interval.get("startSeconds"), (int, float))
+        and isinstance(interval.get("endSeconds"), (int, float))
+        and interval["startSeconds"] < interval["endSeconds"]
+        and interval["startSeconds"] < end_seconds
+        and interval["endSeconds"] > start_seconds
+    ]
+
+
 def cut_free_source_scene_windows(
     scene_detection: dict[str, Any] | None,
     *,
@@ -49713,9 +49795,19 @@ def cut_free_source_scene_windows(
             }
         )
     edges = [start_seconds, *boundaries, end_seconds]
+    spans = list(zip(edges, edges[1:]))
+    if isinstance(scene_detection, dict) and scene_detection.get("status") == "ok":
+        for transition in source_transition_overlaps(scene_detection, start_seconds, end_seconds):
+            left, right = transition["startSeconds"], transition["endSeconds"]
+            spans = [
+                (remaining_start, remaining_end)
+                for start, end in spans
+                for remaining_start, remaining_end in ((start, min(left, end)), (max(right, start), end))
+                if remaining_end > remaining_start
+            ]
     return [
         DetectionWindow(index=index, start_seconds=scene_start, end_seconds=scene_end)
-        for index, (scene_start, scene_end) in enumerate(zip(edges, edges[1:]))
+        for index, (scene_start, scene_end) in enumerate(spans)
         if scene_end > scene_start
     ]
 
@@ -49897,20 +49989,23 @@ def source_cut_scene_integrity_metrics(
     # An empty boundary list is meaningful only after successful analysis.
     # Dependency/decoder failures must not become a verified cut-free interval.
     evidence_available = status in {"ok", "interval_too_short"}
-    passed = evidence_available and not internal_boundaries
+    transition_overlaps = source_transition_overlaps(scene_detection, start_seconds, end_seconds)
+    has_transition = bool(internal_boundaries or transition_overlaps)
+    passed = evidence_available and not has_transition
     return {
         "enabled": bool(scene_detection.get("enabled", True)),
         "status": status,
         "passed": passed,
         "rejectionReasons": (
             ["source_cut_scene_evidence_unavailable"] if not evidence_available
-            else ["source_cut_scene_transition"] if internal_boundaries
+            else ["source_cut_scene_transition"] if has_transition
             else []
         ),
         "candidateStartSeconds": round(start_seconds, 3),
         "candidateEndSeconds": round(end_seconds, 3),
         "edgeToleranceSeconds": tolerance,
         "internalBoundarySeconds": [round(value, 3) for value in internal_boundaries],
+        "overlappingTransitionIntervals": transition_overlaps,
         "analysisStartSeconds": scene_detection.get("analysisStartSeconds"),
         "analysisEndSeconds": scene_detection.get("analysisEndSeconds"),
         "analysisElapsedSeconds": scene_detection.get("elapsedSeconds"),
@@ -52022,6 +52117,7 @@ def source_pose_dominant_root_relative_axis_track(
                         "values": values,
                         "sampleFrameIndices": sample_indices,
                         "selection": selection,
+                        "referenceJoint": root_joint,
                     }
         return best
 
@@ -52033,6 +52129,82 @@ def source_pose_dominant_root_relative_axis_track(
         if not allow_all_joint_fallback:
             return None
     return best_for(candidate_joints, selection="fallback_all_joints")
+
+
+def source_phase_track_evidence_coverage(frames, track):
+    """Audit the selected track without filling gaps or inventing confidence.
+
+    This is sampled pose evidence only, never visibility, equipment or contact
+    authority. Positive detector confidence is necessary, not a spatial bound.
+    """
+    indices = track.get("sampleFrameIndices") or []
+    evidence = {
+        "resolved": False,
+        "reason": "source_phase_missing_sample_coverage",
+        "sampleFrameIndices": list(indices),
+        "sourceSampleTimesSec": [frame.get("sourceTimeSec") for frame in frames],
+        "positionalUncertaintyBound": None,
+        "directVisibilityEstablished": False,
+    }
+    values = track.get("values") or []
+    if (len(values) != len(indices)
+            or any(not isinstance(value, (int, float)) or not math.isfinite(value)
+                   for value in values)):
+        evidence["reason"] = "source_phase_invalid_sample_values"
+        return evidence
+    orientation = track.get("axisName") == "foot_orientation"
+    expected_indices = sorted(set(indices)) if orientation else indices
+    if expected_indices != list(range(len(frames))) or indices != sorted(indices):
+        return evidence
+    times = [parse_optional_float(frame.get("sourceTimeSec")) for frame in frames]
+    if (any(time is None or not math.isfinite(time) for time in times)
+            or any(right <= left for left, right in zip(times, times[1:]))):
+        evidence["reason"] = "source_phase_invalid_source_clock"
+        return evidence
+    if orientation:
+        # Native foot rays have their own observation clock and confidence.
+        # Never substitute pose confidence or the producer's configured floor.
+        observation_times = track.get("sourceSampleTimesSec") or []
+        scores = track.get("sourceSampleConfidences") or []
+        valid = (
+            len(observation_times) == len(scores) == len(indices)
+            and all(isinstance(value, (float, int)) and math.isfinite(value)
+                    for value in observation_times)
+            and all(right > left for left, right in zip(observation_times, observation_times[1:]))
+            and all(isinstance(score, (float, int)) and math.isfinite(score) and 0 < score <= 1
+                    for score in scores)
+        )
+        evidence.update(
+            resolved=valid,
+            reason=("source_phase_sample_coverage_observed" if valid
+                    else "source_phase_unresolved_orientation_evidence"),
+            observationTimesSec=observation_times,
+            observationConfidences=scores,
+        )
+        return evidence
+    names = track.get("contributingJoints")
+    if names is None:
+        names = [
+            name for label in (track.get("joint"), track.get("referenceJoint"))
+            if label for name in label.split("+")
+        ]
+    previous_contributors = None
+    samples = []
+    for frame in frames:
+        joints = frame.get("joints") or {}
+        contributors = sorted(name for name in names if is_point3(joints.get(name)))
+        confidence = frame.get("jointConfidence") or {}
+        scores = {name: parse_optional_float(confidence.get(name)) for name in contributors}
+        samples.append({"sourceTimeSec": frame.get("sourceTimeSec"), "confidence": scores})
+        if (not contributors or (previous_contributors is not None
+                                and contributors != previous_contributors)
+                or any(score is None or not math.isfinite(score) or not 0 < score <= 1
+                       for score in scores.values())):
+            evidence.update(reason="source_phase_unresolved_contributor_confidence", samples=samples)
+            return evidence
+        previous_contributors = contributors
+    evidence.update(resolved=True, reason="source_phase_sample_coverage_observed", samples=samples)
+    return evidence
 
 
 def full_repetition_phase_completeness_metrics_from_source_pose_payload(
@@ -52171,6 +52343,14 @@ def full_repetition_phase_completeness_metrics_from_source_pose_payload(
             movement_complexity=complexity,
         )
     values = dominant["values"]
+    coverage = source_phase_track_evidence_coverage(frames, dominant)
+    if not coverage["resolved"]:
+        result = empty_full_repetition_phase_completeness_metrics(
+            required=True, reason=coverage["reason"], frame_count=len(frames),
+            movement_complexity=complexity,
+        )
+        result["phaseEvidenceCoverage"] = coverage
+        return result
     if not isinstance(values, list) or len(values) < min_frames:
         return empty_full_repetition_phase_completeness_metrics(
             required=True,
@@ -52207,6 +52387,7 @@ def full_repetition_phase_completeness_metrics_from_source_pose_payload(
             "required": True,
             "passed": False,
             "reason": "source_pose_dominant_motion_not_resolved_from_clip_noise",
+            "phaseEvidenceCoverage": coverage,
             "movementComplexity": complexity,
             "targetMotionProfile": target_motion_profile.get("profile") if target_motion_profile is not None else None,
             "observableMotionSpec": observable_spec,
@@ -52270,6 +52451,7 @@ def full_repetition_phase_completeness_metrics_from_source_pose_payload(
         "frameCount": len(frames),
         "sampleCount": sample_count,
         "sampleFrameIndices": [frame_indices[index] for index in dominant["sampleFrameIndices"]],
+        "phaseEvidenceCoverage": coverage,
         "bodyHeight": body_height,
         "dominantJoint": dominant["joint"],
         "dominantJointSelection": dominant.get("selection"),

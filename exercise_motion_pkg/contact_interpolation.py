@@ -3248,6 +3248,17 @@ def _sample_native_material_contact_tracks(rig, cursors, points, *, wrap, preser
         if np.any((axis_length <= 1e-9) & (active[first] | active[last])):
             raise ValueError(f'{side} native contact side axis is collinear with the foot direction')
         axes /= np.maximum(axis_length[:, None], 1e-12)
+        if 'materialPhaseTrack' in rig and side in original_side_axes:
+            # A continuous phase already owns between-key material orientation.
+            # Keep the contact track's placement and exact-key authority; do
+            # not blend a second independent yaw/roll curve into that phase.
+            fractional = ~exact_key
+            phase_bone = sampled[fractional, indices['foot']] - sampled[fractional, indices['ankle']]
+            phase_forward = phase_bone / np.linalg.norm(phase_bone, axis=1, keepdims=True)
+            phase_side = original_side_axes[side][fractional].copy()
+            phase_side -= phase_forward * np.sum(phase_side * phase_forward, axis=1, keepdims=True)
+            direction[fractional] = phase_forward
+            axes[fractional] = phase_side / np.linalg.norm(phase_side, axis=1, keepdims=True)
         sampled_side_axes[side] = (original_side_axes[side].copy()
                                    if 'materialFrames' in rig else axes.copy())
         original_side_axes.setdefault(side, axes.copy())
@@ -3756,7 +3767,7 @@ def native_material_playback_residuals(points, names, offsets, tracks, positions
                                        wrap=False, interpolation=None,
                                        return_metrics=False, key_side_axes=None,
                                        native_geometry=None, foot_scale=None,
-                                       fractional_side_axes=None):
+                                       fractional_side_axes=None, sample_rows_out=None):
     """Playback-clock material contact residuals for active native episodes.
 
     The playback sampler reconstructs a contacted shoe material point from the
@@ -3782,6 +3793,11 @@ def native_material_playback_residuals(points, names, offsets, tracks, positions
     proof); without it they stay excluded because the playback clock preserves
     exact key poses. Metrics split every sample by clock (keyframe/playback) and
     by authority mode (stationary XYZ / height-only plane).
+
+    ``sample_rows_out`` optionally receives the actual measured vectors and
+    their code-owned clock/episode identities. It does not change sampling,
+    weighting, geometry, metrics or acceptance limits. Callers must apply the
+    existing typed policy rather than inventing bounds from these vectors.
     """
     values = np.asarray(points, dtype=float)
     names = list(names)
@@ -4008,6 +4024,15 @@ def native_material_playback_residuals(points, names, offsets, tracks, positions
                 target = np.asarray(episode['targetWorld'], dtype=float)
             correction = weight[query_index] * (material - target)
             residual[query_index] = correction
+            if sample_rows_out is not None:
+                sample_rows_out.append({
+                    'side': side, 'sampleIndex': int(query_index),
+                    'cursor': float(cursors[query_index]),
+                    'clock': 'keyframe' if key_clock else 'playback',
+                    'mode': str(episode['mode']), 'anchorId': episode['anchorId'],
+                    'weight': float(weight[query_index]),
+                    'vector': correction.copy(),
+                })
             if return_metrics:
                 error = float(np.linalg.norm(correction))
                 side_maximum = max(side_maximum, error)

@@ -143,7 +143,7 @@ def sheet(tmp_path, name):
     return image
 
 
-@pytest.mark.parametrize('missing_phase', [None, 'Second action', 'extra_identity'])
+@pytest.mark.parametrize('missing_phase', [None, 'Second action', 'extra_identity', 'disconnected'])
 @pytest.mark.parametrize('measured_phase', [False, True])
 def test_complex_source_reviews_each_phase_once_and_code_owns_completion(tmp_path, monkeypatch, missing_phase, measured_phase):
     uniform, motion = sheet(tmp_path, 'uniform'), sheet(tmp_path, 'motion')
@@ -151,16 +151,27 @@ def test_complex_source_reviews_each_phase_once_and_code_owns_completion(tmp_pat
               'completionMode': 'distinct_end_state', 'requiredPhases': ['First action', 'Second action', 'Third action'],
               'actionDefinitionAuthority': 'trusted', 'actionDefinitionStatus': 'defined',
               'requiredPhasesAuthority': 'trusted'}
-    item = SimpleNamespace(exercise_name='Sequence', candidate_workspace=tmp_path, candidate={})
-    monkeypatch.setattr(bake, 'final_output_source_video_window', lambda *a: None)
+    # Keep question caches local to this parameterized source/reviewer fixture.
+    workspace = tmp_path / 'candidate'
+    workspace.mkdir()
+    item = SimpleNamespace(exercise_name='Sequence', candidate_workspace=workspace, candidate={})
+    video = tmp_path / 'input.mp4'
+    video.write_bytes(b'unchanged-source')
+    monkeypatch.setattr(bake, 'final_output_source_video_window', lambda *a: (
+        video, bake.DetectionWindow(index=0, start_seconds=0., end_seconds=6.)))
     monkeypatch.setattr(bake, 'final_output_motion_contact_sheets', lambda *a, **k: [motion])
     monkeypatch.setattr(bake, 'resolve_two_scale_exercise_motion_contract', lambda *a, **k: (target, None, None))
     monkeypatch.setattr(bake, 'validate_source_pose_endpoints_against_contract', lambda *a, **k: {})
     import exercise_motion_pkg.source_action_evidence as action_evidence
     # This fixture tests question ownership/caching; real geometry is replayed below.
     monkeypatch.setattr(action_evidence, 'event_action_completion', lambda *a: {'passed': True})
-    events = [{'id': f'event_{i + 1}', 'times': [float(i * 2), i * 2 + .5, float(i * 2 + 1)],
-               'tracks': ['fixture']} for i in range(3)]
+    # Connected synthetic intervals exercise the strict sequence gate. The former
+    # [0,1], [2,3], [4,5] intervals leave unobserved gaps and cannot prove one execution.
+    events = [{'id': f'event_{i + 1}', 'times': times, 'tracks': ['fixture']}
+              for i, times in enumerate(([0., .75, 1.5], [1.5, 2.25, 3.], [3., 4., 5.]))]
+    if missing_phase == 'disconnected':
+        for i, event in enumerate(events):
+            event['times'] = [float(i * 2), i * 2 + .5, float(i * 2 + 1)]
     monkeypatch.setattr(action_evidence, 'articulation_event_intervals', lambda source: events)
     if measured_phase:
         target['requiredPhases'][-1] = 'Finish with an overhead press'
@@ -175,7 +186,11 @@ def test_complex_source_reviews_each_phase_once_and_code_owns_completion(tmp_pat
         return paths
     monkeypatch.setattr(bake, 'source_review_sample_frames', extract)
     calls = []
+    sequence_calls = []
     def caption(**kwargs):
+        if 'same_execution' in kwargs['response_schema']['properties']:
+            sequence_calls.append(kwargs['prompt'])
+            return json.dumps({key: 'observed' for key in kwargs['response_schema']['required']})
         if 'observedActions' in kwargs['response_schema']['properties']:
             index = int(kwargs['frame_paths'][0].parent.name.removeprefix('event_')) - 1
             label = target['requiredPhases'][index]
@@ -211,6 +226,9 @@ def test_complex_source_reviews_each_phase_once_and_code_owns_completion(tmp_pat
     assert target['definingAction'] not in calls[0]
     assert len(calls) == 4
     assert result['passed'] is (missing_phase is None)
+    assert len(sequence_calls) == (1 if missing_phase is None else 0)
+    if missing_phase == 'disconnected':
+        assert 'connected_execution_evidence_missing' in result['gates']['structuredEvidence']['errors']
     assert result['gates']['structuredEvidence']['correction']['completionAuthority'] == (
         'ordered_measured_intervals_with_observed_actions')
     if missing_phase in (None, 'Second action') and not measured_phase:

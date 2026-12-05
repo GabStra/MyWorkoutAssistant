@@ -28,6 +28,39 @@ from .reconstruction_compat import loads_reconstruction_metadata
 from .storage import is_storage_failure, require_storage_reserve
 
 SOURCE_SUPPORT_STAGE_POLICY_VERSION = 1
+SELECTED_NEGATIVE_SUPPORT_REVIEW_FILENAME = "selected_negative_support_review.json"
+
+
+def _attach_selected_negative_support_review(
+    candidate_workspace: Path, evidence: dict[str, Any],
+) -> str | None:
+    """Attach the operator-selected receipt, not a model response or search result.
+
+    Once cached, a conflicting selection fails closed; ordinary observation
+    cannot replace or remove an independently reviewed finding.
+    """
+    path = candidate_workspace / "segment_detection" / SELECTED_NEGATIVE_SUPPORT_REVIEW_FILENAME
+    try:
+        review = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return None
+    except (OSError, ValueError):
+        evidence["reviewedNegativeSupport"] = None
+        return "selected_negative_support_review_unreadable"
+
+    # This selection format represents a bilateral review. A dropped or renamed
+    # physical side must not silently narrow the scope of the review.
+    feet = review.get("feet") if isinstance(review, dict) else None
+    if not isinstance(feet, dict) or set(feet) != {"left", "right"}:
+        evidence["reviewedNegativeSupport"] = None
+        return "selected_negative_support_review_invalid_sides"
+    if "reviewedNegativeSupport" in evidence:
+        if evidence["reviewedNegativeSupport"] != review:
+            evidence["reviewedNegativeSupport"] = None
+            return "selected_negative_support_review_conflict"
+        return None
+    evidence["reviewedNegativeSupport"] = review
+    return "selected_negative_support_review_attached"
 
 
 def _utc_now() -> str:
@@ -1095,7 +1128,11 @@ def observe_source_support_stage(
         if isinstance(source_foot_support_evidence, dict)
         else {}
     )
-    if not isinstance(source_foot_support_evidence, dict) and not observation_required:
+    review_step = _attach_selected_negative_support_review(candidate_workspace, evidence)
+    if review_step:
+        steps.append(review_step)
+    if (not isinstance(source_foot_support_evidence, dict) and not observation_required
+            and "reviewedNegativeSupport" not in evidence):
         # No source observation is owned or requested. Preserve the legacy
         # behavior of proceeding without inventing support evidence.
         contract_status = contract_status_fn(
@@ -1125,14 +1162,23 @@ def observe_source_support_stage(
             ground_contact_mode=ground_contact_mode, source_pose=source_pose_reference,
             source_video_path=selected_video, exercise_motion_contract=contract,
         )
-        if "reviewedNegativeSupportVeto" in reviewed_readiness:
+        veto = reviewed_readiness.get("reviewedNegativeSupportVeto")
+        # A verified negative must survive a fresh process even when it causes
+        # an early return. Never commit an unreadable or misbound selection.
+        if (review_step == "selected_negative_support_review_attached"
+                and (veto or {}).get("reason") != "native_floor_review_unverified"):
+            refreshed = True
+            if veto and persist_evidence:
+                persisted = persist_fn(candidate_workspace, source_digest, evidence)
+        if veto:
             return _stage_result(
                 evidence=evidence, readiness=reviewed_readiness,
                 contract_status=contract_status_fn(
                     contract, evidence, source_pose=source_pose,
                     selected_video_path=selected_video,
                 ),
-                refreshed=False, persisted=False, steps=["reviewed_negative_support_veto"],
+                refreshed=refreshed, persisted=persisted,
+                steps=[*steps, "reviewed_negative_support_veto"],
             )
     body_support_dir = candidate_workspace / "segment_detection" / "body_support"
     stance_cache_dir = (
@@ -1711,7 +1757,8 @@ def observe_source_support_stage(
         )
 
     if (not readiness.get("passed")
-            and evidence.get("stationarySoleIntervalReview")
+            and (evidence.get("stationarySoleIntervalReview")
+                 or review_step == "selected_negative_support_review_attached")
             and refreshed and not persisted and persist_evidence):
         persisted = persist_fn(candidate_workspace, source_digest, evidence)
 

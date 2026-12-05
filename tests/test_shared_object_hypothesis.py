@@ -22,6 +22,18 @@ def test_head_association_preserves_named_polarity_across_cyclic_seam():
     np.testing.assert_array_equal(ordered, np.stack((boxes[0], boxes[1, ::-1], boxes[2])))
 
 
+def test_head_association_charges_reversal_across_short_wrap_gap():
+    boxes = np.tile([[[0., 0., 2., 2.], [8., 0., 10., 2.]]], (10, 1, 1))
+    directions = [[1., 0.]] * 6 + [[-1., 0.]] * 4
+    uniform = producer.order_head_enclosures(boxes, directions, cyclic=True)
+    timed = producer.order_head_enclosures(
+        boxes, directions, cyclic=True, exposure_frames=[0, 5, 10, 15, 20, 25, 26, 27, 28, 29],
+        cycle_frames=30)
+    assert uniform[0, 0, 0] != uniform[-1, 0, 0]
+    assert timed[0, 0, 0] == timed[-1, 0, 0]
+    assert timed[1, 0, 0] != timed[-1, 0, 0]  # Still permits a reversal across a longer gap.
+
+
 def test_cyclic_roll_proposal_smooths_twist_without_moving_ordered_head_pixels():
     heads = np.array([[-.2, 0., 0.], [.2, 0., 0.]])
     palms = heads / 4 + [0., .02, 0.]

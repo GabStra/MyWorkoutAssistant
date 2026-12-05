@@ -898,7 +898,9 @@ def conic_restoration_direction(current, jacobian, protected, selected, norm_row
                                 norm_vectors, norm_jacobian, lo, hi, *, seconds=30.,
                                 support_steps=None, row_layout=None, max_iterations=100,
                                 failed_family_tradeoff=0., rms_envelope=None,
-                                chart_box=None, family_weights=None, exact_guard_planes=None):
+                                chart_box=None, family_weights=None, exact_guard_planes=None,
+                                rms_envelopes=(), restoration_rows=(), restoration_groups=None,
+                                affine_soc_guards=None):
     """Solve a zero-curvature elastic/L1 model with SOCs and inner lower planes.
 
     Optional Clarabel dependency; callers own process lifetime and must separate
@@ -912,9 +914,11 @@ def conic_restoration_direction(current, jacobian, protected, selected, norm_row
     """
     import clarabel
     import numpy as np
-    from scipy.sparse import csr_matrix, csc_matrix, hstack, vstack, eye
+    from scipy.sparse import csr_matrix, csc_matrix, hstack, vstack, eye, issparse
 
     current = np.asarray(current)
+    if restoration_groups is not None and support_steps is not None:
+        raise ValueError("family contraction requires the complete conic model")
     if type(max_iterations) is not int or max_iterations < 1:
         raise ValueError("positive conic iteration cap required")
     if not 0 <= failed_family_tradeoff <= 1 or (
@@ -934,20 +938,38 @@ def conic_restoration_direction(current, jacobian, protected, selected, norm_row
             or not np.isfinite(trust.data).all() or not np.isfinite(lo).all()
             or not np.isfinite(hi).all() or np.any(lo > hi)):
         raise ValueError("invalid trust box")
+    # Row-major (constraint, vector component) storage avoids a dense
+    # constraints x 5 x all-native-keys tensor. It preserves every measured
+    # derivative; sparsity here is storage, not an inferred locality stencil.
+    sparse_norms = issparse(norm_jacobian)
+    expected_norm_shape = ((5*len(norm_rows), n) if sparse_norms
+                           else (len(norm_rows), 5, n))
     if (len(np.unique(norm_rows)) != len(norm_rows)
             or np.any(norm_rows < 0) or np.any(norm_rows >= len(current))
             or norm_vectors.shape != (len(norm_rows), 5)
-            or norm_jacobian.shape != (len(norm_rows), 5, n)
+            or norm_jacobian.shape != expected_norm_shape
             or np.any(norm_vectors[:, 3] > norm_vectors[:, 4])
             or not np.isfinite(norm_vectors).all()
-            or not np.isfinite(norm_jacobian).all()):
+            or not np.isfinite(norm_jacobian.data if sparse_norms else norm_jacobian).all()):
         raise ValueError("invalid norm constraint domain/identity")
+    norm_derivatives = (csr_matrix(norm_jacobian) if sparse_norms else
+                        csr_matrix(norm_jacobian.reshape(5*len(norm_rows), n)))
     lengths = np.linalg.norm(norm_vectors[:, :3], axis=1)
     if not np.allclose(current[norm_rows], np.minimum(
             norm_vectors[:, 4]-lengths, lengths-norm_vectors[:, 3]),
             atol=1e-12, rtol=1e-12):
         raise ValueError("norm constraints do not match production margins")
-    slack_rows = selected[(current[selected] < 0) & ~protected[selected]]
+    restoration_rows = np.asarray(restoration_rows, dtype=int)
+    if (len(np.unique(restoration_rows)) != len(restoration_rows)
+            or not np.isin(restoration_rows, selected).all()
+            or np.any(protected[restoration_rows])
+            or (len(restoration_rows) and row_layout is not None)):
+        raise ValueError("invalid intermediate restoration rows")
+    # Explicit opt-in for a feasibility search, never final admission. The
+    # original margins and RMS limits are unchanged; these slacks let an
+    # internal iterate cross a previously passing boundary.
+    slack_rows = selected[((current[selected] < 0)
+                           | np.isin(selected, restoration_rows)) & ~protected[selected]]
     m, total = len(slack_rows), 2*n+len(slack_rows)
     slack_index = {int(row): i for i, row in enumerate(slack_rows)}
     def elastic(rows):
@@ -956,9 +978,27 @@ def conic_restoration_direction(current, jacobian, protected, selected, norm_row
         return csr_matrix((-np.ones(len(pairs)),
                            ([p[0] for p in pairs], [p[1] for p in pairs])),
                           shape=(len(rows), m))
+    # An optional fourth envelope item binds its elastic variable to the
+    # measured RMS row. Keep the full residual cone, not only its tangent.
+    envelopes = list(rms_envelopes)
+    if rms_envelope is not None:
+        envelopes.insert(0, rms_envelope)
+    rms_rows = []
+    for envelope in envelopes:
+        if len(envelope) not in (3, 4):
+            raise ValueError("invalid RMS envelope arity")
+        if len(envelope) == 4:
+            residual, derivative, limit, rms_row = envelope
+            if (not isinstance(rms_row, (int, np.integer))
+                    or rms_row not in selected or rms_row in norm_rows or rms_row in rms_rows
+                    or not np.isclose(current[rms_row], limit-np.linalg.norm(residual),
+                                      atol=1e-10, rtol=1e-10)):
+                raise ValueError("RMS envelope does not match its production row")
+            rms_rows.append(rms_row)
     scalar = selected[~np.isin(selected, norm_rows)]
+    scalar = scalar[~np.isin(scalar, rms_rows)]
     scalar_rhs = current[scalar].copy()
-    if row_layout is None:
+    if row_layout is None and restoration_groups is None:
         scalar_rhs[np.isin(scalar, slack_rows)] -= 1e-8
     linear = [hstack((-jacobian[scalar], elastic(scalar), csr_matrix((len(scalar), n))))]
     rhs = [scalar_rhs]
@@ -976,10 +1016,16 @@ def conic_restoration_direction(current, jacobian, protected, selected, norm_row
                               csr_matrix((len(margins), m+n)))))
         rhs.append(margins)
     chosen = np.flatnonzero(np.isin(norm_rows, selected))
-    vectors, derivatives = norm_vectors[chosen], norm_jacobian[chosen]
+    vectors = norm_vectors[chosen]
+    component_rows = 5*chosen[:, None] + np.arange(5)
+    derivatives = norm_derivatives[component_rows.ravel()]
     normals = vectors[:, :3]/np.maximum(lengths[chosen, None], 1e-300)
     # ||v|| >= lower is nonconvex: retain the existing conservative center plane.
-    lower_gradient = derivatives[:, 3] - np.einsum("ij,ijk->ik", normals, derivatives[:, :3])
+    normal_projection = csr_matrix((
+        normals.ravel(), (np.repeat(np.arange(len(chosen)), 3),
+                          (5*np.arange(len(chosen))[:, None] + np.arange(3)).ravel())),
+        shape=(len(chosen), 5*len(chosen)))
+    lower_gradient = derivatives[3::5] - normal_projection @ derivatives
     lower_rhs = np.einsum("ij,ij->i", normals, vectors[:, :3])-vectors[:, 3]
     linear.append(hstack((csr_matrix(lower_gradient), elastic(norm_rows[chosen]),
                          csr_matrix((len(chosen), n)))))
@@ -1027,7 +1073,8 @@ def conic_restoration_direction(current, jacobian, protected, selected, norm_row
             offset += count
     nonnegative = vstack(linear, format="csc")
     # Each cone is (upper + Ju*d + elastic, v + Jv*d).
-    cone_derivatives = -derivatives[:, [4, 0, 1, 2], :].reshape(-1, n)
+    cone_derivatives = -derivatives[
+        (5*np.arange(len(chosen))[:, None] + np.array([4, 0, 1, 2])).ravel()]
     cone_rows = np.repeat(norm_rows[chosen], 4)
     cone_elastic = elastic(cone_rows).tolil()
     for row in range(len(cone_rows)):
@@ -1037,31 +1084,54 @@ def conic_restoration_direction(current, jacobian, protected, selected, norm_row
                           csr_matrix((len(cone_rows), n))))
     A = vstack((nonnegative, cones_matrix), format="csc")
     b = np.r_[np.concatenate(rhs), vectors[:, [4, 0, 1, 2]].ravel()]
+    guard_count = 0
+    if affine_soc_guards is not None:
+        guard_values, guard_derivative = affine_soc_guards
+        guard_values = np.asarray(guard_values, dtype=float)
+        guard_derivative = csr_matrix(guard_derivative)
+        if (guard_values.ndim != 2 or guard_values.shape[1] != 4
+                or guard_derivative.shape != (guard_values.size, n)
+                or not np.isfinite(guard_values).all()
+                or not np.isfinite(guard_derivative.data).all()):
+            raise ValueError("invalid affine detector cones")
+        guard_count = len(guard_values)
+        A = vstack((A, hstack((-guard_derivative,
+                    csr_matrix((guard_values.size, m+n))))), format="csc")
+        b = np.r_[b, guard_values.ravel()]
     q = np.r_[np.zeros(n), slack_costs, np.full(n, 1e-6)]
-    rms_size = 0
-    if rms_envelope is not None:
-        residual, derivative, limit = rms_envelope
-        residual, derivative = np.asarray(residual), np.asarray(derivative)
+    rms_sizes = []
+    for envelope in envelopes:
+        residual, derivative, limit = envelope[:3]
+        rms_row = envelope[3] if len(envelope) == 4 else None
+        residual = np.asarray(residual)
+        derivative = csr_matrix(derivative)
         if (residual.ndim != 1 or not residual.size
                 or derivative.shape != (residual.size, n)
-                or not np.isfinite(residual).all() or not np.isfinite(derivative).all()
+                or not np.isfinite(residual).all() or not np.isfinite(derivative.data).all()
                 or not np.isfinite(limit) or limit < 0):
             raise ValueError("invalid affine RMS envelope")
         if support_steps is not None:
             raise ValueError("LP comparison does not support the RMS cone")
         rms_size = 1 + residual.size
-        rms_matrix = hstack((csr_matrix(np.vstack((np.zeros(n), -derivative))),
-                             csr_matrix((rms_size, total-n))))
+        rms_sizes.append(rms_size)
+        rms_elastic = csr_matrix((rms_size, m))
+        if rms_row in slack_index:
+            rms_elastic = csr_matrix(
+                ([-1.], ([0], [slack_index[rms_row]])), shape=(rms_size, m))
+        rms_matrix = hstack((vstack((csr_matrix((1, n)), -derivative)),
+                             rms_elastic, csr_matrix((rms_size, n))))
         A = vstack((A, rms_matrix), format="csc")
         b = np.r_[b, limit, residual]
     if support_steps is not None:
+        if guard_count:
+            raise ValueError("LP comparison does not support detector cones")
         # Controlled LP comparator: same variables, objective, lower planes and
         # bounds, replacing each upper cone by caller-supplied support planes.
         # Warm cuts are not a warm-started basis and do not certify the cone.
         from scipy.optimize import linprog
         projections = []
         for step in support_steps:
-            modeled = vectors[:, :3] + np.einsum("ijk,k->ij", derivatives[:, :3], step)
+            modeled = vectors[:, :3] + np.asarray(derivatives @ step).reshape(-1, 5)[:, :3]
             unit = modeled / np.maximum(np.linalg.norm(modeled, axis=1)[:, None], 1e-300)
             projections.append(csr_matrix(
                 (np.c_[np.ones(len(chosen)), -unit].ravel(),
@@ -1090,10 +1160,39 @@ def conic_restoration_direction(current, jacobian, protected, selected, norm_row
             complementarity=float(abs(remaining@dual)))
         return dict(solution=z, step=z[:n], slackRows=slack_rows,
                     selected=selected, diagnostics=diagnostics)
-    cones = [clarabel.NonnegativeConeT(nonnegative.shape[0])]
-    cones.extend(clarabel.SecondOrderConeT(4) for _ in chosen)
-    if rms_size:
-        cones.append(clarabel.SecondOrderConeT(rms_size))
+    split = nonnegative.shape[0]
+    if restoration_groups is not None:
+        # A common contraction factor gives sparse source/temporal families
+        # equal standing with thousands of sampled contacts. Both total and
+        # maximum deficits are bounded; zero-deficit families stay protected.
+        groups = [np.asarray(group, dtype=int) for group in restoration_groups]
+        flattened = np.concatenate(groups) if groups else np.array([], dtype=int)
+        if (any(group.ndim != 1 or not len(group) for group in groups)
+                or not np.array_equal(np.sort(flattened), np.sort(slack_rows))):
+            raise ValueError("restoration groups must partition all elastic rows")
+        rows, columns, entries = [], [], []
+        cursor = 0
+        for group in groups:
+            deficits = np.maximum(-current[group], 0.)
+            elastic_columns = [n+slack_index[int(index)] for index in group]
+            rows.extend([cursor]*(len(group)+1))
+            columns.extend([*elastic_columns, total])
+            entries.extend([1.]*len(group)+[-float(deficits.sum())])
+            cursor += 1
+            for column in elastic_columns:
+                rows.extend([cursor, cursor])
+                columns.extend([column, total])
+                entries.extend([1., -float(deficits.max())])
+                cursor += 1
+        caps = csr_matrix((entries, (rows, columns)), shape=(cursor, total+1))
+        A = vstack((caps, hstack((A, csr_matrix((A.shape[0], 1))))), format="csc")
+        b = np.r_[np.zeros(cursor), b]
+        q = np.r_[np.zeros(total), 1.]
+        total += 1
+        split += cursor
+    cones = [clarabel.NonnegativeConeT(split)]
+    cones.extend(clarabel.SecondOrderConeT(4) for _ in range(len(chosen)+guard_count))
+    cones.extend(clarabel.SecondOrderConeT(size) for size in rms_sizes)
     settings = clarabel.DefaultSettings()
     settings.verbose = False
     settings.time_limit = seconds
@@ -1104,14 +1203,15 @@ def conic_restoration_direction(current, jacobian, protected, selected, norm_row
     result = solver.solve()
     z, dual, s = np.asarray(result.x), np.asarray(result.z), np.asarray(result.s)
     remaining = b-A@z
-    split = nonnegative.shape[0]
-    peak_end = split + 4*len(chosen)
+    peak_end = split + 4*(len(chosen)+guard_count)
 
     def cone_violation(values):
         peak = values[split:peak_end].reshape(-1, 4)
         violation = np.max(np.linalg.norm(peak[:, 1:], axis=1)-peak[:, 0], initial=0.)
-        if rms_size:
-            violation = max(violation, np.linalg.norm(values[peak_end+1:])-values[peak_end])
+        offset = peak_end
+        for size in rms_sizes:
+            violation = max(violation, np.linalg.norm(values[offset+1:offset+size])-values[offset])
+            offset += size
         return violation
 
     diagnostics = dict(
@@ -1127,6 +1227,8 @@ def conic_restoration_direction(current, jacobian, protected, selected, norm_row
         matrixNonzeros=A.nnz,
         matrixBytes=A.data.nbytes+A.indices.nbytes+A.indptr.nbytes,
     )
+    if restoration_groups is not None:
+        diagnostics["familyContraction"] = float(z[-1])
     return dict(solution=z, step=z[:n], slackRows=slack_rows, selected=selected,
                 diagnostics=diagnostics)
 

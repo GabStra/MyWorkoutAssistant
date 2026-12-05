@@ -62,13 +62,15 @@ def orthographic_rigid_head_lifts(projection, offset, head_pixels, body_centers,
             }
 
 
-def order_head_enclosures(boxes, named_directions, *, cyclic=False, continuity=1.):
+def order_head_enclosures(boxes, named_directions, *, cyclic=False, continuity=1.,
+                          exposure_frames=None, cycle_frames=None):
     """Associate unordered head boxes with one directed material axis.
 
     ``named_directions`` contains projected second-minus-first endpoint
     observations in the same order as the object-local grip pair. Missing
-    observations supply no unary preference. Continuity is a proposal prior,
-    not evidence that the object did not rotate between source exposures.
+    observations supply no unary preference. When exposure times are known,
+    a change of direction costs more across a short interval. This is a
+    proposal prior, not evidence that the object did not rotate.
     """
     boxes = np.asarray(boxes, dtype=float)
     directions = np.asarray(named_directions, dtype=float)
@@ -87,18 +89,31 @@ def order_head_enclosures(boxes, named_directions, *, cyclic=False, continuity=1
     signs = np.array([1., -1.])
     unary = -(spans * directions).sum(axis=1)[:, None] * signs
     sign_products = np.outer(signs, signs)
+    weights = np.full(len(boxes), continuity, dtype=float)
+    if exposure_frames is not None:
+        frames = np.asarray(exposure_frames, dtype=float)
+        if (frames.shape != (len(boxes),) or not np.isfinite(frames).all()
+                or np.any(np.diff(frames) <= 0)):
+            raise ValueError("head association exposures must be strictly increasing")
+        gaps = np.diff(frames)
+        if cyclic:
+            if cycle_frames is None or not np.isfinite(cycle_frames) or cycle_frames <= frames[-1] - frames[0]:
+                raise ValueError("head association cycle must contain all exposures")
+            gaps = np.r_[gaps, cycle_frames - (frames[-1] - frames[0])]
+        if len(gaps):
+            weights[:len(gaps)] *= np.median(gaps) / gaps
     best = None
     for first in range(2):
         cost = np.full(2, np.inf)
         cost[first] = unary[0, first]
         predecessors = []
         for i in range(1, len(boxes)):
-            scores = cost[:, None] - continuity * (spans[i-1] @ spans[i]) * sign_products
+            scores = cost[:, None] - weights[i-1] * (spans[i-1] @ spans[i]) * sign_products
             predecessor = scores.argmin(axis=0)
             predecessors.append(predecessor)
             cost = scores[predecessor, np.arange(2)] + unary[i]
         if cyclic:
-            cost -= continuity * (spans[-1] @ spans[0]) * sign_products[:, first]
+            cost -= weights[-1] * (spans[-1] @ spans[0]) * sign_products[:, first]
         terminal = int(cost.argmin())
         if best is None or cost[terminal] < best[0]:
             states = [terminal]

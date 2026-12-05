@@ -242,6 +242,72 @@ def load_source_pose_payload(path: Path) -> dict[str, Any] | None:
     return None
 
 
+def assess_gvhmr_scene_depth_registration(
+    clip: MotionClip,
+    *,
+    registered_clip: MotionClip,
+    video_path: Path,
+    clock_path: Path | None,
+) -> dict[str, Any]:
+    """Check the provenance and camera boundary before spending on scene depth.
+
+    An image-fit camera is not an independently calibrated perspective camera.
+    In particular, its affine translation does not locate the optical center,
+    so a metric camera-space plane cannot be transported into the motion world.
+    """
+    from exercise_motion_pkg.source_frame_clock import load_verified_source_frame_clock, sha256_file
+
+    report: dict[str, Any] = {
+        "applied": False,
+        "evidenceKind": "inferred_scene_depth",
+        "confidenceCalibration": "uncalibrated",
+    }
+    if clock_path is None:
+        return {**report, "reason": "source_frame_clock_missing"}
+    try:
+        clock_digest = sha256_file(clock_path)
+        clock = load_verified_source_frame_clock(clock_path, expected_video_path=video_path)
+        if sha256_file(clock_path) != clock_digest:
+            return {**report, "reason": "source_frame_clock_changed"}
+    except (OSError, ValueError, TypeError, KeyError) as error:
+        return {**report, "reason": "source_frame_clock_invalid", "error": str(error)}
+    rows = clock["frames"]
+    reconstruction = clip.metadata.get("reconstruction")
+    embedded = reconstruction.get("sourceFrameClock") if isinstance(reconstruction, dict) else None
+    identity_keys = ("sourceVideoSha256", "outputVideoSha256")
+    if not isinstance(embedded, dict) or any(embedded.get(key) != clock[key] for key in identity_keys):
+        return {**report, "reason": "reconstruction_clock_identity_mismatch"}
+    if not clip.frames or any(
+        type(frame.inference_frame_index) is not int
+        or not 0 <= frame.inference_frame_index < len(rows)
+        or frame.source_frame_index != rows[frame.inference_frame_index]["sourceFrameIndex"]
+        or frame.source_time_sec is None
+        or not math.isclose(
+            frame.source_time_sec, rows[frame.inference_frame_index]["sourceTimeSec"],
+            abs_tol=1e-6, rel_tol=0,
+        )
+        for frame in clip.frames
+    ):
+        return {**report, "reason": "reconstruction_clock_rows_mismatch"}
+    report.update(
+        sourceClockSha256=clock_digest,
+        reconstructionFrameCount=len(clip.frames),
+        **{key: clock[key] for key in identity_keys},
+    )
+    registration = registered_clip.metadata.get("sourcePoseRegistration")
+    camera = registration.get("camera") if isinstance(registration, dict) else None
+    camera_model = camera.get("cameraModel") if isinstance(camera, dict) else None
+    return {
+        **report,
+        "cameraModel": camera_model,
+        "reason": (
+            "affine_source_camera_has_no_metric_depth_gauge"
+            if camera_model == "fixed_scaled_orthographic"
+            else "independently_calibrated_source_camera_unavailable"
+        ),
+    }
+
+
 def align_motion_clip_to_video(
     clip: MotionClip,
     *,

@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 
-POLICY_VERSION = 15
+POLICY_VERSION = 17
 ALL_UNIFORM_SAMPLES = 'all_uniform_samples'
 MAX_TIMING_EVIDENCE_SAMPLE_GAP_SECONDS = 1.0
 MAX_OBSERVED_OBJECT_COUNT = 2_147_483_647
@@ -850,11 +850,16 @@ def evidence_prompt(requirements: list[dict[str, Any]], frames: list[dict[str, A
                     cycle_choices: dict[str, Any] | None = None,
                     semantic_labels: bool = False,
                     legacy_wire: bool = False,
-                    source_reference_context: dict[str, Any] | None = None) -> str:
+                    source_reference_context: dict[str, Any] | None = None,
+                    selected_requirement: dict[str, Any] | None = None) -> str:
     identity_instruction = ('For each supplied requirement description select supported, contradicted or unresolved. '
                             'Requirement descriptions identify semantic claims, not their chronological positions. '
                             if semantic_labels else
                             'For each exact requirementId return supported, contradicted or unresolved. ')
+    if selected_requirement is not None:
+        identity_instruction = (
+            'Review only the selected requirement below. Other requirements supply execution context. '
+            'Return one observation object without a requirement identity; code owns its request mapping. ')
     display_requirements = ([{**{key: value for key, value in row.items() if key != 'id'},
                              'kind': next((kind for kind in ('phase', 'variant', 'equipment')
                                            if row['id'].startswith(kind + '_')), row['id'])}
@@ -929,6 +934,12 @@ def evidence_prompt(requirements: list[dict[str, Any]], frames: list[dict[str, A
         '{"observations": [{"' + identity_field + '": <exact supplied ' + identity_kind
         + '>, "verdict": "supported" | "contradicted" | "unresolved", '
         + '"evidenceFrameIds": [<exact supplied frame IDs>]' + object_count_shape + '}]}')
+    if selected_requirement is not None:
+        object_count_shape = (', "observedObjectCount": <integer>'
+                              if 'minimumObjectCount' in selected_requirement else '')
+        response_shape = ('{"verdict": "supported" | "contradicted" | "unresolved", '
+                          '"evidenceFrameIds": [<selected supplied frame choices>]'
+                          + object_count_shape + '}')
     prompt = (
         instruction + 'Response shape: ' + response_shape
         + '. The structured response schema supplied to the decoder is authoritative; follow it exactly.\n'
@@ -937,7 +948,49 @@ def evidence_prompt(requirements: list[dict[str, Any]], frames: list[dict[str, A
     )
     if source_reference_context is not None and not legacy_wire:
         prompt += source_reference_review_prompt_section(source_reference_context)
+    if selected_requirement is not None:
+        prompt += '\nSelected requirement: ' + json.dumps(
+            {key: value for key, value in selected_requirement.items() if key != 'id'})
     return prompt
+
+
+def request_keyed_evidence(requirements, frames, request, *,
+                           allow_cyclic_phase_order=False, cycle_choices=None,
+                           source_reference_context=None):
+    """Bind each answer to its request, never infer identity from model prose."""
+    observations, receipts = [], []
+    for requirement in requirements:
+        schema = evidence_schema([requirement], frames, cycle_choices=cycle_choices,
+                                 semantic_labels=True)['properties']['observations']['items']['oneOf'][0]
+        schema['properties'].pop('requirement')
+        schema['required'].remove('requirement')
+        schema['properties']['evidenceFrameIds']['maxItems'] = evidence_frame_id_limit(
+            requirement, requirements, frames)
+        prompt = evidence_prompt(requirements, frames, semantic_labels=True,
+            allow_cyclic_phase_order=allow_cyclic_phase_order, cycle_choices=cycle_choices,
+            source_reference_context=source_reference_context, selected_requirement=requirement)
+        payload = request(prompt, schema, evidence_response_token_budget(
+            [requirement], frames, semantic_labels=True))
+        valid_shape = (isinstance(payload, dict)
+            and set(schema['required']).issubset(payload)
+            and not set(payload) - set(schema['properties']))
+        receipts.append({'requirementId': requirement['id'], 'response': payload,
+                         'prompt': prompt, 'schema': schema, 'mappingValid': valid_shape})
+        if not valid_shape:
+            # Missing/extra fields cannot be converted into a supported observation.
+            continue
+        ids = payload['evidenceFrameIds']
+        if isinstance(ids, list) and ALL_UNIFORM_SAMPLES in ids:
+            if (requirement['id'] != 'clean_interval' or payload['verdict'] != 'supported'
+                    or ids != [ALL_UNIFORM_SAMPLES]):
+                continue
+            payload = {**payload, 'evidenceFrameIds': [
+                frame['id'] for frame in frames if frame.get('sampling') == 'uniform']}
+        observations.append({**payload, 'requirementId': requirement['id']})
+    # All substantive evidence, count, chronology and coverage checks stay in
+    # aggregate_evidence, including unresolved requirements omitted above.
+    return {'observations': observations}, {
+        'attempted': False, 'mode': 'request_owned_requirements', 'requests': receipts}
 
 
 def resolve_semantic_evidence(payload: Any, requirements: list[dict[str, Any]],
@@ -1057,7 +1110,7 @@ def aggregate_evidence(payload: Any, requirements: list[dict[str, Any]],
         phase_spans.append((rid, int(rid.removeprefix('phase_')), span))
     if len(phase_spans) == sum(r['id'].startswith('phase_') for r in requirements) and len(phase_spans) > 1:
         chronological = sorted(phase_spans, key=lambda entry: (entry[2][0], entry[2][1]))
-        no_overlap = all(left[2][1] <= right[2][0]
+        no_overlap = all(left[2][1] <= right[2][0] and left[2] != right[2]
                          for left, right in zip(chronological, chronological[1:]))
         indices = [entry[1] for entry in chronological]
         ordered = indices == sorted(indices)
@@ -1088,6 +1141,83 @@ def aggregate_evidence(payload: Any, requirements: list[dict[str, Any]],
 
 
 _INTERVAL_ACTION_FIELDS = ('earlier_interval_action', 'later_interval_action')
+
+
+def review_bound_phase_sequence(payload, requirements, frames, request, *,
+                                allow_cyclic_phase_order=False, cycle_choices=None,
+                                source_reference_context=None):
+    """Review one code-bound chain, never let model-supplied identity bind evidence.
+
+    Individual positive observations establish neither a common repetition nor
+    completion. Require connected observed intervals before a joint visual check.
+    The receipt hashes the actual citations and their provenance; it is not an
+    authority token accepted from the model or a replacement for other gates.
+    """
+    evidence = aggregate_evidence(payload, requirements, frames,
+        allow_cyclic_phase_order=allow_cyclic_phase_order, cycle_choices=cycle_choices)
+    phases = [row for row in requirements if row['id'].startswith('phase_')]
+    receipt = {'attempted': False, 'passed': False, 'reason': None}
+    if len(phases) < 2:
+        return evidence, {**receipt, 'passed': True, 'reason': 'not_multi_phase'}
+    if not evidence['passed']:
+        return evidence, {**receipt, 'reason': 'individual_evidence_incomplete'}
+    by_id = {row['requirementId']: row for row in evidence['observations']}
+    available = {frame['id']: frame for frame in frames}
+    chain = []
+    for phase in phases:
+        cited = sorted((available[i] for i in by_id[phase['id']]['evidenceFrameIds']),
+                       key=lambda frame: frame['timestampSeconds'])
+        chain.append({'requirement': phase, 'frames': cited})
+    chain.sort(key=lambda row: row['frames'][0]['timestampSeconds'])
+    spans = [(row['frames'][0]['timestampSeconds'], row['frames'][-1]['timestampSeconds'])
+             for row in chain]
+    connected = (all(math.isfinite(start) and math.isfinite(end) and start < end
+                     for start, end in spans)
+                 and all(left[1] == right[0] for left, right in zip(spans, spans[1:])))
+    sequence_rows = [by_id[rid] for rid in ('action', 'completion') if rid in by_id]
+    within_chain = all(spans[0][0] <= available[i]['timestampSeconds'] <= spans[-1][1]
+                       for row in sequence_rows for i in row['evidenceFrameIds'])
+    if not connected or not within_chain:
+        receipt['reason'] = 'connected_execution_evidence_missing'
+    else:
+        bound = {'phases': chain, 'sequenceObservations': sequence_rows,
+                 'sequenceFrames': [available[i] for i in sorted({
+                     i for row in sequence_rows for i in row['evidenceFrameIds']})],
+                 'contextSha256': source_reference_review_context_sha256(source_reference_context)}
+        receipt['executionEvidenceSha256'] = hashlib.sha256(
+            json.dumps(bound, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+        receipt['boundEvidence'] = bound
+        fields = ('same_execution', 'phase_actions_observed', 'completion_observed', 'unoccluded')
+        schema = {'type': 'object', 'additionalProperties': False, 'required': list(fields),
+                  'properties': {key: {'type': 'string', 'enum': ['observed', 'not_observed', 'unclear']}
+                                 for key in fields}}
+        prompt = (
+            'Check ONLY this code-selected connected execution against the attached source images. '
+            'Each phase must visibly perform its stated action in its cited interval; shared turning '
+            'frames are allowed. Confirm the intervals belong to ONE execution, not different '
+            'repetitions or a side change. Confirm the cited action/completion claims within that '
+            'same execution. A posture, ordered timestamps, or an expected exercise is not motion '
+            'evidence. Missing transitions, occlusion, or ambiguity must be unclear/not_observed. '
+            'Do not supply IDs, timestamps, or substitute other samples.\n'
+            + json.dumps({'phases': [{'requirement': row['requirement']['description'],
+                                      'frames': evidence_prompt_inventory(row['frames'])}
+                                     for row in chain],
+                          'sequenceRequirements': [row['description'] for row in requirements
+                                                   if row['id'] in {'action', 'completion'}],
+                          'sequenceObservations': sequence_rows,
+                          'sequenceFrames': evidence_prompt_inventory(bound['sequenceFrames'])}, sort_keys=True)
+            + source_reference_review_prompt_section(source_reference_context))
+        answer = request(prompt, schema, 256)
+        receipt.update(attempted=True, prompt=prompt, response=answer,
+                       passed=isinstance(answer, dict) and set(answer) == set(fields)
+                       and all(answer[key] == 'observed' for key in fields))
+        receipt['reason'] = None if receipt['passed'] else 'execution_sequence_not_observed'
+    if not receipt['passed']:
+        failed = {row['id'] for row in phases} | {row['requirementId'] for row in sequence_rows}
+        evidence = {**evidence, 'passed': False, 'reviewStatus': 'incomplete',
+                    'errors': [*evidence['errors'], receipt['reason']],
+                    'unresolvedRequirementIds': sorted(set(evidence['unresolvedRequirementIds']) | failed)}
+    return evidence, receipt
 
 
 def cycle_semantic_question(requirements: list[dict[str, Any]], frames: list[dict[str, Any]],

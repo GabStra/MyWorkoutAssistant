@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 from pathlib import Path
 
 import numpy as np
@@ -1038,6 +1039,103 @@ def reviewed_source_support_veto(evidence, source_video_path):
     return None
 
 
+def conditional_ground_support_hypothesis(
+    evidence, video_path, contract, *, allow_inferred_support=False,
+    require_observed_support=True,
+):
+    """Describe a source-bound possibility, never an observed contact or fit input."""
+    if allow_inferred_support is not True or require_observed_support is not False:
+        return None
+    explicit = _validated_structured_definition_support(contract)
+    if (explicit is None or contract.get('groundContactMode') != 'continuous'
+            or explicit['required'] or explicit['prohibited']
+            or explicit['bilateralExecution'].get('stance')):
+        return None
+
+    from .body_support_observation import validated_body_support_answer
+    from .source_frame_clock import load_verified_source_frame_clock, source_frame_clock_path_for_video
+    from .source_observability import foot_endpoint_evidence_status
+
+    try:
+        review = evidence['reviewedNegativeSupport']
+        if (evidence.get('stationarySoleIntervalReview')
+                or reviewed_source_support_veto(evidence, video_path) is not None):
+            return None
+        path = Path(video_path)
+        clock_path = source_frame_clock_path_for_video(path)
+        clock = load_verified_source_frame_clock(clock_path, expected_video_path=path)
+        video_sha = clock['outputVideoSha256']
+        clock_sha = hashlib.sha256(clock_path.read_bytes()).hexdigest()
+        if (review['videoSha256'], review['clockSha256']) != (video_sha, clock_sha):
+            return None
+        observation = evidence['bodySupportObservation']
+        answer = validated_body_support_answer(observation)
+        if (answer is None or observation['sourceVideoSha256'] != video_sha
+                or observation.get('contactTimeline')):
+            return None
+        frames = clock['frames']
+        fps = clock['outputFps']
+        patch = evidence['footPatchEvidence']
+        if (patch['sourceVideoSha256'] != video_sha
+                or patch['sourceFrameCount'] != len(frames)
+                or set(review['feet']) != {'left', 'right'}):
+            return None
+        for side, rows in review['feet'].items():
+            if (not all(row['surface'] == 'same_floor_no_local_riser' for row in rows)
+                    or not any(row['heel'] == 'clear' for row in rows)
+                    or any(answer.get(f'{side}Foot{field}') != 'unknown'
+                           for field in ('', 'Surface', 'ContactContinuity', 'SurfaceMotion'))
+                    or foot_endpoint_evidence_status(observation, side)['basis']
+                    != 'reviewed_visible_endpoints'
+                    or patch['feet'][side]['states'] != ['unknown'] * len(frames)):
+                return None
+        for sample in observation['footEndpointEvidence']['frames']:
+            index = sample['nativeVideoFrameIndex']
+            if (type(index) is not int or not 0 <= index < len(frames)
+                    or not math.isclose(sample['nativeTimeSec'], index / fps,
+                                        rel_tol=0, abs_tol=1e-6)):
+                return None
+        return {
+            'kind': 'inferred_bilateral_forefoot_support_hypothesis',
+            'status': 'conditional_nonadmitted',
+            'sourceSupportApproved': False,
+            'geometryApproved': False,
+            'contactMotion': 'unknown',
+            'sourceVideoSha256': video_sha,
+            'sourceFrameClockSha256': clock_sha,
+            'sides': {
+                side: [{**frame, 'selectedTimeSec': frame['outputFrameIndex'] / fps}
+                       for frame in frames]
+                for side in ('left', 'right')
+            },
+        }
+    except (OSError, KeyError, TypeError, ValueError, AttributeError, OverflowError):
+        return None
+
+
+def _unresolved_continuous_full_sole_claims(evidence):
+    """An entirely unknown same-cut patch does not corroborate a coarse sole claim."""
+    from .body_support_observation import validated_body_support_answer
+
+    observation = evidence.get('bodySupportObservation') or {}
+    patch = evidence.get('footPatchEvidence') or {}
+    digest = evidence.get('sourceVideoSha256')
+    if (not digest or observation.get('sourceVideoSha256') != digest
+            or patch.get('sourceVideoSha256') != digest):
+        return []
+    answer = validated_body_support_answer(observation) or {}
+    return [
+        side for side in ('left', 'right')
+        if answer.get(f'{side}Foot') == 'stationary_full_sole'
+        and answer.get(f'{side}FootSurface') == 'ground'
+        and answer.get(f'{side}FootContactContinuity') == 'continuous'
+        and (states := (patch.get('feet', {}).get(side) or {}).get('states'))
+        and isinstance(states, list)
+        and len(states) == patch.get('sourceFrameCount')
+        and all(state == 'unknown' for state in states)
+    ]
+
+
 def pre_reconstruction_source_support_readiness(
         source_evidence, *, source_frames=None, ground_contact_mode=None,
         source_pose=None, source_video_path=None, exercise_motion_contract=None):
@@ -1065,6 +1163,15 @@ def pre_reconstruction_source_support_readiness(
                 'sourceEndpointEvidence': endpoints,
                 'rejectionReasons': [*readiness.get('rejectionReasons', []),
                                      'physical_endpoint_visibility_unresolved']}
+    if readiness['passed'] and ground_contact_mode == 'continuous':
+        unresolved_claims = _unresolved_continuous_full_sole_claims(evidence)
+        if unresolved_claims:
+            # Continuity alone does not require either side to stay planted.
+            # Do not let a count from other rows certify a separate explicit
+            # continuous full-sole claim whose entire patch remains unknown.
+            return {**readiness, 'status': 'incomplete', 'available': False, 'passed': False,
+                    'unresolvedContinuousFullSoleClaimSides': unresolved_claims,
+                    'rejectionReasons': ['continuous_full_sole_claim_unverified']}
     if readiness['passed'] and ground_contact_mode in {'continuous', 'intermittent'}:
         from .body_support_observation import materialize_stationary_sole_support
         from .controlled_motion import source_support_authority

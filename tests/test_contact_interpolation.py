@@ -107,6 +107,49 @@ def _native_episode(start, end, anchor):
     }
 
 
+@pytest.mark.parametrize("mode", ["stationary", "verticalOnly"])
+def test_native_material_sample_rows_keep_fade_clock_seam_and_typed_policy(mode):
+    from exercise_motion_pkg.contact_interpolation import native_material_playback_residuals
+    from exercise_motion_pkg.controlled_motion import native_material_contact_domain
+
+    episode = _native_episode(0, 1, "fixed-material")
+    episode["mode"] = mode
+    if mode == "verticalOnly":
+        episode.pop("targetWorld")
+    tracks = {"version": 2, "left": {
+        "active": [True, True, False],
+        "directions": [[0., 0., 1.]] * 3,
+        "sideAxes": [[1., 0., 0.]] * 3,
+        "anchorIds": ["fixed-material", "fixed-material", None],
+        "episodes": [episode],
+    }}
+    cursors = np.array([0., .25, 1.5, 2., 2.5, 3.])
+    names = ["left_ankle", "left_foot"]
+    points = np.tile([[0., .02, 0.], [0., .02, 1.]], (len(cursors), 1, 1))
+    offsets = np.array([[0., 0., 0.], [0., 0., 1.]])
+    axes = {"left": np.tile([1., 0., 0.], (len(cursors), 1))}
+    options = dict(cyclic=True, key_side_axes=None, dense_side_axes=axes,
+                   native_geometry=None, foot_scale=None, include_keyframe_clock=False)
+    original = native_material_contact_domain(
+        None, points, names, offsets, tracks, cursors, **options)
+    samples = []
+    replay = native_material_contact_domain(
+        None, points, names, offsets, tracks, cursors,
+        sample_rows_out=samples, **options)
+    assert replay == original
+    vectors = native_material_playback_residuals(
+        points, names, offsets, tracks, cursors, wrap=True,
+        fractional_side_axes=axes)
+    fractional = [row for row in samples if row["clock"] == "playback"]
+    assert [row["cursor"] for row in fractional] == [.25, 1.5, 2.5]
+    np.testing.assert_allclose([row["weight"] for row in fractional], [.5625, .5, .5])
+    for row in samples:
+        assert row["anchorId"] == "fixed-material" and row["mode"] == mode
+        np.testing.assert_array_equal(row["vector"], vectors[row["sampleIndex"]])
+    np.testing.assert_allclose([row["vector"][1] for row in fractional],
+                               [.01125, .01, .01])
+
+
 def test_native_episode_validation_rejects_unsorted_producer_order():
     """An artifact that passes Python validation must satisfy playback order."""
     episodes = [_native_episode(3, 4, 'later'), _native_episode(0, 2, 'early'),

@@ -82,48 +82,49 @@ def _stable_lengths(points, names, binding):
     return result
 
 
-def _torso_cap_axes(points, names, axes, shoulder_width, arm_lengths):
+def _torso_cap_axes(points, names, axes):
     """The native pelvis and aligned upper-chest frames used by cap spheres."""
-    output_pelvis, output_shoulder = [], []
-    def norm(v, fallback):
-        return _unit(v, fallback)
+    def dot(a, b):
+        return np.sum(a * b, axis=-1, keepdims=True)
+
     def aligned(reference, candidate):
         side, up, forward = candidate
-        if np.dot(side, reference[0]) < 0:
-            side = -side
-        return side, up, norm(np.cross(side, up), forward)
-    def spine_axes(previous, before, center, after, reference):
-        tangent = norm(after - before, norm(after - center, reference[1]))
-        side = norm(reference[0] - tangent * np.dot(reference[0], tangent), reference[0])
-        return side, tangent, norm(np.cross(side, tangent), reference[2])
-    for row, body in zip(points, axes):
-        at = lambda name: row[names.index(name)]
-        side, up, forward = body
-        hip = (at("left_hip") + at("right_hip")) * .5
-        torso = at("neck") - hip
-        torso_up = norm(torso, up)
-        waist_source = at("spine1") if "spine1" in names else hip + torso * .40
-        chest_source = at("spine2") if "spine2" in names else waist_source * .55 + at("neck") * .45
-        upper_source = at("spine3") if "spine3" in names else chest_source * .65 + at("neck") * .35
-        waist = waist_source * .5 + (hip + chest_source) * .25
-        chest = chest_source * .5 + (waist_source + upper_source) * .25
-        upper = upper_source * .5 + (chest_source + at("neck")) * .25
-        pelvis_up = norm(waist - hip, torso_up)
-        hip_side = at("left_hip") - at("right_hip")
-        pelvis_side = norm(hip_side - pelvis_up * np.dot(hip_side, pelvis_up), -side)
-        pelvis = (pelvis_side, pelvis_up, norm(np.cross(pelvis_side, pelvis_up), -forward))
-        waist_frame = aligned(pelvis, spine_axes(pelvis, hip, waist, chest, pelvis))
-        chest_frame = aligned(waist_frame, spine_axes(waist_frame, waist, chest, upper, waist_frame))
-        upper_frame = aligned(chest_frame, spine_axes(chest_frame, chest, upper,
-                                                       (at("left_shoulder") + at("right_shoulder")) * .5,
-                                                       chest_frame))
-        shoulder_side = norm(at("left_shoulder") - at("right_shoulder"), -side)
-        shoulder_vector = at("neck") - upper_source
-        shoulder_up = norm(shoulder_vector - shoulder_side * np.dot(shoulder_vector, shoulder_side), torso_up)
-        shoulder_axes = (shoulder_side, shoulder_up, norm(np.cross(shoulder_side, shoulder_up), -forward))
-        output_pelvis.append(pelvis)
-        output_shoulder.append(aligned(upper_frame, shoulder_axes))
-    return np.asarray(output_pelvis), np.asarray(output_shoulder)
+        side = np.where(dot(side, reference[0]) < 0, -side, side)
+        return side, up, _unit(np.cross(side, up), forward)
+
+    def spine_axes(before, center, after, reference):
+        lateral, vertical, sagittal = reference
+        tangent = _unit(after - before, _unit(after - center, vertical))
+        side = _unit(lateral - tangent * dot(lateral, tangent), lateral)
+        return aligned(reference, (side, tangent, _unit(np.cross(side, tangent), sagittal)))
+
+    def at(name):
+        return points[:, names.index(name)]
+
+    side, up, forward = np.moveaxis(axes, 1, 0)
+    neck = at("neck")
+    hip = (at("left_hip") + at("right_hip")) * .5
+    torso = neck - hip
+    torso_up = _unit(torso, up)
+    waist_source = at("spine1") if "spine1" in names else hip + torso * .40
+    chest_source = at("spine2") if "spine2" in names else waist_source * .55 + neck * .45
+    upper_source = at("spine3") if "spine3" in names else chest_source * .65 + neck * .35
+    waist = waist_source * .5 + (hip + chest_source) * .25
+    chest = chest_source * .5 + (waist_source + upper_source) * .25
+    upper = upper_source * .5 + (chest_source + neck) * .25
+    pelvis_up = _unit(waist - hip, torso_up)
+    hip_side = at("left_hip") - at("right_hip")
+    pelvis_side = _unit(hip_side - pelvis_up * dot(hip_side, pelvis_up), -side)
+    pelvis = (pelvis_side, pelvis_up, _unit(np.cross(pelvis_side, pelvis_up), -forward))
+    waist_frame = spine_axes(hip, waist, chest, pelvis)
+    chest_frame = spine_axes(waist, chest, upper, waist_frame)
+    shoulder_center = (at("left_shoulder") + at("right_shoulder")) * .5
+    upper_frame = spine_axes(chest, upper, shoulder_center, chest_frame)
+    shoulder_side = _unit(at("left_shoulder") - at("right_shoulder"), -side)
+    shoulder_vector = neck - upper_source
+    shoulder_up = _unit(shoulder_vector - shoulder_side * dot(shoulder_vector, shoulder_side), torso_up)
+    shoulder_axes = (shoulder_side, shoulder_up, _unit(np.cross(shoulder_side, shoulder_up), -forward))
+    return np.stack(pelvis, axis=1), np.stack(aligned(upper_frame, shoulder_axes), axis=1)
 
 
 def _native_side(direction, axes):
@@ -138,8 +139,21 @@ def _native_side(direction, axes):
 
 
 def _native_side_rows(directions, axes):
-    return np.asarray([_native_side(_unit(direction, np.zeros(3)), frame)
-                       for direction, frame in zip(directions, axes)])
+    return _projected_native_side(_unit(directions, np.zeros(3)), axes)
+
+
+def _projected_native_side(direction, axes):
+    side, up, forward = np.moveaxis(axes, -2, 0)
+
+    def project(axis):
+        return axis - direction * np.sum(axis * direction, axis=-1, keepdims=True)
+
+    lateral = project(side)
+    sagittal = project(forward)
+    return np.where(np.linalg.norm(lateral, axis=-1, keepdims=True) > .18,
+                    _unit(lateral, forward),
+                    np.where(np.linalg.norm(sagittal, axis=-1, keepdims=True) > .18,
+                             _unit(sagittal, forward), _unit(project(up), forward)))
 
 
 def _limb_side_tracks(points, names, axes, binding, frames):
@@ -156,6 +170,12 @@ def _limb_side_tracks(points, names, axes, binding, frames):
                 raw = np.broadcast_to(raw, (len(points), 3))
             if raw.shape != (len(points), 3) or not np.isfinite(raw).all():
                 raise ValueError(f"limbSides[{key}] must be finite frames x 3")
+            directions = _unit(points[:, names.index(end)] - points[:, names.index(start)], np.zeros(3))
+            projected = raw - directions * np.sum(raw * directions, axis=1, keepdims=True)
+            track = _unit(projected, _projected_native_side(directions, axes))
+            track[np.linalg.norm(directions, axis=1) <= 1e-8] = 0.
+            result[key] = track
+            continue
         track = []
         previous = None
         for i in range(len(points)):
@@ -197,70 +217,51 @@ def _limb_side_tracks(points, names, axes, binding, frames):
     return result
 
 
-def _segment_mesh(points, start, end, widths, depths, sides, start_insets, end_insets,
+def _segment_mesh(start, end, widths, depth_scale, sides, start_inset, end_inset,
                   bulge, position, *, round_end=False):
-    frame_vertices = []
-    triangle_faces = None
-    for i, (a, b) in enumerate(zip(start, end)):
-        direction = _unit(b - a, np.zeros(3))
-        length = np.linalg.norm(b - a)
-        if length <= .0001:
-            raise ValueError("wearSegment cannot render a zero-length bone")
-        safe_a = a + direction * min(start_insets[i], length * .15)
-        safe_b = b - direction * min(end_insets[i], length * .15)
-        if np.linalg.norm(safe_b - safe_a) <= 1e-4:
-            raise ValueError("wearSegment insets collapse the native segment")
-        axis = sides[i] - direction * np.dot(sides[i], direction)
-        axis = _unit(axis, _native_side(direction, np.eye(3)))
-        depth = _unit(np.cross(axis, direction), np.asarray([0., 0., 1.]))
+    delta = end - start
+    direction = _unit(delta, np.zeros(3))
+    length = np.linalg.norm(delta, axis=1, keepdims=True)
+    if np.any(length <= .0001):
+        raise ValueError("wearSegment cannot render a zero-length bone")
+    safe_a = start + direction * np.minimum(start_inset, length * .15)
+    safe_b = end - direction * np.minimum(end_inset, length * .15)
+    if np.any(np.linalg.norm(safe_b - safe_a, axis=1) <= 1e-4):
+        raise ValueError("wearSegment insets collapse the native segment")
+    axis = sides - direction * np.sum(sides * direction, axis=1, keepdims=True)
+    axis = _unit(axis, _projected_native_side(direction, np.eye(3)))
+    depth = _unit(np.cross(axis, direction), np.asarray([0., 0., 1.]))
 
-        def ring(center, width):
-            half_width = width * .5
-            front_depth = width * depths[i]
-            back_depth = width * depths[i]
-            corners = [
-                center + axis * half_width + depth * front_depth,
-                center - axis * half_width + depth * front_depth,
-                center - axis * half_width - depth * back_depth,
-                center + axis * half_width - depth * back_depth,
-            ]
-            bevel = .30
-            return np.asarray([
-                corners[index] * (1. - bevel) + corners[(index + offset) % 4] * bevel
-                for index in range(4) for offset in (-1, 1)
-            ])
+    def ring(center, width):
+        lateral = axis * (width * .5)
+        sagittal = depth * (width * depth_scale)
+        corners = np.stack((center + lateral + sagittal, center - lateral + sagittal,
+                            center - lateral - sagittal, center + lateral - sagittal), axis=1)
+        return (np.repeat(corners, 2, axis=1) * .70
+                + corners[:, [3, 1, 0, 2, 1, 3, 2, 0]] * .30)
 
-        lower = ring(safe_a, widths[i, 0])
-        upper = ring(safe_b, widths[i, 1])
-        rings = [lower, upper]
-        if bulge[i, 0] > 1:
-            t = float(np.clip(position[i], .2, .8))
-            center = safe_a * (1 - t) + safe_b * t
-            interpolated_width = widths[i, 0] + (widths[i, 1] - widths[i, 0]) * t
-            width = max(widths[i, 0], widths[i, 1], interpolated_width) * bulge[i, 0]
-            rings.append(ring(center, width))
-        tip = (safe_b + direction * widths[i, 1] * .25) if round_end else None
-        frame_vertices.append(np.concatenate([*rings, tip[None]] if round_end else rings, axis=0))
-        if triangle_faces is None:
-            ring_indexes = [list(range(j * 8, (j + 1) * 8)) for j in range(len(rings))]
-            if bulge[i, 0] > 1:
-                # Native keeps vertex order lower, upper, bulge, while it
-                # emits the two walls lower→bulge→upper.
-                triangle_faces = [face for lo, hi in ((ring_indexes[0], ring_indexes[2]),
-                                                        (ring_indexes[2], ring_indexes[1]))
-                                  for face in _strip_triangles(lo, hi)]
-            else:
-                triangle_faces = [face for face in _strip_triangles(ring_indexes[0], ring_indexes[1])]
-            triangle_faces.append(ring_indexes[0])
-            end_ring = ring_indexes[1]
-            if round_end:
-                tip_index = len(rings) * 8
-                reversed_end = list(reversed(end_ring))
-                triangle_faces.extend([[tip_index, reversed_end[j], reversed_end[(j + 1) % 8]]
-                                       for j in range(8)])
-            else:
-                triangle_faces.append(list(reversed(end_ring)))
-    return np.asarray(frame_vertices, dtype=float), _triangulate(triangle_faces)
+    lower_width, upper_width = widths
+    rings = [ring(safe_a, lower_width), ring(safe_b, upper_width)]
+    lower, upper = list(range(8)), list(range(8, 16))
+    if bulge > 1.:
+        t = float(np.clip(position, .2, .8))
+        interpolated_width = lower_width + (upper_width - lower_width) * t
+        rings.append(ring(safe_a * (1 - t) + safe_b * t,
+                          max(lower_width, upper_width, interpolated_width) * bulge))
+        # Vertices: lower, upper, bulge. Walls: lower→bulge→upper.
+        middle = list(range(16, 24))
+        faces = _strip_triangles(lower, middle) + _strip_triangles(middle, upper)
+    else:
+        faces = _strip_triangles(lower, upper)
+    faces.append(lower)
+    upper.reverse()
+    if round_end:
+        tip_index = len(rings) * 8
+        rings.append((safe_b + direction * upper_width * .25)[:, None, :])
+        faces.extend([[tip_index, upper[j], upper[(j + 1) % 8]] for j in range(8)])
+    else:
+        faces.append(upper)
+    return np.concatenate(rings, axis=1), _triangulate(faces)
 
 
 def _sphere_mesh(points, centers, axes, radii):
@@ -432,12 +433,9 @@ def body_surface_primitive_meshes(points, names, frames=None, binding=None):
             return width * .08 if any(name.endswith("_" + part) for part in capnames) else 0.
         si = inset(start, start_width)
         ei = inset(end, end_width)
-        verts, tris = _segment_mesh(points,
+        verts, tris = _segment_mesh(
             display_points[:, names.index(start)], display_points[:, names.index(end)],
-            np.broadcast_to([start_width, end_width], (len(points), 2)),
-            np.full(len(points), depth_scale), sides[key], np.full(len(points), si),
-            np.full(len(points), ei), np.full((len(points), 1), bulge_scale),
-            np.full(len(points), bulge_position))
+            (start_width, end_width), depth_scale, sides[key], si, ei, bulge_scale, bulge_position)
         meshes[f"wearSegment:{key}"] = {"vertices": verts.reshape(len(points), -1, 3), "triangles": tris}
 
     # The renderer's palms use wearSegment with a rounded tip and clip-bound
@@ -452,10 +450,9 @@ def body_surface_primitive_meshes(points, names, frames=None, binding=None):
         end_width = max(wrist_width * 1.10, hand_length * .50) * .65
         directions = display_points[:, names.index(hand)] - display_points[:, names.index(wrist)]
         preferred = _native_side_rows(directions, axes)
-        verts, tris = _segment_mesh(points, display_points[:, names.index(wrist)],
-            display_points[:, names.index(hand)], np.broadcast_to([wrist_width, end_width], (len(points), 2)),
-            np.full(len(points), .36), preferred, np.full(len(points), wrist_width * .08),
-            np.zeros(len(points)), np.full((len(points), 1), 1.12), np.full(len(points), .58), round_end=True)
+        verts, tris = _segment_mesh(display_points[:, names.index(wrist)],
+            display_points[:, names.index(hand)], (wrist_width, end_width),
+            .36, preferred, wrist_width * .08, 0., 1.12, .58, round_end=True)
         meshes[f"wearSegment:{hand_key}"] = {"vertices": verts.reshape(len(points), -1, 3), "triangles": tris}
 
     # Native sphere radii depend on clip-bound limb dimensions. Shoulder and
@@ -463,10 +460,9 @@ def body_surface_primitive_meshes(points, names, frames=None, binding=None):
     shoulder_width = float(binding.get("shoulderWidth", np.linalg.norm(
         points[0, names.index("left_shoulder")] - points[0, names.index("right_shoulder")])
         if "left_shoulder" in names and "right_shoulder" in names else 0.))
-    arm_lengths = [lengths.get(f"{side}_shoulder->{side}_elbow", 0.) for side in ("left", "right")]
     if all(name in names for name in ("pelvis", "neck", "left_hip", "right_hip",
                                       "left_shoulder", "right_shoulder")) and shoulder_width > .0001:
-        pelvis_axes, shoulder_axes = _torso_cap_axes(display_points, names, axes, shoulder_width, arm_lengths)
+        pelvis_axes, shoulder_axes = _torso_cap_axes(display_points, names, axes)
     else:
         pelvis_axes, shoulder_axes = axes, axes
     for joint in _CAP_JOINTS:
@@ -569,6 +565,21 @@ def body_surface_primitive_meshes(points, names, frames=None, binding=None):
             rest_pitch = pitch_binding.get(side)
             if rest_pitch is not None and (isinstance(rest_pitch, bool) or not np.isfinite(float(rest_pitch))):
                 raise ValueError(f"footRestPitchRadians[{side}] must be finite")
+            if native_foot_geometry is not None:
+                # The calibrated native builder already accepts a frame batch
+                # and intentionally ignores legacy pitch/orientation overrides.
+                # Retain exactly its vertex order and named material topology.
+                ankles = points[:, names.index(ankle_name)]
+                toes = points[:, names.index(toe_name)]
+                if np.any(np.linalg.norm(toes - ankles, axis=1) <= .0001):
+                    raise ValueError(f"native shoe geometry requires a nonzero {side} ankle-foot vector")
+                meshes[f"wearShoe:{key}"] = {
+                    "vertices": shoe_vertices(
+                        ankles, toes, lateral_rows, rest_pitch, foot_scale,
+                        native_geometry=native_foot_geometry["sides"][side]),
+                    "triangles": shoe_triangles(),
+                }
+                continue
             vertices = []
             for index, row in enumerate(points):
                 orientation = orientation_binding.get(side)

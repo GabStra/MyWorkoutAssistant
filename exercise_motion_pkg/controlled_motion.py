@@ -6771,7 +6771,7 @@ def native_material_key_sample_requirements_by_side(tracks):
 def native_material_contact_domain(key_points, dense_points, names, offsets, tracks,
                                    dense_cursors, *, cyclic, key_side_axes,
                                    dense_side_axes, native_geometry, foot_scale,
-                                   include_keyframe_clock=True):
+                                   include_keyframe_clock=True, sample_rows_out=None):
     """One typed material-contact domain for iterate admission and final checks.
 
     Callers supply the actual stage geometry and its matching material axes;
@@ -6824,7 +6824,8 @@ def native_material_contact_domain(key_points, dense_points, names, offsets, tra
                 dense_points, names, offsets, tracks, dense_cursors, wrap=cyclic,
                 interpolation=INTERPOLATION, return_metrics=True,
                 fractional_side_axes=dense_side_axes,
-                native_geometry=native_geometry, foot_scale=foot_scale)
+                native_geometry=native_geometry, foot_scale=foot_scale,
+                sample_rows_out=sample_rows_out)
         key_metrics = {}
         if include_keyframe_clock:
             _, key_metrics = native_material_playback_residuals(
@@ -6832,7 +6833,7 @@ def native_material_contact_domain(key_points, dense_points, names, offsets, tra
                 np.arange(len(key_points), dtype=float),
                 wrap=False, interpolation=INTERPOLATION, return_metrics=True,
                 key_side_axes=key_side_axes, native_geometry=native_geometry,
-                foot_scale=foot_scale)
+                foot_scale=foot_scale, sample_rows_out=sample_rows_out)
             required = native_material_key_sample_requirements(tracks)
         metrics = merge_native_material_clock_metrics(dense_metrics, key_metrics)
         playback_required = {}
@@ -18375,7 +18376,8 @@ def _source_projection_constraint_report(constraint):
     return diagnostics
 
 
-def _prepare_source_projection_fit_constraints(payload, frames, names, points, pinned, scale):
+def _prepare_source_projection_fit_constraints(
+        payload, frames, names, points, pinned, scale, *, foot_ray_holdout_source_frames=()):
     """Project retained source observations into the fit using its fixed camera."""
     retained = payload.get('sourcePoseCameraReference')
     unavailable = {'available': False, 'observations': [], 'reason': 'source_camera_reference_missing'}
@@ -18447,6 +18449,7 @@ def _prepare_source_projection_fit_constraints(payload, frames, names, points, p
             or not np.isfinite(source_window_origin)):
         return {**unavailable, 'reason': 'invalid_fit_source_timestamps'}
     source_support_evidence = payload.get('sourceFootSupportEvidence') or {}
+    ray_holdouts = frozenset(foot_ray_holdout_source_frames)
     from .contact_constraints import (
         _foot_patch_times_in_parent_clock,
         _source_timeline_mapping_for_payload,
@@ -18991,6 +18994,12 @@ def _prepare_source_projection_fit_constraints(payload, frames, names, points, p
                 left = right - 1
                 span = float(times[right] - times[left])
                 alpha = 0. if span <= 1e-12 else float((source_time - times[left]) / span)
+            # A zero-weight neighbor is not evidence for this exposure.
+            # Exclude blind rays before the dependent heading-gauge fit, not
+            # merely from the residual rows emitted at the end.
+            effective = (left,) if alpha <= 0. else (right,) if alpha >= 1. else (left, right)
+            if any(frames[i].get('sourceFrameIndex') in ray_holdouts for i in effective):
+                continue
             source_ray = source_ray / np.linalg.norm(source_ray)
             source_angle = float(np.arctan2(source_ray[1], source_ray[0]))
             side_rays.append({
@@ -23057,6 +23066,36 @@ def root_travel_authority_from_generation_fit_report(
     return authority
 
 
+def prepare_registered_motion_target(payload, *, trajectory_input_digest, timeout_seconds):
+    """Prepare an authentic fit target from the verified source context alone."""
+    from .fit_runtime import FitSlotTimeout, cpu_fit_slot
+
+    if canonical_solver_input_digest(payload) != trajectory_input_digest:
+        raise ValueError('registered target input does not match the source-context digest')
+    with cpu_fit_slot(timeout_seconds=timeout_seconds) as waited:
+        remaining = timeout_seconds-float(waited)
+        if remaining <= 0.:
+            raise FitSlotTimeout(waited)
+        return _prepare_registered_motion_target_in_slot(
+            payload, trajectory_input_digest=trajectory_input_digest, timeout_seconds=remaining)
+
+
+def _prepare_registered_motion_target_in_slot(payload, *, trajectory_input_digest, timeout_seconds):
+    """Prepare source authority while the production fitter already owns its CPU slot."""
+    if canonical_solver_input_digest(payload) != trajectory_input_digest:
+        raise ValueError('registered target input does not match the source-context digest')
+    _, report = _fit_controlled_motion(
+        payload, max_evaluations=0, timeout_seconds=timeout_seconds,
+        trajectory_input_digest=trajectory_input_digest, registered_target_only=True)
+    if report.get('reason') != 'registered_source_target_prepared':
+        raise ValueError(f"unable to prepare registered source target: {report.get('reason')}")
+    authority = root_travel_authority_from_generation_fit_report(
+        report, solver_input_payload=payload)
+    if not authority or not authority.get('trajectoryFitTarget'):
+        raise ValueError('registered target producer did not bind its result to source context')
+    return authority
+
+
 def _trajectory_fit_clock_digest(payload):
     """Bind the fit rows to their ordered playback and source sample identities."""
     fields = ('timeSec', 'sourceFrameIndex', 'sourceTimeSec',
@@ -23485,6 +23524,8 @@ def _preserve_immutable_validation_candidate(payload, candidate, validated, repo
 
     original_rig = candidate.get('fixedRig') or {}
     validated_rig = validated.get('fixedRig') or {}
+    if original_rig.get('materialPhaseTrack') != validated_rig.get('materialPhaseTrack'):
+        raise ValueError('validated candidate body phase differs')
     for key in ('jointNames', 'parents', 'order', 'rotationJointNames', 'interpolation'):
         if original_rig.get(key) != validated_rig.get(key):
             raise ValueError(f'validated candidate fixed-rig {key} differs')
@@ -24629,6 +24670,7 @@ def fit_controlled_motion(payload, *, max_evaluations=None, timeout_seconds=None
                     root_travel_target_authority=_root_travel_target_authority,
                     trajectory_input_digest=trajectory_input_digest)
             elif periodic_proposal is not None:
+                periodic_started = monotonic()
                 result, report = _fit_controlled_motion(
                     payload, max_evaluations=max_evaluations, timeout_seconds=fit_timeout,
                     trajectory_input_digest=trajectory_input_digest,
@@ -24654,6 +24696,20 @@ def fit_controlled_motion(payload, *, max_evaluations=None, timeout_seconds=None
             "cpuFitQueueWaitSeconds": round(exc.waited_seconds, 3),
             "error": str(exc),
         }
+    registered_context = report.pop('_registeredContactFirstContext', None)
+    if registered_context is not None:
+        # The immutable validator schedules its own numerical slot. Run it
+        # only after the proposal's slot is released, using the remaining
+        # outer wall budget and the exact persisted, independently replayed
+        # payload. This is not authorization for a blind/source visual review
+        # or for publication.
+        from .source_coupled_inference import admit_registered_contact_first_replay
+
+        remaining = (None if fit_timeout is None else
+                     max(0., fit_timeout - (monotonic() - periodic_started)))
+        result, report = admit_registered_contact_first_replay(
+            payload, result, report, periodic_proposal, registered_context,
+            timeout_seconds=remaining)
     report['cpuFitQueueWaitSeconds'] = waited
     if (_validation_candidate is None and warm_start_candidate is None
             and report.get('reused') is not True
@@ -26159,7 +26215,8 @@ def _fit_controlled_motion(payload, *, max_evaluations=None, timeout_seconds=Non
                            root_travel_target_authority=None,
                            trajectory_input_digest=None,
                            candidate_repair=False,
-                           use_inferred_rolling_support=False, periodic_proposal=None):
+                           use_inferred_rolling_support=False, periodic_proposal=None,
+                           registered_target_only=False):
     """Fit with one local, motion-space view of materialized support evidence."""
     if warm_start_candidate is not None:
         if validation_candidate is not None or candidate_repair:
@@ -26192,6 +26249,7 @@ def _fit_controlled_motion(payload, *, max_evaluations=None, timeout_seconds=Non
                 candidate_repair=candidate_repair,
                 use_inferred_rolling_support=use_inferred_rolling_support,
                 periodic_proposal=periodic_proposal,
+                registered_target_only=registered_target_only,
             )
     # Bind the persisted fit to canonical evidence after the scoped fit-only
     # materialization has been removed. The scope can contain transient support
@@ -26349,7 +26407,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                                 root_travel_target_authority=None,
                                 trajectory_input_digest=None,
                                 candidate_repair=False,
-                                use_inferred_rolling_support=False, periodic_proposal=None):
+                                use_inferred_rolling_support=False, periodic_proposal=None,
+                                registered_target_only=False):
     """Return only a validated fit; otherwise retain the input with a report."""
     if warm_start and (validation_candidate is None or candidate_repair):
         raise ValueError(
@@ -27582,12 +27641,12 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         if (payload.get('loop') or {}).get('enabled') and validation_candidate is None
         else None)
 
-    independent_timeout_target_basis = None
+    independent_timeout_target_basis = rig.decode(rig.initial) if registered_target_only else None
     native_material_admission = (
         not pinned_foot_contact_owned
         and active_native_stationary_material_episode(
             native_foot_tracks, names, len(points)))
-    if (validation_candidate is None
+    if (validation_candidate is None and not registered_target_only
             and not body_support.get('required')
             and (pinned_foot_contact_owned or native_material_admission)):
         # Timed foot contacts still need root/leg initialization when no torso
@@ -27755,7 +27814,15 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         # Reuse compatible static support calibration, never another interval's
         # trajectory. Resizing a full-clip rig to a crop stretches its movement
         # phases and then makes those altered poses the articulation reference.
-        if generic_surface_only:
+        if registered_target_only:
+            # The registered proposal supplies the motion, not its target.
+            # Use the same candidate-independent basis used on a stock
+            # support-LS timeout and still run all target conditioning below.
+            independent_timeout_target_basis = rig.decode(rig.initial)
+            initialized_points = independent_timeout_target_basis.copy()
+            report['supportInitializationStrategy'] = 'registered_source_basis_without_support_solve'
+            report['supportInitializationSeconds'] = monotonic()-support_started
+        elif generic_surface_only:
             # Material patches constrain the trajectory, not a frozen joint-anchor pose.
             initialized_points = rig.decode(rig.initial)
             report['supportInitializationSeconds'] = monotonic() - support_started
@@ -28554,6 +28621,13 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 'sourcePoseAuthority': 'conditioned_reconstruction_not_independent_observation',
             }
         trajectory_fit_target = target
+        if registered_target_only:
+            travel = float(np.linalg.norm(np.ptp(target[:, rig.root], axis=0)))
+            report['rootTravelEvidence'] = {
+                'targetRangeMeters': travel, 'targetAuthority': 'fit_target',
+                'targetAuthorityAvailable': True, 'stationarySourceReference': travel <= 1e-9,
+            }
+            return payload, {**report, 'reason': 'registered_source_target_prepared'}
     else:
         trajectory_fit_target = _trajectory_fit_target_from_authority(
             root_travel_target_authority, payload, target.shape,
@@ -29064,6 +29138,15 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
     playback_rig = {'jointNames':names,'parents':rig.parents,'order':rig.order,'offsets':rig.offsets,
                     'rotationJointNames':[names[j] for j in rig.active],
                     'interpolation': INTERPOLATION}
+    def bind_immutable_body_phase(candidate):
+        fixed_rig = candidate.get('fixedRig') or {}
+        if 'materialPhaseTrack' in fixed_rig:
+            from .material_phase_playback import validate_periodic_body_phase_keys_and_tangents
+
+            validate_periodic_body_phase_keys_and_tangents(candidate)
+            playback_rig['materialPhaseTrack'] = deepcopy(fixed_rig['materialPhaseTrack'])
+        else:
+            playback_rig.pop('materialPhaseTrack', None)
     # Constrain the same quarter-frame locations used by independent playback
     # validation. A subframe alone can miss the maximum of a nonlinear FK arc.
     interval_count = count if cyclic else count-1
@@ -33946,6 +34029,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 fixed_rig_payload['supportJointTracks'] = support_joint_tracks
         else:
             submitted_rig = (validation_candidate.get('fixedRig') or {})
+            if not warm_start and 'materialPhaseTrack' in playback_rig:
+                fixed_rig_payload['materialPhaseTrack'] = deepcopy(playback_rig['materialPhaseTrack'])
             if 'supportJointTracks' in submitted_rig:
                 fixed_rig_payload['supportJointTracks'] = deepcopy(
                     submitted_rig['supportJointTracks'])
@@ -35334,12 +35419,14 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             previous_candidate = validation_candidate
             previous_initial, previous_offsets = rig.initial.copy(), rig.offsets.copy()
             previous_polish = polish_until
+            previous_phase = playback_rig.get('materialPhaseTrack')
             validation_attempt = {'candidatePayload': deepcopy(candidate),
                                   'sourceEvidenceDigest': controlled_motion_fit_source_evidence_digest(candidate)}
             probe_sink['lastValidationAttempt'] = validation_attempt
             try:
                 validation_candidate = deepcopy(candidate)
                 coordinates = _immutable_candidate_coordinates(payload, candidate, rig)
+                bind_immutable_body_phase(candidate)
                 solved_value = SimpleNamespace(x=coordinates.ravel().copy(), nfev=0, status=1)
                 tracks = _unplaced_contact_foot_tracks(
                     (candidate.get('fixedRig') or {}).get('contactFootTracks'),
@@ -35371,6 +35458,10 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 validation_candidate = previous_candidate
                 rig.initial[:], rig.offsets[:] = previous_initial, previous_offsets
                 polish_until = previous_polish
+                if previous_phase is None:
+                    playback_rig.pop('materialPhaseTrack', None)
+                else:
+                    playback_rig['materialPhaseTrack'] = previous_phase
 
         probe_sink['validateCandidate'] = validate_live_candidate
         raise ReducedCoupledProbeCaptured()
@@ -36010,6 +36101,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         validation_source_offsets = rig.offsets.copy()
         try:
             coordinates = _immutable_candidate_coordinates(payload, validation_candidate, rig)
+            bind_immutable_body_phase(validation_candidate)
         except (ValueError, KeyError, TypeError) as error:
             return payload, {**report, 'applied': False,
                              'reason': 'immutable_candidate_identity_mismatch',

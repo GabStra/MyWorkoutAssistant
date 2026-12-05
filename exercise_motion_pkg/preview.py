@@ -11666,6 +11666,49 @@ def _build_html(
         tracks: rig.contactFootTracks, value}});
       return value;
     }}
+    // Keep in sync with sample_rig_pose_coordinates and Android projectNeckSocket.
+    function projectRigNeckSocket(rig, slots, rotations) {{
+      const [neck, head, left, right] = ['neck', 'head', 'left_collar', 'right_collar']
+        .map(name => rig.jointNames.indexOf(name));
+      if (Math.min(neck, head, left, right) < 0 || !slots.has('neck') ||
+          !slots.has('head') || rig.parents[head] !== neck) return;
+      const parent = rig.parents[neck];
+      const parentRotation = parent < 0 ? new THREE.Quaternion() : rotations[parent];
+      const siblings = rig.parents[left] === parent && rig.parents[right] === parent;
+      const collar = i => new THREE.Vector3(...rig.offsets[i])
+        .applyQuaternion(siblings ? rotations[i] : parentRotation);
+      const a = collar(left), b = collar(right);
+      const lateral = b.clone().sub(a);
+      const width = lateral.length();
+      if (width <= 1e-12) return;
+      lateral.multiplyScalar(1 / width);
+      const center = a.add(b).multiplyScalar(0.5).dot(lateral);
+      const oldNeck = new THREE.Vector3(...rig.offsets[neck]).applyQuaternion(rotations[neck]);
+      const component = oldNeck.dot(lateral), limit = 0.0599 * width;
+      if (Math.abs(component - center) <= limit) return;
+      const length = new THREE.Vector3(...rig.offsets[neck]).length();
+      if (length <= 1e-12) return;
+      const clamp = THREE.MathUtils.clamp;
+      const corrected = clamp(center + clamp(component - center, -limit, limit), -length, length);
+      const direction = oldNeck.clone().addScaledVector(lateral, -component);
+      if (direction.length() <= 1e-12) {{
+        const local = lateral.clone().applyQuaternion(parentRotation.clone().invert()).toArray();
+        let basis = 0;
+        for (let i = 1; i < 3; i++) if (Math.abs(local[i]) < Math.abs(local[basis])) basis = i;
+        const axis = new THREE.Vector3().setComponent(basis, 1).applyQuaternion(parentRotation);
+        direction.crossVectors(lateral, axis);
+      }}
+      const target = direction.normalize()
+        .multiplyScalar(Math.sqrt(Math.max(length * length - corrected * corrected, 0)))
+        .addScaledVector(lateral, corrected).normalize();
+      const delta = new THREE.Quaternion().setFromUnitVectors(oldNeck.normalize(), target);
+      const affected = new Set([neck]);
+      for (const index of rig.order) {{
+        if (index !== head && affected.has(rig.parents[index])) affected.add(index);
+        if (affected.has(index)) rotations[index].premultiply(delta);
+      }}
+    }}
+
     function interpolateFixedRig(rig, first, last, alpha) {{
       const a = rig.coordinates[first], b = rig.coordinates[last];
       if (!a || !b) return null;
@@ -11693,6 +11736,10 @@ def _build_html(
           ? new THREE.Quaternion(...rigHermite(spline.rotations[rotationIndex], spline.rotationTangents[rotationIndex], first, last, alpha, true))
           : quaternion(a, slot).slerp(quaternion(b, slot), alpha);
         rotations[index] = parent < 0 ? local : rotations[parent].clone().multiply(local);
+      }}
+      projectRigNeckSocket(rig, slots, rotations);
+      for (const index of rig.order) {{
+        const name = rig.jointNames[index], parent = rig.parents[index];
         positions[index] = parent < 0
           ? (phase ? new THREE.Vector3(...phase.slice(0, 3))
                    : useHermite ? new THREE.Vector3(...rigHermite(spline.roots, spline.rootTangents, first, last, alpha, false))
@@ -11832,6 +11879,10 @@ def _build_html(
           const sourceDirection = sourceToe.clone().sub(sourceAnkle);
           if (sourceDirection.length() <= 1e-9) throw new Error(`${{side}} sampled contact foot direction is zero`);
           sourceDirection.normalize();
+          // Phase FK owns fractional material orientation, not anchor placement.
+          const phaseOwnsContactFrame = phase && spline.materialFrames
+            && track.version === 2 && !sampleIsExactKey;
+          if (phaseOwnsContactFrame) targetDirection.copy(sourceDirection);
           const direction = sourceDirection.multiplyScalar(1 - weight)
             .addScaledVector(targetDirection, weight);
           if (direction.length() <= 1e-9) throw new Error(`${{side}} contact foot direction is undefined`);
@@ -11855,6 +11906,7 @@ def _build_html(
               continue;
             }}
             const sampledSideRaw = new THREE.Vector3(...rigHermite(track.sideAxes, track.sideAxisTangents, first, last, alpha, false));
+            if (phaseOwnsContactFrame) sampledSideRaw.copy(originalMaterialSide(side, sampledSideRaw));
             const sampledSide = sampledSideRaw.clone();
             const sourceFootDirection = sourceToe.clone().sub(sourceAnkle).normalize();
             const baselineTrackSide = sampledSideRaw.clone().addScaledVector(

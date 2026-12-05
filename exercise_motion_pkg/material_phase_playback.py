@@ -26,6 +26,78 @@ def validate_source_binding(payload):
         raise ValueError("material phase source binding mismatch")
 
 
+def compile_socket_safe_periodic_body(rig, coordinates, local_rates, binding):
+    """Compile a raw periodic trajectory the renderer can play without a socket clamp.
+
+    The tool-side sampler has a safeguard, but a serialized trajectory must
+    not depend on it. Refit only the neck/head keys and preserve head world
+    orientation as in the fitted rig's existing sibling-socket projection.
+    """
+    from .controlled_motion import ANATOMY_FIT_MARGIN
+    from .physical_validation import SOCKET_ALIGNMENT_MAX_LATERAL_RATIO
+    from .rig_playback import _project_sampled_sibling_socket, sample_rig_coordinates
+
+    input_keys = np.asarray(coordinates, dtype=float)
+    keys, rates = input_keys.copy(), np.asarray(local_rates, dtype=float).copy()
+    names = rig["jointNames"]
+    required = ("neck", "head", "left_collar", "right_collar")
+    track = compile_periodic_body_phase(keys, rates, binding)
+    if not all(name in names for name in required):
+        return keys, track
+    if len({rig["parents"][names.index(name)] for name in required if name != "head"}) != 1:
+        raise ValueError("periodic socket compilation requires a shared posed collar parent")
+    rotation_names = rig["rotationJointNames"]
+    if not {"neck", "head"} <= set(rotation_names):
+        raise ValueError("periodic socket compilation requires rotating neck and head")
+    cap = SOCKET_ALIGNMENT_MAX_LATERAL_RATIO - ANATOMY_FIT_MARGIN
+    phases = np.arange(len(keys)*32, dtype=float)/32.
+    inset = .002
+    for _ in range(7):
+        sampled_rig = {**rig, "coordinates": keys, "materialPhaseTrack": track}
+        raw = sample_rig_coordinates(sampled_rig, phases, wrap=True)
+        if np.array_equal(raw, _project_sampled_sibling_socket(rig, raw, cap)):
+            return keys, track
+        keys = _project_sampled_sibling_socket(rig, input_keys, max(0., cap-inset))
+        # These two tracks were projected to new rotations. Old knot
+        # derivatives are no longer in that local chart.
+        for name in ("neck", "head"):
+            slot = 3+rotation_names.index(name)*3
+            rates[:, slot:slot+3] = 0.
+        track = compile_periodic_body_phase(keys, rates, binding)
+        inset *= 2.
+    raise ValueError("raw periodic neck trajectory cannot clear the posed socket")
+
+
+def validate_periodic_body_phase_keys_and_tangents(payload):
+    """Prove that a submitted cubic phase keeps native keys and C1 continuity."""
+    validate_source_binding(payload)
+    if payload.get("scenePlacement") is not None:
+        raise ValueError("submitted body phase requires an unchanged placement gauge")
+    rig = payload["fixedRig"]
+    phase = rig["materialPhaseTrack"]
+    q = np.asarray(rig["coordinates"], dtype=float)
+    if (payload.get("loop", {}).get("enabled") is not True
+            or type(phase.get("version")) is not int or phase["version"] != 1
+            or q.ndim != 2 or q.shape[0] != len(payload["frames"]) or not np.isfinite(q).all()
+            or q.shape[1] != 3+3*len(rig["rotationJointNames"])):
+        raise ValueError("invalid periodic body phase authority")
+    count = len(q)
+    width = 3+4*len(rig["rotationJointNames"])
+    coefficients = _wire_numbers(phase.get("coefficients"), (count, 4, width),
+                                 maximum=float(np.finfo(np.float32).max)/16)
+    keys = sample_phase_track(phase, np.arange(count), wrap=True, count=count, width=width)
+    expected = Rotation.from_rotvec(q[:, 3:].reshape(-1, 3)).as_quat()
+    actual = keys[:, 3:].reshape(-1, 4)
+    sign = np.where(np.sum(expected*actual, axis=1, keepdims=True) < 0., -1., 1.)
+    if (not np.allclose(keys[:, :3], q[:, :3], rtol=0., atol=1e-9)
+            or not np.allclose(expected, actual*sign, rtol=0., atol=1e-9)):
+        raise ValueError("periodic body phase changed a native key")
+    a, b, c, d = coefficients.transpose(1, 0, 2)
+    if (not np.allclose(a+b+c+d, np.roll(d, -1, axis=0), rtol=0., atol=1e-9)
+            or not np.allclose(3*a+2*b+c, np.roll(c, -1, axis=0), rtol=0., atol=1e-9)):
+        raise ValueError("periodic body phase has a pose or velocity discontinuity")
+
+
 def _wire_numbers(values, shape, *, maximum):
     """Validate JSON number types before NumPy can coerce strings or booleans."""
     data = np.asarray(values, dtype=object)
@@ -144,7 +216,7 @@ def validate_rigid_object_phase(payload):
             raise ValueError("rigid object phase does not reproduce its pose keys")
 
 
-def compile_phase_track(values, *, wrap, translation_delta=None):
+def compile_phase_track(values, *, wrap, translation_delta=None, allow_quaternion_winding=False):
     """Compile XYZ plus XYZW channels in elapsed runtime-frame units.
 
     The nonloop domain ends at the final observed key. A cycle has a separate
@@ -159,7 +231,9 @@ def compile_phase_track(values, *, wrap, translation_delta=None):
         rotations[row] *= np.where(
             np.sum(rotations[row - 1] * rotations[row], axis=-1, keepdims=True) < 0,
             -1., 1.)
-    if wrap and np.any(np.sum(rotations[-1] * rotations[0], axis=-1) < 0):
+    winding = np.sum(rotations[-1] * rotations[0], axis=-1) < 0 if wrap else None
+    has_winding = wrap and np.any(winding)
+    if has_winding and not allow_quaternion_winding:
         raise ValueError("material phase rotation cannot close in one quaternion chart")
     if translation_delta is not None:
         # Remove the sampled compact displacement before fitting the base.
@@ -172,14 +246,84 @@ def compile_phase_track(values, *, wrap, translation_delta=None):
         if not wrap:
             key_delta = np.vstack((key_delta, delta[-1].sum(axis=0)))
         values[:, :3] -= key_delta
-    if wrap:
+    if has_winding:
+        # A physically cyclic rotation may lift to an antiperiodic quaternion.
+        # Spline on the double cover and retain a single physical revolution.
+        signs = np.r_[np.ones(3), np.repeat(np.where(winding, -1., 1.), 4)]
+        values = np.vstack((values, values * signs, values[:1]))
+    elif wrap:
         values = np.vstack((values, values[:1]))
     spline = CubicSpline(np.arange(len(values)), values,
                          bc_type="periodic" if wrap else "clamped", extrapolate=False)
-    coefficients = spline.c.transpose(1, 0, 2).copy()
+    coefficients = spline.c.transpose(1, 0, 2)[:count if wrap else count - 1].copy()
     if translation_delta is not None:
         coefficients[:, :, :3] += delta
     return {"version": 1, "cyclic": wrap, "coefficients": coefficients.tolist()}
+
+
+def compile_periodic_object_phase(poses, rates, binding):
+    """Preserve rigid SE(3) keys with independent world-space rate offsets."""
+    values = np.asarray([pose["translation"] + pose["quaternionXYZW"] for pose in poses])
+    rates = np.asarray(rates, dtype=float)
+    if rates.shape != (len(values), 6) or not np.isfinite(rates).all():
+        raise ValueError("invalid rigid object phase rates")
+    track = compile_phase_track(values, wrap=True, allow_quaternion_winding=True)
+    _apply_periodic_rate_offsets(track, rates)
+    return {**track, "sourceBinding": binding}
+
+
+def _apply_periodic_rate_offsets(track, rates):
+    if np.any(rates):
+        coeff = np.asarray(track["coefficients"])
+        signed = coeff[:, 3, 3:].reshape(-1, 4)
+        spin = rates[:, 3:].reshape(-1, 3)
+        tangent = .5 * np.column_stack((
+            spin * signed[:, 3:] + np.cross(spin, signed[:, :3]),
+            -np.sum(spin * signed[:, :3], axis=1))).reshape(len(rates), -1)
+        shift = np.column_stack((rates[:, :3], tangent))
+        following = np.roll(shift, -1, axis=0)
+        closing = coeff[-1, :, 3:].sum(axis=0).reshape(-1, 4)
+        opening = coeff[0, 3, 3:].reshape(-1, 4)
+        following[-1, 3:] *= np.repeat(np.where(np.sum(closing * opening, axis=1) < 0, -1., 1.), 4)
+        coeff[:, 0] += shift + following
+        coeff[:, 1] -= 2. * shift + following
+        coeff[:, 2] += shift
+        track["coefficients"] = coeff.tolist()
+
+
+def compile_periodic_body_phase(coordinates, local_rates, binding):
+    """Build a C1 body phase with fixed pose keys and per-key local rates.
+
+    Rate additions are expressed in the parent-space rotation chart and in
+    runtime-frame units. The same rate joins the two neighboring cubics;
+    unlike a per-interval correction this cannot introduce a velocity jump.
+    """
+    q, rates = np.asarray(coordinates, dtype=float), np.asarray(local_rates, dtype=float)
+    if (q.ndim != 2 or q.shape != rates.shape or q.shape[1] < 6
+            or (q.shape[1]-3) % 3 or not np.isfinite(q).all() or not np.isfinite(rates).all()):
+        raise ValueError("invalid body phase coordinates or local rates")
+    quaternions = Rotation.from_rotvec(q[:, 3:].reshape(-1, 3)).as_quat()
+    keyed_pose = np.column_stack((q[:, :3], quaternions.reshape(len(q), -1)))
+    track = compile_phase_track(keyed_pose, wrap=True)
+    _apply_periodic_rate_offsets(track, rates)
+    return {**track, "sourceBinding": binding}
+
+
+def periodic_body_phase_rate_offsets(track, coordinates):
+    """Recover parent-space rate additions from a phase authored on these keys."""
+    q = np.asarray(coordinates, dtype=float)
+    if track.get("version") != 1 or track.get("cyclic") is not True:
+        raise ValueError("body phase rate offsets require a cyclic v1 track")
+    base = compile_periodic_body_phase(q, np.zeros_like(q), track["sourceBinding"])
+    actual, nominal = (np.asarray(item["coefficients"], dtype=float) for item in (track, base))
+    if (actual.shape != nominal.shape or not np.isfinite(actual).all()
+            or not np.allclose(actual[:, 3], nominal[:, 3], atol=1e-10, rtol=0.)):
+        raise ValueError("body phase does not represent the supplied signed keys")
+    delta = actual[:, 2] - nominal[:, 2]
+    quat = actual[:, 3, 3:].reshape(-1, 4)
+    tangent = delta[:, 3:].reshape(-1, 4)
+    spin = _quat_spatial_velocity(quat, tangent)
+    return np.column_stack((delta[:, :3], spin.reshape(len(q), -1)))
 
 
 def compact_translation_coefficients(basis, clock, controls):
@@ -225,7 +369,32 @@ def compile_compact_rotation_track(values, *, wrap, translation_delta, rotation_
     }
 
 
-def sample_phase_track(track, cursors, *, wrap, count, width):
+def _quat_spatial_velocity(quaternion, derivative):
+    vector, scalar = quaternion[..., :3], quaternion[..., 3:]
+    vector_dot, scalar_dot = derivative[..., :3], derivative[..., 3:]
+    return 2 * (scalar * vector_dot - scalar_dot * vector + np.cross(vector, vector_dot))
+
+
+def _rotvec_spatial_velocity(vector, derivative):
+    """Apply the SO(3) left Jacobian, with Taylor limits at zero."""
+    angle = np.linalg.norm(vector, axis=-1, keepdims=True)
+    squared = angle**2
+    small = angle < 1e-3
+    safe_angle = np.where(small, 1., angle)
+    first = np.where(small, .5 - squared / 24 + squared**2 / 720,
+                     .5 * np.sinc(angle / (2 * np.pi))**2)
+    second = np.where(small, 1/6 - squared / 120 + squared**2 / 5040,
+                      (safe_angle - np.sin(safe_angle)) / safe_angle**3)
+    cross = np.cross(vector, derivative)
+    return derivative + first * cross + second * np.cross(vector, cross)
+
+
+def sample_phase_track(track, cursors, *, wrap, count, width, with_velocity=False):
+    """Sample wire pose and optionally its analytic velocity per key interval.
+
+    The velocity contains translation derivatives followed by one XYZ spatial
+    angular velocity per local quaternion, expressed in its parent frame.
+    """
     if not isinstance(track, dict) or type(track.get("version")) is not int \
             or track["version"] not in (1, 2) or track.get("cyclic") is not wrap:
         raise ValueError("unsupported material phase track or loop mode")
@@ -249,6 +418,14 @@ def sample_phase_track(track, cursors, *, wrap, count, width):
     if not np.isfinite(result).all() or np.any(norms < 1e-8):
         raise ValueError("degenerate material phase sample")
     rotations /= norms
+    if with_velocity:
+        derivatives = (3*a*u + 2*b)*u+c
+        quaternion_dot = derivatives[:, 3:].reshape(rotations.shape) / norms
+        # The radial component of the normalization derivative cancels in
+        # the vector part of qdot * conjugate(q).
+        angular = _quat_spatial_velocity(rotations, quaternion_dot)
+        velocity = np.column_stack((derivatives[:, :3], angular.reshape(
+            len(cursors), 3 * ((width - 3) // 4))))
     if track["version"] == 2:
         slots = (width - 3) // 4
         delta = np.asarray(track["rotationDelta"], dtype=float)
@@ -262,15 +439,28 @@ def sample_phase_track(track, cursors, *, wrap, count, width):
         if not np.isfinite(increments).all():
             raise ValueError("nonfinite compact phase rotations")
         if not len(cursors):
-            return result
+            return (result, velocity) if with_velocity else result
         world, base_world = {}, {}
+        if with_velocity:
+            increment_velocity = _rotvec_spatial_velocity(increments, (3*a*u + 2*b)*u+c)
+            base_velocity, world_velocity = {}, {}
         for slot, parent in topology:
             if (type(slot) is not int or type(parent) is not int or not 0 <= slot < slots
                     or slot in world or (parent != -1 and parent not in world)):
                 raise ValueError("invalid compact phase rotation topology")
             residual = Rotation.from_quat(rotations[:, slot])
             base_world[slot] = residual if parent < 0 else base_world[parent] * residual
-            world[slot] = Rotation.from_rotvec(increments[:, slot]) * base_world[slot]
+            increment = Rotation.from_rotvec(increments[:, slot])
+            world[slot] = increment * base_world[slot]
             local = world[slot] if parent < 0 else world[parent].inv() * world[slot]
             rotations[:, slot] = local.as_quat()
-    return result
+            if with_velocity:
+                body_velocity = angular[:, slot]
+                base_velocity[slot] = (body_velocity if parent < 0 else
+                                       base_velocity[parent] + base_world[parent].apply(body_velocity))
+                world_velocity[slot] = (increment_velocity[:, slot] +
+                                        increment.apply(base_velocity[slot]))
+                local_velocity = (world_velocity[slot] if parent < 0 else
+                                  world[parent].inv().apply(world_velocity[slot] - world_velocity[parent]))
+                velocity[:, 3 + 3*slot:6 + 3*slot] = local_velocity
+    return (result, velocity) if with_velocity else result

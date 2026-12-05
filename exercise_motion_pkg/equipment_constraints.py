@@ -58,8 +58,29 @@ def grasp_object_surface_preflight(shared):
     }
 
 
-def inferred_hand_lateral(joints, side):
+def _unit_vector_rate(vector, rate):
+    length = np.linalg.norm(vector, axis=-1, keepdims=True)
+    unit = vector / length
+    return (rate - unit * np.sum(unit * rate, axis=-1, keepdims=True)) / length
+
+
+def _transverse_rate(vector, rate, axis, axis_rate):
+    return (rate - axis_rate * np.dot(axis, vector)
+            - axis * (np.dot(axis_rate, vector) + np.dot(axis, rate)))
+
+
+def inferred_hand_lateral(joints, side, *, joint_rates=None):
     """Unmeasured material gauge from the arm bend plane; never a camera axis."""
+    from .render_geometry import geometry_dependency_value
+    names = [f"{side}_{joint}" for joint in ("shoulder", "elbow", "wrist", "hand")]
+    inputs = ([joints[name] for name in names],
+              None if joint_rates is None else [joint_rates[name] for name in names])
+    return geometry_dependency_value(
+        "inferred_hand_lateral", inputs,
+        lambda: _inferred_hand_lateral(joints, side, joint_rates=joint_rates))
+
+
+def _inferred_hand_lateral(joints, side, *, joint_rates=None):
     shoulder, elbow, wrist, hand = (
         np.asarray(joints[f"{side}_{joint}"], float)
         for joint in ("shoulder", "elbow", "wrist", "hand"))
@@ -72,10 +93,18 @@ def inferred_hand_lateral(joints, side):
     if length <= .0001:
         raise ValueError("degenerate inferred hand direction")
     direction /= length
+    if joint_rates is not None:
+        shoulder_rate, elbow_rate, wrist_rate, hand_rate = (
+            joint_rates[f"{side}_{joint}"] for joint in ("shoulder", "elbow", "wrist", "hand"))
+        direction_rate = _unit_vector_rate(hand - wrist, hand_rate - wrist_rate)
+        lateral_rate = (np.cross(elbow_rate - shoulder_rate, wrist - elbow)
+                        + np.cross(elbow - shoulder, wrist_rate - elbow_rate))
+        lateral_rate = _transverse_rate(lateral, lateral_rate, direction, direction_rate)
     lateral -= direction * np.dot(direction, lateral)
     if np.linalg.norm(lateral) <= .0001:
         raise ValueError("unresolved inferred hand bend plane")
-    return lateral / np.linalg.norm(lateral)
+    unit = lateral / np.linalg.norm(lateral)
+    return unit if joint_rates is None else (unit, _unit_vector_rate(lateral, lateral_rate))
 
 
 def infer_fixed_grasp_contacts(payload, contact_sides):
@@ -184,7 +213,8 @@ def bind_inferred_grasp(payload, contacts, *, orientation_uncertainty_radians,
     return result
 
 
-def grasp_contact_points(payload, points, names, *, return_surfaces=False):
+def grasp_contact_points(payload, points, names, *, return_surfaces=False, point_rates=None,
+                         shoulder_width_rate=0.):
     """Sample fixed material triangle contacts on the production hand cage."""
     shared = payload["equipmentConstraints"]["sharedObject"]
     grasp = shared["inferredGrasp"]
@@ -214,7 +244,11 @@ def grasp_contact_points(payload, points, names, *, return_surfaces=False):
         raise ValueError("grasp topology differs from object contacts")
     first = payload["frames"][0]["joints"]
     width = np.linalg.norm(np.asarray(first["left_shoulder"]) - first["right_shoulder"])
-    displayed = displayed_equipment_joints(points, names, width)
+    displayed = displayed_equipment_joints(points, names, width, point_rates=point_rates,
+                                           shoulder_width_rate=shoulder_width_rate)
+    rates = {}
+    if point_rates is not None:
+        displayed, displayed_rates = displayed
     output = {}
     surfaces = {}
     for name, contact in contacts.items():
@@ -236,25 +270,44 @@ def grasp_contact_points(payload, points, names, *, return_surfaces=False):
                 or type(triangle) is not int):
             raise ValueError("invalid fixed barycentric grasp contact")
         values = []
+        rates[name] = []
         surfaces[name] = []
-        for row in displayed:
+        for i, row in enumerate(displayed):
             joints = dict(zip(names, row))
+            wrist, hand = joints[f"{side}_wrist"], joints[f"{side}_hand"]
+            material_rates = None
+            if point_rates is None:
+                lateral = inferred_hand_lateral(joints, side)
+            else:
+                joint_rates = dict(zip(names, displayed_rates[i]))
+                lateral, lateral_rate = inferred_hand_lateral(joints, side, joint_rates=joint_rates)
+                material_rates = (joint_rates[f"{side}_wrist"], joint_rates[f"{side}_hand"],
+                                  lateral_rate)
             surface = production_hand_surface(
-                joints[f"{side}_wrist"], joints[f"{side}_hand"],
-                inferred_hand_lateral(joints, side),
+                wrist, hand, lateral, material_rates=material_rates,
                 hand_length=dimension["handLength"],
                 forearm_length=dimension["forearmLength"])
             if not 0 <= triangle < len(surface["triangles"]):
                 raise ValueError("invalid fixed grasp triangle")
-            values.append(weights @ surface["vertices"][surface["triangles"][triangle]])
+            face = surface["triangles"][triangle]
+            values.append(weights @ surface["vertices"][face])
+            if point_rates is not None:
+                rates[name].append(weights @ surface["vertexRates"][face])
             surfaces[name].append(surface)
         output[name] = np.asarray(values)
+        rates[name] = np.asarray(rates[name])
+    if point_rates is not None:
+        return (output, rates, surfaces) if return_surfaces else (output, rates)
     return (output, surfaces) if return_surfaces else output
 
 
 def sampled_nonhand_object_clearance(payload, points, names, cursors, *, wrap=False,
-                                     escape_directions_out=None):
-    """Signed surface clearance at playback samples, with no grasp exemptions."""
+                                     escape_directions_out=None, exact_distances=False):
+    """Signed surface clearance at playback samples, with no grasp exemptions.
+
+    Swept analysis needs exact distances: the broad-phase switch preserves
+    the sign but need not preserve continuity of the returned magnitude.
+    """
     from .body_surface_geometry import body_surface_primitive_meshes, playback_arm_surface_binding
 
     shared = payload["equipmentConstraints"]["sharedObject"]
@@ -289,7 +342,7 @@ def sampled_nonhand_object_clearance(payload, points, names, cursors, *, wrap=Fa
             lower_bound = np.linalg.norm(gap, axis=1)
             # Use exact distances near the object, a conservative broad-phase
             # bound elsewhere. Neither test excuses wrists or forearms.
-            close = lower_bound <= 2 * radius
+            close = np.ones(len(points), dtype=bool) if exact_distances else lower_bound <= 2 * radius
             if np.any(close):
                 triangles = vertices[close][:, mesh["triangles"]]
                 lower_bound[close] = triangle_capsule_axis_distances(
@@ -508,13 +561,25 @@ def equipment_attachment_points(payload, points, names):
     return {name: points[:, names.index(name)] for name in shared["localContacts"]}
 
 
-def production_hand_surface(wrist, hand, lateral, *, hand_length, forearm_length):
+def production_hand_surface(wrist, hand, lateral, *, hand_length, forearm_length,
+                            material_rates=None):
     """Actual wearSegment hand cage, in displayed coordinates, not wrist proxies.
 
     The caller owns the source-bound dimensions and sampled material lateral.
     No fallback axis or anatomical measurement is invented here. Vertex and
     triangle order match the production face fan, including the rounded tip.
     """
+    from .render_geometry import geometry_dependency_value
+    return geometry_dependency_value(
+        "production_hand_surface",
+        (wrist, hand, lateral, hand_length, forearm_length, material_rates),
+        lambda: _production_hand_surface(
+            wrist, hand, lateral, hand_length=hand_length,
+            forearm_length=forearm_length, material_rates=material_rates))
+
+
+def _production_hand_surface(wrist, hand, lateral, *, hand_length, forearm_length,
+                             material_rates=None):
     wrist, hand, lateral = (np.asarray(v, float) for v in (wrist, hand, lateral))
     if any(v.shape != (3,) or not np.isfinite(v).all() for v in (wrist, hand, lateral)):
         raise ValueError("invalid hand surface frame")
@@ -526,9 +591,15 @@ def production_hand_surface(wrist, hand, lateral, *, hand_length, forearm_length
     if length <= .0001:
         raise ValueError("degenerate hand segment")
     direction = delta / length
+    if material_rates is not None:
+        wrist_rate, hand_rate, lateral_rate = material_rates
+        direction_rate = _unit_vector_rate(delta, hand_rate - wrist_rate)
+        lateral_rate = _transverse_rate(lateral, lateral_rate, direction, direction_rate)
     lateral = lateral - direction * np.dot(lateral, direction)
     if np.linalg.norm(lateral) <= .0001:
         raise ValueError("degenerate hand material lateral")
+    if material_rates is not None:
+        lateral_rate = _unit_vector_rate(lateral, lateral_rate)
     lateral /= np.linalg.norm(lateral)
     depth = np.cross(lateral, direction)
     start_width = max(forearm_length * .17 * .90, hand_length * .42)
@@ -536,15 +607,18 @@ def production_hand_surface(wrist, hand, lateral, *, hand_length, forearm_length
     start = wrist + direction * min(start_width * .08, length * .15)
     middle = start + (hand - start) * .58
     widths = (start_width, end_width, max(start_width, end_width) * 1.12)
-    vertices = []
-    for center, width in zip((start, hand, middle), widths):
-        corners = np.array([[1, 1], [-1, 1], [-1, -1], [1, -1]], float)
-        corners = (center + corners[:, :1] * lateral * width * .5
-                   + corners[:, 1:] * depth * width * .36)
-        for i in range(4):
-            vertices.extend((corners[i] * .7 + corners[(i+3) % 4] * .3,
-                             corners[i] * .7 + corners[(i+1) % 4] * .3))
-    vertices.append(hand + direction * end_width * .25)
+    def cage(centers, lateral_axis, depth_axis, tip):
+        vertices = []
+        signs = np.array([[1, 1], [-1, 1], [-1, -1], [1, -1]], float)
+        for center, width in zip(centers, widths):
+            corners = (center + signs[:, :1] * lateral_axis * width * .5
+                       + signs[:, 1:] * depth_axis * width * .36)
+            for i in range(4):
+                vertices.extend((corners[i] * .7 + corners[(i+3) % 4] * .3,
+                                 corners[i] * .7 + corners[(i+1) % 4] * .3))
+        return np.asarray([*vertices, tip])
+
+    vertices = cage((start, hand, middle), lateral, depth, hand + direction * end_width * .25)
     faces = []
     for lower, upper in ((0, 16), (16, 8)):
         for i in range(8):
@@ -555,8 +629,18 @@ def production_hand_surface(wrist, hand, lateral, *, hand_length, forearm_length
     faces.extend([24, reverse[i], reverse[(i+1) % 8]] for i in range(8))
     triangles = [[face[0], face[i], face[i+1]]
                  for face in faces for i in range(1, len(face)-1)]
-    return {"vertices": np.asarray(vertices), "triangles": np.asarray(triangles, int),
-            "provenance": "inferred_render_surface", "measuredFingerContacts": False}
+    result = {"vertices": vertices, "triangles": np.asarray(triangles, int),
+              "provenance": "inferred_render_surface", "measuredFingerContacts": False}
+    if material_rates is not None:
+        depth_rate = np.cross(lateral_rate, direction) + np.cross(lateral, direction_rate)
+        start_rate = (wrist_rate + direction_rate * min(start_width * .08, length * .15))
+        if length * .15 <= start_width * .08:
+            start_rate += direction * .15 * np.dot(direction, hand_rate - wrist_rate)
+        middle_rate = start_rate + (hand_rate - start_rate) * .58
+        result["vertexRates"] = cage(
+            (start_rate, hand_rate, middle_rate), lateral_rate, depth_rate,
+            hand_rate + direction_rate * end_width * .25)
+    return result
 
 
 def triangle_capsule_axis_distance(triangle, start, end):
@@ -840,7 +924,8 @@ def grip_residual(points, names, constraint):
     return (spacing-float(constraint['distanceMeters']))[:, None]
 
 
-def displayed_equipment_joints(points, names, shoulder_width):
+def displayed_equipment_joints(points, names, shoulder_width, *, point_rates=None,
+                               shoulder_width_rate=0.):
     """Production mesh's decorative arm translation, without mutating the rig.
 
     shoulder_width is the clip-bound first valid pose width, not a per-sample
@@ -854,12 +939,19 @@ def displayed_equipment_joints(points, names, shoulder_width):
         raise ValueError('unresolved display shoulder frame')
     offset = span / length[:, None] * shoulder_width * .075
     displayed = points.copy()
+    if point_rates is not None:
+        rates = np.asarray(point_rates, dtype=float).copy()
+        span_rate = rates[:, names.index('left_shoulder')] - rates[:, names.index('right_shoulder')]
+        offset_rate = .075 * (_unit_vector_rate(span, span_rate) * shoulder_width
+                              + span / length[:, None] * shoulder_width_rate)
     for side, sign in (('left', 1), ('right', -1)):
         for joint in ('shoulder', 'elbow', 'wrist', 'hand'):
             name = f'{side}_{joint}'
             if name in names:
                 displayed[:, names.index(name)] += sign * offset
-    return displayed
+                if point_rates is not None:
+                    rates[:, names.index(name)] += sign * offset_rate
+    return displayed if point_rates is None else (displayed, rates)
 
 
 def shared_object_solid_primitives(shared_object):
@@ -918,7 +1010,8 @@ def scale_shared_object_geometry(shared_object, scale):
     return result
 
 
-def sample_shared_object_points(shared_object, cursors, local_points, *, wrap=False):
+def sample_shared_object_points(shared_object, cursors, local_points, *, wrap=False,
+                                with_velocity=False):
     """Sample declared object-local contacts, never derive an object from hands.
 
     Poses are rig-world translations and xyzw quaternions on the rig's frame
@@ -953,10 +1046,13 @@ def sample_shared_object_points(shared_object, cursors, local_points, *, wrap=Fa
     if 'materialPhaseTrack' in shared_object:
         from .material_phase_playback import sample_phase_track
         sampled = sample_phase_track(shared_object['materialPhaseTrack'], cursors,
-                                     wrap=wrap, count=count, width=7)
+                                     wrap=wrap, count=count, width=7,
+                                     with_velocity=with_velocity)
+        if with_velocity:
+            sampled, velocity = sampled
         rotation = Rotation.from_quat(sampled[:, 3:])
-        return {name: rotation.apply(point) + sampled[:, :3]
-                for name, point in zip(contacts, local)}
+        return _moving_object_points(contacts, local, rotation, sampled[:, :3],
+                                     velocity if with_velocity else None)
     if wrap:
         cursors = cursors % count
         translations = np.concatenate((translations, translations[:1]))
@@ -964,6 +1060,9 @@ def sample_shared_object_points(shared_object, cursors, local_points, *, wrap=Fa
     elif np.any((cursors < 0.) | (cursors > count - 1)):
         raise ValueError('shared object sample outside pose clock')
     first = np.floor(cursors).astype(int)
+    if with_velocity and not wrap:
+        # At the final key use the left derivative of the last real interval.
+        first = np.minimum(first, max(0, count - 2))
     last = np.minimum(first + 1, len(translations) - 1)
     fraction = (cursors - first)[:, None]
     position = translations[first] * (1. - fraction) + translations[last] * fraction
@@ -984,15 +1083,34 @@ def sample_shared_object_points(shared_object, cursors, local_points, *, wrap=Fa
         qa[curved] * np.sin((1. - t) * angle[curved, None])
         + qb[curved] * np.sin(t * angle[curved, None])) / sine[curved, None]
     rotation = Rotation.from_quat(resolved)
-    return {
-        name: rotation.apply(np.broadcast_to(point, position.shape).copy()) + position
-        for name, point in zip(contacts, local)
-    }
+    velocity = None
+    if with_velocity:
+        from .material_phase_playback import _quat_spatial_velocity
+        quaternion_rate = qb - qa
+        angle_column = angle[curved, None]
+        quaternion_rate[curved] = angle_column * (
+            qb[curved] * np.cos(t * angle_column)
+            - qa[curved] * np.cos((1. - t) * angle_column)) / sine[curved, None]
+        omega = _quat_spatial_velocity(
+            rotation.as_quat(), quaternion_rate / np.linalg.norm(resolved, axis=1, keepdims=True))
+        velocity = np.column_stack((translations[last] - translations[first], omega))
+    return _moving_object_points(contacts, local, rotation, position, velocity)
 
 
-def sample_shared_object_contacts(shared_object, cursors, *, wrap=False):
+def _moving_object_points(names, local, rotation, position, velocity):
+    offsets = {name: rotation.apply(np.broadcast_to(point, position.shape).copy())
+               for name, point in zip(names, local)}
+    points = {name: offset + position for name, offset in offsets.items()}
+    if velocity is None:
+        return points
+    return points, {name: velocity[:, :3] + np.cross(velocity[:, 3:], offset)
+                    for name, offset in offsets.items()}
+
+
+def sample_shared_object_contacts(shared_object, cursors, *, wrap=False, with_velocity=False):
     return sample_shared_object_points(
-        shared_object, cursors, shared_object['localContacts'], wrap=wrap)
+        shared_object, cursors, shared_object['localContacts'], wrap=wrap,
+        with_velocity=with_velocity)
 
 
 def validate_grip_keyframes(payload, points, names, constraint):

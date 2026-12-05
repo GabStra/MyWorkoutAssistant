@@ -172,6 +172,22 @@ def test_structured_source_approved_phases_are_checked_in_order():
     assert aggregate_evidence(payload, requirements, inventory)['passed'] is True
 
 
+def test_shared_turning_frame_is_valid_but_identical_singletons_are_not():
+    requirements = source_requirements({**contract(), 'requiredPhases': ['raise', 'reverse']}, [])
+    inventory = frames()
+    payload = supported(requirements, inventory)
+    phases = [row for row in payload['observations'] if row['requirementId'].startswith('phase_')]
+    phases[0]['evidenceFrameIds'] = ['motion:1', 'motion:2']
+    phases[1]['evidenceFrameIds'] = ['motion:2', 'motion:3']
+    assert aggregate_evidence(payload, requirements, inventory)['passed']
+    for row in phases:
+        row['evidenceFrameIds'] = ['motion:2']
+    for cyclic in (False, True):
+        result = aggregate_evidence(payload, requirements, inventory, allow_cyclic_phase_order=cyclic)
+        assert not result['passed']
+        assert 'phase_order_not_established' in result['errors']
+
+
 def test_return_to_start_accepts_one_cycle_rotation_but_not_reordering_or_anchored_rotation():
     target = {**contract(), 'movementType': 'repetition', 'completionMode': 'return_to_start',
               'requiredPhases': ['lower', 'rise']}
@@ -820,12 +836,22 @@ def test_structured_source_manifest_matches_rendered_tiles(tmp_path):
         jpeg_quality=90) == []
 
 
-@pytest.mark.parametrize('answer', ['supported', 'old_high_pull_prose', 'endpoint_conflict'])
-def test_structured_source_production_uses_one_grounded_call_without_prose_adjudication(tmp_path, monkeypatch, answer):
+@pytest.mark.parametrize('answer', ['supported', 'old_high_pull_prose', 'endpoint_conflict',
+                                  'missing_sequence', 'missing_coverage', 'unknown_frame',
+                                  'unresolved', 'copied_identity', 'missing_count', 'phase_overlap',
+                                  'uniform_choice', 'mixed_uniform_choice', 'singleton',
+                                  'mixed_repetitions', 'sequence_missing', 'sequence_occluded',
+                                  'sequence_unsupported', 'sequence_copied_identity'])
+def test_structured_source_production_uses_request_owned_requirements(tmp_path, monkeypatch, answer):
     uniform, motion = make_sheet(tmp_path, 'uniform'), make_sheet(tmp_path, 'motion')
     target = contract()
+    target['definingAction'] = 'Move the implement outward and return.'
+    target['requiredPhases'] = ['Move outward', 'Return']
     item = SimpleNamespace(exercise_name='Clean Grip High Pull', candidate_workspace=tmp_path, candidate={})
-    monkeypatch.setattr(bake, 'final_output_source_video_window', lambda *a: None)
+    video = tmp_path / 'source.mp4'
+    video.write_bytes(b'caller fixture')
+    monkeypatch.setattr(bake, 'final_output_source_video_window',
+                        lambda *a: (video, bake.DetectionWindow(0, 0., 2.)))
     monkeypatch.setattr(bake, 'final_output_motion_contact_sheets', lambda *a, **k: [motion])
     monkeypatch.setattr(bake, 'resolve_two_scale_exercise_motion_contract', lambda *a, **k: (target, None, None))
     monkeypatch.setattr(bake, 'validate_source_pose_endpoints_against_contract', lambda *a, **k: {
@@ -841,18 +867,69 @@ def test_structured_source_production_uses_one_grounded_call_without_prose_adjud
                                'corroboratedContradictions': ['deadlift; must start at thighs']})
         requirements = source_requirements(target, bake.two_scale_equipment_role_requirements(item.exercise_name, target))
         inventory = evidence_inventory({'uniform': [uniform], 'motion': [motion]})
-        assert kwargs['max_tokens'] == evidence_response_token_budget(requirements, inventory, semantic_labels=True)
-        return json.dumps(semantic_reply(supported(requirements, inventory), requirements))
+        if 'same_execution' in kwargs['response_schema']['properties']:
+            assert 'ONE execution' in kwargs['prompt']
+            value = {key: 'observed' for key in kwargs['response_schema']['required']}
+            if answer == 'sequence_missing':
+                value.pop('completion_observed')
+            elif answer == 'sequence_occluded':
+                value['unoccluded'] = 'unclear'
+            elif answer == 'sequence_unsupported':
+                value['phase_actions_observed'] = 'not_observed'
+            elif answer == 'sequence_copied_identity':
+                value['executionId'] = 'model-invented'
+            return json.dumps(value)
+        requirement = requirements[len(calls) - 1]
+        assert 'requirement' not in kwargs['response_schema']['properties']
+        assert 'requirementId' not in kwargs['response_schema']['properties']
+        assert 'Selected requirement: ' in kwargs['prompt']
+        row = dict(supported(requirements, inventory)['observations'][len(calls) - 1])
+        row.pop('requirementId')
+        if requirement['id'] == 'phase_1':
+            row['evidenceFrameIds'] = ['motion:1', 'motion:2']
+        elif requirement['id'] == 'phase_2':
+            row['evidenceFrameIds'] = ['motion:2', 'motion:3']
+        if answer == 'singleton' and requirement['id'].startswith('phase_'):
+            row['evidenceFrameIds'] = ['motion:2']
+        if answer == 'mixed_repetitions' and requirement['id'] == 'phase_2':
+            row['evidenceFrameIds'] = ['motion:3']
+        if answer == 'copied_identity':
+            row['requirementId'] = 'action'
+        if answer == 'missing_sequence' and requirement['id'] == 'completion':
+            row['evidenceFrameIds'] = row['evidenceFrameIds'][:1]
+        if answer == 'missing_coverage' and requirement['id'] == 'clean_interval':
+            row['evidenceFrameIds'] = row['evidenceFrameIds'][:1]
+        if answer == 'unknown_frame':
+            row['evidenceFrameIds'] = ['not-an-exposure']
+        if answer == 'unresolved':
+            row['verdict'] = 'unresolved'
+        if answer == 'missing_count':
+            row.pop('observedObjectCount', None)
+        if answer == 'phase_overlap' and requirement['id'].startswith('phase_'):
+            row['evidenceFrameIds'] = ['uniform:1', 'uniform:3']
+        if answer in {'uniform_choice', 'mixed_uniform_choice'} and requirement['id'] == 'clean_interval':
+            row['evidenceFrameIds'] = ['all_uniform_samples']
+            if answer == 'mixed_uniform_choice':
+                row['evidenceFrameIds'].append('uniform:1')
+        return json.dumps(row)
     result = bake.validate_two_scale_source_with_caption_images(item, uniform_sheet_paths=[uniform],
         output_dir=tmp_path / 'review', caption_images=caption, exercise_motion_contract=target)
-    assert len(calls) == 1
-    assert result['passed'] is (answer == 'supported')
+    assert 'requirements' in result, result
+    sequence = result['gates']['structuredEvidence']['correction']['executionSequence']
+    assert len(calls) == len(result['requirements']) + int(sequence['attempted'])
+    assert result['passed'] is (answer in {'supported', 'uniform_choice'})
+    if answer in {'supported', 'uniform_choice'}:
+        assert sequence['passed']
+        assert len(sequence['executionEvidenceSha256']) == 64
+        assert sequence['boundEvidence']['phases'][0]['frames'][1]['id'] == 'motion:2'
     if answer == 'old_high_pull_prose':
         assert result['reviewStatus'] == 'incomplete'
         assert bake.two_scale_source_validation_needs_repair(result) is False
         assert bake.cache_repaired_source_review(result, {'valid': True, 'resolved': True}) is False
     elif answer == 'endpoint_conflict':
         assert result['rejectionReasons'] == ['two_scale_source_pose_contract_mismatch']
+    elif answer not in {'supported', 'uniform_choice'}:
+        assert result['reviewStatus'] == 'incomplete'
 
 
 @pytest.mark.parametrize('reference_kind', [
@@ -892,6 +969,8 @@ def test_measured_cycle_production_separates_semantic_questions_and_keeps_canoni
     def caption(**kwargs):
         calls.append(kwargs)
         assert 'phase_1' not in kwargs['prompt'] and 'cycle_span_1' not in kwargs['prompt']
+        if 'same_execution' in kwargs['response_schema']['properties']:
+            return json.dumps({key: 'observed' for key in kwargs['response_schema']['required']})
         if reference_kind == 'durable_wrong_video':
             assert 'earlier_interval_action' not in kwargs['response_schema'].get('properties', {})
             return json.dumps({'observations': []})
@@ -964,7 +1043,7 @@ def test_measured_cycle_production_separates_semantic_questions_and_keeps_canoni
             output_dir=tmp_path / 'review', caption_images=reviewer.caption, exercise_motion_contract=target,
             source_phase_metrics=phase_metrics)
     assert result['passed'] is True
-    assert len(calls) == 2
+    assert len(calls) == 3
     gate = result['gates']['structuredEvidence']
     assert bake.extract_json_object(gate['rawResponse']) == gate['response']
     assert gate['correction']['mode'] == 'measured_cycle_semantics'
@@ -981,7 +1060,7 @@ def test_measured_cycle_production_separates_semantic_questions_and_keeps_canoni
         output_dir=tmp_path / 'review', caption_images=reviewer.caption, exercise_motion_contract=target,
         source_phase_metrics=phase_metrics)
     assert recovered['passed'] is True
-    assert len(calls) == 2
+    assert len(calls) == 3
 
 
 @pytest.mark.parametrize('emits_frame', [True, False])

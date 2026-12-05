@@ -96,9 +96,9 @@ def validate_material_frames(rig):
     return binding
 
 
-def material_axes(rig, cursors, *, wrap=False, coordinates=None):
+def material_axes(rig, cursors, *, wrap=False, coordinates=None, coordinate_rates=None):
     """Full current foot rotation transports immutable reference material axes."""
-    from .rig_playback import sample_rig_coordinates
+    from .rig_playback import _decode_rig_coordinate_motion, sample_rig_coordinates
     from .rig_interpolation import INTERPOLATION, LEGACY_INTERPOLATION, hermite_samples
     binding = validate_material_frames(rig)
     if binding is None:
@@ -114,17 +114,31 @@ def material_axes(rig, cursors, *, wrap=False, coordinates=None):
         raise ValueError('materialFrames sampled coordinates do not match cursor count')
     reference_rig = {**rig, 'coordinates': reference}
     reference_rig.pop('materialPhaseTrack', None)
-    ref = sample_rig_coordinates(reference_rig, positions, wrap=wrap)
+    with_velocity = coordinate_rates is not None
+    ref = sample_rig_coordinates(reference_rig, positions, wrap=wrap, with_velocity=with_velocity)
+    if with_velocity:
+        ref, ref_rates = ref
+        _, _, reference_omega = _decode_rig_coordinate_motion(rig, ref, ref_rates)
+        _, _, current_omega = _decode_rig_coordinate_motion(rig, current, coordinate_rates)
     current_world, reference_world = world_rotations(rig, current), world_rotations(rig, ref)
     result = {}
+    rates = {}
     for key, source in binding['referenceBoneSides'].items():
         side = key.split('_')[0]
         foot = rig['jointNames'].index(f'{side}_foot')
         source = np.asarray(source, dtype=float)
         sampled = (hermite_samples(source, first, last, alpha, wrap=wrap,
-                    smooth_limiter=rig.get('interpolation') == INTERPOLATION)
+                    smooth_limiter=rig.get('interpolation') == INTERPOLATION,
+                    with_velocity=with_velocity)
                    if rig.get('interpolation') in (INTERPOLATION, LEGACY_INTERPOLATION)
                    else source[first]*(1.-alpha[:,None])+source[last]*alpha[:,None])
+        if with_velocity:
+            if isinstance(sampled, tuple):
+                sampled, source_rate = sampled
+            else:
+                source_rate = source[last] - source[first]
+            local_rate = np.einsum('fji,fj->fi', reference_world[foot],
+                                   source_rate - np.cross(reference_omega[:, foot], sampled))
         local = np.einsum('fji,fj->fi', reference_world[foot], sampled)
         for episode in binding.get('stationaryLocalBindings', {}).get(key, []):
             active = np.zeros(len(reference), dtype=bool)
@@ -132,15 +146,26 @@ def material_axes(rig, cursors, *, wrap=False, coordinates=None):
             eligible = ((positions >= episode['startFrame']) & (positions <= episode['endFrame'])
                         & active[first] & (active[last] | (alpha == 0.)))
             local[eligible] = episode['localSideAxis']
+            if with_velocity:
+                local_rate[eligible] = 0.
         axis = np.einsum('fij,fj->fi', current_world[foot], local)
         forward = np.einsum('fij,j->fi', current_world[foot], rig['offsets'][foot])
         forward /= np.maximum(np.linalg.norm(forward, axis=1, keepdims=True), 1e-12)
+        if with_velocity:
+            # Projection and normalization in the spinning foot frame only
+            # differentiate the local gauge; add rigid rotation afterwards.
+            gauge_rate = np.einsum('fij,fj->fi', current_world[foot], local_rate)
+            gauge_rate -= forward*np.sum(gauge_rate*forward, axis=1, keepdims=True)
         axis -= forward*np.sum(axis*forward, axis=1, keepdims=True)
         length = np.linalg.norm(axis, axis=1, keepdims=True)
         if np.any(length < 1e-8):
             raise ValueError('materialFrames sampled side is degenerate')
         result[side] = axis/length
-    return result
+        if with_velocity:
+            unit = result[side]
+            rates[side] = (np.cross(current_omega[:, foot], unit)
+                           + (gauge_rate - unit*np.sum(unit*gauge_rate, axis=1, keepdims=True))/length)
+    return (result, rates) if with_velocity else result
 
 
 def freeze_material_frames(rig, tracks, source_axes):
@@ -280,7 +305,7 @@ def apply_canonical_material_reference_mirror(rig, tracks, canonical_execution):
     if (model_key not in binding['referenceBoneSides']
             or observed_key not in binding['referenceBoneSides']):
         return False
-    axes = material_axes(rig, np.arange(len(current)))
+    axes = material_axes(rig, np.arange(len(current)), coordinates=current)
     observed_axis = axes.get(observed) if axes else None
     if (observed_axis is None or observed_axis.shape != current.shape[:1] + (3,)
             or not np.isfinite(observed_axis).all()):
@@ -318,7 +343,10 @@ def publish_material_frames(payload, *, canonicalize_reference=True):
     if canonicalize_reference:
         apply_canonical_material_reference_mirror(
             rig, rig.get('contactFootTracks') or {}, payload.get('canonicalExecution'))
-    axes = material_axes(rig, np.arange(len(rig['coordinates'])))
+    # Publishing discrete keys does not interpolate a phase. In particular,
+    # a cyclic phase cannot be queried with the key writer's non-cyclic clock.
+    coordinates = np.asarray(rig['coordinates'], dtype=float)
+    axes = material_axes(rig, np.arange(len(coordinates)), coordinates=coordinates)
     if axes is None:
         return
     for index, frame in enumerate(payload['frames']):

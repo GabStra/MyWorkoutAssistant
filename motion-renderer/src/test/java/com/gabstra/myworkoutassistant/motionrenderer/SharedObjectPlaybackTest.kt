@@ -7,6 +7,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Test
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 class SharedObjectPlaybackTest {
     private val digest = "a".repeat(64)
@@ -44,6 +45,25 @@ class SharedObjectPlaybackTest {
         assertArrayEquals(doubleArrayOf(0.0, 0.0, 0.0), playback.sample(1.0, false).transformPoint(local), 1e-12)
         assertThrows(IllegalArgumentException::class.java) { playback.sample(1.01, false) }
         assertThrows(IllegalArgumentException::class.java) { playback.sample(0.5, true) }
+    }
+
+    @Test
+    fun rendersPoseKeysWithoutPhaseUsingShortestArcAcrossTheLoopSeam() {
+        val value = fixture()
+        value.getAsJsonObject("loop").addProperty("enabled", true)
+        val objectData = value.getAsJsonObject("equipmentConstraints").getAsJsonObject("sharedObject")
+        objectData.remove("materialPhaseTrack")
+        objectData.getAsJsonArray("poses")[1].asJsonObject.add(
+            "quaternionXYZW", JsonParser.parseString("[0,0,-0.8660254037844386,-0.5]"),
+        )
+        val playback = checkNotNull(SharedObjectPlayback.parse(value))
+        val local = playback.localContacts.getValue("a")
+        for (cursor in listOf(0.5, 1.5, 2.5)) {
+            assertArrayEquals(
+                doubleArrayOf(1.0, sqrt(3.0) / 2.0, 0.0),
+                playback.sample(cursor, true).transformPoint(local), 1e-12,
+            )
+        }
     }
 
     @Test
