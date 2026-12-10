@@ -14930,7 +14930,7 @@ def serialize_coordinates_to_candidate(payload, coordinates, rig):
 
 
 def bind_derived_fit_artifact_state(parent, candidate, *,
-                                    verified_parent_identity=None):
+                                    verified_parent_identity=None, lineage_parent_payload=None):
     """Seal changed fit geometry without inventing source/selection evidence.
 
     A derived fit is not a new source bake or a new cycle selection. Preserve
@@ -14967,11 +14967,42 @@ def bind_derived_fit_artifact_state(parent, candidate, *,
     evidence = deepcopy(state['selectionEvidence'])
     if kind == FULL_CLIP_BAKE and verified_parent_identity is not None:
         evidence['fullClipBakeParent'] = deepcopy(verified_parent_identity)
-    evidence[endpoint] = baked_payload_identity(candidate)
+    rebound_candidate = candidate
+    recovered_cycle_selection = False
+    if kind == CYCLIC_REBAKE and (candidate.get('loop') or {}).get('enabled') is True:
+        from .bake_and_rank import (
+            attach_materialized_source_interval, selection_evidence_for_materialized_interval,
+        )
+        if 'cycleSelection' not in evidence and lineage_parent_payload is not None:
+            fit_selection = candidate.get('loopCycleSelection') or {}
+            source_choices = [
+                choice for choice in parent.get('observedCycleProposals') or []
+                if isinstance(choice, dict)
+                and all(fit_selection.get(key) == value for key, value in choice.items())
+                and _verified_source_owned_cycle_choice(parent, choice)
+            ]
+            if (source_choices and fit_selection.get('inputPoseDigest') == pose_digest(parent)):
+                recovered = selection_evidence_for_materialized_interval(
+                    parent_selection_evidence=evidence, movement_payload=candidate,
+                    selection_class=FULL_CLIP_BAKE, source_parent_payload=lineage_parent_payload)
+                if not recovered or 'sourceInterval' not in recovered.get('cycleSelection', {}):
+                    raise ValueError('verified fitted cycle does not match the retained full-clip bake')
+                evidence.update(recovered)
+                recovered_cycle_selection = True
+        if 'cycleSelection' in evidence:
+            rebound_candidate = {**candidate, 'loop': dict(candidate['loop'])}
+            rebound_candidate.pop('controlledMotionFit', None)
+            if not attach_materialized_source_interval(
+                    rebound_candidate, evidence, selection_class=CYCLE_SELECTION):
+                raise ValueError('cyclic rebake is missing verified source interval bounds')
+    evidence[endpoint] = baked_payload_identity(rebound_candidate)
     rebound = build_artifact_state(
         artifact_class=kind, selection_class=selection,
         required_class=state.get('requiredClass'), selection_evidence=evidence)
-    validate_artifact_state(rebound, movement_payload=candidate)
+    validate_artifact_state(rebound, movement_payload=rebound_candidate,
+                            source_parent_payload=lineage_parent_payload if kind == CYCLIC_REBAKE else None)
+    if rebound_candidate is not candidate:
+        candidate['loop'] = rebound_candidate['loop']
     candidate['artifactState'] = rebound
     candidate.pop('controlledMotionFit', None)
     return {'parentState': deepcopy(state),
@@ -14982,6 +15013,7 @@ def bind_derived_fit_artifact_state(parent, candidate, *,
                 state['selectionEvidence']['fullClipBake'])}
                if kind == FULL_CLIP_BAKE else {}),
             'derivedIdentity': evidence[endpoint],
+            **({'recoveredVerifiedCycleSelection': True} if recovered_cycle_selection else {}),
             'sourceSelectionEvidencePreserved': all(
                 evidence[key] == value for key, value in state['selectionEvidence'].items()
                 if key != endpoint),
@@ -25138,6 +25170,27 @@ def _verified_inferred_fit_admission(candidate, report):
         return False
 
 
+def _finalize_diagnostic_inferred_support(candidate, report, *, endpoints, readiness,
+                                          unobserved_body_geometry):
+    """Resolve missing bench geometry, not missing or conflicting source evidence."""
+    eligible = (
+        unobserved_body_geometry
+        and endpoints.get('passed') is True
+        and readiness.get('status') == 'incomplete'
+        and readiness.get('rejectionReasons') == ['body_surface_contact_geometry_unavailable']
+        and (report.get('inferredSupportPreflight') or {}).get('status')
+        == 'source_audited_fit_contract_ready'
+        and _verified_inferred_fit_admission(candidate, report)
+    )
+    report['diagnosticSourceSupport'] = {
+        'acceptanceEligible': eligible, 'endpoints': endpoints, 'readiness': readiness,
+        **({'provenance': 'candidate_bound_inferred_surface', 'sourceApproval': False}
+           if eligible else {}),
+    }
+    if not eligible and report.get('applied') is True:
+        report.update(applied=False, reason='diagnostic_inferred_support_not_acceptance_eligible')
+
+
 @reuse_verified_clock_decodes
 def fit_controlled_motion(payload, *, max_evaluations=None, timeout_seconds=None,
                           _validation_candidate=None, _candidate_repair=False,
@@ -25147,7 +25200,8 @@ def fit_controlled_motion(payload, *, max_evaluations=None, timeout_seconds=None
                           _trajectory_input_digest=None,
                           retained_interval_reserve_seconds=0.,
                           cycle_only=False, periodic_proposal=None,
-                          _trusted_fit_context=None, _source_endpoint_authority=None):
+                          _trusted_fit_context=None, _source_endpoint_authority=None,
+                          _lineage_parent_payload=None):
     """Schedule numerical fitting separately from concurrent browser/review work."""
     verified_full_clip_parent_identity = None
     initial_artifact_state = payload.get('artifactState')
@@ -25431,9 +25485,18 @@ def fit_controlled_motion(payload, *, max_evaluations=None, timeout_seconds=None
                     'full_clip_bake', 'cyclic_rebake',
                     'bounded_movement_rebake')):
             try:
+                # Only refresh a receipt that was already bound to this motion
+                # before attaching the verified source interval metadata.
+                pose_before = pose_digest(result)
+                evidence_before = controlled_motion_fit_source_evidence_digest(result)
                 provenance = bind_derived_fit_artifact_state(
                     payload, result,
-                    verified_parent_identity=verified_full_clip_parent_identity)
+                    verified_parent_identity=verified_full_clip_parent_identity,
+                    lineage_parent_payload=_lineage_parent_payload)
+                if report.get('outputPoseDigest') == pose_before:
+                    report['outputPoseDigest'] = pose_digest(result)
+                if report.get('fitSourceEvidenceDigest') == evidence_before:
+                    report['fitSourceEvidenceDigest'] = controlled_motion_fit_source_evidence_digest(result)
             except (KeyError, TypeError, ValueError) as error:
                 failed = dict(report)
                 failed.update(
@@ -25445,11 +25508,9 @@ def fit_controlled_motion(payload, *, max_evaluations=None, timeout_seconds=None
             if provenance is not None:
                 report['derivedArtifactRebinding'] = provenance
     if diagnostic_inference and (unresolved_diagnostic_support or not endpoints['passed']):
-        report['diagnosticSourceSupport'] = {
-            'acceptanceEligible': False, 'endpoints': endpoints, 'readiness': support_readiness,
-        }
-        if report.get('applied') is True:
-            report.update(applied=False, reason='diagnostic_inferred_support_not_acceptance_eligible')
+        _finalize_diagnostic_inferred_support(
+            result, report, endpoints=endpoints, readiness=support_readiness,
+            unobserved_body_geometry=unobserved_body_geometry)
     return result, report
 
 

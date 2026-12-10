@@ -14593,9 +14593,18 @@ def materialized_output_acceptance_metrics(
             reason="materialized_target_motion_observability_metrics_unavailable",
         )
         skipped_reasons.append("materialized_target_motion_observability_metrics_unavailable")
+    camera_reference = (export_payload or {}).get("sourcePoseCameraReference")
+    source_timeline_mapping = (
+        camera_reference.get("sourceTimelineMapping") if isinstance(camera_reference, dict) else None
+    )
     source_video_phase_metrics: dict[str, Any] | None = None
     try:
-        if source_pose_reference is not None:
+        if source_timeline_mapping is not None:
+            # Phase evidence uses the reviewed source video clock, not the fit's parent clock.
+            source_video_phase_metrics = materialized_source_video_phase_completeness_metrics(
+                item, ranking, require_exact_cut_binding=True,
+            )
+        elif source_pose_reference is not None:
             if export_payload is not None:
                 source_pose_reference = source_pose_reference_for_motion(
                     source_pose_reference, export_payload, include_adjacent_boundary_evidence=True,
@@ -14636,10 +14645,10 @@ def materialized_output_acceptance_metrics(
         export_payload if export_payload is not None else {},
         source_foot_support_evidence,
     )
-    from .support_geometry import declare_support_requirements, validate_support_geometry
+    from .support_geometry import declare_support_requirements, validate_final_support_geometry
     support_payload = copy.deepcopy(export_payload or {})
     declare_support_requirements(support_payload, exercise_motion_contract)
-    body_support_metrics = validate_support_geometry(support_payload)
+    body_support_metrics = validate_final_support_geometry(support_payload)
     rejection_reasons.extend(body_support_metrics.get('rejectionReasons', []))
     if (
         bool(support_stationarity_metrics.get("required"))
@@ -14688,9 +14697,10 @@ def materialized_output_acceptance_metrics(
     phase_source_pose_reference = source_pose_reference_from_phase_metrics(
         source_video_phase_metrics
     )
-    # These observations were extracted from the exact materialized source
-    # video. Applying the parent interval's ratio again truncates a second time.
-    if phase_source_pose_reference is not None:
+    if source_timeline_mapping is not None:
+        # Refreshed phase evidence cannot replace the pose bound to the fitted camera.
+        source_pose_reference = fit_bound_source_pose_for_materialized_review(item, camera_reference)
+    elif phase_source_pose_reference is not None:
         source_pose_reference = phase_source_pose_reference
     source_reference_validated = bool(
         isinstance(source_video_phase_metrics, dict)
@@ -15098,9 +15108,7 @@ def materialized_output_acceptance_metrics(
         ),
         "sourcePoseEndpointContractValidation": source_endpoint_contract_validation,
         "sourceOutputPoseFidelityMetrics": source_pose_fidelity_metrics,
-        "_sourcePoseReference": source_pose_reference_from_phase_metrics(
-            source_video_phase_metrics
-        ),
+        "_sourcePoseReference": phase_source_pose_reference,
         "parentSourceFullRepetitionPhaseCompletenessMetrics": parent_source_phase_metrics,
         "sourceReferenceHasCompletePhase": source_reference_has_complete_phase,
         "selectedSourceLostParentPhase": selected_source_lost_parent_phase,
@@ -15262,9 +15270,11 @@ def phase_completeness_failure_is_source_relative_blocking(
 def materialized_source_video_phase_completeness_metrics(
     item: ReviewItem,
     ranking: LoopRanking,
+    *,
+    require_exact_cut_binding: bool = False,
 ) -> dict[str, Any] | None:
     """Measure repetition completeness from pixels, independently of RECONSTRUCTION output."""
-    if item.loop_index < 0:
+    if item.loop_index < 0 and not require_exact_cut_binding:
         exact_metrics = pre_reconstruction_exact_source_phase_reference_metrics(item)
         if (
             isinstance(exact_metrics, dict)
@@ -15277,6 +15287,20 @@ def materialized_source_video_phase_completeness_metrics(
     source_video_path = selected_source_section_video_path_for_review_item(item, create=True)
     if source_video_path is None or not source_video_path.exists():
         return None
+    if require_exact_cut_binding:
+        _, cache_key = exact_source_phase_validation_cache_key(
+            source_video_path=source_video_path,
+            exercise_name=item.exercise_name,
+            exercise_motion_contract=exercise_motion_contract_for_review_item(item, ranking),
+        )
+        source_workspace = Path(item.candidate.get("sourceCandidateWorkspace") or item.candidate_workspace)
+        exact_metrics = load_cached_exact_source_phase_validation(
+            cache_path=source_workspace / "segment_detection" / "exact_source_phase_validation.json",
+            cache_key=cache_key,
+            source_video_path=source_video_path,
+        )
+        if exact_metrics is not None:
+            return exact_metrics
     ranking_payload = ranking.payload if isinstance(ranking.payload, dict) else {}
     return source_video_phase_completeness_metrics(
         source_video_path=source_video_path,
@@ -18593,6 +18617,24 @@ def source_pose_reference_from_phase_metrics(
         Path(str(reference_path_value)).expanduser().resolve(),
         video_path,
     )
+
+
+def fit_bound_source_pose_for_materialized_review(
+    item: ReviewItem, camera_reference: dict[str, Any],
+) -> dict[str, Any] | None:
+    """Provide the fit's pose only for the same selected source video bytes."""
+    mapping = camera_reference.get("sourceTimelineMapping")
+    pose = camera_reference.get("sourcePose")
+    source_path = selected_input_video_path_for_review_item(item)
+    if not isinstance(mapping, dict) or not isinstance(pose, dict) or source_path is None:
+        return None
+    try:
+        if file_sha256(source_path) != mapping.get("selectedSegmentSha256"):
+            return None
+    except OSError:
+        return None
+    # The fidelity evaluator verifies the pose digest and exposure mapping before comparison.
+    return pose
 
 
 def materialized_source_pose_fidelity_metrics(
@@ -39424,9 +39466,9 @@ def baked_leg_articulation_preservation_metrics(payload: dict[str, Any]) -> dict
     if _joint_array_from_frames(frames, source_field, sorted(names)) is None:
         return {'available': False, 'invalidSupportReference': True,
                 'reason': 'source_articulation_reference_unavailable'}
-    from .support_geometry import support_evidence, validate_support_geometry
+    from .support_geometry import support_evidence, validate_final_support_geometry
     if payload.get('fixedRig') and support_evidence(payload).get('required'):
-        support_geometry = validate_support_geometry(payload)
+        support_geometry = validate_final_support_geometry(payload)
         if not support_geometry['passed']:
             return {"available": False, "invalidSupportReference": True,
                     "reason": "support_geometry_invalid", "supportGeometry": support_geometry}
@@ -40706,7 +40748,23 @@ def constrain_baked_payload_to_source_articulation(
             with (capture_rejected_fit_candidate(save_rejected_candidate),
                   capture_source_registration(registration_writer)):
                 if validation_candidate is None:
-                    fitted, fit_report = fit_controlled_motion(working, **fit_kwargs)
+                    fit_lineage_parent = lineage_parent_payload
+                    working_state = working.get('artifactState') or {}
+                    working_lineage = working_state.get('selectionEvidence') or {}
+                    if (fit_lineage_parent is None and fit_input_capture_directory is not None
+                            and working_state.get('artifactClass') == CYCLIC_REBAKE
+                            and 'cycleSelection' not in working_lineage
+                            and isinstance(working_lineage.get('fullClipBake'), dict)):
+                        identity = working_lineage['fullClipBake']
+                        retained_path = retained_full_clip_bake_payload_path(
+                            fit_input_capture_directory, identity)
+                        if retained_path.is_file():
+                            fit_lineage_parent = _verify_retained_full_clip_payload(
+                                retained_path, expected_identity=identity)
+                    fitted, fit_report = fit_controlled_motion(
+                        working, **fit_kwargs,
+                        **({'_lineage_parent_payload': fit_lineage_parent}
+                           if fit_lineage_parent is not None else {}))
                 else:
                     from .controlled_motion import (
                         validate_controlled_motion_candidate,
@@ -40857,7 +40915,13 @@ def constrain_baked_payload_to_source_articulation(
         )
         if fit_report.get('applied'):
             previous_state = payload.get('artifactState')
-            if isinstance(previous_state, dict):
+            recovered_lineage = (fit_report.get('derivedArtifactRebinding') or {}).get(
+                'recoveredVerifiedCycleSelection') is True
+            if recovered_lineage:
+                # The fitter already validated the recovered selected-cycle
+                # binding; do not overwrite it with the incomplete input state.
+                validate_artifact_state(result['artifactState'], movement_payload=result)
+            elif isinstance(previous_state, dict):
                 try:
                     validate_artifact_state(previous_state)
                     previous_state_valid = True
@@ -42365,6 +42429,11 @@ def _bake_preview_loops_with_playwright_uncached(
                             export_payload["loopCycleSelection"] = pre_fit_cycle_selection
                     elif isinstance(fit_report, dict) and fit_report.get("applied"):
                         fitted_lineage_parent = lineage_parent_payload
+                        fitted_state = export_payload.get("artifactState") or {}
+                        if ((fit_report.get("derivedArtifactRebinding") or {}).get(
+                                "recoveredVerifiedCycleSelection") is True
+                                and fitted_state.get("lineageComplete") is True):
+                            lineage_evidence = fitted_state["selectionEvidence"]
                         fitted_selection_evidence = (
                             selection_evidence_for_materialized_interval(
                                 parent_selection_evidence=lineage_evidence,
@@ -43637,10 +43706,10 @@ def pre_render_deterministic_gate(
     kinematics = compute_kinematic_plausibility_metrics_from_payload(payload)
     fidelity = materialized_source_pose_fidelity_metrics(
         source_pose_payload=source_pose, output_motion_payload=payload, required=source_pose is not None)
-    from .support_geometry import declare_support_requirements, validate_support_geometry
+    from .support_geometry import declare_support_requirements, validate_final_support_geometry
     support_payload = copy.deepcopy(payload)
     declare_support_requirements(support_payload, exercise_motion_contract)
-    support_geometry = validate_support_geometry(support_payload)
+    support_geometry = validate_final_support_geometry(support_payload)
     correction_metrics = payload.get("sourceContactSequenceCorrection")
     pre_correction_plane = (
         correction_metrics

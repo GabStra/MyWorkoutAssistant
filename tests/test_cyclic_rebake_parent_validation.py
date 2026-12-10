@@ -192,6 +192,46 @@ def test_fresh_full_clip_fit_binds_child_without_mutating_authenticated_parent()
         bind_derived_fit_artifact_state(stale_parent, stale_child)
 
 
+def test_derived_cyclic_fit_recovers_verified_selection_and_source_endpoints(monkeypatch):
+    from exercise_motion_pkg import controlled_motion as motion
+
+    parent = _parent_payload()
+    for frame in parent["frames"]:
+        frame["sourceFrameIndex"] += 162
+        frame["sourceTimeSec"] += 5.4
+    fit_input = copy.deepcopy(parent)
+    choice = {"startFrame": 0, "stopFrameExclusive": _FRAME_COUNT}
+    fit_input["observedCycleProposals"] = [choice]
+    fit_input["loop"] = {"enabled": True}
+    fit_input["artifactState"] = build_artifact_state(
+        artifact_class=CYCLIC_REBAKE, selection_class=CYCLE_SELECTION,
+        required_class=CYCLIC_REBAKE,
+        selection_evidence={"fullClipBake": baked_payload_identity(parent),
+                            "cyclicRebake": baked_payload_identity(fit_input)},
+    )
+    candidate = copy.deepcopy(fit_input)
+    candidate["loopCycleSelection"] = {**choice, "inputPoseDigest": motion.pose_digest(fit_input)}
+    original_frames = copy.deepcopy(candidate["frames"])
+    monkeypatch.setattr(motion, "_verified_source_owned_cycle_choice",
+                        lambda payload, selection: payload is fit_input and selection is choice)
+    stale_parent = copy.deepcopy(parent)
+    stale_parent["frames"][0]["joints"]["pelvis"][1] += .1
+    with pytest.raises(ValueError, match="does not match the retained full-clip bake"):
+        motion.bind_derived_fit_artifact_state(fit_input, candidate, lineage_parent_payload=stale_parent)
+    assert not candidate["artifactState"]["terminal"]
+    assert "sourceStartFrame" not in candidate["loop"]
+
+    provenance = motion.bind_derived_fit_artifact_state(
+        fit_input, candidate, lineage_parent_payload=parent)
+    assert provenance["recoveredVerifiedCycleSelection"]
+    assert candidate["loop"]["sourceStartFrame"] == 162
+    assert candidate["loop"]["sourceEndFrame"] == 162 + _FRAME_COUNT - 1
+    assert candidate["frames"] == original_frames
+    assert candidate["artifactState"]["terminal"]
+    validate_artifact_state(candidate["artifactState"], movement_payload=candidate,
+                            source_parent_payload=parent)
+
+
 def test_restamped_forgery_with_inconsistent_source_interval_is_rejected():
     parent = _parent_payload()
     local_interval = _interval(5, 8)

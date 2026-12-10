@@ -784,14 +784,30 @@ def test_inferred_outer_admission_requires_same_candidate_dense_readback(monkeyp
     checks['inferredBodySupportGeometry'] = True
     report = {'applied': True, 'checks': checks,
               'inferredBodySupportGeometry': {'passed': True, 'sourceApproval': False},
+              'inferredSupportPreflight': {'status': 'source_audited_fit_contract_ready'},
               'outputPoseDigest': motion.pose_digest(candidate)}
     playback = {'passed': True, 'inferredBodySupport': {
         'applicable': True, 'passed': True, 'sourceApproval': False,
         'stored': {'passed': True}, 'densePlayback': {'passed': True}}}
     monkeypatch.setattr(rig_playback, 'validate_rig_playback', lambda value: playback)
     assert motion._verified_inferred_fit_admission(candidate, report)
+    readiness = {'status': 'incomplete', 'rejectionReasons': ['body_surface_contact_geometry_unavailable']}
+
+    def finalize(*, endpoints_passed=True, reasons=None):
+        trial = report.copy()
+        motion._finalize_diagnostic_inferred_support(
+            candidate, trial, endpoints={'passed': endpoints_passed},
+            readiness={**readiness, **({'rejectionReasons': reasons} if reasons else {})},
+            unobserved_body_geometry=True)
+        return trial
+
+    admitted = finalize()
+    assert admitted['applied'] and admitted['diagnosticSourceSupport']['sourceApproval'] is False
+    assert not finalize(endpoints_passed=False)['applied']
+    assert not finalize(reasons=[*readiness['rejectionReasons'], 'source_support_observation_invalid'])['applied']
     playback['inferredBodySupport']['densePlayback']['passed'] = False
     assert not motion._verified_inferred_fit_admission(candidate, report)
+    assert not finalize()['applied']
     playback['inferredBodySupport']['densePlayback']['passed'] = True
     candidate['frames'][0]['joints']['pelvis'][0] = 1.
     assert not motion._verified_inferred_fit_admission(candidate, report)

@@ -129,6 +129,48 @@ def test_full_fidelity_gate_ignores_end_on_angle_noise():
     assert result["p90JointErrorBodyRatio"] < .005
 
 
+def test_materialized_review_keeps_refreshed_phase_separate_from_fit_pose(tmp_path, monkeypatch):
+    clip = tmp_path / "input" / "selected_segment.mp4"
+    clip.parent.mkdir()
+    clip.write_bytes(b"selected exposures")
+    fit_pose = {"frames": [{"sourceTimeSec": 0.0, "joints": {"pelvis": [0.2, 0.3]}}]}
+    refreshed_pose = {"frames": [{"sourceTimeSec": 0.0, "joints": {"pelvis": [0.4, 0.5]}}]}
+    skeleton = tmp_path / "selected.json"
+    skeleton.write_text(json.dumps({
+        **torso_export(),
+        "sourcePoseCameraReference": {
+            "sourceTimelineMapping": {"selectedSegmentSha256": bake.file_sha256(clip)},
+            "sourcePose": fit_pose,
+        },
+    }), encoding="utf-8")
+    item = bake.ReviewItem(
+        0, 0, 0, "Movement", "Source", tmp_path, tmp_path / "index.html", skeleton,
+        tmp_path / "review.mp4", 1.0, 0.0, 1.0, {},
+    )
+    refreshed_phase = {"passed": True, "reason": "refreshed source phase"}
+    monkeypatch.setattr(bake, "materialized_source_video_phase_completeness_metrics",
+                        lambda _item, _ranking, *, require_exact_cut_binding:
+                        refreshed_phase if require_exact_cut_binding else None)
+    monkeypatch.setattr(bake, "source_pose_reference_from_phase_metrics",
+                        lambda metrics: refreshed_pose if metrics is refreshed_phase else None)
+    fidelity_inputs = []
+
+    def fidelity(*, source_pose_payload, output_motion_payload, required):
+        fidelity_inputs.append(source_pose_payload)
+        return {"available": source_pose_payload is not None, "required": required}
+
+    monkeypatch.setattr(bake, "materialized_source_pose_fidelity_metrics", fidelity)
+    ranking = bake.LoopRanking(score=0.0, reasons=[], payload={})
+    result = bake.materialized_output_acceptance_metrics(item, ranking, source_pose_reference=refreshed_pose)
+    assert result["sourceVideoFullRepetitionPhaseCompletenessMetrics"] == refreshed_phase
+    assert result["_sourcePoseReference"] == refreshed_pose
+    assert fidelity_inputs == [fit_pose]
+
+    clip.write_bytes(b"different exposures")
+    bake.materialized_output_acceptance_metrics(item, ranking, source_pose_reference=refreshed_pose)
+    assert fidelity_inputs[-1] is None
+
+
 def test_angle_rejection_needs_spatial_support_and_independent_limbs():
     metrics = {"p90JointAngleErrorDegrees": 90., "perAngleMedianErrorDegrees": {
         "left_shoulder": 90., "left_elbow": 90.},

@@ -3354,6 +3354,32 @@ def validate_support_geometry(payload, points=None, names=None, *, frame_positio
             'rejectionReasons': list(skeletal.get('rejectionReasons', [])) + material['rejectionReasons']}
 
 
+def validate_final_support_geometry(payload):
+    """Recheck unresolved body support with the native candidate-bound proof."""
+    observed = validate_support_geometry(payload)
+    if (observed.get('passed') is True
+            or payload.get('inferredBodySupportGeometry') is None
+            or observed.get('evidenceErrors') != ['body_surface_contact_source_review_unresolved']):
+        return observed
+
+    from .rig_playback import _native_sampling_rig, sample_rig
+
+    try:
+        names = payload['jointNames']
+        originals = np.asarray([[frame['joints'][name] for name in names]
+                                for frame in payload['frames']], dtype=float)
+        cyclic = bool((payload.get('loop') or {}).get('enabled'))
+        count = len(originals)
+        cursors = np.arange((count if cyclic else count - 1) * 4 + (not cyclic)) / 4.
+        points = sample_rig(_native_sampling_rig(payload), cursors, wrap=cyclic)
+        proof, _ = _inferred_playback_proof(payload, originals, points, names, cursors)
+    except (AttributeError, KeyError, TypeError, ValueError, OSError, OverflowError):
+        return observed
+    if proof is None:
+        return observed
+    return validate_support_geometry(payload, _inferred_proof=proof)
+
+
 def _validate_skeletal_support_geometry(payload, points=None, names=None, *, frame_positions=None,
                                         evidence_override=None, native_side_axes=None,
                                         _inferred_proof=None):
