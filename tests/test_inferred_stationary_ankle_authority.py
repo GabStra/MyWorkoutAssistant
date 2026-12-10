@@ -42,6 +42,32 @@ def test_live_fit_source_uses_pinned_input_and_verified_receipts():
         prepare_inferred_stationary_ankle_authority(source, expected_source_digest="0" * 64)
 
 
+def test_split_unresolved_patch_recovers_left_ankle_only_when_no_observed_stance_calibration():
+    import copy
+    from exercise_motion_pkg.fit_context import canonical_solver_payload_digest
+
+    source = json.loads(ARTIFACT.read_text(encoding="utf-8"))["solverInputPayload"]
+    digest = canonical_solver_payload_digest(source)
+    with pytest.raises(ValueError, match="stationary_episode_ambiguous"):
+        prepare_inferred_stationary_ankle_authority(
+            source, expected_source_digest=digest, joint_name="left_ankle",
+            fit_frame_bounds=(0, 76), allow_split_unresolved_patch=False)
+
+    left_auth = prepare_inferred_stationary_ankle_authority(
+        source, expected_source_digest=digest, joint_name="left_ankle",
+        fit_frame_bounds=(0, 76), allow_split_unresolved_patch=True)
+    assert left_auth.joint_name == "left_ankle"
+    assert left_auth.fit_frames == tuple(range(0, 77))
+    assert left_auth.provenance == "inferred_source_pose_stationary_ankle_split_unresolved_patch"
+
+    bad = copy.deepcopy(source)
+    bad["selectedPreviewSettings"]["sourceFootSupportEvidence"]["footPatchEvidence"]["feet"]["left"]["reason"] = "independent_foot_identity_unverified"
+    with pytest.raises(ValueError, match="selection_support_evidence_mismatch|stationary_episode_ambiguous"):
+        prepare_inferred_stationary_ankle_authority(
+            bad, expected_source_digest=canonical_solver_payload_digest(bad),
+            joint_name="left_ankle", fit_frame_bounds=(0, 76), allow_split_unresolved_patch=True)
+
+
 def test_retained_inferred_episode_is_not_contact_feasible_by_omission():
     import numpy as np
     from exercise_motion_pkg.controlled_motion import (

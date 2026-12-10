@@ -330,3 +330,192 @@ def test_source_calibration_provenance_binds_authority_without_candidate():
     serialized = repr(provenance)
     assert 'candidate' not in serialized.lower().replace(
         'candidateposecontributes', '')
+
+
+def test_no_observed_stance_calibration_maps_to_image_observed_3d_unobservable():
+    import numpy as np
+
+    names = [
+        'pelvis', 'left_shoulder', 'right_shoulder', 'left_hip', 'right_hip',
+        'left_knee', 'right_knee', 'left_ankle', 'left_foot',
+        'right_ankle', 'right_foot',
+    ]
+    base_joints = {
+        'pelvis': [0., .95, 0.],
+        'left_shoulder': [-.2, 1.4, 0.],
+        'right_shoulder': [.2, 1.4, 0.],
+        'left_hip': [-.15, 0.95, 0.],
+        'right_hip': [.15, 0.95, 0.],
+        'left_knee': [-.18, 0.5, 0.05],
+        'right_knee': [.18, 0.5, 0.05],
+        'left_ankle': [-.2, .05, 0.],
+        'left_foot': [-.2, 0., .15],
+        'right_ankle': [.2, .05, 0.],
+        'right_foot': [.2, 0., .15],
+    }
+    count = 6
+    pts = np.asarray([
+        [np.asarray(base_joints[n]) + np.array([i * 0.002, 0., 0.]) for n in names]
+        for i in range(count)
+    ], dtype=float)
+    frames = [
+        {
+            'timeSec': float(i) * 0.03,
+            'sourceTimeSec': float(i) * 0.03,
+            'sourceJoints': {n: pts[i, j].tolist() for j, n in enumerate(names)},
+            'cameraPlacementReferenceJoints': {n: pts[i, j].tolist() for j, n in enumerate(names)},
+            'boneSides': {
+                'left_ankle->left_foot': [1., 0., 0.],
+                'right_ankle->right_foot': [1., 0., 0.],
+            },
+        }
+        for i in range(count)
+    ]
+    pinned = np.zeros((count, len(names)), dtype=bool)
+    ray_rows = [
+        {
+            'sourceTimeSec': float(i) * 0.03,
+            'ankleToToeImageRay': [0., 0.05],
+            'toeImagePoint': [0.5, 0.9],
+            'confidence': 0.95,
+            'state': 'unknown',
+        }
+        for i in range(count)
+    ]
+    heel_rows = [
+        {
+            'sourceTimeSec': float(i) * 0.03,
+            'heelImagePoint': [0.5, 0.85],
+            'toeImagePoint': [0.5, 0.9],
+            'heelConfidence': 0.95,
+            'toeConfidence': 0.95,
+            'state': 'unknown',
+            'sourceFeature': 'anatomical_heel_to_toe',
+        }
+        for i in range(count)
+    ]
+    seg_sha = 'a' * 64
+    identity = {
+        'selectedSegmentSha256': seg_sha,
+        'parentSourceSha256': seg_sha,
+        'selectedFrameClockReceiptSha256': 'c' * 64,
+        'sourcePosePayloadSha256': 'd' * 64,
+    }
+    mapping = {
+        **identity,
+        'schemaVersion': 1,
+        'verified': True,
+        'mappingKind': 'selected_segment_to_parent_source',
+        'selectedStartSeconds': 0.0,
+        'selectedOutputFps': 1.0 / 0.03,
+        'parentSourceFps': 1.0 / 0.03,
+        'selectedFrameCount': count,
+        'selectedFrameLineage': [
+            {
+                'selectedFrameIndex': i,
+                'parentSourceFrameIndex': i,
+                'selectedFrameTimeSec': float(i) * 0.03,
+                'parentSourceTimeSec': float(i) * 0.03,
+            }
+            for i in range(count)
+        ],
+    }
+    source_pose = {
+        'coordinateSpace': 'normalized_image_xy',
+        'imageWidth': 1000,
+        'imageHeight': 1000,
+        'sourceTimeOriginSec': 0.0,
+        'sourceVideoSha256': seg_sha,
+        '_sourceTimelineMappingApplied': identity,
+        'frames': [
+            {
+                'sourceTimeSec': float(i) * 0.03,
+                'joints': {n: [float(pts[i, j, 0] + .5), float(pts[i, j, 1] + .5)]
+                           for j, n in enumerate(names)},
+                'jointConfidence': {n: 1.0 for n in names},
+            }
+            for i in range(count)
+        ],
+    }
+    base_payload = {
+        'jointNames': names,
+        'fps': 30.0,
+        'frames': frames,
+        'sourcePoseCameraReference': {
+            'sourcePose': source_pose,
+            'coordinateReference': {
+                'frames': [
+                    {
+                        'timeSec': float(i) * 0.03,
+                        'sourceTimeSec': float(i) * 0.03,
+                        'joints': {n: pts[i, j].tolist() for j, n in enumerate(names)},
+                    }
+                    for i in range(count)
+                ],
+            },
+            'camera': {
+                'cameraRotation': np.eye(3).tolist(),
+                'cameraImageTransform': [1., 0., 0., 0., .5, .5],
+                'bilateralAssignment': 'identity',
+            },
+            'sourceTimelineMapping': mapping,
+        },
+        'nativeFootGeometry': {
+            'version': 1,
+            'source': 'named_smpl_rest_heel_and_toe_vertices',
+            'modelSha256': '98e65c74ad9b998783132f00880d1025a8d64b158e040e6ef13a557e5098bc42',
+            'sides': {
+                side: {
+                    'ankleToFootJointLengthMeters': 0.135,
+                    'heelFromAnkleLocalMeters': [-0.037, -0.02 if side == 'left' else 0.02, -0.057],
+                    'toeFromAnkleLocalMeters': [0.181, 0.01 if side == 'left' else -0.01, 0.013],
+                    'footProfile': {
+                        'version': 4,
+                        'widthMeters': 0.108,
+                        'widthMethod': 'model_region_lateral_extent_v1',
+                        'confidence': 'model-derived',
+                    },
+                }
+                for side in ('left', 'right')
+            },
+        },
+        'sourceFootSupportEvidence': {
+            'sourceVideoSha256': seg_sha,
+            'footPatchEvidence': {
+                'available': True,
+                'sourceVideoSha256': seg_sha,
+                'groundPitchAuthority': {
+                    'available': False,
+                    'reason': 'absolute_sole_reference_unavailable',
+                },
+                'feet': {
+                    'left': {
+                        'reason': 'no_observed_stance_calibration',
+                        'rayObservations': list(ray_rows),
+                        'heelImageObservations': [dict(r) for r in heel_rows],
+                    },
+                    'right': {
+                        'reason': 'independent_foot_identity_unverified',
+                        'rayObservations': list(ray_rows),
+                        'heelImageObservations': [dict(r) for r in heel_rows],
+                    },
+                },
+            },
+        },
+    }
+    constraint = motion._prepare_source_projection_fit_constraints(
+        base_payload, frames, names, pts, pinned, 1.0)
+    assert constraint['available'] is True
+    assert constraint['sourceFootPitchReferenceSourceBySide'] == {
+        'left': 'no_observed_stance_calibration',
+        'right': 'unknown',
+    }
+    assert constraint['sourceFootDirectionStateByMotionSide'] == {
+        'left': 'image_observed_3d_unobservable',
+        'right': 'unknown',
+    }
+    applicability = motion._source_foot_direction_applicability(
+        constraint, direction_guard_required=True)
+    assert applicability['bySide']['left']['status'] == 'not_applicable'
+    assert applicability['bySide']['right']['status'] == 'unresolved'
+    assert applicability['status'] == 'unresolved'

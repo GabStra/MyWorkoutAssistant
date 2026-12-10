@@ -17308,6 +17308,122 @@ def source_pose_endpoint_root_displacement_ratios(
     )
 
 
+def refine_return_cycle_cut_bounds(
+    frames: list[dict[str, Any]],
+    *,
+    start_index: int,
+    end_index: int,
+    max_shift_frames: int = 15,
+    min_preserved_range_ratio: float = 0.85,
+) -> dict[str, Any]:
+    """Refine a return-to-start cut window on parent pose frames without truncating the cycle.
+
+    Searches a bounded ``+-max_shift_frames`` neighborhood around ``(start_index, end_index)``
+    using the exact endpoint feature extractor and root-displacement evaluator, rejecting
+    cuts that truncate interior excursion or lose return-phase length.
+    """
+    n_frames = len(frames)
+    if (n_frames < 8 or not (0 <= start_index < end_index < n_frames)
+            or (end_index - start_index + 1) < 8):
+        return {"available": False, "improved": False, "reason": "invalid_cut_bounds"}
+
+    def _root_xy(frame: dict[str, Any]) -> tuple[float, float] | None:
+        joints = frame.get("joints") if isinstance(frame, dict) else None
+        if not isinstance(joints, dict):
+            return None
+        pelvis = joints.get("pelvis")
+        if is_point3(pelvis):
+            return float(pelvis[0]), float(pelvis[1])
+        mid = source_pose_midpoint3(joints.get("left_hip"), joints.get("right_hip"))
+        return (float(mid[0]), float(mid[1])) if is_point3(mid) else None
+
+    def _excursion(lo: int, hi: int) -> float:
+        pts = [pt for i in range(lo, hi + 1) if (pt := _root_xy(frames[i])) is not None]
+        if len(pts) < 3:
+            return 0.0
+        xs = [p[0] for p in pts]
+        ys = [p[1] for p in pts]
+        return float(max(max(xs) - min(xs), max(ys) - min(ys)))
+
+    base_excursion = _excursion(start_index, end_index)
+    min_len = max(8, int(math.ceil((end_index - start_index + 1) * float(min_preserved_range_ratio))))
+    shift = max(0, int(max_shift_frames))
+
+    def _eval_pair(lo: int, hi: int) -> dict[str, Any] | None:
+        ep_count = min(6, max(3, int(math.ceil((hi - lo + 1) * 0.10))))
+        if hi - lo + 1 < 2 * ep_count:
+            return None
+        sf = source_pose_endpoint_features(frames[lo:lo + ep_count])
+        ef = source_pose_endpoint_features(frames[hi - ep_count + 1:hi + 1])
+        if not (sf.get("available") is True and ef.get("available") is True):
+            return None
+        ratios = source_pose_endpoint_root_displacement_ratios(sf, ef)
+        if ratios is None:
+            return None
+        consistency = source_pose_return_endpoint_consistency(
+            {"available": True, "start": sf, "end": ef},
+        )
+        range_uppers = [
+            float(row["normalizedDeltaRange"][1])
+            for row in (consistency.get("comparisons") or [])
+            if isinstance(row, dict)
+            and isinstance(row.get("normalizedDeltaRange"), (list, tuple))
+            and len(row["normalizedDeltaRange"]) >= 2
+            and isinstance(row["normalizedDeltaRange"][1], (int, float))
+        ]
+        max_range_upper = max(range_uppers) if range_uppers else float(max(ratios[0], ratios[1]))
+        return {
+            "startFrameIndex": lo,
+            "endFrameIndex": hi,
+            "rootHorizontalDelta": round(float(ratios[0]), 6),
+            "rootVerticalDelta": round(float(ratios[1]), 6),
+            "maxRootDelta": float(max(ratios[0], ratios[1])),
+            "maxDeltaRangeUpper": round(max_range_upper, 6),
+            "endpointConsistencyPassed": bool(consistency.get("passed")),
+            "inconsistentFields": list(consistency.get("inconsistentFields") or []),
+            "shiftCost": abs(lo - start_index) + abs(hi - end_index),
+        }
+
+    baseline = _eval_pair(start_index, end_index)
+    if baseline is None:
+        return {"available": False, "improved": False, "reason": "baseline_endpoints_unavailable"}
+
+    best = baseline
+    for lo in range(max(0, start_index - shift), min(n_frames - min_len, start_index + shift) + 1):
+        hi_min = max(lo + min_len - 1, end_index - shift)
+        hi_max = min(n_frames - 1, end_index + shift)
+        for hi in range(hi_min, hi_max + 1):
+            if hi - lo + 1 < min_len:
+                continue
+            exc = _excursion(lo, hi)
+            if base_excursion > 1e-6 and exc < float(min_preserved_range_ratio) * base_excursion:
+                continue
+            cand = _eval_pair(lo, hi)
+            if cand is None:
+                continue
+            cand_key = (
+                0 if cand["endpointConsistencyPassed"] else 1,
+                max(cand["maxRootDelta"], cand["maxDeltaRangeUpper"]),
+                cand["shiftCost"],
+            )
+            best_key = (
+                0 if best["endpointConsistencyPassed"] else 1,
+                max(best["maxRootDelta"], best["maxDeltaRangeUpper"]),
+                best["shiftCost"],
+            )
+            if cand_key < best_key:
+                best = cand
+
+    return {
+        "available": True,
+        "improved": (best["startFrameIndex"], best["endFrameIndex"]) != (start_index, end_index)
+        and (best["endpointConsistencyPassed"] and not baseline["endpointConsistencyPassed"]
+             or best["maxRootDelta"] < baseline["maxRootDelta"] - 1e-4),
+        "baseline": baseline,
+        **best,
+    }
+
+
 def contract_requires_distinct_external_support_end_state(
     contract: dict[str, Any] | None,
 ) -> bool:
@@ -38112,9 +38228,31 @@ def choose_pre_reconstruction_source_cut_or_reject(
                 / "exact_source_phase_validation.json"
             ),
         )
+    refinement_result = attempt_parent_return_cycle_cut_refinement(
+        detection_source_video_path=detection_source_video_path,
+        selected_segment_path=selected_segment_path,
+        start_seconds=start_seconds,
+        end_seconds=end_seconds,
+        exercise_name=ranked_candidate.exercise_name,
+        exercise_motion_contract=exercise_motion_contract,
+        candidate_workspace=candidate_workspace,
+        caption_images=caption_images,
+        exact_phase_validation=exact_phase_validation,
+    )
+    return_cycle_refinement_info: dict[str, Any] | None = None
+    if refinement_result is not None:
+        (
+            start_seconds,
+            end_seconds,
+            selected_segment_materialization,
+            exact_phase_validation,
+            return_cycle_refinement_info,
+        ) = refinement_result
     selection_manifest_path = segment_dir / "segment_selection.json"
     selection_manifest = loads_reconstruction_metadata(selection_manifest_path.read_text(encoding="utf-8"))
     selection_manifest["selectedSegmentMaterialization"] = selected_segment_materialization
+    if return_cycle_refinement_info is not None:
+        selection_manifest["returnCycleCutRefinement"] = return_cycle_refinement_info
     if selected_segment_materialization in {"trimmed_source_window", "source_copy_full_range"}:
         from .source_frame_clock import sha256_file
 
@@ -38314,6 +38452,131 @@ def load_cached_exact_source_phase_validation(
                         return None
                 return {**metrics, "cacheStatus": "reused"}
     return None
+
+
+def attempt_parent_return_cycle_cut_refinement(
+    *,
+    detection_source_video_path: Path,
+    selected_segment_path: Path,
+    start_seconds: float,
+    end_seconds: float,
+    exercise_name: str,
+    exercise_motion_contract: dict[str, Any] | None,
+    candidate_workspace: Path,
+    caption_images: Callable[..., str] | None,
+    exact_phase_validation: dict[str, Any],
+    pad_seconds: float = 0.5,
+    max_shift_frames: int = 15,
+) -> tuple[float, float, str, dict[str, Any], dict[str, Any]] | None:
+    """Shift a skewed return-to-start cut on a padded parent window when endpoint deltas fail."""
+    if contract_completion_mode(exercise_motion_contract) != "return_to_start":
+        return None
+    if not exact_source_endpoint_mismatch_is_hard_reject(exact_phase_validation):
+        return None
+    endpoint_validation = exact_phase_validation.get("sourcePoseEndpointContractValidation")
+    blocking_fields = {
+        str(row.get("field") or "")
+        for row in ((endpoint_validation or {}).get("blockingMismatches") or [])
+        if isinstance(row, dict)
+    }
+    if "returnEndpointConsistency" not in blocking_fields or not detection_source_video_path.is_file():
+        return None
+    try:
+        parent_duration = float(read_basic_video_metadata(detection_source_video_path).duration_seconds)
+    except Exception:
+        return None
+    if not math.isfinite(parent_duration) or parent_duration <= 0.0:
+        return None
+    pad_start = max(0.0, float(start_seconds) - float(pad_seconds))
+    pad_end = min(parent_duration, float(end_seconds) + float(pad_seconds))
+    if pad_end - pad_start <= (float(end_seconds) - float(start_seconds)) + 1e-3:
+        return None
+
+    segment_dir = candidate_workspace / "segment_detection"
+    pad_path = segment_dir / "_return_cycle_pad.mp4"
+    pad_pose_dir = segment_dir / "_return_cycle_pad_pose_cache"
+    refined: dict[str, Any] | None = None
+    new_start: float | None = None
+    new_end: float | None = None
+    try:
+        materialize_source_video_interval(
+            source_path=detection_source_video_path,
+            output_path=pad_path,
+            start_seconds=pad_start,
+            end_seconds=pad_end,
+        )
+
+        def _measure_pad() -> dict[str, Any] | None:
+            return source_video_phase_completeness_metrics(
+                source_video_path=pad_path,
+                exercise_name=exercise_name,
+                ranking_payload={"exerciseMotionContract": exercise_motion_contract},
+                include_pose_reference=True,
+                pose_measurement_cache_dir=pad_pose_dir,
+            )
+
+        pad_metrics = (
+            run_with_caption_gpu_exclusive(caption_images, _measure_pad)
+            if caption_images is not None else _measure_pad()
+        )
+        frames = ((pad_metrics or {}).get("_sourcePoseReference") or {}).get("frames") or []
+        times = [parse_optional_float(frame.get("sourceTimeSec")) for frame in frames]
+        if len(frames) < 8 or any(t is None or not math.isfinite(t) for t in times):
+            return None
+        target_start = float(start_seconds) - pad_start
+        target_end = float(end_seconds) - pad_start
+        orig_start_idx = min(range(len(times)), key=lambda i: abs(float(times[i]) - target_start))
+        orig_end_idx = min(range(len(times)), key=lambda i: abs(float(times[i]) - target_end))
+        if orig_end_idx <= orig_start_idx + 7:
+            return None
+        refined = refine_return_cycle_cut_bounds(
+            frames,
+            start_index=orig_start_idx,
+            end_index=orig_end_idx,
+            max_shift_frames=max_shift_frames,
+            min_preserved_range_ratio=0.85,
+        )
+        if not (refined.get("available") is True and refined.get("endpointConsistencyPassed") is True):
+            return None
+        cand_start = pad_start + float(times[int(refined["startFrameIndex"])])
+        cand_end = pad_start + float(times[int(refined["endFrameIndex"])])
+        if (
+            abs(cand_start - float(start_seconds)) <= 1e-3
+            and abs(cand_end - float(end_seconds)) <= 1e-3
+        ) or cand_end <= cand_start + 0.1:
+            return None
+        new_start, new_end = cand_start, cand_end
+    finally:
+        from .source_frame_clock import source_frame_clock_path_for_video
+        for orphan in (pad_path, source_frame_clock_path_for_video(pad_path)):
+            try:
+                orphan.unlink(missing_ok=True)
+            except OSError:
+                pass
+        if pad_pose_dir.exists():
+            shutil.rmtree(pad_pose_dir, ignore_errors=True)
+
+    assert new_start is not None and new_end is not None and refined is not None
+    new_materialization = materialize_source_video_interval(
+        source_path=detection_source_video_path,
+        output_path=selected_segment_path,
+        start_seconds=new_start,
+        end_seconds=new_end,
+    )
+    new_validation = validate_exact_source_with_cached_gpu_handoff(
+        caption_images=caption_images,
+        source_video_path=selected_segment_path,
+        exercise_name=exercise_name,
+        exercise_motion_contract=exercise_motion_contract,
+        cache_path=segment_dir / "exact_source_phase_validation.json",
+    )
+    return new_start, new_end, new_materialization, new_validation, {
+        **refined,
+        "previousStartSeconds": float(start_seconds),
+        "previousEndSeconds": float(end_seconds),
+        "refinedStartSeconds": float(new_start),
+        "refinedEndSeconds": float(new_end),
+    }
 
 
 def validate_exact_source_with_cached_gpu_handoff(
@@ -55213,7 +55476,7 @@ def _bounded_phase_track_on_verified_exposures(payload, frames, track):
     # The scalar interpolator is ordinal-linear, so do not use it as if it
     # were time-linear on variable-rate input. Limit every inferred gap to
     # 150 ms between its observed endpoints.
-    if max(steps) - min(steps) > 1e-6:
+    if max(steps) - min(steps) > 2e-6:
         return None
     max_missing = min(3, max(0, math.floor(.15 / max(steps) + 1e-9) - 1))
     # This path supports only a scalar point-to-point source track. It must not
@@ -55223,9 +55486,16 @@ def _bounded_phase_track_on_verified_exposures(payload, frames, track):
     joint = track.get("joint")
     reference = track.get("referenceJoint")
     if (not isinstance(joint, str) or not isinstance(reference, str)
-            or "+" in joint or "+" in reference):
+            or not joint.strip() or not reference.strip()):
         return None
-    names = (joint, reference)
+    names = tuple(dict.fromkeys(
+        part.strip()
+        for label in (joint, reference)
+        for part in label.split("+")
+        if part.strip()
+    ))
+    if not names:
+        return None
     indices = track.get("sampleFrameIndices") or []
     values = track.get("values") or []
     if (len(indices) != len(values)
@@ -55580,6 +55850,36 @@ def full_repetition_phase_completeness_metrics_from_source_pose_payload(
     sparse_exposure_grid = isinstance(verified_grid, list) and len(verified_grid) != len(frames)
     if not coverage["resolved"] or sparse_exposure_grid:
         inferred = _bounded_phase_track_on_verified_exposures(payload, frames, dominant)
+        if inferred is None and (payload.get("sourceFrameClockEvidence") or {}).get("verified") is True:
+            alt_tracks = []
+            for candidate_track in (observable_dominant, angle_dominant):
+                if candidate_track is not None and candidate_track is not dominant:
+                    alt_tracks.append(candidate_track)
+            tried_joints = {dominant.get("joint")}
+            while True:
+                remaining_names = [n for n in joint_names if n not in tried_joints]
+                if not remaining_names:
+                    break
+                alt = source_pose_dominant_root_relative_axis_track(
+                    frames,
+                    joint_names=remaining_names,
+                    root_joint=root_joint,
+                    min_frames=min_frames,
+                    preferred_joint_predicate=preferred_joint_predicate,
+                    allow_all_joint_fallback=preferred_joint_predicate is None,
+                )
+                if alt is None or alt.get("joint") in tried_joints:
+                    break
+                tried_joints.add(alt.get("joint"))
+                if float(alt.get("range") or 0.0) >= 0.60 * float(dominant.get("range") or 0.0):
+                    alt_tracks.append(alt)
+            for alt in alt_tracks:
+                alt_inf = _bounded_phase_track_on_verified_exposures(payload, frames, alt)
+                if alt_inf is not None:
+                    dominant = alt
+                    coverage = source_phase_track_evidence_coverage(frames, alt)
+                    inferred = alt_inf
+                    break
         if inferred is None:
             result = empty_full_repetition_phase_completeness_metrics(
                 required=True, reason=("source_phase_missing_exposure_pose_coverage"

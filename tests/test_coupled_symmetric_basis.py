@@ -112,3 +112,99 @@ def test_material_axes_preserves_stationary_local_binding_across_cyclic_wrap():
         # All wrap subframes (n-1 + 0.25/0.5/0.75) must stay horizontal (y ~= 0)
         # with no jump back to the tilted raw referenceBoneSides (y ~= 0.52).
         assert np.max(np.abs(axes[side][-4:, 1])) < 1e-6
+
+
+def test_coupled_smooth_basis_unwraps_two_pi_rotvec_discontinuities():
+    """2*pi axis-angle flips must unwrap before Fourier projection."""
+    from scipy.spatial.transform import Rotation
+
+    rig = _symmetric_rig(24)
+    q = rig.initial.copy()
+    slot = rig.slots[rig.names.index('right_knee')]
+    t = np.linspace(0.0, 2.0 * np.pi, len(q), endpoint=False)
+    # Smooth rotation crossing pi rad so raw rotvecs jump by ~2*pi when negated/wrapped.
+    angles_rad = np.pi - 0.15 + 0.30 * np.sin(t)
+    q[:, slot:slot + 3] = np.column_stack((angles_rad, np.zeros_like(angles_rad), np.zeros_like(angles_rad)))
+    # Inject 2*pi wraps where angle > pi (equivalent 3D rotation, ~2*pi jump in coordinates).
+    wrap_mask = angles_rad > np.pi
+    q[wrap_mask, slot] -= 2.0 * np.pi
+
+    basis = CoupledSmoothBasis(rig, q, cyclic=True, execution={}, mirror_arms=False, harmonics=6)
+    q_rec = basis.decode(basis.base_coeffs)
+    R_orig = Rotation.from_rotvec(q[:, slot:slot + 3]).as_matrix()
+    R_rec = Rotation.from_rotvec(q_rec[:, slot:slot + 3]).as_matrix()
+    assert float(np.max(np.abs(R_orig - R_rec))) < 1e-3
+
+
+def test_solve_coupled_forefoot_pivot_proposal_maintains_coherent_pivot_and_floor():
+    from exercise_motion_pkg.coupled_symmetric_basis import solve_coupled_forefoot_pivot_proposal
+
+    rig = _symmetric_rig(16)
+    q0 = rig.initial.copy()
+    pts0 = rig.decode(q0)
+    payload = {
+        'jointNames': list(rig.names),
+        'nativeFootGeometry': {
+            'version': 1,
+            'source': 'named_smpl_rest_heel_and_toe_vertices',
+            'modelSha256': '98e65c74ad9b998783132f00880d1025a8d64b158e040e6ef13a557e5098bc42',
+            'sides': {
+                side: {
+                    'ankleToFootJointLengthMeters': 0.145,
+                    'heelFromAnkleLocalMeters': [-0.037, -0.02 if side == 'left' else 0.02, -0.057],
+                    'toeFromAnkleLocalMeters': [0.181, 0.01 if side == 'left' else -0.01, 0.013],
+                    'footProfile': {
+                        'version': 4,
+                        'widthMeters': 0.108,
+                        'widthMethod': 'model_region_lateral_extent_v1',
+                        'confidence': 'model-derived',
+                    },
+                }
+                for side in ('left', 'right')
+            },
+        },
+        'fixedRig': {
+            'jointNames': list(rig.names),
+            'coordinates': q0.tolist(),
+            'boneSides': {},
+        },
+    }
+    floor_y = float(np.min(pts0[:, [rig.names.index('left_foot'), rig.names.index('right_foot')], 1])) - 0.02
+    q_opt, receipt = solve_coupled_forefoot_pivot_proposal(
+        initial_coordinates=q0, rig=rig, payload=payload,
+        floor_y=floor_y, source_joints=pts0, cyclic=True, harmonics=4, max_nfev=16,
+    )
+    assert q_opt.shape == q0.shape
+    assert receipt['status'] == 'completed'
+    assert receipt['sourceApproval'] is False
+    for side in ('left', 'right'):
+        assert receipt['bySide'][side]['minimumShoeClearanceMm'] >= 0.0
+        assert receipt['bySide'][side]['forefootLateralSpanMm'] < 5.0
+    assert receipt['allMarginsClear'] is True
+
+
+def test_detect_forefoot_pivot_motion_distinguishes_heel_lift_from_flat_stance():
+    from exercise_motion_pkg.coupled_symmetric_basis import detect_forefoot_pivot_motion
+
+    rig = _symmetric_rig(16)
+    pts_flat = rig.decode(rig.initial.copy())
+    # Make legs strictly stationary near y=0 so flat stance has zero heel pitch/rise.
+    names = list(rig.names)
+    for side in ('left', 'right'):
+        ai, fi = names.index(f'{side}_ankle'), names.index(f'{side}_foot')
+        pts_flat[:, ai, 1] = 0.08
+        pts_flat[:, fi, 1] = 0.02
+        pts_flat[:, ai, 2] = 0.0
+        pts_flat[:, fi, 2] = 0.14
+    flat_res = detect_forefoot_pivot_motion(pts_flat, names, floor_y=0.0)
+    assert flat_res['detected'] is False
+
+    # Raise ankle by 40 mm in mid-cycle while forefoot stays near floor (calf raise kinematics).
+    pts_lift = pts_flat.copy()
+    t = np.sin(np.linspace(0.0, np.pi, len(pts_lift))) ** 2
+    for side in ('left', 'right'):
+        ai = names.index(f'{side}_ankle')
+        pts_lift[:, ai, 1] = 0.08 + 0.04 * t
+    lift_res = detect_forefoot_pivot_motion(pts_lift, names, floor_y=0.0)
+    assert lift_res['detected'] is True
+    assert set(lift_res['sides']) == {'left', 'right'}

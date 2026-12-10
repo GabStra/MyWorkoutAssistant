@@ -781,6 +781,7 @@ def test_inferred_outer_admission_requires_same_candidate_dense_readback(monkeyp
     candidate = {'jointNames': ['pelvis'], 'frames': [{'joints': {'pelvis': [0., 0., 0.]}}]}
     checks = {name: True for name in motion.REQUIRED_FIT_CHECKS}
     checks.update({name: True for name in motion.ADVISORY_FIT_CHECKS})
+    checks['heightOnlyContacts'] = True
     checks['inferredBodySupportGeometry'] = True
     report = {'applied': True, 'checks': checks,
               'inferredBodySupportGeometry': {'passed': True, 'sourceApproval': False},
@@ -811,3 +812,69 @@ def test_inferred_outer_admission_requires_same_candidate_dense_readback(monkeyp
     playback['inferredBodySupport']['densePlayback']['passed'] = True
     candidate['frames'][0]['joints']['pelvis'][0] = 1.
     assert not motion._verified_inferred_fit_admission(candidate, report)
+
+
+def test_inferred_floor_outer_admission_requires_same_candidate_playback_proof(monkeypatch):
+    from exercise_motion_pkg import controlled_motion as motion, rig_playback
+
+    candidate = {
+        'jointNames': ['pelvis'],
+        'loop': {'enabled': True},
+        'frames': [{'joints': {'pelvis': [0., 0., 0.]}}],
+    }
+    checks = {name: True for name in motion.REQUIRED_FIT_CHECKS}
+    checks.update({name: True for name in motion.ADVISORY_FIT_CHECKS})
+    checks['heightOnlyContacts'] = True
+    report = {
+        'applied': True,
+        'checks': checks,
+        'inferredFootMaterialSupport': {'geometryProvenance': 'inferred', 'acceptanceEligible': False},
+        'sourceSupportAuthority': {
+            'status': 'unresolved',
+            'required': False,
+            'reason': 'stationary_contact_evidence_unavailable',
+            'candidateBoundInferredFloorProof': {'passed': True, 'sourceApproval': False},
+        },
+        'outputPoseDigest': motion.pose_digest(candidate),
+    }
+    playback = {
+        'passed': True,
+        'seamContinuous': True,
+        'admissionChecks': {
+            'contact': True,
+            'heightOnlyContact': True,
+            'storedHeightOnlyContact': True,
+            'floor': True,
+            'materialShoes': True,
+            'nativeHeightOnlyMaterial': True,
+        },
+        'materialShoes': {'passed': True},
+        'nativeHeightOnlyMaterialShoes': {'passed': True},
+    }
+    monkeypatch.setattr(rig_playback, 'validate_rig_playback', lambda value: playback)
+    assert motion._verified_inferred_floor_fit_admission(candidate, report)
+
+    readiness = {'status': 'ready', 'passed': True, 'rejectionReasons': []}
+    admitted = dict(report)
+    motion._finalize_diagnostic_inferred_support(
+        candidate, admitted, endpoints={'passed': False, 'reason': 'source_video_mismatch'},
+        readiness=readiness, unobserved_body_geometry=False,
+    )
+    assert admitted['applied'] is True
+    assert admitted['diagnosticSourceSupport']['acceptanceEligible'] is True
+    assert admitted['diagnosticSourceSupport']['provenance'] == 'candidate_bound_inferred_floor_support'
+    assert admitted['diagnosticSourceSupport']['sourceApproval'] is False
+
+    # Failing materialShoes or readiness or tampering rejects.
+    playback['materialShoes']['passed'] = False
+    assert not motion._verified_inferred_floor_fit_admission(candidate, report)
+    playback['materialShoes']['passed'] = True
+    bad_ready = dict(report)
+    motion._finalize_diagnostic_inferred_support(
+        candidate, bad_ready, endpoints={'passed': False},
+        readiness={'status': 'incomplete', 'passed': False, 'rejectionReasons': ['x']},
+        unobserved_body_geometry=False,
+    )
+    assert bad_ready['applied'] is False
+    candidate['frames'][0]['joints']['pelvis'][0] = 2.0
+    assert not motion._verified_inferred_floor_fit_admission(candidate, report)

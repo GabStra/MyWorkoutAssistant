@@ -3610,8 +3610,20 @@ def can_reuse_controlled_motion(payload):
     report = payload.get('controlledMotionFit') or {}
     if not _immutable_output_binding_matches(payload, report):
         return False
-    if (report.get('sourceSupportAuthority') or {}).get('status') == 'unresolved':
-        return False
+    authority = report.get('sourceSupportAuthority') or {}
+    if authority.get('status') == 'unresolved':
+        diag_support = report.get('diagnosticSourceSupport') or {}
+        floor_proof = authority.get('candidateBoundInferredFloorProof') or {}
+        if not (
+            authority.get('required') is False
+            and authority.get('reason') == 'stationary_contact_evidence_unavailable'
+            and diag_support.get('acceptanceEligible') is True
+            and diag_support.get('provenance') == 'candidate_bound_inferred_floor_support'
+            and diag_support.get('sourceApproval') is False
+            and floor_proof.get('passed') is True
+            and floor_proof.get('sourceApproval') is False
+        ):
+            return False
     checks = report.get('checks') or {}
     open_seam = intentional_open_loop_seam(payload)
     # Open-seam accepts waive only wrap checks; body/contact checks still bind.
@@ -19217,7 +19229,10 @@ def _prepare_source_projection_fit_constraints(
             continue
         foot_data = patch_feet.get(source_side) or {}
         source_foot_pitch_reference_source_by_side[source_side] = str(
-            foot_data.get('pitchReferenceSource') or 'unknown')
+            foot_data.get('pitchReferenceSource')
+            or ('no_observed_stance_calibration'
+                if foot_data.get('reason') == 'no_observed_stance_calibration'
+                else 'unknown'))
         side_rays = []
         if patch_ray_rows and ray_fit_times is None:
             # The selected cut and parent clock cannot be joined by verified
@@ -20163,7 +20178,8 @@ def _prepare_source_projection_fit_constraints(
                         next((source for source, motion in
                               source_foot_ray_side_mapping.items()
                               if motion == side), side)) in
-                        ('relative_stance', 'heel_unobserved')
+                        ('relative_stance', 'heel_unobserved',
+                         'no_observed_stance_calibration')
                     and source_foot_pitch_authority.get('available') is False
                     and source_foot_pitch_authority.get('reason') ==
                         'absolute_sole_reference_unavailable'
@@ -21401,7 +21417,9 @@ def canonicalize_heel_unobserved_articulation_reference(
     # remain subject to the independent-source guards below (mirrored execution,
     # an observed/calibrated opposite side, no target heel trajectory and only
     # non-owned uncertain frames), and the result stays a labelled model estimate.
-    unobservable_sources = {'heel_unobserved', 'unknown'}
+    unobservable_sources = {
+        'heel_unobserved', 'no_observed_stance_calibration', 'unknown',
+    }
     unobserved = [side for side in ('left', 'right')
                   if pitch_sources[side].casefold() in unobservable_sources]
     if len(unobserved) != 1:
@@ -25170,21 +25188,72 @@ def _verified_inferred_fit_admission(candidate, report):
         return False
 
 
+def _verified_inferred_floor_fit_admission(candidate, report):
+    """Independently read back a candidate-bound inferred floor-support fit."""
+    if not isinstance(candidate, dict) or not isinstance(report, dict):
+        return False
+    checks = report.get('checks')
+    inferred_floor = report.get('inferredFootMaterialSupport')
+    authority = report.get('sourceSupportAuthority')
+    floor_proof = (authority or {}).get('candidateBoundInferredFloorProof')
+    if (report.get('applied') is not True or not isinstance(checks, dict)
+            or not fit_checks_passed(checks)
+            or checks.get('sourceSupportAuthority') is not True
+            or checks.get('contacts') is not True
+            or checks.get('heightOnlyContacts') is not True
+            or checks.get('playback') is not True
+            or not isinstance(inferred_floor, dict)
+            or inferred_floor.get('geometryProvenance') != 'inferred'
+            or inferred_floor.get('acceptanceEligible') is not False
+            or not isinstance(floor_proof, dict)
+            or floor_proof.get('passed') is not True
+            or floor_proof.get('sourceApproval') is not False):
+        return False
+    try:
+        if report.get('outputPoseDigest') != pose_digest(candidate):
+            return False
+        from .rig_playback import validate_rig_playback
+        playback = validate_rig_playback(json.loads(json.dumps(candidate, allow_nan=False)))
+        admission = playback.get('admissionChecks') or {}
+        cyclic = bool((candidate.get('loop') or {}).get('enabled'))
+        return bool(
+            playback.get('passed') is True
+            and admission.get('contact') is True
+            and admission.get('heightOnlyContact') is True
+            and admission.get('storedHeightOnlyContact') is True
+            and admission.get('floor') is True
+            and admission.get('materialShoes') is True
+            and admission.get('nativeHeightOnlyMaterial') is True
+            and (playback.get('materialShoes') or {}).get('passed') is True
+            and (playback.get('nativeHeightOnlyMaterialShoes') or {}).get('passed') is True
+            and (not cyclic or playback.get('seamContinuous') is True)
+        )
+    except (AttributeError, KeyError, TypeError, ValueError, OverflowError, OSError):
+        return False
+
+
 def _finalize_diagnostic_inferred_support(candidate, report, *, endpoints, readiness,
                                           unobserved_body_geometry):
-    """Resolve missing bench geometry, not missing or conflicting source evidence."""
-    eligible = (
-        unobserved_body_geometry
-        and endpoints.get('passed') is True
-        and readiness.get('status') == 'incomplete'
-        and readiness.get('rejectionReasons') == ['body_surface_contact_geometry_unavailable']
-        and (report.get('inferredSupportPreflight') or {}).get('status')
-        == 'source_audited_fit_contract_ready'
-        and _verified_inferred_fit_admission(candidate, report)
-    )
+    """Resolve missing bench or inferred floor support, not conflicting evidence."""
+    if unobserved_body_geometry:
+        eligible = (
+            endpoints.get('passed') is True
+            and readiness.get('status') == 'incomplete'
+            and readiness.get('rejectionReasons') == ['body_surface_contact_geometry_unavailable']
+            and (report.get('inferredSupportPreflight') or {}).get('status')
+            == 'source_audited_fit_contract_ready'
+            and _verified_inferred_fit_admission(candidate, report)
+        )
+        provenance = 'candidate_bound_inferred_surface'
+    else:
+        eligible = (
+            readiness.get('passed') is True
+            and _verified_inferred_floor_fit_admission(candidate, report)
+        )
+        provenance = 'candidate_bound_inferred_floor_support'
     report['diagnosticSourceSupport'] = {
         'acceptanceEligible': eligible, 'endpoints': endpoints, 'readiness': readiness,
-        **({'provenance': 'candidate_bound_inferred_surface', 'sourceApproval': False}
+        **({'provenance': provenance, 'sourceApproval': False}
            if eligible else {}),
     }
     if not eligible and report.get('applied') is True:
@@ -28625,6 +28694,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
     inferred_support_context = None
     inferred_support_selected = None
     inferred_material_state_binder = None
+    coupled_ground_smooth_selected = False
     native_material_admission = (
         not pinned_foot_contact_owned
         and active_native_stationary_material_episode(
@@ -30296,6 +30366,39 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 })
                 continue
             inferred_anchor_authorities.append(authority)
+
+        from .contact_constraints import contact_frame_bounds
+        patch_feet_map = ((source_support.get('footPatchEvidence') or {}).get('feet') or {})
+        for side, foot_summary in (source_support.get('feet') or {}).items():
+            if (not isinstance(foot_summary, dict)
+                    or foot_summary.get('supportSplitByUnresolvedFootPatch') is not True
+                    or (patch_feet_map.get(side) or {}).get('reason') != 'no_observed_stance_calibration'):
+                continue
+            for interval in foot_summary.get('contactIntervals') or []:
+                if (not isinstance(interval, dict)
+                        or interval.get('contactMotion') != 'stationary'):
+                    continue
+                joint = interval.get('jointName')
+                if interval.get('startFrame') is not None and interval.get('endFrame') is not None:
+                    start, end = interval.get('startFrame'), interval.get('endFrame')
+                else:
+                    start, end = contact_frame_bounds(interval, count)
+                if joint not in names or type(start) is not int or type(end) is not int or start > end:
+                    continue
+                try:
+                    authority = prepare_inferred_stationary_ankle_authority(
+                        payload, expected_source_digest=source_digest, joint_name=joint,
+                        fit_frame_bounds=(start, end), allow_split_unresolved_patch=True)
+                except (OSError, KeyError, TypeError, ValueError) as error:
+                    report.setdefault('inferredAnchorAuthorityFailures', []).append(str(error))
+                    continue
+                episode_rows = np.asarray(authority.fit_frames, dtype=int)
+                observed_rows = fit_contact_pinned[episode_rows, names.index(joint)]
+                if np.any(observed_rows) or any(
+                        a.joint_name == joint and set(a.fit_frames).intersection(episode_rows)
+                        for a in inferred_anchor_authorities):
+                    continue
+                inferred_anchor_authorities.append(authority)
 
         # A reviewed native full-sole material point does not observe the
         # ankle's metric world position. Eliminate that inferred stationary
@@ -36068,6 +36171,141 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                         report['coupledSupportFit']['error'] = str(error)
                         return payload, {**report, 'applied': False,
                                          'reason': 'inferred_support_coupled_solve_failed'}
+                elif (inferred_anchor_authorities or inferred_floor_keys) and not pinned_foot_contact_owned:
+                    from .coupled_symmetric_basis import (
+                        detect_forefoot_pivot_motion,
+                        solve_coupled_forefoot_pivot_proposal,
+                        solve_coupled_ground_smooth_proposal,
+                    )
+                    smooth_flat = None
+                    smooth_info = {}
+                    pivot_detection = (
+                        detect_forefoot_pivot_motion(
+                            rig.decode(current.reshape(count, rig.width)), names, floor,
+                        )
+                        if not inferred_anchor_authorities and floor is not None
+                        else {'detected': False}
+                    )
+                    if pivot_detection.get('detected'):
+                        try:
+                            pivot_traj_lim = None
+                            if trajectory_fit_target is not None:
+                                pivot_traj_lim = float(trajectory_fit_evidence(
+                                    rig.decode(current.reshape(count, rig.width)), trajectory_fit_target, names, scale,
+                                    root_index=rig.root, pinned=pinned,
+                                    support_evidence=fit_support_evidence,
+                                    source_projection_constraint=source_projection_constraint,
+                                    source_camera=((payload.get('sourcePoseCameraReference') or {}).get('camera') or {}),
+                                    source_contact_mask=source_contact_pinned,
+                                )['limitMeters'])
+                            pivot_budget = min(
+                                optimization_deadline,
+                                monotonic() + max(45., (optimization_deadline - monotonic()) * 0.72),
+                            )
+                            src_for_pivot = (
+                                np.asarray(
+                                    [[f['sourceJoints'][n] for n in names] for f in frames],
+                                    dtype=float,
+                                )
+                                if all(isinstance(f.get('sourceJoints'), dict) for f in frames)
+                                else trajectory_fit_target
+                            )
+                            pivot_q, pivot_info = solve_coupled_forefoot_pivot_proposal(
+                                initial_coordinates=current,
+                                rig=rig,
+                                payload=payload,
+                                floor_y=floor,
+                                source_joints=src_for_pivot,
+                                cyclic=cyclic,
+                                harmonics=8,
+                                max_nfev=max(12, min(20, int(max_evaluations))),
+                                foot_scale=fit_support_evidence.get('_nativeFootScale'),
+                                trajectory_fit_target=trajectory_fit_target,
+                                trajectory_fit_limit=pivot_traj_lim,
+                                source_projection_constraint=source_projection_constraint,
+                                production_sampling_rig=production_sampling_rig,
+                                deadline=pivot_budget,
+                            )
+                            smooth_info = {'detection': pivot_detection, **pivot_info}
+                            report['coupledForefootPivotPreSolve'] = smooth_info
+                            smooth_flat = pivot_q.ravel()
+                        except (TimeoutError, ValueError, KeyError, TypeError, np.linalg.LinAlgError) as error:
+                            report['coupledForefootPivotPreSolve'] = {
+                                'detection': pivot_detection,
+                                'status': 'fallback_to_ground_smooth_or_trajectory',
+                                'error': str(error),
+                            }
+                            smooth_flat = None
+                    if smooth_flat is None:
+                        try:
+                            traj_lim = None
+                            if trajectory_fit_target is not None:
+                                traj_lim = float(trajectory_fit_evidence(
+                                    rig.decode(current.reshape(count, rig.width)), trajectory_fit_target, names, scale,
+                                    root_index=rig.root, pinned=pinned,
+                                    support_evidence=fit_support_evidence,
+                                    source_projection_constraint=source_projection_constraint,
+                                    source_camera=((payload.get('sourcePoseCameraReference') or {}).get('camera') or {}),
+                                    source_contact_mask=source_contact_pinned,
+                                )['limitMeters'])
+                            ground_budget = min(
+                                optimization_deadline,
+                                monotonic() + max(45., (optimization_deadline - monotonic()) * 0.72),
+                            )
+                            smooth_q, smooth_info = solve_coupled_ground_smooth_proposal(
+                                initial_coordinates=current,
+                                rig=rig,
+                                payload=payload,
+                                cyclic=cyclic,
+                                floor_y=floor,
+                                inferred_anchor_authorities=inferred_anchor_authorities,
+                                native_foot_tracks=native_foot_tracks,
+                                source_projection_constraint=source_projection_constraint,
+                                trajectory_fit_target=trajectory_fit_target,
+                                trajectory_fit_limit=traj_lim,
+                                gate_articulation_reference=gate_articulation_reference,
+                                support_articulation_reference=support_articulation_reference,
+                                production_sampling_rig=production_sampling_rig,
+                                foot_scale=fit_support_evidence.get('_nativeFootScale'),
+                                anatomy_reference=fit_anatomy_reference,
+                                fps=fps,
+                                hold_weights=hold_weights,
+                                settling_limit=settling_limit,
+                                deadline=ground_budget,
+                                harmonics=8,
+                                max_nfev=max(12, min(20, int(max_evaluations))),
+                            )
+                            report['coupledGroundSmoothPreSolve'] = smooth_info
+                            smooth_flat = smooth_q.ravel()
+                        except (TimeoutError, ValueError, KeyError, TypeError, np.linalg.LinAlgError) as error:
+                            report['coupledGroundSmoothPreSolve'] = {
+                                'status': 'fallback_to_trajectory_solver', 'error': str(error),
+                            }
+                            smooth_flat = None
+                    if smooth_flat is not None:
+                        if smooth_info.get('allMarginsClear'):
+                            solved = SimpleNamespace(
+                                x=smooth_flat, nfev=int(smooth_info['nfev']), status=1,
+                                cost=float(smooth_info['finalCost']),
+                            )
+                            best_coordinates = smooth_flat.copy()
+                            best_cost = float(smooth_info['finalCost'])
+                            coupled_ground_smooth_selected = True
+                        elif monotonic() >= optimization_deadline - 1.0:
+                            solved = SimpleNamespace(
+                                x=smooth_flat, nfev=int(smooth_info['nfev']), status=1,
+                                cost=float(smooth_info['finalCost']),
+                            )
+                        else:
+                            try:
+                                solved = trajectory_solver(residual, smooth_flat, pattern, int(max_evaluations))
+                            except TimeoutError:
+                                solved = SimpleNamespace(
+                                    x=smooth_flat, nfev=int(smooth_info['nfev']), status=1,
+                                    cost=float(smooth_info['finalCost']),
+                                )
+                    else:
+                        solved = trajectory_solver(residual, current, pattern, int(max_evaluations))
                 else:
                     solved = trajectory_solver(residual, current, pattern, int(max_evaluations))
                 report['solverWork'] = solver_work_report(solved)
@@ -37658,6 +37896,36 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 and playback_readiness.get('passed') is True):
             report['bodySupport'] = playback_support
             report['checks']['bodySupport'] = True
+        inferred_floor_support_active = bool(
+            inferred_floor_keys
+            and support_authority.get('status') == 'unresolved'
+            and support_authority.get('required') is False
+            and support_authority.get('reason') == 'stationary_contact_evidence_unavailable'
+        )
+        if inferred_floor_support_active:
+            admission = playback.get('admissionChecks') or {}
+            inferred_floor_report = report.get('inferredFootMaterialSupport') or {}
+            if (inferred_floor_report.get('geometryProvenance') == 'inferred'
+                    and inferred_floor_report.get('acceptanceEligible') is False
+                    and playback.get('passed') is True
+                    and admission.get('contact') is True
+                    and admission.get('heightOnlyContact') is True
+                    and admission.get('storedHeightOnlyContact') is True
+                    and admission.get('floor') is True
+                    and admission.get('materialShoes') is True
+                    and admission.get('nativeHeightOnlyMaterial') is True
+                    and (playback.get('materialShoes') or {}).get('passed') is True
+                    and (playback.get('nativeHeightOnlyMaterialShoes') or {}).get('passed') is True
+                    and (not cyclic or playback.get('seamContinuous') is True)
+                    and report['checks'].get('contacts') is True
+                    and report['checks'].get('heightOnlyContacts') is True):
+                report['checks']['sourceSupportAuthority'] = True
+                report['sourceSupportAuthority']['candidateBoundInferredFloorProof'] = {
+                    'passed': True,
+                    'sourceApproval': False,
+                    'geometryProvenance': 'inferred',
+                    'sampleCount': int(playback.get('sampleCount') or 0),
+                }
         report['checkViolationMetrics'] = fit_report_check_violation_metrics(report)
         if cyclic and 'seamContinuous' not in playback:
             report['playbackSeamFailureReason'] = (
@@ -38644,7 +38912,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         })
     # A supported solve owns pose, surface and timing together. Validate that
     # selected state before any pose-only projection can change its meaning.
-    coupled_validation = inferred_support_selected is not None
+    coupled_validation = inferred_support_selected is not None or coupled_ground_smooth_selected
     selected_pose = np.asarray(solved.x, dtype=float).copy() if coupled_validation else None
     candidate, report = validate_solution(
         solved, repair_deadline=validation_repair_deadline,
@@ -38674,7 +38942,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 preserved = False
         except (KeyError, TypeError, ValueError):
             preserved = False
-        report['coupledSupportFit']['initialValidationPosePreserved'] = bool(preserved)
+        pres_key = 'coupledSupportFit' if inferred_support_selected is not None else 'coupledGroundSmoothPreSolve'
+        report.setdefault(pres_key, {})['initialValidationPosePreserved'] = bool(preserved)
         if report.get('applied') and not preserved:
             report.update(applied=False, reason='coupled_validation_changed_selected_pose')
     polish_until = min(

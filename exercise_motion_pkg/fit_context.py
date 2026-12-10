@@ -59,7 +59,8 @@ class InferredStationaryAnkleAuthority:
 
 def prepare_inferred_stationary_ankle_authority(candidate, *, artifact_path=None,
                                                  expected_source_digest=None, joint_name=None,
-                                                 fit_frame_bounds=None):
+                                                 fit_frame_bounds=None,
+                                                 allow_split_unresolved_patch=False):
     """Re-open retained producer receipts and derive a verified ankle interval.
 
     Unlike native endpoint authority, this grants only an inferred ankle gauge.
@@ -163,29 +164,73 @@ def prepare_inferred_stationary_ankle_authority(candidate, *, artifact_path=None
                 fail("stationary_episode_bounds_invalid")
             eligible = [row for row in eligible if
                         (row.get("startFrame"), row.get("endFrame")) == tuple(fit_frame_bounds)]
-        if len(eligible) != 1:
+        if len(eligible) == 1:
+            contact = eligible[0]
+            joint_name = contact["jointName"]
+            side = joint_name.split("_", 1)[0]
+            interval = next((row for row in evidence.get("feet", {}).get(side, {}).get(
+                "contactIntervals", []) if row.get("jointName") == joint_name
+                and row.get("contactMotion") == "stationary"
+                and row.get("sourceStartSample") == contact.get("sourcePoseStartSample")
+                and row.get("sourceEndSample") == contact.get("sourcePoseEndSample")), None)
+            if interval is None:
+                fail("stationarity_not_reproduced")
+            source_record = next((row for row in support.get("feet", {}).get(side, {}).get(
+                "contactIntervals", []) if row == interval), None)
+            if source_record != interval or contact is None:
+                fail("stationarity_record_mismatch")
+            first_sample, last_sample = int(interval["sourceStartSample"]), int(interval["sourceEndSample"])
+            if (first_sample != contact.get("sourcePoseStartSample")
+                    or last_sample != contact.get("sourcePoseEndSample")
+                    or interval.get("sourceStartTimeSec") != contact.get("sourcePoseStartTimeSec")
+                    or interval.get("sourceEndTimeSec") != contact.get("sourcePoseEndTimeSec")):
+                fail("stationarity_interval_mismatch")
+            fit_start, fit_end = int(contact["startFrame"]), int(contact["endFrame"])
+            provenance = "inferred_source_pose_stationary_ankle"
+        elif (allow_split_unresolved_patch
+              and not eligible
+              and isinstance(joint_name, str)
+              and joint_name in ("left_ankle", "right_ankle")):
+            side = joint_name.split("_", 1)[0]
+            foot_summary = (support.get("feet") or {}).get(side) or {}
+            patch_foot = ((support.get("footPatchEvidence") or {}).get("feet") or {}).get(side) or {}
+            if (foot_summary.get("supportSplitByUnresolvedFootPatch") is not True
+                    or patch_foot.get("reason") != "no_observed_stance_calibration"):
+                fail("stationary_episode_ambiguous")
+            from .contact_constraints import contact_frame_bounds
+            fit_frames = payload.get("frames") or []
+            frame_count = len(fit_frames)
+            candidates = []
+            for row in (foot_summary.get("contactIntervals") or []):
+                if (not isinstance(row, dict)
+                        or row.get("jointName") != joint_name
+                        or row.get("contactMotion") != "stationary"):
+                    continue
+                bounds = (
+                    (int(row["startFrame"]), int(row["endFrame"]))
+                    if row.get("startFrame") is not None and row.get("endFrame") is not None
+                    else contact_frame_bounds(row, frame_count)
+                )
+                if fit_frame_bounds is None or bounds == tuple(fit_frame_bounds):
+                    candidates.append((row, bounds))
+            if len(candidates) != 1:
+                fail("stationary_episode_ambiguous")
+            contact = None
+            source_record, resolved_bounds = candidates[0]
+            interval = next((row for row in evidence.get("feet", {}).get(side, {}).get(
+                "contactIntervals", []) if row.get("jointName") == joint_name
+                and row.get("contactMotion") == "stationary"
+                and row.get("sourceStartSample") == source_record.get("sourceStartSample")
+                and row.get("sourceEndSample") == source_record.get("sourceEndSample")
+                and row.get("sourceStartTimeSec") == source_record.get("sourceStartTimeSec")
+                and row.get("sourceEndTimeSec") == source_record.get("sourceEndTimeSec")), None)
+            if interval is None:
+                fail("stationarity_not_reproduced")
+            first_sample, last_sample = int(interval["sourceStartSample"]), int(interval["sourceEndSample"])
+            fit_start, fit_end = resolved_bounds
+            provenance = "inferred_source_pose_stationary_ankle_split_unresolved_patch"
+        else:
             fail("stationary_episode_ambiguous")
-        contact = eligible[0]
-        joint_name = contact["jointName"]
-        side = joint_name.split("_", 1)[0]
-        interval = next((row for row in evidence.get("feet", {}).get(side, {}).get(
-            "contactIntervals", []) if row.get("jointName") == joint_name
-            and row.get("contactMotion") == "stationary"
-            and row.get("sourceStartSample") == contact.get("sourcePoseStartSample")
-            and row.get("sourceEndSample") == contact.get("sourcePoseEndSample")), None)
-        if interval is None:
-            fail("stationarity_not_reproduced")
-        source_record = next((row for row in support.get("feet", {}).get(side, {}).get(
-            "contactIntervals", []) if row == interval), None)
-        if source_record != interval or contact is None:
-            fail("stationarity_record_mismatch")
-        first_sample, last_sample = int(interval["sourceStartSample"]), int(interval["sourceEndSample"])
-        if (first_sample != contact.get("sourcePoseStartSample")
-                or last_sample != contact.get("sourcePoseEndSample")
-                or interval.get("sourceStartTimeSec") != contact.get("sourcePoseStartTimeSec")
-                or interval.get("sourceEndTimeSec") != contact.get("sourcePoseEndTimeSec")):
-            fail("stationarity_interval_mismatch")
-        fit_start, fit_end = int(contact["startFrame"]), int(contact["endFrame"])
         frames = payload.get("frames") or []
         if not (0 <= fit_start <= fit_end < len(frames)):
             fail("candidate_frame_interval_invalid")
@@ -252,6 +297,7 @@ def prepare_inferred_stationary_ankle_authority(candidate, *, artifact_path=None
             fit_frames=tuple(range(fit_start, fit_end + 1)),
             source_pose_samples=tuple(range(first_sample, last_sample + 1)),
             source_pose_times_sec=tuple(expected_pose_times),
+            provenance=provenance,
         )
     except ValueError:
         raise
