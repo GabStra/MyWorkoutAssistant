@@ -371,37 +371,50 @@ class MovementSceneLoadingTest {
     }
 
     @Test
-    fun gridThicknessSurvivesSmallViewportsAndObliqueViews() {
+    fun gridThicknessStaysSubtleAcrossViewportSizes() {
         for (height in listOf(2.0, 12.0)) {
             for (pixels in listOf(160, 400)) {
-                for (pitch in listOf(15f, 45f)) {
-                    val halfWidth = call("floorLineHalfWidth", height, pixels, pitch) as Float
-                    val projectedPixels = 2 * halfWidth * kotlin.math.sin(Math.toRadians(pitch.toDouble())) * pixels / height
-                    assertTrue(projectedPixels >= 0.999999)
-                    assertTrue(halfWidth >= 0.0023f)
-                }
+                val halfWidth = call("gridLineHalfWidth", height, pixels) as Float
+                assertEquals(1.0, 2 * halfWidth * pixels / height, 1e-6)
             }
         }
     }
 
     @Test
-    fun gridCellsKeepTheirSizeAcrossDifferentMovementExtents() {
+    fun gridHasSixInwardFacesAndFixedCellSpacing() {
         val palette = call("createSkeletonPalette", Color.White.value.toLong())
         val scene = call("toStableRenderedSceneCameraFrame", call("parseWearSkeleton", payload().toString()), palette, 15f)
         val floor = checkNotNull(field(scene, "floor"))
         val constructor = floor.javaClass.declaredConstructors.single().apply { isAccessible = true }
         for (size in listOf(1.5f, 4f)) {
             val placement = constructor.newInstance(0f, 0f, 0f, size)
-            val mesh = call("buildFloorMesh", placement, Color.White.value.toLong(), 0.0023f)
+            val mesh = call("buildMovementGridMesh", placement, Color.White.value.toLong(), 0.0023f)
             val vertices = field(mesh, "poseVertices") as FloatArray
+            val indices = field(mesh, "indices") as IntArray
             val count = field(mesh, "vertexCount") as Int
             val stride = vertices.size / count
-            assertEquals(0.0046f, vertices[stride] - vertices[0], 1e-6f)
-            val lineCenters = (0 until count step 8).map { vertex ->
+            val lines = (size / 0.25f).toInt() + 1
+            assertEquals(lines * 8 * 6, count)
+            val lineCenters = (8 until (lines - 1) * 8 step 8).map { vertex ->
                 (vertices[vertex * stride] + vertices[(vertex + 1) * stride]) * 0.5f
             }
-            assertEquals((size / 0.25f).toInt() + 1, lineCenters.size)
             lineCenters.zipWithNext().forEach { (a, b) -> assertEquals(0.25f, b - a, 1e-6f) }
+            fun point(vertex: Int): WearSkeletonVec3 {
+                val offset = vertex * stride
+                return WearSkeletonVec3(vertices[offset], vertices[offset + 1], vertices[offset + 2])
+            }
+            val center = WearSkeletonVec3(0f, size * 0.5f, 0f)
+            val inwardNormals = (indices.indices step (lines * 12)).map { offset ->
+                val a = point(indices[offset])
+                val normal = (point(indices[offset + 1]) - a).cross(point(indices[offset + 2]) - a)
+                    .normalizedOr(WearSkeletonVec3(0f, 0f, 0f))
+                assertTrue(normal.dot(center - a) > 0f)
+                Triple(normal.x.toInt(), normal.y.toInt(), normal.z.toInt())
+            }.toSet()
+            assertEquals(setOf(
+                Triple(0, 1, 0), Triple(0, -1, 0),
+                Triple(0, 0, 1), Triple(0, 0, -1), Triple(1, 0, 0), Triple(-1, 0, 0),
+            ), inwardNormals)
         }
     }
 

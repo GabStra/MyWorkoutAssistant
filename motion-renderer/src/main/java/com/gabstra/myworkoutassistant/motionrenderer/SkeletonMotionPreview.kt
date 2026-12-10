@@ -38,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -109,7 +110,6 @@ private data class SkeletonPalette(
     val coreFill: Color,
     val headFill: Color,
     val jointFill: Color,
-    val grid: Color,
 )
 
 private fun createSkeletonPalette(primaryFill: Color): SkeletonPalette {
@@ -118,7 +118,6 @@ private fun createSkeletonPalette(primaryFill: Color): SkeletonPalette {
         coreFill = primaryFill,
         headFill = primaryFill,
         jointFill = MediumGray,
-        grid = primaryFill,
     )
 }
 
@@ -1324,6 +1323,7 @@ private class WearSkeletonFilamentRenderer(
 
         if (lastBackgroundColor != backgroundColor) {
             updateClearColor(backgroundColor)
+            lastFloorLineHalfWidth = null
             materialInstance.setParameter(
                 "backgroundColor",
                 backgroundColor.red.srgbToLinearChannel(),
@@ -1356,8 +1356,6 @@ private class WearSkeletonFilamentRenderer(
             lastFloorPlacement = cameraFrame.floor
             lastFloorLineHalfWidth = null
             if (cameraFrame.floor == null) clearFloorRenderable()
-        } else if (paletteChanged) {
-            lastFloorLineHalfWidth = null
         }
 
         if (poseChanged || paletteChanged) {
@@ -1682,12 +1680,15 @@ private class WearSkeletonFilamentRenderer(
         val aspect = viewportWidth.toDouble() / viewportHeight.toDouble()
         val projection = cameraFrame.fixedProjection(aspect)
         lastFloorPlacement?.let { placement ->
-            val halfWidth = floorLineHalfWidth(projection.top - projection.bottom, viewportHeight, lastPitchDegrees)
+            val halfWidth = gridLineHalfWidth(projection.top - projection.bottom, viewportHeight)
             if (lastFloorLineHalfWidth != halfWidth) {
-                lastPalette?.let { palette ->
-                    replaceFloorRenderable(buildFloorMesh(placement, palette.grid, halfWidth))
-                    lastFloorLineHalfWidth = halfWidth
+                val gridColor = if ((lastBackgroundColor ?: Color.Black).luminance() > 0.4f) {
+                    Color(0xFFE0E0E0)
+                } else {
+                    Color(0xFF606060)
                 }
+                replaceFloorRenderable(buildMovementGridMesh(placement, gridColor, halfWidth))
+                lastFloorLineHalfWidth = halfWidth
             }
         }
         camera.setProjection(
@@ -1943,13 +1944,10 @@ private const val FloorSizeScale = 1.24f
 private const val FloorCellSize = 0.25f
 private const val FloorLineHalfWidth = 0.0023f
 
-private fun floorLineHalfWidth(projectionHeight: Double, viewportHeight: Int, pitchDegrees: Float): Float {
-    // A floor viewed exactly edge-on has no projected area; bound the expansion near the horizon.
-    val foreshortening = abs(sin(pitchDegrees * PI / 180.0)).coerceAtLeast(0.05)
-    return max(FloorLineHalfWidth, (projectionHeight / viewportHeight.coerceAtLeast(1) / foreshortening * 0.5).toFloat())
-}
+private fun gridLineHalfWidth(projectionHeight: Double, viewportHeight: Int): Float =
+    max(FloorLineHalfWidth, (projectionHeight / viewportHeight.coerceAtLeast(1) * 0.5).toFloat())
 
-private fun buildFloorMesh(
+private fun buildMovementGridMesh(
     placement: FloorPlacement,
     color: Color,
     lineHalfWidth: Float,
@@ -1958,7 +1956,7 @@ private fun buildFloorMesh(
     val colors = ArrayList<Float>()
     val indices = ArrayList<Int>()
     val up = WearSkeletonVec3(0f, 1f, 0f)
-    fun addFloorVertex(point: WearSkeletonVec3) {
+    fun addGridVertex(point: WearSkeletonVec3) {
         require(poseVertices.size / FilamentPoseFloatCount <= UShort.MAX_VALUE.toInt()) {
             "Wear skeleton mesh exceeded 16-bit index capacity."
         }
@@ -1969,8 +1967,7 @@ private fun buildFloorMesh(
         poseVertices += up.y
         poseVertices += up.z
         poseVertices += 0f
-        // Vertex colors reach the shader in linear space; convert the authored
-        // sRGB grid color or it renders a hue step lighter (orange as yellow).
+        // Use the same lighting reference on every face so the backdrop stays neutral.
         colors += color.red.srgbToLinearChannel()
         colors += color.green.srgbToLinearChannel()
         colors += color.blue.srgbToLinearChannel()
@@ -1986,17 +1983,17 @@ private fun buildFloorMesh(
     val minZ = placement.centerZ - halfFloorSize
     val maxZ = placement.centerZ + halfFloorSize
 
-    fun addFloorQuad(
+    fun addGridQuad(
         a: WearSkeletonVec3,
         b: WearSkeletonVec3,
         c: WearSkeletonVec3,
         d: WearSkeletonVec3,
     ) {
         val start = poseVertices.size / FilamentPoseFloatCount
-        addFloorVertex(a)
-        addFloorVertex(b)
-        addFloorVertex(c)
-        addFloorVertex(d)
+        addGridVertex(a)
+        addGridVertex(b)
+        addGridVertex(c)
+        addGridVertex(d)
         indices += start
         indices += start + 2
         indices += start + 1
@@ -2005,23 +2002,25 @@ private fun buildFloorMesh(
         indices += start + 2
     }
 
-    for (index in 0..divisions) {
-        val amount = index / divisions.toFloat()
-        val x = minX + (maxX - minX) * amount
-        val z = minZ + (maxZ - minZ) * amount
-        addFloorQuad(
-            WearSkeletonVec3(x - lineHalfWidth, floorY, minZ),
-            WearSkeletonVec3(x + lineHalfWidth, floorY, minZ),
-            WearSkeletonVec3(x + lineHalfWidth, floorY, maxZ),
-            WearSkeletonVec3(x - lineHalfWidth, floorY, maxZ),
-        )
-        addFloorQuad(
-            WearSkeletonVec3(minX, floorY, z - lineHalfWidth),
-            WearSkeletonVec3(maxX, floorY, z - lineHalfWidth),
-            WearSkeletonVec3(maxX, floorY, z + lineHalfWidth),
-            WearSkeletonVec3(minX, floorY, z + lineHalfWidth),
-        )
+    fun addFace(origin: WearSkeletonVec3, across: WearSkeletonVec3, along: WearSkeletonVec3) {
+        fun point(u: Float, v: Float) = origin + across * u + along * v
+        for (index in 0..divisions) {
+            val offset = index * FloorCellSize
+            val start = (offset - lineHalfWidth).coerceAtLeast(0f)
+            val end = (offset + lineHalfWidth).coerceAtMost(floorSize)
+            addGridQuad(point(start, 0f), point(end, 0f), point(end, floorSize), point(start, floorSize))
+            addGridQuad(point(0f, start), point(floorSize, start), point(floorSize, end), point(0f, end))
+        }
     }
+    val x = WearSkeletonVec3(1f, 0f, 0f)
+    val z = WearSkeletonVec3(0f, 0f, 1f)
+    // Wind each face inward so back-face culling removes the foreground grid.
+    addFace(WearSkeletonVec3(minX, floorY, minZ), x, z)
+    addFace(WearSkeletonVec3(maxX, floorY, minZ), x * -1f, up)
+    addFace(WearSkeletonVec3(minX, floorY, maxZ), x, up)
+    addFace(WearSkeletonVec3(minX, floorY, minZ), z, up)
+    addFace(WearSkeletonVec3(maxX, floorY, maxZ), z * -1f, up)
+    addFace(WearSkeletonVec3(maxX, floorY + floorSize, minZ), x * -1f, z)
 
     return ShadedMeshData(
         poseVertices = poseVertices.toFloatArray(),
@@ -2029,8 +2028,8 @@ private fun buildFloorMesh(
         indices = indices.toIntArray(),
         vertexCount = poseVertices.size / FilamentPoseFloatCount,
         modelBounds = FilamentMeshBounds(
-            min = WearSkeletonVec3(minX - lineHalfWidth, floorY, minZ - lineHalfWidth),
-            max = WearSkeletonVec3(maxX + lineHalfWidth, floorY, maxZ + lineHalfWidth),
+            min = WearSkeletonVec3(minX, floorY, minZ),
+            max = WearSkeletonVec3(maxX, floorY + floorSize, maxZ),
         ),
     )
 }
@@ -2164,21 +2163,26 @@ private fun WearSkeleton.toStableRenderedSceneCameraFrame(
         vertices.forEach(::includeInOrbitEnvelope)
     }
 
+    val floorY = renderFloorY ?: modelBounds.min.y
+    val framingFloorSize = ceil(max(
+        modelBounds.max.x - modelBounds.min.x,
+        modelBounds.max.z - modelBounds.min.z,
+    ) * FloorSizeScale / FloorCellSize).coerceAtLeast(1f) * FloorCellSize
     val floorPlacement = if (groundContactMode == "none") null else FloorPlacement(
         centerX = orbitCenterX,
         centerZ = orbitCenterZ,
-        floorY = renderFloorY ?: modelBounds.min.y,
-        size = ceil(max(
-            modelBounds.max.x - modelBounds.min.x,
-            modelBounds.max.z - modelBounds.min.z,
-        ) * FloorSizeScale / FloorCellSize).coerceAtLeast(1f) * FloorCellSize,
+        floorY = floorY,
+        size = max(
+            framingFloorSize,
+            ceil((modelBounds.max.y - floorY + FloorCellSize * 0.5f) / FloorCellSize) * FloorCellSize,
+        ),
     )
     floorPlacement?.let { placement ->
-        val halfFloorSize = placement.size * 0.5f
+        // The tall backdrop must not zoom out the exercise, especially on the watch.
+        val halfFloorSize = framingFloorSize * 0.5f
         val floorLineHalfWidth = FloorLineHalfWidth
         val floorCenterX = placement.centerX
         val floorCenterZ = placement.centerZ
-        val floorY = placement.floorY
         val floorMinimumCorner = WearSkeletonVec3(
             floorCenterX - halfFloorSize - floorLineHalfWidth,
             floorY,

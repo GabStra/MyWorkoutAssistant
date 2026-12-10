@@ -4685,9 +4685,64 @@ def _build_html(
     rimLight.position.set(3.6, 2.4, -5.2);
     scene.add(rimLight);
 
-    const grid = new THREE.GridHelper(3.5, 10, 0x1ed6e3, 0x15242c);
+    function movementGrid(divisions) {{
+      const room = new THREE.Group();
+      const floor = new THREE.GridHelper(1, divisions);
+      floor.material.vertexColors = false;
+      floor.material.color.setHex(0xb9b9b9);
+      floor.material.transparent = true;
+      floor.material.opacity = 0.3;
+      floor.material.depthWrite = false;
+      floor.material.toneMapped = false;
+      room.add(floor);
+      for (const [x, y, z, pitch, roll] of [
+        [0, 0.5, -0.5, Math.PI / 2, 0],
+        [0, 0.5, 0.5, -Math.PI / 2, 0],
+        [-0.5, 0.5, 0, 0, -Math.PI / 2],
+        [0.5, 0.5, 0, 0, Math.PI / 2],
+        [0, 1, 0, Math.PI, 0],
+      ]) {{
+        const face = new THREE.LineSegments(floor.geometry, floor.material);
+        face.position.set(x, y, z);
+        face.rotation.set(pitch, 0, roll);
+        room.add(face);
+      }}
+      room.userData.divisions = divisions;
+      return room;
+    }}
+
+    function sizeMovementGrid(room, size, divisions) {{
+      if (room.userData.divisions !== divisions) {{
+        const replacement = new THREE.GridHelper(1, divisions);
+        room.children[0].geometry.dispose();
+        for (const face of room.children) face.geometry = replacement.geometry;
+        replacement.material.dispose();
+        room.userData.divisions = divisions;
+      }}
+      room.scale.setScalar(size);
+    }}
+
+    const gridViewDirection = new THREE.Vector3();
+    const gridFaceNormal = new THREE.Vector3();
+    const gridFacePosition = new THREE.Vector3();
+    const gridFaceRotation = new THREE.Quaternion();
+    function updateMovementGridVisibility(room, camera) {{
+      if (!room.visible) return;
+      for (const face of room.children) {{
+        if (camera.isOrthographicCamera) {{
+          camera.getWorldDirection(gridViewDirection).negate();
+        }} else {{
+          camera.getWorldPosition(gridViewDirection).sub(face.getWorldPosition(gridFacePosition));
+        }}
+        gridFaceNormal.set(0, 1, 0).applyQuaternion(face.getWorldQuaternion(gridFaceRotation));
+        // GridHelper lines have no back faces to cull, so apply the inward-face test here.
+        face.visible = gridFaceNormal.dot(gridViewDirection) > 1e-6;
+      }}
+    }}
+
+    const grid = movementGrid(10);
     scene.add(grid);
-    const bakedWearGrid = new THREE.GridHelper(1, 4, 0x1ed6e3, 0x1ed6e3);
+    const bakedWearGrid = movementGrid(4);
     bakedWearGrid.visible = false;
     scene.add(bakedWearGrid);
     const mergedBoundsHelper = new THREE.LineSegments(
@@ -5232,10 +5287,6 @@ def _build_html(
         setLineMaterial(limbOutlineMaterial, primaryFill, 0.0);
         setLineMaterial(torsoOutlineMaterial, primaryFill, 0.0);
         setLineMaterial(headOutlineMaterial, primaryFill, 0.0);
-        const gridMaterials = Array.isArray(grid.material) ? grid.material : [grid.material];
-        for (const material of gridMaterials) {{
-          material?.color?.setHex(primaryFill);
-        }}
         grid.visible = false;
         bakedWearGrid.visible = shouldShowBakedWearGrid();
         refreshMergedBoundsHelper();
@@ -5533,22 +5584,15 @@ def _build_html(
         const bounds = bakedWearReviewBounds.sourceBounds;
         const height = Math.max(0.001, bounds.maxY - bounds.minY);
         const cellSize = 0.25;
-        const divisions = Math.max(1, Math.ceil(
-          Math.max(bounds.maxX - bounds.minX, bounds.maxZ - bounds.minZ) * 1.24 / cellSize
-        ));
-        const floorSize = divisions * cellSize;
-        if (bakedWearGrid.userData.divisions !== divisions) {{
-          const replacement = new THREE.GridHelper(1, divisions, 0x1ed6e3, 0x1ed6e3);
-          bakedWearGrid.geometry.dispose();
-          bakedWearGrid.geometry = replacement.geometry;
-          replacement.material.dispose();
-          bakedWearGrid.userData.divisions = divisions;
-        }}
         const floorY = Number.isFinite(bakedWearRenderFloorY)
           ? bakedWearRenderFloorY
           : bakedWearGroundContactMode === "none"
           ? bounds.minY - {UNIFORM_CAPSULE_RADIUS} - height * 0.04
           : bounds.minY;
+        const framingDivisions = Math.max(1, Math.ceil(
+          Math.max(bounds.maxX - bounds.minX, bounds.maxZ - bounds.minZ) * 1.24 / cellSize
+        ));
+        const divisions = Math.max(framingDivisions, Math.ceil((bounds.maxY - floorY + cellSize * 0.5) / cellSize));
         const floorCenter = bakedWearFloorCenter();
         bakedWearGrid.position.set(
           floorCenter.x,
@@ -5556,7 +5600,8 @@ def _build_html(
           floorCenter.z
         );
         bakedWearGrid.quaternion.identity();
-        bakedWearGrid.scale.set(floorSize, 1.0, floorSize);
+        sizeMovementGrid(bakedWearGrid, divisions * cellSize, divisions);
+        bakedWearGrid.userData.framingSize = framingDivisions * cellSize;
         bakedWearGrid.visible = shouldShowBakedWearGrid();
         grid.visible = false;
         return;
@@ -5588,6 +5633,10 @@ def _build_html(
       localCenter.applyQuaternion(sceneRotationQuaternion);
       grid.position.copy(localCenter);
       grid.quaternion.copy(sceneRotationQuaternion);
+      const rawDivisions = Math.ceil(Math.max(
+        3.5, (bounds.maxX - bounds.minX) * 1.24, (bounds.maxZ - bounds.minZ) * 1.24, bounds.maxY - floorY
+      ) / 0.35);
+      sizeMovementGrid(grid, rawDivisions * 0.35, rawDivisions);
       grid.visible = !vlmReviewStyle;
     }}
 
@@ -10925,7 +10974,7 @@ def _build_html(
       let sampled = false;
       const fitPoints = cachedFit ? [] : [...bakedMeshFitPoints(playbackState.frames ?? [])];
       if (!cachedFit && bakedWearGrid.visible) {{
-        const halfSize = bakedWearGrid.scale.x * 0.5;
+        const halfSize = (bakedWearGrid.userData.framingSize ?? bakedWearGrid.scale.x) * 0.5;
         for (const x of [-halfSize, halfSize]) {{
           for (const z of [-halfSize, halfSize]) {{
             fitPoints.push(new THREE.Vector3(
@@ -13065,10 +13114,9 @@ def _build_html(
       updateSceneForFrame(frame);
       updateCamera();
       frameIndexNode.textContent = String(Math.max(0, Math.min(playbackState.frames.length - 1, Math.floor(frameCursor))));
-      renderer.render(
-        scene,
-        renderingBakedWearPayload ? bakedWearCamera : perspectiveCamera
-      );
+      const camera = renderingBakedWearPayload ? bakedWearCamera : perspectiveCamera;
+      updateMovementGridVisibility(renderingBakedWearPayload ? bakedWearGrid : grid, camera);
+      renderer.render(scene, camera);
     }}
 
     function requestPreviewRedraw() {{
