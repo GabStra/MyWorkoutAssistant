@@ -99,6 +99,26 @@ def test_stretching_source_cannot_authorize_stretching_output():
     assert 'anatomy_bone_length_variation' in validate_physical_motion(points, names, reference=points)['reasons']
 
 
+def test_source_articulation_distortion_is_reported_but_not_a_physical_failure():
+    names, _, points = calibrated_stance()
+    reference = points.copy()
+    # Rotate the knee hinge while preserving its two segment lengths. The
+    # source-relative budget is exceeded, but no physical constraint changes.
+    from scipy.spatial.transform import Rotation
+    knee, ankle, foot = [names.index(f'left_{part}')
+                         for part in ('knee', 'ankle', 'foot')]
+    pivot = points[:, knee].copy()
+    rotation = Rotation.from_euler('x', 30., degrees=True)
+    points[:, ankle] = pivot + rotation.apply(points[:, ankle] - pivot)
+    points[:, foot] = pivot + rotation.apply(points[:, foot] - pivot)
+    report = validate_physical_motion(points, names, reference=reference)
+    assert report['passed']
+    assert 'repair_articulation_distortion' in report['sourceDeviationReasons']
+    assert report['sourceDeviationEvents']
+    assert any(event['reason'] == 'repair_articulation_distortion'
+               for event in report['events'])
+
+
 def test_equally_elongated_limbs_are_rejected_without_a_source_reference():
     names, _, points = calibrated_stance()
     for side in ('left', 'right'):
@@ -182,7 +202,7 @@ def test_export_and_interpolated_playback_reject_a_corrupt_constant_length_rig()
     assert not physical_metrics_from_payload(payload)['passed']
 
 
-def test_playback_uses_time_aligned_articulation_and_rejects_mid_sample_overrun(monkeypatch):
+def test_playback_reports_time_aligned_articulation_mid_sample_deviation(monkeypatch):
     from types import SimpleNamespace
 
     from exercise_motion_pkg import body_support_observation, equipment_constraints
@@ -224,24 +244,31 @@ def test_playback_uses_time_aligned_articulation_and_rejects_mid_sample_overrun(
 
     add_overrun = {'enabled': False}
 
-    def sample(rig, cursors, *, wrap=False):
-        return np.asarray([
+    original_sample = rig_playback.sample_rig
+
+    def sample(rig, cursors, *, wrap=False, return_side_axes=False):
+        points = np.asarray([
             pose(float(cursor), 110. if add_overrun['enabled']
                  and abs(float(cursor)-2.5) < 1e-8 else 135.)
             for cursor in cursors
         ])
+        if return_side_axes:
+            _, axes = original_sample(rig, cursors, wrap=wrap, return_side_axes=True)
+            return points, axes
+        return points
 
     monkeypatch.setattr(rig_playback, 'sample_rig', sample)
     monkeypatch.setattr(rig_playback, 'contact_mask',
                         lambda *_args, **_kwargs: np.zeros((7, len(names)), dtype=bool))
     monkeypatch.setattr(body_support_observation, 'materialize_stationary_sole_support', lambda _: {})
     monkeypatch.setattr(heel_contacts, 'heel_contact_tracks', lambda *_args, **_kwargs:
-                        SimpleNamespace(pairs=[], residual=lambda *_a: np.empty((0, 3))))
+                        SimpleNamespace(pairs=[], active=np.zeros((7, 0), dtype=bool),
+                                        residual=lambda *_a, **_kw: np.empty((0, 3))))
     monkeypatch.setattr(loop_seam, 'seam_quality_metrics',
                         lambda *_args, **_kwargs: {'seamContinuous': True})
-    monkeypatch.setattr(equipment_constraints, 'validate_grip', lambda *_: {'passed': True})
-    monkeypatch.setattr(support_geometry, 'validate_support_geometry', lambda *_: {'passed': True})
-    monkeypatch.setattr(support_geometry, 'validate_supported_shoe_orientation', lambda *_: {'passed': True})
+    monkeypatch.setattr(equipment_constraints, 'validate_grip', lambda *_, **_kw: {'passed': True})
+    monkeypatch.setattr(support_geometry, 'validate_support_geometry', lambda *_, **_kw: {'passed': True})
+    monkeypatch.setattr(support_geometry, 'validate_supported_shoe_orientation', lambda *_, **_kw: {'passed': True})
     monkeypatch.setattr(foot_geometry, 'validate_material_shoes', lambda *_args, **_kwargs: {'passed': True})
     monkeypatch.setattr(support_alignment, 'validate_payload_alignment', lambda *_args, **_kwargs: {'passed': True})
 
@@ -257,10 +284,10 @@ def test_playback_uses_time_aligned_articulation_and_rejects_mid_sample_overrun(
     assert 'repair_hinge_direction_distortion' not in clean['physicalReasons']
     assert 'repair_articulation_distortion' not in clean['physicalReasons']
 
-    # A real 25-degree knee change at a subframe must survive playback filtering.
+    # A source-relative deviation remains visible without becoming an anatomy failure.
     add_overrun['enabled'] = True
     overrun = rig_playback.validate_rig_playback(payload)
-    knee_events = [event for event in overrun['physicalEvents']
+    knee_events = [event for event in overrun['sourceDeviationEvents']
                    if event.get('reason') == 'repair_articulation_distortion'
                    and event.get('joint') == 'left_knee']
     assert knee_events

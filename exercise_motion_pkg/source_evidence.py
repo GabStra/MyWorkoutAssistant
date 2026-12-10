@@ -10,6 +10,128 @@ from typing import Any
 
 
 POLICY_VERSION = 17
+
+
+def bounded_interpolate_exposure_track(
+    *,
+    exposure_ordinals: list[int],
+    observed_values: list[float | None],
+    observed_confidences: list[float | None],
+    maximum_missing_exposures: int = 1,
+    minimum_confidence: float = 0.25,
+) -> dict[str, Any]:
+    """Interpolate short detector/joint gaps without changing the exposure grid.
+
+    Interpolated samples remain marked as hypotheses, never observations.
+    Missing source exposures cannot be represented by this API: every clocked
+    exposure must have an ordinal in the input.
+    """
+    count = len(exposure_ordinals)
+    if (count < 2 or len(observed_values) != count or len(observed_confidences) != count
+            or any(type(value) is not int for value in exposure_ordinals)
+            or exposure_ordinals != list(range(exposure_ordinals[0], exposure_ordinals[0] + count))
+            or type(maximum_missing_exposures) is not int or maximum_missing_exposures < 0
+            or not isinstance(minimum_confidence, (int, float))
+            or not math.isfinite(minimum_confidence) or not 0 < minimum_confidence <= 1):
+        return {"resolved": False, "reason": "invalid_exposure_grid"}
+
+    values: list[float | None] = list(observed_values)
+    provenance = ["observed" if value is not None else "missing" for value in values]
+    interpolated: list[int] = []
+    index = 0
+    while index < count:
+        value = values[index]
+        if value is not None:
+            confidence = observed_confidences[index]
+            if (not isinstance(value, (int, float)) or not math.isfinite(value)
+                    or not isinstance(confidence, (int, float))
+                    or not math.isfinite(confidence)
+                    or not 0 <= confidence <= 1):
+                return {"resolved": False, "reason": "invalid_observed_sample"}
+            if confidence < minimum_confidence:
+                # Preserve low-confidence detector data as unresolved. It is
+                # not a gap that may be bridged from adjacent samples.
+                return {"resolved": False, "reason": "low_confidence_observed_sample"}
+            index += 1
+            continue
+        start = index
+        while index < count and values[index] is None:
+            index += 1
+        stop = index
+        if (stop - start > maximum_missing_exposures or start == 0 or stop == count
+                or not isinstance(values[start - 1], (int, float))
+                or not isinstance(values[stop], (int, float))
+                or not math.isfinite(values[start - 1]) or not math.isfinite(values[stop])):
+            return {"resolved": False, "reason": "unbounded_or_unsupported_gap"}
+        left_confidence, right_confidence = observed_confidences[start - 1], observed_confidences[stop]
+        if (not isinstance(left_confidence, (int, float))
+                or not isinstance(right_confidence, (int, float))
+                or not math.isfinite(left_confidence) or not math.isfinite(right_confidence)
+                or min(left_confidence, right_confidence) < minimum_confidence
+                or max(left_confidence, right_confidence) > 1):
+            return {"resolved": False, "reason": "unsupported_interpolation_endpoints"}
+        left, right = float(values[start - 1]), float(values[stop])
+        for missing_index in range(start, stop):
+            fraction = (missing_index - start + 1) / (stop - start + 1)
+            values[missing_index] = left + fraction * (right - left)
+            provenance[missing_index] = "inferred_linear_interpolation"
+            interpolated.append(missing_index)
+    return {
+        "resolved": True,
+        "reason": "bounded_interpolation_with_uncertainty",
+        "values": values,
+        "sampleProvenance": provenance,
+        "interpolatedExposureIndices": interpolated,
+        "uncertainty": {
+            "status": "inferred_not_observed",
+            "maximumExtrapolationExposures": 0,
+            "exposureClockPreserved": True,
+        },
+    }
+
+
+def demonstration_member_source_identity(
+    *, video_sha256: str, clock_sha256: str, interval_half_open: list[int],
+    role_exposures: list[int], source_receipt: dict[str, Any],
+) -> dict[str, Any]:
+    """Create the explicit source identity tuple used to bind a bundle member."""
+    from .demonstration_bundle import SHA256
+
+    if (not isinstance(video_sha256, str) or not SHA256.fullmatch(video_sha256)
+            or not isinstance(clock_sha256, str) or not SHA256.fullmatch(clock_sha256)
+            or not isinstance(interval_half_open, list) or len(interval_half_open) != 2
+            or any(type(value) is not int for value in interval_half_open)
+            or interval_half_open[0] < 0 or interval_half_open[1] <= interval_half_open[0]
+            or not isinstance(role_exposures, list) or not role_exposures
+            or any(type(value) is not int or not interval_half_open[0] <= value < interval_half_open[1]
+                   for value in role_exposures)
+            or len(set(role_exposures)) != len(role_exposures)):
+        raise ValueError("invalid demonstration member source identity")
+    if not isinstance(source_receipt, dict):
+        raise ValueError("verified source-clock receipt is required")
+    receipt_frames = source_receipt.get("frames")
+    if not isinstance(receipt_frames, list):
+        raise ValueError("verified source-clock receipt has no native exposures")
+    receipt_video_hash = source_receipt.get("videoSha256") or source_receipt.get("sourceVideoSha256")
+    receipt_clock_hash = source_receipt.get("clockSha256")
+    if not isinstance(receipt_clock_hash, str):
+        # Native clock files are verified by load_verified_source_frame_clock;
+        # this identity helper cannot turn an unhashed in-memory claim into authority.
+        raise ValueError("source-clock receipt is not byte-identified")
+    if receipt_video_hash != video_sha256 or receipt_clock_hash != clock_sha256:
+        raise ValueError("source-clock receipt does not match declared hashes")
+    available = {
+        frame.get("sourceFrameIndex")
+        for frame in receipt_frames if isinstance(frame, dict)
+    }
+    if not set(role_exposures).issubset(available):
+        raise ValueError("role exposure is absent from verified source clock")
+    return {
+        "sourceVideoSha256": video_sha256,
+        "clockSha256": clock_sha256,
+        "sourceIntervalHalfOpen": list(interval_half_open),
+        "roleExposures": list(role_exposures),
+    }
 ALL_UNIFORM_SAMPLES = 'all_uniform_samples'
 MAX_TIMING_EVIDENCE_SAMPLE_GAP_SECONDS = 1.0
 MAX_OBSERVED_OBJECT_COUNT = 2_147_483_647
@@ -299,11 +421,23 @@ def evidence_prompt_inventory(frames: list[dict[str, Any]]) -> list[dict[str, An
             for frame in frames]
 
 
-def evidence_inventory(groups: dict[str, list[Path]]) -> list[dict[str, Any]]:
+def transition_prompt_inventory(frames: list[dict[str, Any]]) -> dict[str, Any]:
+    """Lossless columnar wire projection for a dense chronological inventory."""
+    return {
+        'columns': EVIDENCE_PROMPT_FRAME_FIELDS,
+        'rows': [[frame[field] for field in EVIDENCE_PROMPT_FRAME_FIELDS] for frame in frames],
+    }
+
+
+def evidence_inventory(
+    groups: dict[str, list[Path]], *,
+    uniform_source: tuple[Path, float, float] | None = None,
+) -> list[dict[str, Any]]:
     inventory = []
     for group, sheets in groups.items():
         manifests = {}
-        for sheet in sheets:
+        group_inventory = []
+        for image_number, sheet in enumerate(sheets, start=1):
             if sheet.parent not in manifests:
                 manifests[sheet.parent] = json.loads(
                     (sheet.parent / 'contact_sheet_evidence.json').read_text(encoding='utf-8'))
@@ -314,14 +448,58 @@ def evidence_inventory(groups: dict[str, list[Path]]) -> list[dict[str, Any]]:
                 timestamp = frame['timestampSeconds']
                 if not isinstance(timestamp, (int, float)) or not math.isfinite(timestamp):
                     raise ValueError('Invalid source frame timestamp')
-                inventory.append({
+                row = {
                     'id': f"{group}:{frame['number']}", 'sampling': group,
-                    'image': sheets.index(sheet) + 1, 'tileNumber': frame['number'],
+                    'image': image_number, 'tileNumber': frame['number'],
                     'timestampSeconds': timestamp, 'sheetSha256': record['sha256'],
-                })
+                }
+                group_inventory.append((row, frame))
+        strict_manifests = [m for m in manifests.values() if m.get('schemaVersion') == 2]
+        if group == 'uniform' and strict_manifests:
+            if len(manifests) != 1 or uniform_source is None:
+                raise ValueError('Strict uniform evidence requires one source-bound manifest')
+            _bind_strict_uniform_exposures(group_inventory, strict_manifests[0], uniform_source)
+        inventory.extend(row for row, _ in group_inventory)
     if not inventory or len({f['id'] for f in inventory}) != len(inventory):
         raise ValueError('Missing or duplicate source frame IDs')
     return inventory
+
+
+def _bind_strict_uniform_exposures(tiles, manifest, source):
+    from .source_frame_clock import sha256_file
+
+    video, start, end = source
+    plan = manifest['strictExposurePlan']
+    identity = dict(plan)
+    digest = identity.pop('planSha256', None)
+    if (digest != hashlib.sha256(json.dumps(
+            identity, sort_keys=True, separators=(',', ':'), allow_nan=False).encode()).hexdigest()
+            or plan['sourceVideoSha256'] != sha256_file(video)
+            or plan['videoPath'] != str(video.resolve())
+            or (plan['startSeconds'], plan['endSeconds']) != (start, end)):
+        raise ValueError('Strict uniform exposure plan does not bind the reviewed source window')
+    planned, selected = plan['selected'], manifest['selected']
+    if not len(tiles) == len(selected) == len(planned) or not planned:
+        raise ValueError('Strict uniform exposure inventory does not cover the selected plan')
+    clock_fields = ('ordinal', 'ptsTicks', 'localTicks', 'ptsSeconds', 'localSeconds')
+    for number, ((row, tile), exposure, expected) in enumerate(
+        zip(tiles, selected, planned, strict=True), start=1,
+    ):
+        if (row['tileNumber'] != number
+                or any(exposure[key] != expected[key] for key in clock_fields)
+                or tile['ordinal'] != exposure['ordinal']
+                or tile['ptsSeconds'] != exposure['ptsSeconds']
+                or row['timestampSeconds'] != exposure['localSeconds']
+                or tile['imageSha256'] != exposure['imageSha256']
+                or exposure['planSha256'] != digest
+                or exposure['sourceVideoSha256'] != plan['sourceVideoSha256']
+                or sha256_file(Path(exposure['imagePath'])) != exposure['imageSha256']
+                or sha256_file(Path(exposure['samplePath'])) != exposure['sampleSha256']):
+            raise ValueError('Strict uniform tile differs from its decoded exposure')
+        row.update({key: exposure[key] for key in (
+            *clock_fields, 'imageSha256', 'sampleSha256', 'planSha256', 'sourceVideoSha256',
+        )})
+        row['ptsTimeBase'] = [plan['ptsTimeBaseNumerator'], plan['ptsTimeBaseDenominator']]
 
 
 def temporal_observation_bins(
@@ -618,7 +796,9 @@ def permits_cyclic_phase_order(contract: dict[str, Any] | None) -> bool:
 
 def return_cycle_evidence_choices(phase_metrics: dict[str, Any] | None,
                                   pose_reference: dict[str, Any] | None,
-                                  frames: list[dict[str, Any]]) -> dict[str, Any] | None:
+                                  frames: list[dict[str, Any]],
+                                  native_observation_times: list[float] | None = None,
+                                  ) -> dict[str, Any] | None:
     """Bind a simple two-phase return cycle to verified pose extrema and source-frame IDs."""
     if not isinstance(phase_metrics, dict) or not isinstance(pose_reference, dict):
         return None
@@ -635,21 +815,65 @@ def return_cycle_evidence_choices(phase_metrics: dict[str, Any] | None,
     if not isinstance(pose_frames, list) or len(pose_frames) < 3:
         return None
     sample_indices = phase_metrics.get('sampleFrameIndices')
-    if sample_indices is not None:
+    if native_observation_times is not None:
+        # Native observable tracks can contain several measured observations
+        # for one sparse pose frame. Their timestamps, not the lossy pose index
+        # projection, are the clock for phase metrics in that track's domain.
+        if (not isinstance(native_observation_times, list)
+                or not isinstance(sample_indices, list)
+                or len(native_observation_times) != phase_metrics.get('sampleCount')
+                or any(not isinstance(value, (int, float)) or not math.isfinite(value)
+                       for value in native_observation_times)
+                or any(right <= left for left, right in zip(
+                    native_observation_times, native_observation_times[1:]))):
+            return None
+        timestamps = list(native_observation_times)
+        pose_frames = [None] * len(timestamps)
+    elif sample_indices is not None:
         if (not isinstance(sample_indices, list)
                 or any(type(index) is not int or not 0 <= index < len(pose_frames)
                        for index in sample_indices)
                 or any(right <= left for left, right in zip(sample_indices, sample_indices[1:]))):
             return None
         pose_frames = [pose_frames[index] for index in sample_indices]
-    if len(pose_frames) < 3 or phase_metrics.get('sampleCount') != len(pose_frames):
+    coverage = phase_metrics.get('phaseEvidenceCoverage')
+    clock = pose_reference.get('sourceFrameClockEvidence')
+    inferred_grid = (native_observation_times is None and isinstance(coverage, dict)
+                     and coverage.get('reason') == 'source_phase_bounded_inferred_scalar_track'
+                     and isinstance(clock, dict) and clock.get('verified') is True
+                     and isinstance(clock.get('clockSha256'), str) and len(clock['clockSha256']) == 64
+                     and isinstance(clock.get('sourceVideoSha256'), str) and len(clock['sourceVideoSha256']) == 64
+                     and coverage.get('sourceFrameClockSha256') == clock.get('clockSha256')
+                     and clock.get('sourceVideoSha256') == pose_reference.get('sourceVideoSha256')
+                     and isinstance(coverage.get('sourceExposureTimesSec'), list)
+                     and isinstance(coverage.get('sampleProvenance'), list)
+                     and len(coverage['sourceExposureTimesSec']) == phase_metrics.get('sampleCount')
+                     and len(coverage['sampleProvenance']) == phase_metrics.get('sampleCount')
+                     and all(isinstance(value, (int, float)) and math.isfinite(value)
+                             for value in coverage['sourceExposureTimesSec'])
+                     and isinstance(clock.get('exposures'), list)
+                     and len(clock['exposures']) == phase_metrics.get('sampleCount')
+                     and all(isinstance(exposure, dict) and exposure.get('ordinal') == index
+                             and isinstance(exposure.get('sourceTimeSec'), (int, float))
+                             and abs(exposure['sourceTimeSec'] - coverage['sourceExposureTimesSec'][index]) <= 1e-6
+                             for index, exposure in enumerate(clock['exposures']))
+                     and sample_indices == list(range(len(pose_frames)))
+                     and all(isinstance(frame, dict)
+                             and type(frame.get('sourceFrameOrdinal')) is int
+                             and 0 <= frame['sourceFrameOrdinal'] < len(coverage['sourceExposureTimesSec'])
+                             and isinstance(frame.get('sourceTimeSec'), (int, float))
+                             and abs(frame['sourceTimeSec'] - coverage['sourceExposureTimesSec'][frame['sourceFrameOrdinal']]) <= 1e-6
+                             for frame in pose_frames))
+    if len(pose_frames) < 3 or (phase_metrics.get('sampleCount') != len(pose_frames) and not inferred_grid):
         return None
-    timestamps = [frame.get('sourceTimeSec') if isinstance(frame, dict) else None
-                  for frame in pose_frames]
-    if any(not isinstance(value, (int, float)) or not math.isfinite(value) for value in timestamps):
-        return None
-    if any(right <= left for left, right in zip(timestamps, timestamps[1:])):
-        return None
+    if native_observation_times is None:
+        timestamps = [frame.get('sourceTimeSec') if isinstance(frame, dict) else None
+                      for frame in pose_frames]
+        if any(not isinstance(value, (int, float)) or not math.isfinite(value)
+               for value in timestamps):
+            return None
+        if any(right <= left for left, right in zip(timestamps, timestamps[1:])):
+            return None
     if single_cycle:
         extremum_key = 'maxFrameIndex' if sequence == ['low', 'high', 'low'] else 'minFrameIndex'
         extremum_index = phase_metrics.get(extremum_key)
@@ -1145,7 +1369,8 @@ _INTERVAL_ACTION_FIELDS = ('earlier_interval_action', 'later_interval_action')
 
 def review_bound_phase_sequence(payload, requirements, frames, request, *,
                                 allow_cyclic_phase_order=False, cycle_choices=None,
-                                source_reference_context=None):
+                                source_reference_context=None, transition_context=None,
+                                transition_sequence_requirements=()):
     """Review one code-bound chain, never let model-supplied identity bind evidence.
 
     Individual positive observations establish neither a common repetition nor
@@ -1174,6 +1399,31 @@ def review_bound_phase_sequence(payload, requirements, frames, request, *,
     connected = (all(math.isfinite(start) and math.isfinite(end) and start < end
                      for start, end in spans)
                  and all(left[1] == right[0] for left, right in zip(spans, spans[1:])))
+    if transition_context is not None:
+        # This context is produced by the strict decoder and attachment binder, not by
+        # an observation/model response. It licenses review, not a phase or completion claim.
+        exposures = transition_context['exposures']
+        cited_frames = [frame for row in chain for frame in row['frames']]
+        ordinals = [frame['ordinal'] for frame in cited_frames]
+        scope = transition_context.get('scope')
+        visual_only = scope == 'visual_only_exact_candidate'
+        candidate_timeline = scope in {'preclearance_exact_candidate', 'visual_only_exact_candidate'}
+        connected = (
+            bool(exposures)
+            and [frame['ordinal'] for frame in exposures] == list(range(len(exposures)))
+            and all(a['ptsTicks'] < b['ptsTicks'] for a, b in zip(exposures, exposures[1:]))
+            and all(frame['sourceVideoSha256'] == transition_context['sourceVideoSha256']
+                    for frame in exposures)
+            and (sorted(ordinals) == ordinals if candidate_timeline else
+                 sorted(set(ordinals)) == ordinals
+                 and ordinals[0] == 0 and ordinals[-1] == len(exposures) - 1)
+            and all(0 <= frame['ordinal'] < len(exposures)
+                    and exposures[frame['ordinal']]['timestampSeconds'] == frame['timestampSeconds']
+                    for frame in cited_frames))
+        if visual_only:
+            connected = (connected
+                         and [row['requirement']['id'] for row in chain] == [row['id'] for row in phases]
+                         and all(frame == exposures[frame['ordinal']] for frame in cited_frames))
     sequence_rows = [by_id[rid] for rid in ('action', 'completion') if rid in by_id]
     within_chain = all(spans[0][0] <= available[i]['timestampSeconds'] <= spans[-1][1]
                        for row in sequence_rows for i in row['evidenceFrameIds'])
@@ -1184,10 +1434,16 @@ def review_bound_phase_sequence(payload, requirements, frames, request, *,
                  'sequenceFrames': [available[i] for i in sorted({
                      i for row in sequence_rows for i in row['evidenceFrameIds']})],
                  'contextSha256': source_reference_review_context_sha256(source_reference_context)}
+        if transition_context is not None:
+            bound['transitionContext'] = transition_context
+            bound['sequenceRequirements'] = transition_sequence_requirements
         receipt['executionEvidenceSha256'] = hashlib.sha256(
             json.dumps(bound, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
         receipt['boundEvidence'] = bound
         fields = ('same_execution', 'phase_actions_observed', 'completion_observed', 'unoccluded')
+        if transition_context is not None:
+            fields = ('same_execution', 'defining_action_observed', 'completion_observed', 'unoccluded',
+                      *(f"observed_{row['requirement']['id']}" for row in chain))
         schema = {'type': 'object', 'additionalProperties': False, 'required': list(fields),
                   'properties': {key: {'type': 'string', 'enum': ['observed', 'not_observed', 'unclear']}
                                  for key in fields}}
@@ -1207,6 +1463,28 @@ def review_bound_phase_sequence(payload, requirements, frames, request, *,
                           'sequenceObservations': sequence_rows,
                           'sequenceFrames': evidence_prompt_inventory(bound['sequenceFrames'])}, sort_keys=True)
             + source_reference_review_prompt_section(source_reference_context))
+        if transition_context is not None:
+            prompt = (
+                'Decide whether the exact chronological decoded exposures show ONE uninterrupted execution, '
+                'not parts of different repetitions. Use the cited tiles as anchors, not proof. '
+                'The decoded attachments provide context only, not additional citations. '
+                'Judge each stated phase, the full defining action, return/completion, and visibility '
+                'independently. Use unclear or not_observed for missing, mixed, occluded or ambiguous motion. '
+                'Return only the qualitative verdict for each supplied key.\n'
+                + ('Judge gross visible movement only. Do not establish anatomical side identities, '
+                   'hidden loads, or contact mechanics. A still or partial repetition is not a return.\n'
+                   if visual_only else '')
+                + json.dumps({
+                    'phaseAnchors': {f"observed_{row['requirement']['id']}": {
+                        'description': row['requirement']['description'],
+                        'frames': evidence_prompt_inventory(row['frames'])} for row in chain},
+                    'sequenceRequirements': transition_sequence_requirements,
+                    'decodedTimeline': (transition_prompt_inventory(exposures)
+                                        if scope == 'preclearance_exact_candidate'
+                                        else evidence_prompt_inventory(exposures)),
+                    'schema': schema}, separators=(',', ':')
+                    if scope == 'preclearance_exact_candidate' else None)
+                + source_reference_review_prompt_section(source_reference_context))
         answer = request(prompt, schema, 256)
         receipt.update(attempted=True, prompt=prompt, response=answer,
                        passed=isinstance(answer, dict) and set(answer) == set(fields)
@@ -1280,8 +1558,11 @@ def verified_source_pair_execution_unit(payload: dict[str, Any]) -> dict[str, An
             and unit.get('selectedFrameClockSha256') == mapping.get('selectedFrameClockReceiptSha256')):
         return None
     members = unit.get('memberIntervals')
+    open_sequence = unit.get('playbackMode') == 'once' or authority.get('playbackMode') == 'once'
     try:
-        if (len(members) != 2 or members[0]['endSeconds'] != members[1]['startSeconds']
+        if (len(members) != 2
+                or (not open_sequence and members[0]['endSeconds'] != members[1]['startSeconds'])
+                or (open_sequence and members[0]['endSeconds'] > members[1]['startSeconds'])
                 or not all(math.isfinite(float(value)) for member in members for value in member.values())
                 or not all(member['startSeconds'] < member['peakSeconds'] < member['endSeconds']
                            for member in members)):
@@ -1307,8 +1588,12 @@ def paired_cycle_semantic_question(requirements: list[dict[str, Any]]) -> tuple[
         'distinct_required_sides', 'same_side', 'not_required', 'unresolved']}
     schema = {'type': 'object', 'additionalProperties': False,
               'required': list(properties), 'properties': properties}
-    prompt = ('The five chronological source images show first start, first excursion, shared '
-              'return/second start, second excursion, final return. Code owns these exposures, '
+    prompt = ('The chronological source images show first start, first excursion, '
+              'first return, second start, second excursion, and final return (for legacy '
+              'shared-boundary loop pairs, first return and second start are the same exposure). '
+              'For once playback these are six distinct exposures. They establish the member actions, '
+              'not the intervening transition: the transition must be independently observed as a '
+              'continuous source interval. Code owns these exposures, '
               'their order and measured return timing. For each member choose the visible action '
               'from start to excursion and excursion to return. Judge the full reviewed action '
               'for EACH member. Separately judge whether the reviewed qualifiers require both '

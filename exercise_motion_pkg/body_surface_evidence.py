@@ -206,16 +206,17 @@ def adjudicate_root_visual_interface_visibility(
 ) -> dict[str, Any]:
     """Persist a separate, source-bound root visual adjudication of visibility.
 
-    This path only records an explicit ambiguous/occluded finding. It never
-    edits model answers or turns an unresolved contact requirement into a pass.
+    This path independently records whether the exact interface is visible.
+    It never edits model answers or turns an unresolved contact requirement
+    into a pass.
     """
     from .body_surface_contacts import normalize_body_surface_contact
 
     contact = normalize_body_surface_contact(record)
     if "visibilityAdjudication" in contact:
         raise ValueError("contact already has a visibility adjudication")
-    if interface_visibility != "occluded_or_ambiguous":
-        raise ValueError("root visual overlay only supports occluded_or_ambiguous")
+    if interface_visibility not in {"visible", "occluded_or_ambiguous"}:
+        raise ValueError("root visual overlay requires visible or occluded_or_ambiguous")
     if not isinstance(sample_ids, list) or not sample_ids or any(
             not isinstance(value, str) or not value for value in sample_ids):
         raise ValueError("root visual adjudication requires explicit sample IDs")
@@ -297,12 +298,14 @@ def adjudicate_root_visual_interface_visibility(
     if atlas_sample_ids != set(sample_ids):
         raise ValueError("root visual adjudication samples must match the reviewed atlas panels")
 
+    effective_contact_state = (
+        "unknown" if interface_visibility == "occluded_or_ambiguous" else None
+    )
     adjudication = {
         "schemaVersion": 1,
         "authority": "ROOT_VISUAL_REVIEW",
         "interfaceVisibility": interface_visibility,
-        "effectiveVisibility": "unknown",
-        "effectiveContactState": "unknown",
+        "effectiveVisibility": interface_visibility,
         "sourceApproval": False,
         "contactId": contact["contactId"],
         "bodyRegion": contact["bodyRegion"],
@@ -318,7 +321,13 @@ def adjudicate_root_visual_interface_visibility(
             "sourcePoseFrameIndex": binding_by_id[sample_id]["sourcePoseFrameIndex"],
             "sourceFrameIndex": binding_by_id[sample_id]["sourceFrameIndex"],
             "originalContactState": verified_by_id[sample_id]["contactState"],
-            "effectiveContactState": "unknown",
+            "effectiveContactState": (
+                "unknown" if effective_contact_state is not None
+                else (
+                    "unknown" if verified_by_id[sample_id]["rawContactState"] == "unresolved"
+                    else verified_by_id[sample_id]["rawContactState"]
+                )
+            ),
         } for sample_id in sorted(
             sample_ids, key=lambda item: binding_by_id[item]["sourcePoseFrameIndex"])],
         "atlases": atlas_rows,
@@ -487,7 +496,9 @@ def review_body_surface_contact_samples(
                 output_rows.append({
                     **row,
                     "contactState": "unknown" if choice == "unresolved" else choice,
-                    "visible": choice != "unresolved",
+                    # The model's contact label is not an independent finding
+                    # that the physical interface was visible.
+                    "visible": False,
                 })
 
     reviewed_record = {**contact, "sourceEvidence": {**source, "observations": output_rows}}
@@ -571,9 +582,10 @@ def verify_body_surface_contact_evidence(
         if (not isinstance(adjudication, dict)
                 or adjudication.get("schemaVersion") != 1
                 or adjudication.get("authority") != "ROOT_VISUAL_REVIEW"
-                or adjudication.get("interfaceVisibility") != "occluded_or_ambiguous"
-                or adjudication.get("effectiveVisibility") != "unknown"
-                or adjudication.get("effectiveContactState") != "unknown"
+                or adjudication.get("interfaceVisibility") not in {
+                    "visible", "occluded_or_ambiguous"}
+                or adjudication.get("effectiveVisibility")
+                != adjudication.get("interfaceVisibility")
                 or adjudication.get("sourceApproval") is not False
                 or adjudication.get("contactId") != contact["contactId"]
                 or adjudication.get("bodyRegion") != contact["bodyRegion"]
@@ -590,8 +602,13 @@ def verify_body_surface_contact_evidence(
             if not isinstance(item, dict):
                 raise ValueError("root visual visibility sample is malformed")
             sample_id = item.get("sampleId")
+            expected_effective_state = (
+                "unknown" if adjudication.get("interfaceVisibility") != "visible"
+                else ("unknown" if item.get("originalContactState") == "unknown"
+                      else item.get("originalContactState"))
+            )
             if (not isinstance(sample_id, str) or sample_id in adjudicated_samples
-                    or item.get("effectiveContactState") != "unknown"):
+                    or item.get("effectiveContactState") != expected_effective_state):
                 raise ValueError("root visual visibility sample decision is invalid")
             adjudicated_samples[sample_id] = item
         if adjudication.get("sampleIds") != list(adjudicated_samples):
@@ -647,8 +664,12 @@ def verify_body_surface_contact_evidence(
         choice = answer["choice"]
         if choice not in {"direct_contact", "no_contact", "unresolved"}:
             raise ValueError("raw contact review choice is outside the allowed enum")
-        derived_state = "unknown" if choice == "unresolved" else choice
-        derived_visible = choice != "unresolved"
+        raw_state = "unknown" if choice == "unresolved" else choice
+        derived_state = raw_state
+        # Contact classification and interface visibility are separate
+        # evidence dimensions. Only the source-bound root visual review can
+        # establish visibility; contact labels alone never establish it.
+        derived_visible = False
         adjudication_item = adjudicated_samples.get(row["sampleId"])
         if adjudication_item is not None:
             if (adjudication_item.get("sourceTimeSec") != row["sourceTimeSec"]
@@ -656,15 +677,18 @@ def verify_body_surface_contact_evidence(
                     or adjudication_item.get("sourceFrameIndex") != row["sourceFrameIndex"]
                     or adjudication_item.get("originalContactState") != derived_state):
                 raise ValueError("root visual visibility sample differs from original model receipt")
-            derived_state = "unknown"
-            derived_visible = False
-        if row["contactState"] != derived_state or row["visible"] is not derived_visible:
-            # The stored record always retains raw enum-derived values. An
-            # adjudication changes only the verified effective view.
-            if adjudication_item is None or row["contactState"] != (
-                    "unknown" if choice == "unresolved" else choice
-            ) or row["visible"] is not (choice != "unresolved"):
-                raise ValueError("contact observation differs from code-derived raw review choice")
+            derived_visible = adjudication.get("interfaceVisibility") == "visible"
+            if not derived_visible:
+                derived_state = "unknown"
+            else:
+                derived_state = adjudication_item["effectiveContactState"]
+        # The stored record keeps the enum-derived raw state. Root review
+        # changes only the verified effective view; legacy visible=True is
+        # tolerated as an untrusted claim, never as independent visibility.
+        legacy_visible_claim = adjudication_item is None and row["visible"] is True
+        if (row["contactState"] != raw_state
+                or (row["visible"] is not False and not legacy_visible_claim)):
+            raise ValueError("contact observation differs from code-derived raw review choice")
         expected_image_sha = binding.get("imageSha256")
         with tempfile.TemporaryDirectory(prefix="body-surface-verify-") as temp_dir:
             actual_image_sha = _source_frame_png(video, row["sourceFrameIndex"], Path(temp_dir) / "frame.png")
@@ -676,9 +700,10 @@ def verify_body_surface_contact_evidence(
             "sourcePoseFrameIndex": row["sourcePoseFrameIndex"],
             "sourceFrameIndex": row["sourceFrameIndex"], "sourceFps": row["sourceFps"],
             "contactState": derived_state, "visible": derived_visible,
-            "rawContactState": "unknown" if choice == "unresolved" else choice,
+            "rawContactState": choice,
             "effectiveVisibility": (
-                "occluded_or_ambiguous" if adjudication_item is not None else "unadjudicated"
+                adjudication.get("interfaceVisibility")
+                if adjudication_item is not None else "unknown"
             ),
             "surfaceId": row["surfaceId"],
         })
@@ -698,7 +723,7 @@ def verify_body_surface_contact_evidence(
         "sourceApproval": False,
         "visibilityAdjudication": ({
             "authority": "ROOT_VISUAL_REVIEW",
-            "interfaceVisibility": "occluded_or_ambiguous",
+            "interfaceVisibility": adjudication["interfaceVisibility"],
             "receiptSha256": contact["visibilityAdjudication"]["receiptSha256"],
             "sampleIds": list(adjudicated_samples),
         } if adjudicated_samples else None),

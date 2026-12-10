@@ -155,7 +155,7 @@ object PhoneToWearSyncPayloadIdentity {
             require(ref.movementId.isNotBlank()) {
                 "Workout store references a movement with a blank movementId."
             }
-            require(ref.format == ExerciseMovementRef.FORMAT_WEAR_SKELETON_JSON) {
+            require(ExerciseMovementRef.supports(ref)) {
                 "Unsupported movement format '${ref.format}' for movementId=${ref.movementId}."
             }
             requireWellFormedContentHash(ref.contentHash, "workout store reference ${ref.movementId}")
@@ -209,7 +209,7 @@ object PhoneToWearSyncPayloadIdentity {
     private fun validateMovementBackup(movement: ExerciseMovementBackup) {
         val ref = movement.movementRef
         require(ref.movementId.isNotBlank()) { "Exercise movement reference has a blank movementId." }
-        require(ref.format == ExerciseMovementRef.FORMAT_WEAR_SKELETON_JSON) {
+        require(ExerciseMovementRef.supports(ref)) {
             "Unsupported movement format '${ref.format}' for movementId=${ref.movementId}."
         }
         requireWellFormedContentHash(ref.contentHash, "movement ${ref.movementId}")
@@ -251,6 +251,9 @@ object PhoneToWearSyncPayloadIdentity {
         }
         require(resolvedJson.isNotBlank()) { "Movement ${ref.movementId} payload is blank." }
 
+        if (ref.format == com.gabstra.myworkoutassistant.shared.motion.ExerciseMovementBundleCodec.FORMAT) {
+            com.gabstra.myworkoutassistant.shared.motion.ExerciseMovementBundleCodec.decode(resolvedJson)
+        }
         val actualHash = ExerciseMovementRef.contentHashFor(resolvedJson)
         require(actualHash.equals(ref.contentHash, ignoreCase = true)) {
             "Movement ${ref.movementId} contentHash does not match its bytes."

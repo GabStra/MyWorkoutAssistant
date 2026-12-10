@@ -2,7 +2,10 @@ package com.gabstra.myworkoutassistant.screens
 
 import android.content.Context
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -167,6 +170,20 @@ fun WorkoutScreen(
     var showWorkoutInProgressDialog by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
+    val screenState by viewModel.screenState.collectAsState()
+    val workoutState = screenState.workoutState
+    val cueExecution = (workoutState as? WorkoutState.Set)?.let { Triple(it.exerciseId, it.set.id, it.startTime) }
+    val timedCueEvent by viewModel.timedCueEvent.collectAsState()
+    var displayedTimedCue by remember(cueExecution) { mutableStateOf<com.gabstra.myworkoutassistant.shared.workout.TimedExerciseCueEvent?>(null) }
+    LaunchedEffect(timedCueEvent?.id) {
+        timedCueEvent?.let { event ->
+            viewModel.consumeTimedCue(event.id)?.let { text ->
+                hapticsViewModel.doHardVibration()
+                viewModel.lightScreenUp()
+                displayedTimedCue = event.copy(text = text)
+            }
+        }
+    }
     val scope = rememberWearCoroutineScope()
 
     // Superset cap/cadence cues are raised by the shared view model; haptics live in a
@@ -177,9 +194,7 @@ fun WorkoutScreen(
     DisposableEffect(Unit) {
         onDispose { viewModel.setSupersetCueHook(null) }
     }
-    val screenState by viewModel.screenState.collectAsState()
     val suppressWorkoutNotification by viewModel.suppressWorkoutNotification.collectAsState()
-    val workoutState = screenState.workoutState
     val activeTimerSetId = when (workoutState) {
         is WorkoutState.Rest -> workoutState.set.id
         is WorkoutState.Set -> workoutState.set.id
@@ -202,6 +217,78 @@ fun WorkoutScreen(
     var hrStatus by remember(workoutState) { mutableStateOf<HeartRateStatus?>(null) }
     val selectedWorkout = screenState.selectedWorkout
     val sessionPhase = screenState.sessionPhase
+    val cyclingSource = remember(context, viewModel) {
+        com.gabstra.myworkoutassistant.shared.cycling.BleCyclingPowerSource(context, viewModel::registerCyclingPower)
+    }
+    val cyclingReading by cyclingSource.reading.collectAsState()
+    val cyclingDisplay by viewModel.cyclingPowerDisplay.collectAsState()
+    var cyclingDisplayMode by remember(selectedWorkout.id, viewModel.workoutStore.cyclingPowerDisplayMode) {
+        mutableStateOf(viewModel.workoutStore.cyclingPowerDisplayMode)
+    }
+    val cyclingStatus by cyclingSource.status.collectAsState()
+    val configuredPowerName = viewModel.workoutStore.cyclingPowerDeviceName
+    val cyclingName = configuredPowerName?.trim()?.takeIf { it.isNotEmpty() }
+    var cyclingDevice by remember(selectedWorkout.id, configuredPowerName) {
+        mutableStateOf(com.gabstra.myworkoutassistant.data.CyclingPowerPreferences.deviceForProfile(context, configuredPowerName))
+    }
+    val cyclingActive = selectedWorkout.cyclingPowerEnabled && sessionPhase != WorkoutSessionPhase.COMPLETED
+    var showCyclingPicker by remember(selectedWorkout.id) { mutableStateOf(false) }
+    fun connectCyclingTarget() {
+        val device = cyclingDevice
+        if (device != null) cyclingSource.connect(device.address, cyclingName)
+        else if (cyclingName != null) cyclingSource.connectByName(cyclingName)
+    }
+    LaunchedEffect(cyclingActive, cyclingDevice, cyclingName) {
+        if (cyclingActive && cyclingDevice == null && cyclingName == null) showCyclingPicker = true
+        else showCyclingPicker = false
+    }
+    if (showCyclingPicker && cyclingActive) {
+        CyclingPowerPicker(
+            source = cyclingSource,
+            onSelect = { device ->
+                com.gabstra.myworkoutassistant.data.CyclingPowerPreferences.select(context, device, configuredPowerName)
+                cyclingDevice = device
+                showCyclingPicker = false
+            },
+            onDismiss = {
+                showCyclingPicker = false
+            },
+        )
+    }
+    var skipCyclingConnectionScreen by remember(selectedWorkout.id) { mutableStateOf(false) }
+    val showCyclingConnection = cyclingActive && !showCyclingPicker && !skipCyclingConnectionScreen &&
+        (cyclingDevice != null || cyclingName != null) && sessionPhase in setOf(WorkoutSessionPhase.PREPARING, WorkoutSessionPhase.READY) &&
+        cyclingStatus in setOf(
+            com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerStatus.SCANNING,
+            com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerStatus.CONNECTING,
+            com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerStatus.SUBSCRIBED,
+            com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerStatus.RETRYING,
+            com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerStatus.PERMISSION_REQUIRED,
+            com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerStatus.BLUETOOTH_UNAVAILABLE,
+            com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerStatus.UNSUPPORTED,
+            com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerStatus.AMBIGUOUS,
+            com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerStatus.FAILED,
+        )
+    if (showCyclingConnection) {
+        CyclingPowerConnectingDialog(
+            status = cyclingStatus,
+            onDismiss = { skipCyclingConnectionScreen = true },
+            onBack = { navController.navigate(Screen.WorkoutSelection.route) { popUpTo(0) { inclusive = true } } },
+        )
+    }
+    val cyclingPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        if (cyclingActive && (cyclingDevice != null || cyclingName != null) &&
+            com.gabstra.myworkoutassistant.shared.cycling.BleCyclingPowerSource.missingPermissions(context).isEmpty()) {
+            connectCyclingTarget()
+        }
+    }
+    DisposableEffect(cyclingSource, cyclingActive, cyclingDevice, cyclingName, showCyclingPicker) {
+        if (cyclingActive && !showCyclingPicker && (cyclingDevice != null || cyclingName != null)) {
+            val missing = com.gabstra.myworkoutassistant.shared.cycling.BleCyclingPowerSource.missingPermissions(context)
+            if (missing.isEmpty()) connectCyclingTarget() else cyclingPermission.launch(missing.toTypedArray())
+        }
+        onDispose { cyclingSource.close() }
+    }
     val userAge = screenState.userAge
     val measuredMaxHeartRate = screenState.measuredMaxHeartRate
     val restingHeartRate = screenState.restingHeartRate
@@ -616,7 +703,7 @@ fun WorkoutScreen(
                             contentAlignment = Alignment.Center
                         ) {
                             WorkoutStateHeader(
-                                modifier = Modifier.padding(top = WorkoutPagerLayoutTokens.WorkoutHeaderTopPadding - 2.5.dp),
+                                modifier = Modifier.padding(top = WorkoutPagerLayoutTokens.WorkoutHeaderTopPadding + 2.5.dp),
                                 workoutState = workoutState,
                                 viewModel = viewModel,
                                 hapticsViewModel = hapticsViewModel
@@ -779,6 +866,53 @@ fun WorkoutScreen(
                                             },
                                             navController = navController,
                                             onBeforeGoHome = onBeforeGoHome,
+                                            timedCue = displayedTimedCue?.text,
+                                            powerPage = if (cyclingActive) ({
+                                                val power = cyclingReading
+                                                val target = viewModel.exercisesById[workoutState.exerciseId]?.cyclingPowerTarget
+                                                val displayWatts = when (cyclingDisplayMode) {
+                                                    com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerDisplayMode.INSTANTANEOUS -> power?.measurement?.watts
+                                                    com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerDisplayMode.THREE_SECOND -> cyclingDisplay.threeSecondWatts
+                                                    com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerDisplayMode.EXERCISE_AVERAGE -> cyclingDisplay.exerciseAverages[workoutState.exerciseId]
+                                                }
+                                                WorkoutCyclingPowerPage(
+                                                    watts = if (power == null) null else displayWatts,
+                                                    hasReading = power != null,
+                                                    displayLabel = stringResource(when (cyclingDisplayMode) {
+                                                        com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerDisplayMode.THREE_SECOND -> R.string.wear_power_display_three_second
+                                                        com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerDisplayMode.INSTANTANEOUS -> R.string.wear_power_display_instant
+                                                        com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerDisplayMode.EXERCISE_AVERAGE -> R.string.wear_power_display_exercise
+                                                    }),
+                                                    onChangeDisplayMode = {
+                                                        val modes = com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerDisplayMode.entries
+                                                        cyclingDisplayMode = modes[(cyclingDisplayMode.ordinal + 1) % modes.size]
+                                                        hapticsViewModel.doGentleVibration()
+                                                    },
+                                                    cadence = power?.cadenceRpm?.toInt()?.toString() ?: "—",
+                                                    left = power?.measurement?.leftBalancePercent?.toInt()?.toString() ?: "—",
+                                                    right = power?.measurement?.leftBalancePercent?.toInt()?.let { (100 - it).toString() } ?: "—",
+                                                    statusText = stringResource(cyclingStatus.compactLabelRes()),
+                                                    sensorDisconnected = cyclingStatus !in setOf(
+                                                        com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerStatus.SUBSCRIBED,
+                                                        com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerStatus.STREAMING,
+                                                    ),
+                                                    targetText = target?.let { stringResource(R.string.wear_power_target_range, it.minimumWatts, it.maximumWatts) },
+                                                    retryEnabled = power == null,
+                                                    onRetry = {
+                                                        val device = cyclingDevice
+                                                        if ((device == null && cyclingName == null) || cyclingStatus == com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerStatus.AMBIGUOUS ||
+                                                            cyclingStatus == com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerStatus.RETRYING ||
+                                                            cyclingStatus == com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerStatus.FAILED ||
+                                                            cyclingStatus == com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerStatus.UNSUPPORTED) {
+                                                            cyclingSource.close()
+                                                            showCyclingPicker = true
+                                                        } else {
+                                                            val missing = com.gabstra.myworkoutassistant.shared.cycling.BleCyclingPowerSource.missingPermissions(context)
+                                                            if (missing.isEmpty()) connectCyclingTarget() else cyclingPermission.launch(missing.toTypedArray())
+                                                        }
+                                                    },
+                                                )
+                                            }) else null,
                                         )
                                     }
                                 }

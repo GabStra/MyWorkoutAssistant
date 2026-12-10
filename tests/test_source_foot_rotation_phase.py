@@ -1,3 +1,5 @@
+import hashlib
+import json
 import math
 
 import pytest
@@ -97,3 +99,52 @@ def test_static_rays_do_not_create_observable_amplitude_or_phase_track():
     assert dominant_observable_motion_phase_track(
         pose["frames"], spec=spec, body_span=1.0, foot_orientation_tracks=tracks,
     ) is None
+
+
+@pytest.mark.parametrize("missing", [2, 3])
+def test_native_gap_limit_uses_clock_interval_not_float_roundoff(missing):
+    pose, evidence = _source_fixture(_angles_with_return())
+    rays = evidence["footPatchEvidence"]["feet"]["left"]["rayObservations"]
+    # This three-interval gap at 10 fps rounds above three median intervals.
+    del rays[2:2 + missing]
+    assert bool(source_foot_orientation_phase_tracks(pose, evidence)) == (missing == 2)
+
+
+def test_runtime_pose_association_token_preserves_persisted_foot_binding():
+    from exercise_motion_pkg.pose_fidelity import (
+        _SOURCE_PHASE_ASSOCIATION_AUTHORITY,
+        _SOURCE_PHASE_ASSOCIATION_KEY,
+        _canonical_source_pose_sha256,
+    )
+
+    pose, _ = _source_fixture(_angles_with_return())
+    expected = _canonical_source_pose_sha256(pose)
+    pose["frames"][0][_SOURCE_PHASE_ASSOCIATION_KEY] = _SOURCE_PHASE_ASSOCIATION_AUTHORITY
+    assert _canonical_source_pose_sha256(pose) == expected
+    pose["frames"][0][_SOURCE_PHASE_ASSOCIATION_KEY] = "forged"
+    assert _canonical_source_pose_sha256(pose) != expected
+
+
+def test_connected_phase_refresh_pin_survives_relocation_but_rejects_changed_evidence(tmp_path):
+    from exercise_motion_pkg.bake_and_rank import (
+        _connected_refreshed_phase_metrics,
+        canonical_json_text,
+    )
+
+    content = {"sourceVideoSha256": "a" * 64, "passed": True}
+    digest = hashlib.sha256(canonical_json_text(content).encode()).hexdigest()
+    segment = tmp_path / "input" / "selected_segment.mp4"
+    phase = tmp_path / "segment_detection" / "exact_source_phase_validation.json"
+    phase.parent.mkdir()
+    manifest = {
+        "selectedSegmentPath": str(segment),
+        "connectedExactCutReview": {"refreshedPhaseMetricsSha256": digest},
+    }
+    relocated = {**content, "sourceVideoPath": str(segment),
+                 "sourcePoseReferencePath": str(phase.with_name("exact_source_pose_reference.json"))}
+    phase.write_text(json.dumps({"metrics": relocated}), encoding="utf-8")
+    assert _connected_refreshed_phase_metrics(manifest) == relocated
+    phase.write_text(json.dumps({"metrics": {**relocated, "sourceVideoSha256": "b" * 64}}),
+                     encoding="utf-8")
+    with pytest.raises(ValueError, match="connected_refreshed_phase_changed"):
+        _connected_refreshed_phase_metrics(manifest)

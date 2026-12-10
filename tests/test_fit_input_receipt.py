@@ -218,9 +218,43 @@ def test_controlled_motion_fit_receipt_captures_actual_working_payload(tmp_path,
     assert len(list(tmp_path.glob("fit-*.json"))) == 2
 
 
+def test_fit_receipts_preserve_distinct_source_context_for_identical_payloads(tmp_path, monkeypatch):
+    monkeypatch.setattr(
+        bake_and_rank_module, 'constrain_to_source_articulation_envelope',
+        lambda source, proposed, **kwargs: (proposed, {'applied': False}))
+    monkeypatch.setattr(
+        controlled_motion_module, 'fit_controlled_motion',
+        lambda payload, **kwargs: (payload, {'applied': False, 'reason': 'test_stub'}))
+    payload = {
+        'fps': 30., 'frameCount': 2, 'jointNames': ['pelvis'],
+        'frames': [{'timeSec': t, 'sourceJoints': {'pelvis': [0., 1., 0.]},
+                    'joints': {'pelvis': [0., 1., 0.]}}
+                   for t in (0., 1. / 30.)],
+    }
+    references = []
+    source_references = [
+        {'name': 'first'}, {'name': 'second'},
+        {'name': 'same', 'index': 1}, {'index': 1, 'name': 'same'},
+    ]
+    for source_reference in source_references:
+        result, _ = bake_and_rank_module.constrain_baked_payload_to_source_articulation(
+            copy.deepcopy(payload), timeout_seconds=12.5,
+            fit_input_capture_directory=tmp_path, fit_input_variant_identity='same-variant',
+            source_pose_reference=source_reference)
+        references.append(result['controlledMotionFit']['fitInputReceipt'])
+    assert references[0]['solverInputPayloadDigest'] == references[1]['solverInputPayloadDigest']
+    assert len({reference['path'] for reference in references}) == len(references)
+    for source_reference, reference in zip(source_references, references):
+        receipt_path = Path(reference['path'])
+        assert hashlib.sha256(receipt_path.read_bytes()).hexdigest() == reference['sha256']
+        stored_source = json.loads(receipt_path.read_text(encoding='utf-8'))['sourcePoseReference']
+        assert list(stored_source.items()) == list(source_reference.items())
+
+
 @pytest.mark.parametrize('child_interval', [False, True])
 def test_rejected_fit_retains_local_candidate_without_publishing_its_geometry(
         tmp_path, monkeypatch, child_interval):
+    prior_references = []
     monkeypatch.setattr(
         bake_and_rank_module,
         "constrain_to_source_articulation_envelope",
@@ -244,6 +278,17 @@ def test_rejected_fit_retains_local_candidate_without_publishing_its_geometry(
                 'sourceAdmissionEstablished': False,
             })
         candidate = copy.deepcopy(solver_input)
+        candidate['frames'][0]['joints']['pelvis'][0] = 0.20
+        candidate['fixedRig'] = {'version': 1, 'coordinates': [[0.20, 1.0, 0.0]]}
+        previous_report = {'applied': False, 'reason': 'earlier_candidate'}
+        controlled_motion_module.retain_rejected_fit_candidate(
+            candidate, previous_report, solver_input)
+        prior_references.append(previous_report['rejectedFitDiagnostic'])
+        other_report = {'applied': False, 'reason': 'same_candidate_other_stage'}
+        controlled_motion_module.retain_rejected_fit_candidate(
+            candidate, other_report, solver_input)
+        prior_references.append(other_report['rejectedFitDiagnostic'])
+        candidate = copy.deepcopy(candidate)
         candidate["frames"][0]["joints"]["pelvis"][0] = 0.25
         candidate["fixedRig"] = {"version": 1, "coordinates": [[0.25, 1.0, 0.0]]}
         report = {"applied": False, "reason": "sourceFootContactArticulation"}
@@ -282,6 +327,15 @@ def test_rejected_fit_retains_local_candidate_without_publishing_its_geometry(
     fit_report = result["controlledMotionFit"]
     diagnostic_reference = fit_report["rejectedFitDiagnostic"]
     diagnostic_path = Path(diagnostic_reference["path"])
+    previous_path = Path(prior_references[0]['path'])
+    assert previous_path != diagnostic_path
+    assert Path(prior_references[1]['path']) not in {previous_path, diagnostic_path}
+    assert prior_references[0]['sha256'] == hashlib.sha256(previous_path.read_bytes()).hexdigest()
+    assert prior_references[1]['sha256'] == hashlib.sha256(
+        Path(prior_references[1]['path']).read_bytes()).hexdigest()
+    previous = json.loads(previous_path.read_text(encoding='utf-8'))
+    assert previous['candidatePayload']['frames'][0]['joints']['pelvis'][0] == 0.20
+    assert previous['fitReport']['reason'] == 'earlier_candidate'
     diagnostic = json.loads(diagnostic_path.read_text(encoding="utf-8"))
     receipt = json.loads(Path(fit_report["fitInputReceipt"]["path"]).read_text(encoding="utf-8"))
     assert [frame["joints"] for frame in result["frames"]] == original_joints

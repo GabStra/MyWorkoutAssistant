@@ -14,5 +14,7 @@ data class TimedDurationSet(
     val targetDistanceMeters: Double? = null,
     val targetCalories: Double? = null,
     val durationProgressionSnapshot: DurationProgressionSnapshot? = null,
-    override val note: String? = null
+    override val note: String? = null,
+    override val shortCue: String? = null,
+    override val fullNote: String? = null
 ) : Set(id, shouldReapplyHistoryToSet)

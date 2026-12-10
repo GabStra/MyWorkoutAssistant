@@ -38,6 +38,7 @@ const val SYNC_OUTCOME_APPLIED = "APPLIED"
  * All paths are transaction-scoped to enable concurrent transfers.
  */
 object DataLayerPaths {
+    const val PHONE_BACKUP_V2_CAPABILITY = "mwa_phone_backup_v2_receive"
     const val PHONE_APP_CAPABILITY = "data_layer_app_helper_device_phone"
     const val WEAR_APP_CAPABILITY = "data_layer_app_helper_device_watch"
 
@@ -63,6 +64,8 @@ object DataLayerPaths {
     const val WORKOUT_SESSION_COMMAND_PATH = "/workoutSession/command"
     const val APP_BACKUP_START_PREFIX = "/appBackup/start"
     const val APP_BACKUP_CHUNK_PREFIX = "/appBackup/chunk"
+    /** Legacy DataItems may carry only v1 skeleton movement payloads. */
+    const val LEGACY_MOVEMENT_FORMAT_VERSION = 1
     const val EXERCISE_MOVEMENT_START_PREFIX = "/exerciseMovement/start"
     const val EXERCISE_MOVEMENT_CHUNK_PREFIX = "/exerciseMovement/chunk"
     const val WORKOUT_STORE_PREFIX = "/workoutStore"

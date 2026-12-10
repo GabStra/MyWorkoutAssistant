@@ -244,7 +244,7 @@ def test_conflicting_exact_sole_reviews_retain_forefoot_without_a_winner():
     evidence, _, observations, pose = _source_case(
         exact_fullsole_indices=(7,), timeline_forefoot_indices=(7,))
     conflicts = []
-    neutral, contact, forefoot, heel_only, _, exact_fullsole = _reviewed_sole_mode_masks(
+    neutral, contact, forefoot, heel_only, _, exact_fullsole, _ = _reviewed_sole_mode_masks(
         evidence, observations, 'left', pose, conflicts=conflicts)
 
     assert not exact_fullsole[7]
@@ -266,7 +266,7 @@ def test_review_only_sole_row_cannot_override_exact_atlas_review():
     sample['reviewOnly'] = True
     sample['sourceTrackStationary'] = False
     conflicts = []
-    neutral, contact, forefoot, _, _, exact_fullsole = _reviewed_sole_mode_masks(
+    neutral, contact, forefoot, _, _, exact_fullsole, _ = _reviewed_sole_mode_masks(
         evidence, observations, 'left', pose, conflicts=conflicts)
 
     assert exact_fullsole[7] and neutral[7] and not forefoot[7]

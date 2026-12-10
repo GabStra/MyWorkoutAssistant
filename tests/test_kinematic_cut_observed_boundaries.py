@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 from typing import Any
 
 from exercise_motion_pkg import kinematic_cut
@@ -43,6 +44,30 @@ def _samples(
             }
         )
     return result
+
+
+def test_loop_boundary_pair_uses_nearby_matching_observed_motion():
+    samples = _samples(lambda _: .55, flexion_at=lambda t: .5 + .45 * math.cos(math.pi * t),
+                       duration=5, fps=8)
+    frames = kinematic_cut.parse_dominant_pose_samples(samples)
+    times = [frame.time_seconds for frame in frames]
+    old_start = kinematic_cut._nearest_time_index(times, 1.0)
+    old_end = kinematic_cut._nearest_time_index(times, 3.125)
+    assert kinematic_cut._loop_boundary_motion_compatibility(frames, old_start, old_end) is None
+    start, end = kinematic_cut._pair_observed_loop_boundaries(frames, 1.0, 3.125, 2.0)
+    assert start < 2.0 < end
+    assert (start, end) != (1.0, 3.125)
+    assert kinematic_cut._loop_boundary_motion_compatibility(
+        frames, kinematic_cut._nearest_time_index(times, start),
+        kinematic_cut._nearest_time_index(times, end)) is not None
+
+    # A shifted body is not the same observed endpoint even if velocity fits.
+    for sample in samples:
+        if sample['timeSeconds'] >= 2.5:
+            for point in sample['keypoints'].values():
+                point[0] += 1.0
+    shifted = kinematic_cut.parse_dominant_pose_samples(samples)
+    assert kinematic_cut._pair_observed_loop_boundaries(shifted, 1.0, 3.125, 2.0) == (1.0, 3.125)
 
 
 def test_observed_return_to_start_proposal_survives_missing_pca(monkeypatch):
@@ -279,3 +304,32 @@ def test_loop_boundary_velocity_is_unresolved_when_joint_overlap_is_too_small():
     )
 
     assert result is None
+
+
+def test_turning_point_cycles_find_interior_repeat_but_not_unbracketed_edge_turns():
+    signal = kinematic_cut.SignalResult(
+        times=(0.0, 0.5, 1.0, 1.5, 2.0),
+        signal=(0.0, 1.0, 0.0, 1.0, 0.0),
+        energy=(0.0,) * 5,
+        explained_variance_ratio=0.9,
+        body_scale=0.2,
+        mean_confidence=0.9,
+        joint_coverage=1.0,
+    )
+
+    cycles = kinematic_cut._detect_turning_point_cycles(signal)
+
+    assert [(cycle.start_seconds, cycle.end_seconds, cycle.peak_seconds) for cycle in cycles] == [
+        (0.5, 1.5, 1.0)
+    ]
+
+    edge_only = kinematic_cut.SignalResult(
+        times=(0.0, 0.5, 1.0),
+        signal=(1.0, 0.0, 1.0),
+        energy=(0.0,) * 3,
+        explained_variance_ratio=0.9,
+        body_scale=0.2,
+        mean_confidence=0.9,
+        joint_coverage=1.0,
+    )
+    assert kinematic_cut._detect_turning_point_cycles(edge_only) == []

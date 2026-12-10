@@ -303,7 +303,6 @@ fun WearSettingsDialog(
                             color = MaterialTheme.colorScheme.tertiaryContent,
                         )
                     }
-                    item { CyclingPowerSettings() }
                     FreeformSensorPreferences.SELECTABLE_SENSORS.forEach { sensorType ->
                         item {
                             SensorToggleRow(

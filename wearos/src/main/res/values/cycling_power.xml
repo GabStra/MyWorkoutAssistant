@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="wear_cycling_power">Cycling power (BLE)</string>
-    <string name="wear_cycling_power_setup_note">Optional freeform data: watts, cadence and left balance — not heart rate. For Assioma DUO, use the combined/default Bluetooth channel, not separate L/R channels. Activate, set crank length and calibrate in the Favero app first. Wake the pedals and disconnect other BLE apps before scanning. Settings apply to the next recording.</string>
+    <string name="wear_cycling_power_setup_note">Watts, cadence and left balance — not heart rate. For Assioma DUO, use the combined/default Bluetooth channel, not separate L/R channels. Activate, set crank length and calibrate in the Favero app first. Wake the pedals and disconnect other BLE apps before scanning. Select this meter for freeform recordings and enabled workouts.</string>
     <string name="wear_cycling_power_scan">Find power meter</string>
     <string name="wear_cycling_power_forget">Forget power meter</string>
     <string name="wear_power_idle">Power meter: scan to select</string>
@@ -13,6 +13,34 @@
     <string name="wear_power_permission">Power meter needs Nearby devices permission</string>
     <string name="wear_power_bluetooth">Power meter unavailable: enable Bluetooth</string>
     <string name="wear_power_unsupported">Device does not provide Bluetooth Cycling Power</string>
-    <string name="wear_power_failed">Power meter unavailable; restart recording to retry</string>
+    <string name="wear_power_failed">Power meter unavailable; retry or restart recording</string>
     <string name="wear_cycling_power_reading">Cycling power: %1$d W\nCadence: %2$s rpm · Left: %3$s%%</string>
+    <string name="wear_cycling_power_compact">%1$d W\u0020\u0020%2$s rpm\u0020\u0020L/R %3$s/%4$s</string>
+    <string name="wear_power_page_details">%1$s rpm   L/R %2$s/%3$s</string>
+    <string name="wear_power_page_cadence">CADENCE: %1$s rpm</string>
+    <string name="wear_power_page_label">POWER</string>
+    <string name="wear_power_page_balance">BALANCE L/R: %1$s/%2$s</string>
+    <string name="wear_power_compact_select">Select power meter</string>
+    <string name="wear_power_compact_searching">Finding power…</string>
+    <string name="wear_power_compact_connecting">Connecting power…</string>
+    <string name="wear_power_compact_waiting">Waiting for power</string>
+    <string name="wear_power_compact_retrying">Reconnecting power…</string>
+    <string name="wear_power_compact_permission">Allow Bluetooth</string>
+    <string name="wear_power_compact_bluetooth">Enable Bluetooth</string>
+    <string name="wear_power_compact_unsupported">Unsupported meter</string>
+    <string name="wear_power_compact_failed">Tap to retry power</string>
+    <string name="wear_power_below">Below target</string>
+    <string name="wear_power_in_range">In target</string>
+    <string name="wear_power_above">Above target</string>
+    <string name="wear_power_target_status">%1$s · %2$d–%3$d W</string>
+    <string name="wear_power_target_range">TARGET: %1$d–%2$d W</string>
+    <string name="wear_power_pick_title">Choose power meter</string>
+    <string name="wear_power_pick_hint">Wake pedals. For DUO, choose the combined channel.</string>
+    <string name="wear_power_pick_skip">Not now</string>
+    <string name="wear_power_animation_search">Finding power meter</string>
+    <string name="wear_power_animation_wake">Wake the pedals</string>
+    <string name="wear_power_animation_connect">Connecting power meter</string>
+    <string name="wear_power_animation_waiting">Waiting for power</string>
+    <string name="wear_power_animation_retry">Reconnecting power meter</string>
+    <string name="wear_power_ambiguous">Multiple meters have this name. Tap to choose.</string>
 </resources>

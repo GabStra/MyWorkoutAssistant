@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 REVIEW_DIRECTORY_ENV = "MWA_POSE_IDENTITY_REVIEW_DIR"
+CAPTURE_DIRECTORY_ENV = "MWA_POSE_IDENTITY_CAPTURE_DIR"
 POLICY_VERSION = 1
 MAX_REVIEW_DETECTIONS = 32
 PROMPT = """Inspect ONLY the red-boxed target in EVERY image. Each image includes
@@ -93,8 +94,10 @@ def apply_source_identity_review(*, video_path: Path, model_path: Path,
     from .pose_prefilter import select_dominant_detection
 
     directory = os.environ.get(REVIEW_DIRECTORY_ENV)
+    capture_directory = os.environ.get(CAPTURE_DIRECTORY_ENV)
     audit: dict[str, Any] = {"policyVersion": POLICY_VERSION, "excludedDetectionCount": 0}
-    if not directory or not any(len(sample.detections) > 1 for sample in samples):
+    review_requested = directory and any(len(sample.detections) > 1 for sample in samples)
+    if not capture_directory and not review_requested:
         audit["status"] = "not_requested"
         return samples, audit
     binding = {
@@ -104,6 +107,15 @@ def apply_source_identity_review(*, video_path: Path, model_path: Path,
                      "detections": [asdict(d) for d in s.detections]} for s in samples],
     }
     key = digest_json(binding)
+    if capture_directory:
+        capture_output = Path(capture_directory) / key
+        capture_output.mkdir(parents=True, exist_ok=True)
+        # Capture before either the review budget or the caller's count gate.
+        write_json(capture_output / "raw-detections.json", {"binding": binding, "bindingSha256": key})
+        audit["rawCapturePath"] = str(capture_output / "raw-detections.json")
+    if not review_requested:
+        audit["status"] = "not_requested"
+        return samples, audit
     output = Path(directory) / key
     output.mkdir(parents=True, exist_ok=True)
     targets = []

@@ -653,7 +653,10 @@ fun TimedDurationSetScreen(
                     headerStyle = MaterialTheme.typography.bodyExtraSmall,
                 ) {
                     TightNumericText(
-                        text = stringResource(R.string.set_calories_value, liveCaloriesKcal, liveCaloriesPerMinute),
+                        text = styledMetricSuffixes(
+                            stringResource(R.string.set_calories_value, liveCaloriesKcal, liveCaloriesPerMinute),
+                            MaterialTheme.colorScheme.tertiaryContent, "kcal", "/min",
+                        ),
                         style = MaterialTheme.typography.numeralMicro,
                         textAlign = TextAlign.Center,
                         color = MaterialTheme.colorScheme.onBackground
@@ -966,15 +969,12 @@ fun TimedDurationSetScreen(
                                 ),
                             )
                         }
-                        state.set.note?.let {
-                            SetNoteLabel(note = it)
-                        }
                         if (extraInfo != null) {
                             //HorizontalDivider(modifier = Modifier.fillMaxWidth(), thickness = 1.dp)
                             extraInfo(state)
                         }
                     }
-                    if (!compactScreen) Spacer(modifier = Modifier.height(5.dp))
+                    Spacer(modifier = Modifier.height(5.dp))
                     SetScreen(customModifier = Modifier.fillMaxWidth())
                 }
             }

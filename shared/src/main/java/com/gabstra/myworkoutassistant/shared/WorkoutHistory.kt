@@ -8,6 +8,7 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 import java.util.UUID
 import com.gabstra.myworkoutassistant.shared.running.RunningResult
+import com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerHistorySample
 
 @Entity(tableName = "workout_history")
 data class WorkoutHistory(
@@ -55,7 +56,9 @@ data class WorkoutHistory(
     /** False when session duration was not measured or reported. */
     val durationKnown: Boolean = true,
     /** Full-precision local session start, used to identify completion retries. */
-    val completionSessionStart: String? = null
+    val completionSessionStart: String? = null,
+    /** Timestamped cycling power received during this workout. */
+    val cyclingPowerSamples: List<CyclingPowerHistorySample> = emptyList()
 )
 
 enum class WorkoutHistoryOrigin { RECORDED, USER_IMPORTED }

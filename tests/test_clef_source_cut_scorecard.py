@@ -2,6 +2,7 @@ import json
 import hashlib
 import shutil
 import pytest
+from pathlib import Path
 from types import SimpleNamespace
 from contextlib import nullcontext
 
@@ -69,7 +70,7 @@ def test_child_sample_inventory_binds_final_exposure_using_preceding_pts_interva
         },
     }), encoding="utf-8")
     monkeypatch.setattr(
-        "exercise_motion_pkg.source_frame_clock._read_decoded_frame_timestamps",
+        "exercise_motion_pkg.source_frame_clock._read_decoded_frame_pts_ticks",
         # The embedded PTS clock starts at 7s while the review window and
         # contact-sheet timestamps use video-local time starting at 0s.
         lambda *args, **kwargs: ([7.0, 8.0, 11.0], 0.001),
@@ -95,6 +96,170 @@ def test_child_sample_inventory_binds_final_exposure_using_preceding_pts_interva
             source_video_path=source,
             candidate_window=DetectionWindow(0, 0.0, 4.1),
         )
+
+
+def test_strict_child_exposure_plan_uses_exact_ticks_for_nonzero_origin_vfr(tmp_path, monkeypatch):
+    source = tmp_path / "source.mp4"
+    source.write_bytes(b"synthetic source")
+    monkeypatch.setattr(
+        "exercise_motion_pkg.source_frame_clock._read_decoded_frame_pts_ticks",
+        lambda *args, **kwargs: ([630000, 639000, 657000, 666000], 1 / 90000),
+    )
+    plan = segment_detection.build_strict_decoded_exposure_plan(
+        video_path=source, start_seconds=0.1, end_seconds=0.4, frame_count=4,
+    )
+    assert [row["ordinal"] for row in plan["selected"]] == [1, 2]
+    assert plan["selected"][0]["localTicks"] == plan["windowStartTicks"]
+    assert plan["selected"][-1]["localTicks"] < plan["windowEndTicks"]
+    with pytest.raises(ValueError, match="no included exposure"):
+        segment_detection.build_strict_decoded_exposure_plan(
+            video_path=source, start_seconds=0.201, end_seconds=0.3, frame_count=3,
+        )
+
+
+def test_strict_child_inventory_rejects_tampered_image_provenance(tmp_path):
+    source = tmp_path / "source.mp4"
+    source.write_bytes(b"source")
+    output = tmp_path / "review"
+    output.mkdir()
+    frame = output / "frame_01.jpg"
+    frame.write_bytes(b"pixels")
+    plan = {
+        "schemaVersion": 1, "videoPath": str(source.resolve()),
+        "sourceVideoSha256": bake.file_sha256(source),
+        "startSeconds": 0.0, "endSeconds": 2.0, "timeBaseSeconds": 0.1,
+        "ptsOriginSeconds": 0.0,
+        "selected": [{"ordinal": 0, "ptsSeconds": 0.0, "localSeconds": 0.0},
+                     {"ordinal": 1, "ptsSeconds": 1.0, "localSeconds": 1.0}],
+    }
+    plan["planSha256"] = hashlib.sha256(
+        bake.canonical_json_text(plan).encode()
+    ).hexdigest()
+    sheet = output / "contact_sheet.jpg"
+    sheet.write_bytes(b"sheet")
+    identity = bake.file_sha256(frame)
+    evidence = {
+        "strictExposurePlan": plan,
+        "selected": [{"ordinal": 0, "ptsSeconds": 0.0, "localSeconds": 0.0,
+                      "imageSha256": identity},
+                     {"ordinal": 1, "ptsSeconds": 1.0, "localSeconds": 1.0,
+                      "imageSha256": identity}],
+        "sheets": {sheet.name: {"sha256": bake.file_sha256(sheet), "frames": [
+            {"number": 1, "timestampSeconds": 0.0, "ordinal": 0,
+             "ptsSeconds": 0.0, "imageSha256": identity},
+            {"number": 2, "timestampSeconds": 1.0, "ordinal": 1,
+             "ptsSeconds": 1.0, "imageSha256": identity},
+        ]}},
+    }
+    (output / "contact_sheet_evidence.json").write_text(json.dumps(evidence))
+    plan["selected"][1]["ordinal"] = 2
+    with pytest.raises(ValueError, match="plan provenance mismatch"):
+        bake.source_cut_child_sample_inventory(
+            output_dir=output, source_video_path=source,
+            candidate_window=DetectionWindow(0, 0.0, 2.0), strict_exposure_plan=plan,
+        )
+
+
+def test_strict_plan_rejects_wrong_window_source_and_middle_row(tmp_path, monkeypatch):
+    source = tmp_path / "source.mp4"
+    source.write_bytes(b"synthetic source")
+    other_source = tmp_path / "other.mp4"
+    other_source.write_bytes(b"other source")
+    monkeypatch.setattr(
+        "exercise_motion_pkg.source_frame_clock._read_decoded_frame_pts_ticks",
+        lambda *args, **kwargs: ([700, 701, 703, 704], __import__("fractions").Fraction(1, 10)),
+    )
+    monkeypatch.setattr(segment_detection, "read_basic_video_metadata",
+                        lambda _path: SimpleNamespace(width=2, height=2))
+    monkeypatch.setattr(segment_detection, "resolve_ffmpeg_path", lambda: "ffmpeg")
+    class _Stream:
+        def __init__(self):
+            self.remaining = bytearray(b"\0" * 12 * 4)
+        def read(self, size):
+            value = bytes(self.remaining[:size])
+            del self.remaining[:size]
+            return value
+        def close(self):
+            pass
+    class _Process:
+        def __init__(self, _command, stdout, stderr):
+            self.stdout = _Stream()
+            self._stderr = stderr
+        def wait(self):
+            self._stderr.write(
+                b"[Parsed_showinfo_0 @ 0x0] config in time_base: 1/10, frame_rate: 1/1\n"
+                b"[Parsed_showinfo_0 @ 0x0] n: 0 pts: 700 pts_time:7\n"
+                b"[Parsed_showinfo_0 @ 0x0] n: 1 pts: 701 pts_time:7.1\n"
+                b"[Parsed_showinfo_0 @ 0x0] n: 2 pts: 703 pts_time:7.3\n"
+                b"[Parsed_showinfo_0 @ 0x0] n: 3 pts: 704 pts_time:7.4\n"
+            )
+            return 0
+    monkeypatch.setattr(segment_detection.subprocess, "Popen", _Process)
+    monkeypatch.setattr(segment_detection, "_read_decoded_frame_pts_ticks",
+                        lambda *args, **kwargs: ([700, 701, 703, 704],
+                                                 __import__("fractions").Fraction(1, 10)))
+    plan = segment_detection.build_strict_decoded_exposure_plan(
+        video_path=source, start_seconds=0.1, end_seconds=0.4, frame_count=4,
+    )
+    assert [row["ordinal"] for row in plan["selected"]] == [1, 2]
+    with pytest.raises(ValueError, match="provenance mismatch"):
+        segment_detection.extract_strict_decoded_exposure_frames(
+            video_path=other_source, plan=plan, output_dir=tmp_path / "wrong-source",
+        )
+    altered = json.loads(json.dumps(plan))
+    altered["selected"][1]["ptsTicks"] += 1
+    altered["planSha256"] = hashlib.sha256(
+        bake.canonical_json_text({k: v for k, v in altered.items() if k != "planSha256"}).encode()
+    ).hexdigest()
+    with pytest.raises(ValueError, match="half-open plan bounds"):
+        segment_detection.extract_strict_decoded_exposure_frames(
+            video_path=source, plan=altered, output_dir=tmp_path / "wrong-middle",
+        )
+
+
+def test_strict_exposure_plan_replays_both_retained_endpoint_cases(tmp_path):
+    root = Path(r"C:\Users\gabri\Documents\MyWorkoutAssistant\build\exercise_motion\library-resume\october-generation")
+    cases = [
+        ("dumbbell-bulgarian-split-squat-dumbbell-pair-adjustable-bench/bake/"
+         "dumbbell-bulgarian-split-squat-dumbbell-pair-adjustable-bench-001-weotkk-qu5a/"
+         "segment_detection/pre_reconstruction_source_candidates/deterministic_confirmation/"
+         "source_candidate_I-RETN-CONTEXT", 20.41, 32.85, 613, 985,
+         "3c4aa6dd1bf32226d22e4270861acf960a86771f176946ad79a05ba596862e79"),
+        ("barbell-standing-calf-raise/bake/barbell-standing-calf-raise-001-zjsdas13fk-window-02-8008-15516/"
+         "segment_detection/pre_reconstruction_source_candidates/deterministic_confirmation/"
+         "source_candidate_K-RETN-CONTEXT", 8.65, 17.06, 208, 409,
+         "e1f9dd312ca30844c649e81040e664fcd9c4e806aad943d2d0d05d0907e8c8e8"),
+    ]
+    for relative, start, end, first, last, source_hash in cases:
+        child = root / relative
+        if not child.is_dir():
+            pytest.skip("retained source child artifacts are unavailable")
+        materialization = json.loads((child / "materialization.json").read_text())
+        source = Path(materialization["sourcePath"])
+        if bake.file_sha256(source) != source_hash:
+            pytest.skip("retained source bytes differ from the documented endpoint cases")
+        plan = segment_detection.build_strict_decoded_exposure_plan(
+            video_path=source, start_seconds=start, end_seconds=end, frame_count=24,
+        )
+        assert plan["selected"][0]["ordinal"] == first
+        assert plan["selected"][-1]["ordinal"] == last
+        scratch = tmp_path / f"retained-{first}"
+        sheets = bake._render_video_window_contact_sheet_uncached(
+            video_path=source, window=DetectionWindow(0, start, end),
+            output_dir=scratch, frame_count=24, contact_sheet_tile_width=480,
+            contact_sheet_frames_per_sheet_override=8,
+            contact_sheet_jpeg_quality=90, crop_empty_borders=True,
+            strict_exposure_plan=plan,
+        )
+        assert len(sheets) == 3
+        inventory = bake.source_cut_child_sample_inventory(
+            output_dir=scratch, source_video_path=source,
+            candidate_window=DetectionWindow(0, start, end),
+            strict_exposure_plan=plan,
+        )
+        assert len(inventory) == 24
+        assert inventory[0]["sourceFrameIndex"] == first
+        assert inventory[-1]["sourceFrameIndex"] == last
 
 
 def test_typed_source_cut_answers_preserve_existing_acceptance_gates(tmp_path):
@@ -1587,6 +1752,10 @@ def test_production_caller_wires_expanded_child_review_and_rejected_child_fails(
     monkeypatch.setattr(
         source_frame_clock, "_read_decoded_frame_timestamps",
         lambda *args, **kwargs: ([index / 100 for index in range(300)], 0.01),
+    )
+    monkeypatch.setattr(
+        bake, "build_strict_decoded_exposure_plan",
+        lambda *, video_path, start_seconds, end_seconds, frame_count: None,
     )
 
     monkeypatch.setattr(pose_prefilter, "refresh_legacy_spread_pose_evidence", fake_refresh)

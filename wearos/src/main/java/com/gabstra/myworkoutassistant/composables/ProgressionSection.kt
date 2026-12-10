@@ -297,18 +297,32 @@ internal suspend fun calculateWorkoutProgression(
 }
 
 @Composable
+internal fun ProgressionComparisonHeader(modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier.fillMaxWidth().padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(modifier = Modifier.weight(2f), text = stringResource(R.string.page_progression_exercise),
+            style = MaterialTheme.typography.bodyExtraSmall, textAlign = TextAlign.Center)
+        Text(modifier = Modifier.weight(1f), text = stringResource(R.string.page_progression_vs_last),
+            style = MaterialTheme.typography.bodyExtraSmall, textAlign = TextAlign.Center)
+    }
+}
+
+@Composable
 internal fun ProgressionSectionContent(
     modifier: Modifier = Modifier,
     progressionData: List<ProgressionInfo>?,
     showLoading: Boolean = false,
+    inline: Boolean = false,
+    showHeader: Boolean = true,
 ) {
-    val headerStyle = MaterialTheme.typography.bodyExtraSmall
 
     val scrollState = rememberScrollState()
 
     if (showLoading) {
         Box(
-            modifier = modifier.fillMaxSize(),
+            modifier = if (inline) modifier.fillMaxWidth().padding(vertical = 12.dp) else modifier.fillMaxSize(),
             contentAlignment = Alignment.Center
         ) {
             Column(
@@ -324,39 +338,34 @@ internal fun ProgressionSectionContent(
             modifier = modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(2.5.dp),
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(modifier = Modifier.weight(2f), text = stringResource(R.string.page_progression_exercise), style = headerStyle, textAlign = TextAlign.Center)
-                Text(modifier =Modifier.weight(1f), text = stringResource(R.string.page_progression_vs_last), style = headerStyle, textAlign = TextAlign.Center)
+            if (showHeader) ProgressionComparisonHeader()
 
-            }
-
-            // Use the full remaining viewport for the scrollable rows instead of rounding
-            // the height down to a multiple of one row (DynamicHeightColumn). On a 198dp
-            // round screen that rounding left ~29dp of unreachable blank space below a
-            // single 30dp row; filling the viewport lets the next row peek in, which both
-            // uses the space and signals that the list scrolls.
-            Box(
-                modifier = Modifier
-                    .weight(1f) // Fills remaining vertical space
-                    .fillMaxWidth()
-                    .padding(bottom = 4.dp),
-            ) {
-                Column(
+            if (inline) {
+                progressionData.forEach { info -> ProgressionRow(info = info) }
+            } else {
+                // Use the full remaining viewport for the scrollable rows instead of rounding
+                // the height down to a multiple of one row (DynamicHeightColumn). On a 198dp
+                // round screen that rounding left ~29dp of unreachable blank space below a
+                // single 30dp row; filling the viewport lets the next row peek in, which both
+                // uses the space and signals that the list scrolls.
+                Box(
                     modifier = Modifier
-                        .fillMaxSize()
-                        .verticalColumnScrollbar(scrollState = scrollState)
-                        .verticalScroll(scrollState)
-                        // Keep the last row clear of the pinned primary action when fully
-                        // scrolled instead of letting the border touch the button edge.
+                        .weight(1f) // Fills remaining vertical space
+                        .fillMaxWidth()
                         .padding(bottom = 4.dp),
                 ) {
-                    progressionData.forEach { info ->
-                        ProgressionRow(info = info)
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalColumnScrollbar(scrollState = scrollState)
+                            .verticalScroll(scrollState)
+                            // Keep the last row clear of the pinned primary action when fully
+                            // scrolled instead of letting the border touch the button edge.
+                            .padding(bottom = 4.dp),
+                    ) {
+                        progressionData.forEach { info ->
+                            ProgressionRow(info = info)
+                        }
                     }
                 }
             }

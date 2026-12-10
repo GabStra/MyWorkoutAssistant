@@ -9,7 +9,6 @@ import com.gabstra.myworkoutassistant.shared.Workout
 import com.gabstra.myworkoutassistant.shared.WorkoutStore
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Exercise
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertThrows
@@ -36,10 +35,32 @@ class ExerciseMovementStorageTest {
 
         assertEquals(movementJson, ExerciseMovementStorage.readMovementJson(context, movementRef))
         val movementFiles = movementDirectory().listFiles().orEmpty()
-            .filter { file -> file.name.contains(movementRef.movementId.take(20)) }
-        assertTrue(movementFiles.any { file -> file.name.endsWith(".json.gz") })
-        assertFalse(movementFiles.any { file -> file.name.endsWith(".json") })
+        assertTrue(movementFiles.any { file -> file.name == "${movementRef.contentHash.lowercase()}.json.gz" })
         assertNotNull(ExerciseMovementStorage.readCompressedMovementJsonBytes(context, movementRef))
+    }
+
+    @Test
+    fun `failed replacement with same movement id preserves prior content addressed payload`() {
+        val originalJson = repeatedMovementJson()
+        val originalRef = ExerciseMovementRef.forWearSkeletonJson("stable-movement", originalJson)
+        ExerciseMovementStorage.writeMovementJson(context, originalRef, originalJson)
+
+        val changedJson = originalJson.replace("\"fps\":30", "\"fps\":29")
+        val mismatchedRef = originalRef.copy(contentHash = ExerciseMovementRef.contentHashFor(originalJson))
+        assertThrows(IllegalArgumentException::class.java) {
+            ExerciseMovementStorage.writeMovementJson(context, mismatchedRef, changedJson)
+        }
+
+        assertEquals(originalJson, ExerciseMovementStorage.readMovementJson(context, originalRef))
+    }
+
+    @Test
+    fun `compressed movement rejects oversized expanded gzip`() {
+        val oversized = """{"frames":"${"x".repeat(ExerciseMovementBundleCodec.MAX_BUNDLE_BYTES)}"}"""
+        val ref = ExerciseMovementRef.forWearSkeletonJson("oversized", oversized)
+        assertThrows(IllegalArgumentException::class.java) {
+            ExerciseMovementStorage.writeMovementJson(context, ref, oversized)
+        }
     }
 
     @Test
@@ -131,6 +152,66 @@ class ExerciseMovementStorageTest {
         restoreExerciseMovementBackups(context, listOf(backup.copy(movementRef = restoredMovementRef)))
 
         assertEquals(movementJson, ExerciseMovementStorage.readMovementJson(context, restoredMovementRef))
+    }
+
+    @Test
+    fun `bundle storage validates all ordered members and rejects invalid bundle atomically`() {
+        val skeleton = repeatedMovementJson()
+        val segment = ExerciseMovementSegment(
+            id = "left-cut",
+            label = "Left",
+            role = ExerciseMovementRole.left,
+            playback = ExerciseMovementPlayback.loop,
+            skeletonJson = skeleton,
+            skeletonSha256 = ExerciseMovementRef.contentHashFor(skeleton),
+            sourceEvidence = com.google.gson.JsonParser.parseString("""{"source":"test"}"""),
+        )
+        val bundle = ExerciseMovementBundle(
+            contract = ExerciseMovementBundleContract("a".repeat(64), 1),
+            requiredRoles = listOf(ExerciseMovementRole.left),
+            segments = listOf(segment),
+        )
+        val json = ExerciseMovementBundleCodec.encode(bundle)
+        val ref = ExerciseMovementRef(
+            movementId = "bundle-${UUID.randomUUID()}",
+            contentHash = ExerciseMovementRef.contentHashFor(json),
+            format = ExerciseMovementBundleCodec.FORMAT,
+            version = 2,
+        )
+        ExerciseMovementStorage.writeMovementJson(context, ref, json)
+        assertEquals(json, ExerciseMovementStorage.readMovementJson(context, ref))
+
+        val malformed = json.replace(segment.skeletonSha256, "b".repeat(64))
+        val badRef = ref.copy(movementId = "bad-${UUID.randomUUID()}", contentHash = ExerciseMovementRef.contentHashFor(malformed))
+        assertThrows(IllegalArgumentException::class.java) {
+            restoreExerciseMovementBackups(
+                context,
+                listOf(
+                    ExerciseMovementBackup(ref, json = json),
+                    ExerciseMovementBackup(badRef, json = malformed),
+                ),
+            )
+        }
+        assertEquals(null, ExerciseMovementStorage.readMovementJson(context, badRef))
+    }
+
+    @Test
+    fun `bundle requires exact format version and rejects top level frames`() {
+        val skeleton = repeatedMovementJson()
+        val segment = ExerciseMovementSegment(
+            id = "main", label = "Main", role = ExerciseMovementRole.primary,
+            playback = ExerciseMovementPlayback.once, skeletonJson = skeleton,
+            skeletonSha256 = ExerciseMovementRef.contentHashFor(skeleton),
+            sourceEvidence = com.google.gson.JsonParser.parseString("""{"source":"test"}"""),
+        )
+        val bundle = ExerciseMovementBundle(
+            ExerciseMovementBundleContract("a".repeat(64), 1),
+            listOf(ExerciseMovementRole.primary),
+            listOf(segment),
+        )
+        val json = ExerciseMovementBundleCodec.encode(bundle)
+        assertThrows(IllegalArgumentException::class.java) { ExerciseMovementBundleCodec.decode(json.replace("\"version\":2", "\"version\":1")) }
+        assertThrows(IllegalArgumentException::class.java) { ExerciseMovementBundleCodec.decode(json.dropLast(1) + ",\"frames\":[]}") }
     }
 
     private fun workoutStoreWithMovement(movementRef: ExerciseMovementRef): WorkoutStore {

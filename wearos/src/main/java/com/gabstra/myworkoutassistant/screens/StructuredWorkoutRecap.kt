@@ -103,16 +103,18 @@ fun formatRecapElapsedSeconds(totalSeconds: Int, locale: Locale = Locale.getDefa
 
 /** Distance in the profile unit with two decimals, e.g. "4.30 km" / "2.67 mi". */
 fun formatRecapDistance(meters: Double, unit: DistanceUnit, locale: Locale = Locale.getDefault()): String {
-    val value = meters / unit.metersPerUnit()
-    return String.format(locale, "%.2f %s", value, unit.abbreviation())
+    return "${formatRecapDistanceValue(meters, unit, locale)} ${unit.recapAbbreviation()}"
 }
+
+internal fun formatRecapDistanceValue(meters: Double, unit: DistanceUnit, locale: Locale = Locale.getDefault()): String =
+    String.format(locale, "%.2f", meters / unit.metersPerUnit())
 
 private fun DistanceUnit.metersPerUnit(): Double = when (this) {
     DistanceUnit.KILOMETERS -> 1_000.0
     DistanceUnit.MILES -> 1_609.344
 }
 
-private fun DistanceUnit.abbreviation(): String = when (this) {
+internal fun DistanceUnit.recapAbbreviation(): String = when (this) {
     DistanceUnit.KILOMETERS -> "km"
     DistanceUnit.MILES -> "mi"
 }

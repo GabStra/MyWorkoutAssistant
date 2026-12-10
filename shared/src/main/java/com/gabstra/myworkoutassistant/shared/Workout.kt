@@ -5,6 +5,7 @@ import com.gabstra.myworkoutassistant.shared.workoutcomponents.Rest
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.WorkoutComponent
 import java.time.LocalDate
 import java.util.UUID
+import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureSampleRate
 
 data class Workout(
     val id: UUID,
@@ -29,7 +30,11 @@ data class Workout(
     val recurringSessionId: UUID? = null,
     /** Positive ordinal for explicitly prescribed sequence; never inferred from calendar time. */
     val prescriptionOrdinal: Int? = null,
-    val prescriptionLabel: String? = null
+    val prescriptionLabel: String? = null,
+    val cyclingPowerEnabled: Boolean = false,
+    val motionCaptureEnabled: Boolean = true,
+    /** Null inherits the profile's motion-capture sampling rate. */
+    val motionCaptureSampleRate: MotionCaptureSampleRate? = null,
 ) {
     val usePolarDevice: Boolean
         get() = heartRateSource == HeartRateSource.POLAR_BLE

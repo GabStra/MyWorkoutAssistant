@@ -7,29 +7,33 @@ import com.gabstra.myworkoutassistant.composables.WorkoutPagerPageSafeAreaPaddin
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.text.TextMeasurer
+import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.Text
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
-import androidx.wear.compose.material3.MaterialTheme
-import androidx.wear.compose.material3.ScreenScaffold
-import androidx.wear.compose.material3.ScrollIndicator
-import androidx.wear.compose.material3.ScrollIndicatorDefaults
-import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.lazy.ResponsiveTransformationSpec
 import androidx.wear.compose.material3.lazy.TransformationVariableSpec
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
-import com.gabstra.myworkoutassistant.shared.MediumDarkGray
 
 /**
  * How the lines of a [TitledLinesSection] are presented.
@@ -41,6 +45,7 @@ import com.gabstra.myworkoutassistant.shared.MediumDarkGray
 enum class TitledLinesSectionPresentation {
     WRAPPING,
     FADING,
+    NOTE,
 }
 
 /** A section with a title and a list of lines (e.g. "Equipment" / ["Barbell"] or "Accessories" / ["Bench", "Rings"]). */
@@ -49,6 +54,18 @@ data class TitledLinesSection(
     val lines: List<String>,
     val presentation: TitledLinesSectionPresentation = TitledLinesSectionPresentation.WRAPPING,
 )
+
+private data class InfoPageItem(val section: TitledLinesSection? = null, val noteChunk: String? = null)
+
+private fun noteChunks(text: String, measurer: TextMeasurer, style: TextStyle, width: Int): List<String> {
+    if (text.isEmpty()) return emptyList()
+    val layout = measurer.measure(text, style = style, constraints = Constraints(maxWidth = width.coerceAtLeast(1)))
+    return (0 until layout.lineCount).map { line ->
+        val start = layout.getLineStart(line)
+        val end = layout.getLineEnd(line)
+        text.substring(start, end)
+    }
+}
 
 @Composable
 private fun TitledLinesSectionItem(
@@ -86,6 +103,13 @@ private fun TitledLinesSectionItem(
                     color = MaterialTheme.colorScheme.onBackground,
                     textAlign = TextAlign.Center
                 )
+                TitledLinesSectionPresentation.NOTE -> Text(
+                    text = line,
+                    modifier = lineModifier,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    textAlign = TextAlign.Start,
+                )
             }
         }
     }
@@ -104,57 +128,45 @@ fun TitledLinesPage(
     val state = rememberTransformingLazyColumnState()
     // Keep scrollable content above the pager's bottom dot band.
     val pagerIndicatorReservedHeight = LocalWorkoutPagerIndicatorReservedHeight.current
+    val notesOnly = sections.size == 1 && sections[0].presentation == TitledLinesSectionPresentation.NOTE
     val spec = rememberTransformationSpec(
         ResponsiveTransformationSpec.smallScreen(
-            containerAlpha = TransformationVariableSpec(1f),
-            contentAlpha = TransformationVariableSpec(1f),
-            scale = TransformationVariableSpec(0.75f)
-        ),
+            containerAlpha = TransformationVariableSpec(1f), contentAlpha = TransformationVariableSpec(1f),
+            scale = TransformationVariableSpec(if (notesOnly) 1f else 0.75f)),
         ResponsiveTransformationSpec.largeScreen(
-            containerAlpha = TransformationVariableSpec(1f),
-            contentAlpha = TransformationVariableSpec(1f),
-            scale = TransformationVariableSpec(0.6f)
-        )
+            containerAlpha = TransformationVariableSpec(1f), contentAlpha = TransformationVariableSpec(1f),
+            scale = TransformationVariableSpec(if (notesOnly) 1f else 0.6f)),
     )
-
-    ScreenScaffold(
-        modifier = modifier.padding(bottom = pagerIndicatorReservedHeight),
-        scrollState = state,
-        scrollIndicator = {
-            ScrollIndicator(
-                state = state,
-                colors = ScrollIndicatorDefaults.colors(
-                    indicatorColor = MaterialTheme.colorScheme.onBackground,
-                    trackColor = MediumDarkGray
-                )
-            )
+    BoxWithConstraints(modifier = modifier) {
+    val measurer = rememberTextMeasurer()
+    val noteStyle = MaterialTheme.typography.bodySmall
+    val noteWidth = with(LocalDensity.current) { (maxWidth - 50.dp).roundToPx() }
+    val pageItems = sections.flatMap { section ->
+        if (section.presentation != TitledLinesSectionPresentation.NOTE) listOf(InfoPageItem(section = section))
+        else {
+            val chunks = section.lines.flatMap { noteChunks(it, measurer, noteStyle, noteWidth) }
+            listOf(InfoPageItem(section = section.copy(lines = chunks.take(1)))) +
+                chunks.drop(1).map { InfoPageItem(noteChunk = it) }
         }
-    ) { contentPadding ->
-        TransformingLazyColumn(
-            state = state,
-            modifier = Modifier.padding(horizontal = 25.dp),
-            contentPadding = WorkoutPagerPageSafeAreaPadding,
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            items(sections) { section ->
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .transformedHeight(this, spec)
-                        .graphicsLayer { with(spec) { applyContainerTransformation(scrollProgress) } }
-                ) {
-                    Column(
-                        modifier = Modifier.graphicsLayer {
-                            with(spec) { applyContentTransformation(scrollProgress) }
-                        }
-                    ) {
-                        TitledLinesSectionItem(
-                            section = section,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
+    }
+    TransformingLazyColumn(
+        state = state,
+        modifier = Modifier.testTag(if (notesOnly) "exercise-notes-scroll" else "exercise-info-scroll")
+            .padding(bottom = pagerIndicatorReservedHeight).padding(horizontal = 25.dp),
+        contentPadding = if (notesOnly) PaddingValues(0.dp) else WorkoutPagerPageSafeAreaPadding,
+        verticalArrangement = Arrangement.spacedBy(if (notesOnly) 0.dp else 10.dp),
+    ) {
+        items(pageItems) { item ->
+            Box(Modifier.fillMaxWidth().transformedHeight(this, spec)
+                .graphicsLayer { with(spec) { applyContainerTransformation(scrollProgress) } }) {
+                Column(Modifier.graphicsLayer { with(spec) { applyContentTransformation(scrollProgress) } }) {
+                    item.section?.let { TitledLinesSectionItem(it, Modifier.fillMaxWidth()) }
+                    item.noteChunk?.let { Text(it, modifier = Modifier.fillMaxWidth(),
+                        style = noteStyle, color = MaterialTheme.colorScheme.onBackground,
+                        textAlign = TextAlign.Start) }
                 }
             }
         }
+    }
     }
 }

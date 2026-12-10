@@ -23,6 +23,61 @@ def export(rig):
             'frames':[{'timeSec':i/30.,'joints':dict(zip(rig['jointNames'],p.tolist()))} for i,p in enumerate(points)]}
 
 
+def test_playback_rejects_malformed_inferred_body_support_without_skipping_other_gates():
+    payload = export(rig_payload(4))
+    baseline = validate_rig_playback(payload, subdivisions=1)
+    assert baseline['admissionChecks']['inferredBodySupport'] is True
+    payload['inferredBodySupportGeometry'] = {'surfaces': []}
+    rejected = validate_rig_playback(payload, subdivisions=1)
+    assert rejected['admissionChecks']['inferredBodySupport'] is False
+    assert rejected['inferredBodySupport']['applicable'] is True
+    assert rejected['passed'] is False
+    for gate, value in baseline['admissionChecks'].items():
+        if gate != 'inferredBodySupport':
+            assert rejected['admissionChecks'][gate] == value
+
+
+def test_scene_placement_transforms_candidate_bound_inferred_surface(monkeypatch):
+    from exercise_motion_pkg.scene_placement import normalize_scene_placement
+    from exercise_motion_pkg.support_geometry import inferred_support_candidate_identity
+    import exercise_motion_pkg.rig_playback as playback
+
+    payload = export(rig_payload(4))
+    payload['sourcePoseCameraReference'] = {'sourceTimelineMapping': {
+        'verified': True, 'selectedSegmentSha256': 'a' * 64,
+        'selectedFrameClockReceiptSha256': 'b' * 64}}
+    points = np.asarray([[frame['joints'][name] for name in payload['jointNames']]
+                         for frame in payload['frames']])
+    payload['inferredBodySupportGeometry'] = {
+        'identity': inferred_support_candidate_identity(payload, points, payload['jointNames']),
+        'surfaces': [{'normal': [0., 1., 0.], 'planeOffsetMeters': .2,
+                      'polygonMeters': [[0., .2, 0.], [1., .2, 0.],
+                                        [1., .2, 1.], [0., .2, 1.]],
+                      'activationWeights': [1.] * 4}]}
+    # This isolates placement; the production playback verifier remains the
+    # authority for the transformed hypothesis and its source audit.
+    monkeypatch.setattr(playback, 'validate_rig_playback', lambda *args, **kwargs: {'passed': True})
+    placement = {'version': 1, 'rotationVector': [0., 0., .2],
+                 'originAfterRotation': [.1, .3, -.2]}
+    placed = normalize_scene_placement(payload, placement_override=placement)
+    assert placed is not payload
+    surface = placed['inferredBodySupportGeometry']['surfaces'][0]
+    rotation = Rotation.from_rotvec(placement['rotationVector'])
+    normal = rotation.apply([0., 1., 0.])
+    np.testing.assert_allclose(surface['normal'], normal)
+    np.testing.assert_allclose(surface['polygonMeters'],
+        rotation.apply(payload['inferredBodySupportGeometry']['surfaces'][0]['polygonMeters'])
+        - placement['originAfterRotation'])
+    assert surface['planeOffsetMeters'] == pytest.approx(.2 - normal @ placement['originAfterRotation'])
+    placed_points = np.asarray([[frame['joints'][name] for name in placed['jointNames']]
+                                for frame in placed['frames']])
+    assert placed['inferredBodySupportGeometry']['identity'] == inferred_support_candidate_identity(
+        placed, placed_points, placed['jointNames'])
+    forged = copy.deepcopy(payload)
+    forged['inferredBodySupportGeometry']['identity']['candidateSha256'] = '0' * 64
+    assert normalize_scene_placement(forged, placement_override=placement) is forged
+
+
 @pytest.mark.parametrize(('end_ratio', 'foot_state', 'anchor_changes', 'ready'), [
     (1., 'stationary_full_sole', False, True),
     (.25, 'stationary_full_sole', False, False),
@@ -230,6 +285,128 @@ def test_materialized_body_support_moves_pinned_ankle_toe_as_pair_to_forefoot_pl
     target_vector = targets[:, toe] - targets[:, ankle]
     np.testing.assert_allclose(targets[:, toe, 1], plane_y, atol=1e-12)
     np.testing.assert_allclose(target_vector, source_vector, atol=1e-12)
+
+
+def test_native_full_sole_calibrates_suppressed_toe_ankle_from_material():
+    from copy import deepcopy
+    from test_continuous_contact_transition import _fixture_rig
+    from exercise_motion_pkg import rig_playback
+    from exercise_motion_pkg.contact_interpolation import _native_pose_material_point
+    from exercise_motion_pkg.rig_playback import rig_contact_targets
+
+    rig = _fixture_rig()
+    names = rig['jointNames']
+    points = decode_rig(rig, rig['coordinates'])
+    original = points.copy()
+    tracks = deepcopy(rig['contactFootTracks'])
+    ankle, foot = (names.index('left_' + part) for part in ('ankle', 'foot'))
+    episode = tracks['left']['episodes'][0]
+    episode['regionRole'] = 'full_sole'
+    floor = float(np.max(points[:, ankle, 1]) + .2)
+    episode['planeOffsetMeters'] = floor
+    episode['targetWorld'][1] = floor
+    first, last = episode['startFrame'], episode['endFrame']
+    pinned = np.zeros(points.shape[:2], dtype=bool)
+    pinned[first:last + 1, ankle] = True
+    eligible = rig_playback.inferred_full_sole_ankle_episodes(
+        names, pinned, tracks, evidence={}, floor=floor)
+    assert [(side, rows) for side, _, _, rows in eligible] == [
+        ('left', list(range(first, last + 1)))]
+    assert not rig_playback.inferred_full_sole_ankle_episodes(
+        names, pinned, tracks, evidence={}, floor=floor,
+        stationary_positions={'left_ankle': [0., 0., 0.]})
+    before, _ = rig_contact_targets(points, names, pinned, rig['offsets'], floor=floor)
+    target, _ = rig_contact_targets(points, names, pinned, rig['offsets'], floor=floor,
+                                    native_tracks_in_fit_frame=tracks)
+    expected = []
+    for i in range(first, last + 1):
+        material = _native_pose_material_point(
+            points[i, ankle], points[i, foot], tracks['left']['sideAxes'][i],
+            episode, np.linalg.norm(rig['offsets'][foot]))
+        expected.append(np.asarray(episode['targetWorld']) - (material - points[i, ankle]))
+    assert np.all(before[first:last + 1, ankle, 1] < floor)
+    np.testing.assert_allclose(target[first:last + 1, ankle],
+                               np.tile(np.median(expected, axis=0), (last - first + 1, 1)))
+    np.testing.assert_allclose(target[:first, ankle], before[:first, ankle])
+    np.testing.assert_allclose(target[last + 1:, ankle], before[last + 1:, ankle])
+    np.testing.assert_array_equal(points, original)
+    # A forefoot-only episode or an explicitly pinned toe must not take this path.
+    episode['regionRole'] = 'forefoot'
+    unchanged, _ = rig_contact_targets(points, names, pinned, rig['offsets'], floor=floor,
+                                       native_tracks_in_fit_frame=tracks)
+    np.testing.assert_allclose(unchanged, before)
+    episode['regionRole'] = 'full_sole'
+    paired = pinned.copy()
+    paired[first:last + 1, foot] = True
+    paired_before, _ = rig_contact_targets(points, names, paired, rig['offsets'], floor=floor)
+    paired_after, _ = rig_contact_targets(points, names, paired, rig['offsets'], floor=floor,
+                                          native_tracks_in_fit_frame=tracks)
+    np.testing.assert_allclose(paired_after, paired_before)
+    episode['targetWorld'][1] += .01
+    mismatched, _ = rig_contact_targets(points, names, pinned, rig['offsets'], floor=floor,
+                                        native_tracks_in_fit_frame=tracks)
+    np.testing.assert_allclose(mismatched, before)
+    episode['targetWorld'][1] = floor
+    extended = pinned.copy()
+    extended[last + 1, ankle] = True
+    extended_before, _ = rig_contact_targets(points, names, extended, rig['offsets'], floor=floor)
+    extended_after, _ = rig_contact_targets(points, names, extended, rig['offsets'], floor=floor,
+                                            native_tracks_in_fit_frame=tracks)
+    np.testing.assert_allclose(extended_after, extended_before)
+
+
+def test_native_full_sole_reconciles_only_inferred_ankle_with_flat_material(monkeypatch):
+    from copy import deepcopy
+    from test_continuous_contact_transition import _fixture_rig
+    from exercise_motion_pkg import contact_constraints, rig_playback
+
+    rig = _fixture_rig()
+    names = rig['jointNames']
+    points = decode_rig(rig, rig['coordinates'])
+    tracks = deepcopy(rig['contactFootTracks'])
+    ankle, foot = (names.index('left_' + part) for part in ('ankle', 'foot'))
+    episode = tracks['left']['episodes'][0]
+    episode['regionRole'] = 'full_sole'
+    episode['soleNormalLocalMeters'] = [0., 0., 1.]
+    floor = float(np.min(points[:, ankle, 1]) - .2)
+    episode['planeOffsetMeters'] = floor
+    episode['targetWorld'][1] = floor
+    first, last = episode['startFrame'], episode['endFrame']
+    pinned = np.zeros(points.shape[:2], dtype=bool)
+    pinned[first:last + 1, ankle] = True
+    inferred, _ = rig_playback.rig_contact_targets(
+        points, names, pinned, rig['offsets'], floor=floor,
+        native_tracks_in_fit_frame=tracks)
+    anchor = inferred[first, ankle]
+    offset = np.asarray(episode['materialOffsetLocalMeters'])
+    scale = np.linalg.norm(rig['offsets'][foot]) / episode['referenceLengthMeters']
+    displacement = np.asarray(episode['targetWorld']) - anchor
+    assert displacement[1] == pytest.approx(offset[2] * scale)
+    assert np.linalg.norm(displacement) == pytest.approx(np.linalg.norm(offset) * scale)
+    np.testing.assert_allclose(inferred[first:last + 1, ankle],
+                               np.broadcast_to(anchor, (last - first + 1, 3)))
+
+    observed = {'jointName': 'left_ankle', 'startFrame': first, 'endFrame': last}
+    monkeypatch.setattr(rig_playback, 'motion_support_contacts', lambda evidence: [observed])
+    monkeypatch.setattr(contact_constraints, 'ankle_contact_owns_observed_world_anchor',
+                        lambda contact, evidence: True)
+    assert not rig_playback.inferred_full_sole_ankle_episodes(
+        names, pinned, tracks, evidence={}, floor=floor)
+    protected, _ = rig_playback.rig_contact_targets(
+        points, names, pinned, rig['offsets'], floor=floor,
+        native_tracks_in_fit_frame=tracks)
+    original, _ = rig_playback.rig_contact_targets(points, names, pinned, rig['offsets'], floor=floor)
+    np.testing.assert_allclose(protected, original)
+    # Even a below-floor observed ankle is not an inferred target to rewrite.
+    high_floor = float(np.max(points[:, ankle, 1]) + .2)
+    episode['planeOffsetMeters'] = high_floor
+    episode['targetWorld'][1] = high_floor
+    protected, _ = rig_playback.rig_contact_targets(
+        points, names, pinned, rig['offsets'], floor=high_floor,
+        native_tracks_in_fit_frame=tracks)
+    original, _ = rig_playback.rig_contact_targets(
+        points, names, pinned, rig['offsets'], floor=high_floor)
+    np.testing.assert_allclose(protected, original)
 
 
 def test_contact_targets_keep_unnamed_continuous_ankle_stationary_across_toe_episodes():

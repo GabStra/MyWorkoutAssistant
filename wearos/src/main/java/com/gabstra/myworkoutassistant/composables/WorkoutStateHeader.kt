@@ -81,7 +81,9 @@ fun WorkoutStateHeader(
     val isTimedOrEnduranceSet = setState?.currentSetData?.let { setData ->
         setData is TimedDurationSetData || setData is EnduranceSetData
     } ?: false
-    val showSetTimerInHeader = isTimedOrEnduranceSet && !screenState.isExerciseDetailPageVisible
+    val exerciseTimerPageVisible by viewModel.isExerciseTimerPageVisible
+    val showSetTimerInHeader = isTimedOrEnduranceSet &&
+        (!screenState.isExerciseDetailPageVisible || !exerciseTimerPageVisible)
     val restSetData = restState?.currentSetData as? RestSetData
     var restTimerUiState by remember(restState?.set?.id) {
         mutableStateOf<WorkoutTimerService.TimerUiState?>(null)

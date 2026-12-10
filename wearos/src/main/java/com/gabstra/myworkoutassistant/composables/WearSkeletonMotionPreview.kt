@@ -18,8 +18,10 @@ fun WearSkeletonMotionPreview(
     orbitView: Boolean = false,
     loopRestartFadeMillis: Int = 0,
     dragRotationEnabled: Boolean = true,
+    dragRotationDegreesPerPixel: Float = 0.45f,
     dragRotationHorizontalInset: Dp = 0.dp,
     isRenderingActive: Boolean = true,
+    segmentPlayback: com.gabstra.myworkoutassistant.motionrenderer.WearMovementPlayback? = null,
 ) {
     if (LocalInspectionMode.current) {
         // Filament needs the Android JNI library and a GL surface, neither of which exists in
@@ -47,7 +49,9 @@ fun WearSkeletonMotionPreview(
         orbitView = orbitView,
         loopRestartFadeMillis = loopRestartFadeMillis,
         dragRotationEnabled = dragRotationEnabled,
+        dragRotationDegreesPerPixel = dragRotationDegreesPerPixel,
         dragRotationHorizontalInset = dragRotationHorizontalInset,
         isRenderingActive = isRenderingActive,
+        segmentPlayback = segmentPlayback,
     )
 }

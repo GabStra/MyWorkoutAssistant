@@ -205,6 +205,18 @@ def test_required_legacy_head_uses_verified_full_frame_regional_evidence(tmp_pat
         tmp_path, name="head", side="left", sample_frames=tuple(range(12)), surface="bench-top",
     )
     reviewed = _run_review(tmp_path, video, pose, record, choices=("direct_contact",) * 12)
+    atlas_refs = _atlas_refs_for_review(
+        video, reviewed["receiptPath"], tmp_path / "head-visible-atlases")
+    visible_review = adjudicate_root_visual_interface_visibility(
+        reviewed["record"], video, pose,
+        review_receipt_path=reviewed["receiptPath"],
+        review_receipt_sha256=reviewed["receiptSha256"],
+        source_pose_reference_path=None, source_pose_reference_sha256=None,
+        atlas_refs=atlas_refs,
+        sample_ids=[row["sampleId"] for row in reviewed["record"]["sourceEvidence"]["observations"]],
+        interface_visibility="visible",
+        receipt_directory=tmp_path / "head-visible-receipts",
+    )
     video_sha = record["sourceEvidence"]["sourceVideoSha256"]
     evidence = {
         "sourceVideoSha256": video_sha,
@@ -224,7 +236,7 @@ def test_required_legacy_head_uses_verified_full_frame_regional_evidence(tmp_pat
                     "declaredSide": "left", "side": "left",
                     "surface": "bench-top", "contactMode": "stationary",
                 },
-                "record": reviewed["record"],
+                "record": visible_review["record"],
                 "receiptPath": reviewed["receiptPath"],
                 "receiptSha256": reviewed["receiptSha256"],
             }],
@@ -295,16 +307,44 @@ def test_review_receipt_rejects_changed_contact_question_or_reply(tmp_path, muta
             review_receipt_path=receipt_path, review_receipt_sha256=reviewed["receiptSha256"])
 
 
-def test_review_producer_derives_contact_and_visibility_only_from_enum_choice(tmp_path):
+def test_review_producer_preserves_contact_choice_without_forging_visibility(tmp_path):
     video, pose, record = _case(tmp_path)
     result = _run_review(tmp_path, video, pose, record, choices=("no_contact", "unresolved"))
     rows = result["record"]["sourceEvidence"]["observations"]
     assert [(row["contactState"], row["visible"]) for row in rows] == [
-        ("no_contact", True), ("unknown", False)]
+        ("no_contact", False), ("unknown", False)]
+    assert [row["effectiveVisibility"] for row in result["verifiedEvidence"]["samples"]] == [
+        "unknown", "unknown"]
+    assert result["verifiedEvidence"]["sourceApproval"] is False
     receipt = json.loads(Path(result["receiptPath"]).read_text(encoding="utf-8"))
     assert set(json.loads(receipt["rawResponses"][rows[0]["sampleId"]])) == {"choice"}
     assert "visible" not in receipt["requestBinding"]["samples"][0]
     assert receipt["requestBinding"]["samples"][0]["imageSha256"]
+
+
+def test_legacy_visible_claim_is_non_authoritative_after_source_verification(tmp_path):
+    video, pose, record = _case(tmp_path)
+    reviewed = _run_review(tmp_path, video, pose, record, choices=("direct_contact", "no_contact"))
+    legacy = copy.deepcopy(reviewed["record"])
+    rows = legacy["sourceEvidence"]["observations"]
+    for row in rows:
+        row["visible"] = True
+    receipt_bytes = Path(reviewed["receiptPath"]).read_bytes()
+
+    verified = verify_body_surface_contact_evidence(
+        legacy, video, pose,
+        review_receipt_path=reviewed["receiptPath"],
+        review_receipt_sha256=reviewed["receiptSha256"],
+    )
+
+    assert [row["rawContactState"] for row in verified["samples"]] == [
+        "direct_contact", "no_contact"]
+    assert [row["contactState"] for row in verified["samples"]] == [
+        "direct_contact", "no_contact"]
+    assert all(row["visible"] is False
+               and row["effectiveVisibility"] == "unknown"
+               for row in verified["samples"])
+    assert Path(reviewed["receiptPath"]).read_bytes() == receipt_bytes
 
 
 def test_root_visual_adjudication_is_separate_bound_and_stays_unresolved(tmp_path):
@@ -332,7 +372,7 @@ def test_root_visual_adjudication_is_separate_bound_and_stays_unresolved(tmp_pat
     assert Path(reviewed["receiptPath"]).read_bytes() == original_receipt_bytes
     assert [(row["contactState"], row["visible"])
             for row in adjudicated["record"]["sourceEvidence"]["observations"]] == [
-        ("direct_contact", True)] * 4 + [("no_contact", True)] * 4 + [("unknown", False)] * 4
+        ("direct_contact", False)] * 4 + [("no_contact", False)] * 4 + [("unknown", False)] * 4
     assert adjudicated["record"]["visibilityAdjudication"]["receiptSha256"] == adjudicated["receiptSha256"]
 
     verified = verify_body_surface_contact_evidence(
@@ -342,7 +382,7 @@ def test_root_visual_adjudication_is_separate_bound_and_stays_unresolved(tmp_pat
     )
     assert [row["contactState"] for row in verified["samples"]] == ["unknown"] * 12
     assert [row["rawContactState"] for row in verified["samples"]] == [
-        "direct_contact"] * 4 + ["no_contact"] * 4 + ["unknown"] * 4
+        "direct_contact"] * 4 + ["no_contact"] * 4 + ["unresolved"] * 4
     assert all(row["effectiveVisibility"] == "occluded_or_ambiguous"
                for row in verified["samples"])
     assert verified["sourceApproval"] is False
@@ -392,6 +432,77 @@ def test_root_visual_adjudication_is_separate_bound_and_stays_unresolved(tmp_pat
         )
 
 
+def test_source_bound_visible_separation_remains_a_contradiction(tmp_path):
+    video, pose, record = _case(
+        tmp_path, name="upper_back", side="center", sample_frames=tuple(range(12)),
+        surface="bench",
+    )
+    reviewed = _run_review(tmp_path, video, pose, record, choices=("no_contact",) * 12)
+    undecided_evidence = {
+        "sourceVideoSha256": record["sourceEvidence"]["sourceVideoSha256"],
+        "bodySupportObservation": {
+            "status": "observed", "source": "exact_source_visual_support_observation",
+            "sourceVideoSha256": record["sourceEvidence"]["sourceVideoSha256"],
+            "policyVersion": POLICY_VERSION, "observation": {"upperBack": "unknown"},
+        },
+        "bodySurfaceContactEvidence": {
+            "sourceVideoSha256": record["sourceEvidence"]["sourceVideoSha256"],
+            "reviews": [{
+                "contactId": reviewed["record"]["contactId"],
+                "requirement": {
+                    "disposition": "required", "region": "upper_back",
+                    "declaredSide": "center", "side": "center",
+                    "surface": "bench", "contactMode": "stationary",
+                },
+                "record": reviewed["record"], "receiptPath": reviewed["receiptPath"],
+                "receiptSha256": reviewed["receiptSha256"],
+            }],
+        },
+    }
+    hidden_status = bake.body_support_contract_evidence_status(
+        {"bodySupportRequirements": {"required": [
+            {"region": "upper_back", "side": "center", "surface": "bench"}]}},
+        undecided_evidence, source_pose=pose, selected_video_path=video,
+    )
+    assert hidden_status["status"] == "insufficient_evidence"
+    assert hidden_status["pendingInferenceRequirements"][0]["observedStates"] == ["unknown"]
+    atlas_refs = _atlas_refs_for_review(
+        video, reviewed["receiptPath"], tmp_path / "visible-gap-atlases")
+    adjudicated = adjudicate_root_visual_interface_visibility(
+        reviewed["record"], video, pose,
+        review_receipt_path=reviewed["receiptPath"],
+        review_receipt_sha256=reviewed["receiptSha256"],
+        source_pose_reference_path=None, source_pose_reference_sha256=None,
+        atlas_refs=atlas_refs,
+        sample_ids=[row["sampleId"] for row in reviewed["record"]["sourceEvidence"]["observations"]],
+        interface_visibility="visible",
+        receipt_directory=tmp_path / "visible-gap-receipts",
+    )
+    verified = verify_body_surface_contact_evidence(
+        adjudicated["record"], video, pose,
+        review_receipt_path=reviewed["receiptPath"],
+        review_receipt_sha256=reviewed["receiptSha256"],
+    )
+    assert all(row["contactState"] == "no_contact" and row["visible"] is True
+               for row in verified["samples"])
+    assert all(row["rawContactState"] == "no_contact" for row in verified["samples"])
+    assert verified["sourceApproval"] is False
+    status = bake.body_support_contract_evidence_status(
+        {"bodySupportRequirements": {"required": [
+        {"region": "upper_back", "side": "center", "surface": "bench"}]}},
+        {**undecided_evidence,
+         "bodySurfaceContactEvidence": {
+             **undecided_evidence["bodySurfaceContactEvidence"],
+             "reviews": [{
+                 **undecided_evidence["bodySurfaceContactEvidence"]["reviews"][0],
+                 "record": adjudicated["record"],
+             }],
+         }},
+        source_pose=pose, selected_video_path=video,
+    )
+    assert status["status"] == "contradicted"
+
+
 def test_root_visual_adjudication_rejects_mismatched_atlas_and_sample_set(tmp_path):
     video, pose, record = _case(
         tmp_path, name="upper_back", side="center", sample_frames=tuple(range(8)),
@@ -428,13 +539,25 @@ def test_generic_source_contract_requires_exact_full_frame_region_receipts(tmp_p
         tmp_path, sample_frames=tuple(range(12)), surface="bench")
     reviewed = _run_review(
         tmp_path, video, pose, record, choices=("direct_contact",) * 12)
+    atlas_refs = _atlas_refs_for_review(
+        video, reviewed["receiptPath"], tmp_path / "direct-contact-atlases")
+    visible_review = adjudicate_root_visual_interface_visibility(
+        reviewed["record"], video, pose,
+        review_receipt_path=reviewed["receiptPath"],
+        review_receipt_sha256=reviewed["receiptSha256"],
+        source_pose_reference_path=None, source_pose_reference_sha256=None,
+        atlas_refs=atlas_refs,
+        sample_ids=[row["sampleId"] for row in reviewed["record"]["sourceEvidence"]["observations"]],
+        interface_visibility="visible",
+        receipt_directory=tmp_path / "direct-contact-visibility-receipts",
+    )
     requirement = {
         "disposition": "required", "declaredSide": "left", "region": "shoulder",
         "side": "left", "surface": "bench", "contactMode": "stationary",
     }
     review = {
-        "contactId": reviewed["record"]["contactId"], "requirement": requirement,
-        "record": reviewed["record"], "receiptPath": reviewed["receiptPath"],
+        "contactId": visible_review["record"]["contactId"], "requirement": requirement,
+        "record": visible_review["record"], "receiptPath": reviewed["receiptPath"],
         "receiptSha256": reviewed["receiptSha256"],
     }
     evidence = {

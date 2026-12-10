@@ -85,6 +85,14 @@ ARTICULATIONS = tuple(
     )
 )
 
+# These are source-fidelity diagnostics, not physical-admission failures.
+# Keep their events/reasons and signed margins visible to callers while making
+# the shared physical pass/fail decision depend on anatomy/physics only.
+SOURCE_RELATIVE_REPAIR_REASONS = frozenset({
+    'repair_articulation_distortion',
+    'repair_head_articulation_distortion',
+})
+
 
 def body_bones(names):
     edges = [('pelvis','spine1'), ('spine1','spine2'), ('spine2','spine3'),
@@ -621,7 +629,7 @@ def validate_physical_motion(
     if reference is not None:
         events.extend(hinge_direction_events(
             points, names, reference, fps=fps, direction_authority=direction_authority,
-            prepared=_prepared_hinge))
+            constraint_out=signed_margins_out, prepared=_prepared_hinge))
         for a,b in body_bones(names):
             lengths=np.linalg.norm(reference[:,a]-reference[:,b],axis=1)
             changes=np.abs(np.linalg.norm(points[:,a]-points[:,b],axis=1)-lengths)
@@ -669,8 +677,17 @@ def validate_physical_motion(
     # Dynamic support uncertainty must not block or drive motion repair.
     balance['advisoryWarning'] = bool(np.any(outside > .12*scale))
     balance['advisoryOnly'] = True
-    return {'passed': not events, 'reasons': sorted({e['reason'] for e in events}),
+    physical_events = [event for event in events
+                       if event['reason'] not in SOURCE_RELATIVE_REPAIR_REASONS]
+    return {'passed': not physical_events,
+            'reasons': sorted({e['reason'] for e in physical_events}),
+            'sourceDeviationReasons': sorted({
+                e['reason'] for e in events
+                if e['reason'] in SOURCE_RELATIVE_REPAIR_REASONS}),
             'events': events, 'balance': balance, 'collisionModel': 'inner_capsules',
+            'sourceDeviationEvents': [
+                event for event in events
+                if event['reason'] in SOURCE_RELATIVE_REPAIR_REASONS],
             'policy': 'whole_body_repair_v5_anatomical_structure'}
 
 
@@ -790,6 +807,9 @@ def physical_metrics_from_payload(payload):
         # Calibrated rig lengths replace noisy source lengths, but every other
         # anatomical constraint and the actual interpolated playback still apply.
         report['events']=[e for e in report['events'] if e['reason']!='repair_bone_length_distortion']
+        report['sourceDeviationEvents'] = [
+            event for event in report['events']
+            if event['reason'] in SOURCE_RELATIVE_REPAIR_REASONS]
         from .controlled_motion import intentional_open_loop_seam
         from .rig_playback import validate_rig_playback
         open_seam = intentional_open_loop_seam(payload)
@@ -810,8 +830,11 @@ def physical_metrics_from_payload(payload):
         if ((payload.get('loop') or {}).get('enabled') and not playback['seamContinuous']
                 and not open_seam):
             report['events'].append({'reason':'unsafe_loop_transition'})
-        report['reasons']=sorted({e['reason'] for e in report['events']})
-        report['passed']=not report['events']
+        admission_events = [
+            event for event in report['events']
+            if event['reason'] not in SOURCE_RELATIVE_REPAIR_REASONS]
+        report['reasons']=sorted({e['reason'] for e in admission_events})
+        report['passed']=not admission_events
     return report
 
 

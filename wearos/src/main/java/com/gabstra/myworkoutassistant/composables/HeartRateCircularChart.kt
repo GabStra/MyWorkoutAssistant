@@ -314,7 +314,7 @@ fun HeartRateCircularChart(
 private val HeartRateIndicatorEdgeInset = 6.dp
 
 /** Gap between the heart glyph and the value/source slot. */
-private val HeartRateIndicatorItemGap = 2.5.dp
+private val HeartRateIndicatorItemGap = 5.dp
 
 /**
  * Extra lift for the bottom numeric readout. Its value-centred row shifts the zone chip
@@ -408,10 +408,6 @@ private fun HeartRateDisplay(
     // The source readout drops the zone chip so the provider name gets the whole centered row.
     // Numeric modes keep the chip and the compensating offset that centers the value itself.
     val centerlineOffset = if (isSource) 0.dp else (chipWidth - heartSize) / 2
-    // Material's Favorite glyph has built-in horizontal padding. Nudge the glyph towards the
-    // value so the visible heart-to-value gap matches the value-to-zone gap.
-    val heartOpticalOffset = heartSize * 0.075f
-
     Row(
         modifier = modifier.offset(x = centerlineOffset),
         verticalAlignment = Alignment.CenterVertically,
@@ -419,7 +415,6 @@ private fun HeartRateDisplay(
     ) {
         if (!isSource) {
             PulsingHeartWithBpm(
-                modifier = Modifier.offset(x = heartOpticalOffset),
                 bpm = bpm,
                 tint = heartColor,
                 size = heartSize
@@ -820,7 +815,7 @@ private fun HeartRateView(
     val zoneCount = colorsByZone.size - 1
     val totalStartAngle = if (bottomPositioned) 40f else 130f
     val totalEndAngle = if (bottomPositioned) 140f else 230f
-    val bottomReadoutOffset = 37.dp +
+    val bottomReadoutOffset = 32.dp +
         10.dp * (LocalDensity.current.fontScale - 1f).coerceAtLeast(0f)
     val numericReadoutBottomOffset = when {
         bottomPositioned -> bottomReadoutOffset

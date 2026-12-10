@@ -101,6 +101,9 @@ def test_unresolved_required_legacy_region_reviews_and_does_not_short_circuit_so
 
     def status_fn(_contract, current, **_kwargs):
         status_calls.append(copy.deepcopy(current.get("bodySurfaceContactEvidence")))
+        if not current.get("bodySurfaceContactEvidence"):
+            return {"status": "contradicted",
+                    "failures": ["required_upper_back_center_support_missing"]}
         return {"status": "insufficient_evidence",
                 "failures": ["required_upper_back_center_support_unobserved"]}
 

@@ -34,6 +34,31 @@ def test_transition_clearance_moves_only_unowned_endpoint(monkeypatch):
     assert lifted["right"] == []
 
 
+def test_noncyclic_free_endpoint_is_clearance_owner(monkeypatch):
+    """A genuinely free trajectory endpoint owns its rendered floor deficit."""
+    from exercise_motion_pkg import joint_plant_initialization as plant
+
+    coordinates = np.zeros((4, 3))
+    tracks = {"version": 2, "left": {"active": [False] * 4, "episodes": []}}
+    monkeypatch.setattr(
+        plant, "_native_playback_sole_clearance",
+        lambda *a, **k: (np.array([2.5, 3.]), {"left": np.array([-.003, -.003])}))
+    lifted = {}
+
+    def lift(rig, value, side, amounts):
+        lifted[side] = np.flatnonzero(amounts).tolist()
+        return value.copy()
+
+    monkeypatch.setattr(plant, "_lift_free_foot_frames", lift)
+    corrected, report = plant._free_foot_playback_clearance(
+        None, coordinates, tracks, {}, 1., 0., {}, False,
+        limit=.002, iterations=1)
+
+    assert 3 in lifted["left"]
+    assert report["liftedFrameCountBySide"]["left"] > 0
+    np.testing.assert_array_equal(corrected, coordinates)
+
+
 @pytest.mark.skipif(
     not os.environ.get("LUNGE_MATERIAL_TRANSITION_REPLAY"),
     reason="explicit retained-source diagnostic only",

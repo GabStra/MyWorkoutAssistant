@@ -11,6 +11,56 @@ from exercise_motion_pkg.body_support_observation import (
 )
 
 
+def test_complete_contact_timeline_projects_verified_points_only():
+    import hashlib
+
+    from exercise_motion_pkg import body_support_observation as body
+
+    digest, reviewer = 'source', {'protocol': 1}
+    old = [
+        {'sampleId': key, 'side': 'left', 'poseFrameIndex': index,
+         'sourceTimeSec': index / 30, 'sourceFrameIndex': index, 'sourceFps': 30,
+         'sourceTrackStationary': index != 1, 'reviewOnly': index == 1,
+         'stationaryStartTimeSec': index / 30, 'stationaryEndTimeSec': index / 30}
+        for index, key in enumerate(('a', 'b', 'c'))
+    ]
+    answer = json.dumps({row['sampleId']: 'full_sole_ground' for row in old})
+    raw = json.dumps([{'sampleIds': ['a', 'b', 'c'], 'rawResponse': answer}])
+    receipt = {
+        'schemaVersion': 1, 'policyVersion': CONTACT_TIMELINE_POLICY_VERSION,
+        'source': 'exact_source_visual_contact_timeline', 'sourceVideoSha256': digest,
+        'sourceClock': 'video_frame_zero_seconds', 'status': 'observed',
+        'samples': body._validated_contact_timeline_response(answer, old),
+        'expectedSampleIds': ['a', 'b', 'c'], 'missingSampleIds': [], 'complete': True,
+        'reviewIdentity': reviewer, 'rawResponse': raw,
+        'responseSha256': hashlib.sha256(raw.encode()).hexdigest(),
+        'requestSha256': body._contact_timeline_request_fingerprint(old, digest, reviewer),
+    }
+    new = [old[2], {**old[1], 'sourceTrackStationary': True, 'reviewOnly': False,
+                   'stationaryStartTimeSec': 0.}]
+
+    def project(parent=receipt, requested=new, fps=30):
+        return body._project_complete_contact_timeline(
+            parent, old, requested, digest=digest, review_identity=reviewer,
+            fps=fps, frame_count=3)
+
+    result = project()
+    assert result['samples'] == [receipt['samples'][2], receipt['samples'][1]]
+    assert result['samples'][1]['reviewOnly'] is True
+    assert result['expectedSampleIds'] == ['c', 'b']
+    assert project(fps=60) is None
+    assert project(requested=[new[0], new[0]]) is None
+    assert project(requested=[{**new[0], 'point': [.5, .5]}]) is None
+    assert project(parent={**receipt, 'sourceVideoSha256': 'foreign'}) is None
+    assert project(parent={**receipt, 'reviewIdentity': {}}) is None
+    assert project(parent={**receipt, 'rawResponse': raw + ' '}) is None
+    for rows in (receipt['samples'][1:],
+                 [*receipt['samples'], receipt['samples'][0]],
+                 [{**receipt['samples'][0], 'sampleId': 'foreign'}, *receipt['samples'][1:]],
+                 [{**receipt['samples'][0], 'contactState': 'forefoot'}, *receipt['samples'][1:]]):
+        assert project(parent={**receipt, 'samples': rows}) is None
+
+
 def _add_direct_contact_timeline(observed, source_pose, joints):
     reference = source_pose if isinstance(source_pose, dict) else {}
     pose = reference.get('pose') if isinstance(reference.get('pose'), dict) else reference
@@ -40,6 +90,7 @@ def _registered_material_conflict(side, digest):
     """Material stationarity only conflicts when both shoe tracks are scene-registered."""
     return {'sourceVideoSha256': digest, 'episodes': [{
         'side': side, 'passed': False, 'sourceVideoSha256': digest,
+        'regionRole': 'full_sole', 'startFrame': 0, 'endFrame': 0,
         'heel': {'reference': 'registered_scene'}, 'toe': {'reference': 'registered_scene'}}]}
 
 
@@ -83,6 +134,16 @@ def test_ankle_restraint_needs_same_source_stationary_track_and_never_declares_s
     assert [contact.get('nonFootSupportReceipt') for contact in rebuilt['supportContacts']] == [
         contact.get('nonFootSupportReceipt') for contact in evidence['supportContacts']]
     assert 'left_ankle' in rebuilt['bodySupport']['stationaryJoints']
+
+    evidence['stationarySoleIntervalReview']['feet']['left']['decisions'] = [
+        'stationary_heel_ground'] * 2
+    heel_only = materialize_stationary_sole_support(payload)
+    heel_contacts = [row for row in heel_only['contacts']
+                     if row.get('supportKind') == 'observed_source_stance_interval']
+    assert heel_contacts
+    assert all(row['contactState'] == 'heel_only' and row['verticalOnly'] is True
+               for row in heel_contacts)
+    assert heel_only['bodySupportObservation']['observation']['leftFoot'] == 'unknown'
     # Cycle selection normalizes generic supportContacts into contacts.
     evidence['contacts'] = evidence.pop('supportContacts')
     normalized = materialize_stationary_sole_support(payload)
@@ -251,7 +312,13 @@ def test_dense_stance_review_adds_only_fully_reviewed_video_bound_contacts(
     materialized = materialize_stationary_sole_support(payload)
     completed_mask = contact_mask(payload, payload['jointNames'], frame_count,
                                   support_evidence=materialized)
-    assert not completed_mask[:, 0].any() and completed_mask[:, 1].all()
+    assert completed_mask.all()
+    full_sole_spans = [
+        row['sourceFrameBounds'] for row in materialized['contacts']
+        if row.get('supportKind') == 'observed_source_stance_interval'
+        and row['jointName'] == 'left_foot' and row['contactState'] == 'full_sole'
+    ]
+    assert full_sole_spans == [[0, frame_count - 1]]
     from exercise_motion_pkg.foot_geometry import calibrated_foot_rest_pitches
     points = np.asarray([[frame['joints'][name] for name in payload['jointNames']]
                          for frame in payload['frames']])
@@ -274,7 +341,7 @@ def test_dense_stance_review_adds_only_fully_reviewed_video_bound_contacts(
         mixed_evidence = materialize_stationary_sole_support(mixed)
         mixed_pins = contact_mask(mixed, mixed['jointNames'], frame_count, support_evidence=mixed_evidence)
         assert mixed_pins[:, 1].all()
-        assert not mixed_pins[:, 0].any()
+        assert mixed_pins[:, 0].tolist() == [True] * 6 + [False] * 6 + [True] * 2
         from exercise_motion_pkg.foot_contact_observation import _reviewed_sole_mode_masks
         neutral, contact, *_ = _reviewed_sole_mode_masks(mixed['sourceFootSupportEvidence'], {
             'sourceVideoSha256': digest,
@@ -296,7 +363,173 @@ def test_dense_stance_review_adds_only_fully_reviewed_video_bound_contacts(
         assert not contact_mask(altered, altered['jointNames'], frame_count, support_evidence=materialized).all()
 
 
-def test_unresolved_unknown_patch_with_stationary_ankle_proposes_review(tmp_path):
+def test_dense_visual_contact_does_not_override_registered_material_motion(monkeypatch):
+    from exercise_motion_pkg.body_support_observation import _dense_sole_review_timeline_rows
+    digest = 'source-digest'
+    evidence = {
+        'sourceVideoSha256': digest,
+        'footPatchEvidence': {'sourceVideoSha256': digest, 'feet': {
+            'left': {'states': ['full_sole']}, 'right': {'states': ['full_sole']}}},
+        'sourceMaterialStationarityEvidence': {
+            'sourceVideoSha256': digest,
+            'episodes': [
+                *_registered_material_conflict('left', digest)['episodes'],
+                {'side': 'right', 'passed': True, 'sourceVideoSha256': digest,
+                 'heel': {'reference': 'registered_scene'},
+                 'toe': {'reference': 'registered_scene'}},
+            ],
+        },
+        'bodySupportObservation': {
+            'sourceVideoSha256': digest,
+            'source': 'exact_source_visual_support_observation',
+            'status': 'observed',
+            'contactTimeline': {
+                'schemaVersion': 1,
+                'policyVersion': CONTACT_TIMELINE_POLICY_VERSION,
+                'source': 'exact_source_visual_contact_timeline',
+                'sourceVideoSha256': digest,
+                'sourceClock': 'video_frame_zero_seconds',
+                'status': 'observed',
+                'samples': [],
+            },
+        },
+    }
+    left = {'side': 'left', 'contactState': 'full_sole',
+            'sourceTrackStationary': True}
+    right = {'side': 'right', 'contactState': 'full_sole',
+             'sourceTrackStationary': True}
+    review = {'feet': {'left': {'frameObservations': [left]},
+                       'right': {'frameObservations': [right]}}}
+    monkeypatch.setattr(
+        'exercise_motion_pkg.body_support_observation._verified_source_pose_track_proof',
+        lambda _video, side, expected: (
+            {'sourceVideoSha256': expected, 'jointName': f'{side}_ankle',
+             'stationary': True, 'sourcePoseFrameCount': 1,
+             'sourcePoseTrackSha256': f'{side}-track'},
+            {'frames': [{'sourceTimeSec': 0.}]},
+        ))
+    # Exercise row production at the boundary that turns the reviewed full-sole
+    # label into a stationary timeline anchor; unrelated file/clock proof is
+    # isolated while the source-bound conflict predicate remains real.
+    import exercise_motion_pkg.source_frame_clock as source_frame_clock
+    monkeypatch.setattr(
+        source_frame_clock, 'load_verified_source_frame_clock',
+        lambda *_args, **_kwargs: {'outputVideoPath': 'unused',
+            'outputVideoSha256': digest,
+            'outputFrameCount': 1, 'outputFps': 1.,
+            'frames': [{'sourceFrameIndex': 0, 'sourceTimeSec': 0.}]},
+        raising=False)
+    evidence['footPatchEvidence'].update({
+        'sourceVideoSha256': digest, 'sourceFrameCount': 1,
+        'sourceFps': 1., 'sourceTimesSec': [0.],
+    })
+    monkeypatch.setattr(
+        'pathlib.Path.read_bytes', lambda _self: b'',
+    )
+    import hashlib
+    clock_sha = hashlib.sha256(b'').hexdigest()
+    row_left = {**left, 'outputFrameIndex': 0, 'sourcePoseFrameIndex': 0,
+        'sourceTimeSec': 0., 'selectedSourceTimeSec': 0., 'sourceFrameIndex': 0,
+        'selectedSourceFrameIndex': 0, 'sourceFrameClockSha256': clock_sha,
+        'contactState': 'full_sole_ground', 'heelMotion': 'stationary',
+        'forefootMotion': 'stationary'}
+    row_right = {**row_left, 'sampleId': 'right-sample'}
+    review.update({'sourceVideoSha256': digest, 'sourceFrameCount': 1,
+        'outputFrameCount': 1, 'sourceFrameClockProof': {
+            'receiptPath': 'unused', 'receiptSha256': clock_sha,
+            'outputVideoPath': 'unused', 'outputVideoSha256': digest,
+            'outputFrameCount': 1, 'outputFps': 1.},
+        'feet': {'left': {'frameObservations': [row_left],
+                          'sourcePoseTrackProof': {'sourceVideoSha256': digest,
+                            'jointName': 'left_ankle', 'stationary': True,
+                            'sourcePoseFrameCount': 1,
+                            'sourcePoseTrackSha256': 'left-track'}},
+                 'right': {'frameObservations': [row_right],
+                           'sourcePoseTrackProof': {'sourceVideoSha256': digest,
+                             'jointName': 'right_ankle', 'stationary': True,
+                             'sourcePoseFrameCount': 1,
+                             'sourcePoseTrackSha256': 'right-track'}}}})
+    rows = _dense_sole_review_timeline_rows(
+        evidence, {'frames': []}, review)
+    assert [item['side'] for item in rows] == ['left', 'right']
+    left, right = rows
+    assert left['contactState'] == right['contactState'] == 'full_sole'
+    assert left['sourceTrackStationary'] is False
+    assert right['sourceTrackStationary'] is True
+
+    heel_evidence = deepcopy(evidence)
+    heel_evidence['sourceMaterialStationarityEvidence']['episodes'].append({
+        'side': 'left', 'passed': True, 'regionRole': 'heel',
+        'sourceVideoSha256': digest, 'startFrame': 0, 'endFrame': 0,
+        'heel': {'reference': 'registered_scene'},
+    })
+    heel_review = deepcopy(review)
+    heel_observation = {
+        **row_left, 'contactState': 'heel_only_ground',
+        'heelMotion': 'stationary', 'forefootMotion': 'moving',
+    }
+    heel_review['feet']['left']['frameObservations'] = [heel_observation]
+    heel_rows = _dense_sole_review_timeline_rows(
+        heel_evidence, {'frames': []}, heel_review)
+    left_heel = next(item for item in heel_rows if item['side'] == 'left')
+    assert left_heel['contactState'] == 'heel_only'
+    assert left_heel['sourceTrackStationary'] is False
+    assert left_heel['reviewOnly'] is True
+    assert left_heel['forefootMotion'] == 'moving'
+    from exercise_motion_pkg.body_support_observation import validated_body_support_contact_timeline
+    consumed = validated_body_support_contact_timeline({
+        'sourceVideoSha256': digest, 'source': 'exact_source_visual_support_observation',
+        'status': 'observed',
+        'contactTimeline': {
+            'schemaVersion': 1, 'policyVersion': CONTACT_TIMELINE_POLICY_VERSION,
+            'source': 'exact_source_visual_contact_timeline',
+            'sourceVideoSha256': digest, 'sourceClock': 'video_frame_zero_seconds',
+            'status': 'observed', 'samples': heel_rows,
+        },
+    })
+    assert consumed is not None
+    assert any(row['sampleId'] == left_heel['sampleId'] for row in consumed)
+    from exercise_motion_pkg.body_support_observation import _materialize_dense_sole_review_timeline
+    from exercise_motion_pkg.body_support_observation import materialize_timed_visual_contact_points
+    _materialize_dense_sole_review_timeline(heel_evidence, {'frames': []}, heel_review)
+    materialize_timed_visual_contact_points(
+        heel_evidence, [{'sourceTimeSec': 0.}], ['left_foot', 'right_foot'],
+        ground_contact_mode='continuous')
+    assert [(contact['jointName'], contact['contactState'])
+            for contact in heel_evidence.get('supportContacts', [])
+            if contact.get('supportKind') == 'exact_timed_visual_contact'] == [
+                ('right_foot', 'full_sole')]
+    conflicting_span = deepcopy(heel_evidence)
+    conflicting_span['sourceMaterialStationarityEvidence']['episodes'].append({
+        'side': 'left', 'passed': False, 'regionRole': 'heel',
+        'sourceVideoSha256': digest, 'startFrame': 0, 'endFrame': 0,
+        'heel': {'reference': 'registered_scene'},
+    })
+    conflict_rows = _dense_sole_review_timeline_rows(
+        conflicting_span, {'frames': []}, heel_review)
+    assert next(row for row in conflict_rows if row['side'] == 'left')[
+        'sourceTrackStationary'] is False
+
+    # Moving, unobserved, or unregistered heel material cannot become a pin.
+    for changes in (
+            {'heelMotion': 'moving'},
+            {'heelMotion': 'not_visible'},
+            {'heelMotion': 'stationary', 'forefootMotion': 'moving'}):
+        candidate = {**heel_observation, **changes}
+        candidate_evidence = deepcopy(heel_evidence)
+        if changes.get('heelMotion') == 'stationary':
+            candidate_evidence['sourceMaterialStationarityEvidence']['episodes'] = [
+                row for row in candidate_evidence['sourceMaterialStationarityEvidence']['episodes']
+                if row.get('regionRole') != 'heel']
+        candidate_review = deepcopy(heel_review)
+        candidate_review['feet']['left']['frameObservations'] = [candidate]
+        candidate_rows = _dense_sole_review_timeline_rows(
+            candidate_evidence, {'frames': []}, candidate_review)
+        left_candidate = next((item for item in candidate_rows if item['side'] == 'left'), None)
+        assert left_candidate is None or left_candidate['sourceTrackStationary'] is False
+
+
+def test_unresolved_unknown_patch_with_stationary_ankle_proposes_review(tmp_path, monkeypatch):
     import cv2
     import hashlib
     import numpy as np
@@ -317,8 +550,17 @@ def test_unresolved_unknown_patch_with_stationary_ankle_proposes_review(tmp_path
     writer.release()
     digest = hashlib.sha256(video.read_bytes()).hexdigest()
     pose = {'coordinateSpace': 'normalized_image_xy', 'frames': [
-        {'joints': {'left_ankle': [.3, .8], 'left_hip': [.4, .5], 'nose': [.5, .1]}}
-        for _ in range(frame_count)]}
+        {'sourceTimeSec': i / 10.,
+         'joints': {'left_ankle': [.3, .8], 'left_hip': [.4, .5], 'nose': [.5, .1]}}
+        for i in range(frame_count)]}
+    import exercise_motion_pkg.body_support_observation as bso
+    monkeypatch.setattr(
+        bso, '_verified_source_pose_track_proof',
+        lambda _video, side, expected: (
+            {'sourceVideoSha256': expected, 'jointName': f'{side}_ankle',
+             'stationary': bso.stationary_source_track(pose, f'{side}_ankle'),
+             'sourcePoseFrameCount': len(pose['frames']),
+             'sourcePoseTrackSha256': 'focused-test-track'}, pose))
 
     def make_evidence(observation, states):
         return {'sourceVideoSha256': digest,
@@ -355,9 +597,12 @@ def test_unresolved_unknown_patch_with_stationary_ankle_proposes_review(tmp_path
     calls = []
     def stationary_caption(**kwargs):
         calls.append(kwargs)
-        ids = set(kwargs['response_schema']['properties']) - {'heelMotion', 'forefootMotion'}
+        fields = set(kwargs['response_schema']['properties'])
+        motion_fields = {field for field in fields
+                         if field.startswith(('heelMotion_image_', 'forefootMotion_image_'))}
+        ids = fields - motion_fields
         return json.dumps({**{sample_id: 'full_sole_ground' for sample_id in ids},
-                           'heelMotion': 'stationary', 'forefootMotion': 'stationary'})
+                           **{field: 'stationary' for field in motion_fields}})
     reference = {'sourceVideoSha256': digest, 'pose': pose}
     proof = observe_stationary_sole_intervals(
         video, reference, evidence, stationary_caption, tmp_path / 'review',
@@ -374,9 +619,12 @@ def test_unresolved_unknown_patch_with_stationary_ankle_proposes_review(tmp_path
 
     negative_evidence = make_evidence(moving, ['unknown'] * frame_count)
     def moving_caption(**kwargs):
-        ids = set(kwargs['response_schema']['properties']) - {'heelMotion', 'forefootMotion'}
+        fields = set(kwargs['response_schema']['properties'])
+        motion_fields = {field for field in fields
+                         if field.startswith(('heelMotion_image_', 'forefootMotion_image_'))}
+        ids = fields - motion_fields
         return json.dumps({**{sample_id: 'airborne' for sample_id in ids},
-                           'heelMotion': 'moving', 'forefootMotion': 'moving'})
+                           **{field: 'moving' for field in motion_fields}})
     negative = observe_stationary_sole_intervals(
         video, reference, negative_evidence, moving_caption, tmp_path / 'negative',
         ground_contact_mode='continuous')
@@ -503,9 +751,9 @@ def test_observed_hand_plane_requires_both_stationary_source_tracks():
 
 
 @pytest.mark.parametrize("contact_state,surface,visible", [
-    ("no_contact", "none", True),
+    ("no_contact", "none", False),
     ("unknown", "unknown", False),
-    ("direct_contact", "bench", True),
+    ("direct_contact", "bench", False),
 ])
 def test_stationary_hand_anchor_uses_hand_landmark_and_wrist_locator(contact_state, surface, visible):
     from exercise_motion_pkg.body_support_observation import materialize_hand_support
@@ -2160,8 +2408,17 @@ def test_stationary_contact_state_requires_every_frame_and_independent_motion():
     assert classify({**facts, '1': 'forefoot_ground'}, ids) == 'stationary_forefoot_ground'
     assert classify({**facts, 'heelMotion': 'moving'}, ids) == 'stationary_forefoot_ground'
     assert classify({**facts, 'heelMotion': 'not_visible'}, ids) == 'stationary_forefoot_ground'
-    for value in ('heel_only_ground', 'airborne'):
-        assert classify({**facts, '1': value}, ids) == 'moving_or_releasing'
+    assert classify({**facts, '1': 'heel_only_ground'}, ids) == 'stationary_heel_ground'
+    assert classify({**facts, '0': 'heel_only_ground',
+                     '1': 'heel_only_ground'}, ids) == 'stationary_heel_ground'
+    assert classify({**facts, '1': 'heel_only_ground',
+                     'heelMotion': 'moving'}, ids) == 'moving_or_releasing'
+    assert classify({**facts, '1': 'heel_only_ground',
+                     'heelMotion': 'not_visible'}, ids) == 'insufficient_evidence'
+    assert classify({**facts, '1': 'heel_only_ground',
+                     'forefootMotion': 'moving'}, ids) == 'stationary_heel_ground'
+    assert classify({**facts, '1': 'heel_only_raised_surface'}, ids) == 'insufficient_evidence'
+    assert classify({**facts, '1': 'airborne'}, ids) == 'moving_or_releasing'
     assert classify({**facts, 'forefootMotion': 'moving'}, ids) == 'moving_or_releasing'
     for value in ('unresolved', 'full_sole_raised_surface'):
         assert classify({**facts, '1': value}, ids) == 'insufficient_evidence'
@@ -2239,7 +2496,8 @@ def test_legacy_contact_timeline_is_invalidated_when_crop_policy_changes():
         'samples': [{
             'sampleId': 'contact-left-pose-0', 'sourceTimeSec': 0.0,
             'side': 'left', 'contactState': 'unknown', 'surface': 'unknown',
-            'visible': False, 'sourceTrackStationary': True,
+            'visible': False,
+            'sourceTrackStationary': True,
             'sourcePoseFrameIndex': 0, 'sourceFrameIndex': 0, 'sourceFps': 30.0,
         }],
     }
@@ -2438,7 +2696,12 @@ def test_contact_timeline_keeps_code_owned_surface_and_rejects_contradictory_ans
     rows = _validated_contact_timeline_response(json.dumps({'hand': 'direct_contact'}), [candidate])
     assert rows[0]['surface'] == 'fixed_bar'
     assert rows[0]['contactState'] == 'direct_contact'
+    assert rows[0]['visible'] is False
     assert rows[0]['sourceFrameIndex'] == 15
+    no_contact = _validated_contact_timeline_response(
+        json.dumps({'hand': 'no_contact'}), [candidate])
+    assert no_contact[0]['contactState'] == 'no_contact'
+    assert no_contact[0]['visible'] is False
     contradictory = {'samples': [{'sampleId': 'hand', 'contactState': 'direct_contact',
                                    'surface': 'other', 'visible': True}]}
     assert _validated_contact_timeline_response(json.dumps(contradictory), [candidate]) is None
@@ -2448,6 +2711,38 @@ def test_contact_timeline_keeps_code_owned_surface_and_rejects_contradictory_ans
     rows = _validated_contact_timeline_response(json.dumps({'foot': 'full_sole_ground'}), [foot])
     assert rows[0]['contactState'] == 'full_sole'
     assert rows[0]['surface'] == 'ground'
+
+
+def test_nonfoot_model_contact_label_stays_unknown_without_independent_visibility():
+    from exercise_motion_pkg.body_support_observation import (
+        CONTACT_TIMELINE_POLICY_VERSION, validated_body_support_contact_timeline,
+    )
+
+    timeline = {
+        'schemaVersion': 1, 'policyVersion': CONTACT_TIMELINE_POLICY_VERSION,
+        'source': 'exact_source_visual_contact_timeline',
+        'sourceClock': 'video_frame_zero_seconds', 'status': 'observed',
+        'sourceVideoSha256': 'source', 'complete': True,
+        'expectedSampleIds': ['hidden-negative', 'hidden-positive'],
+        'missingSampleIds': [],
+        'samples': [{
+            'sampleId': sample_id, 'side': 'center', 'landmark': 'region',
+            'contactRegion': 'upper_back', 'contactState': state, 'surface': surface,
+            'visible': sample_id == 'hidden-positive', 'sourceTrackStationary': True,
+            'sourceTimeSec': index / 30., 'sourceFrameIndex': index,
+            'sourcePoseFrameIndex': index, 'sourceFps': 30.,
+        } for index, (sample_id, state, surface) in enumerate((
+            ('hidden-negative', 'no_contact', 'none'),
+            ('hidden-positive', 'direct_contact', 'bench'),
+        ))],
+    }
+    rows = validated_body_support_contact_timeline(
+        {'contactTimeline': timeline, 'sourceVideoSha256': 'source',
+         'status': 'observed', 'source': 'exact_source_visual_support_observation'},
+        expected_video_sha256='source')
+    assert [row['contactState'] for row in rows] == ['unknown', 'unknown']
+    assert [row['rawContactState'] for row in rows] == ['no_contact', 'direct_contact']
+    assert [row['effectiveVisibility'] for row in rows] == ['unknown', 'unknown']
 
 
 def test_contact_timeline_alias_batches_resume_and_reuse_exact_legacy_rows(tmp_path, monkeypatch):
@@ -2763,6 +3058,13 @@ def _fixture_complete_knee_timeline(digest, review_identity, *,
         'visible': True, 'sourceTrackStationary': True, 'sourcePoseFrameIndex': index,
         'sourceFrameIndex': index, 'sourceFps': 10., 'sourceTimeSec': index / 10.,
     } for sample_id, index in sample_frames]
+    samples.append({
+        'sampleId': 'contact-right-foot-pose-1', 'side': 'right',
+        'landmark': 'foot', 'jointName': None, 'contactState': 'forefoot',
+        'surface': 'ground', 'visible': True, 'sourceTrackStationary': True,
+        'sourcePoseFrameIndex': 1, 'sourceFrameIndex': 1, 'sourceFps': 10.,
+        'sourceTimeSec': .1,
+    })
     return {
         'schemaVersion': 1, 'policyVersion': CONTACT_TIMELINE_POLICY_VERSION,
         'source': 'exact_source_visual_contact_timeline', 'sourceVideoSha256': digest,
@@ -2816,8 +3118,9 @@ def test_reobservation_preserves_same_source_complete_timeline_over_labeled_cach
     labeled_bytes = labeled_path.read_bytes()
     # The same-source unlabeled receipt carries the validated complete timeline.
     timeline = _fixture_complete_knee_timeline(digest, review_identity)
-    _write_support_cache(cache, digest, observation, timeline_review_identity=review_identity,
-                         timeline=timeline)
+    timeline_path = _write_support_cache(
+        cache, digest, observation, timeline_review_identity=review_identity, timeline=timeline)
+    timeline_bytes = timeline_path.read_bytes()
 
     result = observe_body_support(video, _fixture_reviewer(), cache,
                                    require_knee_observation=True)
@@ -2826,11 +3129,23 @@ def test_reobservation_preserves_same_source_complete_timeline_over_labeled_cach
     assert result.get('contactTimeline') == timeline
     # Reading must not rewrite the labeled cache it borrowed the answer from.
     assert labeled_path.read_bytes() == labeled_bytes
+    assert timeline_path.read_bytes() == timeline_bytes
 
     payload, reference = _knee_payload(result, digest)
     materialize_knee_support(payload, reference)
-    support = payload['sourceFootSupportEvidence']['bodySupport']
-    assert support['stationaryJoints'] == ['left_knee']
+    assert 'bodySupport' not in payload['sourceFootSupportEvidence']
+    from exercise_motion_pkg.body_support_observation import validated_body_support_contact_timeline
+    effective_timeline = validated_body_support_contact_timeline(result)
+    assert effective_timeline is not None
+    assert all(row['contactState'] == 'direct_contact'
+               for row in result['contactTimeline']['samples']
+               if row['landmark'] == 'knee')
+    assert all(row['contactState'] == 'unknown'
+               for row in effective_timeline
+               if row['landmark'] == 'knee')
+    assert any(row['contactState'] == 'forefoot'
+               for row in effective_timeline
+               if row['landmark'] == 'foot')
 
 
 def test_reobservation_refuses_incompatible_or_partial_timeline_identity(tmp_path):

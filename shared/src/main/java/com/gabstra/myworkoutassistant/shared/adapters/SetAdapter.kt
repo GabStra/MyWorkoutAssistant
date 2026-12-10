@@ -37,6 +37,8 @@ class SetAdapter: JsonSerializer<Set>, JsonDeserializer<Set> {
         jsonObject.addProperty("type", exerciseType)
         jsonObject.addProperty("shouldReapplyHistoryToSet", src.shouldReapplyHistoryToSet)
         src.note?.let { jsonObject.addProperty("note", it) }
+        src.shortCue?.let { jsonObject.addProperty("shortCue", it) }
+        src.fullNote?.let { jsonObject.addProperty("fullNote", it) }
 
         when (src) {
             is WeightSet -> {
@@ -91,7 +93,9 @@ class SetAdapter: JsonSerializer<Set>, JsonDeserializer<Set> {
         val type = resolveSetType(jsonObject)
         val note = jsonObject.get("note")?.takeUnless { it.isJsonNull }?.asString
 
-        return when (type) {
+        val shortCue = jsonObject.get("shortCue")?.takeUnless { it.isJsonNull }?.asString
+        val fullNote = jsonObject.get("fullNote")?.takeUnless { it.isJsonNull }?.asString
+        val result = when (type) {
             "WeightSet" -> {
                 val reps = jsonObject.get("reps").asInt
                 val weight = jsonObject.get("weight").asDouble
@@ -221,6 +225,15 @@ class SetAdapter: JsonSerializer<Set>, JsonDeserializer<Set> {
             }
 
             else -> throw RuntimeException("Unsupported set type")
+        }
+        return when (result) {
+            is WeightSet -> result.copy(shortCue = shortCue, fullNote = fullNote)
+            is BodyWeightSet -> result.copy(shortCue = shortCue, fullNote = fullNote)
+            is TimedDurationSet -> result.copy(shortCue = shortCue, fullNote = fullNote)
+            is EnduranceSet -> result.copy(shortCue = shortCue, fullNote = fullNote)
+            is RunningSet -> result.copy(shortCue = shortCue, fullNote = fullNote)
+            is WeightedEffortSet -> result.copy(shortCue = shortCue, fullNote = fullNote)
+            is RestSet -> result.copy(shortCue = shortCue, fullNote = fullNote)
         }
     }
 

@@ -1,0 +1,5 @@
+<resources>
+    <string name="workout_motion_capture_enabled">Registra i dati di movimento sull’orologio</string>
+    <string name="workout_motion_capture_rate">Frequenza di campionamento del movimento</string>
+    <string name="workout_motion_capture_profile_default">Predefinita del profilo</string>
+</resources>

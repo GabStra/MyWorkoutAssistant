@@ -498,8 +498,38 @@ open class WorkoutViewModel(
     val workoutTimerService = WorkoutTimerService(
         viewModelScope = CoroutineScope(viewModelScope.coroutineContext + exceptionContext()),
         isPaused = { _isPaused.value },
-        onTimerProgressChanged = { rebuildScreenState() }
+        onTimerProgressChanged = { rebuildScreenState(); updateTimedExerciseCues() }
     )
+
+    private val timedCueTracker = com.gabstra.myworkoutassistant.shared.workout.TimedExerciseCueTracker()
+    private val _timedCueEvent = MutableStateFlow<com.gabstra.myworkoutassistant.shared.workout.TimedExerciseCueEvent?>(null)
+    val timedCueEvent = _timedCueEvent.asStateFlow()
+    private var timedCueEventSequence = 0L
+
+    private fun updateTimedExerciseCues() {
+        if (_isPaused.value || _sessionPhase.value != WorkoutSessionPhase.ACTIVE) return
+        val state = _workoutState.value as? WorkoutState.Set ?: return
+        val started = state.startTime ?: return
+        val cues = exercisesById[state.exerciseId]?.timedCues.orEmpty()
+        if (cues.isEmpty()) return
+        val elapsed = when (val data = state.currentSetData) {
+            is TimedDurationSetData -> (data.startTimer - data.endTimer).coerceAtLeast(0)
+            is EnduranceSetData -> data.endTimer.coerceAtLeast(0)
+            else -> return
+        }
+        val due = timedCueTracker.advance(state.set.id to started, elapsed.toLong(), cues)
+        if (due.isNotEmpty()) {
+            _timedCueEvent.value = com.gabstra.myworkoutassistant.shared.workout.TimedExerciseCueEvent(
+                ++timedCueEventSequence, due.joinToString("\n") { it.text }, android.os.SystemClock.elapsedRealtime()
+            )
+        }
+    }
+
+    fun consumeTimedCue(id: Long): String? {
+        val event = _timedCueEvent.value?.takeIf { it.id == id } ?: return null
+        _timedCueEvent.value = null
+        return event.text.takeIf { android.os.SystemClock.elapsedRealtime() - event.emittedAtElapsedMillis <= 10_000L }
+    }
 
     // Superset container timer (time cap or round cadence) currently registered, if any.
     private var activeSupersetTimerId: UUID? = null
@@ -768,6 +798,7 @@ open class WorkoutViewModel(
 
     fun pauseWorkout() {
         structuredSessionCalories.breakRun()
+        resetCyclingPowerSegment()
         _isPaused.value = true
         rebuildScreenState()
     }
@@ -1375,6 +1406,7 @@ open class WorkoutViewModel(
         if (machine != null) {
             val previousState = _workoutState.value
             val newState = machine.currentState
+            if (previousState !== newState) resetCyclingPowerSegment()
             applyDerivedSignalTransition(previousState, newState)
             _workoutState.value = newState
             _nextWorkoutState.value = machine.upcomingNext
@@ -2143,6 +2175,10 @@ open class WorkoutViewModel(
             }
 
             currentWorkoutHistory = resumeWorkoutHistory
+            cyclingPowerSamples.clear()
+            cyclingPowerSamples.addAll(resumeWorkoutHistory.cyclingPowerSamples)
+            cyclingPowerDisplayAccumulator.reset()
+            resumeWorkoutHistory.cyclingPowerSamples.forEach { cyclingPowerDisplayAccumulator.add(it) }
             restoreStructuredSessionCalories(resumeWorkoutHistory.id)
             pendingResumeWorkoutHistoryId = null
             _hasWorkoutRecord.value = true
@@ -2771,6 +2807,12 @@ open class WorkoutViewModel(
         heartStreams.clear()
         ibiStreams.clear()
         heartStreamTimes.clear()
+        cyclingPowerSamples.clear()
+        cyclingPowerDisplayAccumulator.reset()
+        _cyclingPowerDisplay.value = com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerDisplayValues()
+        resetCyclingPowerSegment()
+        timedCueTracker.reset()
+        _timedCueEvent.value = null
         hrTimelineAnchorNanos = null
         hrTimelineStartEpochMs = null
         latestHeartRateSampleMillis = null
@@ -3003,6 +3045,53 @@ open class WorkoutViewModel(
             _latestHeartRateBpm.intValue = 0
         }
         _activeHeartRateSource.value = source
+    }
+
+    private val cyclingPowerSamples = ConcurrentLinkedQueue<com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerHistorySample>()
+    private val cyclingPowerDisplayAccumulator = com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerDisplayAccumulator()
+    private val _cyclingPowerDisplay = MutableStateFlow(com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerDisplayValues())
+    val cyclingPowerDisplay = _cyclingPowerDisplay.asStateFlow()
+    private var cyclingPowerSegmentId: UUID? = null
+    private var cyclingPowerSegmentState: WorkoutState.Set? = null
+    private var cyclingPowerSegmentStart: LocalDateTime? = null
+
+    private fun resetCyclingPowerSegment() {
+        cyclingPowerSegmentId = null
+        cyclingPowerSegmentState = null
+        cyclingPowerSegmentStart = null
+    }
+
+    fun registerCyclingPower(reading: com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerReading) {
+        if (_sessionPhase.value != WorkoutSessionPhase.ACTIVE || _isPaused.value) {
+            _cyclingPowerDisplay.value = cyclingPowerDisplayAccumulator.add(com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerHistorySample(
+                epochTimeMs = reading.epochTimeMs, watts = reading.measurement.watts, cadenceRpm = reading.cadenceRpm,
+                leftBalancePercent = reading.measurement.leftBalancePercent, elapsedRealtimeNanos = reading.elapsedRealtimeNanos,
+            ))
+            return
+        }
+        val state = _workoutState.value as? WorkoutState.Set
+        val isTimedSet = state?.currentSetData is TimedDurationSetData || state?.currentSetData is EnduranceSetData
+        val timerRunning = !isTimedSet || workoutTimerService.timerUiStates.value[state.set.id]?.isRunning == true
+        val started = state?.startTime?.takeIf { timerRunning }
+        if (state == null || started == null) {
+            resetCyclingPowerSegment()
+        } else if (cyclingPowerSegmentState !== state || cyclingPowerSegmentStart != started) {
+            cyclingPowerSegmentId = UUID.randomUUID()
+            cyclingPowerSegmentState = state
+            cyclingPowerSegmentStart = started
+        }
+        val sample = com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerHistorySample(
+            epochTimeMs = reading.epochTimeMs,
+            watts = reading.measurement.watts,
+            cadenceRpm = reading.cadenceRpm,
+            leftBalancePercent = reading.measurement.leftBalancePercent,
+            exerciseId = state?.exerciseId?.takeIf { started != null },
+            setId = state?.set?.id?.takeIf { started != null },
+            segmentId = cyclingPowerSegmentId,
+            elapsedRealtimeNanos = reading.elapsedRealtimeNanos,
+        )
+        cyclingPowerSamples.add(sample)
+        _cyclingPowerDisplay.value = cyclingPowerDisplayAccumulator.add(sample)
     }
 
     private fun beatsFor(source: HeartRateSource): ConcurrentLinkedQueue<Int> =
@@ -3695,6 +3784,7 @@ open class WorkoutViewModel(
         heartRateStreams = heartRateStreamSnapshot(),
         heartRateStreamTimes = heartRateStreamTimesSnapshot(),
         heartRateStreamsStartEpochMs = heartRateStreamsStartEpochMs(),
+        cyclingPowerSamples = cyclingPowerSamples.toList(),
         progressionByExerciseId = exerciseProgressionByExerciseId.toMap(),
         comparisonBaselineByExerciseId = exercisesById.keys.associateWith { exerciseId ->
             getProgressionComparisonBaselineSets(exerciseId).orEmpty()

@@ -8,5 +8,7 @@ data class RestSet(
     val timeInSeconds: Int,
     val subCategory: SetSubCategory = SetSubCategory.WorkSet,
     override val shouldReapplyHistoryToSet: Boolean = false,
-    override val note: String? = null
+    override val note: String? = null,
+    override val shortCue: String? = null,
+    override val fullNote: String? = null
 ): Set(id, shouldReapplyHistoryToSet)

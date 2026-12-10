@@ -9,9 +9,15 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import os
+import re
+from collections.abc import Mapping
+from dataclasses import dataclass
 from copy import deepcopy
+from pathlib import Path
 
 import numpy as np
+from scipy.spatial.transform import Rotation
 
 from .sequence_stabilization import pose_digest
 
@@ -19,6 +25,564 @@ from .sequence_stabilization import pose_digest
 SCHEMA_VERSION = 1
 KIND = "controlled_motion_fit_context"
 CONTEXT_ORIGINS = ("actual_fit", "reconstructed_normal_context")
+TRUSTED_ENVELOPE_SCHEMA_VERSION = 1
+TRUSTED_ENVELOPE_KIND = "controlled_motion_trusted_fit_envelope"
+@dataclass(frozen=True)
+class VerifiedFitReplayContext:
+    """Immutable verified authority bound to one source and one candidate.
+
+    The expected digest is supplied independently by the invocation owner (or a
+    trusted replay manifest); a digest stored alongside the envelope is only a
+    corruption check and is never authority by itself.
+    """
+
+    envelope: object
+    digest: str
+    source_digest: str
+    candidate_digest: str
+
+
+@dataclass(frozen=True)
+class InferredStationaryAnkleAuthority:
+    """Source/clock-bound authority for an inferred (never observed) ankle span."""
+
+    source_video_sha256: str
+    clock_receipt_sha256: str
+    pose_receipt_sha256: str
+    candidate_digest: str
+    joint_name: str
+    fit_frames: tuple[int, ...]
+    source_pose_samples: tuple[int, ...]
+    source_pose_times_sec: tuple[float, ...]
+    provenance: str = "inferred_source_pose_stationary_ankle"
+
+
+def prepare_inferred_stationary_ankle_authority(candidate, *, artifact_path=None,
+                                                 expected_source_digest=None, joint_name=None,
+                                                 fit_frame_bounds=None):
+    """Re-open retained producer receipts and derive a verified ankle interval.
+
+    Unlike native endpoint authority, this grants only an inferred ankle gauge.
+    All identities and frame mappings are checked against receipt bytes and the
+    actual source-pose/contact producer records; payload labels are not authority.
+    """
+    from .bake_and_rank import source_pose_stationary_support_evidence
+    from .source_frame_clock import load_verified_source_frame_clock
+
+    def fail(reason):
+        raise ValueError(f"inferred_stationary_ankle_authority_{reason}")
+
+    if not isinstance(candidate, dict):
+        fail("input_unavailable")
+    try:
+        candidate_digest = canonical_solver_payload_digest(candidate)
+        if artifact_path is not None:
+            if not isinstance(artifact_path, (str, os.PathLike)):
+                fail("input_unavailable")
+            wrapper_path = Path(artifact_path).expanduser().resolve(strict=True)
+            wrapper = json.loads(wrapper_path.read_text(encoding="utf-8"))
+            payload = wrapper["candidatePayload"]
+            if not isinstance(payload, dict):
+                fail("candidate_unavailable")
+            if candidate_digest != canonical_solver_payload_digest(payload):
+                fail("candidate_mismatch")
+        else:
+            # Live fitting binds to the input digest pinned by its invocation;
+            # all underlying source receipts are still reopened below.
+            if not isinstance(expected_source_digest, str) or candidate_digest != expected_source_digest:
+                fail("source_input_digest_mismatch")
+            payload = candidate
+        authority = payload["preReconstructionSourceIntervalAuthority"]
+        selected_video = Path(authority["selectedSegmentPath"]).resolve(strict=True)
+        selected_sha = _sha256_file(selected_video)
+        if (selected_sha != authority.get("selectedSegmentSha256")
+                or not re.fullmatch(r"[0-9a-f]{64}", selected_sha)):
+            fail("selected_video_digest_mismatch")
+        clock_path = Path(payload["sourcePoseCameraReference"]["sourceTimelineMapping"][
+            "selectedFrameClockReceiptPath"]).resolve(strict=True)
+        clock_bytes = clock_path.read_bytes()
+        clock_sha = hashlib.sha256(clock_bytes).hexdigest()
+        mapping = payload["sourcePoseCameraReference"]["sourceTimelineMapping"]
+        if (clock_sha != mapping.get("selectedFrameClockReceiptSha256")
+                or not re.fullmatch(r"[0-9a-f]{64}", clock_sha)):
+            fail("clock_receipt_digest_mismatch")
+        clock = load_verified_source_frame_clock(clock_path)
+        if (clock.get("outputVideoSha256") != selected_sha
+                or clock.get("outputFrameCount") != mapping.get("selectedFrameCount")):
+            fail("clock_video_mapping_mismatch")
+        selection_path = Path(mapping["selectionReceiptPath"]).resolve(strict=True)
+        selection_bytes = selection_path.read_bytes()
+        if hashlib.sha256(selection_bytes).hexdigest() != mapping.get("selectionReceiptSha256"):
+            fail("selection_receipt_digest_mismatch")
+        selection = json.loads(selection_bytes.decode("utf-8"))
+        if selection.get("selectedSegmentSha256") != selected_sha:
+            fail("selection_video_mismatch")
+        pose_path = Path(mapping["sourcePoseReferencePath"]).resolve(strict=True)
+        pose_bytes = pose_path.read_bytes()
+        if hashlib.sha256(pose_bytes).hexdigest() != mapping.get("sourcePoseReferenceSha256"):
+            fail("pose_receipt_digest_mismatch")
+        pose_receipt = json.loads(pose_bytes.decode("utf-8"))
+        pose = pose_receipt.get("pose")
+        if (not isinstance(pose, dict)
+                or pose_receipt.get("sourceVideoSha256") != selected_sha
+                or pose.get("sourceVideoSha256") != selected_sha):
+            fail("pose_receipt_identity_mismatch")
+        pose_clock_evidence = pose.get("sourceFrameClockEvidence") or {}
+        # Pose provenance hashes canonical receipt JSON; the timeline mapping
+        # above independently binds the raw bytes of this same receipt.
+        pose_clock_sha = hashlib.sha256(json.dumps(
+            clock, sort_keys=True, separators=(",", ":"), allow_nan=False
+        ).encode("utf-8")).hexdigest()
+        if (pose_clock_sha != pose_clock_evidence.get("clockSha256")
+                or pose_clock_evidence.get("sourceVideoSha256") != selected_sha
+                or pose_clock_evidence.get("verified") is not True):
+            fail("pose_clock_mismatch")
+        if canonical_solver_payload_digest(pose) != canonical_solver_payload_digest(
+                payload["sourcePoseReference"]):
+            fail("pose_payload_mismatch")
+        # Re-run the exact deterministic source-pose stationarity producer.
+        evidence = source_pose_stationary_support_evidence(
+            pose, exercise_motion_contract=payload.get("exerciseMotionContract"))
+        support = payload["selectedPreviewSettings"]["sourceFootSupportEvidence"]
+        selected_support = (selection.get("exactSourcePhaseValidation") or {}).get(
+            "sourceFootSupportEvidence") or {}
+        if (selection.get("exerciseMotionContract") != payload.get("exerciseMotionContract")
+                or any(support.get(key) != selected_support.get(key)
+                       for key in ("contacts", "feet", "footPatchEvidence"))):
+            fail("selection_support_evidence_mismatch")
+        eligible = [row for row in support.get("contacts", []) if isinstance(row, dict)
+                    and row.get("jointName") in ("left_ankle", "right_ankle")
+                    and row.get("source") ==
+                    "source_pose_stationary_ankle_excluding_observed_airborne"]
+        if joint_name is not None:
+            eligible = [row for row in eligible if row.get("jointName") == joint_name]
+        if fit_frame_bounds is not None:
+            if (not isinstance(fit_frame_bounds, (tuple, list))
+                    or len(fit_frame_bounds) != 2
+                    or any(type(value) is not int for value in fit_frame_bounds)):
+                fail("stationary_episode_bounds_invalid")
+            eligible = [row for row in eligible if
+                        (row.get("startFrame"), row.get("endFrame")) == tuple(fit_frame_bounds)]
+        if len(eligible) != 1:
+            fail("stationary_episode_ambiguous")
+        contact = eligible[0]
+        joint_name = contact["jointName"]
+        side = joint_name.split("_", 1)[0]
+        interval = next((row for row in evidence.get("feet", {}).get(side, {}).get(
+            "contactIntervals", []) if row.get("jointName") == joint_name
+            and row.get("contactMotion") == "stationary"
+            and row.get("sourceStartSample") == contact.get("sourcePoseStartSample")
+            and row.get("sourceEndSample") == contact.get("sourcePoseEndSample")), None)
+        if interval is None:
+            fail("stationarity_not_reproduced")
+        source_record = next((row for row in support.get("feet", {}).get(side, {}).get(
+            "contactIntervals", []) if row == interval), None)
+        if source_record != interval or contact is None:
+            fail("stationarity_record_mismatch")
+        first_sample, last_sample = int(interval["sourceStartSample"]), int(interval["sourceEndSample"])
+        if (first_sample != contact.get("sourcePoseStartSample")
+                or last_sample != contact.get("sourcePoseEndSample")
+                or interval.get("sourceStartTimeSec") != contact.get("sourcePoseStartTimeSec")
+                or interval.get("sourceEndTimeSec") != contact.get("sourcePoseEndTimeSec")):
+            fail("stationarity_interval_mismatch")
+        fit_start, fit_end = int(contact["startFrame"]), int(contact["endFrame"])
+        frames = payload.get("frames") or []
+        if not (0 <= fit_start <= fit_end < len(frames)):
+            fail("candidate_frame_interval_invalid")
+        pose_frames = pose.get("frames") or []
+        if first_sample < 0 or last_sample < first_sample or last_sample >= len(pose_frames):
+            fail("pose_sample_interval_mismatch")
+        first_ordinal = pose_frames[first_sample].get("sourceFrameOrdinal")
+        last_ordinal = pose_frames[last_sample].get("sourceFrameOrdinal")
+        if (type(first_ordinal) is not int or type(last_ordinal) is not int
+                or not first_ordinal <= fit_start <= fit_end <= last_ordinal):
+            fail("candidate_interval_outside_pose_stationarity")
+        # Pose sample indices address sparse detector rows; each row's ordinal
+        # addresses the selected clock, whose times are in the parent timeline.
+        selected_clock_rows = clock.get("frames") or []
+        expected_pose_times = [float(pose_frames[i]["sourceTimeSec"])
+                               for i in range(first_sample, last_sample + 1)]
+        crop_start = float(clock["cropStartSeconds"])
+        pose_origin = float(pose.get("sourceTimeOriginSec") or 0.)
+        for i in range(first_sample, last_sample + 1):
+            frame = pose_frames[i]
+            ordinal = frame.get("sourceFrameOrdinal")
+            if (type(ordinal) is not int or not 0 <= ordinal < len(selected_clock_rows)
+                    or frame.get("sourceVideoSha256") != selected_sha
+                    or frame.get("sourceFrameClockSha256") != pose_clock_sha):
+                fail("pose_clock_sample_mapping_mismatch")
+            row = selected_clock_rows[ordinal]
+            if (frame.get("sourceParentFrameIndex") != row.get("sourceFrameIndex")
+                    or not math.isclose(float(frame["sourceTimeSec"]) - pose_origin,
+                                        float(row["sourceTimeSec"]) - crop_start,
+                                        abs_tol=1e-6, rel_tol=0.0)):
+                fail("pose_clock_sample_mapping_mismatch")
+        lineage = mapping.get("selectedFrameLineage") or []
+        if len(lineage) != len(frames) or len(selected_clock_rows) != len(frames):
+            fail("candidate_frame_mapping_unavailable")
+        for frame_index in range(fit_start, fit_end + 1):
+            frame = frames[frame_index]
+            row = selected_clock_rows[frame_index]
+            pose_map = lineage[frame_index]
+            if (pose_map.get("selectedFrameIndex") != frame_index
+                    or pose_map.get("parentSourceFrameIndex") != row.get("sourceFrameIndex")
+                    or int(frame.get("sourceFrameIndex", -1)) != int(row.get("sourceFrameIndex", -2))
+                    or not math.isclose(float(frame.get("sourceTimeSec", math.nan)),
+                                        float(row.get("sourceTimeSec", math.inf)),
+                                        abs_tol=1e-6, rel_tol=0.0)):
+                fail("candidate_clock_frame_mapping_mismatch")
+        patch = support.get("footPatchEvidence", {}).get("feet", {}).get(side, {})
+        states = patch.get("states") or []
+        if len(states) != len(frames) or any(
+                str(states[i]).casefold() == "airborne"
+                for i in range(fit_start, fit_end + 1)):
+            fail("observed_airborne_conflict")
+        for row in support.get("contacts", []):
+            if row is contact or row.get("jointName") != joint_name:
+                continue
+            if row.get("source") != "source_pose_stationary_ankle_excluding_observed_airborne":
+                a, b = int(row.get("startFrame", -1)), int(row.get("endFrame", -1))
+                if max(a, fit_start) <= min(b, fit_end):
+                    fail("observed_contact_conflict")
+        return InferredStationaryAnkleAuthority(
+            source_video_sha256=selected_sha, clock_receipt_sha256=clock_sha,
+            pose_receipt_sha256=hashlib.sha256(pose_bytes).hexdigest(),
+            candidate_digest=canonical_solver_payload_digest(candidate),
+            joint_name=joint_name,
+            fit_frames=tuple(range(fit_start, fit_end + 1)),
+            source_pose_samples=tuple(range(first_sample, last_sample + 1)),
+            source_pose_times_sec=tuple(expected_pose_times),
+        )
+    except ValueError:
+        raise
+    except (OSError, KeyError, TypeError, json.JSONDecodeError, UnicodeDecodeError,
+            IndexError, OverflowError) as error:
+        raise ValueError("inferred_stationary_ankle_authority_receipt_unavailable") from error
+
+
+def _sha256_file(path):
+    digest = hashlib.sha256()
+    with Path(path).open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def canonical_envelope_digest(envelope):
+    """Digest finite, canonical JSON without an embedded digest field."""
+    if not isinstance(envelope, dict):
+        return None
+    contents = {key: value for key, value in envelope.items()
+                if key != "envelopeDigest"}
+    try:
+        encoded = json.dumps(contents, sort_keys=True, separators=(",", ":"),
+                             allow_nan=False).encode("utf-8")
+    except (TypeError, ValueError):
+        return None
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def verify_trusted_fit_envelope(envelope, *, expected_digest, source_digest,
+                                candidate):
+    """Authenticate an envelope against invocation-pinned identities.
+
+    Returns ``(VerifiedFitReplayContext, None)`` or ``(None, reason)``. This
+    verifier intentionally does not upgrade the historical v1 ``fitContext``:
+    that context's self-digest is not an independent receipt.
+    """
+    if not isinstance(envelope, dict):
+        return None, "trusted_fit_envelope_missing"
+    if envelope.get("schemaVersion") != TRUSTED_ENVELOPE_SCHEMA_VERSION:
+        return None, "trusted_fit_envelope_schema_unsupported"
+    if envelope.get("kind") != TRUSTED_ENVELOPE_KIND:
+        return None, "trusted_fit_envelope_kind_mismatch"
+    actual = canonical_envelope_digest(envelope)
+    if not isinstance(expected_digest, str) or actual != expected_digest:
+        return None, "trusted_fit_envelope_digest_mismatch"
+    if envelope.get("envelopeDigest") not in (None, actual):
+        return None, "trusted_fit_envelope_embedded_digest_mismatch"
+    if not isinstance(source_digest, str) or envelope.get("sourceDigest") != source_digest:
+        return None, "trusted_fit_envelope_source_mismatch"
+    candidate_digest = canonical_solver_payload_digest(candidate)
+    if candidate_digest is None or envelope.get("candidateDigest") != candidate_digest:
+        return None, "trusted_fit_envelope_candidate_mismatch"
+    # Freeze an owned copy recursively so mutations to caller data cannot alter
+    # verified authority after the boundary check.
+    from types import MappingProxyType
+
+    def freeze(value):
+        if isinstance(value, dict):
+            return MappingProxyType({key: freeze(item) for key, item in value.items()})
+        if isinstance(value, list):
+            return tuple(freeze(item) for item in value)
+        return value
+
+    frozen = freeze(deepcopy(envelope))
+    return VerifiedFitReplayContext(
+        envelope=frozen, digest=actual, source_digest=source_digest,
+        candidate_digest=candidate_digest), None
+
+
+def trusted_fit_endpoint_targets(context, *, source_digest, candidate,
+                                 joint_names, fit_contact_pinned,
+                                 joint_contact_pinned, fit_contact_targets,
+                                 source_anchor_ids,
+                                 derived_eligibility):
+    """Revalidate and merge trusted derived endpoint targets at the fit boundary.
+
+    The envelope is authenticated again here rather than relying on a caller's
+    ``VerifiedFitReplayContext`` label. Authority comes from its independently
+    pinned digest and the current source/candidate; source-owned anchor IDs
+    determine which rows may be consumed. The observed joint pin mask is never
+    modified.
+    """
+    from .sequence_stabilization import pose_digest as _pose_digest
+
+    if not isinstance(context, VerifiedFitReplayContext):
+        raise ValueError("trusted_fit_context_missing")
+    envelope = context.envelope
+    # Frozen mappings/tuples are converted to ordinary JSON containers only for
+    # canonical digest verification.
+    def thaw(value):
+        if hasattr(value, "items"):
+            return {key: thaw(item) for key, item in value.items()}
+        if isinstance(value, tuple):
+            return [thaw(item) for item in value]
+        return value
+
+    data = thaw(envelope)
+    if (canonical_envelope_digest(data) != context.digest
+            or data.get("envelopeDigest") not in (None, context.digest)
+            or context.source_digest != source_digest
+            or data.get("sourceDigest") != source_digest
+            or context.candidate_digest != canonical_solver_payload_digest(candidate)
+            or data.get("candidateDigest") != context.candidate_digest
+            or data.get("candidatePoseDigest") != _safe_pose_digest(candidate)):
+        raise ValueError("trusted_fit_context_binding_mismatch")
+    names = list(joint_names)
+    frames = candidate.get("frames") or []
+    clock = data.get("frameClock") or {}
+    if (names != data.get("jointNames")
+            or clock.get("frameCount") != len(frames)
+            or clock.get("fps") != _finite_value(candidate.get("fps"))
+            or clock.get("frameTimesSec") != _frame_times(candidate)):
+        raise ValueError("trusted_fit_context_clock_or_joint_mismatch")
+    fit_mask = np.asarray(fit_contact_pinned, dtype=bool)
+    observed_mask = np.asarray(joint_contact_pinned, dtype=bool)
+    targets = np.asarray(fit_contact_targets, dtype=float).copy()
+    anchors = np.asarray(source_anchor_ids, dtype=object)
+    if derived_eligibility is None:
+        raise ValueError("trusted_fit_context_eligibility_unavailable")
+    eligibility = np.asarray(derived_eligibility)
+    shape = (len(frames), len(names))
+    if (fit_mask.shape != shape or observed_mask.shape != shape
+            or eligibility.shape != shape
+            or eligibility.dtype.kind != "b"
+            or targets.shape != (*shape, 3) or anchors.shape != shape):
+        raise ValueError("trusted_fit_context_rows_shape_mismatch")
+    rows = data.get("eligibleEndpointRows")
+    if not isinstance(rows, list):
+        raise ValueError("trusted_fit_context_rows_unavailable")
+    seen = set()
+    serialized_targets = targets.copy()
+    placed_rows = []
+    for row in rows:
+        try:
+            frame = row["frame"]
+            joint = row["joint"]
+            anchor = row["sourceAnchorId"]
+            xyz = np.asarray(row["xyz"], dtype=float)
+        except (KeyError, TypeError, ValueError):
+            raise ValueError("trusted_fit_context_row_malformed") from None
+        key = (frame, joint)
+        if (type(frame) is not int or frame < 0 or frame >= len(frames)
+                or joint not in names or key in seen
+                or not isinstance(anchor, str) or not anchor
+                or not joint.endswith(("_ankle", "_foot"))
+                or xyz.shape != (3,) or not np.isfinite(xyz).all()):
+            raise ValueError("trusted_fit_context_row_malformed")
+        seen.add(key)
+        index = names.index(joint)
+        # ``fit_mask`` is initialized by the generation fitter. Immutable
+        # validation deliberately skips that initializer, so a false entry
+        # here is not evidence that the authenticated producer row was
+        # ineligible.  The envelope is the independently pinned record of
+        # fitContactPinned & ~jointContactPinned at generation; re-derive its
+        # source ownership from the current source contact anchor instead.
+        # Never let the candidate manufacture eligibility or observed pins.
+        if (not eligibility[frame, index] or observed_mask[frame, index]
+                or anchors[frame, index] != anchor):
+            raise ValueError("trusted_fit_context_row_not_source_owned")
+        placed_rows.append((frame, index, xyz))
+    # Existing rows are already in fit gauge. Only authenticated serialized
+    # envelope rows cross the placement boundary; inverse-transforming the full
+    # matrix would shift untouched rows (notably when originAfterRotation != 0).
+    if placed_rows:
+        from .controlled_motion import _unplace_candidate_reference
+        placed = np.zeros_like(targets)
+        for frame, index, xyz in placed_rows:
+            placed[frame, index] = xyz
+        unplaced = _unplace_candidate_reference(placed, candidate)
+        for frame, index, _ in placed_rows:
+            serialized_targets[frame, index] = unplaced[frame, index]
+    return serialized_targets, data.get("floor")
+
+
+def trusted_fit_floor_payload(payload, floor):
+    """Privately materialize the authenticated inferred floor; explicit wins."""
+    def thaw(value):
+        if isinstance(value, Mapping):
+            return {key: thaw(item) for key, item in value.items()}
+        if isinstance(value, (list, tuple)):
+            return [thaw(item) for item in value]
+        return deepcopy(value)
+
+    if not isinstance(floor, Mapping):
+        raise ValueError("trusted_fit_context_floor_unavailable")
+    floor = thaw(floor)
+    result = dict(payload)
+    if result.get("renderFloorSource") == "explicit_source_floor":
+        return result
+    if floor.get("renderFloorY") is None:
+        return result
+    value = floor["renderFloorY"]
+    if (isinstance(value, bool) or not isinstance(value, (int, float))
+            or not math.isfinite(value)):
+        raise ValueError("trusted_fit_context_floor_invalid")
+    provenance = floor.get("renderFloorProvenance")
+    if (floor.get("renderFloorSource")
+            != "inferred_ground_contact_material_scene_gauge"
+            or not isinstance(provenance, dict)
+            or provenance.get("authority") != "inferred_scene_placement"
+            or provenance.get("observedFloorHeight") is not False):
+        raise ValueError("trusted_fit_context_floor_provenance_invalid")
+    result["renderFloorY"] = float(value)
+    result["renderFloorSource"] = floor["renderFloorSource"]
+    result["renderFloorProvenance"] = deepcopy(provenance)
+    return result
+
+
+def canonical_solver_payload_digest(payload):
+    """Canonical JSON digest for source/candidate envelope identity bindings."""
+    if not isinstance(payload, dict):
+        return None
+    try:
+        return hashlib.sha256(json.dumps(
+            payload, sort_keys=True, separators=(",", ":"), allow_nan=False
+        ).encode("utf-8")).hexdigest()
+    except (TypeError, ValueError):
+        return None
+
+
+def build_trusted_fit_envelope(
+        source_payload, calibrated_payload, candidate, *,
+        fit_contact_pinned, joint_contact_pinned, fit_contact_targets,
+        source_anchor_ids, floor_report=None):
+    """Build producer-owned context at the serialized-trial boundary.
+
+    The returned digest is deliberately separate from the envelope. It is an
+    invocation-local binding for the rejection callback, not a signature for
+    later callers; durable replay still needs an independently trusted pin.
+    """
+    from .native_foot_geometry import native_foot_geometry_identity
+
+    names = list(calibrated_payload.get("jointNames") or [])
+    frames = candidate.get("frames") or []
+    fit_mask = np.asarray(fit_contact_pinned, dtype=bool)
+    joint_mask = np.asarray(joint_contact_pinned, dtype=bool)
+    targets = np.asarray(fit_contact_targets, dtype=float)
+    anchors = np.asarray(source_anchor_ids, dtype=object)
+    shape = (len(frames), len(names))
+    if (fit_mask.shape != shape or joint_mask.shape != shape
+            or targets.shape != (*shape, 3) or anchors.shape != shape):
+        raise ValueError("serialized fit context dimensions do not match")
+    if list(candidate.get("jointNames") or []) != names:
+        raise ValueError("serialized fit context joint order changed")
+    placement = candidate.get("scenePlacement") or {}
+    rotation_vector = np.asarray(placement.get("rotationVector", [0., 0., 0.]), dtype=float)
+    origin = np.asarray(placement.get("originAfterRotation", [0., 0., 0.]), dtype=float)
+    if (rotation_vector.shape != (3,) or origin.shape != (3,)
+            or not np.isfinite(rotation_vector).all()
+            or not np.isfinite(origin).all()):
+        raise ValueError("serialized scene placement is invalid")
+    rotation = Rotation.from_rotvec(rotation_vector)
+    serialized_fit_targets = rotation.apply(targets.reshape(-1, 3)).reshape(targets.shape)
+    serialized_fit_targets -= origin
+    serialized_targets = []
+    for frame in frames:
+        references = frame.get("supportContactReferenceJoints")
+        if not isinstance(references, dict):
+            raise ValueError("serialized support references are unavailable")
+        serialized_targets.append([references.get(name) for name in names])
+    serialized_targets = np.asarray(serialized_targets, dtype=float)
+    if not np.array_equal(serialized_targets, serialized_fit_targets):
+        raise ValueError("serialized support references differ from selected fit targets")
+
+    derived = fit_mask & ~joint_mask
+    eligible = []
+    for frame_index, joint_index in zip(*np.nonzero(derived)):
+        if not names[joint_index].endswith(("_ankle", "_foot")):
+            raise ValueError("derived fit pin is not a foot endpoint")
+        anchor = anchors[frame_index, joint_index]
+        if not isinstance(anchor, str) or not anchor:
+            raise ValueError("derived endpoint has no source-owned anchor")
+        eligible.append({
+            "frame": int(frame_index),
+            "joint": names[joint_index],
+            "sourceAnchorId": anchor,
+            "xyz": serialized_fit_targets[frame_index, joint_index].tolist(),
+        })
+
+    original_digest = canonical_solver_payload_digest(source_payload)
+    calibrated_digest = canonical_solver_payload_digest(calibrated_payload)
+    candidate_digest = canonical_solver_payload_digest(candidate)
+    if not all((original_digest, calibrated_digest, candidate_digest)):
+        raise ValueError("fit envelope identity digest unavailable")
+    floor_source = calibrated_payload.get("renderFloorSource")
+    floor_y = calibrated_payload.get("renderFloorY")
+    provenance = calibrated_payload.get("renderFloorProvenance")
+    if floor_y is None:
+        floor = None
+    elif (isinstance(floor_y, bool) or not isinstance(floor_y, (int, float))
+          or not math.isfinite(floor_y)):
+        raise ValueError("fit floor is invalid")
+    else:
+        floor = {
+            "renderFloorY": float(floor_y),
+            "renderFloorSource": floor_source,
+            "renderFloorProvenance": _jsonable(provenance),
+            "inferenceReport": _jsonable(floor_report),
+        }
+        if (floor_source == "inferred_ground_contact_material_scene_gauge"
+                and (not isinstance(provenance, dict)
+                     or provenance.get("authority") != "inferred_scene_placement"
+                     or provenance.get("observedFloorHeight") is not False)):
+            raise ValueError("inferred floor provenance is not producer-verifiable")
+        if floor_source == "explicit_source_floor" and not isinstance(provenance, dict):
+            raise ValueError("explicit floor provenance is unavailable")
+
+    envelope = {
+        "schemaVersion": TRUSTED_ENVELOPE_SCHEMA_VERSION,
+        "kind": TRUSTED_ENVELOPE_KIND,
+        "sourceDigest": original_digest,
+        "calibratedSolverInputDigest": calibrated_digest,
+        "candidateDigest": candidate_digest,
+        "candidatePoseDigest": _safe_pose_digest(candidate),
+        "nativeFootGeometryIdentity": native_foot_geometry_identity(calibrated_payload),
+        "frameClock": {
+            "frameCount": len(frames),
+            "fps": _finite_value(candidate.get("fps")),
+            "frameTimesSec": _frame_times(candidate),
+        },
+        "jointNames": names,
+        "floor": floor,
+        "eligibleEndpointRows": eligible,
+    }
+    digest = canonical_envelope_digest(envelope)
+    if digest is None:
+        raise ValueError("fit envelope serialization failed")
+    envelope["envelopeDigest"] = digest
+    return envelope, digest
 
 
 def _finite_value(value):

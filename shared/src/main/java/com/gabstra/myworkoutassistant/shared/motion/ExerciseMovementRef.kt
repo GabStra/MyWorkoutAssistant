@@ -10,6 +10,13 @@ data class ExerciseMovementRef(
 ) {
     companion object {
         const val FORMAT_WEAR_SKELETON_JSON = "wear_skeleton_json_v1"
+        const val FORMAT_WEAR_MOVEMENT_BUNDLE_JSON = "wear_movement_bundle_json_v2"
+
+        fun supports(ref: ExerciseMovementRef): Boolean = when (ref.format) {
+            FORMAT_WEAR_SKELETON_JSON -> ref.version == 1
+            FORMAT_WEAR_MOVEMENT_BUNDLE_JSON -> ref.version == 2
+            else -> false
+        }
 
         fun forWearSkeletonJson(movementId: String, json: String): ExerciseMovementRef {
             return ExerciseMovementRef(

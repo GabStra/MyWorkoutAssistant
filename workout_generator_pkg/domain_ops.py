@@ -3521,7 +3521,8 @@ def _materialize_exercise_definition(exercise_entry, *, should_reapply_history_t
                         or not isinstance(reps, int) or isinstance(reps, bool) or not min_reps <= reps <= max_reps
                         or (load_field in target and (not isinstance(load, (int, float)) or isinstance(load, bool) or load < 0))):
                     raise ValueError(f"Deterministic exercise materialization for {exercise_id} has an invalid exact target at work set {index}.")
-                append_work_set({"type": "WeightSet" if exercise_type == "WEIGHT" else "BodyWeightSet", "reps": reps, load_field: 0 if load is None else load, "subCategory": "WorkSet"})
+                append_work_set({"type": "WeightSet" if exercise_type == "WEIGHT" else "BodyWeightSet",
+                    "reps": reps, load_field: 0 if load is None else load, "subCategory": "WorkSet"})
                 if index < count - 1:
                     append_rest_set()
         else:
@@ -3578,6 +3579,14 @@ def _materialize_exercise_definition(exercise_entry, *, should_reapply_history_t
             if index < count - 1:
                 append_rest_set()
 
+    overrides = exercise_entry.get("setTextOverrides") or []
+    work_sets = [item for item in sets if item.get("type") != "RestSet"]
+    for override in overrides:
+        target = work_sets[override["workSetIndex"]]
+        for field in ("shortCue", "fullNote"):
+            if field in override:
+                target[field] = copy.deepcopy(override[field])
+
     if exercise_entry.get("progressionMode") is not None:
         progression_mode = exercise_entry["progressionMode"]
     else:
@@ -3610,6 +3619,10 @@ def _materialize_exercise_definition(exercise_entry, *, should_reapply_history_t
         ),
         "exerciseCategory": exercise_entry["exerciseCategory"],
     }
+    if "shortCue" in exercise_entry:
+        item["shortCue"] = copy.deepcopy(exercise_entry["shortCue"])
+    # Keep the exercise's authored full notes untouched; shortCue is an
+    # additional compact display field rather than a replacement.
     if exercise_type == "RUNNING":
         item["runningPrescription"] = copy.deepcopy(running_prescription)
     if exercise_type in {"WEIGHT", "BODY_WEIGHT"}:

@@ -5007,10 +5007,8 @@ def normalize_definition_exercise_motion_contract_response(
         definition.update(trusted_definition)
         definition["requiresReturnToStart"] = trusted_definition["completionMode"] == "return_to_start"
         if "bodySupportRequirements" not in trusted_definition:
-            # The structured definition is the current approved action but it
-            # does not carry typed support intent. The model's pre-video
-            # projection of that action may stand in for it, bound to this
-            # exact definition so a stale projection cannot survive an edit.
+            # Bind the model's pre-video discovery hints to this exact
+            # definition. Reconciliation owns hard support independently.
             definition[_BODY_SUPPORT_PROJECTION_AUTHORITY_FIELD] = (
                 _BODY_SUPPORT_PROJECTION_AUTHORITY
             )
@@ -5209,6 +5207,44 @@ def exercise_motion_context_has_action_definition(context: Any) -> bool:
     return exercise_motion_context_action_definition(context) is not None
 
 
+def _compile_approved_legacy_body_support(
+    definition: dict[str, Any],
+) -> dict[str, list[dict[str, str]]]:
+    """Compile affirmative setup phrases, not equipment or movement implications."""
+    requirements: dict[str, list[dict[str, str]]] = {"required": [], "prohibited": []}
+    review = definition.get("review")
+    if not isinstance(review, dict) or review.get("status") != "approved":
+        return requirements
+    action = " ".join(definition["definingAction"].casefold().split())
+    # Only match unambiguous setup instructions anchored at the start of
+    # the action. Free-form, negative and conditional prose stays untyped.
+    boundary = r"(?=,|[.;]?$| with | and (?!/?or\b))"
+    bench = re.match(
+        r"(?:(?:support|rest) (?:the |your )?upper[- ]back|"
+        r"(?:keep )?(?:the |your )?upper[- ]back (?:supported|resting))"
+        r" on (?:a |the )?bench" + boundary,
+        action,
+    )
+    feet_setup = action[bench.end():].removeprefix(" with ") if bench else action
+    feet = re.match(
+        r"(?:plant (?:both |the |your )?feet|"
+        r"(?:keep |stand with |with )?(?:both |the |your )?feet planted)"
+        r"(?: (?:on|against) (?:a |the )?(?P<surface>ground|floor|bench|wall))?"
+        + boundary,
+        feet_setup,
+    )
+    if feet:
+        surface = feet["surface"] or "ground"
+        requirements["required"].append({
+            "region": "foot", "side": "both",
+            "surface": "ground" if surface == "floor" else surface,
+            "contactMode": "stationary",
+        })
+    if bench:
+        requirements["required"].append({"region": "upper_back", "side": "center", "surface": "bench"})
+    return requirements
+
+
 def reconcile_exercise_motion_contract_definition(
     contract: dict[str, Any], exercise: ExerciseEntry,
 ) -> dict[str, Any]:
@@ -5242,12 +5278,10 @@ def reconcile_exercise_motion_contract_definition(
         )
         if hard_support is None:
             raise ValueError("exercise definition bodySupportRequirements is invalid")
-    elif contract.get("contractScope") == "definition_only" and definition is not None:
-        # A definition lacking explicit typed support does not oblige any
-        # contact. Keep the normalized empty obligation and, when a current
-        # pre-video projection exists, retain it only as a discovery hint that
-        # asks source inspection to confirm or reject it.
-        hard_support = {"required": [], "prohibited": []}
+    elif definition is not None:
+        compiled_support = _compile_approved_legacy_body_support(source_definition)
+        if compiled_support["required"] or contract.get("contractScope") == "definition_only":
+            hard_support = compiled_support
         if projected_support:
             candidate_hints = contract.get(_BODY_SUPPORT_DISCOVERY_HINTS_FIELD)
             if candidate_hints is None:

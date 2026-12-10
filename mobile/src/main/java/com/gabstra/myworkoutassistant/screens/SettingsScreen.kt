@@ -153,6 +153,23 @@ internal fun toggleVisibleId(
     if (id in current) current - id else current + id
 }
 
+internal fun setVisibleIds(selectedIds: Set<UUID>?, allIds: Set<UUID>, ids: Set<UUID>, visible: Boolean): Set<UUID>? {
+    val current = selectedIds ?: allIds
+    val updated = if (visible) current + ids else current - ids
+    return if (selectedIds == null && updated == allIds) null else updated
+}
+
+internal fun setGroupedWorkoutVisibility(
+    planIds: Set<UUID>?, workoutIds: Set<UUID>?, allPlanIds: Set<UUID>, allWorkoutIds: Set<UUID>,
+    planId: UUID, groupIds: Set<UUID>, workoutId: UUID, visible: Boolean,
+): Pair<Set<UUID>?, Set<UUID>?> {
+    val planSelected = planIds == null || planId in planIds
+    val currentWorkouts = if (visible && !planSelected) setVisibleIds(workoutIds, allWorkoutIds, groupIds, false) else workoutIds
+    val updated = setVisibleIds(currentWorkouts, allWorkoutIds, setOf(workoutId), visible)
+    val anySelected = groupIds.any { updated == null || it in updated }
+    return setVisibleIds(planIds, allPlanIds, setOf(planId), anySelected) to updated
+}
+
 @Composable
 private fun WatchVisibilityRow(
     label: String,
@@ -160,19 +177,21 @@ private fun WatchVisibilityRow(
     onToggle: () -> Unit,
     indent: androidx.compose.ui.unit.Dp = 0.dp,
     emphasized: Boolean = false,
+    enabled: Boolean = true,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(start = indent)
-            .clickable(onClick = onToggle)
+            .clickable(enabled = enabled, onClick = onToggle)
             .padding(vertical = Spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
     ) {
         Checkbox(
             checked = checked,
-            onCheckedChange = null
+            onCheckedChange = null,
+            enabled = enabled,
         )
         Text(
             text = label,
@@ -225,6 +244,12 @@ fun SettingsScreen(
     val polarDisplayNameState = remember { mutableStateOf(polarConfig?.displayName ?: "") }
     val whoopDeviceIdState = remember { mutableStateOf(whoopConfig?.deviceId ?: "") }
     val whoopDisplayNameState = remember { mutableStateOf(whoopConfig?.displayName ?: "") }
+    val cyclingPowerNameState = remember {
+        mutableStateOf(workoutStore.cyclingPowerDeviceName ?: context
+            .getSharedPreferences("cycling_power_source", android.content.Context.MODE_PRIVATE).getString("name", "").orEmpty())
+    }
+    val cyclingPowerNameEdited = remember { mutableStateOf(false) }
+    val cyclingPowerDisplayModeState = remember { mutableStateOf(workoutStore.cyclingPowerDisplayMode) }
     val visiblePlanIdsState = remember {
         mutableStateOf(workoutStore.visibleWorkoutPlanIds?.toSet())
     }
@@ -698,17 +723,17 @@ fun SettingsScreen(
                         val plan = group.plan
                         if (plan != null) {
                             val selectedIds = visiblePlanIdsState.value
-                            val checked = selectedIds == null || plan.id in selectedIds
+                            val workoutIds = group.workouts.mapTo(linkedSetOf()) { it.id }
+                            val checked = (selectedIds == null || plan.id in selectedIds) &&
+                                workoutIds.any { visibleWorkoutIdsState.value == null || it in visibleWorkoutIdsState.value.orEmpty() }
                             WatchVisibilityRow(
                                 label = plan.name,
                                 checked = checked,
                                 emphasized = true,
+                                enabled = workoutIds.isNotEmpty(),
                                 onToggle = {
-                                    visiblePlanIdsState.value = toggleVisibleId(
-                                        selectedIds = visiblePlanIdsState.value,
-                                        allIds = allPlanIds,
-                                        id = plan.id,
-                                    )
+                                    visiblePlanIdsState.value = setVisibleIds(visiblePlanIdsState.value, allPlanIds, setOf(plan.id), !checked)
+                                    visibleWorkoutIdsState.value = setVisibleIds(visibleWorkoutIdsState.value, allWorkoutIds, workoutIds, !checked)
                                 },
                             )
                         } else {
@@ -721,17 +746,23 @@ fun SettingsScreen(
                         }
                         group.workouts.forEach { workout ->
                             val selectedIds = visibleWorkoutIdsState.value
-                            val checked = selectedIds == null || workout.id in selectedIds
+                            val checked = (selectedIds == null || workout.id in selectedIds) &&
+                                (plan == null || visiblePlanIdsState.value == null || plan.id in visiblePlanIdsState.value.orEmpty())
                             WatchVisibilityRow(
                                 label = workout.name,
                                 checked = checked,
                                 indent = Spacing.md,
                                 onToggle = {
-                                    visibleWorkoutIdsState.value = toggleVisibleId(
-                                        selectedIds = visibleWorkoutIdsState.value,
-                                        allIds = allWorkoutIds,
-                                        id = workout.id,
-                                    )
+                                    if (plan != null) {
+                                        val (plans, workouts) = setGroupedWorkoutVisibility(
+                                            visiblePlanIdsState.value, visibleWorkoutIdsState.value, allPlanIds, allWorkoutIds,
+                                            plan.id, group.workouts.mapTo(linkedSetOf()) { it.id }, workout.id, !checked,
+                                        )
+                                        visiblePlanIdsState.value = plans
+                                        visibleWorkoutIdsState.value = workouts
+                                    } else {
+                                        visibleWorkoutIdsState.value = setVisibleIds(visibleWorkoutIdsState.value, allWorkoutIds, setOf(workout.id), !checked)
+                                    }
                                 },
                             )
                         }
@@ -1041,6 +1072,12 @@ fun SettingsScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(vertical = Spacing.xs)
+                    )
+                    CyclingPowerSettings(
+                        deviceName = cyclingPowerNameState.value,
+                        onDeviceNameChange = { cyclingPowerNameState.value = it; cyclingPowerNameEdited.value = true },
+                        displayMode = cyclingPowerDisplayModeState.value,
+                        onDisplayModeChange = { cyclingPowerDisplayModeState.value = it },
                     )
                 }
             }
@@ -1419,6 +1456,10 @@ fun SettingsScreen(
 
                         val newWorkoutStore = workoutStore.copy(
                             externalHeartRateConfigs = externalHeartRateConfigs,
+                            cyclingPowerDeviceName = cyclingPowerNameState.value.trim().let { name ->
+                                if (name.isEmpty() && !cyclingPowerNameEdited.value && workoutStore.cyclingPowerDeviceName == null) null else name
+                            },
+                            cyclingPowerDisplayMode = cyclingPowerDisplayModeState.value,
                             birthDateYear = birthDateYear,
                             weightKg = weight,
                             heightCm = heightCm,

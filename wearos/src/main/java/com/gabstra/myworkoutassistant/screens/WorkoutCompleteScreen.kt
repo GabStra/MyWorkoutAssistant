@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,9 +38,15 @@ import com.gabstra.myworkoutassistant.preview.WearPreviewDevices
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import androidx.navigation.NavController
+import androidx.wear.compose.material3.ScreenScaffold
+import androidx.wear.compose.material3.ScrollIndicator
+import androidx.wear.compose.material3.ScrollIndicatorDefaults
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import com.gabstra.myworkoutassistant.composables.CustomDialogYesOnLongPress
+import com.gabstra.myworkoutassistant.composables.styledMetricSuffixes
+import com.gabstra.myworkoutassistant.composables.SetValueSection
+import com.gabstra.myworkoutassistant.composables.ProgressionComparisonHeader
 import com.gabstra.myworkoutassistant.composables.ProgressionInfo
 import com.gabstra.myworkoutassistant.composables.calculateWorkoutProgression
 import com.gabstra.myworkoutassistant.composables.ProgressionSectionContent
@@ -52,8 +59,9 @@ import com.gabstra.myworkoutassistant.data.HapticsViewModel
 import com.gabstra.myworkoutassistant.data.Screen
 import com.gabstra.myworkoutassistant.data.SensorDataViewModel
 import com.gabstra.myworkoutassistant.data.cancelWorkoutInProgressNotification
-import com.gabstra.myworkoutassistant.data.verticalColumnScrollbar
 import com.gabstra.myworkoutassistant.R
+import com.gabstra.myworkoutassistant.shared.MediumDarkGray
+import com.gabstra.myworkoutassistant.presentation.theme.tertiaryContent
 import com.gabstra.myworkoutassistant.presentation.theme.asNumeral
 import com.gabstra.myworkoutassistant.presentation.theme.baseline
 import com.gabstra.myworkoutassistant.presentation.theme.darkScheme
@@ -324,7 +332,8 @@ fun WorkoutCompleteScreen(
         onRetrySaveClick = { requestCompletionPush() },
         progressionContent = {
             ProgressionSectionContent(
-                modifier = Modifier.weight(1f),
+                inline = true,
+                showHeader = false,
                 progressionData = progressionInfos,
                 showLoading = progressionInfos == null,
             )
@@ -461,136 +470,98 @@ internal fun WorkoutCompleteScreenContent(
             progressionFallbackAvailable = progressionFallbackAvailable,
         )
 
-        Column(
-            verticalArrangement = Arrangement.SpaceBetween,
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 6.dp)
-                .padding(
-                    top = WorkoutPagerHeaderReservedHeight + 2.5.dp,
-                    bottom = 12.dp,
+        val showingComparison = (recap == null && persistenceSettledAndVerified && !progressionIsEmpty) ||
+            (recap != null && !showingRecap)
+        val scrollState = rememberScrollState()
+        LaunchedEffect(showingRecap) { scrollState.scrollTo(0) }
+        ScreenScaffold(
+            scrollState = scrollState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(0.dp),
+            scrollIndicator = {
+                ScrollIndicator(
+                    state = scrollState,
+                    modifier = Modifier.testTag("workoutCompletionScrollIndicator"),
+                    colors = ScrollIndicatorDefaults.colors(
+                        indicatorColor = MaterialTheme.colorScheme.onBackground,
+                        trackColor = MediumDarkGray,
+                    ),
                 )
-        ) {
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = stringResource(R.string.wear_completed_label),
-                    textAlign = TextAlign.Center,
-                    style = headerStyle,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-
-                // Until the persisted recap arrives, keep a compact, immediately useful
-                // header instead of leaving the page looking empty behind a spinner.
-                if (recap == null) {
-                    provisionalElapsedSeconds?.let { elapsedSeconds ->
-                        Text(
-                            text = formatRecapElapsedSeconds(elapsedSeconds),
-                            style = MaterialTheme.typography.titleMedium,
-                            textAlign = TextAlign.Center,
-                        )
-                    }
-                    Text(
-                        text = workoutName,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 20.dp, vertical = 1.dp),
-                        style = MaterialTheme.typography.bodySmall,
-                        textAlign = TextAlign.Center,
-                        maxLines = if (compact) 1 else 2,
-                        overflow = TextOverflow.Ellipsis,
+            },
+        ) { _ ->
+            Column(modifier = Modifier.fillMaxSize()) {
+                if (showingComparison) {
+                    ProgressionComparisonHeader(
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp,
+                            top = WorkoutPagerHeaderReservedHeight + 4.dp, bottom = 5.dp)
+                            .testTag("workoutComparisonHeader"),
                     )
                 }
-
-                if (recap == null && !persistenceSettledAndVerified) {
-                    // Honest, non-success status while the completion row is not confirmed
-                    // durable. The pinned action below is the accessible retry when needed.
-                    // (A verified session always builds a recap; this branch never hides it.)
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth(),
-                        contentAlignment = Alignment.Center,
-                    ) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .verticalScroll(scrollState)
+                        .testTag("workoutRecapStats")
+                        .padding(start = 16.dp, end = 16.dp,
+                            top = if (showingComparison) 0.dp else WorkoutPagerHeaderReservedHeight + 4.dp,
+                            bottom = 44.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    if (!showingComparison) Text(
+                        text = stringResource(R.string.wear_completed_label),
+                        textAlign = TextAlign.Center,
+                        style = headerStyle,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (recap == null && !showingComparison) {
+                        provisionalElapsedSeconds?.let { elapsedSeconds ->
+                            Text(text = formatRecapElapsedSeconds(elapsedSeconds),
+                                style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+                        }
+                        Text(text = workoutName, modifier = Modifier.fillMaxWidth(),
+                            style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+                    }
+                    if (recap == null && !persistenceSettledAndVerified) {
                         Text(
-                            modifier = Modifier.testTag("workoutCompletionStatus"),
-                            text = stringResource(
-                                if (retrySaveAvailable) {
-                                    R.string.wear_completion_save_pending
-                                } else {
-                                    R.string.wear_completion_saving
-                                }
-                            ),
-                            textAlign = TextAlign.Center,
-                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.testTag("workoutCompletionStatus").padding(vertical = 12.dp),
+                            text = stringResource(if (retrySaveAvailable) R.string.wear_completion_save_pending
+                                else R.string.wear_completion_saving),
+                            textAlign = TextAlign.Center, style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                    } else if (showingRecap) {
+                        WorkoutRecapStatsBlock(workoutName, recap, distanceUnit, compact)
+                    } else {
+                        progressionContent()
                     }
-                } else if (recap != null && (progressionIsEmpty || showingRecap)) {
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth(),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        WorkoutRecapStatsBlock(
-                            workoutName = workoutName,
-                            recap = recap,
-                            distanceUnit = distanceUnit,
-                            compact = compact,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    }
-                } else {
-                    // Kept as a direct Column child so the progression section's weight
-                    // modifier still owns the remaining height.
-                    progressionContent()
+                    WearPrimaryButton(
+                        modifier = Modifier.widthIn(max = 150.dp).fillMaxWidth(if (compact) 0.9f else 1f)
+                            .padding(top = 6.dp)
+                            .testTag("workoutCompletionPrimaryAction"),
+                        text = stringResource(when (primaryAction.action) {
+                            WorkoutCompletionPrimaryAction.Saving -> R.string.wear_completion_saving
+                            WorkoutCompletionPrimaryAction.RetrySave -> R.string.wear_completion_retry_save
+                            WorkoutCompletionPrimaryAction.LoadingComparison -> R.string.wear_completion_loading_comparison
+                            WorkoutCompletionPrimaryAction.SkipComparison -> R.string.wear_completion_skip_comparison
+                            WorkoutCompletionPrimaryAction.Next -> R.string.page_nav_cd_next
+                            WorkoutCompletionPrimaryAction.Done -> R.string.wear_done
+                        }),
+                        enabled = primaryAction.enabled,
+                        onClick = {
+                            when (primaryAction.action) {
+                                WorkoutCompletionPrimaryAction.Next -> recapAcknowledged = true
+                                WorkoutCompletionPrimaryAction.RetrySave -> onRetrySaveClick()
+                                WorkoutCompletionPrimaryAction.SkipComparison,
+                                WorkoutCompletionPrimaryAction.Done -> onDoneClick()
+                                WorkoutCompletionPrimaryAction.Saving,
+                                WorkoutCompletionPrimaryAction.LoadingComparison -> Unit
+                            }
+                        },
+                    )
                 }
             }
-
-            // Keep the single primary action pinned outside scrollable content: on a
-            // 198dp round display the old in-column button was clipped by the bottom
-            // curve or pushed off-screen by a long workout name.
-            WearPrimaryButton(
-                modifier = Modifier
-                    .align(Alignment.CenterHorizontally)
-                    // Cap the width first so the button stays inside the round bottom curve;
-                    // 198dp round screens get a slightly narrower pill so its lower
-                    // shoulders stay inside the mask; larger screens use the full cap.
-                    .widthIn(max = 150.dp)
-                    .fillMaxWidth(if (compact) 0.86f else 1f)
-                    .testTag("workoutCompletionPrimaryAction"),
-                text = stringResource(
-                    when (primaryAction.action) {
-                        WorkoutCompletionPrimaryAction.Saving ->
-                            R.string.wear_completion_saving
-                        WorkoutCompletionPrimaryAction.RetrySave ->
-                            R.string.wear_completion_retry_save
-                        WorkoutCompletionPrimaryAction.LoadingComparison ->
-                            R.string.wear_completion_loading_comparison
-                        WorkoutCompletionPrimaryAction.SkipComparison ->
-                            R.string.wear_completion_skip_comparison
-                        WorkoutCompletionPrimaryAction.Next -> R.string.page_nav_cd_next
-                        WorkoutCompletionPrimaryAction.Done -> R.string.wear_done
-                    }
-                ),
-                enabled = primaryAction.enabled,
-                onClick = {
-                    when (primaryAction.action) {
-                        WorkoutCompletionPrimaryAction.Next -> recapAcknowledged = true
-                        WorkoutCompletionPrimaryAction.RetrySave -> onRetrySaveClick()
-                        WorkoutCompletionPrimaryAction.SkipComparison,
-                        WorkoutCompletionPrimaryAction.Done -> onDoneClick()
-                        WorkoutCompletionPrimaryAction.Saving,
-                        WorkoutCompletionPrimaryAction.LoadingComparison -> Unit
-                    }
-                },
-            )
         }
     }
 }
@@ -841,20 +812,14 @@ private fun NextWorkoutCompleteScreenPreview() {
         persistenceSettledAndVerified = true,
         progressionContent = {
             ProgressionSectionContent(
-                modifier = Modifier.weight(1f),
+                inline = true,
+                showHeader = false,
                 progressionData = previewProgressionData(),
             )
         },
     )
 }
 
-/**
- * Recap shown in the center slot when there is no progression data.
- *
- * The whole block scrolls inside its weighted slot, so a long workout name and up
- * to five stat rows stay readable on a 198dp Watch 4 while the primary button
- * remains pinned below.
- */
 @Composable
 private fun WorkoutRecapStatsBlock(
     workoutName: String,
@@ -863,22 +828,11 @@ private fun WorkoutRecapStatsBlock(
     compact: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val scrollState = rememberScrollState()
     val labelStyle = MaterialTheme.typography.bodyExtraSmall
-    // The stats block is full-width, but on 198dp round displays its right edge falls
-    // outside the visible circle near the top of the block. Inset the scrollbar so the
-    // whole track/thumb stays inside the round mask instead of being clipped.
-    val scrollbarEndPaddingPx = with(LocalDensity.current) { 14.dp.toPx() }
     Column(
-        modifier = modifier
-            .verticalColumnScrollbar(
-                scrollState = scrollState,
-                endPadding = scrollbarEndPaddingPx,
-            )
-            .verticalScroll(scrollState)
-            .testTag("workoutRecapStats"),
+        modifier = modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(if (compact) 1.dp else 2.dp),
+        verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 10.dp),
     ) {
         Text(
             text = workoutName,
@@ -894,44 +848,49 @@ private fun WorkoutRecapStatsBlock(
             maxLines = if (compact) 2 else 3,
             overflow = TextOverflow.Ellipsis,
         )
-        Text(
-            text = stringResource(R.string.wear_recap_time),
-            style = labelStyle,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(
-            modifier = Modifier.testTag("workoutRecapTime"),
-            text = formatRecapElapsedSeconds(recap.elapsedSeconds),
-            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
-            color = MaterialTheme.colorScheme.primary,
-        )
-        recap.estimatedKcal?.let { kcal ->
-            WorkoutRecapStatRow(
-                label = stringResource(R.string.wear_recap_active_calories),
-                value = stringResource(R.string.wear_recap_calories_value, kcal),
-                compact = compact,
+        SetValueSection(
+            label = stringResource(R.string.wear_recap_time),
+            headerStyle = labelStyle,
+        ) {
+            Text(
+                modifier = Modifier.testTag("workoutRecapTime"),
+                text = formatRecapElapsedSeconds(recap.elapsedSeconds),
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onSurface,
             )
         }
-        recap.totalSessionKcal?.let { kcal ->
-            WorkoutRecapStatRow(
-                label = stringResource(R.string.wear_recap_total_calories),
-                value = stringResource(R.string.wear_recap_calories_value, kcal),
-                compact = compact,
-            )
-        }
-        recap.totalDistanceMeters?.let { meters ->
-            WorkoutRecapStatRow(
-                label = stringResource(R.string.wear_recap_distance),
-                value = formatRecapDistance(meters, distanceUnit),
-                compact = compact,
-            )
-        }
-        recap.averageHeartRateBpm?.let { bpm ->
-            WorkoutRecapStatRow(
-                label = stringResource(R.string.wear_recap_average_heart_rate),
-                value = "$bpm bpm",
-                compact = compact,
-            )
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            recap.estimatedKcal?.let { kcal ->
+                WorkoutRecapStatRow(
+                    label = stringResource(R.string.wear_recap_active_calories),
+                    value = stringResource(R.string.wear_recap_calories_value, kcal),
+                    suffix = "kcal",
+                    compact = compact,
+                )
+            }
+            recap.totalSessionKcal?.let { kcal ->
+                WorkoutRecapStatRow(
+                    label = stringResource(R.string.wear_recap_total_calories),
+                    value = stringResource(R.string.wear_recap_calories_value, kcal),
+                    suffix = "kcal",
+                    compact = compact,
+                )
+            }
+            recap.totalDistanceMeters?.let { meters ->
+                WorkoutRecapStatRow(
+                    label = stringResource(R.string.run_label_distance, distanceUnit.recapAbbreviation()),
+                    value = formatRecapDistanceValue(meters, distanceUnit),
+                    compact = compact,
+                )
+            }
+            recap.averageHeartRateBpm?.let { bpm ->
+                WorkoutRecapStatRow(
+                    label = stringResource(R.string.wear_recap_average_heart_rate),
+                    value = "$bpm bpm",
+                    suffix = "bpm",
+                    compact = compact,
+                )
+            }
         }
     }
 }
@@ -942,13 +901,15 @@ private fun WorkoutRecapStatRow(
     label: String,
     value: String,
     compact: Boolean,
+    suffix: String = "",
 ) {
+    val styledValue = styledMetricSuffixes(value, MaterialTheme.colorScheme.tertiaryContent, suffix)
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(
-                horizontal = if (compact) 18.dp else 34.dp,
-                vertical = if (compact) 0.5.dp else 1.dp,
+                horizontal = if (compact) 12.dp else 24.dp,
+                vertical = 1.dp,
             ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -958,13 +919,11 @@ private fun WorkoutRecapStatRow(
             text = label,
             style = MaterialTheme.typography.bodyExtraSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            // One line fits every current locale on the compact 40mm row; wrapping is a
-            // readable fallback for longer translations instead of truncating the label.
-            maxLines = if (compact) 2 else 1,
-            overflow = TextOverflow.Ellipsis,
+            softWrap = true,
         )
         Text(
-            text = value,
+            modifier = Modifier.padding(start = 8.dp),
+            text = styledValue,
             style = MaterialTheme.typography.bodySmall.asNumeral(),
             textAlign = TextAlign.End,
             maxLines = 1,
@@ -999,7 +958,8 @@ private fun PopulatedWorkoutCompleteScreenPreview() {
                 onDoneClick = {},
                 progressionContent = {
                     ProgressionSectionContent(
-                        modifier = Modifier.weight(1f),
+                        inline = true,
+                        showHeader = false,
                         progressionData = previewProgressionData(),
                     )
                 }
@@ -1007,3 +967,4 @@ private fun PopulatedWorkoutCompleteScreenPreview() {
         }
     }
 }
+

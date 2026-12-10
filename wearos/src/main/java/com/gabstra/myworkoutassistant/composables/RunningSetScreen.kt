@@ -106,6 +106,7 @@ internal fun RunningSetScreen(
     exerciseTitleComposable: @Composable () -> Unit,
     customComponentWrapper: @Composable (@Composable () -> Unit) -> Unit,
     previewState: RunningSetScreenPreviewState? = null,
+    reserveCueSpace: Boolean = false,
 ) {
     val context = LocalContext.current
     val liveTracker by RunningTrackingService.state.collectAsState()
@@ -307,7 +308,7 @@ internal fun RunningSetScreen(
                     ),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(
-                    if (compactRoundScreen) CompactRunningSetItemSpacing else 5.dp,
+                    if (compactRoundScreen && !(tracker.running && reserveCueSpace)) CompactRunningSetItemSpacing else 5.dp,
                 ),
             ) {
                 if (!completed && !tracker.running) exerciseTitleComposable()
@@ -332,7 +333,7 @@ internal fun RunningSetScreen(
                             maxLines = 1,
                         )
                     }
-                } else {
+                } else if (!compactRoundScreen || !tracker.running || !reserveCueSpace) {
                     Text(
                         text = environmentLabel,
                         style = MaterialTheme.typography.labelSmall,
@@ -397,11 +398,12 @@ internal fun RunningSetScreen(
                     SetValueSection(label = stringResource(R.string.run_label_elapsed), headerStyle = MaterialTheme.typography.bodyExtraSmall) {
                         TightNumericText(
                             text = formatElapsed(elapsedMillis),
-                            style = MaterialTheme.typography.numeralSmall,
+                            style = if (compactRoundScreen && reserveCueSpace) MaterialTheme.typography.numeralExtraSmall
+                                else MaterialTheme.typography.numeralSmall,
                         )
                     }
                 }
-                if (!compactRoundScreen) {
+                if (!compactRoundScreen || (!tracker.running && elapsedMillis == 0L && !completed)) {
                     primaryPlayAction?.let { (contentDescription, onClick) ->
                         RunPlayIconButton(contentDescription = contentDescription, onClick = onClick)
                     }
@@ -459,7 +461,7 @@ internal fun RunningSetScreen(
                         }
                     }
                 }
-                if (!completed) {
+                if (!completed && (tracker.running || elapsedMillis > 0L)) {
                     val (goalLabel, goalValue) = goalLabelAndValue(prescription, distanceUnit)
                     if (compactRoundScreen) {
                         // One line instead of the stacked label+value cell: keeps the 15 sp value

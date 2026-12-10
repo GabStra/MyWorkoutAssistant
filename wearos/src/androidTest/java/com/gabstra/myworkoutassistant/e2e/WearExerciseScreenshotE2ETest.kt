@@ -82,7 +82,7 @@ class WearExerciseScreenshotE2ETest {
             Thread.sleep(500)
             assertTrue("Failed to capture ${scenario.name}", device.takeScreenshot(File(captures, "${scenario.name}.png")))
             if (scenario.openPage == ExercisePreviewPage.DETAIL && hasPlates) {
-                val weight = if (scenario.setType == ExercisePreviewSetType.WEIGHT) "80.00" else "20.00"
+                val weight = if (scenario.setType == ExercisePreviewSetType.WEIGHT) "80" else "20"
                 val layouts = mutableListOf<TextLayoutResult>()
                 val nodes = composeRule.onAllNodesWithText(weight, useUnmergedTree = true)
                 val visibleIndex = nodes.fetchSemanticsNodes().indexOfFirst { it.boundsInRoot.left in 0f..device.displayWidth.toFloat() }
@@ -114,7 +114,7 @@ class WearExerciseScreenshotE2ETest {
                         val index = nodes.fetchSemanticsNodes().indices.first { nodes[it].isDisplayed() }
                         return nodes[index].fetchSemanticsNode().boundsInRoot.center.x
                     }
-                    val weight = if (scenario.setType == ExercisePreviewSetType.WEIGHT) "80.00" else "20.00"
+                    val weight = if (scenario.setType == ExercisePreviewSetType.WEIGHT) "80" else "20"
                     val reps = if (scenario.setType == ExercisePreviewSetType.WEIGHT) "8" else "12"
                     assertTrue("Weight header must align with the values", kotlin.math.abs(
                         visibleCenter(context.getString(R.string.set_label_weight_kg)) - visibleCenter(weight)

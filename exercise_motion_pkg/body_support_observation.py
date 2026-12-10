@@ -1146,6 +1146,7 @@ def _contact_timeline_candidates(source_pose, evidence):
             indexes = sorted({0, len(valid) - 1})
             candidates.extend(valid[index] for index in indexes)
 
+
     upper_back_surface = answer.get('upperBackContactSurface')
     if (answer.get('upperBack') == 'stationary_support'
             and upper_back_surface in _SUPPORT_SURFACES):
@@ -1351,8 +1352,11 @@ _CONTACT_CHOICES = {
     'unresolved': ('unknown', 'unknown', False),
 }
 _NONFOOT_CONTACT_CHOICES = {
-    'direct_contact': ('direct_contact', None, True),
-    'no_contact': ('no_contact', 'none', True),
+    # A contact-state label does not independently establish that the
+    # interface was visible. Preserve the label while leaving visibility
+    # unknown until a source-bound visibility review exists.
+    'direct_contact': ('direct_contact', None, False),
+    'no_contact': ('no_contact', 'none', False),
     'unresolved': ('unknown', 'unknown', False),
 }
 
@@ -1421,7 +1425,7 @@ def _validated_contact_timeline_response(raw, candidates, *, allow_partial=False
             surface = expected_surface
         if state not in allowed_states or surface not in _CONTACT_SURFACES or type(visible) is not bool:
             continue
-        if visible is False and state != 'unknown':
+        if visible is False and state not in {'unknown', 'direct_contact', 'no_contact'}:
             continue
         if state in {'full_sole', 'forefoot', 'heel_only'}:
             if visible is not True or surface not in {'ground', 'raised_surface'}:
@@ -1430,7 +1434,7 @@ def _validated_contact_timeline_response(raw, candidates, *, allow_partial=False
             continue
         elif state == 'unknown' and surface not in {'none', 'unknown'}:
             continue
-        elif state == 'direct_contact' and (landmark not in {'knee', 'joint', 'region'} or not visible
+        elif state == 'direct_contact' and (landmark not in {'knee', 'joint', 'region'}
                                              or surface not in (_SUPPORT_SURFACES
                                                                 | _HAND_SUPPORT_SURFACES
                                                                 | _ANKLE_SUPPORT_SURFACES
@@ -1438,7 +1442,7 @@ def _validated_contact_timeline_response(raw, candidates, *, allow_partial=False
                                                                    and candidate.get('contactRegion') == 'foot'
                                                                    else set()))):
             continue
-        elif state == 'no_contact' and (landmark not in {'knee', 'joint', 'region'} or not visible
+        elif state == 'no_contact' and (landmark not in {'knee', 'joint', 'region'}
                                          or surface not in {'none', 'unknown'}):
             continue
         normalized.append({
@@ -1454,7 +1458,8 @@ def _validated_contact_timeline_response(raw, candidates, *, allow_partial=False
                if landmark in {'knee', 'joint'} else {}),
             'contactState': state,
             'surface': surface,
-            'visible': visible,
+            'visible': (False if landmark in {'knee', 'joint', 'region'}
+                        and state in {'direct_contact', 'no_contact'} else visible),
             'sourceTrackStationary': candidate.get('sourceTrackStationary', True),
             **({'reviewOnly': True} if candidate.get('reviewOnly') is True else {}),
             'sourcePoseFrameIndex': candidate['poseFrameIndex'],
@@ -1778,7 +1783,7 @@ def validated_body_support_contact_timeline(observed, *, expected_video_sha256=N
         if landmark in {'knee', 'joint'} and row.get(
                 'contactRegion', _contact_region_for_locator(joint_name)) != _contact_region_for_locator(joint_name):
             return None
-        if visible is False and state != 'unknown':
+        if visible is False and state not in {'unknown', 'direct_contact', 'no_contact'}:
             return None
         if state in {'full_sole', 'forefoot', 'heel_only', 'airborne'} and landmark != 'foot':
             return None
@@ -1794,14 +1799,31 @@ def validated_body_support_contact_timeline(observed, *, expected_video_sha256=N
                                 | _ANKLE_SUPPORT_SURFACES)
             if landmark == 'region' and row.get('contactRegion') == 'foot':
                 allowed_surfaces = allowed_surfaces | {'raised_surface'}
-            if (landmark not in {'knee', 'joint', 'region'} or not visible
+            if (landmark not in {'knee', 'joint', 'region'}
                     or surface not in allowed_surfaces):
                 return None
-        elif state == 'no_contact' and (landmark not in {'knee', 'joint', 'region'} or not visible
+        elif state == 'no_contact' and (landmark not in {'knee', 'joint', 'region'}
                                          or surface not in {'none', 'unknown'}):
             return None
         seen.add(sample_id)
-        normalized.append({**row, 'sourceTimeSec': source_time})
+        # This atlas's choice is the model's contact label, not an independent
+        # finding that the interface was visible. Preserve it as raw evidence
+        # but do not expose it as an effective contact conclusion.
+        unverified_nonfoot_label = (
+            landmark in {'knee', 'joint', 'region'}
+            and state in {'direct_contact', 'no_contact'})
+        effective_state = 'unknown' if unverified_nonfoot_label else state
+        effective_surface = ('unknown' if unverified_nonfoot_label else surface)
+        if unverified_nonfoot_label:
+            normalized.append({
+                **row, 'sourceTimeSec': source_time,
+                'contactState': effective_state, 'surface': effective_surface,
+                'rawContactState': row.get('rawContactState', state),
+                'rawContactSurface': row.get('rawContactSurface', surface),
+                'effectiveVisibility': 'unknown',
+            })
+        else:
+            normalized.append({**row, 'sourceTimeSec': source_time})
     sample_ids = {row['sampleId'] for row in normalized}
     declared_complete = timeline.get('complete')
     if declared_complete is not None and type(declared_complete) is not bool:
@@ -1898,8 +1920,102 @@ def _contact_timeline_request_fingerprint(rows, video_sha256, review_identity):
     return hashlib.sha256(json.dumps(identity, separators=(',', ':')).encode()).hexdigest()
 
 
+def _project_complete_contact_timeline(prior, prior_candidates, candidates, *,
+                                       digest, review_identity, fps, frame_count):
+    """Replay the complete parent before projecting point evidence."""
+    if (not isinstance(prior, dict)
+            or prior.get('policyVersion') != CONTACT_TIMELINE_POLICY_VERSION
+            or prior.get('reviewIdentity') != review_identity):
+        return None
+    old_ids = [row['sampleId'] for row in prior_candidates]
+    new_ids = [row['sampleId'] for row in candidates]
+    if (len(set(old_ids)) != len(old_ids) or len(set(new_ids)) != len(new_ids)
+            or not set(new_ids) < set(old_ids) or prior.get('expectedSampleIds') != old_ids
+            or _contact_timeline_request_fingerprint(prior_candidates, digest, review_identity)
+            != prior.get('requestSha256')):
+        return None
+    if not validated_body_support_contact_timeline(
+            prior, expected_video_sha256=digest, require_complete=True):
+        return None
+    raw = prior.get('rawResponse')
+    if (not isinstance(raw, str)
+            or hashlib.sha256(raw.encode()).hexdigest() != prior.get('responseSha256')):
+        return None
+    prior_candidates_by_id = {row['sampleId']: row for row in prior_candidates}
+    old = {}
+    for row in prior_candidates:
+        index = round(row['sourceTimeSec'] * fps)
+        time = index / fps
+        if (not 0 <= index < frame_count
+                or not row['stationaryStartTimeSec'] <= time <= row['stationaryEndTimeSec']):
+            return None
+        old[row['sampleId']] = {**row, 'sourceFrameIndex': index, 'sourceFps': fps,
+                                'sourceTimeSec': time}
+    def unique_keys(pairs):
+        result = dict(pairs)
+        if len(result) != len(pairs):
+            raise ValueError('duplicate key in timeline response')
+        return result
+
+    batches = json.loads(raw, object_pairs_hook=unique_keys)
+    if not isinstance(batches, list):
+        return None
+    replayed = {}
+    for batch in batches:
+        ids = batch['sampleIds']
+        if not isinstance(ids, list) or not ids or len(ids) != len(set(ids)):
+            return None
+        selected = [old[sample_id] for sample_id in ids]
+        aliases = batch.get('aliasToSampleId')
+        answer = json.loads(batch['rawResponse'], object_pairs_hook=unique_keys)
+        if (isinstance(answer, dict) and 'samples' not in answer
+                and set(answer) != set(ids if aliases is None else aliases)):
+            return None
+        if aliases is not None:
+            if aliases != {chr(ord('A') + i): key for i, key in enumerate(ids)}:
+                return None
+            rows = _contact_timeline_alias_batch_response(batch['rawResponse'], selected, aliases)
+        else:
+            rows = _contact_timeline_batch_response(batch['rawResponse'], selected, is_foot=True)
+        if not rows:
+            return None
+        for row in rows:
+            key = row['sampleId']
+            if key in replayed:
+                return None
+            replayed[key] = row
+    if set(replayed) != set(old_ids) or prior['samples'] != [replayed[key] for key in old_ids]:
+        return None
+    projected = []
+    for row in candidates:
+        key = row['sampleId']
+        parent = old[key]
+        index = round(row['sourceTimeSec'] * fps)
+        # A changed interval need not change the pixels. Keep the older row's
+        # review-only restriction rather than upgrading it to stationary proof.
+        if (row['sourceTimeSec'] != prior_candidates_by_id[key]['sourceTimeSec']
+                or index != parent['sourceFrameIndex']
+                or not row['stationaryStartTimeSec'] <= index / fps <= row['stationaryEndTimeSec']
+                or any(row.get(field) != parent.get(field) for field in (
+                    'side', 'landmark', 'jointName', 'contactRegion', 'regionPoints',
+                    'expectedSurface', 'poseFrameIndex', 'point', 'ankle', 'heel', 'toe', 'knee'))):
+            return None
+        existing = replayed[key]
+        if (row.get('sourceTrackStationary') is False
+                and existing['sourceTrackStationary'] is not False):
+            return None
+        projected.append(existing)
+    return {
+        **{key: value for key, value in prior.items()
+           if key not in {'requestCandidates', 'requestContractFingerprint'}},
+        'samples': projected, 'expectedSampleIds': new_ids,
+        'requestSha256': _contact_timeline_request_fingerprint(candidates, digest, review_identity),
+        'projectedFromRequestSha256': prior['requestSha256'],
+    }
+
+
 def observe_foot_contact_timeline(video_path, source_pose, source_foot_support_evidence,
-                                  caption_images, cache_dir):
+                                  caption_images, cache_dir, *, prior_request_evidence=None):
     """Visually label bounded pose-selected foot crops at exact source times.
 
     Vision owns only visible contact state for each code-selected target crop.
@@ -1942,6 +2058,7 @@ def observe_foot_contact_timeline(video_path, source_pose, source_foot_support_e
                 'status': 'unknown', 'reason': 'no_bounded_unknown_stationary_contact_samples',
                 'samples': [], 'reviewIdentity': review_identity}
     all_candidates = list(candidates)
+    request_candidates = deepcopy(candidates)
     request_sha = _contact_timeline_request_fingerprint(candidates, digest, review_identity)
     cache = cache_dir / f'body-support-contact-timeline-{request_sha}.json'
     retained_rows = []
@@ -1949,6 +2066,38 @@ def observe_foot_contact_timeline(video_path, source_pose, source_foot_support_e
     existing_observation = evidence.get('bodySupportObservation')
     existing = (existing_observation.get('contactTimeline')
                 if isinstance(existing_observation, dict) else None)
+    contract_fingerprint = evidence.get('sourcePoseSupportContractFingerprint')
+    prior_candidates = None
+    # Legacy receipts did not record the crop request; require independent
+    # prior evidence to regenerate that request rather than guessing from IDs.
+    if (isinstance(prior_request_evidence, dict) and contract_fingerprint
+            and prior_request_evidence.get('sourceVideoSha256') == digest
+            and prior_request_evidence.get('sourcePoseSupportContractFingerprint') == contract_fingerprint
+            and (prior_request_evidence.get('footPatchEvidence') or {}).get('sourceVideoSha256') == digest
+            and (prior_request_evidence.get('footPatchEvidence') or {}).get('sourceTimeOriginSec') == pose_origin):
+        prior_candidates = _contact_timeline_candidates(pose, prior_request_evidence)
+    elif (isinstance(existing, dict) and contract_fingerprint
+          and existing.get('requestContractFingerprint') == contract_fingerprint):
+        prior_candidates = existing.get('requestCandidates')
+    if (prior_candidates and isinstance(existing, dict)
+            and existing.get('requestSha256') != request_sha
+            and same_clock and patch.get('sourceVideoSha256') == digest):
+        import cv2
+        capture = cv2.VideoCapture(str(video_path))
+        try:
+            fps = capture.get(cv2.CAP_PROP_FPS)
+            count = capture.get(cv2.CAP_PROP_FRAME_COUNT)
+        finally:
+            capture.release()
+        if np.isfinite(fps) and fps > 0 and np.isfinite(count) and count > 0:
+            try:
+                projected = _project_complete_contact_timeline(
+                    existing, prior_candidates, candidates, digest=digest,
+                    review_identity=review_identity, fps=fps, frame_count=int(count))
+            except (AttributeError, KeyError, TypeError, ValueError, OverflowError):
+                projected = None
+            if projected is not None:
+                return projected
     existing_rows = validated_body_support_contact_timeline(existing, expected_video_sha256=digest)
     if existing_rows and isinstance(existing, dict) and existing.get('reviewIdentity') == review_identity:
         existing_ids = {row['sampleId'] for row in existing_rows}
@@ -2325,6 +2474,8 @@ def observe_foot_contact_timeline(video_path, source_pose, source_foot_support_e
               'retryable': not complete,
               'reviewIdentity': review_identity,
               **coverage_fields,
+              'requestCandidates': request_candidates,
+              'requestContractFingerprint': contract_fingerprint,
               'priorResponses': [*retained_responses,
                                 *([*(cached.get('priorResponses') or []), cached.get('rawResponse')]
                                   if isinstance(cached, dict) else [])]}
@@ -2431,6 +2582,8 @@ def materialize_timed_visual_contact_points(evidence, frames=None, joint_names=N
                 or row['surface'] not in {'ground', 'raised_surface'}
                 or (row['surface'] == 'ground' and not allow_ground)
                 or (row['surface'] == 'raised_surface' and row['contactState'] != 'forefoot')
+                # Cached heel rows cannot establish material stationarity until
+                # the producer and consumer share a verified clock-domain join.
                 or row['contactState'] not in {'full_sole', 'forefoot'}):
             continue
         source_side = row['side']
@@ -2453,7 +2606,8 @@ def materialize_timed_visual_contact_points(evidence, frames=None, joint_names=N
         point = {
             'jointName': joint,
             'supportKind': 'exact_timed_visual_contact',
-            'contactState': ('full_sole' if row['contactState'] == 'full_sole'
+            'contactState': ('heel_only' if row['contactState'] == 'heel_only'
+                             else 'full_sole' if row['contactState'] == 'full_sole'
                              and not heel_unobserved and not indistinguishable_forefoot
                              and not neutral_pitch_forefoot
                              and patch_support != 'toe_only'
@@ -2485,10 +2639,10 @@ def materialize_timed_visual_contact_points(evidence, frames=None, joint_names=N
     return evidence
 
 
-def _stance_has_conflicting_observations(evidence, side, *, allow_forefoot=False):
+def _has_registered_material_stationarity_conflict(
+        evidence, side, source_frame_index=None, region_role=None):
+    """Return whether registered same-source shoe material rejects stationarity."""
     patch = evidence.get('footPatchEvidence') or {}
-    foot_patch = (patch.get('feet') or {}).get(side) or {}
-    states = foot_patch.get('states') or []
     source_material = evidence.get('sourceMaterialStationarityEvidence') or {}
     patch_material = patch.get('materialStationarityEvidence') or {}
     material_rows = [
@@ -2503,12 +2657,57 @@ def _stance_has_conflicting_observations(evidence, side, *, allow_forefoot=False
                 or row.get('passed') is not False
                 or not material_episode_scene_registered(row)):
             return False
+        if source_frame_index is not None:
+            start, end = row.get('startFrame'), row.get('endFrame')
+            if (type(start) is not int or type(end) is not int
+                    or not start <= source_frame_index <= end):
+                return False
+        roles = ({region_role} if isinstance(region_role, str)
+                 else set(region_role or ()))
+        if roles and row.get('regionRole') not in roles:
+            return False
         hashes = [value for value in (
             evidence.get('sourceVideoSha256'), patch.get('sourceVideoSha256'),
             container.get('sourceVideoSha256'), row.get('sourceVideoSha256'),
         ) if isinstance(value, str) and value]
         return len(set(hashes)) <= 1
 
+    return any(registered_source_conflict(container, row)
+               for container, row in material_rows)
+
+
+def _has_registered_stationary_heel_material(evidence, side, source_frame_index):
+    """Require affirmative same-source scene-registered heel-patch proof."""
+    digest = str((evidence or {}).get('sourceVideoSha256') or '').casefold()
+    if not digest or type(source_frame_index) is not int or source_frame_index < 0:
+        return False
+    from .source_support_tracking import material_episode_scene_registered
+
+    containers = [
+        evidence.get('sourceMaterialStationarityEvidence') or {},
+        ((evidence.get('footPatchEvidence') or {}).get('materialStationarityEvidence') or {}),
+    ]
+    for container in containers:
+        if (not isinstance(container, dict)
+                or str(container.get('sourceVideoSha256') or '').casefold() != digest):
+            continue
+        for episode in container.get('episodes') or []:
+            if (not isinstance(episode, dict) or episode.get('side') != side
+                    or episode.get('passed') is not True
+                    or episode.get('regionRole') != 'heel'
+                    or str(episode.get('sourceVideoSha256') or '').casefold() != digest
+                    or not material_episode_scene_registered(episode)):
+                continue
+            start, end = episode.get('startFrame'), episode.get('endFrame')
+            if type(start) is int and type(end) is int and start <= source_frame_index <= end:
+                return True
+    return False
+
+
+def _stance_has_conflicting_observations(evidence, side, *, allow_forefoot=False):
+    patch = evidence.get('footPatchEvidence') or {}
+    foot_patch = (patch.get('feet') or {}).get(side) or {}
+    states = foot_patch.get('states') or []
     # ``toe_only`` normally means the patch observed the heel raised and must
     # block a full-sole stance review. Explicit unobserved-heel and neutral-
     # pitch/forefoot provenance preserve only the common forefoot constraint.
@@ -2528,8 +2727,7 @@ def _stance_has_conflicting_observations(evidence, side, *, allow_forefoot=False
         if neutral_forefoot_only:
             allowed.add('toe_only')
     return (not states or not set(states).issubset(allowed)
-            or any(registered_source_conflict(container, row)
-                   for container, row in material_rows))
+            or _has_registered_material_stationarity_conflict(evidence, side))
 
 
 COARSE_STATIONARY_SOLE_REVIEW = 'coarse_stationary_sole'
@@ -2596,8 +2794,18 @@ def _stance_from_frame_contacts(answer, sample_ids):
                    for field in motion_fields)):
         return None
     contacts = [answer[field] for field in sample_ids]
-    if (answer['forefootMotion'] == 'moving'
-            or any(value == 'airborne' or value.startswith('heel_only_') for value in contacts)):
+    if any(value == 'airborne' for value in contacts):
+        return 'moving_or_releasing'
+    if any(value.startswith('heel_only_') for value in contacts):
+        if answer['heelMotion'] == 'moving':
+            return 'moving_or_releasing'
+        if answer['heelMotion'] != 'stationary':
+            return 'insufficient_evidence'
+        return ('stationary_heel_ground'
+                if all(value in {'heel_only_ground', 'full_sole_ground'}
+                       for value in contacts)
+                else 'insufficient_evidence')
+    if answer['forefootMotion'] == 'moving':
         return 'moving_or_releasing'
     if (answer['forefootMotion'] != 'stationary'
             or any(value not in {'full_sole_ground', 'forefoot_ground'} for value in contacts)):
@@ -2796,13 +3004,34 @@ def _dense_sole_review_timeline_rows(evidence, payload, review):
                     or item.get('sourceFrameClockSha256') != proof.get('receiptSha256')):
                 continue
             label = item.get('contactState')
-            if label not in {'full_sole_ground', 'forefoot_ground'}:
+            if label not in {'full_sole_ground', 'forefoot_ground', 'heel_only_ground'}:
                 continue
-            if item.get('forefootMotion') != 'stationary':
+            if item.get('heelMotion') != 'stationary' and label == 'heel_only_ground':
+                continue
+            heel_only_with_moving_forefoot = (
+                label == 'heel_only_ground'
+                and item.get('heelMotion') == 'stationary'
+                and item.get('forefootMotion') == 'moving'
+                and _has_registered_stationary_heel_material(
+                    evidence, side, clock_frame.get('sourceFrameIndex')))
+            if (item.get('forefootMotion') != 'stationary'
+                    and not heel_only_with_moving_forefoot):
                 continue
             # A moving or unseen heel does not invalidate a planted forefoot.
             state = ('full_sole' if label == 'full_sole_ground'
-                     and item.get('heelMotion') == 'stationary' else 'forefoot')
+                     and item.get('heelMotion') == 'stationary'
+                     else 'heel_only' if label == 'heel_only_ground'
+                     else 'forefoot')
+            # Retain exact visual groundedness, but never let a static ankle
+            # track turn it into a stationary anchor when registered shoe
+            # material proves motion on this same side.
+            contact_region = ('heel' if label == 'heel_only_ground'
+                              else 'forefoot' if label == 'forefoot_ground'
+                              else ('full_sole', 'heel', 'forefoot', 'toe'))
+            # Keep heel observations for review, but do not grant them anchor
+            # authority while registered regional motion cannot reliably veto.
+            stationary = state != 'heel_only' and not _has_registered_material_stationarity_conflict(
+                evidence, side, clock_frame.get('sourceFrameIndex'), contact_region)
             rows.append({
                 'sampleId': f'dense-sole-{digest[:12]}-{side}-{output_index}',
                 'side': side,
@@ -2811,7 +3040,9 @@ def _dense_sole_review_timeline_rows(evidence, payload, review):
                 'contactState': state,
                 'surface': 'ground',
                 'visible': True,
-                'sourceTrackStationary': True,
+                'sourceTrackStationary': stationary,
+                'heelMotion': item.get('heelMotion'),
+                'forefootMotion': item.get('forefootMotion'),
                 'sourcePoseFrameIndex': pose_index,
                 'sourceFrameIndex': output_index,
                 'sourceFps': fps,
@@ -2820,12 +3051,17 @@ def _dense_sole_review_timeline_rows(evidence, payload, review):
                 'selectedSourceFrameIndex': clock_frame['sourceFrameIndex'],
                 'selectedSourceTimeSec': clock_frame['sourceTimeSec'],
                 'sourceFrameClockSha256': proof['receiptSha256'],
+                **({'reviewOnly': True} if state == 'heel_only' else {}),
             })
     return rows
 
 
-def _materialize_dense_sole_review_timeline(evidence, payload, review):
-    rows = _dense_sole_review_timeline_rows(evidence, payload, review)
+def _materialize_dense_sole_review_timeline(evidence, payload, review, *, verified_rows=None,
+                                            verified_rows_out=None):
+    rows = (_dense_sole_review_timeline_rows(evidence, payload, review)
+            if verified_rows is None else deepcopy(verified_rows))
+    if verified_rows_out is not None:
+        verified_rows_out.append(deepcopy(rows))
     if not rows:
         return
     observed = evidence['bodySupportObservation']
@@ -2983,6 +3219,7 @@ def observe_stationary_sole_intervals(video_path, source_pose_reference, evidenc
     if decoded_count != count or sample_ids:
         return None
     choices = ['stationary_full_sole_ground', 'stationary_forefoot_ground',
+               'stationary_heel_ground',
                'moving_or_releasing', 'insufficient_evidence']
     settings = getattr(getattr(caption_images, '__self__', None), 'settings', None)
     model_identity = source_review_model_identity(settings)
@@ -4144,7 +4381,8 @@ def materialize_visible_contact_support(evidence, *, frame_count=None):
     return added
 
 
-def materialize_stationary_sole_support(payload):
+def materialize_stationary_sole_support(payload, *, _verified_dense_review_rows=None,
+                                        _verified_dense_review_rows_out=None):
     """Return rig-side evidence with eligible full-cycle sole support materialized."""
     from .contact_constraints import (
         contact_frame_bounds,
@@ -4152,7 +4390,8 @@ def materialize_stationary_sole_support(payload):
     )
     evidence = deepcopy(motion_space_support_evidence(payload))
     _materialize_dense_sole_review_timeline(
-        evidence, payload, evidence.get('stationarySoleIntervalReview') or {})
+        evidence, payload, evidence.get('stationarySoleIntervalReview') or {},
+        verified_rows=_verified_dense_review_rows, verified_rows_out=_verified_dense_review_rows_out)
     materialize_timed_visual_contact_points(
         evidence, payload.get('frames'), payload.get('jointNames'),
         ground_contact_mode=payload.get('groundContactMode'))
@@ -4166,11 +4405,13 @@ def materialize_stationary_sole_support(payload):
             and type(frames_per_chunk) is int and frames_per_chunk == _CONTACT_TIMELINE_FOOT_BATCH_SIZE):
         from .contact_constraints import _contiguous_runs
         for side, finding in (review.get('feet') or {}).items():
-            review_has_forefoot = 'stationary_forefoot_ground' in finding.get('decisions', [])
+            review_has_forefoot = any(value == 'stationary_forefoot_ground'
+                                       for value in finding.get('decisions', []))
+            review_has_heel_only = 'stationary_heel_ground' in finding.get('decisions', [])
             patch_side = ((patch.get('feet') or {}).get(side) or {})
             heel_unobserved = patch_side.get('pitchReferenceSource') == 'heel_unobserved'
             neutral_forefoot_only = False
-            if not (review_has_forefoot or heel_unobserved):
+            if not (review_has_forefoot or review_has_heel_only or heel_unobserved):
                 from .contact_constraints import _neutral_pitch_forefoot_patch_at_time
                 times = patch.get('sourceTimesSec') or []
                 states = patch_side.get('states') or []
@@ -4184,11 +4425,14 @@ def materialize_stationary_sole_support(payload):
             # pose track cannot calibrate heel height. Preserve that support
             # without turning it into a full-sole constraint or heel plane.
             forefoot_only = review_has_forefoot or heel_unobserved or neutral_forefoot_only
+            heel_only_support = review_has_heel_only and not (
+                review_has_forefoot or heel_unobserved or neutral_forefoot_only)
             if (side not in {'left', 'right'} or finding.get('confirmed') is not True
                     or finding.get('reviewedFrameCount') != review['sourceFrameCount']
                     or not finding.get('decisions')
                     or len(finding['decisions']) != (review['sourceFrameCount'] + frames_per_chunk - 1) // frames_per_chunk
-                    or any(value not in {'stationary_full_sole_ground', 'stationary_forefoot_ground'}
+                    or any(value not in {'stationary_full_sole_ground', 'stationary_forefoot_ground',
+                                         'stationary_heel_ground'}
                            for value in finding['decisions'])
                     or _stance_has_conflicting_observations(evidence, side, allow_forefoot=forefoot_only)):
                 continue
@@ -4196,35 +4440,48 @@ def materialize_stationary_sole_support(payload):
                 evidence[key] = [contact for contact in evidence.get(key, [])
                                  if (contact.get('supportKind') == 'observed_stationary_ankle_restraint'
                                      or contact.get('jointName') not in {f'{side}_ankle', f'{side}_foot'})]
-            contact = {'jointName': f'{side}_foot', 'contactState': 'toe_only' if forefoot_only else 'full_sole',
+            contact = {'jointName': f'{side}_foot',
+                       'contactState': ('heel_only' if heel_only_support else
+                                        'toe_only' if forefoot_only else 'full_sole'),
                        'contactMotion': 'stationary', 'surfaceKind': 'ground',
-                       'verticalOnly': False,
+                       'verticalOnly': heel_only_support,
                        'supportKind': 'observed_source_stance_interval',
                        'sourceVideoSha256': review['sourceVideoSha256'],
                        'sourceFrameCount': review['sourceFrameCount'],
                        'sourceFrameBounds': [0, review['sourceFrameCount'] - 1],
                        'startRatio': 0., 'endRatio': 1.,
-                       'anchorGroupId': f'{side}:reviewed-stance:toe',
-                       'ankleAnchorGroupId': f'{side}:reviewed-stance:ankle'}
+                       'anchorGroupId': f'{side}:reviewed-stance:' + (
+                           'heel' if heel_only_support else 'toe')}
             mapped = evidence.get('_fitFrameStateIndices')
             if isinstance(mapped, list):
                 contact['_fitFrameRuns'] = _contiguous_runs([
                     0 <= index < review['sourceFrameCount'] for index in mapped])
                 contact['_fitFrameCount'] = len(mapped)
             evidence.setdefault('contacts', []).append(contact)
-            if review_has_forefoot and not heel_unobserved and not neutral_forefoot_only:
-                for chunk, decision in enumerate(finding['decisions']):
-                    if decision != 'stationary_full_sole_ground':
-                        continue
-                    first, last = chunk * frames_per_chunk, min((chunk + 1) * frames_per_chunk, review['sourceFrameCount']) - 1
-                    flat_contact = {**contact, 'contactState': 'full_sole',
-                                    'sourceFrameBounds': [first, last],
-                                    'startRatio': first / max(1, review['sourceFrameCount'] - 1),
-                                    'endRatio': last / max(1, review['sourceFrameCount'] - 1)}
-                    if isinstance(mapped, list):
-                        flat_contact['_fitFrameRuns'] = _contiguous_runs([
-                            first <= index <= last for index in mapped])
-                    evidence['contacts'].append(flat_contact)
+            if forefoot_only and not heel_unobserved and not neutral_forefoot_only:
+                # Review batches are not physical contact boundaries. Emit
+                # only stricter modes than the base contact, over maximal
+                # contiguous runs, so native binding cannot re-anchor at
+                # every review batch boundary.
+                for decision, state in (
+                    ('stationary_full_sole_ground', 'full_sole'),
+                    ('stationary_heel_ground', 'heel_only'),
+                ):
+                    for start_chunk, end_chunk in _contiguous_runs([
+                        value == decision for value in finding['decisions']
+                    ]):
+                        first = start_chunk * frames_per_chunk
+                        last = min((end_chunk + 1) * frames_per_chunk,
+                                   review['sourceFrameCount']) - 1
+                        refined = {**contact, 'contactState': state,
+                                   'verticalOnly': state == 'heel_only',
+                                   'sourceFrameBounds': [first, last],
+                                   'startRatio': first / max(1, review['sourceFrameCount'] - 1),
+                                   'endRatio': last / max(1, review['sourceFrameCount'] - 1)}
+                        if isinstance(mapped, list):
+                            refined['_fitFrameRuns'] = _contiguous_runs([
+                                first <= index <= last for index in mapped])
+                        evidence['contacts'].append(refined)
             if forefoot_only:
                 observed = evidence.get('bodySupportObservation') or {}
                 if isinstance(observed.get('observation'), dict):

@@ -154,6 +154,44 @@ def test_unrelated_parent_payload_rejects_full_clip_identity():
         )
 
 
+def test_fresh_full_clip_fit_binds_child_without_mutating_authenticated_parent():
+    from exercise_motion_pkg.controlled_motion import bind_derived_fit_artifact_state
+
+    parent = _parent_payload()
+    parent_identity = baked_payload_identity(parent)
+    parent["artifactState"] = build_artifact_state(
+        artifact_class=FULL_CLIP_BAKE,
+        selection_class=FULL_CLIP_BAKE,
+        required_class=None,
+        selection_evidence={"fullClipBake": parent_identity,
+                            "conditioning": {"source": "retained"}},
+    )
+    untouched = copy.deepcopy(parent)
+    child = copy.deepcopy(parent)
+    child.pop("artifactState")
+    child["frames"][-1]["joints"]["pelvis"][1] += 0.1
+    provenance = bind_derived_fit_artifact_state(parent, child)
+
+    assert parent == untouched
+    assert provenance["verifiedParentIdentity"] == parent_identity
+    assert child["artifactState"]["selectionEvidence"]["conditioning"] == {
+        "source": "retained"
+    }
+    validate_artifact_state(child["artifactState"], movement_payload=child)
+
+    tampered_child = copy.deepcopy(child)
+    tampered_child["frames"][-1]["joints"]["pelvis"][1] += 0.01
+    with pytest.raises(ValueError, match="Full-clip bake identity does not match"):
+        validate_artifact_state(tampered_child["artifactState"],
+                                movement_payload=tampered_child)
+
+    stale_parent = copy.deepcopy(parent)
+    stale_parent["frames"][0]["joints"]["pelvis"][0] += 0.01
+    stale_child = copy.deepcopy(child)
+    with pytest.raises(ValueError, match="Full-clip bake identity does not match"):
+        bind_derived_fit_artifact_state(stale_parent, stale_child)
+
+
 def test_restamped_forgery_with_inconsistent_source_interval_is_rejected():
     parent = _parent_payload()
     local_interval = _interval(5, 8)

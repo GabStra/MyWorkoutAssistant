@@ -753,6 +753,12 @@ def _reconstruction_only_pending_support_is_valid(
     route to the normal inference stage; the downstream support gate remains
     responsible for qualification before any bake or export.
     """
+    if isinstance(stage, dict) and "footReconstructionHypotheses" in stage:
+        from .source_support_stage import validated_foot_reconstruction_hypotheses
+
+        return validated_foot_reconstruction_hypotheses(
+            stage, source_pose_reference_path.parent.parent, selected_video, contract,
+        ) is not None
     if (not isinstance(stage, dict)
             or stage.get("reconstructionOnlyPendingInference") is not True
             or stage.get("contradiction") is True
@@ -852,7 +858,10 @@ def _reconstruction_only_pending_support_is_valid(
     )
     from .foot_contact_observation import POLICY_VERSION as FOOT_PATCH_POLICY_VERSION
     from .pose_fidelity import _canonical_source_pose_sha256
-    from .source_frame_clock import load_verified_source_frame_clock, source_frame_clock_path_for_video
+    from .source_frame_clock import (
+        load_verified_source_frame_clock, source_frame_clock_path_for_video,
+        verified_review_frame_rows,
+    )
     from .source_support_tracking import FOOT_MATERIAL_POLICY_VERSION
     observation = evidence.get("bodySupportObservation")
     answer = validated_body_support_answer(observation)
@@ -890,10 +899,18 @@ def _reconstruction_only_pending_support_is_valid(
             or len(patch.get("sourceTimesSec") or []) != frame_count):
         return False
     try:
-        if any(abs(float(patch["sourceTimesSec"][index]) - float(clock_frames[index]["sourceTimeSec"])) > 1e-6
-               for index in range(frame_count)):
+        from math import isclose
+
+        exposure_rows = verified_review_frame_rows(
+            clock, expected_video_path=video_path, frame_ordinals=list(range(frame_count)),
+        )
+        if len(exposure_rows) != frame_count or any(
+            not isclose(float(patch["sourceTimesSec"][index]), float(row["outputPtsSec"]),
+                        abs_tol=1e-6, rel_tol=0.)
+            for index, row in enumerate(exposure_rows)
+        ):
             return False
-    except (KeyError, TypeError, ValueError, OverflowError):
+    except (OSError, KeyError, TypeError, ValueError, OverflowError):
         return False
 
     required_foot: dict[tuple[str, str, str], dict[str, Any]] = {}
@@ -2262,6 +2279,7 @@ def _run_staged_bake_wave(
     # solely because of thread completion order.
     source_yield_threshold = 1
     prepared_contracts: dict[str, dict[str, Any] | None] = {}
+    reconstruction_only_candidates: set[str] = set()
     separate_gpu_residency = _wave_uses_separate_gpu_residency(items)
     stage_split_flags = {bool(getattr(item.request, "gvhmr_stage_split", False)) for item in items}
     if len(stage_split_flags) > 1:
@@ -3043,14 +3061,27 @@ def _run_staged_bake_wave(
                                     'pendingInferenceRequirements': (
                                         support_contract_status.get('pendingInferenceRequirements')
                                     ),
+                                    'footReconstructionHypotheses': support_stage.get(
+                                        'footReconstructionHypotheses'),
                                     'independentReadiness': readiness,
                                 }
                                 source_event(
                                     f"Source attempt: {item.exercise_name} | video {candidate.video_id} | "
                                     "source-bound support is pending geometry inference; allowing reconstruction only."
                                 )
-                            review_prepared_source(candidate, request=source_review_request, selected_video=selected_video,
-                                contract=contract, caption_images=source_caption_images)
+                            review_prepared_source(
+                                candidate, request=source_review_request,
+                                selected_video=selected_video, contract=contract,
+                                caption_images=source_caption_images,
+                                selection_split_path=getattr(
+                                    source_review_request,
+                                    "source_review_selection_split_path", None,
+                                ),
+                                approved_split_sha256=getattr(
+                                    source_review_request,
+                                    "source_review_approved_split_sha256", None,
+                                ),
+                            )
                             if callable(cached_review_identity):
                                 try:
                                     identity = cached_review_identity(
@@ -3246,6 +3277,8 @@ def _run_staged_bake_wave(
                         source_turn_stop_reason = None
                         attempt["status"] = "prepared"
                         prepared_contracts[_candidate_key(candidate)] = contract
+                        if reconstruction_only_pending:
+                            reconstruction_only_candidates.add(_candidate_key(candidate))
                         attempt["selectedVideoPath"] = str(selected_video)
                         selected_sources.append((candidate, selected_video))
                         next_candidate = next(
@@ -3784,9 +3817,9 @@ def _run_staged_bake_wave(
                         # Speculative CPU bake/fit only for the first ready source. Later
                         # sources bake during final processing if the primary fails, so
                         # unfinished secondary fits cannot stall the kept path.
-                        if render_prefetch_enabled and len(ready_sources) == 1 and any(
-                            not pending.done() for pending in future_items
-                        ):
+                        if (render_prefetch_enabled and len(ready_sources) == 1
+                                and _candidate_key(candidate) not in reconstruction_only_candidates
+                                and any(not pending.done() for pending in future_items)):
                             candidate_key = _candidate_key(candidate)
                             render_futures[candidate_key] = render_executor.submit(
                                 copy_context().run, prepare_primary_cpu_render_cache, item, candidate, result,

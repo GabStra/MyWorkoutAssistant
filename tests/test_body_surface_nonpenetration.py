@@ -238,6 +238,52 @@ def test_finite_clipping_catches_triangle_crossing_with_all_vertices_outside():
         vertices, triangle, normal, 0., polygon)[0] < -.01
 
 
+def test_finite_clipping_fast_classification_matches_exhaustive_reference():
+    from exercise_motion_pkg.body_surface_geometry import (
+        _oriented_polygon_2d, _triangle_polygon_weights,
+    )
+
+    rng = np.random.default_rng(814)
+    normal = np.array([0., 1., 0.])
+    polygon = np.array([[-.3, 0., -.2], [.3, 0., -.2],
+                        [.3, 0., .2], [-.3, 0., .2]])
+    vertices = rng.uniform(-.7, .7, size=(3, 90, 3))
+    triangles = np.arange(90).reshape(-1, 3)
+    first, second, projected, scale = _oriented_polygon_2d(polygon, normal)
+    tolerance = 1e-9 * scale * scale
+    expected = []
+    for frame in vertices:
+        values = []
+        for triangle in triangles:
+            signed = frame[triangle] @ normal
+            values.extend(float(weights @ signed) for weights in
+                          _triangle_polygon_weights(frame[triangle], projected,
+                                                    first, second, tolerance))
+        expected.append(min(values, default=np.inf))
+    np.testing.assert_allclose(
+        native_min_signed_distance(vertices, triangles, normal, 0., polygon),
+        expected, atol=1e-12, rtol=0.)
+
+
+def test_finite_clipping_preserves_near_boundary_tolerance():
+    from exercise_motion_pkg.body_surface_geometry import _oriented_polygon_2d, _triangle_polygon_weights
+
+    normal = np.array([0., 1., 0.])
+    polygon = np.array([[-.3, 0., -.2], [.3, 0., -.2],
+                        [.3, 0., .2], [-.3, 0., .2]])
+    vertices = np.array([[[-.3 - 1e-10, -.03, 0.], [-.3 + 1e-10, .02, .1],
+                          [.4, .04, -.1], [-.5, -.02, .2], [.5, .03, .2],
+                          [0., -.04, -.4], [.3 + 1e-8, -.2, 0.],
+                          [.4, -.1, .1], [.4, -.1, -.1]]])
+    triangles = np.arange(9).reshape(-1, 3)
+    first, second, projected, scale = _oriented_polygon_2d(polygon, normal)
+    values = [float(weight @ (vertices[0, triangle] @ normal))
+              for triangle in triangles
+              for weight in _triangle_polygon_weights(vertices[0, triangle], projected,
+                                                      first, second, 1e-9 * scale * scale)]
+    assert native_min_signed_distance(vertices, triangles, normal, 0., polygon)[0] == pytest.approx(min(values), abs=1e-12)
+
+
 def _fake_rolling_mesh(vertices, triangles):
     return {"support": {
         "vertices": np.asarray(vertices, dtype=float)[None],

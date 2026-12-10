@@ -14,14 +14,19 @@ import android.view.View
 import android.widget.FrameLayout
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -62,6 +67,8 @@ import com.google.android.filament.android.UiHelper
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import com.gabstra.myworkoutassistant.shared.motion.ExerciseMovementBundleCodec
+import com.gabstra.myworkoutassistant.shared.motion.ExerciseMovementPlayback
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.FloatBuffer
@@ -140,6 +147,68 @@ private data class WearSkeleton(
     val nativeFootGeometry: WearNativeFootGeometry? = null,
     val sharedObject: SharedObjectPlayback? = null,
 )
+
+enum class WearMovementPlayback { LOOP, ONCE, HOLD }
+
+data class WearMovementSegment(
+    val id: String,
+    val label: String,
+    val role: String,
+    val playback: WearMovementPlayback,
+    val skeletonJson: String,
+    val sourceEvidence: com.google.gson.JsonElement,
+)
+
+data class WearMovementBundle(
+    val contractSha256: String,
+    val policyVersion: Int,
+    val requiredRoles: List<String>,
+    val segments: List<WearMovementSegment>,
+)
+
+/** Fully validates the envelope and every embedded skeleton before returning any segment. */
+fun loadWearMovementBundle(bundleJson: String): WearMovementBundle {
+    val decoded = ExerciseMovementBundleCodec.decode(bundleJson)
+    val segments = decoded.segments.map { segment ->
+        val skeleton = JsonParser.parseString(segment.skeletonJson)
+        require(skeleton.isJsonObject && skeleton.asJsonObject.has("frames") &&
+            skeleton.asJsonObject.get("frames").isJsonArray) {
+            "Segment skeleton must contain a frame array."
+        }
+        validateWearSkeletonForBundle(segment.skeletonJson, segment.playback)
+        WearMovementSegment(
+            id = segment.id,
+            label = segment.label,
+            role = segment.role.name,
+            playback = when (segment.playback) {
+                ExerciseMovementPlayback.loop -> WearMovementPlayback.LOOP
+                ExerciseMovementPlayback.once -> WearMovementPlayback.ONCE
+                ExerciseMovementPlayback.hold -> WearMovementPlayback.HOLD
+            },
+            skeletonJson = segment.skeletonJson,
+            sourceEvidence = checkNotNull(segment.sourceEvidence).deepCopy(),
+        )
+    }
+    return WearMovementBundle(
+        decoded.contract.sha256,
+        decoded.contract.policyVersion,
+        decoded.requiredRoles.map { it.name },
+        segments,
+    )
+}
+
+private fun validateWearSkeletonForBundle(
+    skeletonJson: String,
+    playback: ExerciseMovementPlayback,
+) {
+    val skeletonRoot = JsonParser.parseString(skeletonJson).asJsonObject
+    val nestedLoopable = skeletonRoot.optionalJsonObject("loop")?.optionalBoolean("enabled") ?: true
+    val requiredLoopable = playback == ExerciseMovementPlayback.loop
+    require(nestedLoopable == requiredLoopable) {
+        "Segment playback conflicts with skeleton loop.enabled."
+    }
+    parseWearSkeleton(skeletonJson)
+}
 
 internal data class WearNativeFootGeometry(
     val modelSha256: String,
@@ -657,9 +726,15 @@ fun SkeletonMotionPreview(
     dragRotationDegreesPerPixel: Float = DragRotationDegreesPerPixel,
     dragRotationHorizontalInset: Dp = 0.dp,
     isRenderingActive: Boolean = true,
+    segmentPlayback: WearMovementPlayback? = null,
 ) {
     val skeleton = remember(skeletonJson) {
         parseWearSkeleton(skeletonJson)
+    }
+    val effectiveLoopable = when (segmentPlayback) {
+        WearMovementPlayback.ONCE, WearMovementPlayback.HOLD -> false
+        WearMovementPlayback.LOOP -> true
+        null -> skeleton.loopable
     }
     val baseViewYawDegrees = skeleton.display.viewYawDegrees ?: viewYawDegrees
     val baseViewPitchDegrees = skeleton.display.viewPitchDegrees ?: viewPitchDegrees
@@ -667,15 +742,17 @@ fun SkeletonMotionPreview(
         skeletonKeyLightDirection(baseViewYawDegrees)
     }
     val palette = remember(primaryFill) { createSkeletonPalette(primaryFill) }
-    var playbackVisibility by rememberSaveable(skeletonJson) { mutableStateOf(1f) }
-    var frameIndex by rememberSaveable(skeletonJson, animated) {
+    val playbackKey = "$skeletonJson:${segmentPlayback?.name.orEmpty()}"
+    var playbackVisibility by rememberSaveable(playbackKey) { mutableStateOf(1f) }
+    var frameIndex by rememberSaveable(playbackKey, animated) {
         mutableStateOf(if (animated) 0 else min(12, skeleton.frames.lastIndex))
     }
-    var frameCursor by rememberSaveable(skeletonJson, animated) { mutableStateOf(frameIndex.toDouble()) }
+    var frameCursor by rememberSaveable(playbackKey, animated) { mutableStateOf(frameIndex.toDouble()) }
+    var replayNonce by rememberSaveable(playbackKey) { mutableIntStateOf(0) }
     var orbitYawDegrees by rememberSaveable(skeletonJson, baseViewYawDegrees) {
         mutableStateOf(baseViewYawDegrees)
     }
-    var playbackElapsedSeconds by rememberSaveable(skeletonJson) { mutableStateOf(0f) }
+    var playbackElapsedSeconds by rememberSaveable(playbackKey) { mutableStateOf(0f) }
     var orbitElapsedSeconds by rememberSaveable(skeletonJson, baseViewYawDegrees) { mutableStateOf(0f) }
     var dragYawOffsetDegrees by remember(skeletonJson, baseViewYawDegrees) { mutableFloatStateOf(0f) }
     var orbitPausedByTouch by remember { mutableStateOf(false) }
@@ -725,6 +802,7 @@ fun SkeletonMotionPreview(
     }
 
     LaunchedEffect(
+        replayNonce,
         animated,
         orbitView,
         isRenderingActive,
@@ -732,6 +810,7 @@ fun SkeletonMotionPreview(
         skeleton.frames.size,
         baseViewYawDegrees,
         loopRestartFadeMillis,
+        segmentPlayback,
     ) {
         if (!isRenderingActive) {
             return@LaunchedEffect
@@ -740,6 +819,9 @@ fun SkeletonMotionPreview(
             playbackVisibility = 1f
             return@LaunchedEffect
         }
+        playbackElapsedSeconds = 0f
+        frameIndex = 0
+        frameCursor = 0.0
         var previousFrameTimeNanos: Long? = null
         while (true) {
             val frameTimeNanos = withFrameNanos { it }
@@ -755,19 +837,30 @@ fun SkeletonMotionPreview(
             }
             previousFrameTimeNanos = frameTimeNanos
             if (animated && skeleton.frames.isNotEmpty()) {
-                val playback = resolveLoopPlayback(
-                    elapsedSeconds = playbackElapsedSeconds.toDouble(),
-                    frameCount = skeleton.frames.size,
-                    fps = skeleton.fps,
-                    loopRestartFadeMillis = loopRestartFadeMillis,
-                    loopable = skeleton.loopable,
-                )
-                frameCursor = if (skeleton.fixedRig != null) playback.frameCursor else playback.frameIndex.toDouble()
-                if (frameIndex != playback.frameIndex) {
-                    frameIndex = playback.frameIndex
+                val playback = if (segmentPlayback != null) {
+                    resolveSegmentPlayback(segmentPlayback, playbackElapsedSeconds.toDouble(), skeleton.frames.size, skeleton.fps)
+                } else {
+                    resolveLoopPlayback(
+                        elapsedSeconds = playbackElapsedSeconds.toDouble(),
+                        frameCount = skeleton.frames.size,
+                        fps = skeleton.fps,
+                        loopRestartFadeMillis = if (effectiveLoopable) loopRestartFadeMillis else 0,
+                        loopable = effectiveLoopable,
+                    )
                 }
-                if (playbackVisibility != playback.visibility) {
-                    playbackVisibility = playback.visibility
+                val resolvedPlayback = playback
+                frameCursor = if (skeleton.fixedRig != null) resolvedPlayback.frameCursor else resolvedPlayback.frameIndex.toDouble()
+                if (frameIndex != resolvedPlayback.frameIndex) {
+                    frameIndex = resolvedPlayback.frameIndex
+                }
+                if (playbackVisibility != resolvedPlayback.visibility) {
+                    playbackVisibility = resolvedPlayback.visibility
+                }
+                if (!effectiveLoopable &&
+                    resolvedPlayback.frameIndex == skeleton.frames.lastIndex &&
+                    resolvedPlayback.motionElapsedSeconds >= (skeleton.frames.lastIndex / skeleton.fps.coerceAtLeast(1f))
+                ) {
+                    playbackElapsedSeconds = resolvedPlayback.motionElapsedSeconds.toFloat()
                 }
             }
             if (orbitView) {
@@ -796,6 +889,23 @@ fun SkeletonMotionPreview(
             isRenderingActive = isRenderingActive,
             modifier = Modifier.fillMaxSize(),
         )
+        if (animated && !effectiveLoopable && frameIndex == skeleton.frames.lastIndex) {
+            Box(
+                modifier = Modifier
+                    .align(androidx.compose.ui.Alignment.BottomCenter)
+                    .clickable { replayNonce += 1 }
+                    .background(Color.Black.copy(alpha = 0.72f))
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+            ) {
+                BasicText(
+                    text = "Replay",
+                    modifier = Modifier.semantics {
+                        contentDescription = "Replay movement"
+                    },
+                    style = androidx.compose.ui.text.TextStyle(color = Color.White),
+                )
+            }
+        }
         if (orbitView || dragRotationEnabled) {
             Box(
                 modifier = Modifier
@@ -803,6 +913,44 @@ fun SkeletonMotionPreview(
                     .then(movementInteractionModifier),
             )
         }
+    }
+}
+
+@Composable
+fun WearMovementBundlePreview(
+    bundleJson: String,
+    segmentId: String,
+    modifier: Modifier = Modifier,
+    backgroundColor: Color,
+    primaryFill: Color,
+    animated: Boolean = true,
+    viewYawDegrees: Float = -28f,
+    viewPitchDegrees: Float = 15f,
+    orbitView: Boolean = false,
+    dragRotationEnabled: Boolean = false,
+    dragRotationDegreesPerPixel: Float = DragRotationDegreesPerPixel,
+    dragRotationHorizontalInset: Dp = 0.dp,
+    isRenderingActive: Boolean = true,
+) {
+    val bundle = remember(bundleJson) { loadWearMovementBundle(bundleJson) }
+    val segment = bundle.segments.firstOrNull { it.id == segmentId }
+        ?: error("Unknown movement segment: $segmentId")
+    key(bundleJson, segment.id) {
+        SkeletonMotionPreview(
+            skeletonJson = segment.skeletonJson,
+            modifier = modifier,
+            backgroundColor = backgroundColor,
+            primaryFill = primaryFill,
+            animated = animated,
+            viewYawDegrees = viewYawDegrees,
+            viewPitchDegrees = viewPitchDegrees,
+            orbitView = orbitView,
+            dragRotationEnabled = dragRotationEnabled,
+            dragRotationDegreesPerPixel = dragRotationDegreesPerPixel,
+            dragRotationHorizontalInset = dragRotationHorizontalInset,
+            isRenderingActive = isRenderingActive,
+            segmentPlayback = segment.playback,
+        )
     }
 }
 
@@ -817,7 +965,7 @@ internal fun resolveLoopPlayback(
         return SkeletonLoopPlayback(frameIndex = 0, visibility = 1f, motionElapsedSeconds = elapsedSeconds)
     }
     val safeFps = fps.coerceAtLeast(1f).toDouble()
-    if (!loopable && loopRestartFadeMillis <= 0) {
+    if (!loopable) {
         return SkeletonLoopPlayback(
             frameIndex = (elapsedSeconds * safeFps).toInt().coerceIn(0, frameCount - 1),
             visibility = 1f,
@@ -866,6 +1014,29 @@ internal fun resolveLoopPlayback(
             motionElapsedSeconds = motionElapsedSeconds,
         )
     }
+}
+
+internal fun resolveSegmentPlayback(
+    playback: WearMovementPlayback,
+    elapsedSeconds: Double,
+    frameCount: Int,
+    fps: Float,
+): SkeletonLoopPlayback {
+    if (playback == WearMovementPlayback.HOLD && elapsedSeconds <= 0.0 && frameCount > 0) {
+        return SkeletonLoopPlayback(
+            frameIndex = 0,
+            visibility = 1f,
+            motionElapsedSeconds = 0.0,
+            frameCursor = 0.0,
+        )
+    }
+    return resolveLoopPlayback(
+        elapsedSeconds = elapsedSeconds,
+        frameCount = frameCount,
+        fps = fps,
+        loopRestartFadeMillis = 0,
+        loopable = playback == WearMovementPlayback.LOOP,
+    )
 }
 
 @Composable
@@ -3714,7 +3885,7 @@ private fun parseWearSkeleton(json: String): WearSkeleton {
             }?.toMap().orEmpty(),
         )
     }
-    val loopable = root.optionalJsonObject("loop")?.optionalBoolean("enabled") ?: true
+    val loopable = resolveSkeletonLoopable(root)
     val nativeFootGeometry = parseNativeFootGeometry(root)
     val fixedRig = root.optionalJsonObject("fixedRig")?.let {
         FixedRigPlayback.parse(it, frames.size, nativeFootGeometry, root.optionalJsonObject("canonicalExecution"), root)
@@ -3763,6 +3934,12 @@ private fun parseWearSkeleton(json: String): WearSkeleton {
         nativeFootGeometry = nativeFootGeometry,
         sharedObject = sharedObject,
     )
+}
+
+internal fun resolveSkeletonLoopable(root: JsonObject): Boolean = when (root.optionalString("playbackMode")) {
+    "once" -> false
+    "loop" -> true
+    else -> root.optionalJsonObject("loop")?.optionalBoolean("enabled") ?: true
 }
 
 internal fun parseNativeFootGeometry(root: JsonObject): WearNativeFootGeometry? {

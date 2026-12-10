@@ -27,7 +27,7 @@
     <string name="components_reps_suffix">\u0020rip.</string>
     <string name="components_side_left">S</string>
     <string name="components_side_right">D</string>
-    <string name="components_target_reps">RIPETIZIONI OBIETTIVO: %1$s</string>
+    <string name="components_target_reps">RIP. OBIETTIVO: %1$s</string>
 
     <!-- Set table -->
     <string name="components_table_set">SERIE</string>

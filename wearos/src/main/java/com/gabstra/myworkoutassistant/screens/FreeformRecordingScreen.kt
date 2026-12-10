@@ -4,6 +4,19 @@ import android.Manifest
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.pager.VerticalPager
+import androidx.compose.foundation.pager.rememberPagerState as rememberVerticalPagerState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.draw.alpha
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccessTimeFilled
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -42,6 +55,7 @@ import androidx.navigation.NavController
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.foundation.pager.rememberPagerState
+import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.ScrollIndicator
@@ -57,6 +71,7 @@ import com.gabstra.myworkoutassistant.composables.CustomDialogYesOnLongPress
 import com.gabstra.myworkoutassistant.composables.FullScreenLoadingIndicator
 import com.gabstra.myworkoutassistant.composables.HeartRateCircularChart
 import com.gabstra.myworkoutassistant.composables.PermissionRequestDialog
+import com.gabstra.myworkoutassistant.composables.styledMetricSuffixes
 import com.gabstra.myworkoutassistant.composables.SetValueSection
 import com.gabstra.myworkoutassistant.composables.TimeViewer
 import com.gabstra.myworkoutassistant.composables.TightNumericText
@@ -73,6 +88,7 @@ import com.gabstra.myworkoutassistant.data.FreeformHeartRateSource
 import com.gabstra.myworkoutassistant.data.HapticsViewModel
 import com.gabstra.myworkoutassistant.data.Screen
 import com.gabstra.myworkoutassistant.data.circleMask
+import com.gabstra.myworkoutassistant.presentation.theme.tertiaryContent
 import com.gabstra.myworkoutassistant.presentation.theme.numeralMicro
 import com.gabstra.myworkoutassistant.services.FreeformHeartRateStatus
 import com.gabstra.myworkoutassistant.services.FreeformRecordingFailure
@@ -637,9 +653,23 @@ internal fun FreeformRecordingStatusPage(
         // configuration, which previews do not update) so the compact action row is chosen only
         // on genuinely short round displays.
         val compactViewport = maxHeight < FreeformCompactStatusViewportHeight
+        val compactTimer = maxWidth <= 200.dp
         Box(modifier = Modifier.fillMaxSize()) {
+        if (state.status == FreeformRecordingStatus.RECORDING && state.startedAtEpochMs != null) {
+            FreeformLiveMetricPages(
+                state = state, nowEpochMs = nowEpochMs, distanceUnit = distanceUnit,
+                showCalories = showCalories, heartRateStatusText = heartRateStatusText,
+                compactTimer = compactTimer, compactForLargeText = compactForLargeText,
+                modifier = pageModifier,
+            )
+        } else if (state.status == FreeformRecordingStatus.SAVED && !savedLayoutPending) {
+            FreeformSavedRecapPage(
+                state = state, savedSession = savedSession, distanceUnit = distanceUnit,
+                extraHeaderSpace = extraHeaderSpace, onCloseClick = onCloseClick,
+            )
+        } else {
         ScreenScaffold(
-            modifier = pageModifier,
+            modifier = Modifier.fillMaxSize(),
             scrollState = scrollState,
             scrollIndicator = {
                 ScrollIndicator(
@@ -653,8 +683,7 @@ internal fun FreeformRecordingStatusPage(
         ) { _ ->
             TransformingLazyColumn(
                 state = scrollState,
-                modifier = Modifier
-                    .fillMaxSize()
+                modifier = pageModifier
                     .then(
                         if (showHeartRateOverlay) {
                             Modifier.circleMask(radiusOffset = 16.dp, fadeWidth = 5.dp)
@@ -671,95 +700,6 @@ internal fun FreeformRecordingStatusPage(
                 contentPadding = PaddingValues(top = 4.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-            if (state.status == FreeformRecordingStatus.RECORDING &&
-                state.startedAtEpochMs != null
-            ) {
-                item {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .transformedListItem(this, spec),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(if (compactForLargeText) 1.dp else 2.5.dp),
-                    ) {
-                        Text(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 50.dp),
-                            text = stringResource(R.string.freeform_recording_elapsed),
-                            // Match the workout page's elapsed header: labelMedium (15sp) is wide
-                            // enough to overlap the ring at the top of the circle.
-                            style = MaterialTheme.typography.bodyExtraSmall,
-                            textAlign = TextAlign.Center,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            TimeViewer(
-                                seconds = ((nowEpochMs - state.startedAtEpochMs!!) / 1_000L)
-                                    .coerceAtLeast(0L)
-                                    .toInt(),
-                                color = MaterialTheme.colorScheme.onBackground,
-                                // Same numeric role as the timed-duration set timer.
-                                style = if (compactForLargeText) MaterialTheme.typography.numeralExtraSmall
-                                    else MaterialTheme.typography.numeralSmall,
-                            )
-                        }
-                        // Show 0 kcal plus the live rate as soon as the selected source streams
-                        // and the profile can drive an estimate. Hiding on a zero total made the
-                        // section vanish for the first low/zero-rate interval even though there is
-                        // usable heart-rate data. Missing profile or a non-streaming source still
-                        // hides it, matching the timed-set gate.
-                        if (showCalories &&
-                            state.calorieEstimateAvailable &&
-                            state.isCalorieSourceStreaming()
-                        ) {
-                            SetValueSection(
-                                label = stringResource(R.string.set_label_calories),
-                                headerStyle = MaterialTheme.typography.bodyExtraSmall,
-                            ) {
-                                TightNumericText(
-                                    text = stringResource(
-                                        R.string.set_calories_value,
-                                        state.caloriesKcal,
-                                        state.caloriesPerMinute,
-                                    ),
-                                    style = if (compactForLargeText) {
-                                        MaterialTheme.typography.numeralMicro.copy(
-                                            fontSize = 12.sp,
-                                            lineHeight = 10.8.sp,
-                                        )
-                                    } else MaterialTheme.typography.numeralMicro,
-                                    textAlign = TextAlign.Center,
-                                    color = MaterialTheme.colorScheme.onBackground,
-                                )
-                            }
-                        }
-                    }
-                }
-                if (state.runningGpsEnabled) {
-                    item {
-                        FreeformDistancePace(
-                            distanceMeters = state.runDistanceMeters ?: 0.0,
-                            elapsedMillis = state.runMovingDurationMillis ?: 0L,
-                            distanceUnit = distanceUnit,
-                            // The list gap is 6dp; adding 6dp keeps the whole distance/pace
-                            // block a larger break than its own 8dp stacked cell gap.
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 6.dp)
-                                .transformedListItem(this, spec),
-                            isMovingPace = true,
-                            // Moving pace uses distance sampled over the same step-supported
-                            // intervals as the duration; the distance cell keeps the GPS total.
-                            paceDistanceMeters = state.runMovingDistanceMeters
-                                ?: state.runDistanceMeters ?: 0.0,
-                        )
-                    }
-                }
-            } else {
                 // Non-recording states (idle, saving, saved, failed) keep their localized titles;
                 // only the active recording swaps the title for the elapsed timer.
                 item {
@@ -788,54 +728,6 @@ internal fun FreeformRecordingStatusPage(
                         color = MaterialTheme.colorScheme.onBackground,
                     )
                 }
-                if (state.status == FreeformRecordingStatus.SAVED && savedSession != null) {
-                    item {
-                        val config = remember(savedSession.sensorConfigJson) {
-                            runCatching { MotionCaptureJson.sensorConfigFromJson(savedSession.sensorConfigJson) }
-                                .getOrNull()
-                        }
-                        val duration = if (state.failure == FreeformRecordingFailure.INTERRUPTED) {
-                            config?.runSummary?.durationMillis
-                        } else {
-                            savedSession.endedAtEpochMs?.let { (it - savedSession.startedAtEpochMs).coerceAtLeast(0L) }
-                        }
-                        val runSummary = config?.runSummary
-                        val recapPace = resolveFreeformRecapPace(runSummary)
-                        FreeformSessionRecap(
-                            durationMillis = duration,
-                            distanceMeters = runSummary?.totalDistanceMeters,
-                            paceDurationMillis = recapPace?.durationMillis,
-                            isMovingPace = recapPace?.isMovingPace == true,
-                            paceDistanceMeters = runSummary?.movingDistanceMeters
-                                ?: runSummary?.totalDistanceMeters,
-                            caloriesText = config?.freeformCaloriesKcal?.let {
-                                stringResource(R.string.wear_recap_calories_value, it)
-                            },
-                            distanceUnit = distanceUnit,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .transformedListItem(this, spec),
-                        )
-                    }
-                }
-            }
-
-            if (state.cyclingPowerSelected && state.status == FreeformRecordingStatus.RECORDING) {
-                item {
-                    val power = state.cyclingPowerReading
-                    Text(
-                        modifier = Modifier.fillMaxWidth().transformedListItem(this, spec),
-                        text = if (power == null) stringResource(state.cyclingPowerStatus.labelRes())
-                        else stringResource(R.string.wear_cycling_power_reading,
-                            power.measurement.watts,
-                            power.cadenceRpm?.toInt()?.toString() ?: "—",
-                            power.measurement.leftBalancePercent?.toString() ?: "—"),
-                        textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-            }
-
             // Preserve the compact timer while making the selected link truthful: an external
             // Polar/WHOOP session shows its connecting, streaming, unavailable, or disconnected
             // message instead of looking like the watch sensor (or a live zero-BPM reading).
@@ -951,11 +843,215 @@ internal fun FreeformRecordingStatusPage(
             }
         }
 
+        }
         // The ring belongs only to the recording page, so it is composed here instead of as a
         // pager-wide overlay that could leak onto the controls page.
         heartRateOverlay?.invoke()
     }
 }
+}
+
+@Composable
+private fun FreeformSavedRecapPage(
+    state: FreeformRecordingState,
+    savedSession: MotionCaptureSessionEntity?,
+    distanceUnit: DistanceUnit,
+    extraHeaderSpace: Dp,
+    onCloseClick: () -> Unit,
+) {
+    val scrollState = rememberScrollState()
+    val config = remember(savedSession?.sensorConfigJson) {
+        savedSession?.sensorConfigJson?.let { json ->
+            runCatching { MotionCaptureJson.sensorConfigFromJson(json) }.getOrNull()
+        }
+    }
+    val summary = config?.runSummary
+    val duration = if (state.failure == FreeformRecordingFailure.INTERRUPTED) {
+        summary?.durationMillis
+    } else {
+        savedSession?.endedAtEpochMs?.let { (it - savedSession.startedAtEpochMs).coerceAtLeast(0L) }
+    }
+    val recapPace = resolveFreeformRecapPace(summary)
+    ScreenScaffold(
+        scrollState = scrollState,
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(0.dp),
+        scrollIndicator = {
+            ScrollIndicator(state = scrollState, colors = ScrollIndicatorDefaults.colors(
+                indicatorColor = MaterialTheme.colorScheme.onBackground, trackColor = MediumDarkGray))
+        },
+    ) { _ ->
+        Column(
+            modifier = Modifier.fillMaxSize().verticalScroll(scrollState)
+                .testTag("freeformStatsList")
+                .padding(start = 25.dp, end = 25.dp,
+                    top = WorkoutPagerHeaderReservedHeight + extraHeaderSpace + 4.dp, bottom = 44.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(text = stringResource(state.titleRes()), style = MaterialTheme.typography.titleMedium,
+                textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onBackground)
+            if (savedSession != null) {
+                FreeformSessionRecap(
+                    durationMillis = duration, distanceMeters = summary?.totalDistanceMeters,
+                    paceDurationMillis = recapPace?.durationMillis,
+                    isMovingPace = recapPace?.isMovingPace == true,
+                    paceDistanceMeters = summary?.movingDistanceMeters ?: summary?.totalDistanceMeters,
+                    caloriesText = config?.freeformCaloriesKcal?.let {
+                        stringResource(R.string.wear_recap_calories_value, it)
+                    },
+                    distanceUnit = distanceUnit, modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            state.messageRes()?.let { message ->
+                Text(text = stringResource(message), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+            }
+            WearTonalButton(
+                modifier = Modifier.widthIn(max = 150.dp).fillMaxWidth().testTag("freeformRecapDone"),
+                text = stringResource(R.string.freeform_recording_done), onClick = onCloseClick,
+            )
+        }
+    }
+}
+
+private enum class FreeformMetricPage { TIMER, RUNNING, STATUS }
+
+@Composable
+private fun FreeformLiveMetricPages(
+    state: FreeformRecordingState,
+    nowEpochMs: Long,
+    distanceUnit: DistanceUnit,
+    showCalories: Boolean,
+    heartRateStatusText: String?,
+    compactTimer: Boolean,
+    compactForLargeText: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val statusText = heartRateStatusText?.takeIf { state.heartRateSelected }
+    val message = state.messageRes()?.let { stringResource(it) }
+    val pages = buildList {
+        add(FreeformMetricPage.TIMER)
+        if (state.runningGpsEnabled) add(FreeformMetricPage.RUNNING)
+        if (statusText != null || message != null) add(FreeformMetricPage.STATUS)
+    }
+    val pagerState = rememberVerticalPagerState(pageCount = { pages.size })
+    var indicatorVisible by remember { mutableStateOf(true) }
+    LaunchedEffect(pagerState.currentPage, pagerState.isScrollInProgress, pages.size) {
+        indicatorVisible = true
+        if (!pagerState.isScrollInProgress) {
+            delay(2_500)
+            indicatorVisible = false
+        }
+    }
+    val indicatorAlpha by animateFloatAsState(
+        targetValue = if (indicatorVisible) 1f else 0f,
+        animationSpec = tween(250), label = "freeform_vertical_page_indicator",
+    )
+    Box(modifier = Modifier.fillMaxSize()) {
+        VerticalPager(
+            state = pagerState,
+            beyondViewportPageCount = 1,
+            modifier = modifier.testTag("freeformVerticalPager"),
+        ) { index ->
+            Column(
+                modifier = Modifier.fillMaxSize()
+                    .padding(
+                        start = 25.dp,
+                        end = 36.dp,
+                        top = 4.dp, bottom = 4.dp,
+                    ),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(if (compactForLargeText) 2.dp else 8.dp),
+            ) {
+                if (pages[index] == FreeformMetricPage.RUNNING) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier.testTag("freeformSecondaryElapsed_${pages[index].name}"),
+                    ) {
+                        Icon(imageVector = Icons.Filled.AccessTimeFilled,
+                            contentDescription = stringResource(R.string.page_header_cd_clock),
+                            modifier = Modifier.size(12.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        TimeViewer(
+                            seconds = ((nowEpochMs - (state.startedAtEpochMs ?: nowEpochMs)) / 1_000L)
+                                .coerceAtLeast(0L).toInt(),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.numeralMicro,
+                        )
+                    }
+                }
+                when (pages[index]) {
+                    FreeformMetricPage.TIMER -> {
+                        SetValueSection(label = stringResource(R.string.run_label_elapsed),
+                            headerStyle = MaterialTheme.typography.bodyExtraSmall) {
+                            TimeViewer(
+                                seconds = ((nowEpochMs - (state.startedAtEpochMs ?: nowEpochMs)) / 1_000L)
+                                    .coerceAtLeast(0L).toInt(),
+                                color = MaterialTheme.colorScheme.onBackground,
+                                style = when {
+                                    compactForLargeText -> MaterialTheme.typography.numeralExtraSmall
+                                    compactTimer -> MaterialTheme.typography.numeralSmall.copy(
+                                        fontSize = MaterialTheme.typography.numeralSmall.fontSize * 0.85f)
+                                    else -> MaterialTheme.typography.numeralSmall
+                                },
+                            )
+                        }
+                        if (showCalories && state.calorieEstimateAvailable && state.isCalorieSourceStreaming()) {
+                            SetValueSection(label = stringResource(R.string.set_label_calories),
+                                headerStyle = MaterialTheme.typography.bodyExtraSmall) {
+                                TightNumericText(
+                                    text = styledMetricSuffixes(
+                                        stringResource(R.string.set_calories_value, state.caloriesKcal, state.caloriesPerMinute),
+                                        MaterialTheme.colorScheme.tertiaryContent, "kcal", "/min"),
+                                    style = if (compactForLargeText) MaterialTheme.typography.numeralMicro.copy(
+                                        fontSize = 12.sp, lineHeight = 10.8.sp) else MaterialTheme.typography.numeralMicro,
+                                    textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onBackground,
+                                )
+                            }
+                        }
+                    }
+                    FreeformMetricPage.RUNNING -> FreeformDistancePace(
+                        distanceMeters = state.runDistanceMeters ?: 0.0,
+                        elapsedMillis = state.runMovingDurationMillis ?: 0L,
+                        distanceUnit = distanceUnit,
+                        modifier = Modifier.fillMaxWidth(),
+                        isMovingPace = true,
+                        paceDistanceMeters = state.runMovingDistanceMeters ?: state.runDistanceMeters ?: 0.0,
+                        largerValues = true,
+                    )
+                    FreeformMetricPage.STATUS -> {
+                        val activeStatus = state.heartRateSource?.let { state.heartRateSourceStates[it]?.status }
+                            ?: state.heartRateStatus
+                        statusText?.let {
+                            Text(it, modifier = Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall,
+                                textAlign = TextAlign.Center, color = if (activeStatus == FreeformHeartRateStatus.UNAVAILABLE ||
+                                    activeStatus == FreeformHeartRateStatus.DISCONNECTED) MaterialTheme.colorScheme.error
+                                else MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        message?.let {
+                            Text(it, modifier = Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall,
+                                textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+        }
+        if (pages.size > 1) {
+            Column(
+                modifier = Modifier.align(Alignment.CenterEnd).padding(end = 25.dp)
+                    .alpha(indicatorAlpha).testTag("freeformVerticalPageIndicator"),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                pages.indices.forEach { index ->
+                    Box(Modifier.size(4.dp).background(
+                        if (pagerState.currentPage == index) MaterialTheme.colorScheme.onSurface
+                        else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f), CircleShape))
+                }
+            }
+        }
+    }
 }
 
 /**
@@ -1125,10 +1221,9 @@ private fun FreeformRecordingState.titleRes(): Int = when (status) {
     }
 }
 
-// Reserve the heart-rate ring's bottom readout band only on pages that compose the ring. The
-// value matches the extra bottom inset the recording page always applied for the "142 / Z2"
-// readout below the circular mask.
-private val FreeformHeartRateReadoutInset = 37.dp
+// Reserve just enough additional space for the larger bottom-positioned heart-rate readout;
+// the shared pager inset supplies the rest of the clearance below the scrolling content.
+private val FreeformHeartRateReadoutInset = 27.dp
 
 // Clearance kept below status pages that do not compose the heart-rate ring: enough for the pager
 // indicator, but small enough that a failed-stop retry pill stays above the fold on the 40 mm

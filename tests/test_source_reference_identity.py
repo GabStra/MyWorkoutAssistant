@@ -75,6 +75,8 @@ def test_retained_camera_without_verified_frame_clock_is_unavailable(tmp_path):
     camera = bake.load_baked_source_camera_reference(workspace, loaded)
 
     assert loaded is not None and loaded['frames'] == pose['frames']
+    # Provenance can recover a missing copy, not replace an explicitly supplied video.
+    assert bake.load_verified_source_pose_reference(reference, source / 'source.mp4') is None
     # The exact pose and source video identity alone do not prove which parent
     # exposures the reconstruction used. A legacy camera without that lineage
     # must be recalibrated rather than silently reused.

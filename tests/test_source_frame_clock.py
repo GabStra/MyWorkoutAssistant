@@ -43,10 +43,12 @@ from exercise_motion_pkg.pose_fidelity import (
 from exercise_motion_pkg.structural_refinement import stabilize_distal_foot_heading
 from exercise_motion_pkg.source_frame_clock import (
     SOURCE_FRAME_CLOCK_SCHEMA_VERSION,
+    _read_decoded_frame_timestamps,
     _verify_constant_frame_rate_timestamps,
     build_source_frame_clock,
     compose_source_frame_clocks,
     load_verified_source_frame_clock,
+    load_source_review_selection,
     rebind_source_frame_clock,
     rebind_source_frame_clock_for_exact_transcode,
     rebind_existing_source_frame_clock_for_video_copy as rebind_verified_clock_copy,
@@ -54,7 +56,10 @@ from exercise_motion_pkg.source_frame_clock import (
     source_exposure_crop_window,
     source_times_for_frame_ids,
     write_source_frame_clock,
+    require_adjacent_review_rows,
+    _read_decoded_frame_pts_ticks,
 )
+from exercise_motion_pkg.segment_detection import extract_exact_review_frames
 
 
 def test_frame_clock_verification_retries_one_incomplete_pts_scan(monkeypatch) -> None:
@@ -73,6 +78,62 @@ def test_frame_clock_verification_retries_one_incomplete_pts_scan(monkeypatch) -
     )
 
     assert verified["frameCount"] == 5
+
+
+@pytest.mark.parametrize("timestamps", [
+    [0, 0, 1],
+    [0, 2, 1],
+    [0, None, 2],
+])
+def test_integer_pts_reader_rejects_non_unique_or_incomplete_ledger(
+    monkeypatch, timestamps
+) -> None:
+    rows = [
+        {"best_effort_timestamp": value} if value is not None
+        else {"best_effort_timestamp": "N/A"}
+        for value in timestamps
+    ]
+
+    class ProbeResult:
+        returncode = 0
+        stderr = ""
+        stdout = json.dumps({
+            "streams": [{"time_base": "1/60000"}],
+            "frames": rows,
+        })
+
+    monkeypatch.setattr(
+        "exercise_motion_pkg.source_frame_clock.resolve_ffprobe_path",
+        lambda: "ffprobe",
+    )
+    monkeypatch.setattr(
+        "exercise_motion_pkg.source_frame_clock.subprocess.run",
+        lambda *args, **kwargs: ProbeResult(),
+    )
+    with pytest.raises(ValueError):
+        _read_decoded_frame_pts_ticks(Path("source.mp4"), video_role="source")
+
+
+def test_integer_pts_fallback_keeps_ticks_when_decoder_diagnostics_interleave(monkeypatch) -> None:
+    from subprocess import CompletedProcess
+    from fractions import Fraction
+
+    def run(command, **_kwargs):
+        assert command[-3:] == ["-f", "framecrc", "pipe:1"]
+        return CompletedProcess(
+            command, 0,
+            stdout="#tb 0: 1/24000\n0, 1198197, 1198197, 1001, 440, 0x0\n"
+                   "0, 1199198, 1199198, 1001, 440, 0x0\n"
+                   "0, 1200199, 1200199, 1001, 440, 0x0\n",
+            stderr="[h264 @ 0x1] Late SEIn:1198 pts:1199198 pts_time:49.966583\n",
+        )
+
+    monkeypatch.setattr("exercise_motion_pkg.source_frame_clock.resolve_ffprobe_path", lambda: None)
+    monkeypatch.setattr("exercise_motion_pkg.source_frame_clock.resolve_ffmpeg_path", lambda: "ffmpeg")
+    monkeypatch.setattr("exercise_motion_pkg.source_frame_clock.subprocess.run", run)
+    assert _read_decoded_frame_pts_ticks(Path("source.mp4"), video_role="source") == (
+        [1198197, 1199198, 1200199], Fraction(1, 24000),
+    )
 
 
 def test_frame_clock_verification_keeps_rejecting_persistent_incomplete_pts(monkeypatch) -> None:
@@ -102,6 +163,258 @@ def _write_clock_test_video(path: Path, *, fps: float, frame_count: int = 120) -
     writer.release()
 
 
+def test_exact_review_extraction_filters_exclusions_before_export_and_binds_lineage(tmp_path: Path) -> None:
+    video = tmp_path / "synthetic.mp4"
+    _write_clock_test_video(video, fps=25.0, frame_count=5)
+    receipt = build_source_frame_clock(
+        source_video_path=video, output_video_path=video,
+        crop_start_seconds=0.0, crop_end_seconds=0.2, output_fps=25.0,
+    )
+    write_source_frame_clock(receipt, output_path=source_frame_clock_path_for_video(video))
+
+    manifest = extract_exact_review_frames(
+        video_path=video, clock_receipt=receipt,
+        frame_ordinals=[0, 1, 2, 3, 4], excluded_ordinals={1, 3},
+        output_dir=tmp_path / "review",
+    )
+
+    assert [row["outputFrameOrdinal"] for row in manifest] == [0, 2, 4]
+    assert all(row["outputVideoSha256"] == receipt["outputVideoSha256"] for row in manifest)
+    assert all(row["parentVideoSha256"] == receipt["sourceVideoSha256"] for row in manifest)
+    assert all(row["clockSha256"] and row["imageSha256"] and row["outputPtsSec"] is not None
+               for row in manifest)
+    assert sorted(path.name for path in (tmp_path / "review").iterdir()) == [
+        "frame_00000000.png", "frame_00000002.png", "frame_00000004.png",
+    ]
+
+
+def test_review_exclusions_never_reach_writer_and_partial_write_is_not_published(
+    tmp_path: Path, monkeypatch,
+) -> None:
+    cv2 = pytest.importorskip("cv2")
+    video = tmp_path / "write-failure.mp4"
+    _write_clock_test_video(video, fps=25.0, frame_count=4)
+    receipt = build_source_frame_clock(
+        source_video_path=video, output_video_path=video,
+        crop_start_seconds=0.0, crop_end_seconds=0.16, output_fps=25.0,
+    )
+    write_source_frame_clock(receipt, output_path=source_frame_clock_path_for_video(video))
+    real_imwrite = cv2.imwrite
+    written = []
+
+    def fail_on_second_selected_frame(path, image):
+        written.append(Path(path).name)
+        if len(written) == 2:
+            return False
+        return real_imwrite(path, image)
+
+    monkeypatch.setattr(cv2, "imwrite", fail_on_second_selected_frame)
+    output = tmp_path / "partial-review"
+    with pytest.raises(RuntimeError, match="could not write"):
+        extract_exact_review_frames(
+            video_path=video, clock_receipt=receipt, frame_ordinals=[0, 1, 2, 3],
+            excluded_ordinals={1, 3}, output_dir=output,
+        )
+    assert written == ["frame_00000000.png", "frame_00000002.png"]
+    assert not output.exists()
+    assert not list(tmp_path.glob(".partial-review.review-*"))
+
+
+def test_review_adjacency_rejects_output_gaps_and_parent_exposure_jumps() -> None:
+    rows = [
+        {"outputFrameOrdinal": 4, "parentVideoSha256": "a", "parentFrameIndex": 10,
+         "outputVideoSha256": "video", "clockSha256": "clock",
+         "selectionSha256": "selection", "manifestSha256": "manifest"},
+        {"outputFrameOrdinal": 5, "parentVideoSha256": "a", "parentFrameIndex": 11,
+         "outputVideoSha256": "video", "clockSha256": "clock",
+         "selectionSha256": "selection", "manifestSha256": "manifest"},
+    ]
+    require_adjacent_review_rows(rows)
+    with pytest.raises(ValueError, match="missing or skipped output"):
+        require_adjacent_review_rows([rows[0], {**rows[1], "outputFrameOrdinal": 6}])
+    with pytest.raises(ValueError, match="repeated or skipped parent"):
+        require_adjacent_review_rows([rows[0], {**rows[1], "parentFrameIndex": 12}])
+    with pytest.raises(ValueError, match="verified parent source"):
+        require_adjacent_review_rows([rows[0], {**rows[1], "parentVideoSha256": "foreign"}])
+
+
+def test_review_adjacency_rejects_mixed_manifests_even_for_consecutive_exposures() -> None:
+    rows = [
+        {"outputFrameOrdinal": 4, "parentVideoSha256": "a", "parentFrameIndex": 10,
+         "outputVideoSha256": "video", "clockSha256": "clock-a"},
+        {"outputFrameOrdinal": 5, "parentVideoSha256": "a", "parentFrameIndex": 11,
+         "outputVideoSha256": "video", "clockSha256": "clock-b"},
+    ]
+    with pytest.raises(ValueError, match="one verified manifest"):
+        require_adjacent_review_rows(rows)
+
+
+def test_review_adjacency_rejects_missing_manifest_identity() -> None:
+    rows = [
+        {"outputFrameOrdinal": 0, "parentVideoSha256": "a", "parentFrameIndex": 0},
+        {"outputFrameOrdinal": 1, "parentVideoSha256": "a", "parentFrameIndex": 1},
+    ]
+    with pytest.raises(ValueError, match="nonempty manifest identity"):
+        require_adjacent_review_rows(rows)
+
+
+def test_exact_review_extraction_rejects_foreign_video_clock(tmp_path: Path) -> None:
+    video = tmp_path / "source.mp4"
+    foreign = tmp_path / "foreign.mp4"
+    _write_clock_test_video(video, fps=25.0, frame_count=3)
+    _write_clock_test_video(foreign, fps=25.0, frame_count=3)
+    receipt = build_source_frame_clock(
+        source_video_path=video, output_video_path=video,
+        crop_start_seconds=0.0, crop_end_seconds=0.12, output_fps=25.0,
+    )
+    write_source_frame_clock(receipt, output_path=source_frame_clock_path_for_video(video))
+    with pytest.raises(ValueError, match="no verified source frame clock"):
+        extract_exact_review_frames(
+            video_path=foreign, clock_receipt=receipt, frame_ordinals=[0],
+            excluded_ordinals=set(), output_dir=tmp_path / "foreign-review",
+        )
+    assert not (tmp_path / "foreign-review").exists()
+
+
+def test_exact_review_extraction_rejects_tampered_existing_clock_sidecar(tmp_path: Path) -> None:
+    video = tmp_path / "clocked.mp4"
+    _write_clock_test_video(video, fps=25.0, frame_count=3)
+    receipt = build_source_frame_clock(
+        source_video_path=video, output_video_path=video,
+        crop_start_seconds=0.0, crop_end_seconds=0.12, output_fps=25.0,
+    )
+    tampered = deepcopy(receipt)
+    tampered["frames"][1]["sourceFrameIndex"] = 2
+    write_source_frame_clock(
+        tampered, output_path=source_frame_clock_path_for_video(video),
+    )
+
+    with pytest.raises(ValueError):
+        extract_exact_review_frames(
+            video_path=video, clock_receipt=receipt, frame_ordinals=[0, 1],
+            excluded_ordinals=set(), output_dir=tmp_path / "tampered-review",
+        )
+    assert not (tmp_path / "tampered-review").exists()
+
+
+def test_review_extraction_rejects_clock_pts_that_do_not_match_pixel_decoder(tmp_path: Path) -> None:
+    video = tmp_path / "pts-mismatch.mp4"
+    _write_clock_test_video(video, fps=25.0, frame_count=3)
+    receipt = build_source_frame_clock(
+        source_video_path=video, output_video_path=video,
+        crop_start_seconds=0.0, crop_end_seconds=0.12, output_fps=25.0,
+    )
+    altered = deepcopy(receipt)
+    altered["outputPtsVerification"]["timestampsSec"][1] += 0.01
+    write_source_frame_clock(
+        altered, output_path=source_frame_clock_path_for_video(video),
+    )
+
+    with pytest.raises(ValueError, match="decoder PTS differ"):
+        extract_exact_review_frames(
+            video_path=video, clock_receipt=altered, frame_ordinals=[0, 1],
+            excluded_ordinals=set(), output_dir=tmp_path / "pts-mismatch-review",
+        )
+    assert not (tmp_path / "pts-mismatch-review").exists()
+
+
+def test_review_extraction_accepts_legacy_clock_without_timestamps_sec(tmp_path: Path) -> None:
+    video = tmp_path / "legacy-clock.mp4"
+    _write_clock_test_video(video, fps=25.0, frame_count=4)
+    receipt = build_source_frame_clock(
+        source_video_path=video, output_video_path=video,
+        crop_start_seconds=0.0, crop_end_seconds=0.16, output_fps=25.0,
+    )
+    receipt.pop("outputPtsVerification", None)
+    write_source_frame_clock(receipt, output_path=source_frame_clock_path_for_video(video))
+    rows = extract_exact_review_frames(
+        video_path=video, clock_receipt=receipt, frame_ordinals=[0, 2],
+        excluded_ordinals=set(), output_dir=tmp_path / "legacy-review",
+    )
+    assert [row["outputFrameOrdinal"] for row in rows] == [0, 2]
+
+
+def test_exact_review_extraction_refuses_stale_output_directory(tmp_path: Path) -> None:
+    video = tmp_path / "synthetic.mp4"
+    _write_clock_test_video(video, fps=25.0, frame_count=3)
+    receipt = build_source_frame_clock(
+        source_video_path=video, output_video_path=video,
+        crop_start_seconds=0.0, crop_end_seconds=0.12, output_fps=25.0,
+    )
+    write_source_frame_clock(receipt, output_path=source_frame_clock_path_for_video(video))
+    output_dir = tmp_path / "review"
+    output_dir.mkdir()
+    (output_dir / "frame_00000001.png").write_bytes(b"stale excluded frame")
+    with pytest.raises(ValueError, match="must not exist"):
+        extract_exact_review_frames(
+            video_path=video, clock_receipt=receipt, frame_ordinals=[0, 1, 2],
+            excluded_ordinals={1}, output_dir=output_dir,
+        )
+    assert (output_dir / "frame_00000001.png").read_bytes() == b"stale excluded frame"
+
+
+def test_review_decoder_binds_pixels_and_pts_for_b_frame_cut_with_parent_offset(tmp_path: Path) -> None:
+    cv2 = pytest.importorskip("cv2")
+    source = tmp_path / "distinguishable-parent.mp4"
+    cut = tmp_path / "derived-bframe-cut.mp4"
+    writer = cv2.VideoWriter(
+        str(source), cv2.VideoWriter_fourcc(*"mp4v"), 25.0, (96, 64),
+    )
+    assert writer.isOpened()
+    for index in range(24):
+        frame = np.zeros((64, 96, 3), dtype=np.uint8)
+        frame[:, :] = (index * 7, index * 9, index * 5)
+        cv2.putText(frame, str(index), (8, 42), cv2.FONT_HERSHEY_SIMPLEX, 1.0,
+                    (255, 255, 255), 2)
+        writer.write(frame)
+    writer.release()
+
+    ffmpeg = resolve_ffmpeg_path()
+    assert ffmpeg is not None
+    result = subprocess.run(
+        [ffmpeg, "-y", "-hide_banner", "-loglevel", "error", "-ss", "0.2",
+         "-i", str(source), "-frames:v", "12", "-map", "0:v:0",
+         "-c:v", "libx264", "-bf", "3", "-g", "12", "-pix_fmt", "yuv420p",
+         str(cut)],
+        check=False, capture_output=True, text=True,
+    )
+    assert result.returncode == 0, result.stderr
+    receipt = build_source_frame_clock(
+        source_video_path=source, output_video_path=cut,
+        crop_start_seconds=0.2, crop_end_seconds=0.2 + 12 / 25,
+        output_fps=25.0,
+    )
+    write_source_frame_clock(receipt, output_path=source_frame_clock_path_for_video(cut))
+    decoded_parent = []
+    parent_capture = cv2.VideoCapture(str(source))
+    while True:
+        ok, frame = parent_capture.read()
+        if not ok:
+            break
+        decoded_parent.append(frame)
+    parent_capture.release()
+
+    rows = extract_exact_review_frames(
+        video_path=cut, clock_receipt=receipt, frame_ordinals=list(range(12)),
+        excluded_ordinals=set(), output_dir=tmp_path / "review-cut",
+    )
+
+    parent_indices = [row["parentFrameIndex"] for row in rows]
+    assert parent_indices[0] >= 4  # Includes the nonzero parent cut offset.
+    assert [row["outputFrameOrdinal"] for row in rows] == list(range(12))
+    assert all(row["outputPtsSec"] == pytest.approx(
+        receipt["outputPtsVerification"]["timestampsSec"][i], abs=1e-5,
+    ) for i, row in enumerate(rows))
+    assert len({row["selectionSha256"] for row in rows}) == 1
+    for row in rows:
+        actual = cv2.imread(row["imagePath"])
+        parent_capture_frame = parent_indices[row["outputFrameOrdinal"]]
+        assert row["imageSha256"] == hashlib.sha256(Path(row["imagePath"]).read_bytes()).hexdigest()
+        assert np.mean(np.abs(
+            actual.astype(np.int16) - decoded_parent[parent_capture_frame].astype(np.int16)
+        )) < 20.0
+
+
 def test_source_clock_uses_container_start_for_nonzero_start_identity(tmp_path: Path) -> None:
     source = tmp_path / "source-zero-start.mp4"
     shifted_source = tmp_path / "source-nonzero-start.mp4"
@@ -128,9 +441,133 @@ def test_source_clock_uses_container_start_for_nonzero_start_identity(tmp_path: 
         crop_start_seconds=0.0, crop_end_seconds=3.0, output_fps=30.0,
     )
 
-    assert receipt["sourcePtsVerification"]["originPtsSec"] == pytest.approx(0.0)
+    source_timestamps, _ = _read_decoded_frame_timestamps(
+        shifted_source, video_role="shifted source",
+    )
+    assert receipt["sourcePtsVerification"]["originPtsSec"] == pytest.approx(
+        source_timestamps[0], abs=1e-9,
+    )
+    assert source_timestamps[0] > 0.0
+    assert receipt["outputPtsVerification"]["originPtsSec"] == pytest.approx(0.0, abs=1e-9)
     source_indices = [row["sourceFrameIndex"] for row in receipt["frames"]]
     assert source_indices == list(range(len(source_indices)))
+
+
+def test_source_review_selection_resolves_samples_and_all_excluded_occurrences(
+    tmp_path: Path,
+) -> None:
+    video = tmp_path / "selection.mp4"
+    _write_clock_test_video(video, fps=25.0, frame_count=6)
+    receipt = build_source_frame_clock(
+        source_video_path=video, output_video_path=video,
+        crop_start_seconds=0.0, crop_end_seconds=0.24, output_fps=25.0,
+    )
+    clock_path = source_frame_clock_path_for_video(video)
+    write_source_frame_clock(receipt, output_path=clock_path)
+    declaration = {
+        "sourceSha256": receipt["sourceVideoSha256"],
+        "childSha256": receipt["outputVideoSha256"],
+        "clockSha256": hashlib.sha256(clock_path.read_bytes()).hexdigest(),
+        "sourceIntervalHalfOpen": [0, 6],
+        "reviewSourceFrames": [0, 2, 5],
+        "reservedSourceFrames": [1, 4],
+        "previouslyInspectedReservedFrames": [3],
+    }
+    split = tmp_path / "split.json"
+    split.write_text(json.dumps(declaration), encoding="utf-8")
+
+    split_sha = hashlib.sha256(split.read_bytes()).hexdigest()
+    selection = load_source_review_selection(
+        video_path=video, split_path=split, approved_split_sha256=split_sha,
+    )
+
+    assert selection.allowed_output_ordinals == (0, 2, 5)
+    assert selection.excluded_output_ordinals == (1, 3, 4)
+    assert selection.parent_interval_half_open == (0, 6)
+    assert len(selection.selection_sha256) == 64
+    with pytest.raises(TypeError):
+        selection.samples[0]["outputFrameOrdinal"] = 99
+
+    declaration["childSha256"] = "0" * 64
+    split.write_text(json.dumps(declaration), encoding="utf-8")
+    with pytest.raises(ValueError, match="childSha256"):
+        load_source_review_selection(video_path=video, split_path=split, approved_split_sha256=hashlib.sha256(split.read_bytes()).hexdigest())
+
+
+def test_source_review_selection_requires_trusted_digest_exclusions_and_unique_json_keys(
+    tmp_path: Path,
+) -> None:
+    video = tmp_path / "selection-guard.mp4"
+    _write_clock_test_video(video, fps=25.0, frame_count=4)
+    receipt = build_source_frame_clock(
+        source_video_path=video, output_video_path=video,
+        crop_start_seconds=0.0, crop_end_seconds=0.16, output_fps=25.0,
+    )
+    clock_path = source_frame_clock_path_for_video(video)
+    write_source_frame_clock(receipt, output_path=clock_path)
+    declaration = {
+        "sourceSha256": receipt["sourceVideoSha256"],
+        "childSha256": receipt["outputVideoSha256"],
+        "clockSha256": hashlib.sha256(clock_path.read_bytes()).hexdigest(),
+        "sourceIntervalHalfOpen": [0, 4], "reviewSourceFrames": [0],
+        "reservedSourceFrames": [], "previouslyInspectedReservedFrames": [],
+    }
+    split = tmp_path / "split-guard.json"
+    raw = json.dumps(declaration).encode()
+    split.write_bytes(raw)
+    approved = hashlib.sha256(raw).hexdigest()
+    assert load_source_review_selection(
+        video_path=video, split_path=split, approved_split_sha256=approved,
+    ).allowed_output_ordinals == (0,)
+    with pytest.raises(ValueError, match="approved split digest"):
+        load_source_review_selection(
+            video_path=video, split_path=split, approved_split_sha256="0" * 64,
+        )
+    del declaration["reservedSourceFrames"]
+    split.write_text(json.dumps(declaration), encoding="utf-8")
+    with pytest.raises(ValueError, match="exclusion arrays"):
+        load_source_review_selection(video_path=video, split_path=split, approved_split_sha256=hashlib.sha256(split.read_bytes()).hexdigest())
+    split.write_text('{"reservedSourceFrames":[],"reservedSourceFrames":[2]}', encoding="utf-8")
+    with pytest.raises(ValueError, match="duplicate JSON key"):
+        load_source_review_selection(video_path=video, split_path=split, approved_split_sha256=hashlib.sha256(split.read_bytes()).hexdigest())
+
+
+def test_source_review_selection_rejects_excluded_or_ambiguous_parent_sample(
+    tmp_path: Path, monkeypatch,
+) -> None:
+    video = tmp_path / "selection.mp4"
+    _write_clock_test_video(video, fps=25.0, frame_count=4)
+    receipt = build_source_frame_clock(
+        source_video_path=video, output_video_path=video,
+        crop_start_seconds=0.0, crop_end_seconds=0.16, output_fps=25.0,
+    )
+    clock_path = source_frame_clock_path_for_video(video)
+    write_source_frame_clock(receipt, output_path=clock_path)
+    declaration = {
+        "sourceSha256": receipt["sourceVideoSha256"],
+        "childSha256": receipt["outputVideoSha256"],
+        "clockSha256": hashlib.sha256(clock_path.read_bytes()).hexdigest(),
+        "sourceIntervalHalfOpen": [0, 4],
+        "reviewSourceFrames": [1],
+        "reservedSourceFrames": [1],
+        "previouslyInspectedReservedFrames": [],
+    }
+    split = tmp_path / "split.json"
+    split.write_text(json.dumps(declaration), encoding="utf-8")
+    with pytest.raises(ValueError, match="conflicts"):
+        load_source_review_selection(video_path=video, split_path=split, approved_split_sha256=hashlib.sha256(split.read_bytes()).hexdigest())
+
+    declaration["reviewSourceFrames"] = [1]
+    declaration["reservedSourceFrames"] = []
+    split.write_text(json.dumps(declaration), encoding="utf-8")
+    duplicated = deepcopy(receipt)
+    duplicated["frames"][2]["sourceFrameIndex"] = 1
+    monkeypatch.setattr(
+        "exercise_motion_pkg.source_frame_clock._load_verified_source_frame_clock_snapshot",
+        lambda *_args, **_kwargs: (duplicated, clock_path.read_bytes()),
+    )
+    with pytest.raises(ValueError, match="resolves to 2 child frames"):
+        load_source_review_selection(video_path=video, split_path=split, approved_split_sha256=hashlib.sha256(split.read_bytes()).hexdigest())
 
 
 def test_normalized_motion_rebinds_container_clock_paths_only_for_identical_receipt(tmp_path: Path) -> None:
@@ -248,6 +685,71 @@ def test_recover_materialized_cut_clock_requires_exact_selection_and_verifies_ex
     selection["selectedSegmentSha256"] = "0" * 64
     with pytest.raises(ValueError, match="selected cut bytes"):
         recover_materialized_cut_clock(selection=selection, selected_video_path=selected)
+
+
+def test_trimmed_timeline_mapping_separates_original_and_materialization_clocks(tmp_path):
+    cv2 = pytest.importorskip("cv2")
+    source = tmp_path / "source.mp4"
+    chunk = tmp_path / "chunk.mp4"
+    selected = tmp_path / "input" / "selected_segment.mp4"
+    selected.parent.mkdir()
+    writer = cv2.VideoWriter(str(source), cv2.VideoWriter_fourcc(*"mp4v"), 25, (128, 64))
+    assert writer.isOpened()
+    for index in range(720):
+        frame = np.zeros((64, 128, 3), dtype=np.uint8)
+        cv2.putText(frame, str(index), (4, 48), cv2.FONT_HERSHEY_SIMPLEX, 1.2,
+                    (255, 255, 255), 2)
+        writer.write(frame)
+    writer.release()
+    materialize_source_video_interval(
+        source_path=source, output_path=chunk, start_seconds=27.56, end_seconds=28.36,
+    )
+    assert materialize_source_video_interval(
+        source_path=chunk, output_path=selected, start_seconds=0.0, end_seconds=0.48,
+    ) == "trimmed_source_window"
+    selected_clock_path = source_frame_clock_path_for_video(selected)
+    selected_clock = load_verified_source_frame_clock(selected_clock_path)
+    motion_clock = load_verified_source_frame_clock(source_frame_clock_path_for_video(chunk))
+    pose = {"sourceTimeOriginSec": 0.0, "frames": [{"sourceTimeSec": 0.0}]}
+    selection = {
+        "sourceVideoPath": str(source),
+        "sourceVideoSha256": motion_clock["sourceVideoSha256"],
+        "selectedSegmentSha256": selected_clock["outputVideoSha256"],
+        "selectedSegmentMaterialization": "trimmed_source_window",
+        "selectedSegmentSourceVideoPath": str(chunk),
+        "selectedSegmentSourceVideoSha256": motion_clock["outputVideoSha256"],
+        "selectedSegmentCropStartSeconds": 0.0,
+        "selectedSegmentCropEndSeconds": 0.48,
+        "selectedSpan": {"startSeconds": 0.0, "endSeconds": 0.48},
+        "selectedSpanInOriginalSource": {"startSeconds": 27.56, "endSeconds": 28.04},
+    }
+    detection = tmp_path / "segment_detection"
+    detection.mkdir()
+    (detection / "exact_source_pose_reference.json").write_text(json.dumps({
+        "sourceVideoSha256": selected_clock["outputVideoSha256"], "pose": pose,
+    }), encoding="utf-8")
+
+    def mapping(**overrides):
+        (detection / "segment_selection.json").write_text(
+            json.dumps({**selection, **overrides}), encoding="utf-8",
+        )
+        return verified_source_timeline_mapping(
+            workspace=tmp_path, source_pose=pose, clock_receipt=motion_clock,
+        )
+
+    result = mapping()
+    assert result is not None
+    assert (result["selectedStartSeconds"], result["selectedEndSeconds"]) == (27.56, 28.04)
+    assert result["nestedMaterialization"]["localStartSeconds"] == 0.0
+    assert [row["parentSourceFrameIndex"] for row in result["selectedFrameLineage"]] == list(range(689, 701))
+    for field in ("sourceVideoSha256", "selectedSegmentSourceVideoSha256", "selectedSegmentSha256"):
+        assert mapping(**{field: "0" * 64}) is None
+    assert mapping(selectedSpanInOriginalSource=selection["selectedSpan"]) is None
+
+    # A bad exposure can still be a valid ancestor frame with coherent PTS.
+    selected_clock["frames"][0].update(sourceFrameIndex=690, sourceTimeSec=690 / 25)
+    write_source_frame_clock(selected_clock, output_path=selected_clock_path)
+    assert mapping() is None
 
 
 def test_source_exposure_crop_window_uses_selected_actual_exposures() -> None:
@@ -544,6 +1046,46 @@ def test_paired_materialization_retains_last_required_exposure_with_next_actual_
     assert candidate['endSeconds'] == .8 and status == 'computed'
     _, status = b.materialize_source_cut_candidate_for_exact_validation(
         source_video_path=source, candidate=candidate, output_dir=tmp_path / 'selected')
+    assert status == 'reused'
+
+
+def test_exact_validation_reuse_rejects_replaced_candidate_and_reuses_intact_cut(tmp_path):
+    cv2 = pytest.importorskip('cv2')
+    if resolve_ffmpeg_path() is None:
+        pytest.skip('FFmpeg is required for actual source materialization')
+    from exercise_motion_pkg import bake_and_rank as b
+    from exercise_motion_pkg.source_frame_clock import (
+        load_verified_source_frame_clock,
+        source_frame_clock_path_for_video,
+    )
+
+    source = tmp_path / 'parent.mp4'
+    writer = cv2.VideoWriter(str(source), cv2.VideoWriter_fourcc(*'mp4v'), 10., (128, 64))
+    assert writer.isOpened()
+    for index in range(40):
+        frame = np.full((64, 128, 3), index * 6, dtype=np.uint8)
+        writer.write(frame)
+    writer.release()
+    candidate = {'candidateId': 'REUSE', 'startSeconds': .5, 'endSeconds': 2.5}
+    output_dir = tmp_path / 'selected'
+    selected, status = b.materialize_source_cut_candidate_for_exact_validation(
+        source_video_path=source, candidate=candidate, output_dir=output_dir)
+    assert status == 'computed'
+    assert len(load_verified_source_frame_clock(
+        source_frame_clock_path_for_video(selected), expected_video_path=selected)['frames']) < 40
+
+    # Replacing the child with its full parent leaves the old materialization
+    # receipt in place; the fast path must not hand the replaced bytes onward.
+    selected.write_bytes(source.read_bytes())
+    repaired, status = b.materialize_source_cut_candidate_for_exact_validation(
+        source_video_path=source, candidate=candidate, output_dir=output_dir)
+    assert repaired == selected
+    assert status == 'computed'
+    clock = load_verified_source_frame_clock(
+        source_frame_clock_path_for_video(repaired), expected_video_path=repaired)
+    assert len(clock['frames']) < 40
+    _, status = b.materialize_source_cut_candidate_for_exact_validation(
+        source_video_path=source, candidate=candidate, output_dir=output_dir)
     assert status == 'reused'
 
 
@@ -964,6 +1506,100 @@ def test_full_source_copy_uses_verified_exposure_boundaries(tmp_path: Path) -> N
         source_path=source, output_path=nonzero_start,
         start_seconds=1.0 / 30.0, end_seconds=0.34,
     ) == "trimmed_source_window"
+
+def test_scoped_clock_decode_reuse_checks_bytes_tools_and_returns_copies(tmp_path, monkeypatch):
+    import exercise_motion_pkg.source_frame_clock as clock
+
+    video = tmp_path / 'video.bin'; video.write_bytes(b'original')
+    tool = tmp_path / 'decoder.bin'; tool.write_bytes(b'decoder')
+    monkeypatch.setattr(clock, 'resolve_ffprobe_path', lambda: str(tool))
+    monkeypatch.setattr(clock, 'resolve_ffmpeg_path', lambda: None)
+    calls = []
+
+    @clock._reuse_decoded_clock_result
+    def decode(path, *, video_role):
+        calls.append((Path(path).read_bytes(), video_role))
+        return [1, 2], .5
+
+    with clock._verified_clock_decode_scope():
+        rows, _ = decode(video, video_role='source')
+        rows.append(3)
+        assert decode(video, video_role='source')[0] == [1, 2]
+        assert len(calls) == 1
+        decode(video, video_role='output')
+        assert len(calls) == 2
+        video.write_bytes(b'changed')
+        decode(video, video_role='source')
+        assert len(calls) == 3
+        tool.write_bytes(b'new-decoder')
+        decode(video, video_role='source')
+        assert len(calls) == 4
+    decode(video, video_role='source')
+    assert len(calls) == 5
+
+
+def test_scoped_clock_reuse_still_rejects_changed_video_and_receipt(tmp_path):
+    import exercise_motion_pkg.source_frame_clock as clock
+
+    if resolve_ffmpeg_path() is None:
+        pytest.skip('FFmpeg is required for clock verification')
+    video = tmp_path / 'source.mp4'
+    _write_clock_test_video(video, fps=25., frame_count=5)
+    receipt = build_source_frame_clock(
+        source_video_path=video, output_video_path=video,
+        crop_start_seconds=0., crop_end_seconds=.2, output_fps=25.)
+    path = write_source_frame_clock(receipt, output_path=source_frame_clock_path_for_video(video))
+    original = video.read_bytes()
+    with clock._verified_clock_decode_scope():
+        first = load_verified_source_frame_clock(path, expected_video_path=video)
+        first['frames'][0]['sourceTimeSec'] = 999.
+        assert load_verified_source_frame_clock(path, expected_video_path=video)['frames'][0]['sourceTimeSec'] != 999.
+        video.write_bytes(original + b'changed')
+        with pytest.raises(ValueError, match='source identity'):
+            load_verified_source_frame_clock(path, expected_video_path=video)
+        video.write_bytes(original)
+        altered = deepcopy(receipt)
+        altered['frames'][0]['sourceTimeSec'] += .01
+        write_source_frame_clock(altered, output_path=path)
+        with pytest.raises(ValueError, match='exposure time'):
+            load_verified_source_frame_clock(path, expected_video_path=video)
+
+
+def test_scoped_clock_metadata_reuse_is_bound_to_video_and_decoder(tmp_path, monkeypatch):
+    import exercise_motion_pkg.source_frame_clock as clock
+    import exercise_motion_pkg.video_utils as video_utils
+
+    video = tmp_path / 'video.bin'; video.write_bytes(b'original')
+    decoder = tmp_path / 'ffprobe.bin'; decoder.write_bytes(b'decoder')
+    monkeypatch.setattr(video_utils, 'resolve_ffprobe_path', lambda: str(decoder))
+    calls = []
+
+    def probe(path):
+        calls.append(Path(path).read_bytes())
+        return video_utils.BasicVideoMetadata(fps=30., frame_count=5, width=8, height=8)
+
+    monkeypatch.setattr(video_utils, 'read_basic_video_metadata_with_ffprobe', probe)
+    with clock._verified_clock_decode_scope():
+        first = clock._read_verified_clock_metadata(video)
+        assert clock._read_verified_clock_metadata(video) == first
+        assert len(calls) == 1
+        video.write_bytes(b'changed')
+        clock._read_verified_clock_metadata(video)
+        assert len(calls) == 2
+        decoder.write_bytes(b'changed-decoder')
+        clock._read_verified_clock_metadata(video)
+        assert len(calls) == 3
+
+    fallback_calls = []
+    fallback = lambda path: fallback_calls.append(path) or video_utils.BasicVideoMetadata(30., 5, 8, 8)
+    monkeypatch.setattr(clock, 'read_basic_video_metadata', fallback)
+    monkeypatch.setattr(clock, '_ORIGINAL_BASIC_VIDEO_METADATA', fallback)
+    monkeypatch.setattr(video_utils, 'read_basic_video_metadata_with_ffprobe', lambda path: None)
+    with clock._verified_clock_decode_scope():
+        clock._read_verified_clock_metadata(video)
+        clock._read_verified_clock_metadata(video)
+    assert len(fallback_calls) == 2
+
 
 def test_source_clock_rejects_receipt_when_prepared_video_changes(tmp_path: Path) -> None:
     source = tmp_path / "source.mp4"
@@ -1657,6 +2293,290 @@ def test_nested_materialized_cut_and_recovery_keep_original_source_clock(tmp_pat
     with pytest.raises(ValueError, match="conflicts with inference context clock"):
         recover_materialized_cut_clock(selection=selection, selected_video_path=selected,
                                        expected_parent_sha256="0" * 64)
+
+
+def test_recover_verified_exact_cut_from_cfr_shaped_parent(tmp_path: Path) -> None:
+    ffmpeg = resolve_ffmpeg_path()
+    if ffmpeg is None:
+        pytest.skip("FFmpeg is required for exact cut recovery")
+    parent = tmp_path / "parent.mp4"
+    selected = tmp_path / "selected.mp4"
+    subprocess.run(
+        [ffmpeg, "-loglevel", "error", "-f", "lavfi", "-i", "testsrc2=s=64x64:r=24000/1001",
+         "-frames:v", "30", "-c:v", "libx264", "-qp", "0", str(parent)],
+        check=True, timeout=30,
+    )
+    subprocess.run(
+        [ffmpeg, "-loglevel", "error", "-i", str(parent), "-vf",
+         r"select=between(n\,10\,19),setpts=PTS-STARTPTS",
+         "-r", "24000/1001", "-fps_mode", "cfr", "-c:v", "libx264", "-qp", "0", str(selected)],
+        check=True, timeout=30,
+    )
+    from exercise_motion_pkg.source_frame_clock import build_exact_source_interval_clock
+
+    receipt = build_exact_source_interval_clock(
+        source_video_path=parent, output_video_path=selected, source_ordinals=list(range(10, 20)),
+        crop_start_seconds=0.417, crop_end_seconds=0.834,
+    )
+    clock_path = source_frame_clock_path_for_video(selected)
+    write_source_frame_clock(receipt, output_path=clock_path)
+    verified = load_verified_source_frame_clock(clock_path, expected_video_path=selected)
+    selection = {
+        "selectedSegmentSha256": verified["outputVideoSha256"],
+        "selectedSegmentMaterialization": "trimmed_ranked_window",
+        "selectedSegmentSourceVideoPath": str(parent),
+        "selectedSegmentSourceVideoSha256": verified["sourceVideoSha256"],
+        "selectedSegmentCropStartSeconds": 0.417,
+        "selectedSegmentCropEndSeconds": 0.834,
+    }
+
+    def recover(clock, selected_lineage=selection):
+        return recover_materialized_cut_clock(
+            selection=selected_lineage, selected_video_path=selected,
+            expected_parent_sha256=verified["sourceVideoSha256"], verified_exact_clock=clock,
+        )
+
+    assert recover_materialized_cut_clock(
+        selection=selection, selected_video_path=selected,
+    ).get("exactOrdinalInterval") is None
+    recovered = recover(verified)
+    assert recovered["exactOrdinalInterval"] == verified["exactOrdinalInterval"]
+    assert recovered["frames"] == verified["frames"]
+    with pytest.raises(ValueError, match="materialization lineage"):
+        recover(verified, {**selection, "selectedSegmentCropEndSeconds": 0.835})
+    altered = deepcopy(verified)
+    altered["frames"][0]["sourceTimeSec"] += 1e-14
+    with pytest.raises(ValueError, match="differs from decoded exposure lineage"):
+        recover(altered)
+    wrong_ordinal = deepcopy(verified)
+    wrong_ordinal["exactOrdinalInterval"]["sourceOrdinals"] = list(range(11, 21))
+    with pytest.raises(ValueError, match="ordered decoded-pixel correspondence"):
+        recover(wrong_ordinal)
+
+
+def test_real_irregular_parent_interval_uses_exact_half_open_ordinals_and_reload() -> None:
+    source = Path(".scratch/hip-fitbe-screen/source.mp4").resolve()
+    if not source.is_file():
+        pytest.skip("retained Fitbe irregular-source reproduction is unavailable")
+    selected = source.with_name("source-exact-interval-regression.mp4")
+    selected.unlink(missing_ok=True)
+    source_frame_clock_path_for_video(selected).unlink(missing_ok=True)
+    try:
+        materialize_source_video_interval(
+            source_path=source, output_path=selected,
+            start_seconds=4.780, end_seconds=9.600,
+        )
+        receipt = load_verified_source_frame_clock(
+            source_frame_clock_path_for_video(selected), expected_video_path=selected,
+        )
+        assert receipt["outputFrameCount"] == 283
+        assert receipt["exactOrdinalInterval"]["sourceOrdinals"] == list(range(270, 553))
+        assert receipt["frames"][0]["sourceTimeSec"] == pytest.approx(4.790)
+        assert receipt["frames"][-1]["sourceTimeSec"] == pytest.approx(9.584)
+        assert all(row["sourceFrameIndex"] < 553 for row in receipt["frames"])
+        # A receipt whose ordinal mapping is changed but whose media hash is
+        # intact must still fail the independently checked pixel ledger.
+        clock_path = source_frame_clock_path_for_video(selected)
+        altered = deepcopy(receipt)
+        altered["frames"][0]["sourceFrameIndex"] = 271
+        altered["frames"][0]["sourceTimeSec"] = 4.807
+        altered["exactOrdinalInterval"]["sourceOrdinals"][0] = 271
+        altered["exactOrdinalInterval"]["sourcePtsTicks"][0] = (
+            altered["exactOrdinalInterval"]["sourcePtsLedger"][271]
+        )
+        clock_path.write_text(json.dumps(altered), encoding="utf-8")
+        with pytest.raises(ValueError, match="altered or reordered"):
+            load_verified_source_frame_clock(clock_path, expected_video_path=selected)
+        write_source_frame_clock(receipt, output_path=clock_path)
+        # A subsequent CFR inference cut composes back to the irregular
+        # original parent rather than relabelling the steady child as source.
+        inference_child = source.with_name("source-exact-inference-regression.mp4")
+        inference_child.unlink(missing_ok=True)
+        source_frame_clock_path_for_video(inference_child).unlink(missing_ok=True)
+        try:
+            materialize_source_video_interval(
+                source_path=selected, output_path=inference_child,
+                start_seconds=1.0, end_seconds=2.0,
+            )
+            composed = load_verified_source_frame_clock(
+                source_frame_clock_path_for_video(inference_child),
+                expected_video_path=inference_child,
+            )
+            assert composed["sourceVideoSha256"] == receipt["sourceVideoSha256"]
+            assert composed["frameClockComposition"]["intermediateVideoSha256"] == (
+                receipt["outputVideoSha256"]
+            )
+            assert composed["frames"][0]["sourceFrameIndex"] == 329
+        finally:
+            inference_child.unlink(missing_ok=True)
+            source_frame_clock_path_for_video(inference_child).unlink(missing_ok=True)
+    finally:
+        selected.unlink(missing_ok=True)
+        source_frame_clock_path_for_video(selected).unlink(missing_ok=True)
+
+
+@pytest.mark.parametrize("mutation", ["row", "selected_ticks", "composition"])
+def test_exact_interval_reload_rejects_receipt_lineage_tampering(
+    tmp_path: Path, mutation: str,
+) -> None:
+    source = Path(".scratch/hip-fitbe-screen/source.mp4").resolve()
+    if not source.is_file():
+        pytest.skip("retained Fitbe irregular-source reproduction is unavailable")
+    selected = source.with_name(f"source-lineage-{mutation}-regression.mp4")
+    selected.unlink(missing_ok=True)
+    clock_path = source_frame_clock_path_for_video(selected)
+    clock_path.unlink(missing_ok=True)
+    try:
+        materialize_source_video_interval(
+            source_path=source, output_path=selected,
+            start_seconds=4.780, end_seconds=9.600,
+        )
+        receipt = load_verified_source_frame_clock(clock_path, expected_video_path=selected)
+        altered = deepcopy(receipt)
+        if mutation == "row":
+            altered["frames"][0]["sourceFrameIndex"] += 1
+            altered["frames"][0]["sourceTimeSec"] += 0.017
+        elif mutation == "selected_ticks":
+            altered["exactOrdinalInterval"]["sourcePtsTicks"][0] += 1
+        else:
+            altered["frameClockComposition"] = {}
+        clock_path.write_text(json.dumps(altered), encoding="utf-8")
+        with pytest.raises(ValueError):
+            load_verified_source_frame_clock(clock_path, expected_video_path=selected)
+    finally:
+        selected.unlink(missing_ok=True)
+        clock_path.unlink(missing_ok=True)
+
+
+def test_full_range_materialization_preserves_exact_ordinal_selected_cut(tmp_path: Path) -> None:
+    workspace = Path(
+        ".scratch/v2844-dvids-source-only/workspace/dumbbell-lateral-lunge-dumbbell-pair-001-549290"
+    )
+    source = (workspace / "input/selected_segment.mp4").resolve()
+    if not source.is_file():
+        pytest.skip("retained DVIDS exact-ordinal reproduction is unavailable")
+    clock = load_verified_source_frame_clock(
+        source_frame_clock_path_for_video(source), expected_video_path=source,
+    )
+    destination = tmp_path / "selected_segment.mp4"
+    assert materialize_source_video_interval(
+        source_path=source,
+        output_path=destination,
+        start_seconds=0.0,
+        end_seconds=clock["cropEndSeconds"] - clock["cropStartSeconds"],
+    ) == "source_copy_full_range"
+    rebound = load_verified_source_frame_clock(
+        source_frame_clock_path_for_video(destination), expected_video_path=destination,
+    )
+    assert rebound["outputVideoSha256"] == clock["outputVideoSha256"]
+    assert rebound["frames"] == clock["frames"]
+    assert rebound["exactOrdinalInterval"] == clock["exactOrdinalInterval"]
+
+
+def test_scene_aware_scorecard_shortlist_keeps_exact_full_window_at_duration_floor() -> None:
+    from exercise_motion_pkg import bake_and_rank as bake
+
+    parent = bake.DetectionWindow(index=0, start_seconds=0.0, end_seconds=3.5035)
+    specs = bake.build_scene_aware_source_video_candidate_windows(
+        timeline_window=parent,
+        scene_detection={"status": "ok", "boundarySeconds": []},
+        chunk_estimate=None,
+        min_duration_floor_seconds=parent.end_seconds,
+        use_estimated_duration_floor=False,
+    )
+    shortlist = bake.source_cut_candidate_specs_meeting_min_duration_floor(
+        specs, min_duration_floor_seconds=parent.end_seconds,
+    )
+    assert [spec.window for spec in shortlist] == [parent]
+
+
+def test_exact_interval_reload_rejects_recorded_output_pts_tampering(tmp_path: Path) -> None:
+    source = Path(".scratch/hip-fitbe-screen/source.mp4").resolve()
+    if not source.is_file():
+        pytest.skip("retained Fitbe irregular-source reproduction is unavailable")
+    selected = source.with_name("source-output-pts-regression.mp4")
+    selected.unlink(missing_ok=True)
+    clock_path = source_frame_clock_path_for_video(selected)
+    clock_path.unlink(missing_ok=True)
+    try:
+        materialize_source_video_interval(
+            source_path=source, output_path=selected,
+            start_seconds=4.780, end_seconds=9.600,
+        )
+        receipt = load_verified_source_frame_clock(clock_path, expected_video_path=selected)
+        altered = deepcopy(receipt)
+        altered["outputPtsVerification"]["timestampsSec"][1] = 123.0
+        clock_path.write_text(json.dumps(altered), encoding="utf-8")
+        with pytest.raises(ValueError, match="recorded prepared output PTS"):
+            load_verified_source_frame_clock(clock_path, expected_video_path=selected)
+    finally:
+        selected.unlink(missing_ok=True)
+        clock_path.unlink(missing_ok=True)
+
+
+def test_exact_interval_builder_rejects_retimed_identical_fitbe_child() -> None:
+    source = Path(".scratch/hip-fitbe-screen/source.mp4").resolve()
+    if not source.is_file():
+        pytest.skip("retained Fitbe irregular-source reproduction is unavailable")
+    selected = source.with_name("source-retimed-30fps-regression.mp4")
+    retimed = source.with_name("source-retimed-30fps-child-regression.mp4")
+    for path in (selected, retimed, source_frame_clock_path_for_video(selected)):
+        path.unlink(missing_ok=True)
+    ffmpeg = resolve_ffmpeg_path()
+    if ffmpeg is None:
+        pytest.skip("FFmpeg is unavailable")
+    try:
+        materialize_source_video_interval(
+            source_path=source, output_path=selected,
+            start_seconds=4.780, end_seconds=9.600,
+        )
+        command = [
+            ffmpeg, "-hide_banner", "-loglevel", "error", "-y", "-i", str(selected),
+            "-map", "0:v:0", "-an", "-vf", "setpts=N/(30*TB)",
+            "-c:v", "libx264", "-qp", "0", "-pix_fmt", "yuv420p",
+            "-r", "30", "-fps_mode", "cfr", str(retimed),
+        ]
+        completed = subprocess.run(command, capture_output=True, text=True, timeout=300)
+        assert completed.returncode == 0, completed.stderr
+        from exercise_motion_pkg.bake_and_rank import _decoded_frame_md5s
+        assert _decoded_frame_md5s(selected) == _decoded_frame_md5s(retimed)
+        from exercise_motion_pkg.source_frame_clock import build_exact_source_interval_clock
+        with pytest.raises(ValueError, match="PTS do not preserve"):
+            build_exact_source_interval_clock(
+                source_video_path=source, output_video_path=retimed,
+                source_ordinals=list(range(270, 553)),
+                crop_start_seconds=4.780, crop_end_seconds=9.600,
+            )
+        valid = build_exact_source_interval_clock(
+            source_video_path=source, output_video_path=selected,
+            source_ordinals=list(range(270, 553)),
+            crop_start_seconds=4.780, crop_end_seconds=9.600,
+        )
+        valid["outputVideoPath"] = str(retimed.resolve())
+        valid["outputVideoSha256"] = hashlib.sha256(retimed.read_bytes()).hexdigest()
+        from exercise_motion_pkg.source_frame_clock import _read_decoded_frame_pts_ticks
+        retimed_pts, retimed_base = _read_decoded_frame_pts_ticks(
+            retimed, video_role="retimed regression",
+        )
+        valid["outputFps"] = 30.0
+        valid["outputPtsVerification"] = {
+            "frameCount": len(retimed_pts),
+            "timeBaseSec": float(retimed_base),
+            "timestampsSec": [float(tick * retimed_base) for tick in retimed_pts],
+            "originPtsSec": float(retimed_pts[0] * retimed_base),
+        }
+        write_source_frame_clock(
+            valid, output_path=source_frame_clock_path_for_video(retimed),
+        )
+        with pytest.raises(ValueError, match="PTS do not preserve"):
+            load_verified_source_frame_clock(
+                source_frame_clock_path_for_video(retimed), expected_video_path=retimed,
+            )
+    finally:
+        selected.unlink(missing_ok=True)
+        retimed.unlink(missing_ok=True)
+        source_frame_clock_path_for_video(selected).unlink(missing_ok=True)
+        source_frame_clock_path_for_video(retimed).unlink(missing_ok=True)
 
 def _source_timeline_clock(
     source_path: str,

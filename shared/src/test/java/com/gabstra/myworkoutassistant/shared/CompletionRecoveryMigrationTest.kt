@@ -50,12 +50,13 @@ class CompletionRecoveryMigrationTest {
             val oldSchema = schema
                 .replace("`workout_history`", "`workout_history_previous`")
                 .replace(", `completionSessionStart` TEXT", "")
+                .replace(", `cyclingPowerSamples` TEXT NOT NULL", "")
             check(oldSchema != schema && !oldSchema.contains("completionSessionStart"))
             val columns = raw.rawQuery("PRAGMA table_info(workout_history)", null).use { cursor ->
                 val result = mutableListOf<String>()
                 while (cursor.moveToNext()) {
                     val column = cursor.getString(1)
-                    if (column != "completionSessionStart") result.add("`$column`")
+                    if (column != "completionSessionStart" && column != "cyclingPowerSamples") result.add("`$column`")
                 }
                 result.joinToString(", ")
             }
@@ -68,7 +69,7 @@ class CompletionRecoveryMigrationTest {
             raw.close()
 
             val migrated = Room.databaseBuilder(context, AppDatabase::class.java, name)
-                .addMigrations(AppDatabase.MIGRATION_73_74, AppDatabase.MIGRATION_74_75, AppDatabase.MIGRATION_75_76, AppDatabase.MIGRATION_76_77).allowMainThreadQueries().build()
+                .addMigrations(AppDatabase.MIGRATION_73_74, AppDatabase.MIGRATION_74_75, AppDatabase.MIGRATION_75_76, AppDatabase.MIGRATION_76_77, AppDatabase.MIGRATION_77_78).allowMainThreadQueries().build()
             val history = migrated.workoutHistoryDao().getWorkoutHistoryById(historyId)!!
             assertEquals(100, history.duration)
             assertNull(history.completionSessionStart)

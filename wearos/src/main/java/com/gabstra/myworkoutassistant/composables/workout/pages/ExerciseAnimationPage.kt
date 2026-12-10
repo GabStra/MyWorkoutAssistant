@@ -3,11 +3,20 @@ package com.gabstra.myworkoutassistant.composables.workout.pages
 import com.gabstra.myworkoutassistant.composables.WearSkeletonMotionPreview
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -19,9 +28,15 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.gabstra.myworkoutassistant.preview.WearPreviewDevices
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import com.gabstra.myworkoutassistant.R
+import com.gabstra.myworkoutassistant.motionrenderer.WearMovementBundlePreview
+import com.gabstra.myworkoutassistant.motionrenderer.loadWearMovementBundle
 import com.gabstra.myworkoutassistant.presentation.theme.MyWorkoutAssistantTheme
 import com.gabstra.myworkoutassistant.shared.motion.ExerciseMovementStorage
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Exercise
@@ -35,6 +50,8 @@ fun ExerciseAnimationPage(
     modifier: Modifier = Modifier,
     isActive: Boolean = true,
     dragRotationHorizontalInset: Dp = 0.dp,
+    dragRotationEnabled: Boolean = true,
+    dragRotationDegreesPerPixel: Float = 0.45f,
 ) {
     val movementRef = exercise.movementRef
     if (movementRef == null) {
@@ -74,12 +91,70 @@ fun ExerciseAnimationPage(
 
     when {
         movementJson != null -> {
-            WearSkeletonMotionPreview(
+            val expectsBundle = movementRef.format ==
+                com.gabstra.myworkoutassistant.shared.motion.ExerciseMovementRef.FORMAT_WEAR_MOVEMENT_BUNDLE_JSON
+            val bundle = remember(movementJson) {
+                if (!expectsBundle) null else runCatching {
+                    loadWearMovementBundle(movementJson.orEmpty())
+                }.getOrNull()
+            }
+            if (bundle != null) {
+                var selectedSegmentId by remember(movementJson) {
+                    mutableStateOf(bundle.segments.first().id)
+                }
+                Column(modifier = modifier.fillMaxSize()) {
+                    if (bundle.segments.size > 1) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
+                        ) {
+                            bundle.segments.forEach { segment ->
+                                Text(
+                                    text = segment.label,
+                                    modifier = Modifier
+                                        .semantics {
+                                            selected = segment.id == selectedSegmentId
+                                            role = Role.RadioButton
+                                        }
+                                        .clickable { selectedSegmentId = segment.id }
+                                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                                    color = if (segment.id == selectedSegmentId) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else MaterialTheme.colorScheme.onSurface,
+                                    style = MaterialTheme.typography.labelSmall,
+                                )
+                            }
+                        }
+                    }
+                    WearMovementBundlePreview(
+                        bundleJson = movementJson.orEmpty(),
+                        segmentId = selectedSegmentId,
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        backgroundColor = MaterialTheme.colorScheme.background,
+                        primaryFill = MaterialTheme.colorScheme.primary,
+                        animated = true,
+                        orbitView = false,
+                        dragRotationEnabled = dragRotationEnabled,
+                        dragRotationDegreesPerPixel = dragRotationDegreesPerPixel,
+                        dragRotationHorizontalInset = dragRotationHorizontalInset,
+                        isRenderingActive = isActive,
+                    )
+                }
+            } else if (expectsBundle || runCatching {
+                    com.google.gson.JsonParser.parseString(movementJson.orEmpty()).asJsonObject.has("segments")
+                }.getOrDefault(false)) {
+                MovementStatusMessage(
+                    text = stringResource(R.string.components_no_movement),
+                    modifier = modifier,
+                )
+            } else WearSkeletonMotionPreview(
                 skeletonJson = movementJson.orEmpty(),
                 modifier = modifier.fillMaxSize(),
                 animated = true,
                 orbitView = false,
                 dragRotationHorizontalInset = dragRotationHorizontalInset,
+                dragRotationEnabled = dragRotationEnabled,
+                dragRotationDegreesPerPixel = dragRotationDegreesPerPixel,
                 isRenderingActive = isActive,
             )
         }

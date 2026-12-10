@@ -43,6 +43,9 @@ data class WorkoutStore(
      */
     val visibleWorkoutIds: List<UUID>? = null,
     val motionCaptureSampleRate: MotionCaptureSampleRate = MotionCaptureSampleRate.HZ_50,
+    // Null means a legacy profile; an empty string explicitly clears the selection.
+    val cyclingPowerDeviceName: String? = null,
+    val cyclingPowerDisplayMode: com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerDisplayMode = com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerDisplayMode.THREE_SECOND,
 ) {
     companion object {
         const val CURRENT_SCHEMA_VERSION = 4

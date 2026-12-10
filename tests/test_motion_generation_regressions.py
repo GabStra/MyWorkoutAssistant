@@ -165,6 +165,33 @@ def test_wrappers_preserve_context_headroom_when_parallelism_is_overridden(name)
     assert result.returncode == 0, result.stdout + result.stderr
 
 
+def test_reviewed_return_cut_keeps_full_fit_ahead_of_near_full_detection(monkeypatch):
+    clip = SimpleNamespace(fps=30.0, frame_count=89, frames=[
+        SimpleNamespace(time_sec=index / 30) for index in range(89)
+    ])
+    monkeypatch.setattr(preview, "detect_preview_loops_for_clip", lambda _: [
+        {"startFrame": 0, "endFrame": 86, "startTimeSec": 0.0, "endTimeSec": 86 / 30},
+    ])
+    discovery = motion.build_candidate_review_eligible_loops(
+        clip, source_interval_authority={"authoritative": False},
+    )
+    reviewed = motion.build_candidate_review_eligible_loops(
+        clip, source_interval_authority={
+            "authoritative": True,
+            "reason": "exact_pre_reconstruction_return_cycle_validated",
+            "selectedDurationSeconds": 89 * 1001 / 30000,
+            "reviewedFullCut": {"frameCount": 89},
+        },
+    )
+    full, detected = motion._preview_fit_loop_order(reviewed)
+    assert detected.loop["endFrame"] == 86
+    assert discovery == [detected]
+    assert full.artifact_class == motion.CYCLE_SELECTION
+    assert full.loop["type"] == "reviewed_full_cut"
+    assert (full.loop["startFrame"], full.loop["endFrame"]) == (0, 88)
+    assert full.end_seconds == 88 / 30  # Preview key time, not exclusive source duration.
+
+
 def test_validated_distinct_end_interval_is_bounded_without_optional_trim_metadata():
     loops = motion.build_candidate_review_eligible_loops(
         SimpleNamespace(fps=30.0, frame_count=61),

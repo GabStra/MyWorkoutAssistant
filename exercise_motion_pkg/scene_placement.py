@@ -169,6 +169,33 @@ def normalize_scene_placement(payload, *, placement_override=None):
             surface['center'] = (np.asarray(surface['center']) - origin).tolist()
         if isinstance(surface.get('topY'), (float, int)):
             surface['topY'] -= float(origin[1])
+    hypothesis = result.get('inferredBodySupportGeometry')
+    if hypothesis is not None:
+        from .support_geometry import inferred_support_candidate_identity
+        try:
+            if (not isinstance(hypothesis, dict)
+                    or hypothesis.get('identity') != inferred_support_candidate_identity(
+                        payload, points, names)):
+                return payload
+            surfaces = hypothesis.get('surfaces')
+            if not isinstance(surfaces, list) or not surfaces:
+                return payload
+            for surface in surfaces:
+                normal = np.asarray(surface['normal'], dtype=float)
+                polygon = np.asarray(surface['polygonMeters'], dtype=float)
+                offset = float(surface['planeOffsetMeters'])
+                if (normal.shape != (3,) or polygon.ndim != 2 or polygon.shape[1:] != (3,)
+                        or not np.isfinite(np.r_[normal, polygon.ravel(), offset]).all()):
+                    return payload
+                placed_normal = rotation.apply(normal)
+                surface['normal'] = placed_normal.tolist()
+                surface['polygonMeters'] = (rotation.apply(polygon) - origin).tolist()
+                surface['planeOffsetMeters'] = float(offset - placed_normal @ origin)
+            placed_points = np.asarray([[frame['joints'][name] for name in names]
+                                        for frame in result['frames']], dtype=float)
+            hypothesis['identity'] = inferred_support_candidate_identity(result, placed_points, names)
+        except (KeyError, TypeError, ValueError, OverflowError):
+            return payload
     refresh_motion_bounds(result)
     result['scenePlacement'] = (deepcopy(placement_override)
         if placement_override is not None else {

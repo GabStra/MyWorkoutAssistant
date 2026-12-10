@@ -121,6 +121,8 @@ JSON_SCHEMA = {
                 "subCategory": {"$ref": "#/$defs/SetSubCategory"},
                 "shouldReapplyHistoryToSet": {"type": "boolean"},
                 "note": {"type": ["string", "null"]},
+                "shortCue": {"type": ["string", "null"]},
+                "fullNote": {"type": ["string", "null"]},
             }
         },                                                                                                                                                                                                                                       
         "BodyWeightSet": {                                                                                                                                                                                                                       
@@ -135,6 +137,8 @@ JSON_SCHEMA = {
                 "subCategory": {"$ref": "#/$defs/SetSubCategory"},
                 "shouldReapplyHistoryToSet": {"type": "boolean"},
                 "note": {"type": ["string", "null"]},
+                "shortCue": {"type": ["string", "null"]},
+                "fullNote": {"type": ["string", "null"]},
             }
         },                                                                                                                                                                                                                                       
         "TimedDurationSet": {
@@ -152,6 +156,8 @@ JSON_SCHEMA = {
                 "targetDistanceMeters": {"type": ["number", "null"], "minimum": 0},
                 "targetCalories": {"type": ["number", "null"], "minimum": 0},
                 "note": {"type": ["string", "null"]},
+                "shortCue": {"type": ["string", "null"]},
+                "fullNote": {"type": ["string", "null"]},
             }
         },
         "EnduranceSet": {            "type": "object",
@@ -168,6 +174,8 @@ JSON_SCHEMA = {
                 "targetDistanceMeters": {"type": ["number", "null"], "minimum": 0},
                 "targetCalories": {"type": ["number", "null"], "minimum": 0},
                 "note": {"type": ["string", "null"]},
+                "shortCue": {"type": ["string", "null"]},
+                "fullNote": {"type": ["string", "null"]},
             }
         },                                                                                                                                                                                                                                       
         "WeightedEffortSet": {
@@ -183,7 +191,9 @@ JSON_SCHEMA = {
                 "timeInMillis": {"type": ["integer", "null"], "minimum": 0},
                 "targetWeight": {"type": ["number", "null"], "minimum": 0},
                 "shouldReapplyHistoryToSet": {"type": "boolean"},
-                "note": {"type": ["string", "null"]}
+                "note": {"type": ["string", "null"]},
+                "shortCue": {"type": ["string", "null"]},
+                "fullNote": {"type": ["string", "null"]},
             }
         },
         "RunningSet": {
@@ -195,6 +205,8 @@ JSON_SCHEMA = {
                 "type": {"const": "RunningSet"},
                 "shouldReapplyHistoryToSet": {"type": "boolean"},
                 "note": {"type": ["string", "null"]},
+                "shortCue": {"type": ["string", "null"]},
+                "fullNote": {"type": ["string", "null"]},
             }
         },
         "RestSet": {                                                                                                                                                                                                                             
@@ -207,6 +219,8 @@ JSON_SCHEMA = {
                 "timeInSeconds": {"type": "integer"},                                                                                                                                                                                            
                 "subCategory": {"$ref": "#/$defs/SetSubCategory"},
                 "note": {"type": ["string", "null"]},
+                "shortCue": {"type": ["string", "null"]},
+                "fullNote": {"type": ["string", "null"]},
             }
         },                                                                                                                                                                                                                                       
         "Set": {                                                                                                                                                                                                                                 
@@ -244,6 +258,7 @@ JSON_SCHEMA = {
                 "name": {"type": "string"},                                                                                                                                                                                                      
                 "nameOverride": {"type": ["string", "null"]},
                 "notes": {"type": "string"},
+                "shortCue": {"type": ["string", "null"]},
                 "sets": {"type": "array", "items": {"$ref": "#/$defs/Set"}},                                                                                                                                                                     
                 "exerciseType": {"$ref": "#/$defs/ExerciseType"},                                                                                                                                                                                
                 "minReps": {"type": "integer"},                                                                                                                                                                                                  
@@ -708,7 +723,7 @@ BASE_SYSTEM_PROMPT = (
     "- Do not collapse those two rest concepts into one generic 'Rest' column when both are relevant.\n"
     "- When showing or proposing rest values, always give one exact value. Never present rest as a range such as '2:00-2:30' or '120-150s'.\n"
     "- If the source conversation gives a rest range, choose one exact value within that range and use that exact value consistently.\n"
-    "- Keep notes concise and practical: follow the exercise.notes contract in the JSON output rules (what to include, what is redundant, one line of period-terminated sentences).\n\n"
+    "- Use exercise notes as freeform, context-specific information for the athlete; follow the exercise.notes contract in the JSON output rules.\n\n"
     "5. Generation confirmation gate.\n"
     "- For library-backed planning, Python displays separate approval choices after reviewed requirements and passing workout previews. Do not bury approval requests in the response or ask the user to type a magic phrase.\n"
     f"- Python records an explicit approval selection as {EXACT_GENERATION_CONFIRMATION!r} (or 'CONFIRM REQUIREMENTS') and routes generation through validation. Never fabricate that user message.\n"
@@ -762,15 +777,10 @@ JSON_SYSTEM_PROMPT = (
     f"- exerciseCategory must use ExerciseCategory enum values only: {EXERCISE_CATEGORY_ENUM_VALUES}.\n\n"
     "Text fields:\n"
     "- workout.description: max 50 characters INCLUDING generated schedule text. Use a short training-focus label, not an exercise list.\n"
-    "- exercise.notes: athlete-facing execution cues only (max 500 characters), in English. "
-    "Include only what the athlete needs to perform the movement: starting position and setup, range-of-motion "
-    "or target cue, control/tempo cue, per-side or single-sequence counting, and any safety stop. "
-    "Omit what the app already shows or Python adds: sets, reps, loads, percentages, rest times, RPE/RIR "
-    "numbers, progression rules, warm-up instructions, exercise names or ordering, superset partner lists, "
-    "and any provenance, audit or training-history narration. No motivational filler. "
-    "Format: plain sentences on one line, each ending with a period. Never use line breaks, bullets, "
-    "semicolons, exclamation marks, emoji, parentheses, colons, or a comma-spliced chain of separate "
-    "instructions.\n\n"
+    "- exercise.notes: freeform text relevant to the specific exercise and workout context (max 500 characters). "
+    "Use the format and level of detail that best communicate the information the athlete needs; "
+    "preserve important setup, technique, safety, and user-provided instructions when applicable. "
+    "Do not impose timed-cue length guidance on this field.\n\n"
     "Optional advanced fields:\n"
     "- HR target fields and load jump tuning fields should be set only when explicitly requested; otherwise null.\n"
     "JSON Schema:\n"

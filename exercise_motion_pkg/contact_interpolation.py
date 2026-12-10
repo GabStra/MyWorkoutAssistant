@@ -652,6 +652,8 @@ def _bind_native_material_episode(vertices, triangles, points, side_axes, active
         'referenceLengthMeters': reference_length,
         'surfaceNormal': normal.tolist(), 'planeOffsetMeters': plane_offset,
         'targetWorld': np.asarray(binding['targetWorld'], dtype=float).tolist(),
+        # This XYZ comes from the reconstructed shoe, not a source measurement.
+        'worldXyzObserved': False,
     }
     if role == 'full_sole' and not vertical_only:
         # A stationary full sole is a material plane, not a single anchor: its
@@ -848,7 +850,7 @@ def _native_visible_rolling_interval_ids(evidence, side, count):
 
 def build_native_foot_contact_tracks(rig, keypoints, pinned_mask, side_axes, evidence,
                                      native_geometry, *, floor=None, rest_pitches=None,
-                                     cyclic=False, inferred_rolling=None):
+                                     cyclic=False, inferred_rolling=None, inferred_floor_keys=None):
     """Bind native material episodes from stationary or rolling support evidence."""
     from .body_surface_geometry import (native_shoe_region_candidates,
                                         select_native_shoe_material_point)
@@ -858,6 +860,7 @@ def build_native_foot_contact_tracks(rig, keypoints, pinned_mask, side_axes, evi
                                       contact_is_inferred_source_pose_anchor,
                                       qualified_stationary_support_runs,
                                       observed_sole_plane_mask,
+                                      fit_frame_foot_patch_states_by_side,
                                       source_contact_is_ankle_height_only,
                                       _inferred_support_state_role)
     from .foot_geometry import foot_scale_from_pose, shoe_vertices
@@ -883,6 +886,8 @@ def build_native_foot_contact_tracks(rig, keypoints, pinned_mask, side_axes, evi
     episodes_by_side = {}
     ids_by_side = {}
     contacts = motion_support_contacts(evidence)
+    inferred_patch_states = (
+        fit_frame_foot_patch_states_by_side(evidence, count) if inferred_floor_keys else {})
     planes = {}
     body_support = evidence.get('bodySupport') or {}
     for group in body_support.get('coplanarGroups', []):
@@ -1198,6 +1203,37 @@ def build_native_foot_contact_tracks(rig, keypoints, pinned_mask, side_axes, evi
                 episode.update(binding, anchorId=anchor_id)
                 begin, end = episode['startFrame'], episode['endFrame'] + 1
                 identities[begin:end] = [anchor_id] * (end - begin)
+        # A low, corroborated native patch constrains height only. It does not
+        # establish sole flatness, horizontal stationarity, or a raised surface.
+        if floor is not None and np.isfinite(floor) and foot_name not in planes:
+            from .inferred_foot_support import native_support_region_height
+
+            normal = np.array([0., 1., 0.])
+            patch_states = inferred_patch_states.get(side, ('unknown',) * count)
+            for frame, key in (inferred_floor_keys or {}).get(side, {}).items():
+                if (identities[frame] is not None or pinned[frame, [ankle_i, foot_i]].any()
+                        or patch_states[frame] in {'airborne', 'no_contact', 'moving', 'sliding'}):
+                    continue
+                role = key['regionRole'] if isinstance(key, dict) else 'full_sole'
+                height = native_support_region_height(
+                    vertices, triangles, points[:, ankle_i], points[:, foot_i],
+                    current_side_axes, frame, role)
+                if abs(height - floor) > .05:
+                    continue
+                binding = _bind_native_material_episode(
+                    vertices, triangles, points, current_side_axes, np.array([frame]),
+                    ankle_i, foot_i, role, normal, float(floor),
+                    side_geometry, side, vertical_only=True)
+                binding.pop('targetWorld')
+                anchor_id = f'inferred-floor:{side}:{frame}'
+                binding.update(
+                    startFrame=frame, endFrame=frame, anchorId=anchor_id,
+                    regionRole=role, mode='verticalOnly',
+                    primitiveId=f'wearShoe:{ankle_name}->{foot_name}')
+                side_episodes.append(binding)
+                identities[frame] = anchor_id
+                owned[frame, foot_i] = True
+        side_episodes.sort(key=lambda episode: episode['startFrame'])
         episodes_by_side[side] = side_episodes
         ids_by_side[side] = identities
     if not np.any(owned):
@@ -1955,9 +1991,12 @@ def _validated_native_side_track(track, count, side):
                    'primitiveId', 'triangleIndex', 'barycentric',
                    'materialOffsetLocalMeters', 'referenceLengthMeters',
                    'targetWorld', 'surfaceNormal', 'planeOffsetMeters',
-                   'soleNormalLocalMeters', 'supportIntervalId'}
+                   'soleNormalLocalMeters', 'supportIntervalId', 'worldXyzObserved'}
         if set(episode) - allowed:
             raise ValueError(f'{side} native contact episode has unsupported fields')
+        if ('worldXyzObserved' in episode
+                and type(episode['worldXyzObserved']) is not bool):
+            raise ValueError(f'{side} native contact world observation flag is invalid')
         try:
             start, end = episode['startFrame'], episode['endFrame']
             triangle = episode['triangleIndex']
@@ -2428,7 +2467,8 @@ def native_height_material_plane_residuals(points, names, tracks, positions, *,
     names = list(names)
     cursors = np.asarray(positions, dtype=float).reshape(-1)
     side_axes = side_axes if isinstance(side_axes, dict) else {}
-    metrics = {'available': False, 'sampleCount': 0, 'maximumErrorMeters': 0.,
+    metrics = {'available': False, 'sampleCount': 0, 'expectedSampleCount': 0,
+               'maximumErrorMeters': 0.,
                'bySide': {}}
     if not isinstance(tracks, dict) or tracks.get('version') != 2:
         return (np.empty((len(cursors), 0), dtype=float), metrics) if return_metrics else np.empty((len(cursors), 0), dtype=float)
@@ -2448,17 +2488,10 @@ def native_height_material_plane_residuals(points, names, tracks, positions, *,
     sample_count = 0
     for side in ('left', 'right'):
         track = tracks.get(side)
-        if track is None or f'{side}_ankle' not in names or f'{side}_foot' not in names:
+        if track is None:
             continue
         frame_count = len(track.get('active', ()))
         active, _, _, _ = _validated_native_side_track(track, frame_count, side)
-        axis_values = side_axes.get(side)
-        if axis_values is None:
-            raise ValueError(
-                f'{side} native height material side axes are unavailable')
-        axis_values = np.asarray(axis_values, dtype=float)
-        if axis_values.shape != (len(cursors), 3) or not np.isfinite(axis_values).all():
-            raise ValueError(f'{side} native height material side axes are malformed')
         normalized = np.mod(cursors, frame_count) if wrap else np.clip(
             cursors, 0., frame_count - 1.)
         first = np.floor(normalized).astype(int)
@@ -2471,17 +2504,26 @@ def native_height_material_plane_residuals(points, names, tracks, positions, *,
         key_frames = np.rint(normalized).astype(int)
         key_frames = key_frames % frame_count if wrap else np.clip(key_frames, 0, frame_count - 1)
         measured = same_contact | (exact_key & active[key_frames])
+        owners = [
+            (index, episode_by_frame.get(int(key_frames[index] if exact_key[index] else first[index])))
+            for index in np.flatnonzero(measured)
+        ]
+        height_owners = [(index, episode) for index, episode in owners
+                         if episode is not None and str(episode['mode']) == 'verticalOnly']
+        metrics['expectedSampleCount'] += len(height_owners)
+        if f'{side}_ankle' not in names or f'{side}_foot' not in names:
+            continue
+        axis_values = side_axes.get(side)
+        if axis_values is None:
+            raise ValueError(f'{side} native height material side axes are unavailable')
+        axis_values = np.asarray(axis_values, dtype=float)
+        if axis_values.shape != (len(cursors), 3) or not np.isfinite(axis_values).all():
+            raise ValueError(f'{side} native height material side axes are malformed')
         ankle_i, foot_i = names.index(f'{side}_ankle'), names.index(f'{side}_foot')
         residual = np.zeros((len(cursors), 3), dtype=float)
         side_maximum = 0.
         side_count = 0
-        for index in np.flatnonzero(measured):
-            if exact_key[index]:
-                episode = episode_by_frame.get(int(key_frames[index]))
-            else:
-                episode = episode_by_frame.get(int(first[index]))
-            if episode is None or str(episode['mode']) != 'verticalOnly':
-                continue
+        for index, episode in height_owners:
             if is_native_rolling_interval_episode(episode) and not exact_key[index]:
                 # A rolling interval owns a moving support point: evaluate the
                 # actual lowest admissible sole at this fractional pose instead
@@ -3288,9 +3330,21 @@ def _sample_native_material_contact_tracks(rig, cursors, points, *, wrap, preser
             weight = np.where(exact_key, weight, weight * bump)
         protected_knee = protected_joint_masks.get(
             f'{side}_knee', np.zeros(len(cursors), dtype=bool))
-        supported_active_queries = (weight > 0.) & protected_knee
+        protected_ankle = protected_joint_masks.get(
+            f'{side}_ankle', np.zeros(len(cursors), dtype=bool))
+        protected_foot = protected_joint_masks.get(
+            f'{side}_foot', np.zeros(len(cursors), dtype=bool))
+        pinned_distal_support = protected_ankle | protected_foot
+        supported_active_queries = (
+            (weight > 0.) & protected_knee & ~pinned_distal_support)
+        # A validated ankle/foot support owns that joint's interpolated world
+        # position just as firmly as a knee support owns the proximal pivot.
+        # The knee-pivot projector is not valid for those intervals: it would
+        # buy material-point contact by translating the protected ankle. Keep
+        # the raw sampled chain instead so the physical contact gates report
+        # any residual; do not fabricate a pin or silently claim contact.
         legacy_active_queries = ((weight > 0.) & (~exact_key | (not preserve_keys))
-                                 & ~protected_knee)
+                                 & ~protected_knee & ~pinned_distal_support)
         active_queries = legacy_active_queries | supported_active_queries
         active_queries_by_side[side] = active_queries
         contact_weights_by_side[side] = weight
@@ -4032,6 +4086,7 @@ def native_material_playback_residuals(points, names, offsets, tracks, positions
                     'mode': str(episode['mode']), 'anchorId': episode['anchorId'],
                     'weight': float(weight[query_index]),
                     'vector': correction.copy(),
+                    'materialPoint': material.copy(),
                 })
             if return_metrics:
                 error = float(np.linalg.norm(correction))

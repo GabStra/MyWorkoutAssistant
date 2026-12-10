@@ -11,6 +11,8 @@ data class EnduranceSet(
     val targetWeight: Double? = null,
     val targetDistanceMeters: Double? = null,
     val targetCalories: Double? = null,
-    override val note: String? = null
+    override val note: String? = null,
+    override val shortCue: String? = null,
+    override val fullNote: String? = null
 )
     : Set(id, shouldReapplyHistoryToSet)

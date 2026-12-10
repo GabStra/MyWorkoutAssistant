@@ -27,6 +27,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -83,6 +84,7 @@ import com.gabstra.myworkoutassistant.composables.SwipeableTabs
 import com.gabstra.myworkoutassistant.shared.HeartRateSource
 import com.gabstra.myworkoutassistant.shared.Workout
 import com.gabstra.myworkoutassistant.shared.WorkoutSchedule
+import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureSampleRate
 import com.gabstra.myworkoutassistant.shared.utils.ScheduleConflictChecker
 import java.time.Instant
 import java.time.LocalDate
@@ -104,10 +106,17 @@ fun WorkoutForm(
 ) {
     val context = LocalContext.current
     val currentLocales = LocalConfiguration.current.locales
+    val selectedChoiceColors = FilterChipDefaults.filterChipColors(
+        selectedContainerColor = MaterialTheme.colorScheme.primary,
+        selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+    )
 
     // ---- state ----
     val workoutNameState = rememberSaveable { mutableStateOf(workout?.name ?: "") }
     val workoutDescriptionState = rememberSaveable { mutableStateOf(workout?.description ?: "") }
+    val cyclingPowerEnabledState = rememberSaveable { mutableStateOf(workout?.cyclingPowerEnabled ?: false) }
+    val motionCaptureEnabledState = rememberSaveable { mutableStateOf(workout?.motionCaptureEnabled ?: true) }
+    val motionCaptureRateState = rememberSaveable { mutableStateOf(workout?.motionCaptureSampleRate) }
     val timesCompletedInAWeekState = rememberSaveable { mutableStateOf(workout?.timesCompletedInAWeek?.toString() ?: "0") }
     val heartRateSourceState = rememberSaveable {
         mutableStateOf(workout?.heartRateSource ?: HeartRateSource.WATCH_SENSOR)
@@ -277,6 +286,7 @@ fun WorkoutForm(
                                     source in availableExternalHeartRateSources
                                 FilterChip(
                                     selected = enabled,
+                                    colors = selectedChoiceColors,
                                     onClick = {
                                         val current = enabledHeartRateSourcesState.value
                                         val updated = if (enabled) current - source else current + source
@@ -318,6 +328,41 @@ fun WorkoutForm(
                             modifier = Modifier.fillMaxWidth(),
                             isItemSelected = { it == heartRateSourceState.value }
                         )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(stringResource(R.string.workout_cycling_power_enabled), modifier = Modifier.weight(1f))
+                            Switch(checked = cyclingPowerEnabledState.value, onCheckedChange = { cyclingPowerEnabledState.value = it })
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(stringResource(R.string.workout_motion_capture_enabled), modifier = Modifier.weight(1f))
+                            Switch(checked = motionCaptureEnabledState.value, onCheckedChange = { motionCaptureEnabledState.value = it })
+                        }
+                        if (motionCaptureEnabledState.value) {
+                            Text(stringResource(R.string.workout_motion_capture_rate), style = MaterialTheme.typography.labelLarge)
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                FilterChip(
+                                    selected = motionCaptureRateState.value == null,
+                                    colors = selectedChoiceColors,
+                                    onClick = { motionCaptureRateState.value = null },
+                                    label = { Text(stringResource(R.string.workout_motion_capture_profile_default)) },
+                                )
+                                MotionCaptureSampleRate.entries.forEach { rate ->
+                                    FilterChip(
+                                        selected = motionCaptureRateState.value == rate,
+                                        colors = selectedChoiceColors,
+                                        onClick = { motionCaptureRateState.value = rate },
+                                        label = { Text(stringResource(R.string.settings_motion_rate_hz, rate.hz)) },
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -424,6 +469,9 @@ fun WorkoutForm(
                                 workoutComponents = workout?.workoutComponents ?: listOf(),
                                 heartRateSource = heartRateSourceState.value,
                                 heartRateSources = enabledSources,
+                                cyclingPowerEnabled = cyclingPowerEnabledState.value,
+                                motionCaptureEnabled = motionCaptureEnabledState.value,
+                                motionCaptureSampleRate = motionCaptureRateState.value,
                                 creationDate = LocalDate.now(),
                                 order = workout?.order ?: 0,
                                 timesCompletedInAWeek = timesCompletedInAWeekState.value.toIntOrNull(),

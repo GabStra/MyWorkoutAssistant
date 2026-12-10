@@ -24,7 +24,8 @@ def test_frame83_rejected_even_when_frozen_and_perfectly_smooth(poses):
     names, source, broken = poses
     report = validate_physical_motion(broken, names, reference=source)
     assert not report['passed']
-    assert {'ankle_collapse', 'repair_articulation_distortion'} <= set(report['reasons'])
+    assert 'ankle_collapse' in set(report['reasons'])
+    assert 'repair_articulation_distortion' in set(report['sourceDeviationReasons'])
     assert any(e.get('joint') == 'left_hip' for e in report['events'])
     assert any(e.get('joint') == 'right_ankle' for e in report['events'])
     assert validate_physical_motion(source, names, reference=source)['passed']

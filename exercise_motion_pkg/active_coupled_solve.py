@@ -7,8 +7,83 @@ from time import monotonic
 
 import numpy as np
 from scipy.ndimage import gaussian_filter1d
-from scipy.optimize import least_squares, minimize
+from scipy.optimize import least_squares, linprog, minimize
 from scipy.sparse import csr_matrix
+
+
+class UnreachableCoupledPose(ValueError):
+    """A trial cannot be sampled with the production contact constraints."""
+
+
+def dense_admission_margins(key_points, dense_points, cursors, names, reference,
+                            *, fps, direction_authority, cyclic, prepared_hinge=None):
+    """Use the production hinge and loop owners on the actual sampled clock."""
+    from .physical_validation import body_scale, hinge_direction_events
+    from .rig_playback import playback_reference_samples
+
+    keys = np.asarray(key_points, dtype=float)
+    dense = np.asarray(dense_points, dtype=float)
+    cursor = np.asarray(cursors, dtype=float)
+    reference = np.asarray(reference, dtype=float)
+    authority = np.asarray(direction_authority, dtype=bool)
+    count = len(keys)
+    expected = np.arange((count if cyclic else count - 1) * 4 + (not cyclic)) / 4.
+    if (count < 2 or keys.shape != reference.shape or authority.shape != keys.shape[:2]
+            or dense.shape != (len(cursor), *keys.shape[1:])
+            or not np.isfinite([fps]).all() or fps <= 0
+            or not np.isfinite(cursor).all() or cursor.shape != expected.shape
+            or not np.allclose(cursor, expected, rtol=0., atol=1e-9) or np.any(cursor < 0)
+            or np.any(cursor >= count if cyclic else cursor > count - 1)):
+        raise ValueError('coupled admission clock or source reference is malformed')
+    first = np.floor(cursor).astype(int)
+    # Playback keeps an exact key on that key's authority; only fractional
+    # samples require authority from both enclosing keys.
+    last = np.ceil(cursor).astype(int)
+    last = last % count if cyclic else np.minimum(last, count - 1)
+    source, _ = playback_reference_samples(reference, first, last, cursor - first, names)
+    hinges = {}
+    hinge_direction_events(
+        dense, names, source, fps=fps * 4.,
+        direction_authority=authority[first] & authority[last],
+        constraint_out=hinges, prepared=prepared_hinge)
+    rows = [np.asarray(hinges[name], dtype=float) for name in sorted(hinges)]
+    if cyclic:
+        from .loop_seam import loop_motion_constraint_rows
+        scale = body_scale(dense, names)
+        temporal, _ = loop_motion_constraint_rows(
+            keys, names, reference, fps=fps, scale=scale)
+        rows.append(np.asarray(temporal, dtype=float).ravel())
+        # Playback checks root continuity across two rendered cycles, including
+        # both seam stencils, using the dense clock and its own body scale.
+        if 'pelvis' not in names:
+            raise ValueError('coupled root continuity requires pelvis')
+        root = np.concatenate((dense[:, names.index('pelvis')],) * 2, axis=0)
+        acceleration = np.linalg.norm(np.diff(root, n=2, axis=0), axis=-1)
+        rows.append(.05 * scale - acceleration * (fps * 4. / 30.) ** 2)
+    return np.concatenate(rows) if rows else np.empty(0, dtype=float)
+
+
+def bilateral_sole_constraints(sole, fraction, *, floor_limit, contact_limit):
+    """Keep both feet in the same nonlinear-replayed constraint system."""
+    if not 0. <= fraction <= 1.:
+        raise ValueError('constraint progress fraction must be in [0, 1]')
+    rows, limits = [], []
+    for side in ('left', 'right'):
+        block = np.asarray(sole['constraints'][side], dtype=float)
+        if block.ndim != 2 or block.shape[1] != 2 or not np.isfinite(block).all():
+            raise ValueError('sole constraints must contain finite penetration and support rows')
+        metrics = sole['metrics'][side]
+        penetration = float(metrics['maximumPenetrationMeters'])
+        support = float(metrics['maximumSupportErrorMeters'])
+        if not np.isfinite([penetration, support, floor_limit, contact_limit]).all():
+            raise ValueError('sole constraint limits must be finite')
+        cap = np.asarray([
+            max(floor_limit, penetration - fraction * max(penetration - floor_limit, 0.)),
+            max(contact_limit, support - fraction * max(support - contact_limit, 0.)),
+        ])
+        rows.append(block.ravel())
+        limits.append(np.broadcast_to(cap, block.shape).ravel())
+    return np.concatenate(rows), np.concatenate(limits)
 
 
 def active_window_basis(pattern, residual, frame_count, coordinate_width, *,
@@ -159,6 +234,24 @@ def solve_active_constraint_step(residual, initial, basis, constraint_values,
     constraint_scale = np.maximum(np.maximum(np.abs(physical), np.abs(limits)), 1e-3)
     a = physical_jacobian / constraint_scale[:, None]
     b = (limits - physical) / constraint_scale
+    # SLSQP can spend its entire budget on an impossible local chart. This
+    # checks only the bounded linearization; it is not a claim that the
+    # nonlinear movement itself is infeasible.
+    feasibility = linprog(
+        np.zeros(basis.shape[1]), A_ub=a, b_ub=b,
+        bounds=[(-1., 1.)] * basis.shape[1], method='highs')
+    if feasibility.status == 2:
+        return anchor, {
+            'accepted': False, 'subproblemSuccess': False,
+            'subproblemStep': None, 'subproblemMessage': str(feasibility.message),
+            'reason': 'bounded_linearization_infeasible',
+            'linearFeasibilityStatus': int(feasibility.status),
+            'linearMaximumViolation': float(np.max(-b, initial=0.)),
+            'before': physical.tolist(), 'limits': limits.tolist(),
+            'baselineCost': .5 * float(rows @ rows), 'trials': [],
+            'derivativeSeconds': derivative_seconds,
+            'wallSeconds': monotonic() - started,
+        }
     def quadratic_step(bound, seed):
         return minimize(
             lambda z: .5 * z @ hessian @ z + gradient @ z,
@@ -187,7 +280,15 @@ def solve_active_constraint_step(residual, initial, basis, constraint_values,
         reserve = np.zeros_like(b)
         for correction in range(3):
             trial = anchor + basis @ solved.x
-            actual = np.asarray(constraint_values(trial), dtype=float)
+            try:
+                actual = np.asarray(constraint_values(trial), dtype=float)
+            except UnreachableCoupledPose:
+                receipt['trials'].append({
+                    'correction': correction, 'accepted': False,
+                    'reason': 'unreachable_contact_pose',
+                    'coordinates': trial.tolist(),
+                })
+                break
             trial_rows = np.asarray(residual(trial), dtype=float)
             cost = .5 * float(trial_rows @ trial_rows)
             accepted = bool(np.all(np.isfinite(actual)) and np.isfinite(cost)
@@ -290,6 +391,8 @@ def temporal_bump_basis(activity, frame_count, coordinate_width, *,
     centers = frames[::max(1, int(knot_step))]
     if centers.size == 0:
         centers = np.array([int(frames[0])], dtype=int)
+    elif centers[-1] != frames[-1]:
+        centers = np.r_[centers, frames[-1]]
     if taper is None:
         amplitude = np.ones(frame_count)
     else:
@@ -302,7 +405,10 @@ def temporal_bump_basis(activity, frame_count, coordinate_width, *,
     for component in components:
         radius = translation_radius if component < 3 else rotation_radius
         for center in centers:
-            bump = np.exp(-0.5 * ((coordinates - center) / sigma) ** 2)
+            distance = np.abs(coordinates - center)
+            if cyclic:
+                distance = np.minimum(distance, frame_count - distance)
+            bump = np.exp(-0.5 * (distance / sigma) ** 2)
             bump *= amplitude
             column = np.zeros((frame_count, coordinate_width))
             column[:, component] = radius * bump
@@ -455,9 +561,16 @@ def solve_temporally_coupled(residual, initial, pattern, *, frame_count,
             limit_parts.append(np.tile(component_limit, (curvature_rows,)))
         combined_limits = np.concatenate(limit_parts)
 
-        proposal, sub = solve_active_constraint_step(
-            residual, round_anchor, basis, combined, combined_limits,
-            step=step, proximal=proximal)
+        try:
+            proposal, sub = solve_active_constraint_step(
+                residual, round_anchor, basis, combined, combined_limits,
+                step=step, proximal=proximal)
+        except UnreachableCoupledPose:
+            receipt['rounds'].append({
+                'accepted': False, 'reason': 'unreachable_baseline_or_derivative_probe',
+                'basisColumns': int(basis.shape[1]),
+            })
+            break
         sub["basisColumns"] = int(basis.shape[1])
         # A first-order QP step can be wildly nonlinear (e.g. a foot floating
         # above the floor has a zero-gradient penetration row, so the QP lowers
@@ -472,7 +585,14 @@ def solve_temporally_coupled(residual, initial, pattern, *, frame_count,
             sub["backtracking"] = []
             for alpha in (.5, .25, .125, .0625, .03125, .015625):
                 trial = round_anchor + basis @ (alpha * step_vector)
-                actual = np.asarray(combined(trial), dtype=float)
+                try:
+                    actual = np.asarray(combined(trial), dtype=float)
+                except UnreachableCoupledPose:
+                    sub['backtracking'].append({
+                        'alpha': alpha, 'feasible': False,
+                        'reason': 'unreachable_contact_pose',
+                    })
+                    continue
                 trial_cost = .5 * float(
                     np.asarray(residual(trial), dtype=float) @
                     np.asarray(residual(trial), dtype=float))

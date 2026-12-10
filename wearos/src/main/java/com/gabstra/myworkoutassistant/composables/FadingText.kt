@@ -38,6 +38,7 @@ fun FadingText(
     fadeWidth: Dp = DefaultMarqueeFadeWidth,
     textAlign: TextAlign? = null,
     onClick: (() -> Unit)? = null,
+    fadeColor: Color = MaterialTheme.colorScheme.background,
 ) {
     FadingText(
         text = AnnotatedString(text),
@@ -46,7 +47,8 @@ fun FadingText(
         color = color,
         fadeWidth = fadeWidth,
         textAlign = textAlign,
-        onClick = onClick
+        onClick = onClick,
+        fadeColor = fadeColor,
     )
 }
 
@@ -59,11 +61,11 @@ fun FadingText(
     fadeWidth: Dp = DefaultMarqueeFadeWidth,
     textAlign: TextAlign? = null,
     onClick: (() -> Unit)? = null,
+    fadeColor: Color = MaterialTheme.colorScheme.background,
 ) {
     val isInspectionMode = LocalInspectionMode.current
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
-    val fadeColor = MaterialTheme.colorScheme.background
     val textMeasurer = rememberTextMeasurer()
 
     val marqueeState = rememberTrackableMarqueeState()

@@ -113,3 +113,28 @@ def test_changed_image_is_not_reviewed(production_entry):
     with pytest.raises(ValueError, match="image changed"):
         review.review_manifest(path, caption_images=lambda **_: pytest.fail("must not call model"),
                                runtime_model="test-double")
+
+
+def test_capture_retains_competing_boxes_before_exact_caller_rejects(
+        production_entry, tmp_path, monkeypatch):
+    from exercise_motion_pkg import bake_and_rank as bake
+
+    _, video, detections = production_entry
+    monkeypatch.delenv(review.REVIEW_DIRECTORY_ENV)
+    monkeypatch.setenv(review.CAPTURE_DIRECTORY_ENV, str(tmp_path / "capture"))
+    monkeypatch.setattr(review, "render_target", lambda *args: pytest.fail("capture is not review"))
+    phase_path = tmp_path / "exact_source_phase_validation.json"
+    with pytest.raises(bake.SourceCandidateRejected, match="multiple people"):
+        bake.validate_exact_pre_reconstruction_source_video(
+            source_video_path=video, exercise_name="Test movement",
+            exercise_motion_contract=None, cache_path=phase_path)
+
+    [receipt_path] = (tmp_path / "capture").glob("*/raw-detections.json")
+    receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+    binding = receipt["binding"]
+    assert binding["sourceSha256"] == review.digest_file(video)
+    assert receipt["bindingSha256"] == review.digest_json(binding) == receipt_path.parent.name
+    assert len(binding["samples"]) == 8
+    assert all([d["bbox"] for d in sample["detections"]] == [list(d.bbox) for d in detections]
+               for sample in binding["samples"])
+    assert not phase_path.exists()

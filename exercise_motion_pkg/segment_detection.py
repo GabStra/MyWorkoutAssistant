@@ -11,6 +11,8 @@ import subprocess
 import tempfile
 import threading
 import time
+import re
+from fractions import Fraction
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field, replace
@@ -18,6 +20,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import httpx
+import numpy as np
 
 from exercise_motion_pkg.ffmpeg_utils import resolve_ffmpeg_path
 from exercise_motion_pkg.gpu_lock import wait_for_gpu_cooling
@@ -40,9 +43,363 @@ from exercise_motion_pkg.vlm_errors import (
 )
 from exercise_motion_pkg.youtube import sanitize_video_for_processing
 from exercise_motion_pkg.video_utils import read_basic_video_metadata
+from exercise_motion_pkg.source_frame_clock import (
+    _read_decoded_frame_pts_ticks,
+    _verify_timestamp_rows,
+    load_verified_source_frame_clock,
+    source_frame_clock_path_for_video,
+    sha256_file,
+    verified_review_frame_rows,
+)
 
 
 LOGGER = logging.getLogger(__name__)
+
+
+def extract_exact_review_frames(
+    *,
+    video_path: Path,
+    clock_receipt: dict,
+    frame_ordinals: list[int],
+    excluded_ordinals: set[int] | frozenset[int],
+    output_dir: Path,
+    selection_sha256: str | None = None,
+) -> list[dict]:
+    """Export exact decoded output ordinals with verified source-clock lineage.
+
+    Decoding is sequential from frame zero; no timestamp seeking, resampling, or
+    post-decode compaction is performed. Excluded ordinals are removed from the
+    verified selection before opening or writing any image.
+    """
+    try:
+        import cv2
+    except ImportError as exc:
+        raise RuntimeError("opencv-python is required for exact review frame extraction") from exc
+
+    rows = verified_review_frame_rows(
+        clock_receipt,
+        expected_video_path=video_path,
+        frame_ordinals=frame_ordinals,
+        excluded_ordinals=excluded_ordinals,
+    )
+    if not rows:
+        return []
+    selection_sha = selection_sha256 or hashlib.sha256(json.dumps({
+        "videoSha256": rows[0]["outputVideoSha256"],
+        "clockSha256": rows[0]["clockSha256"],
+        "requestedOrdinals": frame_ordinals,
+        "excludedOrdinals": sorted(excluded_ordinals),
+    }, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")).hexdigest()
+    rows = [{**row, "selectionSha256": selection_sha} for row in rows]
+    if output_dir.exists():
+        raise ValueError("exact review output directory must not exist; refusing stale frame reuse")
+    output_dir.parent.mkdir(parents=True, exist_ok=True)
+    staging_dir = Path(tempfile.mkdtemp(
+        prefix=f".{output_dir.name}.review-", dir=output_dir.parent,
+    ))
+    selected = {row["outputFrameOrdinal"]: row for row in rows}
+    try:
+        metadata = read_basic_video_metadata(video_path)
+    except Exception:
+        shutil.rmtree(staging_dir, ignore_errors=True)
+        raise
+    width, height = metadata.width, metadata.height
+    if width <= 0 or height <= 0:
+        shutil.rmtree(staging_dir, ignore_errors=True)
+        raise ValueError("review video has invalid dimensions")
+    ffmpeg = resolve_ffmpeg_path()
+    if ffmpeg is None:
+        shutil.rmtree(staging_dir, ignore_errors=True)
+        raise RuntimeError("ffmpeg is required for presentation-order pixels with matching PTS")
+    manifest = []
+    ordinal = 0
+    log_path = staging_dir / "decoder.stderr"
+    command = [
+        ffmpeg, "-hide_banner", "-loglevel", "info", "-copyts", "-i", str(video_path),
+        "-map", "0:v:0", "-vf", "showinfo", "-an", "-sn", "-dn",
+        "-vsync", "0", "-pix_fmt", "rgb24", "-f", "rawvideo", "pipe:1",
+    ]
+    try:
+        with log_path.open("wb") as error_log:
+            process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=error_log)
+            assert process.stdout is not None
+            frame_bytes = width * height * 3
+            try:
+                while True:
+                    buffer = bytearray()
+                    while len(buffer) < frame_bytes:
+                        chunk = process.stdout.read(frame_bytes - len(buffer))
+                        if not chunk:
+                            break
+                        buffer.extend(chunk)
+                    if not buffer:
+                        break
+                    if len(buffer) != frame_bytes:
+                        raise ValueError("decoder ended with a partial raw frame")
+                    row = selected.pop(ordinal, None)
+                    if row is not None:
+                        rgb = np.frombuffer(buffer, dtype=np.uint8).reshape((height, width, 3))
+                        image_path = staging_dir / f"frame_{ordinal:08d}.png"
+                        if not cv2.imwrite(str(image_path), cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)):
+                            raise RuntimeError(f"could not write exact review frame ordinal {ordinal}")
+                        manifest.append({
+                            **row,
+                            "imagePath": str(image_path.resolve()),
+                            "imageSha256": sha256_file(image_path),
+                        })
+                    ordinal += 1
+            finally:
+                process.stdout.close()
+                return_code = process.wait()
+        if return_code != 0:
+            raise RuntimeError("presentation-order ffmpeg decoder failed")
+        if selected:
+            raise ValueError(f"decoded video ended before requested output ordinal {min(selected)}")
+        logs = log_path.read_text(encoding="utf-8", errors="replace")
+        time_base_match = re.search(r"config in time_base:\s*(\d+/\d+)", logs)
+        pts_rows = re.findall(
+            r"\bn:\s*(\d+)\s+pts:\s*(-?\d+)\s+pts_time:([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)",
+            logs,
+        )
+        if [int(row[0]) for row in pts_rows] != list(range(ordinal)):
+            raise ValueError("decoder did not provide a complete ordered PTS ledger")
+        decoded_ticks = [int(row[1]) for row in pts_rows]
+        probed_ticks, probed_time_base = _read_decoded_frame_pts_ticks(
+            video_path, video_role="review decoder",
+        )
+        decoded_time_base = Fraction(time_base_match.group(1)) if time_base_match else probed_time_base
+        decoded_pts_exact = [Fraction(tick) * decoded_time_base for tick in decoded_ticks]
+        probed_pts_exact = [Fraction(tick) * probed_time_base for tick in probed_ticks]
+        if (len(probed_ticks) != ordinal or len(decoded_ticks) != ordinal
+                or decoded_pts_exact != probed_pts_exact):
+            raise ValueError("review decoder integer PTS differ from the verified source clock")
+        decoded_pts = [float(value) for value in decoded_pts_exact]
+        receipt = load_verified_source_frame_clock(
+            source_frame_clock_path_for_video(video_path), expected_video_path=video_path,
+        )
+        expected_pts = receipt.get("outputPtsVerification", {}).get("timestampsSec")
+        # Older schema-v2 receipts did not persist this optional derived array.
+        # The verified loader has independently decoded and checked the current video.
+        if not isinstance(expected_pts, list):
+            expected_pts = [float(Fraction(tick) * probed_time_base) for tick in probed_ticks]
+        if len(expected_pts) != ordinal:
+            raise ValueError("verified source clock has an incomplete output PTS table")
+        _verify_timestamp_rows(
+            decoded_pts, float(Fraction(time_base_match.group(1))),
+            expected_fps=float(receipt["outputFps"]), expected_frame_count=ordinal,
+            video_role="review decoder",
+        )
+        if any(abs(actual - float(expected)) > max(float(decoded_time_base), float(probed_time_base)) * 1.1
+               for actual, expected in zip(decoded_pts, expected_pts)):
+            raise ValueError("review decoder PTS differ from the verified source clock")
+        for item in manifest:
+            item["outputPtsSec"] = decoded_pts[item["outputFrameOrdinal"]]
+        log_path.unlink()
+    except Exception:
+        shutil.rmtree(staging_dir, ignore_errors=True)
+        raise
+    try:
+        # A same-volume directory rename is the publication boundary: failed
+        # decoding/writes never expose a partial manifest, and an existing
+        # concurrent winner is never overwritten.
+        staging_dir.rename(output_dir)
+    except Exception:
+        shutil.rmtree(staging_dir, ignore_errors=True)
+        raise
+    for row in manifest:
+        row["imagePath"] = str((output_dir / Path(row["imagePath"]).name).resolve())
+    return manifest
+
+
+def build_strict_decoded_exposure_plan(
+    *, video_path: Path, start_seconds: float, end_seconds: float, frame_count: int,
+) -> dict:
+    """Plan a half-open review sample set from actual presentation-order PTS."""
+    from .source_frame_clock import _read_decoded_frame_pts_ticks, sha256_file
+
+    start, end = float(start_seconds), float(end_seconds)
+    if not math.isfinite(start) or not math.isfinite(end) or end <= start or frame_count < 2:
+        raise ValueError("strict decoded exposure plan has invalid window or sample count")
+    ticks, time_base = _read_decoded_frame_pts_ticks(
+        video_path, video_role="strict child-review source",
+    )
+    time_base = Fraction(str(time_base))
+    if not ticks or time_base <= 0 or any(
+        index and value <= ticks[index - 1] for index, value in enumerate(ticks)
+    ):
+        raise ValueError("strict child-review PTS are unavailable or unordered")
+    origin = ticks[0]
+    local_ticks = [value - origin for value in ticks]
+    local_start_tick = math.ceil(Fraction(str(start)) / time_base)
+    local_end_tick = math.ceil(Fraction(str(end)) / time_base)
+    first = next((i for i, value in enumerate(local_ticks) if value >= local_start_tick), len(ticks))
+    after_last = next((i for i, value in enumerate(local_ticks) if value >= local_end_tick), len(ticks))
+    if first >= after_last:
+        raise ValueError("strict child-review window has no included exposure")
+    included = list(range(first, after_last))
+    targets = [Fraction(str(start)) + (Fraction(str(end)) - Fraction(str(start))) * i / (frame_count - 1)
+               for i in range(frame_count)]
+    ordinals = [first]
+    for target in targets[1:-1]:
+        target_ticks = target / time_base
+        ordinal = min(included, key=lambda i: (abs(local_ticks[i] - target_ticks), i))
+        if ordinal > ordinals[-1]:
+            ordinals.append(ordinal)
+    ordinals.append(after_last - 1)
+    ordinals = sorted(set(ordinals))
+    if len(ordinals) < 2:
+        raise ValueError("strict child-review window has fewer than two distinct exposures")
+    payload = {
+        "schemaVersion": 1,
+        "videoPath": str(video_path.resolve()),
+        "sourceVideoSha256": sha256_file(video_path),
+        "startSeconds": float(start),
+        "endSeconds": float(end),
+        "timeBaseSeconds": float(time_base),
+        "ptsOriginTicks": origin,
+        "ptsTimeBaseNumerator": time_base.numerator,
+        "ptsTimeBaseDenominator": time_base.denominator,
+        "windowStartTicks": local_start_tick,
+        "windowEndTicks": local_end_tick,
+        "selected": [
+            {"ordinal": ordinal, "ptsTicks": ticks[ordinal], "localTicks": local_ticks[ordinal],
+             "ptsSeconds": float(Fraction(ticks[ordinal]) * time_base),
+             "localSeconds": float(Fraction(local_ticks[ordinal]) * time_base)}
+            for ordinal in ordinals
+        ],
+    }
+    payload["planSha256"] = hashlib.sha256(json.dumps(
+        payload, sort_keys=True, separators=(",", ":"), allow_nan=False,
+    ).encode()).hexdigest()
+    return payload
+
+
+def extract_strict_decoded_exposure_frames(
+    *, video_path: Path, plan: dict, output_dir: Path,
+) -> list[dict]:
+    """Sequentially decode exact planned pixels and verify the full PTS ledger."""
+    import cv2
+    from .source_frame_clock import _read_decoded_frame_pts_ticks, sha256_file
+
+    expected_plan = dict(plan)
+    digest = expected_plan.pop("planSha256", None)
+    actual = hashlib.sha256(json.dumps(
+        expected_plan, sort_keys=True, separators=(",", ":"), allow_nan=False,
+    ).encode()).hexdigest()
+    if digest != actual or plan.get("videoPath") != str(video_path.resolve()) or plan.get(
+        "sourceVideoSha256"
+    ) != sha256_file(video_path):
+        raise ValueError("strict decoded exposure plan provenance mismatch")
+    selected_rows = plan.get("selected")
+    if not isinstance(selected_rows, list) or len(selected_rows) < 2:
+        raise ValueError("strict decoded exposure plan is empty or malformed")
+    ordinals = [row.get("ordinal") for row in selected_rows if isinstance(row, dict)]
+    if len(ordinals) != len(selected_rows) or any(type(i) is not int for i in ordinals):
+        raise ValueError("strict decoded exposure ordinals are malformed")
+    if sorted(set(ordinals)) != ordinals:
+        raise ValueError("strict decoded exposure ordinals are unordered")
+    metadata = read_basic_video_metadata(video_path)
+    output_dir.parent.mkdir(parents=True, exist_ok=True)
+    staging_dir = Path(tempfile.mkdtemp(prefix=f".{output_dir.name}.strict-", dir=output_dir.parent))
+    result = []
+    log = staging_dir / "decoder.stderr"
+    try:
+        ffmpeg = resolve_ffmpeg_path()
+        if ffmpeg is None:
+            raise RuntimeError("ffmpeg required for strict exposure pixels")
+        chosen = set(ordinals)
+        command = [ffmpeg, "-hide_banner", "-loglevel", "info", "-copyts", "-i", str(video_path),
+               "-map", "0:v:0", "-vf", "showinfo", "-an", "-sn", "-dn", "-vsync", "0",
+               "-pix_fmt", "rgb24", "-f", "rawvideo", "pipe:1"]
+        with log.open("wb") as error_log:
+            process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=error_log)
+            assert process.stdout is not None
+            frame_size = metadata.width * metadata.height * 3
+            ordinal = 0
+            try:
+                while True:
+                    data = bytearray()
+                    while len(data) < frame_size:
+                        chunk = process.stdout.read(frame_size - len(data))
+                        if not chunk:
+                            break
+                        data.extend(chunk)
+                    if not data:
+                        break
+                    if len(data) != frame_size:
+                        raise ValueError("partial frame in strict decoded extraction")
+                    if ordinal in chosen:
+                        image = np.frombuffer(data, np.uint8).reshape(
+                            metadata.height, metadata.width, 3,
+                        )
+                        path = staging_dir / f"frame_{ordinal:08d}.png"
+                        if not cv2.imwrite(str(path), cv2.cvtColor(image, cv2.COLOR_RGB2BGR)):
+                            raise ValueError("failed to write strict review pixels")
+                        result.append((ordinal, path, sha256_file(path)))
+                    ordinal += 1
+            finally:
+                process.stdout.close()
+                code = process.wait()
+        if code:
+            raise ValueError("strict decoded exposure ffmpeg failed")
+        log_text = log.read_text(encoding="utf-8", errors="replace")
+        pts_rows = re.findall(
+            r"\bn:\s*(\d+)\s+pts:\s*(-?\d+)\s+pts_time:([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)",
+            log_text,
+        )
+        ticks, time_base = _read_decoded_frame_pts_ticks(video_path, video_role="strict review decoder")
+        time_base = Fraction(str(time_base))
+        match = re.search(r"config in time_base:\s*(\d+/\d+)", log_text)
+        decoded_base = Fraction(match.group(1)) if match else time_base
+        if len(pts_rows) != ordinal or [int(row[0]) for row in pts_rows] != list(range(ordinal)):
+            raise ValueError("strict decoder PTS ledger is incomplete")
+        if len(ticks) != ordinal or [Fraction(int(row[1])) * decoded_base for row in pts_rows] != [
+            Fraction(tick) * time_base for tick in ticks
+        ]:
+            raise ValueError("strict decoder PTS differ from independent decoded PTS")
+        if time_base != Fraction(plan["ptsTimeBaseNumerator"], plan["ptsTimeBaseDenominator"]):
+            raise ValueError("strict plan time base differs from decoded PTS")
+        origin = ticks[0]
+        local_ticks = [tick - origin for tick in ticks]
+        start_tick, end_tick = plan["windowStartTicks"], plan["windowEndTicks"]
+        first = next((i for i, value in enumerate(local_ticks) if value >= start_tick), len(ticks))
+        after_last = next((i for i, value in enumerate(local_ticks) if value >= end_tick), len(ticks))
+        planned_ordinals = list(range(first, after_last))
+        expected_rows = plan["selected"]
+        if (
+            plan["ptsOriginTicks"] != origin
+            or [row["ordinal"] for row in expected_rows] != ordinals
+            or ordinals[0] != first or ordinals[-1] != after_last - 1
+            or any(not first <= i < after_last for i in ordinals)
+            or any(
+                row.get("ptsTicks") != ticks[row["ordinal"]]
+                or row.get("localTicks") != local_ticks[row["ordinal"]]
+                for row in expected_rows
+            )
+        ):
+            raise ValueError("strict selected exposures do not match exact half-open plan bounds")
+        if not planned_ordinals:
+            raise ValueError("strict plan has no included exposures")
+        if [row[0] for row in result] != ordinals:
+            raise ValueError("strict extraction omitted selected exposures")
+        log.unlink(missing_ok=True)
+        if output_dir.exists():
+            shutil.rmtree(output_dir)
+        staging_dir.rename(output_dir)
+        return [
+            {"ordinal": ordinal, "ptsTicks": ticks[ordinal], "localTicks": local_ticks[ordinal],
+             "ptsSeconds": float(Fraction(ticks[ordinal]) * time_base),
+             "localSeconds": float(Fraction(local_ticks[ordinal]) * time_base),
+             "imagePath": str((output_dir / path.name).resolve()), "imageSha256": image_sha,
+             "sourceVideoSha256": plan["sourceVideoSha256"], "planSha256": digest}
+            for ordinal, path, image_sha in result
+        ]
+    except Exception:
+        shutil.rmtree(staging_dir, ignore_errors=True)
+        raise
+    finally:
+        if log.exists():
+            log.unlink()
 
 
 @dataclass(frozen=True)
@@ -1816,6 +2173,7 @@ def extract_window_frames(
     contact_sheet_crop_empty_borders: bool = False,
     native_frame_lookup: dict[str, Path] | None = None,
     output_dir: Path,
+    strict_exposure_plan: dict | None = None,
 ) -> list[Path]:
     try:
         import cv2
@@ -1823,6 +2181,44 @@ def extract_window_frames(
         raise RuntimeError(
             "opencv-python is required for exercise segment detection. Install with: pip install -e .[motion]"
         ) from exc
+
+    if strict_exposure_plan is not None:
+        output_dir.mkdir(parents=True, exist_ok=True)
+        stage_dir = Path(tempfile.mkdtemp(prefix=f".{output_dir.name}.strict-render-",
+                                          dir=output_dir.parent))
+        try:
+            staged_sheets = _extract_strict_contact_sheets(
+                video_path=video_path, plan=strict_exposure_plan, output_dir=stage_dir,
+                strict_output=stage_dir / "strict_extracted", window=window,
+                columns=contact_sheet_columns, tile_width=contact_sheet_tile_width,
+                frames_per_sheet=contact_sheet_frames_per_sheet, jpeg_quality=contact_sheet_jpeg_quality,
+                sequence_labels=contact_sheet_sequence_labels,
+                crop_empty_borders=contact_sheet_crop_empty_borders,
+            )
+            entry = stage_dir / "contact_sheet_evidence.json"
+            data = json.loads(entry.read_text(encoding="utf-8"))
+            for row in data.get("selected", []):
+                for key in ("imagePath", "samplePath"):
+                    value = row.get(key)
+                    if value:
+                        row[key] = str((output_dir / Path(value).relative_to(stage_dir)).resolve())
+            entry.write_text(json.dumps(data, indent=2), encoding="utf-8")
+            previous = output_dir.with_name(output_dir.name + ".strict-old")
+            if previous.exists():
+                shutil.rmtree(previous)
+            if output_dir.exists():
+                output_dir.rename(previous)
+            try:
+                stage_dir.rename(output_dir)
+            except Exception:
+                if previous.exists() and not output_dir.exists():
+                    previous.rename(output_dir)
+                raise
+            shutil.rmtree(previous, ignore_errors=True)
+            return [output_dir / path.name for path in staged_sheets]
+        except Exception:
+            shutil.rmtree(stage_dir, ignore_errors=True)
+            raise
 
     output_dir.mkdir(parents=True, exist_ok=True)
     times = linspace_times(window.start_seconds, window.end_seconds, max(1, frames_per_window))
@@ -1840,51 +2236,67 @@ def extract_window_frames(
             frame_paths.append(frame_path)
     else:
         frame_paths = extract_window_frames_with_ffmpeg(
-            video_path=video_path,
-            times=times,
-            max_frame_width=max_frame_width,
+            video_path=video_path, times=times, max_frame_width=max_frame_width,
             output_dir=output_dir,
         )
-    if not frame_paths and not ffmpeg_available:
-        capture = cv2.VideoCapture(str(video_path))
-        if not capture.isOpened():
-            raise RuntimeError(f"Could not open video: {video_path}")
-        try:
-            for frame_index, timestamp_seconds in enumerate(times, start=1):
-                capture.set(cv2.CAP_PROP_POS_MSEC, timestamp_seconds * 1000.0)
-                ok, frame = capture.read()
-                if not ok:
-                    continue
-                if max_frame_width > 0 and frame.shape[1] > max_frame_width:
-                    scale = max_frame_width / float(frame.shape[1])
-                    target_size = (max_frame_width, max(1, int(round(frame.shape[0] * scale))))
-                    frame = cv2.resize(frame, target_size, interpolation=cv2.INTER_AREA)
-                frame_path = output_dir / f"frame_{frame_index:02d}.jpg"
-                cv2.imwrite(str(frame_path), frame)
-                frame_paths.append(frame_path)
-        finally:
-            capture.release()
-    if not frame_paths:
-        raise RuntimeError(
-            f"No frames could be extracted for window {window.index} ({window.start_seconds:.2f}-{window.end_seconds:.2f}s)."
-        )
-    if contact_sheet_enabled:
-        contact_sheet_paths = build_frame_contact_sheets(
-            frame_paths=frame_paths,
-            timestamps=times[: len(frame_paths)],
-            output_dir=output_dir,
-            columns=contact_sheet_columns,
-            tile_width=contact_sheet_tile_width,
+    if strict_exposure_plan is None and contact_sheet_enabled and frame_paths:
+        timestamps = times[:len(frame_paths)]
+        build_frame_contact_sheets(
+            frame_paths=frame_paths, timestamps=timestamps, output_dir=output_dir,
+            columns=contact_sheet_columns, tile_width=contact_sheet_tile_width,
             frames_per_sheet=contact_sheet_frames_per_sheet,
             jpeg_quality=contact_sheet_jpeg_quality,
             sequence_labels=contact_sheet_sequence_labels,
             crop_empty_borders=contact_sheet_crop_empty_borders,
         )
-        if contact_sheet_paths:
-            return contact_sheet_paths
     return frame_paths
 
 
+def _extract_strict_contact_sheets(
+    *, video_path: Path, plan: dict, output_dir: Path, strict_output: Path,
+    window: DetectionWindow, columns: int, tile_width: int, frames_per_sheet: int,
+    jpeg_quality: int, sequence_labels: bool, crop_empty_borders: bool,
+) -> list[Path]:
+    import cv2
+    manifest = extract_strict_decoded_exposure_frames(video_path=video_path, plan=plan,
+                                                       output_dir=strict_output)
+    frame_paths = [Path(row["imagePath"]) for row in manifest]
+    timestamps = [float(row["localSeconds"]) for row in manifest]
+    frames_per_sheet = max(1, int(frames_per_sheet))
+    sheets = build_frame_contact_sheets(
+        frame_paths=frame_paths, timestamps=timestamps, output_dir=output_dir,
+        columns=columns, tile_width=tile_width, frames_per_sheet=frames_per_sheet,
+        jpeg_quality=jpeg_quality, sequence_labels=sequence_labels,
+        crop_empty_borders=crop_empty_borders,
+    )
+    if not sheets:
+        raise ValueError("strict decoded contact sheet generation failed")
+    evidence = {
+        "schemaVersion": 2, "strictExposurePlan": plan, "selected": manifest,
+        "sheets": {
+            path.name: {
+                "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+                "frames": [
+                    {"number": index + 1, "timestampSeconds": timestamps[index],
+                     "ordinal": manifest[index]["ordinal"], "ptsSeconds": manifest[index]["ptsSeconds"],
+                     "imageSha256": manifest[index]["imageSha256"]}
+                    for index in range(start, min(start + frames_per_sheet, len(manifest)))
+                ],
+            }
+            for path, start in ((sheets[i], i * frames_per_sheet) for i in range(len(sheets)))
+        },
+    }
+    for index, row in enumerate(manifest, start=1):
+        image_path = Path(row["imagePath"])
+        sample_path = output_dir / f"frame_{index:02d}.jpg"
+        if not cv2.imwrite(str(sample_path), cv2.imread(str(image_path))):
+            raise ValueError("strict decoded sample image conversion failed")
+        row["samplePath"] = str(sample_path.resolve())
+        row["sampleSha256"] = hashlib.sha256(sample_path.read_bytes()).hexdigest()
+    evidence["selected"] = manifest
+    (output_dir / "contact_sheet_evidence.json").write_text(json.dumps(evidence, indent=2),
+                                                            encoding="utf-8")
+    return sheets
 def extract_window_frames_with_ffmpeg(
     *,
     video_path: Path,
@@ -3517,6 +3929,26 @@ def refine_selected_chunk_boundaries(
     settings: DetectionSettings,
     exercise_name: str | None,
 ) -> DetectedSpan:
+    # Boundary choices must be grounded in decoded exposures, not seek labels.
+    # Without a verified clock, retain the original coarse span fail-closed.
+    try:
+        clock = load_verified_source_frame_clock(
+            source_frame_clock_path_for_video(video_path), expected_video_path=video_path,
+        )
+        exposure_rows = clock.get("frames")
+        if not isinstance(exposure_rows, list) or not exposure_rows:
+            return selected_span
+        exposures = [
+            float(row["outputPtsSec"])
+            for row in exposure_rows
+            if isinstance(row, dict) and isinstance(row.get("outputPtsSec"), (int, float))
+        ]
+        if len(exposures) != len(exposure_rows) or any(
+            right <= left for left, right in zip(exposures, exposures[1:])
+        ):
+            return selected_span
+    except (OSError, ValueError, KeyError, TypeError):
+        return selected_span
     window = DetectionWindow(
         index=20_000,
         start_seconds=selected_span.start_seconds,
@@ -3559,13 +3991,17 @@ def refine_selected_chunk_boundaries(
             encoding="utf-8",
         )
         return selected_span
-    refined = parse_boundary_refinement_payload(payload=payload, selected_span=selected_span)
+    refined = parse_boundary_refinement_payload(
+        payload=payload, selected_span=selected_span, verified_exposure_times=exposures,
+    )
     if refined is None:
         (output_dir / "boundary_refinement_decision.json").write_text(
             json.dumps(
                 {
                     "accepted": False,
                     "reason": "invalid_or_low_confidence_refinement",
+                    "refinement_verified": False,
+                    "fallback": "unchanged_selected_span",
                     "payload": payload,
                     "selected_span": asdict(selected_span),
                 },
@@ -3613,10 +4049,16 @@ def refine_selected_chunk_boundaries(
             encoding="utf-8",
         )
         return selected_span
+    unchanged_span = (
+        refined.start_seconds == selected_span.start_seconds
+        and refined.end_seconds == selected_span.end_seconds
+    )
     (output_dir / "boundary_refinement_decision.json").write_text(
         json.dumps(
             {
-                "accepted": True,
+                "accepted": not unchanged_span,
+                "refinement_verified": True,
+                "reason": "verified_refinement" if not unchanged_span else "verified_no_boundary_change",
                 "payload": payload,
                 "selected_span": asdict(selected_span),
                 "refined_span": asdict(refined),
@@ -3673,6 +4115,7 @@ def parse_boundary_refinement_payload(
     *,
     payload: dict[str, object],
     selected_span: DetectedSpan,
+    verified_exposure_times: list[float] | None = None,
 ) -> DetectedSpan | None:
     canonical = dict(payload)
     aliases = {
@@ -3697,8 +4140,68 @@ def parse_boundary_refinement_payload(
         start_seconds = selected_span.start_seconds + start_seconds
     if end_seconds < selected_span.start_seconds and 0.0 <= end_seconds <= selected_duration:
         end_seconds = selected_span.start_seconds + end_seconds
-    start_seconds = max(selected_span.start_seconds, min(start_seconds, selected_span.end_seconds))
-    end_seconds = max(selected_span.start_seconds, min(end_seconds, selected_span.end_seconds))
+    if verified_exposure_times is not None and (
+        start_seconds < selected_span.start_seconds or end_seconds > selected_span.end_seconds
+    ):
+        return None
+    if verified_exposure_times is not None:
+        exposures = verified_exposure_times
+        # A displayed time is a seek label, not necessarily the decoded frame
+        # PTS (e.g. label 7.99 may display the 8.00 exposure). Require a unique
+        # nearest verified exposure; ambiguity or absent identity fails closed.
+        def bind_exposure(timestamp: float) -> int | None:
+            eligible = [
+                index for index, pts in enumerate(exposures)
+                if selected_span.start_seconds <= pts < selected_span.end_seconds
+            ]
+            if not eligible:
+                return None
+            # Include an exposure exactly at the exclusive selected-span end
+            # as a boundary identity only; it is valid as the end of the last
+            # included frame, never as a selected frame itself.
+            identity_candidates = list(eligible)
+            if timestamp == selected_span.end_seconds:
+                identity_candidates.extend(
+                    index for index, pts in enumerate(exposures)
+                    if pts == selected_span.end_seconds
+                )
+            nearest_distance = min(abs(exposures[index] - timestamp) for index in identity_candidates)
+            nearest = [
+                index for index in identity_candidates
+                if abs(exposures[index] - timestamp) == nearest_distance
+            ]
+            if len(nearest) != 1:
+                return None
+            index = nearest[0]
+            adjacent_gaps = []
+            if index:
+                adjacent_gaps.append(exposures[index] - exposures[index - 1])
+            if index + 1 < len(exposures):
+                adjacent_gaps.append(exposures[index + 1] - exposures[index])
+            if not adjacent_gaps or nearest_distance >= min(adjacent_gaps) / 2:
+                return None
+            return index
+
+        start_index = bind_exposure(start_seconds)
+        end_index = bind_exposure(end_seconds)
+        if start_index is None or end_index is None or end_index < start_index:
+            return None
+        if not (
+            selected_span.start_seconds <= exposures[start_index] < selected_span.end_seconds
+            and selected_span.start_seconds <= exposures[end_index] <= selected_span.end_seconds
+        ):
+            return None
+        start_seconds = exposures[start_index]
+        if exposures[end_index] == selected_span.end_seconds:
+            end_seconds = selected_span.end_seconds
+        else:
+            end_seconds = exposures[end_index + 1] if end_index + 1 < len(exposures) else None
+        if end_seconds is None:
+            return None
+        end_seconds = min(end_seconds, selected_span.end_seconds)
+    else:
+        start_seconds = max(selected_span.start_seconds, min(start_seconds, selected_span.end_seconds))
+        end_seconds = max(selected_span.start_seconds, min(end_seconds, selected_span.end_seconds))
     if end_seconds <= start_seconds:
         return None
     return DetectedSpan(

@@ -83,6 +83,14 @@ def test_nested_same_anchor_stance_episodes_resolve_to_exact_ownership():
              for index in range(episode['startFrame'], episode['endFrame'] + 1)}
     assert roles == {0: 'forefoot', 1: 'forefoot', 2: 'full_sole',
                      3: 'full_sole', 4: 'forefoot', 5: 'forefoot'}
+    # Reviewed stance identifies the contact interval, not a measured 3-D
+    # material-point location; the latter was reconstructed from the pose.
+    assert all(episode['worldXyzObserved'] is False
+               for episode in tracks['left']['episodes'])
+    _validated_native_side_track(tracks['left'], count, 'left')
+    tracks['left']['episodes'][0]['worldXyzObserved'] = 'false'
+    with pytest.raises(ValueError, match='world observation flag'):
+        _validated_native_side_track(tracks['left'], count, 'left')
 
     conflicting = {'contacts': [
         stance('toe_only', [0, 5]),
@@ -930,14 +938,15 @@ console.log(JSON.stringify(input.queries.map(q => {
                 np.testing.assert_allclose(browser[index]['axes']['right_ankle->right_foot'],
                                            expected_axes['right'][index], atol=1e-9)
 
-    for protected_part in ('knee', 'ankle'):
+    for protected_part in ('knee', 'ankle', 'foot'):
         protected_payload = deepcopy(asymmetric)
         protected_payload['fixedRig']['supportJointTracks'] = {
             'version': 1, 'source': 'validated_stationary_body_support',
             'joints': {f'left_{protected_part}': {'episodeIds': ['support'] * 3}}}
         protected_pose = sample_rig(_native_sampling_rig(protected_payload), [.5])
-        unchanged = ['left_knee'] if protected_part == 'knee' else [
-            'left_knee', 'left_ankle', 'left_foot']
+        unchanged = (['left_knee'] if protected_part == 'knee' else
+                     ['left_ankle', 'left_foot'] if protected_part == 'ankle' else
+                     ['left_foot'])
         for joint in unchanged:
             np.testing.assert_allclose(protected_pose[0, names.index(joint)],
                                        original[0, names.index(joint)], atol=1e-12)

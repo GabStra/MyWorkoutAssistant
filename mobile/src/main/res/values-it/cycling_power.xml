@@ -1,0 +1,31 @@
+<resources>
+    <string name="workout_cycling_power_enabled">Connetti misuratore di potenza</string>
+    <string name="cycling_power_title">Misuratore di potenza</string>
+    <string name="cycling_power_find">Cerca misuratore</string>
+    <string name="cycling_power_forget">Dimentica misuratore</string>
+    <string name="cycling_power_setup">Attiva i pedali e disconnetti le altre app Bluetooth. Per Assioma DUO seleziona il canale Bluetooth unificato. Calibra nell’app Favero.</string>
+    <string name="cycling_power_status">Misuratore: %1$s</string>
+    <string name="cycling_power_live">%1$d W · %2$s rpm · sinistra %3$s%%</string>
+    <string name="cycling_power_waiting">In attesa della potenza</string>
+    <string name="cycling_power_history_summary">Media %1$d W · Picco %2$d W · %3$d letture</string>
+    <string name="cycling_power_chart_title">Potenza ciclismo (W)</string>
+    <string name="cycling_power_chart_time_origin">Tempo dalla prima lettura di potenza</string>
+    <string name="cycling_power_exercise_average">Potenza media: %1$d W (%2$s coperti; intervalli oltre 5 s esclusi)</string>
+    <string name="cycling_power_legacy_attribution">Le medie per esercizio non sono disponibili per le registrazioni precedenti prive di associazione agli esercizi.</string>
+    <string name="cycling_power_not_selected">Seleziona un misuratore nelle Impostazioni</string>
+    <string name="cycling_power_unavailable">Misuratore non disponibile. Tocca per riprovare.</string>
+    <string name="cycling_power_permission">Il misuratore richiede il permesso Bluetooth. Tocca per riprovare.</string>
+    <string name="cycling_power_target">Obiettivo di potenza (W)</string>
+    <string name="cycling_power_target_min">Watt minimi</string>
+    <string name="cycling_power_target_max">Watt massimi</string>
+    <string name="cycling_power_target_hint">Lascia entrambi vuoti per nessun obiettivo. Inserisci minimo e massimo per un intervallo.</string>
+    <string name="cycling_power_target_invalid">Inserisci un intervallo valido con il massimo maggiore o uguale al minimo.</string>
+    <string name="cycling_power_below">Sotto obiettivo</string>
+    <string name="cycling_power_in_range">Nell’obiettivo</string>
+    <string name="cycling_power_above">Sopra obiettivo</string>
+    <string name="cycling_power_target_status">%1$s · %2$d–%3$d W</string>
+    <string name="cycling_power_target_range">Obiettivo: %1$d–%2$d W</string>
+    <string name="cycling_power_name">Nome dispositivo Bluetooth</string>
+    <string name="cycling_power_name_hint">Inserisci il nome Bluetooth esatto. Per Assioma DUO usa il canale unificato sinistro (L).</string>
+    <string name="cycling_power_ambiguous">Più misuratori hanno questo nome. Scegli un nome univoco.</string>
+</resources>

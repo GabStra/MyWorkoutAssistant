@@ -4,6 +4,74 @@ from scipy.optimize._numdiff import approx_derivative, group_columns
 from scipy.sparse import csr_matrix
 
 
+def restore_height_contact_reach(sampling, cursors, *, cyclic, deadline,
+                                 maximum_correction=.008):
+    """Make a bounded root-height proposal against the actual playback domain.
+
+    Only height-only bindings qualify: moving the root is not a substitute
+    for fitting observed stationary world anchors or protected joint tracks.
+    Local rotations, contact evidence, and the sample clock are unchanged.
+    The caller must still check the resulting pose against all final gates.
+    """
+    from time import monotonic
+
+    from scipy.optimize import least_squares
+
+    from .rig_playback import sample_contact_reach_margins
+
+    coordinates = np.asarray(sampling['coordinates'], dtype=float)
+    tracks = sampling.get('contactFootTracks') or {}
+    episodes = [episode for side in ('left', 'right')
+                for episode in (tracks.get(side) or {}).get('episodes', ())]
+    if (tracks.get('version') != 2 or not episodes or 'supportJointTracks' in sampling
+            or any(episode.get('mode') != 'verticalOnly' for episode in episodes)):
+        return coordinates, {'applied': False, 'reason': 'not_height_only'}
+
+    def measure(values, interior=0.):
+        margins, active = sample_contact_reach_margins(
+            {**sampling, 'coordinates': values}, cursors, wrap=cyclic)
+        return np.maximum(interior - margins, 0.) * active[..., None]
+
+    initial = measure(coordinates)
+    peak = float(initial.max(initial=0.))
+    report = {'applied': False, 'maximumExcessBeforeMeters': peak}
+    if peak == 0.:
+        return coordinates, {**report, 'reason': 'already_reachable'}
+
+    count = len(coordinates)
+    intervals = np.floor(np.asarray(cursors)[np.any(initial > 0., axis=(1, 2))]).astype(int)
+    neighbors = intervals[:, None] + np.arange(-2, 4)
+    frames = np.unique(neighbors % count if cyclic else np.clip(neighbors, 0, count - 1))
+
+    def proposal(delta):
+        values = coordinates.copy()
+        values[frames, 1] += delta
+        return values
+
+    def residual(delta):
+        if monotonic() >= deadline:
+            raise TimeoutError
+        shifts = np.zeros(count)
+        shifts[frames] = delta
+        if cyclic:
+            shifts = np.r_[shifts[-1], shifts, shifts[0]]
+        return np.r_[1000. * measure(proposal(delta), 5e-5 * (initial > 0.)).ravel(),
+                     delta, 2. * np.diff(shifts, n=2)]
+
+    try:
+        solution = least_squares(residual, np.zeros(len(frames)), max_nfev=12,
+                                 bounds=(-maximum_correction, maximum_correction))
+    except TimeoutError:
+        return coordinates, {**report, 'reason': 'deadline'}
+    values = proposal(solution.x)
+    after = float(measure(values).max(initial=0.))
+    report['maximumExcessAfterMeters'] = after
+    if after > 1e-8:
+        return coordinates, {**report, 'reason': 'bounded_proposal_unreachable'}
+    return values, {**report, 'applied': True, 'reason': 'reachable',
+                    'maximumRootCorrectionMeters': float(np.abs(solution.x).max())}
+
+
 class NativeContactReachConstraint:
     """Refresh candidate key tracks before measuring actual playback ankle targets.
 
@@ -47,8 +115,7 @@ class NativeContactReachConstraint:
 
     def residual(self, values):
         from .controlled_motion import _refresh_native_foot_contact_tracks, _sampling_payload
-        from .rig_playback import sample_rig_coordinates
-        from .contact_interpolation import _sample_native_material_contact_tracks
+        from .rig_playback import sample_contact_reach_margins
 
         values = np.asarray(values, dtype=float).reshape(self.rig.initial.shape)
         if self._values is not None and np.array_equal(values, self._values):
@@ -61,13 +128,9 @@ class NativeContactReachConstraint:
         if self.support_tracks is not None:
             sampling['supportJointTracks'] = self.support_tracks
             sampling['_supportJointTracksForSampling'] = self.support_tracks
-        coordinates = sample_rig_coordinates(sampling, self.cursors, wrap=self.cyclic)
-        rows, self.covered_samples = _sample_native_material_contact_tracks(
-            sampling, self.cursors, self.rig.decode(coordinates), wrap=self.cyclic,
-            preserve_keys=True,
-            native_foot_geometry=sampling.get('_nativeFootGeometryForSampling'),
-            foot_scale=sampling.get('_nativeFootScaleForSampling'),
-            measure_unprotected_reach=True)
+        margins, self.covered_samples = sample_contact_reach_margins(
+            sampling, self.cursors, wrap=self.cyclic)
+        rows = np.maximum(-margins, 0.)
         self._values, self._rows = values.copy(), rows.ravel()
         return self._rows.copy()
 

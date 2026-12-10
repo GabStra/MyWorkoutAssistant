@@ -146,6 +146,10 @@ function Get-PythonCommand {
         }
         return $env:EXERCISE_MOTION_PYTHON
     }
+    $localCudaPython = Join-Path (Split-Path -Parent $PSScriptRoot) '.scratch/exercise-motion-cuda-venv/Scripts/python.exe'
+    if ((Test-Path -LiteralPath $localCudaPython) -and (Test-PythonRuntime $localCudaPython)) {
+        return $localCudaPython
+    }
     $cudaPython = "C:\Users\gabri\miniconda3\envs\mwa-motion-cuda\python.exe"
     if ((Test-Path -LiteralPath $cudaPython) -and (Test-PythonRuntime $cudaPython)) {
         return $cudaPython
@@ -161,6 +165,10 @@ function Get-PythonCommand {
 function Get-BasicPythonCommand {
     if (-not [string]::IsNullOrWhiteSpace($env:EXERCISE_MOTION_PYTHON)) {
         return $env:EXERCISE_MOTION_PYTHON
+    }
+    $localCudaPython = Join-Path (Split-Path -Parent $PSScriptRoot) '.scratch/exercise-motion-cuda-venv/Scripts/python.exe'
+    if (Test-Path -LiteralPath $localCudaPython) {
+        return $localCudaPython
     }
     $cudaPython = "C:\Users\gabri\miniconda3\envs\mwa-motion-cuda\python.exe"
     if (Test-Path -LiteralPath $cudaPython) {

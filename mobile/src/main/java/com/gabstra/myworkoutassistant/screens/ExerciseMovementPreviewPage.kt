@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material3.CircularProgressIndicator
@@ -28,11 +30,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import com.gabstra.myworkoutassistant.R
 import com.gabstra.myworkoutassistant.Spacing
 import com.gabstra.myworkoutassistant.composables.StandardDialog
 import com.gabstra.myworkoutassistant.motionrenderer.SkeletonMotionPreview
+import com.gabstra.myworkoutassistant.motionrenderer.WearMovementBundlePreview
+import com.gabstra.myworkoutassistant.motionrenderer.loadWearMovementBundle
 import com.gabstra.myworkoutassistant.shared.motion.ExerciseMovementRef
 import com.gabstra.myworkoutassistant.shared.motion.ExerciseMovementStorage
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Exercise
@@ -47,7 +55,7 @@ private const val MaximumMovementLoadAttempts = 6
 private sealed interface MovementLoadState {
     data object Loading : MovementLoadState
     data object Unavailable : MovementLoadState
-    data class Available(val json: String) : MovementLoadState
+    data class Available(val json: String, val isBundle: Boolean) : MovementLoadState
 }
 
 @Composable
@@ -126,6 +134,7 @@ fun ExerciseMovementPreviewPage(
     modifier: Modifier = Modifier,
     dragRotationEnabled: Boolean = true,
     compactStatusIcons: Boolean = false,
+    dragRotationDegreesPerPixel: Float = 0.45f,
 ) {
     if (movementRef == null) {
         MovementStatus(
@@ -145,7 +154,10 @@ fun ExerciseMovementPreviewPage(
                 ExerciseMovementStorage.readMovementJson(context, movementRef)
             }
             if (loadedJson != null) {
-                value = MovementLoadState.Available(loadedJson)
+                value = MovementLoadState.Available(
+                    loadedJson,
+                    movementRef.format == ExerciseMovementRef.FORMAT_WEAR_MOVEMENT_BUNDLE_JSON,
+                )
                 return@produceState
             }
             if (attempt == MaximumMovementLoadAttempts - 1) return@repeat
@@ -171,6 +183,8 @@ fun ExerciseMovementPreviewPage(
             movementJson = state.json,
             modifier = modifier,
             dragRotationEnabled = dragRotationEnabled,
+            dragRotationDegreesPerPixel = dragRotationDegreesPerPixel,
+            isBundle = state.isBundle,
         )
     }
 }
@@ -207,12 +221,69 @@ fun ExerciseMovementPreviewPage(
     movementJson: String?,
     modifier: Modifier = Modifier,
     dragRotationEnabled: Boolean = true,
+    isBundle: Boolean? = null,
+    dragRotationDegreesPerPixel: Float = 0.45f,
 ) {
     val backgroundColor = MaterialTheme.colorScheme.background
     val primaryFill = MaterialTheme.colorScheme.primary
 
     if (movementJson != null) {
-        SkeletonMotionPreview(
+        val parsedBundle = remember(movementJson, isBundle) {
+            if (isBundle == false) null else runCatching { loadWearMovementBundle(movementJson) }.getOrNull()
+        }
+        if (parsedBundle != null) {
+            var selectedSegmentId by remember(movementJson) {
+                mutableStateOf(parsedBundle.segments.first().id)
+            }
+            Column(modifier = modifier.fillMaxSize()) {
+                if (parsedBundle.segments.size > 1) {
+                    var expanded by remember { mutableStateOf(false) }
+                    Box {
+                        Text(
+                            text = parsedBundle.segments.first { it.id == selectedSegmentId }.label,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .semantics { role = Role.Button }
+                                .clickable { expanded = true }
+                                .padding(8.dp),
+                            textAlign = TextAlign.Center,
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                            parsedBundle.segments.forEach { segment ->
+                                DropdownMenuItem(
+                                    text = { Text(segment.label) },
+                                    onClick = {
+                                        selectedSegmentId = segment.id
+                                        expanded = false
+                                    },
+                                    modifier = Modifier.semantics {
+                                        selected = segment.id == selectedSegmentId
+                                        role = Role.RadioButton
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
+                WearMovementBundlePreview(
+                    bundleJson = movementJson,
+                    segmentId = selectedSegmentId,
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    backgroundColor = backgroundColor,
+                    primaryFill = primaryFill,
+                    animated = true,
+                    orbitView = false,
+                    dragRotationEnabled = dragRotationEnabled,
+                    dragRotationDegreesPerPixel = dragRotationDegreesPerPixel,
+                )
+            }
+        } else if (isBundle == true || runCatching { com.google.gson.JsonParser.parseString(movementJson).asJsonObject.has("segments") }.getOrDefault(false)) {
+            MovementStatusMessage(
+                text = stringResource(R.string.loc_ex_movement_unavailable),
+                modifier = modifier,
+            )
+        } else SkeletonMotionPreview(
             skeletonJson = movementJson.orEmpty(),
             modifier = modifier.fillMaxSize(),
             backgroundColor = backgroundColor,
@@ -220,9 +291,9 @@ fun ExerciseMovementPreviewPage(
             animated = true,
             orbitView = false,
             dragRotationEnabled = dragRotationEnabled,
-            // Movements exported with loop disabled would otherwise play once
-            // and freeze on the final pose; the restart fade cycles them.
-            loopRestartFadeMillis = 250,
+            dragRotationDegreesPerPixel = dragRotationDegreesPerPixel,
+            // Non-looping movements stop on their final sample and expose Replay.
+            loopRestartFadeMillis = 0,
         )
     } else {
         MovementStatusMessage(

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from copy import deepcopy
 
+import numpy as np
 import pytest
 
 from exercise_motion_pkg import controlled_motion as motion
@@ -10,6 +11,26 @@ from exercise_motion_pkg.rig_playback import (
     PLAYBACK_CONTACT_LIMIT_METERS,
     PLAYBACK_FLOOR_LIMIT_METERS,
 )
+
+
+def test_restoration_sampling_uses_validation_binding_and_fails_closed(monkeypatch):
+    coordinates = np.zeros((2, 3))
+    sampling = {'coordinates': coordinates.copy(), 'contactFootTracks': {'version': 2}}
+    refreshed = {'version': 2, 'candidate': 'refreshed'}
+    monkeypatch.setattr(motion, 'establish_native_playback_contact_binding',
+                        lambda *args, **kwargs: (refreshed, refreshed, None))
+    bound = motion.rebound_native_playback_sampling_rig(
+        sampling, object(), coordinates, {}, immutable=False)
+    assert bound['contactFootTracks'] is refreshed
+    assert sampling['contactFootTracks'] != refreshed
+    with pytest.raises(ValueError, match='coordinates differ'):
+        motion.rebound_native_playback_sampling_rig(
+            sampling, object(), coordinates + 1., {}, immutable=False)
+    monkeypatch.setattr(motion, 'establish_native_playback_contact_binding',
+                        lambda *args, **kwargs: (None, None, 'refresh failed'))
+    with pytest.raises(ValueError, match='refresh failed'):
+        motion.rebound_native_playback_sampling_rig(
+            sampling, object(), coordinates, {}, immutable=False)
 
 
 def _passing_playback(**overrides):
@@ -46,6 +67,37 @@ def _passing_playback(**overrides):
     }
     playback.update(overrides)
     return playback
+
+
+def test_inferred_support_progress_preserves_passing_material_rows():
+    def report(clearance, distance):
+        frames = [
+            {'frameIndex': 0, 'active': True, 'minimumSignedDistance': .001,
+             'minimumTorsoClearance': .001, 'contactWithinFiniteFootprint': True,
+             'clearancePassed': True},
+            {'frameIndex': 1, 'active': True, 'minimumSignedDistance': distance,
+             'minimumTorsoClearance': clearance, 'contactWithinFiniteFootprint': False,
+             'clearancePassed': False},
+        ]
+        return {'applied': False, 'checks': {'inferredBodySupportGeometry': False},
+                'inferredBodySupportGeometry': {'passed': False, 'surfaces': [{
+                    'surfaceId': 'bench', 'nativeTorsoSurface': {'frames': frames}}]}}
+
+    before = report(-.01, -.01)
+    improved = report(-.006, -.006)
+    progress = motion.fit_report_acceptance_progress(before, improved)
+    assert progress['improved'] is True
+    assert progress['violationMetricsAfter']['inferredBodySupportGeometry']['nativeClearanceExcess'] == pytest.approx(2.)
+
+    regressed = deepcopy(improved)
+    regressed['inferredBodySupportGeometry']['surfaces'][0]['nativeTorsoSurface']['frames'][0]['clearancePassed'] = False
+    assert not motion.fit_report_preserves_passed_checks(before, regressed)
+    hidden = deepcopy(improved)
+    hidden['inferredBodySupportGeometry']['surfaces'][0]['nativeTorsoSurface']['frames'][0]['active'] = False
+    assert not motion.fit_report_preserves_passed_checks(before, hidden)
+    missing = deepcopy(improved)
+    missing['inferredBodySupportGeometry']['surfaces'][0]['nativeTorsoSurface']['frames'].pop()
+    assert not motion.fit_report_preserves_passed_checks(before, missing)
 
 
 def _failed_jerk_playback_report(jerk_ratio=1.05, toe_ratio=1.1):

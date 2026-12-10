@@ -3,11 +3,23 @@
 ## Scope and setup
 
 Wear **Settings → Cycling power (BLE) → Find power meter** selects one standard
-Bluetooth Cycling Power peripheral for the next **freeform recording**. It is
+Bluetooth Cycling Power peripheral for freeform recordings and programmed workouts.
+On the phone, select a meter in **Settings → Cycling power meter**. Each device
+stores its own selection. In the phone workout editor, enable **Connect cycling
+power meter** and sync the workout to the watch if it will run there. The device
+running the workout attempts to connect during preparation and records received
+samples in workout history. Connection failure does not block the workout; use
+the connection status to retry. It is
 independent of the existing watch/Samsung/Polar/WHOOP heart-rate selection and
 does not create/delete OS bonds. Forget removes only this feature's watch-local
 selection. Nearby devices permission and enabled Bluetooth are required (location
 permission for scanning on Android 11).
+
+In the exercise editor, optionally enter a minimum and maximum power in watts.
+During that exercise's sets, both workout screens display the range and whether
+the latest reported power is below, inside, or above it. This is an instantaneous
+reading, not a smoothed value or a control command to the pedals. Empty bounds
+mean no target. Targets are attached to the workout's exercise prescription.
 
 For Favero Assioma DUO, activate and configure the pedals using the Favero app,
 set the correct crank length and perform the manufacturer's first-installation
@@ -17,11 +29,11 @@ this app connects to one peripheral and never doubles or sums the reported power
 The selection is snapshotted for the recording; changing settings does not switch
 the meter mid-session.
 
-The live recording page shows watts, cadence (rpm) and left balance (%), when
+The freeform and programmed workout screens show watts, cadence (rpm) and left balance (%), when
 present. Missing cadence/balance is unknown, not zero. Power is **not heart rate**
 and is not used by the HR calorie estimate. This implementation does not add
-ANT+, vendor cycling dynamics, firmware updates, calibration/control-point
-writes, or phone-side live pairing. Update both apps before syncing new power
+ANT+, vendor cycling dynamics, firmware updates, or calibration/control-point
+writes. Update both apps before syncing new power
 recordings to the phone.
 
 ## Transport and storage contract

@@ -10,5 +10,7 @@ import java.util.UUID
 data class RunningSet(
     override val id: UUID,
     override val shouldReapplyHistoryToSet: Boolean = false,
-    override val note: String? = null
+    override val note: String? = null,
+    override val shortCue: String? = null,
+    override val fullNote: String? = null
 ) : Set(id, shouldReapplyHistoryToSet)

@@ -1032,6 +1032,310 @@ def _pending_required_foot_ground_material_inference(
     return pending
 
 
+def _connected_forefoot_prior(review, clearance, exposures):
+    """Validate a supplemental regional judgment against verified cut lineage."""
+    proof = clearance.get("connectedExactCutReviewEvidence") or {}
+    if (not isinstance(review, dict) or review.get("schemaVersion") != 1
+            or clearance.get("authority") != "connected_exact_cut_review"
+            or proof.get("sourceContactPolicy") != "inferred_only"
+            or any(not expected or review.get(key) != expected for key, expected in {
+                "sourceVideoSha256": clearance.get("selectedSegmentSha256"),
+                "exerciseMotionContractSha256": clearance.get("exerciseMotionContractSha256"),
+                "connectedReviewSha256": proof.get("reviewReceiptSha256"),
+                "clockSha256": exposures[0]["clockSha256"],
+            }.items())
+            or review.get("side") not in {"left", "right"}
+            or review.get("supportRegion") != "forefoot"
+            or review.get("supportAuthority") != "inferred"
+            or review.get("heelClearanceAuthority") != "visible_raised_heel"):
+        return None
+    start, end = review.get("firstFrame"), review.get("lastFrame")
+    if (type(start) is not int or type(end) is not int
+            or not 0 <= start < end < len(exposures)
+            or review.get("heelClearanceFrames") != [start, end]):
+        return None
+    return review["side"], start, end
+
+
+def source_foot_reconstruction_hypotheses(
+    workspace: Path, video: Path, contract: dict[str, Any], evidence: dict[str, Any],
+    *, fit_only: bool = False,
+) -> dict[str, Any] | None:
+    """Rebuild a non-authoritative motion prior from exact-cut exposure evidence."""
+    import math
+    from itertools import groupby
+
+    from . import bake_and_rank as bake
+    from . import body_support_observation as bso
+    from . import foot_contact_observation as fco
+    from .source_frame_clock import (
+        load_verified_source_frame_clock, source_frame_clock_path_for_video,
+        verified_review_frame_rows,
+    )
+    from .support_geometry import reviewed_source_support_veto
+
+    requirements = contract.get("bodySupportRequirements") or {}
+    if (contract.get("groundContactMode") not in {"continuous", "intermittent"}
+            or (requirements.get("required") and not fit_only) or requirements.get("prohibited")
+            or not contract.get("exerciseName")
+            or reviewed_source_support_veto(evidence, video) is not None):
+        return None
+
+    def same_time(left, right):
+        return math.isclose(float(left), float(right), abs_tol=1e-6, rel_tol=0.)
+
+    try:
+        clearance = bake.source_selection_clearance_for_workspace(
+            workspace, required=True, expected_exercise_name=contract["exerciseName"],
+            expected_contract=contract,
+        )
+        video_sha = bake.file_sha256(video)
+        if (clearance.get("status") != "cleared"
+                or clearance.get("selectedSegmentSha256") != video_sha
+                or Path(clearance["selectedSegmentPath"]).resolve() != video.resolve()
+                or not clearance.get("exerciseMotionContractSha256")
+                or not clearance.get("sourceManifestSha256")
+                or evidence.get("sourceVideoSha256") != video_sha
+                or evidence.get("sourcePoseSupportEvidencePolicyVersion")
+                != bake.SOURCE_POSE_SUPPORT_EVIDENCE_POLICY_VERSION
+                or evidence.get("sourcePoseSupportContractFingerprint")
+                != bake.source_pose_support_contract_fingerprint(contract)):
+            return None
+        manifest_bytes = Path(clearance["sourceManifestPath"]).read_bytes()
+        manifest = loads_reconstruction_metadata(manifest_bytes)
+        if (hashlib.sha256(manifest_bytes).hexdigest() != clearance["sourceManifestSha256"]
+                or not isinstance(manifest, dict)
+                or manifest.get("exerciseMotionContract") != contract):
+            return None
+        path, digest = _pose_reference_receipt_from_workspace(workspace)
+        approved_phase = manifest.get("exactSourcePhaseValidation") or {}
+        if (path is None or digest != bake.file_sha256(path)
+                or digest != approved_phase.get("sourcePoseReferenceSha256")):
+            return None
+        pose = bake.load_verified_source_pose_reference(path, video)
+        if not pose or (pose.get("sourcePoseEvidenceAudit") or {}).get("unresolved") is not False:
+            return None
+        patch = evidence.get("footPatchEvidence") or {}
+        if (patch.get("available") is not True
+                or patch.get("source") != "mediapipe_full_heel_forefoot"
+                or patch.get("sourceVideoSha256") != video_sha
+                or fco.foot_patch_source_pose_identity_failure(patch, pose)):
+            return None
+        clock_path = source_frame_clock_path_for_video(video)
+        clock = load_verified_source_frame_clock(clock_path, expected_video_path=video)
+        if clock.get("sourceVideoSha256") != clearance.get("sourceCutOriginalVideoSha256"):
+            return None
+        pending_support = None
+        if requirements.get("required"):
+            from .wave_pipeline import _reconstruction_only_pending_support_is_valid
+
+            status = bake.body_support_contract_evidence_status(
+                contract, evidence, source_pose=pose, selected_video_path=video,
+            )
+            pending_support = status.get("pendingInferenceRequirements")
+            if (not pending_support or status.get("status") != "insufficient_evidence"):
+                return None
+            if clearance.get("authority") == "connected_exact_cut_review":
+                connected = manifest["connectedExactCutReview"]
+                original_cut = Path(manifest["detectionSourceVideoPath"])
+                original_clock = load_verified_source_frame_clock(
+                    source_frame_clock_path_for_video(original_cut), expected_video_path=original_cut,
+                )
+                stage = bake._read_connected_pinned_json(connected["pendingSupport"])
+                if (not clock.get("exactOrdinalInterval")
+                        or original_clock["exactOrdinalInterval"] != clock["exactOrdinalInterval"]
+                        or original_clock["frames"] != clock["frames"]
+                        or "footReconstructionHypotheses" in stage
+                        or stage.get("contradiction") is not False
+                        or stage.get("evidence") != evidence
+                        or not _reconstruction_only_pending_support_is_valid(
+                            stage, selected_video=original_cut, source_pose_reference_path=path,
+                            contract=contract,
+                        )
+                        or status != stage.get("contractStatus")
+                        or stage.get("pendingInferenceRequirements") != pending_support
+                        or any(item["requirement"]["region"] == "foot" for item in pending_support)):
+                    return None
+            elif clearance.get("authority") != "exact_pose_confirmation" or not fit_only:
+                return None
+        count = clock["outputFrameCount"]
+        rows = verified_review_frame_rows(
+            clock, expected_video_path=video, frame_ordinals=list(range(count)),
+        )
+        regional_review = evidence.get("connectedRegionalFootReview")
+        regional = None
+        if regional_review is not None:
+            regional = _connected_forefoot_prior(regional_review, clearance, rows)
+            if regional is None or evidence.get("contacts") or evidence.get("supportContacts"):
+                return None
+        times = patch["sourceTimesSec"]
+        if (count < 2 or patch["sourceFrameCount"] != count or len(times) != count
+                or any(not same_time(time - times[0], row["outputPtsSec"] - rows[0]["outputPtsSec"])
+                       for time, row in zip(times, rows))):
+            return None
+        previous = -1
+        pose_frames = pose["frames"]
+        if any("sourceFrameOrdinal" not in frame for frame in pose_frames):
+            # Keep the original pose for foot-patch identity; bind a copy to
+            # the verified clock for ordinal checks without rewriting evidence.
+            import copy
+            binding = bake.bind_cached_pose_association_to_verified_clock(
+                source_pose_payload=copy.deepcopy(pose), source_video_path=video,
+                source_video_sha256=video_sha,
+            )
+            if (binding is None or binding[1] != rows[0]["clockSha256"]
+                    or (binding[0].get("sourcePoseEvidenceAudit") or {}).get("unresolved") is not False):
+                return None
+            pose_frames = binding[0]["frames"]
+        for frame in pose_frames:
+            ordinal = frame["sourceFrameOrdinal"]
+            if (type(ordinal) is not int or not previous < ordinal < count
+                    or frame["sourceVideoSha256"] != video_sha
+                    or frame["sourceParentFrameIndex"] != rows[ordinal]["parentFrameIndex"]
+                    or not same_time(frame["sourceTimeSec"], times[ordinal])
+                    or not same_time(frame["sourcePtsTimeSec"], rows[ordinal]["outputPtsSec"])
+                    or not same_time(frame["sourcePtsTicks"] * frame["sourcePtsTimeBaseSec"], rows[ordinal]["outputPtsSec"])):
+                return None
+            previous = ordinal
+
+        observation = evidence.get("bodySupportObservation")
+        timeline = []
+        if observation is None:
+            observation_status = "missing"
+        elif isinstance(observation, dict):
+            raw_timeline = observation.get("contactTimeline")
+            unavailable_timeline = (
+                isinstance(raw_timeline, dict)
+                and raw_timeline.get("schemaVersion") == 1
+                and raw_timeline.get("policyVersion") == bso.CONTACT_TIMELINE_POLICY_VERSION
+                and raw_timeline.get("source") == "exact_source_visual_contact_timeline"
+                and raw_timeline.get("sourceClock") == "video_frame_zero_seconds"
+                and raw_timeline.get("status") == "unknown"
+                and raw_timeline.get("reason") == "support_timeline_observer_unavailable"
+                and raw_timeline.get("sourceVideoSha256") == video_sha
+                and raw_timeline.get("samples") == []
+            )
+            if (observation.get("status") == "unknown"
+                    and observation.get("reason") == "support_observer_unavailable"
+                    and set(observation) <= {"status", "reason", "contactTimeline"}
+                    and (raw_timeline is None or unavailable_timeline)):
+                observation_status = "missing"
+            else:
+                answer = bso.validated_body_support_answer(observation)
+                if (answer is None or observation.get("sourceVideoSha256") != video_sha
+                        or any(answer.get(f"{side}FootSurface") not in {None, "unknown", "ground", "floor"}
+                               for side in ("left", "right"))):
+                    return None
+                observation_status = "observed"
+                if raw_timeline is not None and not unavailable_timeline:
+                    timeline = bso.validated_body_support_contact_timeline(
+                        observation, expected_video_sha256=video_sha,
+                    )
+                    if timeline is None:
+                        return None
+        else:
+            return None
+
+        visible = {}
+        for sample in timeline:
+            if not sample["visible"]:
+                continue
+            if (sample.get("contactRegion") == "foot"
+                    and sample.get("rawContactSurface") == "raised_surface"):
+                return None
+            if sample.get("landmark", "foot") != "foot":
+                continue
+            side, index = sample["side"], sample["sourceFrameIndex"]
+            state = sample["contactState"]
+            if (side not in {"left", "right"} or not 0 <= index < count
+                    or not same_time(sample["sourceTimeSec"], times[index])
+                    or sample["surface"] not in {"unknown", "ground", "floor", "none"}):
+                return None
+            if state == "unknown":
+                continue
+            pose_match = fco._source_pose_frame_at_time(pose, times[index])
+            if pose_match is None or sample["sourcePoseFrameIndex"] != pose_match["frameIndex"]:
+                return None
+            key = (side, index)
+            if key in visible and visible[key] != state:
+                return None
+            visible[key] = state
+        if regional and any(visible.get((regional[0], frame)) in {"full_sole", "heel_only"}
+                            for frame in regional_review["heelClearanceFrames"]):
+            return None
+
+        def exposure(index):
+            return {key: rows[index][key] for key in (
+                "outputFrameOrdinal", "outputPtsSec", "parentFrameIndex", "parentTimeSec",
+            )}
+
+        feet = {}
+        for side in ("left", "right"):
+            rays = patch["feet"][side]["rayObservations"]
+            if len(rays) < 2 and (regional is None or side == regional[0]):
+                return None
+            identity = {ray["sourceFrameIndex"]: ray["referenceFrameIndex"] for ray in rays}
+            authorized = (set(range(regional[1], regional[2] + 1))
+                          if regional and side == regional[0] else set())
+            if regional and side == regional[0] and len(authorized & identity.keys()) < 2:
+                return None
+            states = [
+                "visible_airborne" if visible.get((side, index)) in {"airborne", "no_contact"}
+                else "support_prior_excluded" if regional and
+                patch["feet"][side]["states"][index] in {"airborne", "no_contact"}
+                else "inferred_forefoot" if index in authorized and index in identity
+                else "identity_unresolved" if regional and side != regional[0]
+                else "stance_unresolved" if index in identity else "identity_unresolved"
+                for index in range(count)
+            ]
+            windows = []
+            for state, group in groupby(range(count), key=states.__getitem__):
+                indexes = list(group)
+                windows.append({"hypothesis": state, "firstExposure": exposure(indexes[0]),
+                                "lastExposure": exposure(indexes[-1])})
+            feet[side] = {
+                "identityBasis": "estimated_ankle_association" if len(rays) >= 2 else "unresolved",
+                "identitySamples": [
+                    {"exposure": exposure(index), "poseSampleIndex": identity[index]}
+                    for index in sorted(identity)
+                ],
+                "windows": windows,
+            }
+        return {
+            "schemaVersion": 1, "reconstructionOnly": True, "acceptanceEligible": False,
+            "sourceApproval": False, "geometryApproval": False,
+            "sourceVideoSha256": video_sha, "sourcePoseReferenceSha256": digest,
+            "sourceManifestSha256": clearance["sourceManifestSha256"],
+            "exerciseMotionContractSha256": clearance["exerciseMotionContractSha256"],
+            "clockSha256": rows[0]["clockSha256"],
+            "selectedClockReceiptSha256": bake.file_sha256(clock_path),
+            "parentVideoSha256": rows[0]["parentVideoSha256"],
+            "optionalSupportObservation": observation_status, "feet": feet,
+            **({"independentPendingSupport": pending_support} if pending_support else {}),
+            **({"connectedRegionalFootReview": regional_review} if regional else {}),
+        }
+    except (OSError, KeyError, TypeError, ValueError, IndexError, OverflowError):
+        return None
+
+
+def validated_foot_reconstruction_hypotheses(
+    stage: dict[str, Any], workspace: Path, video: Path, contract: dict[str, Any],
+) -> dict[str, Any] | None:
+    """Consume only a plan reproduced from current source authority."""
+    plan = stage.get("footReconstructionHypotheses")
+    if (not isinstance(plan, dict)
+            or stage.get("reconstructionOnlyPendingInference") is not True
+            or stage.get("contradiction") is not False
+            or stage.get("timelineError") is not None
+            or (stage.get("contractStatus") or {}).get("status") != "not_required"
+            or (stage.get("readiness") or {}).get("passed") is not False):
+        return None
+    expected = source_foot_reconstruction_hypotheses(
+        workspace, video, contract, stage.get("evidence") or {},
+    )
+    return expected if plan == expected else None
+
+
 def _stage_result(
     *,
     evidence: dict[str, Any],
@@ -1069,6 +1373,71 @@ def _stage_result(
     }
 
 
+def pending_unobserved_foot_evidence(evidence: dict[str, Any]) -> dict[str, Any] | None:
+    """Keep landmark evidence, but do not pass pose-only ankle candidates as contacts."""
+    from .contact_constraints import contact_is_inferred_source_pose_anchor
+
+    for key in ("contacts", "supportContacts"):
+        if any(
+            not isinstance(row, dict)
+            or not contact_is_inferred_source_pose_anchor(row)
+            or row.get("supportKind") != "foot"
+            or row.get("contactMotion") != "stationary"
+            or row.get("anchorKind", "ankle") != "ankle"
+            or row.get("jointName") not in {"left_ankle", "right_ankle"}
+            for row in evidence.get(key) or []
+        ):
+            return None
+    if "connectedRegionalFootReview" in evidence:
+        return None
+    return {**evidence, **{key: [] for key in ("contacts", "supportContacts") if key in evidence}}
+
+
+def produce_pending_foot_reconstruction_stage(
+    workspace: Path, video: Path, contract: dict[str, Any], evidence: dict[str, Any],
+    source_pose: dict[str, Any] | None, *, source_pose_reference: dict[str, Any] | None,
+    contract_status: dict[str, Any], steps: list[str],
+) -> dict[str, Any] | None:
+    """Derive a transient plan from retained evidence; never consult an observer."""
+    from . import support_geometry
+
+    ground_contact_mode = contract.get("groundContactMode")
+    if (contract_status.get("status") != "not_required"
+            or ground_contact_mode not in {"continuous", "intermittent"}):
+        return None
+    readiness = support_geometry.pre_reconstruction_source_support_readiness(
+        evidence, source_frames=(source_pose or {}).get("frames"),
+        ground_contact_mode=ground_contact_mode, source_pose=source_pose_reference,
+        source_video_path=video, exercise_motion_contract=contract,
+    )
+    reasons = set(readiness.get("rejectionReasons") or [])
+    if readiness.get("passed") or not reasons or reasons - {
+        "source_support_observation_invalid",
+        "physical_endpoint_visibility_unresolved",
+        "source_support_contact_evidence_incomplete",
+        "stationary_contact_evidence_unavailable",
+    }:
+        return None
+    hypotheses = source_foot_reconstruction_hypotheses(workspace, video, contract, evidence)
+    if hypotheses is None:
+        return None
+    if hypotheses["optionalSupportObservation"] == "missing":
+        readiness = {**readiness, "rejectionReasons": [
+            "optional_source_support_observation_missing"
+            if reason == "source_support_observation_invalid" else reason
+            for reason in readiness["rejectionReasons"]
+        ]}
+    return {
+        **_stage_result(
+            evidence=evidence, readiness=readiness, contract_status=contract_status,
+            refreshed=False, persisted=False,
+            steps=[*steps, "foot_movement_hypotheses_reconstruction_only"],
+            reconstruction_only_pending_inference=True,
+        ),
+        "footReconstructionHypotheses": hypotheses,
+    }
+
+
 def observe_source_support_stage(
     candidate_workspace: Path,
     selected_video: Path,
@@ -1087,6 +1456,7 @@ def observe_source_support_stage(
     write_repair_marker: bool = True,
     force_observation: bool = False,
     observed_body_surface_supports: Sequence[dict[str, Any]] | None = None,
+    prior_timeline_request_evidence: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Run the bounded exact-cut support observation/readiness chain once.
 
@@ -1203,6 +1573,12 @@ def observe_source_support_stage(
         contract, evidence, source_pose=source_pose,
         selected_video_path=selected_video,
     )
+    pending_foot_stage = produce_pending_foot_reconstruction_stage(
+        candidate_workspace, selected_video, contract, evidence, source_pose,
+        source_pose_reference=source_pose_reference, contract_status=contract_status, steps=steps,
+    )
+    if pending_foot_stage is not None:
+        return pending_foot_stage
     existing_observation = evidence.get("bodySupportObservation")
     if (contract_status.get("status") != "contradicted"
             and (bso.source_support_observation_needed(
@@ -1287,7 +1663,7 @@ def observe_source_support_stage(
         selected_video_path=selected_video,
     )
     if (contract_status.get("status") == "contradicted"
-            and not _unresolved_required_legacy_regions(requirements, contract_status)):
+            and not _unresolved_required_legacy_requirements(requirements, contract_status)):
         if refreshed and persist_evidence:
             persisted = persist_fn(candidate_workspace, source_digest, evidence)
         return _stage_result(
@@ -1376,6 +1752,8 @@ def observe_source_support_stage(
                 evidence,
                 caption_images,
                 body_support_dir,
+                **({"prior_request_evidence": prior_timeline_request_evidence}
+                   if prior_timeline_request_evidence is not None else {}),
             )
             if isinstance(timeline, dict):
                 if not isinstance(existing_observation, dict):
@@ -1552,7 +1930,8 @@ def observe_source_support_stage(
             rows = result.get("samples") or []
             complete = (coverage.get("allCanonicalPoseFramesObserved") is True
                         and len(rows) == len(template["sourceEvidence"]["observations"])
-                        and all(row.get("contactState") != "unknown" for row in rows))
+                        and all(row.get("contactState") != "unknown"
+                                and row.get("visible") is True for row in rows))
             if not complete:
                 if review_request["requirement"].get("disposition") == "discovery":
                     discovery_unresolved = True
@@ -1561,9 +1940,7 @@ def observe_source_support_stage(
             record_out = reviewed.get("record")
             if (complete and isinstance(record_out, dict)
                     and any(row.get("contactState") == "direct_contact"
-                            and row.get("visible") is True
-                            for row in ((record_out.get("sourceEvidence") or {})
-                                        .get("observations") or []))):
+                            and row.get("visible") is True for row in rows)):
                 try:
                     observed_support = _observed_body_surface_support_for(
                         record_out, observed_body_surface_supports)

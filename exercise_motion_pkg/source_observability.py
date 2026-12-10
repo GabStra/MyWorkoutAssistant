@@ -206,7 +206,11 @@ def source_foot_endpoint_readiness(evidence):
         return {'required': False, 'passed': True, 'legacyEvidence': True}
     required = [side for side in ('left', 'right')
                 if (patch.get('feet', {}).get(side, {}).get('rayObservations') or [])]
-    observation = evidence.get('bodySupportObservation') or {}
+    # Exact-cut endpoint reviews can be retained without importing a body
+    # contact answer. A supplied independent review must pass on its own.
+    observation = evidence.get(
+        'sourceFootEndpointObservation', evidence.get('bodySupportObservation'))
+    observation = observation if isinstance(observation, dict) else {}
     statuses = {side: foot_endpoint_evidence_status(observation, side) for side in required}
     if observation.get('sourceVideoSha256') != patch.get('sourceVideoSha256'):
         statuses = {side: {'sufficient': False, 'reason': 'source_video_mismatch'}

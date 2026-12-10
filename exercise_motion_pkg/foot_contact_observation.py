@@ -924,6 +924,7 @@ def _reviewed_sole_mode_masks(evidence, observations, side, source_pose=None, *,
     heel_only = np.zeros(len(frames), dtype=bool)
     stationary = np.zeros(len(frames), dtype=bool)
     exact_fullsole = np.zeros(len(frames), dtype=bool)
+    exact_heel_only = np.zeros(len(frames), dtype=bool)
     # Which sole mode each frame-specific atlas row asserted. Kept separately
     # from the coarse chunk decisions and from the exact_fullsole bit so a
     # contradictory exact body row can contest (rather than silently inherit)
@@ -931,12 +932,14 @@ def _reviewed_sole_mode_masks(evidence, observations, side, source_pose=None, *,
     atlas_sole_modes = {}
     digest = observations.get('sourceVideoSha256')
     if not isinstance(digest, str) or not digest or evidence.get('sourceVideoSha256') != digest:
-        return neutral, contact, forefoot_only, heel_only, stationary, exact_fullsole
+        return (neutral, contact, forefoot_only, heel_only, stationary,
+                exact_fullsole, exact_heel_only)
     review = evidence.get('stationarySoleIntervalReview') or {}
     finding = (review.get('feet') or {}).get(side) or {}
     decisions = finding.get('decisions')
     frames_per_chunk = review.get('framesPerChunk')
     allowed = {'stationary_full_sole_ground', 'stationary_forefoot_ground',
+               'stationary_heel_ground',
                'moving_or_releasing', 'insufficient_evidence'}
     if (review.get('sourceVideoSha256') == digest
             and review.get('sourceFrameCount') == len(frames)
@@ -948,11 +951,13 @@ def _reviewed_sole_mode_masks(evidence, observations, side, source_pose=None, *,
         for chunk, decision in enumerate(decisions):
             rows = slice(chunk * frames_per_chunk, min((chunk + 1) * frames_per_chunk, len(frames)))
             neutral[rows] = decision == 'stationary_full_sole_ground'
-            contact[rows] = decision in {'stationary_full_sole_ground', 'stationary_forefoot_ground'}
+            contact[rows] = decision in {
+                'stationary_full_sole_ground', 'stationary_forefoot_ground',
+                'stationary_heel_ground'}
             forefoot_only[rows] = decision == 'stationary_forefoot_ground'
+            heel_only[rows] = decision == 'stationary_heel_ground'
             if authoritative_forefoot is not None and decision == 'stationary_forefoot_ground':
                 authoritative_forefoot[rows] = True
-            heel_only[rows] = False
             stationary[rows] = contact[rows]
         # Chunk decisions are coarse. A source-frame-bound observation from
         # the same review is more precise and must win over its containing
@@ -1014,6 +1019,12 @@ def _reviewed_sole_mode_masks(evidence, observations, side, source_pose=None, *,
                     neutral[index], contact[index], forefoot_only[index], heel_only[index], stationary[index] = (
                         False, True, True, False, True)
                     atlas_sole_modes[index] = 'forefoot'
+                elif (state == 'heel_only_ground' and row.get('heelMotion') == 'stationary'
+                      and row.get('forefootMotion') == 'stationary'):
+                    neutral[index], contact[index], forefoot_only[index], heel_only[index], stationary[index] = (
+                        False, False, False, True, True)
+                    exact_heel_only[index] = True
+                    atlas_sole_modes[index] = 'heel_only'
     from .body_support_observation import validated_body_support_contact_timeline
     timeline = validated_body_support_contact_timeline(
         evidence.get('bodySupportObservation'), expected_video_sha256=digest)
@@ -1051,10 +1062,11 @@ def _reviewed_sole_mode_masks(evidence, observations, side, source_pose=None, *,
             # Do not promote either winner. Retain their shared positive
             # forefoot support and leave the contested heel/sole mode unknown.
             exact_fullsole[index] = False
+            exact_heel_only[index] = False
             neutral[index] = False
             contact[index] = True
             forefoot_only[index] = 'forefoot' in {atlas_mode, timeline_mode}
-            heel_only[index] = False
+            heel_only[index] = 'heel_only' in {atlas_mode, timeline_mode}
             stationary[index] = row.get('sourceTrackStationary') is True
             if conflicts is not None:
                 conflicts.append({
@@ -1079,7 +1091,8 @@ def _reviewed_sole_mode_masks(evidence, observations, side, source_pose=None, *,
         forefoot_only[index] = row['contactState'] == 'forefoot'
         heel_only[index] = row['contactState'] == 'heel_only'
         stationary[index] = row.get('sourceTrackStationary') is True and contact[index]
-    return neutral, contact, forefoot_only, heel_only, stationary, exact_fullsole
+    return (neutral, contact, forefoot_only, heel_only, stationary,
+            exact_fullsole, exact_heel_only)
 
 
 def _contiguous_frame_ranges(frame_indices):
@@ -1830,7 +1843,8 @@ def classify_foot_contacts(
         sole_mode_conflicts = []
         authoritative_forefoot = np.zeros(count, dtype=bool)
         (reviewed_neutral, reviewed_contact, reviewed_forefoot,
-         reviewed_heel_only, stationary_review, exact_fullsole_review) = _reviewed_sole_mode_masks(
+         reviewed_heel_only, stationary_review, exact_fullsole_review,
+         exact_heel_only_review) = _reviewed_sole_mode_masks(
             evidence, observations, side, source_pose, conflicts=sole_mode_conflicts,
             authoritative_forefoot=authoritative_forefoot)
         if sole_mode_conflicts:
@@ -2075,6 +2089,8 @@ def classify_foot_contacts(
         for index in np.flatnonzero(reviewed_neutral & valid):
             states[index] = 'full_sole'
             unresolved_heel_recontact[index] = False
+        for index in np.flatnonzero(exact_heel_only_review & valid):
+            states[index] = 'heel_only'
         apply_observed_ground_states(states)
         patch_contacts = _materialize_foot_patch_contacts(
             side=side, states=states, valid=valid, toe_valid=toe_valid, heel_points=heel_points,

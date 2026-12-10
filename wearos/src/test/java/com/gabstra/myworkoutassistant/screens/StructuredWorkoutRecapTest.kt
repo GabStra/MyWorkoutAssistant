@@ -190,6 +190,8 @@ class StructuredWorkoutRecapTest {
     fun distanceFormattingHonoursProfileUnit() {
         assertEquals("4.32 km", formatRecapDistance(4_320.0, DistanceUnit.KILOMETERS, Locale.US))
         assertEquals("2.68 mi", formatRecapDistance(4_320.0, DistanceUnit.MILES, Locale.US))
+        assertEquals("4.32", formatRecapDistanceValue(4_320.0, DistanceUnit.KILOMETERS, Locale.US))
+        assertEquals("2.68", formatRecapDistanceValue(4_320.0, DistanceUnit.MILES, Locale.US))
     }
 
 }

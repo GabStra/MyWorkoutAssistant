@@ -1,5 +1,7 @@
 from copy import deepcopy
 
+import pytest
+
 from exercise_motion_pkg.body_support_observation import (
     CONTACT_TIMELINE_POLICY_VERSION,
     materialize_timed_visual_contact_points,
@@ -111,6 +113,48 @@ def test_exact_fullsole_row_joins_only_its_heel_unobserved_toe_constraint():
     no_contact = _evidence(timeline_state='no_contact')
     assert validated_body_support_contact_timeline(no_contact['bodySupportObservation']) is None
     assert validated_support_contact_timeline_row(unknown_contact, no_contact) is None
+
+
+@pytest.mark.parametrize("receipt_case", ["stationary", "sliding", "unbound", "tampered"])
+def test_cached_heel_timeline_cannot_pin_without_verified_material_join(receipt_case):
+    def materialize(*, heel_motion, forefoot_motion='stationary', source_stationary=True):
+        evidence = _evidence(pitch_reference=None, timeline_state='heel_only')
+        row = evidence['bodySupportObservation']['contactTimeline']['samples'][0]
+        row.update({
+            'heelMotion': heel_motion,
+            'forefootMotion': forefoot_motion,
+            'sourceTrackStationary': source_stationary,
+        })
+        if heel_motion == 'stationary' and source_stationary:
+            evidence['sourceMaterialStationarityEvidence'] = {
+                'sourceVideoSha256': evidence['sourceVideoSha256'],
+                'episodes': [{
+                    'side': 'left', 'startFrame': 18, 'endFrame': 18,
+                    'sourceVideoSha256': evidence['sourceVideoSha256'],
+                    'regionRole': 'heel', 'passed': True,
+                    'heel': {'reference': 'registered_scene'},
+                }],
+            }
+            receipt = evidence['sourceMaterialStationarityEvidence']
+            episode = receipt['episodes'][0]
+            if receipt_case == 'sliding':
+                receipt['episodes'].append({**episode, 'passed': False})
+            elif receipt_case == 'unbound':
+                receipt.pop('sourceVideoSha256')
+                episode.pop('sourceVideoSha256')
+            elif receipt_case == 'tampered':
+                row['materialSourceFrameIndex'] = 999
+                episode.update(startFrame=999, endFrame=999)
+        materialize_timed_visual_contact_points(
+            evidence, [{'sourceTimeSec': .6}], ['left_foot'],
+            ground_contact_mode='continuous')
+        return evidence['supportContacts']
+
+    assert materialize(heel_motion='stationary') == []
+    assert materialize(heel_motion='moving') == []
+    assert materialize(heel_motion='stationary', forefoot_motion='moving') == []
+    assert materialize(heel_motion=None) == []
+    assert materialize(heel_motion='stationary', source_stationary=False) == []
 
 
 def test_indistinguishable_neutral_conflict_only_joins_exact_forefoot_subset():

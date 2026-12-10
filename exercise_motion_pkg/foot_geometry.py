@@ -192,7 +192,7 @@ def canonical_shoe_calibration_evidence(payload):
 
 
 def canonical_material_shoe_evidence(payload, points=None, cursors=None, *,
-                                     _sampled_side_axes=None):
+                                     _sampled_side_axes=None, dense_margins_out=None):
     """Verify the rendered material shoes are reflection-symmetric on mirrored legs."""
     if (payload.get('canonicalExecution') or {}).get('legs') != 'mirrored':
         return {'required': False, 'passed': True}
@@ -296,8 +296,16 @@ def canonical_material_shoe_evidence(payload, points=None, cursors=None, *,
             offset * lateral[:, None, :], axis=-1, keepdims=True) * lateral[:, None, :]
         distances = np.linalg.norm(
             vertices['left'][:, :, None, :] - reflected[:, None, :, :], axis=-1)
-        error = max(float(np.min(distances, axis=2).max()),
-                    float(np.min(distances, axis=1).max()))
+        left_distances = np.min(distances, axis=2)
+        right_distances = np.min(distances, axis=1)
+        error = max(float(left_distances.max()), float(right_distances.max()))
+        if dense_margins_out is not None:
+            if not isinstance(dense_margins_out, dict):
+                raise ValueError('canonical shoe margins output must be a mapping')
+            for side, values in (('left', left_distances), ('right', right_distances)):
+                for vertex in range(values.shape[1]):
+                    dense_margins_out[f'canonicalMaterialShoe:{side}:{vertex}'] = (
+                        PLAYBACK_CONTACT_LIMIT_METERS - values[:, vertex])
     except (KeyError, TypeError, ValueError, IndexError, FloatingPointError, OverflowError):
         return {'required': True, 'passed': False,
                 'reason': 'canonical_material_shoe_geometry_unavailable'}

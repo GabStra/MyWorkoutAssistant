@@ -183,10 +183,14 @@ def test_cyclic_contract_rejects_full_clip_before_final_render_validation(monkey
 
     rejected_item, rejected_ranking = bake.apply_materialized_output_acceptance_gate(
         (item, ranking),
-        request=None,
+        request=bake.BakeAndRankRequest(
+            candidates_json=tmp_path / "candidates.json",
+            workspace=tmp_path,
+            body_model_root=None,
+        ),
     )
 
-    assert rejected_item is item
+    assert rejected_item.candidate["sourceSelectionClearance"]
     assert "required_artifact_class_cyclic_rebake" in rejected_ranking.payload[
         "materializedHardRejectionReasons"
     ]
@@ -198,6 +202,91 @@ def test_cyclic_contract_rejects_full_clip_before_final_render_validation(monkey
     ]
     assert rejected_ranking.payload["acceptanceDecision"]["status"] == "invalid"
     assert class_gate_calls[0]["require_terminal"] is True
+
+
+def test_once_full_bake_keeps_runtime_mode_through_skipped_ranking_but_needs_pair_clearance(
+    monkeypatch, tmp_path
+):
+    contract = {
+        "movementType": "repetition",
+        "completionMode": "return_to_start",
+        "requiresReturnToStart": True,
+        "playbackMode": "once",
+        "advisoryText": "Complete repetitions.",
+    }
+    item = bake.ReviewItem(
+        exercise_index=0,
+        candidate_rank=0,
+        loop_index=-1,
+        exercise_name="Synthetic movement",
+        candidate_title="source",
+        candidate_workspace=tmp_path,
+        preview_html_path=tmp_path / "preview.html",
+        skeleton_path=tmp_path / "full-clip.json",
+        review_video_path=tmp_path / "full-clip.webm",
+        duration_sec=4.0,
+        loop_start_seconds=0.0,
+        loop_end_seconds=4.0,
+        candidate={"exerciseMotionContract": contract},
+        artifact_class=bake.FULL_CLIP_BAKE,
+        export_payload={"loop": {"enabled": False}, "playbackMode": "once"},
+    )
+    request = bake.BakeAndRankRequest(
+        candidates_json=tmp_path / "candidates.json",
+        workspace=tmp_path,
+        body_model_root=None,
+        pre_reconstruction_source_validation=True,
+    )
+
+    observed_contracts = []
+    monkeypatch.setattr(
+        bake,
+        "review_item_artifact_state",
+        lambda *_args, **_kwargs: {
+            "artifactClass": bake.FULL_CLIP_BAKE,
+            "lineageComplete": True,
+            "terminal": True,
+        },
+    )
+    monkeypatch.setattr(bake, "persist_reconciled_review_item_artifact_state", lambda *_args: None)
+    monkeypatch.setattr(
+        bake,
+        "source_selection_clearance_for_review_item",
+        lambda *args, **kwargs: {"status": "cleared"},
+    )
+    monkeypatch.setattr(
+        bake,
+        "materialized_metrics_with_gpu_handoff",
+        lambda _item, ranking, **_kwargs: (
+            observed_contracts.append(ranking.payload["exerciseMotionContract"])
+            or {"passed": True, "rejectionReasons": []}
+        ),
+    )
+    monkeypatch.setattr(
+        bake,
+        "final_output_validation_metrics",
+        lambda *args, **kwargs: {"passed": True, "rejectionReasons": []},
+    )
+
+    _, ranking = bake.apply_materialized_output_acceptance_gate((item, None), request=request)
+    assert ranking is not None
+    assert observed_contracts[0]["playbackMode"] == "once"
+    assert bake.required_final_artifact_class(observed_contracts[0]) is None
+
+    # Missing paired-source clearance remains a hard evidence gate for the
+    # same full-clip artifact; preserving once must not approve it.
+    monkeypatch.setattr(
+        bake,
+        "source_selection_clearance_for_review_item",
+        lambda *args, **kwargs: {"status": "needs_source_review"},
+    )
+    monkeypatch.setattr(
+        bake,
+        "materialized_metrics_with_gpu_handoff",
+        lambda *args, **kwargs: pytest.fail("Missing source-pair evidence must block acceptance"),
+    )
+    _, blocked_ranking = bake.apply_materialized_output_acceptance_gate((item, None), request=request)
+    assert blocked_ranking.payload["materializedValidationStatus"] == "needs_source_review"
 
 
 def test_artifact_state_records_full_clip_cycle_selection_and_rebake():

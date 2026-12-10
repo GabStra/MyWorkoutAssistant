@@ -12,6 +12,86 @@ from typing import Any
 
 import numpy as np
 
+
+def weighted_stationary_anchor(points, weights, episode_ids, *, episode_count=None):
+    """Project qualified 3D samples onto one weighted stationary anchor per episode.
+
+    Samples with episode id -1 are excluded (e.g. observed/airborne contacts).
+    Returns ``(anchors, residuals, active)``; anchors are (episodes, 3), residuals
+    retain the input (samples, 3) shape, and inactive residuals are zero. The
+    returned residuals are unweighted; a least-squares caller must multiply
+    them and their Jacobian rows by ``sqrt(weights)``.
+    """
+    points = np.asarray(points, dtype=float)
+    weights = np.asarray(weights, dtype=float)
+    raw_ids = np.asarray(episode_ids)
+    if raw_ids.dtype.kind not in 'iu' or raw_ids.dtype.kind == 'b':
+        raise ValueError("anchor episode ids must be integers")
+    episode_ids = raw_ids.astype(int, copy=False)
+    if points.ndim != 2 or points.shape[1] != 3:
+        raise ValueError("anchor points must have shape (samples, 3)")
+    count = points.shape[0]
+    if weights.shape != (count,) or episode_ids.shape != (count,):
+        raise ValueError("anchor weights and episode ids must match sample count")
+    if not np.all(np.isfinite(points)) or not np.all(np.isfinite(weights)):
+        raise ValueError("anchor points and weights must be finite")
+    if np.any(weights < 0):
+        raise ValueError("anchor weights must be nonnegative")
+    if np.any(episode_ids < -1):
+        raise ValueError("anchor episode ids must be -1 or nonnegative")
+    inferred_count = int(np.max(episode_ids, initial=-1)) + 1
+    if episode_count is None:
+        episode_count = inferred_count
+    if isinstance(episode_count, bool) or int(episode_count) != episode_count or episode_count < inferred_count:
+        raise ValueError("episode_count is invalid for the supplied identities")
+    episode_count = int(episode_count)
+    active = (episode_ids >= 0) & (weights > 0)
+    anchors = np.zeros((episode_count, 3), dtype=float)
+    residuals = np.zeros_like(points)
+    for episode in range(episode_count):
+        selected = active & (episode_ids == episode)
+        total = float(np.sum(weights[selected]))
+        if total <= 0:
+            if np.any(episode_ids == episode) or np.any(episode_ids > episode):
+                raise ValueError("each represented episode needs positive total weight")
+            continue
+        anchors[episode] = np.einsum("i,ij->j", weights[selected], points[selected]) / total
+        residuals[selected] = points[selected] - anchors[episode]
+    return anchors, residuals, active
+
+
+def weighted_stationary_anchor_jacobian(point_jacobian, weights, episode_ids,
+                                         *, episode_count=None):
+    """Return exact reduced residual Jacobians for weighted anchor elimination.
+
+    ``point_jacobian`` has shape (samples, 3, parameters); output has the
+    same shape, with the weighted episode-mean derivative removed per row.
+    """
+    jacobian = np.asarray(point_jacobian, dtype=float)
+    weights = np.asarray(weights, dtype=float)
+    episode_ids = np.asarray(episode_ids)
+    if jacobian.ndim != 3 or jacobian.shape[1] != 3:
+        raise ValueError("point Jacobian must have shape (samples, 3, parameters)")
+    count = jacobian.shape[0]
+    if weights.shape != (count,) or episode_ids.shape != (count,):
+        raise ValueError("anchor weights and episode ids must match Jacobian samples")
+    if not np.all(np.isfinite(jacobian)):
+        raise ValueError("point Jacobian must be finite")
+    # Share all weight/identity validation and establish the stable episode axis.
+    _, _, active = weighted_stationary_anchor(
+        np.zeros((count, 3)), weights, episode_ids, episode_count=episode_count
+    )
+    episodes = (int(np.max(episode_ids, initial=-1)) + 1
+                if episode_count is None else int(episode_count))
+    result = np.zeros_like(jacobian)
+    for episode in range(episodes):
+        selected = active & (episode_ids == episode)
+        total = float(np.sum(weights[selected]))
+        if total:
+            mean_derivative = np.einsum("i,ijk->jk", weights[selected], jacobian[selected]) / total
+            result[selected] = jacobian[selected] - mean_derivative
+    return result
+
 # Contact IK accepts angular residuals at this numerical precision (radians).
 # Envelope validation must use the same precision after converting to degrees;
 # this is solver roundoff tolerance, separate from source/anatomical allowances.

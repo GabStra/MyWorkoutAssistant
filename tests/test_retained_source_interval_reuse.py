@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import json
 from copy import deepcopy
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -38,6 +39,7 @@ def _retained_fixture(tmp_path: Path):
         "completionMode": "distinct_end_state",
         "movementType": "repetition",
         "definingAction": "Squat down and return to standing.",
+        "groundContactMode": "continuous",
         "motionContext": {"exerciseDefinition": {"review": {
             "approvedAtUtc": "2026-10-27T09:15:00+02:00",
         }}},
@@ -68,7 +70,7 @@ def _retained_fixture(tmp_path: Path):
         "selectedSpan": {"startSeconds": 1.0, "endSeconds": 3.0, "confidence": 0.95},
         "selectedSpanInOriginalSource": {"startSeconds": 1.0, "endSeconds": 3.0, "confidence": 0.95},
         "sourceCutRanking": {
-            "score": 0.95,
+            "score": 0.5,
             "rawResponse": "structured approval retained",
             "reasons": ["source_candidate_scorecard_passed"],
             "payload": ranking_payload,
@@ -137,6 +139,163 @@ def _set_saved_contract(retained: Path, contract: dict, reference: dict) -> None
     selection_path.write_text(json.dumps(selection), encoding="utf-8")
     reference["segmentSelectionSha256"] = _sha(selection_path)
     reference["exerciseMotionContractSha256"] = bake.exercise_motion_contract_prompt_sha256(contract)
+
+
+@pytest.mark.parametrize(
+    ("attempt_mode", "expected_interval"),
+    [
+        (None, None),
+        (bake.TERMINAL_SETTLE_TRIM_ATTEMPT_MODE, (8.0, 10.2)),
+    ],
+)
+def test_prepare_candidate_input_video_keeps_unverified_hint_out_of_boundary_discovery(
+    tmp_path: Path, monkeypatch, attempt_mode, expected_interval,
+):
+    """A routing hint cannot clip a later return phase before discovery."""
+    source = tmp_path / "source.mp4"
+    source.write_bytes(b"source through 10.67 seconds")
+    candidate_data = {
+        "videoPath": str(source),
+        "sourceWindowHint": {
+            "startSeconds": 8.0,
+            "endSeconds": 10.2,
+            "score": 0.95,
+        },
+    }
+    if attempt_mode is not None:
+        candidate_data["sourceWindowAttemptMode"] = attempt_mode
+    candidate = bake.RankedCandidate(
+        exercise_index=0,
+        candidate_rank=0,
+        exercise_id="movement",
+        exercise_name="Movement",
+        exercise_slug="movement",
+        candidate=candidate_data,
+    )
+    request = bake.BakeAndRankRequest(
+        candidates_json=tmp_path / "candidates.json",
+        workspace=tmp_path / "workspace",
+        body_model_root=None,
+        pre_reconstruction_source_validation=False,
+        detect_source_segment=True,
+    )
+    monkeypatch.setattr(bake, "copy_or_download_candidate_source", lambda *_a, **_k: source)
+    trims = []
+
+    def fake_trim_video(**kwargs):
+        trims.append((kwargs["start_seconds"], kwargs["end_seconds"]))
+        output = Path(kwargs["output_path"])
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_bytes(b"hint-only clip")
+        return output
+
+    monkeypatch.setattr(bake, "trim_video", fake_trim_video)
+    observed_detection_inputs = []
+    direct_hint_intervals = []
+
+    def fake_trim_ranked_hint(**kwargs):
+        direct_hint_intervals.append((
+            kwargs["source_chunk_hint"].start_seconds,
+            kwargs["source_chunk_hint"].end_seconds,
+        ))
+        output = Path(kwargs["candidate_workspace"]) / "input" / "selected_segment.mp4"
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_bytes(b"authoritative retry interval")
+        return output
+
+    monkeypatch.setattr(bake, "trim_ranked_source_chunk_hint", fake_trim_ranked_hint)
+
+    def fake_detect_exercise_segment(**kwargs):
+        observed_detection_inputs.append(Path(kwargs["video_path"]))
+        raise RuntimeError("controlled stop after inspecting discovery input")
+
+    monkeypatch.setattr(bake, "detect_exercise_segment", fake_detect_exercise_segment)
+    monkeypatch.setattr(
+        bake,
+        "write_source_chunk_hint_segment_fallback",
+        lambda **_kwargs: pytest.fail("unverified hint must not replace failed full-source discovery"),
+    )
+    if expected_interval is None:
+        with pytest.raises(RuntimeError, match="controlled stop"):
+            bake.prepare_candidate_input_video(
+                candidate,
+                request=request,
+                source_cut_caption_images=lambda **_kwargs: "{}",
+            )
+        assert len(observed_detection_inputs) == 1
+        assert observed_detection_inputs[0] == source
+        assert trims == []
+        assert direct_hint_intervals == []
+    else:
+        selected = bake.prepare_candidate_input_video(
+            candidate,
+            request=request,
+            source_cut_caption_images=lambda **_kwargs: "{}",
+        )
+        assert selected.read_bytes() == b"authoritative retry interval"
+        assert observed_detection_inputs == []
+        assert direct_hint_intervals == [expected_interval]
+
+
+def test_cached_hinted_discovery_requires_current_context_but_exact_paths_do_not(tmp_path):
+    data = {"sourceWindowHint": {"startSeconds": 8.0, "endSeconds": 10.2}}
+    candidate = bake.RankedCandidate(
+        exercise_index=0, candidate_rank=0, exercise_id="movement",
+        exercise_name="Movement", exercise_slug="movement", candidate=data,
+    )
+    request = bake.BakeAndRankRequest(
+        candidates_json=tmp_path / "candidates.json", workspace=tmp_path / "workspace",
+        body_model_root=None, detect_source_segment=True,
+    )
+    assert not bake.cached_discovery_context_is_current({}, candidate, request)
+    assert bake.cached_discovery_context_is_current(
+        {"sourceDiscoveryContextVersion": bake.SOURCE_DISCOVERY_CONTEXT_VERSION}, candidate, request)
+    data["sourceWindowAttemptMode"] = bake.TERMINAL_SETTLE_TRIM_ATTEMPT_MODE
+    assert bake.cached_discovery_context_is_current({}, candidate, request)
+    data.pop("sourceWindowAttemptMode")
+    assert bake.cached_discovery_context_is_current(
+        {}, candidate, replace(request, detect_source_segment=False))
+
+
+def test_prepare_rediscovers_old_cached_hinted_cut(tmp_path, monkeypatch):
+    from exercise_motion_pkg import source_frame_clock
+
+    source = tmp_path / "source.mp4"
+    source.write_bytes(b"complete source")
+    candidate = bake.RankedCandidate(
+        exercise_index=0, candidate_rank=0, exercise_id="movement",
+        exercise_name="Movement", exercise_slug="movement",
+        candidate={"videoPath": str(source), "sourceWindowHint": {
+            "startSeconds": 8.0, "endSeconds": 10.2, "score": 0.95}},
+    )
+    request = bake.BakeAndRankRequest(
+        candidates_json=tmp_path / "candidates.json", workspace=tmp_path / "workspace",
+        body_model_root=None, detect_source_segment=True, reuse_reconstruction_cache=True,
+        pre_reconstruction_source_validation=False,
+    )
+    workspace = request.workspace / candidate.workspace_slug
+    selected = workspace / "input" / "selected_segment.mp4"
+    selected.parent.mkdir(parents=True)
+    selected.write_bytes(b"old short cut")
+    source_frame_clock.source_frame_clock_path_for_video(selected).write_text("{}")
+    selection = workspace / "segment_detection" / "segment_selection.json"
+    selection.parent.mkdir(parents=True)
+    selection.write_text(json.dumps({
+        "selectedSegmentSourceVideoSha256": source_frame_clock.sha256_file(source),
+    }))
+    monkeypatch.setattr(bake, "copy_or_download_candidate_source", lambda *_a, **_k: source)
+    monkeypatch.setattr(source_frame_clock, "load_verified_source_frame_clock", lambda *_a, **_k: {})
+    monkeypatch.setattr(bake, "cached_source_selection_matches_validation_mode", lambda *_a, **_k: True)
+    monkeypatch.setattr(bake, "cached_source_selection_meets_minimum_duration", lambda *_a, **_k: True)
+    seen = []
+    def detect(**kwargs):
+        seen.append(kwargs["video_path"])
+        raise RuntimeError("reached fresh discovery")
+    monkeypatch.setattr(bake, "detect_exercise_segment", detect)
+    with pytest.raises(RuntimeError, match="reached fresh discovery"):
+        bake.prepare_candidate_input_video(
+            candidate, request=request, source_cut_caption_images=lambda **_kwargs: "{}")
+    assert seen == [source]
 
 
 def test_retained_interval_reuses_exact_cut_without_downloading_or_redetecting(tmp_path, monkeypatch):
@@ -338,6 +497,243 @@ def test_retained_interval_accepts_only_provenance_header_change(tmp_path, monke
         exercise_motion_contract=current_contract,
     )
     assert selected.read_bytes() == b"exact approved interval"
+
+
+def _exact_child_clearance(retained: Path, contract: dict, reference: dict) -> dict:
+    selection_path = retained / "segment_detection" / "segment_selection.json"
+    evidence = {
+        "authority": "exact_child_semantic_review",
+        "candidateId": "D-RETN-1",
+        "exerciseName": "Test Movement",
+        "exerciseMotionContractPromptSha256":
+            bake.exercise_motion_contract_prompt_sha256(contract),
+    }
+    return {
+        "status": "cleared",
+        "authority": "exact_child_semantic_review",
+        "authorizedCandidateId": "D-RETN-1",
+        "confirmedCandidateId": "D-RETN-1",
+        "selectedSegmentSha256": reference["selectedSegmentSha256"],
+        "sourceManifestSha256": _sha(selection_path),
+        "sourceManifestPath": str(selection_path.resolve()),
+        "selectedSegmentPath": str(
+            (retained / "input" / "selected_segment.mp4").resolve()
+        ),
+        "sourceCutOriginalVideoSha256": reference["sourceVideoSha256"],
+        "sourceCutOriginalVideoPath": str(
+            (retained / "source" / "source.mp4").resolve()
+        ),
+        "reviewedExerciseName": "Test Movement",
+        "exerciseMotionContractSha256":
+            bake.exercise_motion_contract_prompt_sha256(contract),
+        "sourceCutChildSemanticReviewEvidence": evidence,
+        "sourceCutChildSemanticReviewEvidenceSha256": hashlib.sha256(
+            bake.canonical_json_text(evidence).encode("utf-8")
+        ).hexdigest(),
+    }
+
+
+@pytest.mark.parametrize(
+    "mutation",
+    [
+        "missing", "manifest", "selected_bytes", "source", "wrong_child",
+        "wrong_contract", "wrong_exercise", "parent_scorecard",
+    ],
+)
+def test_retained_child_import_requires_fresh_child_clearance_bindings(
+    tmp_path, monkeypatch, mutation,
+):
+    retained, contract, reference = _retained_fixture(tmp_path)
+    _patch_existing_authority(monkeypatch)
+    monkeypatch.setattr(bake, "source_cut_ranking_has_vlm_approval", lambda _ranking: False)
+    clearance = _exact_child_clearance(retained, contract, reference)
+    if mutation == "missing":
+        clearance = {"status": "needs_source_review"}
+    elif mutation == "manifest":
+        clearance["sourceManifestSha256"] = "0" * 64
+    elif mutation == "selected_bytes":
+        clearance["selectedSegmentSha256"] = "0" * 64
+    elif mutation == "source":
+        clearance["sourceCutOriginalVideoSha256"] = "0" * 64
+    elif mutation == "wrong_child":
+        clearance["sourceCutChildSemanticReviewEvidence"]["candidateId"] = "PARENT"
+        clearance["sourceCutChildSemanticReviewEvidenceSha256"] = hashlib.sha256(
+            bake.canonical_json_text(
+                clearance["sourceCutChildSemanticReviewEvidence"]
+            ).encode("utf-8")
+        ).hexdigest()
+    elif mutation == "wrong_contract":
+        clearance["exerciseMotionContractSha256"] = "0" * 64
+    elif mutation == "wrong_exercise":
+        clearance["reviewedExerciseName"] = "Different Movement"
+    elif mutation == "parent_scorecard":
+        clearance["authority"] = "source_scorecard_pass"
+        clearance["sourceCutChildSemanticReviewEvidence"]["authority"] = (
+            "source_scorecard_pass"
+        )
+    monkeypatch.setattr(
+        bake, "source_selection_clearance_for_workspace",
+        lambda *args, **kwargs: clearance,
+    )
+
+    with pytest.raises(ValueError, match="no current direct scorecard or exact-child clearance"):
+        bake.materialize_retained_source_interval(
+            _candidate_for_retained(retained, reference),
+            candidate_workspace=tmp_path / "imported-child",
+            exercise_motion_contract=contract,
+        )
+
+
+def test_retained_child_import_accepts_exact_child_clearance_without_direct_scorecard(
+    tmp_path, monkeypatch,
+):
+    retained, contract, reference = _retained_fixture(tmp_path)
+    _patch_existing_authority(monkeypatch)
+    monkeypatch.setattr(bake, "source_cut_ranking_has_vlm_approval", lambda _ranking: False)
+    clearance = _exact_child_clearance(retained, contract, reference)
+    monkeypatch.setattr(
+        bake, "source_selection_clearance_for_workspace",
+        lambda *args, **kwargs: clearance,
+    )
+
+    selected = bake.materialize_retained_source_interval(
+        _candidate_for_retained(retained, reference),
+        candidate_workspace=tmp_path / "imported-child",
+        exercise_motion_contract=contract,
+    )
+
+    assert selected.read_bytes() == b"exact approved interval"
+
+
+def test_staged_resolver_child_import_binds_saved_and_runtime_contract_hashes_separately(
+    tmp_path, monkeypatch,
+):
+    retained, saved_contract, reference = _retained_fixture(tmp_path)
+    _patch_existing_authority(monkeypatch)
+    monkeypatch.setattr(bake, "source_cut_ranking_has_vlm_approval", lambda _ranking: False)
+    request = bake.BakeAndRankRequest(
+        candidates_json=tmp_path / "candidates.json",
+        workspace=tmp_path / "bake",
+        body_model_root=None,
+        pre_reconstruction_source_validation=True,
+        exercise_motion_contract_enabled=True,
+    )
+    candidate = _candidate_for_retained(retained, reference)
+    candidate.candidate["exerciseMotionContract"] = saved_contract
+    serialized_contract = deepcopy(saved_contract)
+    serialized_contract["contractPolicyVersion"] = bake.EXERCISE_MOTION_CONTRACT_POLICY_VERSION
+    serialized_contract.update(
+        status="generated",
+        source="llm",
+        youtubeQueryAliases=["test movement"],
+        definingAction="Squat down and return to standing.",
+        completionMode="distinct_end_state",
+        movementType="repetition",
+        groundContactMode="continuous",
+    )
+    serialized_contract["motionContext"] = None
+    monkeypatch.setattr(
+        bake, "exercise_motion_contract_from_candidate",
+        lambda _candidate: serialized_contract,
+    )
+    monkeypatch.setattr(
+        bake, "exercise_motion_contract_is_usable",
+        lambda contract, **kwargs: isinstance(contract, dict)
+        and contract.get("status") == "generated",
+    )
+    monkeypatch.setattr(
+        bake, "exercise_motion_action_definition_review_reason", lambda _contract: None,
+    )
+    monkeypatch.setattr(bake, "exercise_motion_contract_prompt_identity_matches", lambda *_args: True)
+    monkeypatch.setattr(
+        bake, "validate_exact_source_with_cached_gpu_handoff",
+        lambda **_kwargs: {"passed": True, "metrics": {"passed": True}},
+    )
+    monkeypatch.setattr(bake, "promote_and_require_exact_source_phase_validation", lambda **_kwargs: None)
+    resolver = bake.build_exercise_motion_contract_resolver(
+        request=request, caption_images=None,
+    )
+    runtime_contract = resolver(candidate)
+    assert runtime_contract["exerciseMotionContractStatus"] == "reused_candidate_contract"
+    assert bake.exercise_motion_contract_prompt_sha256(runtime_contract) != (
+        reference["exerciseMotionContractSha256"]
+    )
+    assert runtime_contract["definingAction"] == saved_contract["definingAction"]
+    assert runtime_contract["groundContactMode"] == saved_contract["groundContactMode"]
+
+    clearance = _exact_child_clearance(retained, runtime_contract, reference)
+    clearance["exerciseMotionContractSha256"] = reference["exerciseMotionContractSha256"]
+    clearance["sourceCutChildSemanticReviewEvidence"][
+        "exerciseMotionContractPromptSha256"
+    ] = bake.exercise_motion_contract_prompt_sha256(runtime_contract)
+    clearance["sourceCutChildSemanticReviewEvidenceSha256"] = hashlib.sha256(
+        bake.canonical_json_text(
+            clearance["sourceCutChildSemanticReviewEvidence"]
+        ).encode("utf-8")
+    ).hexdigest()
+    monkeypatch.setattr(
+        bake, "source_selection_clearance_for_workspace",
+        lambda *args, **kwargs: clearance,
+    )
+
+    selected = bake.prepare_candidate_input_video(
+        candidate, request=request, source_cut_caption_images=lambda **_kwargs: None,
+        exercise_motion_contract_resolver=resolver,
+    )
+
+    assert selected.read_bytes() == b"exact approved interval"
+    assert candidate.candidate["retainedSourceInterval"] == reference
+
+    bad_saved_hash = deepcopy(clearance)
+    bad_saved_hash["exerciseMotionContractSha256"] = "0" * 64
+    monkeypatch.setattr(
+        bake, "source_selection_clearance_for_workspace",
+        lambda *args, **kwargs: bad_saved_hash,
+    )
+    with pytest.raises(ValueError, match="no current direct scorecard or exact-child clearance"):
+        bake.prepare_candidate_input_video(
+            _candidate_for_retained(retained, deepcopy(reference)),
+            request=request,
+            source_cut_caption_images=lambda **_kwargs: None,
+            exercise_motion_contract_resolver=resolver,
+        )
+
+    bad_runtime_hash = deepcopy(clearance)
+    bad_runtime_hash["sourceCutChildSemanticReviewEvidence"][
+        "exerciseMotionContractPromptSha256"
+    ] = reference["exerciseMotionContractSha256"]
+    bad_runtime_hash["sourceCutChildSemanticReviewEvidenceSha256"] = hashlib.sha256(
+        bake.canonical_json_text(
+            bad_runtime_hash["sourceCutChildSemanticReviewEvidence"]
+        ).encode("utf-8")
+    ).hexdigest()
+    monkeypatch.setattr(
+        bake, "source_selection_clearance_for_workspace",
+        lambda *args, **kwargs: bad_runtime_hash,
+    )
+    with pytest.raises(ValueError, match="no current direct scorecard or exact-child clearance"):
+        bake.materialize_retained_source_interval(
+            _candidate_for_retained(retained, reference),
+            candidate_workspace=tmp_path / "bad-runtime",
+            exercise_motion_contract=runtime_contract,
+        )
+
+    changed_contract = deepcopy(runtime_contract)
+    changed_contract["groundContactMode"] = "none"
+    monkeypatch.setattr(bake, "exercise_motion_contract_prompt_identity_matches", lambda *_args: False)
+    monkeypatch.setattr(
+        bake, "exercise_motion_contract_prompt_identity_matches", lambda *_args: False,
+    )
+    monkeypatch.setattr(
+        bake, "source_selection_clearance_for_workspace",
+        lambda *args, **kwargs: clearance,
+    )
+    with pytest.raises(ValueError, match="reviewed exercise configuration no longer matches"):
+        bake.materialize_retained_source_interval(
+            _candidate_for_retained(retained, reference),
+            candidate_workspace=tmp_path / "changed-requirement",
+            exercise_motion_contract=changed_contract,
+        )
 
 
 def test_retained_interval_rejects_semantic_advisory_change_after_provenance_header(

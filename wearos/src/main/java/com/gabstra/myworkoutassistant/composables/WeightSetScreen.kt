@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
@@ -32,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
@@ -87,6 +87,7 @@ fun WeightSetScreen(
     extraInfo: (@Composable (WorkoutState.Set) -> Unit)? = null,
     exerciseTitleComposable: @Composable () -> Unit,
     targetRepRange: String? = null,
+    reserveCueSpace: Boolean = false,
     customComponentWrapper: @Composable (@Composable () -> Unit) -> Unit,
 ) {
     val context = LocalContext.current
@@ -233,10 +234,8 @@ fun WeightSetScreen(
     }
 
     val headerStyle = MaterialTheme.typography.bodyExtraSmall
-    val typography = MaterialTheme.typography
-    val itemStyle = remember(typography) {
-        typography.numeralSmall.copy(fontWeight = FontWeight.Medium)
-    }
+    val (contentScroll, compactLevel) = rememberAdaptiveStrengthLayout(state.set.id, reserveCueSpace)
+    val itemStyle = strengthValueStyle(compactLevel)
 
     LaunchedEffect(currentSetData) {
         state.currentSetData = currentSetData
@@ -390,10 +389,10 @@ fun WeightSetScreen(
     fun WeightRow(modifier: Modifier = Modifier, style: TextStyle, text: String? = null) {
         // Synced phone exercises may have no equipment assigned. Fall back to the plain
         // kilogram value instead of crashing when the set screen opens.
-        val weightText = text ?: (
+        val weightText = text ?: strengthWeightLabel(
             equipment?.formatWeight(currentSetData.getWeight())
-                ?: formatWeight(currentSetData.getWeight())
-            )
+                ?: formatWeight(currentSetData.getWeight()), isEditing = isInEditMode,
+        )
         val weightDeltaText = historicalSetDifference.weightText
         val weightValueDescription = stringResource(R.string.components_semantics_weight_value)
         val focusWeightLabel = stringResource(R.string.set_action_focus_weight)
@@ -465,10 +464,12 @@ fun WeightSetScreen(
         val compactScreen = LocalConfiguration.current.screenWidthDp <= 200
         val weightHeader = stringResource(R.string.set_label_weight_kg)
         val repsHeader = stringResource(R.string.set_label_reps)
-        val weightText = equipment?.formatWeight(currentSetData.getWeight())
-            ?: formatWeight(currentSetData.getWeight())
+        val weightText = strengthWeightLabel(
+            equipment?.formatWeight(currentSetData.getWeight()) ?: formatWeight(currentSetData.getWeight()),
+            isEditing = isInEditMode,
+        )
         val repsText = "${currentSetData.actualReps}"
-        val columnSpacing = if (compactScreen) 10.dp else 15.dp
+        val columnSpacing = if (compactScreen) 12.dp else 16.dp
         Column (
             modifier = customModifier,
             verticalArrangement = Arrangement.Top
@@ -526,11 +527,11 @@ fun WeightSetScreen(
                     verticalAlignment = Alignment.Top,
                     horizontalArrangement = Arrangement.spacedBy(columnSpacing, Alignment.CenterHorizontally)
                 ) {
-                    SetValueSection(label = weightHeader, headerStyle = headerStyle, modifier = Modifier.weight(weightColumnWeight, fill = false)) {
+                    SetValueSection(label = weightHeader, headerStyle = headerStyle, headerToValueSpacing = 0.dp, modifier = Modifier.weight(weightColumnWeight, fill = false)) {
                         WeightRow(style = sharedValueStyle, text = weightText)
                     }
 
-                    SetValueSection(label = repsHeader, headerStyle = headerStyle, modifier = Modifier.weight(repsColumnWeight, fill = false)) {
+                    SetValueSection(label = repsHeader, headerStyle = headerStyle, headerToValueSpacing = 0.dp, modifier = Modifier.weight(repsColumnWeight, fill = false)) {
                         RepsRow(style = sharedValueStyle, text = repsText)
                     }
                 }
@@ -553,7 +554,8 @@ fun WeightSetScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .alpha(if (isInEditMode) 0f else 1f)
-                    .verticalScroll(rememberScrollState(), enabled = !isInEditMode),
+                    .verticalScroll(contentScroll, enabled = !isInEditMode)
+                    .testTag("strength-content-scroll"),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Top
             ) {
@@ -606,12 +608,8 @@ fun WeightSetScreen(
                     customModifier = Modifier
                 )
                 targetRepRange?.let {
-                    Spacer(modifier = Modifier.height(7.5.dp))
+                    Spacer(modifier = Modifier.height(2.dp))
                     TargetRepRangeLabel(targetRepRange = it)
-                }
-                state.set.note?.let {
-                    Spacer(modifier = Modifier.height(7.5.dp))
-                    SetNoteLabel(note = it)
                 }
             }
 
@@ -658,12 +656,12 @@ fun WeightSetScreen(
                             horizontalArrangement = Arrangement.spacedBy(15.dp, Alignment.CenterHorizontally)
                         ) {
                             if (isWeightInEditMode) {
-                                SetValueSection(label = stringResource(R.string.set_label_weight_kg), headerStyle = headerStyle, modifier = Modifier.weight(1f, fill = false)) {
+                                SetValueSection(label = stringResource(R.string.set_label_weight_kg), headerStyle = headerStyle, headerToValueSpacing = 0.dp, modifier = Modifier.weight(1f, fill = false)) {
                                     WeightRow(style = itemStyle)
                                 }
                             }
                             if (isRepsInEditMode) {
-                                SetValueSection(label = stringResource(R.string.set_label_reps), headerStyle = headerStyle, modifier = Modifier.weight(1f, fill = false)) {
+                                SetValueSection(label = stringResource(R.string.set_label_reps), headerStyle = headerStyle, headerToValueSpacing = 0.dp, modifier = Modifier.weight(1f, fill = false)) {
                                     RepsRow(style = itemStyle)
                                 }
                             }

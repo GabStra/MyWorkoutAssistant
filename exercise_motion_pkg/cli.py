@@ -1574,6 +1574,11 @@ def run_staged_bake_wave_manifest(
         exercise_id = str(item_payload.get("exerciseId") or f"exercise-{index + 1}")
         exercise_name = str(item_payload.get("exerciseName") or exercise_id)
         exercise_plan_path = Path(str(item_payload["exercisePlanJson"])).expanduser().resolve()
+        playback_mode = item_payload.get("playbackMode")
+        if playback_mode not in {None, "once", "loop"}:
+            raise ValueError(
+                f"Staged-wave item at index {index} playbackMode must be 'once' or 'loop'"
+            )
         plan_exercises = load_workout_plan_exercises(exercise_plan_path)
         if len(plan_exercises) != 1:
             raise ValueError(
@@ -1608,6 +1613,7 @@ def run_staged_bake_wave_manifest(
                     candidates_json=candidates_json,
                     workspace=item_workspace,
                     authoritative_exercise_motion_context=plan_exercise.motion_context,
+                    playback_mode=playback_mode,
                 ),
             )
         )

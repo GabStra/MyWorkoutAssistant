@@ -9,6 +9,84 @@ from typing import Any
 import pytest
 
 from exercise_motion_pkg import bake_and_rank as bake
+from exercise_motion_pkg.pose_prefilter import pose_sample_frame_step
+from exercise_motion_pkg.video_utils import BasicVideoMetadata
+
+
+@pytest.mark.parametrize("source_fps", [30.0, 60.0])
+def test_exact_source_pose_sampling_retains_each_native_exposure(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, source_fps: float,
+) -> None:
+    video = tmp_path / "selected.mp4"
+    video.write_bytes(b"exact source")
+    monkeypatch.setattr(
+        bake, "read_basic_video_metadata",
+        lambda _: SimpleNamespace(duration_seconds=176 / source_fps, fps=source_fps),
+    )
+
+    settings = bake.exact_source_pose_prefilter_settings(
+        duration_seconds=176 / source_fps,
+        exercise_name="Nordic Hamstring Curl",
+        contract=None,
+        source_fps=source_fps,
+    )
+    identity = bake.exact_source_pose_measurement_identity(
+        source_video_path=video,
+        duration_seconds=176 / source_fps,
+    )
+    cache_payload, _cache_key = bake.exact_source_phase_validation_cache_key(
+        source_video_path=video,
+        exercise_name="Nordic Hamstring Curl",
+        exercise_motion_contract=None,
+    )
+
+    assert settings.sample_fps == source_fps
+    assert bake.EXACT_SOURCE_POSE_MEASUREMENT_SAMPLING_POLICY_VERSION == 4
+    assert identity["posePrefilter"]["sampleFps"] == source_fps
+    assert identity["posePrefilter"]["sourceFps"] == source_fps
+    assert identity["posePrefilter"]["samplingPolicyVersion"] == 4
+    assert cache_payload["posePrefilter"]["sampleFps"] == source_fps
+    assert cache_payload["posePrefilter"]["sourceFps"] == source_fps
+    # The production sampler selects every exposure at both native clocks.
+    assert pose_sample_frame_step(
+        BasicVideoMetadata(
+            fps=source_fps,
+            frame_count=176,
+            width=360,
+            height=640,
+        ),
+        settings=settings,
+    ) == 1
+
+
+def test_exact_source_cache_keys_change_with_native_source_fps(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    video = tmp_path / "selected.mp4"
+    video.write_bytes(b"exact source")
+    fps = 30.0
+    monkeypatch.setattr(
+        bake, "read_basic_video_metadata",
+        lambda _: SimpleNamespace(duration_seconds=5.0, fps=fps),
+    )
+    identity_30 = bake.exact_source_pose_measurement_identity(
+        source_video_path=video, duration_seconds=5.0,
+    )
+    _, phase_key_30 = bake.exact_source_phase_validation_cache_key(
+        source_video_path=video, exercise_name="Nordic Curl",
+        exercise_motion_contract=None,
+    )
+    fps = 60.0
+    identity_60 = bake.exact_source_pose_measurement_identity(
+        source_video_path=video, duration_seconds=5.0,
+    )
+    phase_payload_60, phase_key_60 = bake.exact_source_phase_validation_cache_key(
+        source_video_path=video, exercise_name="Nordic Curl",
+        exercise_motion_contract=None,
+    )
+    assert identity_30 != identity_60
+    assert phase_key_30 != phase_key_60
+    assert phase_payload_60["posePrefilter"]["sampleFps"] == 60.0
 
 
 def _pose_prefilter_payload(
@@ -28,6 +106,8 @@ def _pose_prefilter_payload(
                     "right_hip": [0.6, 0.5, 0.9],
                     "left_shoulder": [0.35, 0.3, 0.9],
                     "right_shoulder": [0.65, 0.3, 0.9],
+                    "left_knee": [0.42, 0.7, 0.9],
+                    "right_knee": [0.58, 0.7, 0.9],
                 },
             }
         )
@@ -83,7 +163,10 @@ def _install_fakes(
             "frameCount": len(frames),
         }
 
-    monkeypatch.setattr(bake, "read_basic_video_metadata", lambda _: SimpleNamespace(duration_seconds=8.0))
+    monkeypatch.setattr(
+        bake, "read_basic_video_metadata",
+        lambda _: SimpleNamespace(duration_seconds=8.0, fps=30.0),
+    )
     monkeypatch.setattr(bake, "run_yolo_pose_prefilter", fake_yolo)
     monkeypatch.setattr(bake, "source_pose_phase_completeness_metrics", fake_phase)
 
@@ -170,6 +253,15 @@ def test_cached_multiple_person_measurement_still_fails_single_person_gate(
     stored["personCount"]["multiPersonRatio"] = 0.25
     stored["personCount"]["singlePersonRatio"] = 0.75
     measurement_path.write_text(json.dumps(stored), encoding="utf-8")
+    detector_payload = _pose_prefilter_payload(
+        max_significant_person_count=2, multi_person_ratio=0.25,
+    )
+
+    def fake_mixed_detector(**kwargs: Any) -> SimpleNamespace:
+        yolo_calls.append(Path(kwargs["video_path"]))
+        return SimpleNamespace(payload=detector_payload)
+
+    monkeypatch.setattr(bake, "run_yolo_pose_prefilter", fake_mixed_detector)
 
     with pytest.raises(bake.SourceCandidateRejected) as error:
         bake.source_video_phase_completeness_metrics(
@@ -180,8 +272,52 @@ def test_cached_multiple_person_measurement_still_fails_single_person_gate(
         )
 
     assert "source_multiple_people_detected" in error.value.reason_tags
-    assert len(yolo_calls) == 1
+    assert len(yolo_calls) == 2
     assert len(phase_calls) == 1
+
+
+@pytest.mark.parametrize(
+    ("joint_name", "point"),
+    [
+        ("left_knee", [0.11, 0.22, 0.33]),
+        ("left_shoulder", [0.44, 0.55, 0.66]),
+    ],
+)
+def test_raw_pose_mutation_before_cache_hit_join_is_not_reused(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    joint_name: str,
+    point: list[float],
+) -> None:
+    video = tmp_path / "selected.mp4"
+    video.write_bytes(b"same exact source bytes")
+    measurement_dir = tmp_path / "exact_source_pose_measurements"
+    yolo_calls: list[Path] = []
+    phase_calls: list[dict[str, Any]] = []
+    _install_fakes(
+        monkeypatch, model_path=tmp_path / "model.pt",
+        yolo_calls=yolo_calls, phase_calls=phase_calls,
+    )
+    kwargs = {
+        "source_video_path": video,
+        "exercise_name": "Nordic Curl",
+        "ranking_payload": {"exerciseMotionContract": {"observableMotionSpec": {}}},
+        "pose_measurement_cache_dir": measurement_dir,
+    }
+    bake.source_video_phase_completeness_metrics(**kwargs)
+    measurement_path = _measurement_files(measurement_dir)[0]
+    mutated = json.loads(measurement_path.read_text(encoding="utf-8"))
+    mutated["sourcePosePayload"]["frames"][0]["detectorJoints"][joint_name] = point
+    # Coordinated self-claims do not authenticate the edited measurement.
+    mutated["sourceVideoSha256"] = "coordinated-fake-source-digest"
+    mutated["measurementIdentity"]["videoSha256"] = "coordinated-fake-source-digest"
+    measurement_path.write_text(json.dumps(mutated), encoding="utf-8")
+
+    bake.source_video_phase_completeness_metrics(**kwargs)
+
+    assert len(yolo_calls) == 2
+    assert len(phase_calls) == 2
+    assert phase_calls[1]["frames"][0]["detectorJoints"][joint_name] != point
 
 
 def test_incomplete_or_incompatible_measurement_fails_closed_to_recompute(

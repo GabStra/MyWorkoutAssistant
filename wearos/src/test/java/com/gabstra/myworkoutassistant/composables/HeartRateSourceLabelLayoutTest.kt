@@ -19,10 +19,10 @@ class HeartRateSourceLabelLayoutTest {
             heartSize = 15.dp,
         )
 
-        assertEquals(90.5f, labelWidth.value, 0.01f)
+        assertEquals(88f, labelWidth.value, 0.01f)
         assertTrue(
             "source row must stay inside the chord inset",
-            labelWidth + 15.dp + 2.5.dp <= 120.dp - 12.dp,
+            labelWidth + 15.dp + 5.dp <= 120.dp - 12.dp,
         )
     }
 
@@ -33,7 +33,7 @@ class HeartRateSourceLabelLayoutTest {
             heartSize = 20.dp,
         )
 
-        assertEquals(115.5f, labelWidth.value, 0.01f)
+        assertEquals(113f, labelWidth.value, 0.01f)
         assertTrue(labelWidth > 100.dp)
     }
 

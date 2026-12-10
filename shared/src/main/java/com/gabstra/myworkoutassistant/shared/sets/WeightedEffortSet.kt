@@ -16,5 +16,7 @@ data class WeightedEffortSet(
     val autoStart: Boolean = true,
     val autoStop: Boolean = false,
     override val shouldReapplyHistoryToSet: Boolean = false,
-    override val note: String? = null
+    override val note: String? = null,
+    override val shortCue: String? = null,
+    override val fullNote: String? = null
 ) : Set(id, shouldReapplyHistoryToSet)

@@ -394,6 +394,8 @@ fun StandardChart(
     startAxisValueFormatter: CartesianValueFormatter = remember { CartesianValueFormatter.decimal() },
     bottomAxisValueFormatter: CartesianValueFormatter = remember { CartesianValueFormatter.decimal() },
     onInteractionChange: ((Boolean) -> Unit)? = null,
+    sharpLines: Boolean = false,
+    showPoints: Boolean = false,
 ) {
     val onBackgroundColor = MaterialTheme.colorScheme.onBackground
     val axisLabelStyle = MaterialTheme.typography.labelMedium.copy(
@@ -422,6 +424,7 @@ fun StandardChart(
         }
     }
     val shapeComponent = rememberShapeComponent(Fill(onBackgroundColor), RoundedCornerShape(percent = 50))
+    val chartPointComponent = rememberShapeComponent(Fill(Color(0xFFff6700)), RoundedCornerShape(percent = 50))
     val markerGuideline = rememberPressedChartGuideline()
 
     val marker = rememberDefaultCartesianMarker(
@@ -500,9 +503,11 @@ fun StandardChart(
                                 listOf(
                                     LineCartesianLayer.rememberLine(
                                         fill = LineCartesianLayer.LineFill.single(Fill(Color(0xFFff6700))),
-                                        interpolator = LineCartesianLayer.Interpolator.cubic(),
+                                        interpolator = if (sharpLines) LineCartesianLayer.Interpolator.Sharp else LineCartesianLayer.Interpolator.cubic(),
                                         areaFill = null,
-                                        pointProvider = null,
+                                        pointProvider = if (showPoints) LineCartesianLayer.PointProvider.single(
+                                            LineCartesianLayer.Point(chartPointComponent, 3.dp)
+                                        ) else null,
                                     )
                                 )
                             ),

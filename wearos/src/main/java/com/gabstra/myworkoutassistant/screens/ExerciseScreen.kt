@@ -7,10 +7,18 @@ import androidx.compose.foundation.background
 import com.gabstra.myworkoutassistant.presentation.theme.tertiaryContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.pager.VerticalPager
+import androidx.compose.foundation.pager.rememberPagerState as rememberVerticalPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -24,7 +32,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
@@ -33,6 +45,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import com.gabstra.myworkoutassistant.preview.WearPreviewDevices
 import androidx.compose.ui.unit.dp
+import kotlin.math.sqrt
 import androidx.navigation.NavController
 import androidx.wear.compose.foundation.pager.rememberPagerState
 import androidx.wear.compose.material3.MaterialTheme
@@ -45,6 +58,7 @@ import com.gabstra.myworkoutassistant.composables.ExerciseEquipmentPickerOption
 import com.gabstra.myworkoutassistant.composables.ExerciseEquipmentPickerOverlay
 import com.gabstra.myworkoutassistant.composables.ExerciseIndicator
 import com.gabstra.myworkoutassistant.composables.ExerciseNameText
+import com.gabstra.myworkoutassistant.composables.WorkoutStateHeader
 import com.gabstra.myworkoutassistant.composables.HeartRateCircularChart
 import com.gabstra.myworkoutassistant.composables.LocalTopOverlayController
 import com.gabstra.myworkoutassistant.composables.workout.pages.ControlsPage
@@ -60,6 +74,7 @@ import com.gabstra.myworkoutassistant.composables.workout.pages.TitledLinesSecti
 import com.gabstra.myworkoutassistant.composables.workout.pages.TitledLinesSectionPresentation
 import com.gabstra.myworkoutassistant.composables.WorkoutPagerLayoutTokens
 import com.gabstra.myworkoutassistant.composables.WorkoutPagerPageSafeAreaPadding
+import com.gabstra.myworkoutassistant.composables.WorkoutPagerHeaderReservedHeight
 import com.gabstra.myworkoutassistant.composables.rememberTopOverlayController
 import com.gabstra.myworkoutassistant.composables.rememberWearCoroutineScope
 import com.gabstra.myworkoutassistant.composables.PagerPrimaryPageBackHandler
@@ -100,6 +115,8 @@ import com.gabstra.myworkoutassistant.shared.workout.display.displayCounterKindF
 import com.gabstra.myworkoutassistant.shared.workout.state.ProgressionState
 import com.gabstra.myworkoutassistant.shared.workout.timer.WorkoutTimerService
 import com.gabstra.myworkoutassistant.shared.workout.state.WorkoutState
+import com.gabstra.myworkoutassistant.shared.workout.resolveFullNote
+import com.gabstra.myworkoutassistant.shared.workout.resolveShortCue
 import com.gabstra.myworkoutassistant.preview.createPreviewWorkoutStateMachine
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Exercise
 import com.gabstra.myworkoutassistant.services.RunningTrackingService
@@ -147,6 +164,9 @@ fun ExerciseScreen(
     onBeforeGoHome: (() -> Unit)? = null,
     initialPageOverride: Int? = null,
     previewRunRoute: List<RunningRoutePoint>? = null,
+    previewRunTracker: com.gabstra.myworkoutassistant.services.RunningTrackingState? = null,
+    timedCue: String? = null,
+    powerPage: (@Composable () -> Unit)? = null,
 ) {
     val isPreviewInspection = LocalInspectionMode.current
     var isEditModeEnabled by remember { mutableStateOf(false) }
@@ -158,6 +178,10 @@ fun ExerciseScreen(
     val noneEquipmentLabel = stringResource(R.string.wear_equipment_none)
 
     val exercise = viewModel.exercisesById[state.exerciseId]!!
+    val liveRunStarted by remember {
+        RunningTrackingService.state.map { it.running || it.elapsedTimeMillis > 0L }.distinctUntilChanged()
+    }.collectAsState(initial = false)
+    val runStarted = previewRunTracker?.let { it.running || it.elapsedTimeMillis > 0L } ?: liveRunStarted
     val equipment = exercise.equipmentId?.let { viewModel.getEquipmentById(it) }
     val accessoryEquipmentNames = remember(exercise) {
         (exercise.requiredAccessoryEquipmentIds ?: emptyList()).mapNotNull { id ->
@@ -213,7 +237,8 @@ fun ExerciseScreen(
             equipment.type == EquipmentType.BARBELL &&
             (exercise.exerciseType == ExerciseType.WEIGHT || exercise.exerciseType == ExerciseType.BODY_WEIGHT)
     }
-    val showNotesPage = remember(exercise) { exercise.notes.isNotEmpty() }
+    val fullNote = resolveFullNote(exercise, state.set)
+    val showNotesPage = fullNote.isNotEmpty()
     val showMovementPage = remember(exercise) { exercise.movementRef != null }
     val hasMuscleInfo = remember(exercise.muscleGroups, exercise.secondaryMuscleGroups) {
         !exercise.muscleGroups.isNullOrEmpty() || !exercise.secondaryMuscleGroups.isNullOrEmpty()
@@ -252,12 +277,12 @@ fun ExerciseScreen(
         mutableListOf<ExerciseHorizontalPage>().apply {
             add(ExerciseHorizontalPage.BUTTONS)
             add(ExerciseHorizontalPage.INFO)
+            if (showNotesPage) add(ExerciseHorizontalPage.NOTES)
             if (showPlatesPage) add(ExerciseHorizontalPage.PLATES)
             add(ExerciseHorizontalPage.EXERCISE_DETAIL)
             if (showRunningMapPage) add(ExerciseHorizontalPage.RUNNING_MAP)
             if (hasMuscleInfo) add(ExerciseHorizontalPage.MUSCLES)
             if (showProgressionComparisonPage) add(ExerciseHorizontalPage.PROGRESSION_COMPARISON)
-            //if (showNotesPage) add(ExerciseHorizontalPage.NOTES)
             add(ExerciseHorizontalPage.EXERCISES)
             if (showMovementPage) add(ExerciseHorizontalPage.ANIMATION)
         }
@@ -280,6 +305,10 @@ fun ExerciseScreen(
         initialPage = initialPageOverride?.coerceIn(0, (pageTypes.lastIndex).coerceAtLeast(0)) ?: exerciseDetailPageIndex,
         pageCount = { pageTypes.size }
     )
+    val verticalPagerState = rememberVerticalPagerState(pageCount = { if (powerPage != null) 2 else 1 })
+    LaunchedEffect(verticalPagerState.currentPage, powerPage != null) {
+        viewModel.setExerciseTimerPageVisibility(powerPage == null || verticalPagerState.currentPage == 0)
+    }
 
     LaunchedEffect(state.set.id) {
         val shouldForceDetailPage = !isPreviewInspection || initialPageOverride == null
@@ -347,6 +376,7 @@ fun ExerciseScreen(
     DisposableEffect(Unit) {
         onDispose {
             viewModel.setExerciseDetailPageVisibility(true)
+            viewModel.setExerciseTimerPageVisibility(true)
         }
     }
 
@@ -406,7 +436,7 @@ fun ExerciseScreen(
 
         Box(modifier = Modifier.fillMaxSize()) {
             CustomHorizontalPager(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().testTag("exercise-horizontal-pager"),
                 pagerState = horizontalPagerState,
                 userScrollEnabled = !isEditModeEnabled,
                 animatePages = false,
@@ -433,15 +463,7 @@ fun ExerciseScreen(
                 // The circular mask belongs only to the page that hosts the indicator ring.
                 // Other pages keep a plain rectangular clip so their content does not fade or
                 // round at the screen edge.
-                val pageModifier = if (pageTypes[pageIndex].hostsWorkoutIndicators()) {
-                    // Circular clip keeps content from rendering over the indicator ring:
-                    // arcs occupy ~10-14dp inset, mask leaves a 2dp gap inside them.
-                    // Edge fades land on the node boundary = the scroll clip line; the bottom
-                    // band is wider so dark blocks visibly dissolve instead of cutting.
-                    basePageModifier.circleMask(radiusOffset = 16.dp, fadeWidth = 5.dp)
-                } else {
-                    basePageModifier.clipToBounds()
-                }
+                val pageModifier = basePageModifier.clipToBounds()
                 when (pageTypes[pageIndex]) {
                     ExerciseHorizontalPage.BUTTONS -> {
                         ControlsPage(
@@ -475,6 +497,35 @@ fun ExerciseScreen(
 
                     ExerciseHorizontalPage.EXERCISE_DETAIL -> {
                         Box(modifier = pageModifier) {
+                            var verticalIndicatorVisible by remember { mutableStateOf(true) }
+                            LaunchedEffect(verticalPagerState.currentPage, verticalPagerState.isScrollInProgress, powerPage != null) {
+                                verticalIndicatorVisible = true
+                                if (!verticalPagerState.isScrollInProgress) {
+                                    kotlinx.coroutines.delay(2_500)
+                                    verticalIndicatorVisible = false
+                                }
+                            }
+                            val verticalIndicatorAlpha by animateFloatAsState(
+                                targetValue = if (verticalIndicatorVisible) 1f else 0f,
+                                animationSpec = tween(250), label = "vertical_page_indicator",
+                            )
+                            VerticalPager(state = verticalPagerState, beyondViewportPageCount = 1,
+                                userScrollEnabled = !isEditModeEnabled, modifier = Modifier.fillMaxSize().testTag("exercise-vertical-pager")) { page ->
+                            if (page == 0) {
+                            BoxWithConstraints(Modifier.fillMaxSize()) {
+                            val visibleCue = (timedCue ?: resolveShortCue(exercise, state.set))
+                                ?.takeIf { it.isNotBlank() && !isEditModeEnabled &&
+                                    (exercise.exerciseType != ExerciseType.RUNNING || runStarted) }
+                            var cueHeightPx by remember(visibleCue) { mutableStateOf(0) }
+                            val cueHeight = with(LocalDensity.current) { cueHeightPx.toDp() }
+                            // The cue is outside the inset content mask. Keep it inside the
+                            // display's indicator ring at its lowest (narrowest) edge.
+                            val cueBottomPadding = 1.dp
+                            val radius = (maxWidth.value / 2f - 18f).coerceAtLeast(0f)
+                            val bottomOffset = (maxWidth.value / 2f - WorkoutPagerLayoutTokens.HorizontalPagerBottomContentPadding.value - cueBottomPadding.value).coerceAtLeast(0f)
+                            val cueWidth = (2f * sqrt((radius * radius - bottomOffset * bottomOffset).coerceAtLeast(0f)) - 4f)
+                                .coerceIn(0f, maxWidth.value).dp
+                            Box(Modifier.fillMaxSize().circleMask(radiusOffset = 16.dp, fadeWidth = 5.dp)) {
                             ExerciseDetailContent(
                                 state = state,
                                 viewModel = viewModel,
@@ -482,9 +533,33 @@ fun ExerciseScreen(
                                 exerciseTitleComposable = exerciseTitleComposable,
                                 targetRepRange = buildTargetRepRange(exercise, state)
                                     .takeUnless { state.isWarmupSet },
+                                reserveCueSpace = visibleCue != null,
+                                strengthCueHeight = if (visibleCue != null) cueHeight else 0.dp,
+                                previewRunTracker = previewRunTracker,
                                 onEditModeEnabled = { isEditModeEnabled = true },
                                 onEditModeDisabled = { isEditModeEnabled = false }
                             )
+                            }
+                            visibleCue?.let {
+                                WorkoutTimedCueOverlay(it, cueWidth, Modifier.align(Alignment.BottomCenter)
+                                    .onSizeChanged { size -> cueHeightPx = size.height }
+                                    .padding(bottom = cueBottomPadding))
+                            }
+                            }
+                            } else {
+                                Box(Modifier.fillMaxSize().circleMask(radiusOffset = 16.dp, fadeWidth = 5.dp)) { powerPage?.invoke() }
+                            }
+                            }
+                            if (powerPage != null) {
+                                Column(Modifier.align(Alignment.CenterEnd).padding(end = 25.dp).alpha(verticalIndicatorAlpha),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    repeat(2) { index ->
+                                        Box(Modifier.size(4.dp).background(
+                                            if (verticalPagerState.currentPage == index) MaterialTheme.colorScheme.onSurface
+                                            else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f), CircleShape))
+                                    }
+                                }
+                            }
                         }
                     }
 
@@ -585,8 +660,17 @@ fun ExerciseScreen(
                     }
 
                     ExerciseHorizontalPage.NOTES -> {
-                        Box(modifier = pageModifier) {
-                            NotesPage(exercise.notes)
+                        Box(modifier = Modifier.fillMaxSize().padding(
+                            top = WorkoutPagerHeaderReservedHeight,
+                            bottom = 20.dp,
+                        ).clipToBounds()) {
+                            TitledLinesPage(
+                                modifier = Modifier.fillMaxSize(),
+                                sections = listOf(TitledLinesSection(
+                                    stringResource(R.string.wear_info_notes), listOf(fullNote),
+                                    TitledLinesSectionPresentation.NOTE,
+                                )),
+                            )
                         }
                     }
 
@@ -753,6 +837,7 @@ internal enum class ExercisePreviewSetType {
 internal enum class ExercisePreviewPage {
     BUTTONS,
     INFO,
+    NOTES,
     PLATES,
     DETAIL,
     RUNNING_MAP,
@@ -772,6 +857,8 @@ internal data class ExercisePreviewScenario(
     val showConfirmationDialog: Boolean = false,
     val includeBarbellPage: Boolean = false,
     val includeTitledLinesPage: Boolean = false,
+    val previewNotes: String? = null,
+    val previewShortCue: String? = null,
     val includeMovementPage: Boolean = false,
     val includeSupersetMetadata: Boolean = false,
     val includePlateauWarning: Boolean = false,
@@ -788,6 +875,7 @@ internal data class ExercisePreviewScenario(
     val enduranceOverLimit: Boolean = false,
     /** Preview-only route; stands in for the live tracker so the map page can be inspected. */
     val previewRunRoute: List<RunningRoutePoint>? = null,
+    val previewRunTracker: com.gabstra.myworkoutassistant.services.RunningTrackingState? = null,
 )
 
 internal data class ExercisePreviewFixture(
@@ -805,6 +893,7 @@ private fun ExercisePreviewScenario.resolveOpenPageIndex(): Int? {
     val pages = mutableListOf(ExercisePreviewPage.BUTTONS)
 
     pages.add(ExercisePreviewPage.INFO)
+    if (includeTitledLinesPage || !previewNotes.isNullOrEmpty()) pages.add(ExercisePreviewPage.NOTES)
     if (hasPreviewBarbellEquipment()) {
         pages.add(ExercisePreviewPage.PLATES)
     }
@@ -946,7 +1035,8 @@ internal fun buildExercisePreviewFixture(scenario: ExercisePreviewScenario): Exe
         id = mainExerciseId,
         enabled = true,
         name = if (scenario.setType == ExercisePreviewSetType.RUNNING) "Easy Run" else "Preview Exercise LONG EXTREMELY LONG ",
-        notes = if (scenario.includeTitledLinesPage) "Keep elbows tucked and brace core." else "",
+        notes = scenario.previewNotes ?: if (scenario.includeTitledLinesPage) "Keep elbows tucked and brace core." else "",
+        shortCue = scenario.previewShortCue,
         sets = mainSets,
         exerciseType = when (scenario.setType) {
             ExercisePreviewSetType.WEIGHT, ExercisePreviewSetType.TIMED_DURATION, ExercisePreviewSetType.ENDURANCE -> ExerciseType.WEIGHT
@@ -1274,11 +1364,17 @@ internal fun findFieldRecursively(clazz: Class<*>, fieldName: String): Field? {
 internal fun ExerciseScreenPreviewScenario(
     scenario: ExercisePreviewScenario,
     modifier: Modifier = Modifier,
+    timedCue: String? = null,
+    powerPage: (@Composable () -> Unit)? = null,
+    includeWorkoutHeader: Boolean = false,
 ) {
     MyWorkoutAssistantTheme {
         ExerciseScreenPreviewScenarioContent(
             scenario = scenario,
-            modifier = modifier
+            modifier = modifier,
+            timedCue = timedCue,
+            powerPage = powerPage,
+            includeWorkoutHeader = includeWorkoutHeader,
         )
     }
 }
@@ -1287,6 +1383,9 @@ internal fun ExerciseScreenPreviewScenario(
 private fun ExerciseScreenPreviewScenarioContent(
     scenario: ExercisePreviewScenario,
     modifier: Modifier = Modifier,
+    timedCue: String? = null,
+    powerPage: (@Composable () -> Unit)? = null,
+    includeWorkoutHeader: Boolean = false,
 ) {
     val fixture = remember(scenario) { buildExercisePreviewFixture(scenario) }
     val context = LocalContext.current
@@ -1326,7 +1425,19 @@ private fun ExerciseScreenPreviewScenarioContent(
                 navController = navController,
                 initialPageOverride = scenario.resolveOpenPageIndex(),
                 previewRunRoute = scenario.previewRunRoute,
+                previewRunTracker = scenario.previewRunTracker,
+                timedCue = timedCue,
+                powerPage = powerPage,
             )
+            if (includeWorkoutHeader) {
+                WorkoutStateHeader(
+                    modifier = Modifier.align(Alignment.TopCenter).height(WorkoutPagerHeaderReservedHeight)
+                        .padding(top = WorkoutPagerLayoutTokens.WorkoutHeaderTopPadding + 2.5.dp),
+                    workoutState = fixture.state,
+                    viewModel = fixture.viewModel,
+                    hapticsViewModel = hapticsViewModel,
+                )
+            }
         }
     }
 }
@@ -1757,12 +1868,19 @@ private fun ExerciseDetailContent(
     hapticsViewModel: HapticsViewModel,
     exerciseTitleComposable: @Composable () -> Unit,
     targetRepRange: String?,
+    reserveCueSpace: Boolean,
+    strengthCueHeight: androidx.compose.ui.unit.Dp,
+    previewRunTracker: com.gabstra.myworkoutassistant.services.RunningTrackingState?,
     onEditModeEnabled: () -> Unit,
     onEditModeDisabled: () -> Unit,
 ) {
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .padding(bottom = when {
+                !reserveCueSpace -> 0.dp
+                else -> strengthCueHeight + 1.dp
+            })
             .padding(horizontal = WorkoutPagerLayoutTokens.OverlayContentHorizontalPadding)
     ) {
         ExerciseDetail(
@@ -1776,6 +1894,8 @@ private fun ExerciseDetailContent(
             extraInfo = null,
             exerciseTitleComposable = exerciseTitleComposable,
             targetRepRange = targetRepRange,
+            previewRunTracker = previewRunTracker,
+            reserveCueSpace = reserveCueSpace,
             hapticsViewModel = hapticsViewModel,
             customComponentWrapper = { content -> content() }
         )
@@ -1913,9 +2033,6 @@ private fun buildExerciseInfoSections(
                     accessoryEquipmentNames,
                 )
             )
-        }
-        if (exercise.notes.isNotEmpty()) {
-            add(TitledLinesSection(context.getString(R.string.wear_info_notes), listOf(exercise.notes)))
         }
     }
 }

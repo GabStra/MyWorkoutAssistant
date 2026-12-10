@@ -77,6 +77,37 @@ class WatchSessionGroupingTest {
     }
 
     @Test
+    fun groupedVisibilityKeepsPlanAndWorkoutsInSync() {
+        val planId = UUID.randomUUID()
+        val otherPlan = UUID.randomUUID()
+        val first = UUID.randomUUID()
+        val second = UUID.randomUUID()
+        val unrelated = UUID.randomUUID()
+        val plans = setOf(planId, otherPlan)
+        val all = setOf(first, second, unrelated)
+        val group = setOf(first, second)
+
+        val deselected = setVisibleIds(null, all, group, false)
+        assertEquals(setOf(unrelated), deselected)
+        assertEquals(all, setVisibleIds(deselected, all, group, true))
+
+        val oneLeft = setGroupedWorkoutVisibility(null, null, plans, all, planId, group, first, false)
+        assertEquals(null, oneLeft.first)
+        assertEquals(setOf(second, unrelated), oneLeft.second)
+        val noneLeft = setGroupedWorkoutVisibility(oneLeft.first, oneLeft.second, plans, all, planId, group, second, false)
+        assertEquals(setOf(otherPlan), noneLeft.first)
+        assertEquals(setOf(unrelated), noneLeft.second)
+        val selected = setGroupedWorkoutVisibility(noneLeft.first, noneLeft.second, plans, all, planId, group, first, true)
+        assertEquals(plans, selected.first)
+        assertEquals(setOf(first, unrelated), selected.second)
+
+        // Old inconsistent state: checking one workout must not reveal other hidden workouts.
+        val legacy = setGroupedWorkoutVisibility(setOf(otherPlan), null, plans, all, planId, group, first, true)
+        assertEquals(plans, legacy.first)
+        assertEquals(setOf(first, unrelated), legacy.second)
+    }
+
+    @Test
     fun storeFingerprintReflectsPlanAndSessionVisibility() {
         val planId = UUID.randomUUID()
         val workoutId = UUID.randomUUID()

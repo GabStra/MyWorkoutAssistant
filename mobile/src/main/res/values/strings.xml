@@ -161,6 +161,12 @@
 <string name="exercise_keep_screen_awake">Keep screen awake</string>
 <string name="exercise_prescription_notes_label">Prescription notes</string>
 <string name="exercise_notes_label">Notes</string>
+<string name="exercise_short_cue_label">Short cue</string>
+<string name="set_full_note_label">Full note</string>
+<string name="set_inherit_exercise_default">Use exercise default</string>
+<string name="set_inherit_exercise_cue">Inherit exercise cue</string>
+<string name="set_inherit_exercise_note">Inherit exercise notes</string>
+<string name="exercise_notes_accessibility">Exercise notes</string>
 <string name="exercise_prescription_notes_hint">Use this for RPE and other workout-specific guidance.</string>
 <string name="exercise_running_target">Running target</string>
 <string name="exercise_environment_label">Environment</string>

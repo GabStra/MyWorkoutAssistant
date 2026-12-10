@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 
@@ -18,12 +19,13 @@ internal fun SetValueSection(
     label: String,
     headerStyle: TextStyle,
     modifier: Modifier = Modifier,
+    headerToValueSpacing: Dp = SetValueHeaderToValueSpacing,
     content: @Composable () -> Unit,
 ) {
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(SetValueHeaderToValueSpacing)
+        verticalArrangement = Arrangement.spacedBy(headerToValueSpacing)
     ) {
         Text(
             text = label,

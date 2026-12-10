@@ -56,6 +56,32 @@ def test_changed_parent_sheet_and_legacy_timing_cannot_authorize_child(tmp_path)
     assert not bake.source_cut_child_timing_coverage(ranking, child)['eligible']
 
 
+def test_retained_pair_exposure_join_uses_verified_parent_identity_across_clock_domains():
+    source_rows = [{
+        'outputPtsSec': 6.8,
+        'parentVideoSha256': 'parent',
+        'parentFrameIndex': 605,
+        'parentTimeSec': 24.2,
+    }]
+    child_rows = [{
+        'outputPtsSec': 1.8,
+        'parentVideoSha256': 'parent',
+        'parentFrameIndex': 605,
+        'parentTimeSec': 24.2,
+    }]
+    assert bake.retained_pair_exposures_match(
+        [6.8], candidate_start=5.0, source_rows=source_rows, output_rows=child_rows,
+    )
+    assert not bake.retained_pair_exposures_match(
+        [6.8], candidate_start=5.0, source_rows=source_rows,
+        output_rows=[{**child_rows[0], 'parentVideoSha256': 'other-parent'}],
+    )
+    assert not bake.retained_pair_exposures_match(
+        [6.8], candidate_start=5.0, source_rows=source_rows,
+        output_rows=[{**child_rows[0], 'parentFrameIndex': 606}],
+    )
+
+
 def test_source_child_timing_is_checked_before_materialization_or_gpu_work(tmp_path, monkeypatch):
     ranking, child, sheet = _parent(tmp_path)
     child['startSeconds'] = .55

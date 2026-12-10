@@ -1,6 +1,7 @@
 import hashlib
 import json
 import sys
+import tempfile
 from copy import deepcopy
 from types import SimpleNamespace
 from pathlib import Path
@@ -17,14 +18,101 @@ from exercise_motion_pkg.support_geometry import (
 )
 
 
-def _payload(tmp_path, mode='stationary', *, bound=True):
+def test_required_surface_does_not_disappear_when_contact_is_unobserved():
+    from exercise_motion_pkg.support_geometry import (
+        _body_surface_source_review_errors, _required_body_surface_direct_contact_ids,
+    )
+
+    evidence = {'bodySurfaceContactEvidence': {
+        'status': 'insufficient_evidence', 'reviews': [{
+            'contactId': 'back', 'requirement': {'disposition': 'required'},
+            'record': {'contactId': 'back', 'sourceEvidence': {'observations': [
+                {'contactState': 'no_contact', 'visible': False},
+            ]}},
+        }],
+    }}
+    assert _required_body_surface_direct_contact_ids(evidence) == {'back'}
+    assert _body_surface_source_review_errors({}, evidence, None, None) == [
+        'body_surface_contact_source_review_unresolved']
+    materialized = support_evidence(
+        {'sourceFootSupportEvidence': evidence, 'frames': [], 'jointNames': []},
+        materialized={'bodySupport': {}})
+    assert materialized['required'] is True
+    assert materialized['status'] == 'unknown'
+    assert materialized['_bodySurfaceGenericRequired'] is True
+    assert not evidence_is_complete(materialized, [])
+    malformed = deepcopy(evidence)
+    malformed_review = malformed['bodySurfaceContactEvidence']['reviews'][0]
+    malformed_review.pop('contactId')
+    malformed_review['record'].pop('contactId')
+    assert _required_body_surface_direct_contact_ids(malformed)
+    evidence['bodySurfaceContactEvidence']['reviews'][0]['requirement']['disposition'] = 'optional'
+    assert _required_body_surface_direct_contact_ids(evidence) == set()
+
+
+def _atlas_refs_for_review(video, receipt_path, output_dir):
+    from exercise_motion_pkg import body_surface_evidence
+
+    receipt = json.loads(Path(receipt_path).read_text(encoding='utf-8'))
+    samples = receipt['requestBinding']['samples']
+    output_dir.mkdir(parents=True, exist_ok=True)
+    refs = []
+    with tempfile.TemporaryDirectory(prefix='test-support-geometry-atlas-') as temp_dir:
+        root = Path(temp_dir)
+        for batch_index, start in enumerate(range(0, len(samples), 4)):
+            batch = samples[start:start + 4]
+            paths, mapped = [], []
+            for panel_index, bound in enumerate(batch):
+                frame_path = root / f'frame-{batch_index}-{panel_index}.png'
+                assert body_surface_evidence._source_frame_png(
+                    Path(video), bound['sourceFrameIndex'], frame_path) == bound['imageSha256']
+                paths.append(frame_path)
+                mapped.append({
+                    'alias': chr(ord('A') + panel_index),
+                    'sampleId': bound['sampleId'],
+                    'sourcePoseFrameIndex': bound['sourcePoseFrameIndex'],
+                    'sourceFrameIndex': bound['sourceFrameIndex'],
+                    'sourceTimeSec': bound['sourceTimeSec'],
+                })
+            atlas_path = output_dir / f'atlas-{batch_index:03d}.png'
+            refs.append({
+                'batchIndex': batch_index, 'path': str(atlas_path),
+                'sha256': body_surface_evidence._contact_batch_atlas(paths, atlas_path),
+                'samples': mapped,
+            })
+    return refs
+
+
+def _payload(tmp_path, mode='stationary', *, bound=True, interface_visibility='visible',
+             choice='direct_contact'):
     tmp_path.mkdir(parents=True, exist_ok=True)
     names, points = _poses()
-    video_sha, pose_sha, clock_sha = ('a' * 64, 'b' * 64, 'c' * 64)
+    from nonfoot_support_fixture import FPS, build_nonfoot_support_fixture
+    from exercise_motion_pkg.body_surface_evidence import (
+        adjudicate_root_visual_interface_visibility,
+        review_body_surface_contact_samples,
+    )
+    from exercise_motion_pkg.source_frame_clock import (
+        build_source_frame_clock, source_frame_clock_path_for_video,
+        write_source_frame_clock,
+    )
+    video, pose_reference_path, pose_reference, _ = build_nonfoot_support_fixture(
+        tmp_path / 'source', frame_count=len(points), sample_frames=range(len(points)),
+        sides=('left',))
+    video_sha = hashlib.sha256(video.read_bytes()).hexdigest()
+    from exercise_motion_pkg.pose_fidelity import _canonical_source_pose_sha256
+    pose_sha = _canonical_source_pose_sha256(pose_reference)
+    pose_reference_sha = hashlib.sha256(pose_reference_path.read_bytes()).hexdigest()
+    clock_path = write_source_frame_clock(
+        build_source_frame_clock(
+            source_video_path=video, output_video_path=video,
+            crop_start_seconds=0., output_fps=FPS),
+        output_path=source_frame_clock_path_for_video(video))
+    clock_sha = hashlib.sha256(clock_path.read_bytes()).hexdigest()
     observations = [{
-        'sampleId': f'sample-{index}', 'sourceTimeSec': float(index),
+        'sampleId': f'sample-{index}', 'sourceTimeSec': float(index) / FPS,
         'sourcePoseFrameIndex': index, 'sourceFrameIndex': index,
-        'sourceFps': 1., 'contactState': 'direct_contact', 'visible': True,
+        'sourceFps': FPS, 'contactState': 'direct_contact', 'visible': False,
         'surfaceId': 'bench-top',
     } for index in range(len(points))]
     source = {
@@ -39,6 +127,15 @@ def _payload(tmp_path, mode='stationary', *, bound=True):
         'contactMode': mode, 'sourceEvidence': source,
         'patchBinding': None, 'surfaceEstimate': None, 'geometryProvenance': None,
     }
+    review_result = review_body_surface_contact_samples(
+        reviewed, video, pose_reference,
+        caption_images=lambda *, response_schema, **_kwargs: json.dumps({
+            alias: choice for alias in response_schema['properties']}),
+        receipt_directory=tmp_path / 'receipts',
+        review_identity={'model': 'geometry-test'},
+        source_pose_reference_path=pose_reference_path,
+        source_pose_reference_sha256=pose_reference_sha)
+    reviewed = review_result['record']
     binding = {'primitiveId': 'wearSphere:left_shoulder',
                'points': [{'triangleIndex': 0, 'barycentric': [1., 0., 0.]}]}
     # The first native shoulder-cap vertex lies on the selected source surface.
@@ -49,29 +146,20 @@ def _payload(tmp_path, mode='stationary', *, bound=True):
               'patchBinding': binding if bound else None,
               'surfaceEstimate': {'normal': [0., 1., 0.], 'offsetMeters': float(source_point[1])} if bound else None,
               'geometryProvenance': {'kind': 'calibrated'} if bound else None}
-    samples = [{key: row[key] for key in (
-        'sampleId', 'sourceTimeSec', 'sourcePoseFrameIndex', 'sourceFrameIndex',
-        'sourceFps', 'surfaceId')} | {'imageSha256': 'd' * 64}
-        for row in observations]
-    request = {
-        'policyVersion': 'fixture', 'reviewIdentity': {'model': 'fixture'},
-        'contactId': reviewed['contactId'], 'bodyRegion': reviewed['bodyRegion'],
-        'contactMode': mode, 'surfaceId': 'bench-top',
-        'sourceVideoSha256': video_sha, 'sourcePosePayloadSha256': pose_sha,
-        'sourceFrameClockReceiptSha256': clock_sha, 'samples': samples,
-    }
-    receipt = {
-        'schemaVersion': 1, 'requestBinding': request,
-        'requestSha256': hashlib.sha256(json.dumps(
-            request, sort_keys=True, separators=(',', ':'), ensure_ascii=False,
-        ).encode()).hexdigest(),
-        'reviewIdentity': {'model': 'fixture'}, 'promptPolicyVersion': 'fixture',
-        'rawResponses': {row['sampleId']: json.dumps({'choice': 'direct_contact'})
-                         for row in observations},
-    }
-    receipt_path = tmp_path / 'receipt.json'
-    receipt_path.write_text(json.dumps(receipt), encoding='utf-8')
-    receipt_sha = hashlib.sha256(receipt_path.read_bytes()).hexdigest()
+    atlas_refs = _atlas_refs_for_review(
+        video, review_result['receiptPath'], tmp_path / 'atlases')
+    adjudication = adjudicate_root_visual_interface_visibility(
+        reviewed, video, pose_reference,
+        review_receipt_path=review_result['receiptPath'],
+        review_receipt_sha256=review_result['receiptSha256'],
+        source_pose_reference_path=pose_reference_path,
+        source_pose_reference_sha256=pose_reference_sha,
+        atlas_refs=atlas_refs,
+        sample_ids=[row['sampleId'] for row in observations],
+        interface_visibility=interface_visibility,
+        receipt_directory=tmp_path / 'visibility-receipts')
+    reviewed = adjudication['record']
+    record['visibilityAdjudication'] = reviewed['visibilityAdjudication']
     source_evidence = {
         'bodySupport': {'bodySurfaceContacts': [record]},
         'bodySurfaceContactEvidence': {
@@ -81,8 +169,8 @@ def _payload(tmp_path, mode='stationary', *, bound=True):
                 'requirement': {'disposition': 'required', 'region': 'shoulder',
                                 'side': 'left', 'surface': 'bench-top',
                                 'contactMode': mode},
-                'record': deepcopy(reviewed), 'receiptPath': str(receipt_path),
-                'receiptSha256': receipt_sha,
+                'record': deepcopy(reviewed), 'receiptPath': review_result['receiptPath'],
+                'receiptSha256': review_result['receiptSha256'],
                 'coverage': {'allCanonicalPoseFramesObserved': True,
                              'canonicalPoseFrameCount': len(points)},
             }],
@@ -90,20 +178,108 @@ def _payload(tmp_path, mode='stationary', *, bound=True):
     }
     payload = {
         'jointNames': names,
-        'frames': [{'sourceTimeSec': float(i), 'joints': dict(zip(names, row.tolist()))}
+        'frames': [{'sourceTimeSec': float(i) / FPS, 'joints': dict(zip(names, row.tolist()))}
                    for i, row in enumerate(points)],
         'sourceFootSupportEvidence': source_evidence,
         'sourcePoseCameraReference': {
-            'sourcePose': {'sourceVideoSha256': video_sha},
+            'sourcePose': {'sourceVideoSha256': video_sha, 'pose': pose_reference},
             'sourceTimelineMapping': {
                 'selectedSegmentSha256': video_sha,
                 'sourcePosePayloadSha256': pose_sha,
                 'selectedFrameClockReceiptSha256': clock_sha,
+                'selectedSegmentPath': str(video),
+                'sourcePoseReferencePath': str(pose_reference_path),
+                'sourcePoseReferenceSha256': pose_reference_sha,
             },
             'camera': {'bilateralAssignment': 'identity'},
         },
     }
     return payload, points, names
+
+
+def _surface_record_locations(payload):
+    support = payload['sourceFootSupportEvidence']
+    return (support['bodySupport']['bodySurfaceContacts'][0],
+            support['bodySurfaceContactEvidence']['reviews'][0]['record'])
+
+
+def _set_visibility_reference(payload, reference):
+    for record in _surface_record_locations(payload):
+        if reference is None:
+            record.pop('visibilityAdjudication', None)
+        else:
+            record['visibilityAdjudication'] = deepcopy(reference)
+
+
+def test_geometry_requires_source_verified_visible_direct_contact(tmp_path):
+    payload, points, names = _payload(tmp_path / 'positive')
+    source_files = [
+        Path(payload['sourcePoseCameraReference']['sourceTimelineMapping'][key])
+        for key in ('selectedSegmentPath', 'sourcePoseReferencePath')
+    ]
+    review_path = Path(payload['sourceFootSupportEvidence'][
+        'bodySurfaceContactEvidence']['reviews'][0]['receiptPath'])
+    visibility_path = Path(_surface_record_locations(payload)[0][
+        'visibilityAdjudication']['receiptPath'])
+    original_bytes = {path: path.read_bytes() for path in [*source_files, review_path, visibility_path]}
+    evidence = support_evidence(payload)
+    assert evidence['status'] == 'confirmed'
+    assert len(evidence['bodySurfaceContacts']) == 1
+    assert {path: path.read_bytes() for path in original_bytes} == original_bytes
+
+    fabricated, _, _ = _payload(tmp_path / 'fabricated')
+    fake_ref = {'receiptPath': str(tmp_path / 'does-not-exist.json'),
+                'receiptSha256': '0' * 64}
+    _set_visibility_reference(fabricated, fake_ref)
+    assert support_evidence(fabricated).get('bodySurfaceContacts', []) == []
+
+    tampered, _, _ = _payload(tmp_path / 'tampered')
+    tamper_ref = _surface_record_locations(tampered)[0]['visibilityAdjudication']
+    Path(tamper_ref['receiptPath']).write_text('{"tampered":true}', encoding='utf-8')
+    assert support_evidence(tampered).get('bodySurfaceContacts', []) == []
+
+    foreign, _, _ = _payload(tmp_path / 'foreign')
+    other_source, _, _ = _payload(tmp_path / 'other-source')
+    _set_visibility_reference(
+        foreign, _surface_record_locations(other_source)[0]['visibilityAdjudication'])
+    assert support_evidence(foreign).get('bodySurfaceContacts', []) == []
+
+    occluded, _, _ = _payload(
+        tmp_path / 'occluded', interface_visibility='occluded_or_ambiguous')
+    assert support_evidence(occluded).get('bodySurfaceContacts', []) == []
+
+    unresolved, _, _ = _payload(
+        tmp_path / 'unresolved', choice='unresolved')
+    assert support_evidence(unresolved).get('bodySurfaceContacts', []) == []
+
+    missing_overlay, _, _ = _payload(tmp_path / 'missing-overlay')
+    _set_visibility_reference(missing_overlay, None)
+    assert support_evidence(missing_overlay).get('bodySurfaceContacts', []) == []
+
+    missing_context, _, _ = _payload(tmp_path / 'missing-context')
+    missing_context['sourcePoseCameraReference']['sourceTimelineMapping'].pop(
+        'sourcePoseReferencePath')
+    assert support_evidence(missing_context).get('bodySurfaceContacts', []) == []
+
+    visible_negative, _, _ = _payload(
+        tmp_path / 'visible-negative', choice='no_contact')
+    negative = support_evidence(visible_negative)
+    assert negative.get('bodySurfaceContacts', []) == []
+    assert negative.get('status') != 'confirmed'
+
+
+def test_legacy_visible_claim_is_non_authoritative_and_raw_bytes_are_preserved(tmp_path):
+    payload, _, _ = _payload(tmp_path)
+    review = payload['sourceFootSupportEvidence']['bodySurfaceContactEvidence']['reviews'][0]
+    original_receipt = Path(review['receiptPath'])
+    before = original_receipt.read_bytes()
+    _set_visibility_reference(payload, None)
+    for record in _surface_record_locations(payload):
+        for row in record['sourceEvidence']['observations']:
+            row['visible'] = True
+    result = support_evidence(payload)
+    assert result.get('bodySurfaceContacts', []) == []
+    assert original_receipt.read_bytes() == before
 
 
 def test_bound_stationary_patch_uses_native_mesh_and_sliding_leaves_tangent_free(tmp_path):
@@ -182,17 +358,11 @@ def test_unbound_or_rolling_surface_record_fails_closed(tmp_path, monkeypatch):
     assert missing_evidence['status'] == 'confirmed'
     assert missing_evidence['_bodySurfaceGeometryPending'] is True
     assert not support_contact_readiness(missing_payload)['passed']
-    from exercise_motion_pkg import body_surface_evidence
-    monkeypatch.setattr(body_surface_evidence, 'verify_body_surface_contact_evidence',
-                        lambda *args, **kwargs: {
-                            'coverage': {'allCanonicalPoseFramesObserved': True,
-                                         'canonicalPoseFrameCount': 2},
-                            'samples': [{}, {}],
-                        })
+    source_reference = missing_payload['sourcePoseCameraReference']
     deferred = support_contact_readiness(
         missing_payload, require_geometry=False,
-        source_pose={'sourceVideoSha256': 'a' * 64},
-        source_video_path=tmp_path / 'source.mp4')
+        source_pose=source_reference['sourcePose'],
+        source_video_path=source_reference['sourceTimelineMapping']['selectedSegmentPath'])
     assert deferred['passed']
     missing_report = validate_support_geometry(missing_payload, missing_points, missing_names)
     assert not missing_report['passed']

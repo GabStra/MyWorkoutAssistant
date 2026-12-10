@@ -3,6 +3,7 @@ package com.gabstra.myworkoutassistant.screens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -63,11 +64,17 @@ internal fun FreeformDistancePace(
     distanceUnit: DistanceUnit? = null,
     isMovingPace: Boolean = false,
     paceDistanceMeters: Double = distanceMeters,
+    largerValues: Boolean = false,
+    stacked: Boolean = false,
 ) {
     val unit = distanceUnit ?: defaultDistanceUnit()
     val unitLabel = unit.abbreviation()
     val labelStyle = MaterialTheme.typography.bodyExtraSmall
-    val valueStyle = MaterialTheme.typography.numeralMicro
+    val valueStyle = if (largerValues && LocalDensity.current.fontScale <= 1.1f) {
+        MaterialTheme.typography.numeralExtraSmall
+    } else {
+        MaterialTheme.typography.numeralMicro
+    }
 
     val distanceLabel = stringResource(R.string.run_label_distance, unitLabel)
     val paceLabel = stringResource(
@@ -116,6 +123,16 @@ internal fun FreeformDistancePace(
     val requiredWidth = maxOf(naturalWidth(distanceLabel, labelStyle), naturalWidth(distanceValue, valueStyle)) +
         maxOf(naturalWidth(paceLabel, labelStyle), naturalWidth(paceValue, valueStyle)) +
         with(LocalDensity.current) { FreeformMetricCellGap.toPx() }.toInt()
+
+    if (stacked) {
+        Column(modifier = modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            distanceCell()
+            paceCell(paceLabel)
+        }
+        return
+    }
 
     BoxWithConstraints(modifier = modifier, contentAlignment = Alignment.Center) {
         // A round screen narrows toward the lower edge, where these metrics appear.

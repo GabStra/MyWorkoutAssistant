@@ -165,3 +165,75 @@ def test_skipped_segment_detection_still_validates_exact_source_without_transcod
     assert selection_manifest["selectedSegmentMaterialization"] == "source_copy_full_range"
     assert selection_manifest["exactSourcePhaseValidation"]["cacheStatus"] == "reused"
     assert selection_manifest["exactSourcePhaseValidationPassed"] is True
+
+
+def test_prepare_candidate_reuses_verified_irregular_child_and_repairs_parent_substitution(
+    tmp_path: Path,
+) -> None:
+    source = Path(".scratch/hip-fitbe-screen/source.mp4").resolve()
+    if not source.is_file():
+        pytest.skip("retained Fitbe irregular-source reproduction is unavailable")
+    from exercise_motion_pkg.bake_and_rank import (
+        BakeAndRankRequest, RankedCandidate, prepare_candidate_input_video,
+    )
+    from exercise_motion_pkg.source_frame_clock import (
+        sha256_file, source_frame_clock_path_for_video,
+    )
+
+    workspace = tmp_path / "workspace"
+    candidate = RankedCandidate(
+        exercise_index=0, candidate_rank=0, exercise_id="fitbe",
+        exercise_name="Fitbe", exercise_slug="fitbe",
+        candidate={
+            "videoPath": str(source), "videoId": "retained-fitbe",
+            "sourceWindowHint": {"startSeconds": 4.780, "endSeconds": 9.600},
+        },
+    )
+    request = BakeAndRankRequest(
+        candidates_json=tmp_path / "candidates.json", workspace=workspace,
+        body_model_root=None, detect_source_segment=False, reuse_reconstruction_cache=True,
+    )
+    candidate_workspace = workspace / candidate.workspace_slug
+    parent = candidate_workspace / "source" / source.name
+    selected = candidate_workspace / "input" / "selected_segment.mp4"
+    selection_path = candidate_workspace / "segment_detection" / "segment_selection.json"
+    parent.parent.mkdir(parents=True)
+    selected.parent.mkdir(parents=True)
+    selection_path.parent.mkdir(parents=True)
+    parent.write_bytes(source.read_bytes())
+    from exercise_motion_pkg.bake_and_rank import materialize_source_video_interval
+    materialize_source_video_interval(
+        source_path=parent, output_path=selected, start_seconds=4.780, end_seconds=9.600,
+    )
+    selection_path.write_text(json.dumps({
+        "selectedSegmentPath": str(selected.resolve()),
+        "selectedSegmentSha256": sha256_file(selected),
+        "selectedSegmentMaterialization": "trimmed_source_window",
+        "selectedSegmentSourceVideoPath": str(parent.resolve()),
+        "selectedSegmentSourceVideoSha256": sha256_file(parent),
+        "selectedSegmentCropStartSeconds": 4.780,
+        "selectedSegmentCropEndSeconds": 9.600,
+    }), encoding="utf-8")
+    source_frame_clock_path_for_video(selected).unlink(missing_ok=True)
+    from exercise_motion_pkg.source_frame_clock import recover_materialized_cut_clock
+    recovered = recover_materialized_cut_clock(
+        selection=json.loads(selection_path.read_text(encoding="utf-8")),
+        selected_video_path=selected,
+        expected_parent_sha256=sha256_file(parent),
+    )
+    assert recovered["outputFrameCount"] == 283
+
+    reused = prepare_candidate_input_video(candidate, request=request)
+    assert reused == selected
+    assert source_frame_clock_path_for_video(selected).is_file()
+    original_mtime = selected.stat().st_mtime_ns
+    reused = prepare_candidate_input_video(candidate, request=request)
+    assert reused == selected
+    assert selected.stat().st_mtime_ns == original_mtime
+
+    selected.write_bytes(parent.read_bytes())
+    substituted_mtime = selected.stat().st_mtime_ns
+    repaired = prepare_candidate_input_video(candidate, request=request)
+    assert repaired == selected
+    assert selected.stat().st_mtime_ns != substituted_mtime
+    assert sha256_file(selected) != sha256_file(parent)

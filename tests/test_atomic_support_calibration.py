@@ -7,6 +7,33 @@ from types import SimpleNamespace
 import numpy as np
 
 
+def test_inferred_support_seed_defers_only_audited_finite_contact_and_geometry():
+    from exercise_motion_pkg.controlled_motion import inferred_support_seed_can_defer
+
+    gates = ('supportReferenceGeometry', 'supportReferenceContacts',
+             'supportReferenceAlignment', 'supportReferenceAnatomy')
+    report = {name: {'passed': True} for name in gates}
+    report['supportReferenceGeometry']['passed'] = False
+    report['supportReferenceContacts'] = {'passed': False, 'maximumErrorMeters': .006}
+
+    def can_defer(**kwargs):
+        return inferred_support_seed_can_defer(
+            report, gates, source_audited=kwargs.get('audited', True),
+            source_guard_passed=kwargs.get('guard', True),
+            source_direction_only=kwargs.get('direction', False))
+
+    assert can_defer()
+    assert can_defer(guard=False, direction=True)
+    assert not can_defer(audited=False)
+    assert not can_defer(guard=False)
+    report['supportReferenceAnatomy']['passed'] = False
+    assert not can_defer()
+    report['supportReferenceAnatomy']['passed'] = True
+    for error in (float('nan'), float('inf'), -1., True, None):
+        report['supportReferenceContacts']['maximumErrorMeters'] = error
+        assert not can_defer()
+
+
 def test_verified_static_frame_admits_seed_without_owning_anatomy_or_guard_scope():
     from exercise_motion_pkg import controlled_motion as c
     from exercise_motion_pkg.physical_validation import torso_bend_floor
@@ -103,6 +130,56 @@ def test_fixed_anchor_source_direction_restoration_is_strict_and_atomic():
     np.testing.assert_array_equal(rejected, bad)
     np.testing.assert_array_equal(rig.initial, original)
     np.testing.assert_array_equal(targets, reference)
+
+
+def test_native_ray_regression_fails_closed_through_production_keyword():
+    from exercise_motion_pkg import controlled_motion as c
+    from exercise_motion_pkg.support_geometry import restore_supported_foot_directions
+    fixture = json.loads((Path(__file__).parent/'fixtures/sequence_stabilization_stance.json').read_text())
+    names = list(fixture['joints'])
+    points = np.asarray([[fixture['joints'][name] for name in names]]*3, dtype=float)
+    rig = c.FixedRig(points, names)
+    original = rig.initial.copy()
+    reference = rig.decode(original)
+    candidate = original.copy()
+    candidate[:, rig.slots[names.index('right_foot')]+1] += .7
+    pinned = np.zeros(reference.shape[:2], dtype=bool)
+    targets = reference.copy()
+    evidence = {'_materialShoePayload': {
+        'jointNames': names, 'fps': 30., 'renderFloorY': -10.,
+        'frames': [{'joints': dict(zip(names, row.tolist()))} for row in reference]}}
+    constraint = {'available': True, 'projection': np.eye(3),
+                  'sourceFootRayObservations': [{'sourceSide': 'right'}]}
+    restored, report = restore_supported_foot_directions(
+        rig, candidate, reference, evidence, monotonic()+10.,
+        pinned=pinned, contact_targets=targets, alignment_reference=reference,
+        anatomical_reference=reference, source_projection_constraint=constraint)
+    assert not report['passed']
+    assert report['reason'] == 'native_source_ray_requires_matching_objective'
+    np.testing.assert_array_equal(restored, candidate)
+    np.testing.assert_array_equal(rig.initial, original)
+
+
+def test_native_ray_constraint_without_owned_heading_regression_keeps_legacy_success():
+    from exercise_motion_pkg import controlled_motion as c
+    from exercise_motion_pkg.support_geometry import restore_supported_foot_directions
+    fixture = json.loads((Path(__file__).parent/'fixtures/sequence_stabilization_stance.json').read_text())
+    names = list(fixture['joints'])
+    points = np.asarray([[fixture['joints'][name] for name in names]]*3, dtype=float)
+    rig = c.FixedRig(points, names)
+    original = rig.initial.copy()
+    reference = rig.decode(original)
+    pinned = np.zeros(reference.shape[:2], dtype=bool)
+    payload = {'jointNames': names, 'fps': 30., 'renderFloorY': -10.,
+               'frames': [{'joints': dict(zip(names, row.tolist()))} for row in reference]}
+    restored, report = restore_supported_foot_directions(
+        rig, original, reference,
+        {'_materialShoePayload': payload}, monotonic()+10.,
+        pinned=pinned, contact_targets=reference.copy(),
+        alignment_reference=reference, anatomical_reference=reference,
+        source_projection_constraint={'available': True, 'sourceFootRayObservations': []})
+    assert report == {'attempted': False, 'passed': True, 'reason': 'not_needed'}
+    np.testing.assert_array_equal(restored, original)
 
 
 def test_static_calibration_cannot_pass_with_native_shoes_below_floor(monkeypatch):

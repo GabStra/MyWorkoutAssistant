@@ -448,7 +448,7 @@ fun TimedDurationSetScreen(
                             state.currentSetData = currentSet
                         },
                     )
-                    state.set.note?.let { SetNoteLabel(it) }
+                    ResolvedSetNotes(state.set, exercise)
                     if (extraInfo != null) {
                         //HorizontalDivider(modifier = Modifier.fillMaxWidth(), thickness = 1.dp)
                         extraInfo(state)

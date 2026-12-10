@@ -35,6 +35,8 @@ from exercise_motion_pkg.youtube import EXERCISE_MOTION_CONTRACT_POLICY_VERSION,
 
 MOVEMENT_FORMAT = "wear_skeleton_json_v1"
 MOVEMENT_COMPRESSION = "gzip+base64"
+BUNDLE_MOVEMENT_FORMAT = "wear_movement_bundle_json_v2"
+BUNDLE_MOVEMENT_COMPRESSION = "gzip+base64"
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -78,6 +80,8 @@ def build_parser() -> argparse.ArgumentParser:
         help="Write the package even when no generated movements can be attached.",
     )
     parser.add_argument("--source-reference-mapping-json", help="Explicit approved source-to-target attachment bindings.")
+    parser.add_argument("--demonstration-producer-records-json",
+                        help="Trusted producer/store receipt index for approved v2 members.")
     return parser
 
 
@@ -684,6 +688,8 @@ def source_reference_generation_plan(package: dict[str, Any], mapping_path: Path
 
 def main() -> int:
     args = build_parser().parse_args()
+    producer_records = (load_json_file(Path(args.demonstration_producer_records_json))
+                       if args.demonstration_producer_records_json else None)
 
     package_path = Path(args.workout_plan_package_json).resolve()
     summary_path = Path(args.motion_summary_json).resolve()
@@ -781,6 +787,25 @@ def main() -> int:
             summary_path=summary_path,
             summary=summary,
         )
+        manifest_path = selection_manifest_path_for_summary_item(
+            summary_item, summary_path=summary_path, summary=summary)
+        selected_record = load_json_file(manifest_path).get("selected") if manifest_path else None
+        selected_contract = None
+        if isinstance(selected_record, dict):
+            ranking_payload = (selected_record.get("ranking") or {}).get("payload") or {}
+            candidate = selected_record.get("candidate") or {}
+            selected_contract = (ranking_payload.get("exerciseMotionContract")
+                                 or candidate.get("exerciseMotionContract"))
+        member_intent = selected_contract.get("demonstrationMembers") if isinstance(selected_contract, dict) else None
+        if member_intent is not None:
+            from exercise_motion_pkg.demonstration_bundle import verify_producer_receipts
+            bundle_path = summary_item.get("selectedWearSkeletonPath")
+            bundle = movement_payload
+            if not isinstance(bundle, dict) or bundle.get("format") != BUNDLE_MOVEMENT_FORMAT:
+                raise ValueError("approved demonstration intent requires a v2 bundle")
+            verify_producer_receipts(bundle, approved_contract=member_intent,
+                                     producer_records=producer_records)
+            raise ValueError("v2 trusted producer record publication is not wired to the package backup store")
         if binding:
             manifest_path = selection_manifest_path_for_summary_item(summary_item, summary_path=summary_path, summary=summary)
             selected = load_json_file(manifest_path)["selected"]

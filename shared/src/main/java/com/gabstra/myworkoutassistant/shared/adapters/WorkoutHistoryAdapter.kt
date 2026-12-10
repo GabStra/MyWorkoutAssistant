@@ -4,6 +4,7 @@ import com.gabstra.myworkoutassistant.shared.WorkoutHistory
 import com.gabstra.myworkoutassistant.shared.WorkoutHistoryOrigin
 import com.gabstra.myworkoutassistant.shared.workout.model.WorkoutSessionEndReason
 import com.gabstra.myworkoutassistant.shared.running.RunningResult
+import com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerHistorySample
 import com.google.gson.JsonDeserializationContext
 import com.google.gson.JsonDeserializer
 import com.google.gson.JsonElement
@@ -90,7 +91,11 @@ class WorkoutHistoryAdapter : JsonDeserializer<WorkoutHistory> {
                 ?: WorkoutHistoryOrigin.RECORDED,
             startTimeKnown = jsonObject.get("startTimeKnown")?.asBoolean ?: true,
             durationKnown = jsonObject.get("durationKnown")?.asBoolean ?: true,
-            completionSessionStart = jsonObject.get("completionSessionStart")?.takeUnless { it.isJsonNull }?.asString
+            completionSessionStart = jsonObject.get("completionSessionStart")?.takeUnless { it.isJsonNull }?.asString,
+            cyclingPowerSamples = jsonObject.get("cyclingPowerSamples")
+                ?.takeIf { it.isJsonArray }
+                ?.let { context.deserialize<List<CyclingPowerHistorySample>>(it, object : TypeToken<List<CyclingPowerHistorySample>>() {}.type) }
+                ?: emptyList()
         )
     }
 

@@ -109,6 +109,12 @@ def test_exposed_physical_margins_preserve_validator_events_and_authority():
                 if event["reason"] in ("repair_hinge_direction_distortion", "repair_hinge_branch_flip")}
     assert {(name.split(":")[1], int(i)) for name, row in exposed.items()
             for i in np.flatnonzero(row < 0.)} == expected
+    validator_margins = {}
+    validate_physical_motion(points, names, reference=source,
+                             signed_margins_out=validator_margins)
+    assert exposed
+    for label, row in exposed.items():
+        np.testing.assert_array_equal(validator_margins[label], row)
     vetoed = {}
     assert not hinge_direction_events(
         points, names, source, direction_authority=np.zeros(points.shape[:2], bool),

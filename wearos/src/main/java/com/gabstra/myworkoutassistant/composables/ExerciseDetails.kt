@@ -34,6 +34,8 @@ fun ExerciseDetail(
     extraInfo: (@Composable (WorkoutState.Set) -> Unit)? = null,
     exerciseTitleComposable: @Composable () -> Unit,
     targetRepRange: String? = null,
+    previewRunTracker: com.gabstra.myworkoutassistant.services.RunningTrackingState? = null,
+    reserveCueSpace: Boolean = false,
     customComponentWrapper: @Composable (@Composable () -> Unit) -> Unit,
 ) {
     val context = LocalContext.current
@@ -81,6 +83,7 @@ fun ExerciseDetail(
                 extraInfo = extraInfo,
                 exerciseTitleComposable = exerciseTitleComposable,
                 targetRepRange = targetRepRange,
+                reserveCueSpace = reserveCueSpace,
                 customComponentWrapper = customComponentWrapper
             )
 
@@ -104,6 +107,7 @@ fun ExerciseDetail(
                 extraInfo = extraInfo,
                 exerciseTitleComposable = exerciseTitleComposable,
                 targetRepRange = targetRepRange,
+                reserveCueSpace = reserveCueSpace,
                 customComponentWrapper = customComponentWrapper
             )
         }
@@ -148,6 +152,8 @@ fun ExerciseDetail(
                     },
                     exerciseTitleComposable = exerciseTitleComposable,
                     customComponentWrapper = customComponentWrapper,
+                    previewState = previewRunTracker?.let { RunningSetScreenPreviewState(it) },
+                    reserveCueSpace = reserveCueSpace,
                 )
             } else EnduranceSetScreen(
             viewModel = viewModel,
@@ -217,6 +223,8 @@ fun ExerciseDetail(
                     },
                     exerciseTitleComposable = exerciseTitleComposable,
                     customComponentWrapper = customComponentWrapper,
+                    previewState = previewRunTracker?.let { RunningSetScreenPreviewState(it) },
+                    reserveCueSpace = reserveCueSpace,
                 )
             } else EnduranceSetScreen(
                 viewModel = viewModel,

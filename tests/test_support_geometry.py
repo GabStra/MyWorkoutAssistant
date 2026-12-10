@@ -243,6 +243,1085 @@ def test_supported_reference_includes_partial_contacts_and_rigid_grip():
     assert validate_grip(result, names, grip)['passed']
 
 
+def test_supported_reference_projection_preserves_fit_evidence_and_candidate_axes(monkeypatch):
+    from exercise_motion_pkg import controlled_motion as motion
+    import exercise_motion_pkg.support_geometry as geometry
+    import exercise_motion_pkg.support_alignment as alignment
+    import exercise_motion_pkg.equipment_constraints as equipment_constraints
+
+    evidence = {'required': True, 'status': 'verified',
+                '_nativeFootMaterialTracks': {'version': 2}}
+    axes = {'left': np.array([[0., 0., 1.]])}
+    observed = {}
+
+    def validate(payload, points, names, *, evidence_override=None, native_side_axes=None):
+        observed.update(evidence=evidence_override, axes=native_side_axes)
+        return {'passed': True, 'required': True}
+
+    monkeypatch.setattr(geometry, 'validate_support_geometry', validate, raising=False)
+    monkeypatch.setattr(motion, 'support_reference_anatomy_metrics',
+                        lambda *args: {'passed': True})
+    monkeypatch.setattr(alignment, 'validate_alignment',
+                        lambda *args: {'passed': True})
+    monkeypatch.setattr(equipment_constraints, 'validate_grip',
+                        lambda *args: {'passed': True})
+    points = np.zeros((1, 1, 3))
+    result = motion.supported_reference_projection_metrics(
+        points, payload={}, names=['pelvis'], alignment_reference=points,
+        anatomy_reference=points, body_support=evidence, equipment={},
+        pinned=np.zeros((1, 1), dtype=bool), contact_targets=points,
+        native_side_axes=axes)
+
+    assert result['passed']
+    assert observed['evidence'] is evidence
+    assert observed['axes'] is axes
+    assert evidence['_nativeFootMaterialTracks']['version'] == 2
+
+
+def _inferred_geometry_case():
+    from exercise_motion_pkg.support_geometry import (
+        inferred_support_candidate_identity, inferred_support_source_identity,
+        _VerifiedInferredSupportAudit, _SOURCE_AUDIT_SEAL,
+    )
+
+    names = ['pelvis', 'left_hand']
+    points = np.asarray([
+        [[0., .5, 0.], [-.1, 0., 0.]],
+        [[0., .5, 0.], [.1, 0., 0.]],
+    ])
+    payload = {'sourcePoseCameraReference': {'sourceTimelineMapping': {
+        'verified': True, 'selectedSegmentSha256': 'a' * 64,
+        'selectedFrameClockReceiptSha256': 'b' * 64,
+    }}}
+    identity = inferred_support_candidate_identity(payload, points, names)
+    hypothesis = {
+        'schemaVersion': 1,
+        'kind': 'inferred_support_geometry_hypothesis',
+        'status': 'authorized_inference',
+        'identity': identity,
+        'surfaces': [{
+            'surfaceId': 'bench-top',
+            'bodyRegion': {'name': 'hand', 'side': 'left'},
+            'sourceSurface': 'bench',
+            'normal': [0., 1., 0.],
+            'planeOffsetMeters': 0.,
+            'polygonMeters': [[-.5, 0., -.3], [.5, 0., -.3],
+                              [.5, 0., .3], [-.5, 0., .3]],
+            'contactPoints': [{'jointName': 'left_hand',
+                               'activeFrameIndices': [0, 1]}],
+            'clearanceJointNames': ['pelvis'],
+        }],
+    }
+    audit = _VerifiedInferredSupportAudit(
+        inferred_support_source_identity(payload), [], _SOURCE_AUDIT_SEAL,
+        allowed_requirements={('hand', 'left', 'bench')})
+    return payload, points, names, identity, hypothesis, audit
+
+
+def test_inferred_support_geometry_rejects_serializable_source_audit():
+    from exercise_motion_pkg.support_geometry import verify_inferred_support_geometry
+
+    payload, points, names, identity, hypothesis, audit = _inferred_geometry_case()
+    result = verify_inferred_support_geometry(
+        payload, points, names, hypothesis, candidate_identity=identity,
+        source_audit={'status': 'verified', 'identity': identity, 'contradictions': []})
+
+    assert not result['passed']
+    assert 'source contradiction audit is missing or mismatched' in result['rejectionReasons']
+    assert result['sourceApproval'] is False
+
+
+def test_inferred_body_support_playback_binds_stored_and_dense_candidates(monkeypatch):
+    from exercise_motion_pkg import support_geometry as support
+
+    payload, points, names, _, hypothesis, _ = _inferred_geometry_case()
+    payload['jointNames'] = names
+    payload['frames'] = [{'timeSec': float(i)} for i in range(len(points))]
+    audit = support._VerifiedInferredSupportAudit(
+        support.inferred_support_source_identity(payload), [], support._SOURCE_AUDIT_SEAL,
+        allowed_requirements={('hand', 'left', 'bench')},
+        phase_clock=(('cycle', 0, 0, 1),))
+    hypothesis['identity'] = support.inferred_support_candidate_identity(payload, points, names)
+    hypothesis['surfaces'][0]['activationWeights'] = [1., 1.]
+    payload['inferredBodySupportGeometry'] = hypothesis
+    monkeypatch.setattr(support, 'audit_inferred_support_source', lambda *args, **kwargs: audit)
+    cursors = [0., .5, 1.]
+    dense = np.stack((points[0], (points[0] + points[1]) / 2., points[1]))
+
+    def verify(sampled):
+        return support.validate_inferred_body_support_playback(
+            payload, points, sampled, names, cursors)
+
+    result = verify(dense)
+    assert result['passed'] and result['sourceApproval'] is False
+    assert result['stored']['passed'] and result['densePlayback']['passed']
+    floating = dense.copy()
+    floating[1, names.index('left_hand'), 1] = .02
+    assert not verify(floating)['passed']
+    hypothesis['surfaces'][0]['activationWeights'] = [.5, .5]
+    assert not verify(dense)['passed']
+    hypothesis['surfaces'][0]['activationWeights'] = [1., 1.]
+    hypothesis['identity']['candidateSha256'] = '0' * 64
+    assert not verify(dense)['passed']
+
+
+def test_inferred_readiness_requires_candidate_bound_real_sampler_proof(monkeypatch):
+    from exercise_motion_pkg import support_geometry as support, rig_playback
+
+    payload, points, names, _, hypothesis, _ = _inferred_geometry_case()
+    payload['jointNames'] = names
+    payload['frames'] = [{'timeSec': float(i), 'joints': dict(zip(names, row.tolist()))}
+                         for i, row in enumerate(points)]
+    payload['sourceFootSupportEvidence'] = {'bodySurfaceContactEvidence': {'reviews': [{
+        'status': 'unresolved', 'record': {},
+        'requirement': {'disposition': 'required', 'region': 'hand', 'side': 'left', 'surface': 'bench'}}]}}
+    audit = support._VerifiedInferredSupportAudit(
+        support.inferred_support_source_identity(payload), [], support._SOURCE_AUDIT_SEAL,
+        allowed_requirements={('hand', 'left', 'bench')},
+        phase_clock=(('cycle', 0, 0, 1),))
+    hypothesis['identity'] = support.inferred_support_candidate_identity(payload, points, names)
+    hypothesis['surfaces'][0]['activationWeights'] = [1., 1.]
+    payload['inferredBodySupportGeometry'] = hypothesis
+    cursors = [0., .25, .5, .75, 1.]
+    dense = np.stack([(1. - cursor) * points[0] + cursor * points[1] for cursor in cursors])
+    monkeypatch.setattr(support, 'audit_inferred_support_source', lambda *args, **kwargs: audit)
+    monkeypatch.setattr(rig_playback, '_native_sampling_rig', lambda value: {})
+    monkeypatch.setattr(rig_playback, 'sample_rig',
+                        lambda rig, positions, **kwargs: points if len(positions) == 2 else dense)
+    monkeypatch.setattr(support, '_body_surface_contact_records',
+                        lambda *args: ([], ['body_surface_contact_source_review_unresolved']))
+    assert not support.support_contact_readiness(payload)['passed']
+    assert not support.support_contact_readiness(payload, _inferred_proof={'passed': True})['passed']
+    proof, evidence = support._inferred_playback_proof(payload, points, dense, names, cursors)
+    assert evidence['passed'] and evidence['sourceApproval'] is False
+    assert support.support_contact_readiness(payload, _inferred_proof=proof)['passed']
+    assert support._inferred_playback_proof(payload, points, dense[::2], names,
+                                           cursors[::2])[0] is None
+    monkeypatch.setattr(support, '_validated_structured_definition_support', lambda value: {
+        'required': [{'region': 'foot', 'side': 'left', 'contactMode': 'stationary'}],
+        'bilateralExecution': {}})
+    assert not support.support_contact_readiness(payload, _inferred_proof=proof)['passed']
+    monkeypatch.setattr(support, '_validated_structured_definition_support', lambda value: None)
+    from exercise_motion_pkg import contact_constraints
+    monkeypatch.setattr(contact_constraints, 'source_support_mapping_unresolved', lambda value: True)
+    assert not support.support_contact_readiness(payload, _inferred_proof=proof)['passed']
+    monkeypatch.setattr(contact_constraints, 'source_support_mapping_unresolved', lambda value: False)
+    monkeypatch.setattr(support, '_body_surface_contact_records',
+                        lambda *args: ([], ['body_surface_contact_source_video_mapping_mismatch']))
+    assert not support.support_contact_readiness(payload, _inferred_proof=proof)['passed']
+    monkeypatch.setattr(support, '_body_surface_contact_records',
+                        lambda *args: ([], ['body_surface_contact_source_review_unresolved']))
+    from exercise_motion_pkg import body_support_observation
+    monkeypatch.setattr(body_support_observation, 'materialize_stationary_sole_support', lambda value: {})
+    monkeypatch.setattr(support, 'support_evidence', lambda *args, **kwargs: {
+        '_bodySurfaceContactErrors': ['body_surface_contact_source_review_unresolved'],
+        '_bodySurfaceOnlyRequired': True})
+    monkeypatch.setattr(support, '_body_surface_contact_validation', lambda *args, **kwargs: {
+        'required': True, 'passed': False,
+        'rejectionReasons': ['body_surface_contact_evidence_unresolved',
+                             'body_surface_contact_geometry_mismatch'],
+        'evidenceErrors': ['body_surface_contact_source_review_unresolved']})
+    assert not support._validate_skeletal_support_geometry(payload, points, names)['passed']
+    accepted = support._validate_skeletal_support_geometry(payload, points, names, _inferred_proof=proof)
+    assert accepted['passed'] and accepted['sourceApproval'] is False
+    # A verified inferred surface must not erase the independent status of
+    # observed skeletal contacts, nor certify an unresolved contact.
+    monkeypatch.setattr(body_support_observation, 'materialize_stationary_sole_support',
+                        lambda value: {'bodySupport': {'status': 'confirmed'}})
+    monkeypatch.setattr(support, 'support_evidence', lambda *args, **kwargs: {
+        'required': True, 'status': 'unknown', 'stationaryJoints': ['pelvis'],
+        '_bodySurfaceGenericRequired': True,
+        '_bodySurfaceContactErrors': ['body_surface_contact_source_review_unresolved']})
+    mixed = support._validate_skeletal_support_geometry(payload, points, names, _inferred_proof=proof)
+    assert mixed['passed'], mixed
+    assert mixed['bodySurfaceContactGeometry']['sourceApproval'] is False
+    unresolved = support._validate_skeletal_support_geometry(
+        payload, points, names, _inferred_proof=proof, evidence_override={'status': 'unknown'})
+    assert not unresolved['passed']
+    assert not support._validate_skeletal_support_geometry(
+        payload, points, names, _inferred_proof={'passed': True})['passed']
+    source_evidence = payload['sourceFootSupportEvidence']
+    payload['sourceFootSupportEvidence'] = {'tampered': True}
+    assert not support.support_contact_readiness(payload, _inferred_proof=proof)['passed']
+    payload['sourceFootSupportEvidence'] = source_evidence
+    reviews = source_evidence['bodySurfaceContactEvidence']['reviews']
+    reviews.append({'status': 'observed', 'record': {}, 'requirement': {
+        'disposition': 'required', 'region': 'hand', 'side': 'left', 'surface': 'bench'}})
+    mixed_audit = support._VerifiedInferredSupportAudit(
+        support.inferred_support_source_identity(payload), [], support._SOURCE_AUDIT_SEAL,
+        allowed_requirements={('hand', 'left', 'bench')},
+        phase_clock=(('cycle', 0, 0, 1),))
+    monkeypatch.setattr(support, 'audit_inferred_support_source', lambda *args, **kwargs: mixed_audit)
+    mixed_proof, _ = support._inferred_playback_proof(payload, points, dense, names, cursors)
+    assert mixed_proof is not None
+    assert not support.support_contact_readiness(payload, _inferred_proof=mixed_proof)['passed']
+    reviews.pop()
+    monkeypatch.setattr(support, 'audit_inferred_support_source', lambda *args, **kwargs: audit)
+    hypothesis['surfaces'][0]['activationWeights'] = [.5, .5]
+    assert not support.support_contact_readiness(payload, _inferred_proof=proof)['passed']
+    assert support._inferred_playback_proof(payload, points, dense, names, cursors)[0] is None
+    hypothesis['surfaces'][0]['activationWeights'] = [1., 1.]
+    floating = dense.copy()
+    floating[1, names.index('left_hand'), 1] = .02
+    assert support._inferred_playback_proof(payload, points, floating, names, cursors)[0] is None
+
+
+def test_inferred_geometry_rejects_diffuse_or_unbound_serialized_timing():
+    from exercise_motion_pkg.support_geometry import (
+        _SOURCE_AUDIT_SEAL, _VerifiedInferredSupportAudit,
+        inferred_support_candidate_identity, inferred_support_source_identity,
+        verify_inferred_support_geometry,
+    )
+
+    payload, points, names, _, hypothesis, _ = _inferred_geometry_case()
+    payload['frames'] = [{'sourceFrameIndex': i, 'sourceTimeSec': i / 30.}
+                         for i in range(len(points))]
+    identity = inferred_support_candidate_identity(payload, points, names)
+    hypothesis['identity'] = identity
+    audit = _VerifiedInferredSupportAudit(
+        inferred_support_source_identity(payload), [], _SOURCE_AUDIT_SEAL,
+        allowed_requirements={('hand', 'left', 'bench')},
+        phase_clock=(('low', 0, 0, 1),))
+    surface = hypothesis['surfaces'][0]
+
+    def verify(weights):
+        surface['activationWeights'] = weights
+        return verify_inferred_support_geometry(
+            payload, points, names, hypothesis, candidate_identity=identity,
+            source_audit=audit)
+
+    assert verify([1., 1.])['passed']
+    assert verify([1., 1.])['sourceApproval'] is False
+    diffuse = verify([.5, .5])
+    assert not diffuse['passed']
+    assert 'serialized inferred support timing must be binary' in diffuse['rejectionReasons']
+    mismatch = verify([1., 0.])
+    assert not mismatch['passed']
+    assert 'serialized support timing and contact frames differ' in mismatch['rejectionReasons']
+    surface['contactPoints'][0]['activeFrameIndices'] = [0]
+    assert verify([1., 0.])['passed']
+    surface['contactPoints'][0]['activeFrameIndices'] = []
+    empty = verify([0., 0.])
+    assert not empty['passed']
+    assert 'serialized inferred support coverage is insufficient' in empty['rejectionReasons']
+
+
+def test_inferred_support_coverage_owns_only_verified_cycle_and_source():
+    import pytest
+    from exercise_motion_pkg.support_geometry import (
+        _SOURCE_AUDIT_SEAL, _VerifiedInferredSupportAudit,
+        inferred_support_coverage_margin, inferred_support_fit_contract,
+        inferred_support_source_identity,
+    )
+
+    payload, _, _, _, _, _ = _inferred_geometry_case()
+    payload['frames'] = [{'sourceFrameIndex': i, 'sourceTimeSec': i / 30.}
+                         for i in range(5)]
+    audit = _VerifiedInferredSupportAudit(
+        inferred_support_source_identity(payload), [], _SOURCE_AUDIT_SEAL,
+        allowed_requirements={('hand', 'left', 'bench')},
+        phase_clock=(('low', 1, 2, 3),))
+    contract = inferred_support_fit_contract(
+        payload, source_audit=audit, requirement=('hand', 'left', 'bench'))
+    weights = np.zeros(5)
+    margin, jacobian = inferred_support_coverage_margin(
+        payload, weights, source_audit=audit, fit_contract=contract)
+    assert margin == -1.
+    np.testing.assert_array_equal(jacobian, [0., 1., 1., 1., 0.])
+    for index in range(5):
+        trial = weights.copy()
+        trial[index] = 1e-5
+        changed, _ = inferred_support_coverage_margin(
+            payload, trial, source_audit=audit, fit_contract=contract)
+        assert (changed - margin) / 1e-5 == pytest.approx(jacobian[index], abs=1e-9)
+    altered = deepcopy(payload)
+    altered['frames'][1]['sourceTimeSec'] += .01
+    with pytest.raises(ValueError, match='source authority'):
+        inferred_support_coverage_margin(
+            altered, weights, source_audit=audit, fit_contract=contract)
+    contradicted = _VerifiedInferredSupportAudit(
+        inferred_support_source_identity(payload), [{'surfaceId': 'bench'}], _SOURCE_AUDIT_SEAL,
+        allowed_requirements={('hand', 'left', 'bench')},
+        phase_clock=(('low', 1, 2, 3),))
+    with pytest.raises(ValueError, match='source authority'):
+        inferred_support_fit_contract(
+            payload, source_audit=contradicted, requirement=('hand', 'left', 'bench'))
+
+
+def test_inferred_support_phase_clock_rejects_wrong_fit_exposure():
+    import pytest
+    from exercise_motion_pkg.support_geometry import _verified_phase_fit_clock
+
+    clock = {'frames': [
+        {'outputFrameIndex': i, 'sourceFrameIndex': i + 10, 'sourceTimeSec': 5. + i * .1}
+        for i in range(3)],
+        'outputPtsVerification': {'timestampsSec': [.033, .133, .233], 'timeBaseSec': .001}}
+    pose = {'frames': [{'sourceTimeSec': i * .1} for i in range(3)]}
+    phase = {'passed': True, 'sampleFrameIndices': [0, 1, 2],
+             'phaseEvidenceCoverage': {'sourceSampleTimesSec': [0., .1, .2]},
+             'majorPhaseRuns': [{'phase': 'low', 'startFrameIndex': 0,
+                                 'extremumFrameIndex': 1, 'endFrameIndex': 2}]}
+    payload = {'frames': [{'sourceFrameIndex': i + 10, 'sourceTimeSec': 5. + i * .1}
+                          for i in range(3)]}
+    assert _verified_phase_fit_clock(payload, phase, pose, clock) == (('low', 0, 1, 2),)
+    payload['frames'][1]['sourceTimeSec'] += .1
+    with pytest.raises(ValueError, match='not bound to the fit source clock'):
+        _verified_phase_fit_clock(payload, phase, pose, clock)
+
+
+def test_inferred_support_subframe_timing_matches_binary_playback_and_derivative():
+    import pytest
+    from exercise_motion_pkg.coupled_support_state import sampled_support_activation
+    from exercise_motion_pkg.support_geometry import _inferred_surface_sample_indices
+
+    cursors = np.arange(6) / 2.
+    weights = np.array([.2, .7, .4])
+    values, jacobian = sampled_support_activation(weights, cursors, cyclic=True)
+    np.testing.assert_allclose(values, [.2, .14, .7, .28, .4, .08])
+    for column in range(len(weights)):
+        plus, minus = weights.copy(), weights.copy()
+        plus[column] += 1e-6
+        minus[column] -= 1e-6
+        derivative = (sampled_support_activation(plus, cursors, cyclic=True)[0]
+                      - sampled_support_activation(minus, cursors, cyclic=True)[0]) / 2e-6
+        np.testing.assert_allclose(jacobian.toarray()[:, column], derivative, atol=1e-10)
+    binary, _ = sampled_support_activation(np.array([1., 1., 0.]), cursors, cyclic=True)
+    np.testing.assert_array_equal(binary, [1., 1., 1., 0., 0., 0.])
+    payload = {'frames': [{}, {}, {}], 'loop': {'enabled': True}}
+    assert np.flatnonzero(binary).tolist() == _inferred_surface_sample_indices(
+        [0, 1], payload, len(cursors), cursors)
+    with pytest.raises(ValueError, match='clock or weights'):
+        sampled_support_activation(weights, np.array([3.]), cyclic=True)
+
+
+def test_inferred_support_audit_binds_real_retained_hip_and_rejects_tampering(tmp_path):
+    import pytest
+    from exercise_motion_pkg.support_geometry import audit_inferred_support_source
+
+    receipt = (Path(__file__).parents[1] / '.scratch/hip-complete-cycle/normal-selector/'
+               'barbell-hip-thrust-001-5s8sapgu-lk/fit-0e7dda-f19b4821f44a-997ea0.json')
+    if not receipt.is_file():
+        pytest.skip('retained hip fit receipt is not available')
+    payload = json.loads(receipt.read_text(encoding='utf-8'))['payload']
+    names = payload['jointNames']
+    points = np.asarray([[frame['joints'][name] for name in names]
+                         for frame in payload['frames']])
+    mapping = payload['sourcePoseCameraReference']['sourceTimelineMapping']
+
+    def run(candidate, video):
+        return audit_inferred_support_source(
+            candidate, points, names, exercise_motion_contract=candidate['exerciseMotionContract'],
+            source_foot_support_evidence=candidate['sourceFootSupportEvidence'],
+            source_pose=candidate['sourcePoseReference'], selected_video_path=video)
+
+    audit = run(payload, mapping['selectedSegmentPath'])
+    assert audit.status == 'verified'
+    assert audit.contradictions == []
+    assert audit.allowed_requirements == {('upper_back', 'center', 'bench')}
+    assert audit.phase_clock == (('high', 0, 0, 4), ('low', 12, 28, 48),
+                                 ('high', 64, 72, 72))
+    from exercise_motion_pkg.support_geometry import (
+        inferred_support_coverage_margin, inferred_support_fit_contract,
+    )
+    fit_contract = inferred_support_fit_contract(
+        payload, source_audit=audit, requirement=('upper_back', 'center', 'bench'))
+    assert fit_contract['sourceApproval'] is False
+    assert fit_contract['cycleFrameRange'] == [0, 72]
+    assert fit_contract['phaseClock'] == [list(phase) for phase in audit.phase_clock]
+    assert fit_contract['coverageProvenance'] == 'inferred_discrete_required_support_prior'
+    from exercise_motion_pkg.coupled_support_state import CoupledSupportState
+    from exercise_motion_pkg.controlled_motion import FixedRig
+    rig = FixedRig(points, names)
+    layout = CoupledSupportState(payload, source_audit=audit, fit_contract=fit_contract,
+                                 coordinate_width=rig.width)
+    tampered_layout_contract = deepcopy(fit_contract)
+    tampered_layout_contract['sourceIdentity']['selectedSegmentSha256'] = '0' * 64
+    with pytest.raises(ValueError, match='fit contract does not match'):
+        CoupledSupportState(payload, source_audit=audit, fit_contract=tampered_layout_contract,
+                            coordinate_width=rig.width)
+    exposed_contract = layout.contract
+    exposed_contract['activationBounds'][1] = 2.
+    assert layout.bounds()[1][layout.timing_start] == 1.
+    coordinates = rig.initial.copy()
+    surface = {'center': [.2, .4, -.1], 'normal': [0., 1., 0.],
+               'axisU': [1., 0., 0.], 'halfExtents': [.35, .2]}
+    vector = layout.pack(coordinates, surface, np.zeros(len(points)))
+    restored_coordinates, restored_surface, restored_weights = layout.unpack(vector)
+    np.testing.assert_array_equal(restored_coordinates, coordinates)
+    for key in surface:
+        np.testing.assert_allclose(restored_surface[key], surface[key], atol=1e-12)
+    np.testing.assert_array_equal(restored_weights, np.zeros(len(points)))
+    with pytest.raises(ValueError, match='dimensions'):
+        layout.unpack(vector[:-1])
+    invalid = vector.copy()
+    invalid[layout.timing_start] = 1.01
+    with pytest.raises(ValueError, match='bounds'):
+        layout.unpack(invalid)
+    invalid = vector.copy()
+    invalid[layout.pose_size + 6] = .01
+    with pytest.raises(ValueError, match='bounds'):
+        layout.unpack(invalid)
+    from exercise_motion_pkg.render_geometry import native_torso_material_binding
+    from exercise_motion_pkg.support_geometry import inferred_finite_body_support_residuals
+    torso_binding = layout.source_torso_binding
+    candidate_binding = native_torso_material_binding(points, names)
+    assert not np.allclose(candidate_binding['thighLengths'], torso_binding['thighLengths'],
+                           rtol=0., atol=1e-8)
+    with pytest.raises(ValueError, match='source-bound native torso binding'):
+        layout.support_jacobian_sparsity(rig=rig, torso_binding=candidate_binding)
+    pattern = layout.support_jacobian_sparsity(rig=rig, torso_binding=torso_binding)
+    with pytest.raises(ValueError, match='complete fixed torso binding'):
+        layout.support_jacobian_sparsity(rig=rig, torso_binding={})
+    with pytest.raises(ValueError, match='complete fixed torso binding'):
+        layout.support_jacobian_sparsity(
+            rig=rig, torso_binding={**torso_binding, 'upperArmLengths': [float('nan'), 1.]})
+    values = layout.pack(coordinates, surface, np.full(len(points), .001))
+
+    def support_rows(state_values):
+        pose, patch, activation = layout.unpack(state_values)
+        geometry = inferred_finite_body_support_residuals(
+            rig.decode(pose), names, surface=patch, activation_weights=activation,
+            torso_binding=torso_binding)
+        margin, _ = inferred_support_coverage_margin(
+            payload, activation, source_audit=audit, fit_contract=fit_contract)
+        return np.r_[geometry.ravel(), max(-margin, 0.)]
+
+    columns = (28 * rig.width + rig.slots[names.index('pelvis')],
+               35 * rig.width + rig.slots[names.index('pelvis')],
+               layout.pose_size + 1, layout.pose_size + 3, layout.timing_start + 28)
+    np.testing.assert_allclose(layout.support_residual(
+        values, payload=payload, source_audit=audit, rig=rig, torso_binding=torso_binding),
+        support_rows(values), atol=1e-12)
+    sparse_jacobian = layout.support_jacobian(
+        values, payload=payload, source_audit=audit, rig=rig,
+        torso_binding=torso_binding, columns=columns).toarray()
+    for output_column, column in enumerate(columns):
+        plus, minus = values.copy(), values.copy()
+        plus[column] += 1e-5
+        minus[column] -= 1e-5
+        derivative = (support_rows(plus) - support_rows(minus)) / 2e-5
+        allowed = pattern.getcol(column).toarray().ravel().astype(bool)
+        assert np.any(np.abs(derivative) > 1e-8)
+        assert np.all(np.abs(derivative[~allowed]) < 1e-8)
+        np.testing.assert_allclose(sparse_jacobian[:, output_column], derivative,
+                                   atol=1e-7, rtol=2e-3)
+    all_off = layout.pack(coordinates, surface, np.zeros(len(points)))
+    all_off_rows = layout.support_residual(
+        all_off, payload=payload, source_audit=audit, rig=rig, torso_binding=torso_binding)
+    assert all_off_rows[-1] == pytest.approx(1.)
+    active = np.zeros(len(points))
+    active[28] = 1.
+    active_rows = layout.support_residual(
+        layout.pack(coordinates, surface, active), payload=payload,
+        source_audit=audit, rig=rig, torso_binding=torso_binding)
+    assert active_rows[-1] == pytest.approx(0.)
+    state = layout.pack(coordinates, surface, active)
+    hypothesis, verification = layout.serialize_hypothesis(
+        state, payload=payload, source_audit=audit, rig=rig)
+    assert hypothesis['surfaces'][0]['activationWeights'] == active.tolist()
+    assert verification['sourceApproval'] is False
+    changed_coordinates = coordinates.copy()
+    changed_coordinates[:, 0] += .01
+    changed_state = layout.replace_coordinates(state, changed_coordinates)
+    np.testing.assert_array_equal(changed_state[layout.pose_size:], state[layout.pose_size:])
+    changed_hypothesis, _ = layout.serialize_hypothesis(
+        changed_state, payload=payload, source_audit=audit, rig=rig)
+    assert changed_hypothesis['identity'] != hypothesis['identity']
+    assert changed_hypothesis['surfaces'] == hypothesis['surfaces']
+    assert np.array_equal(layout.replace_coordinates(changed_state, coordinates), state)
+    with pytest.raises(ValueError, match='timing must be binary'):
+        layout.serialize_hypothesis(values, payload=payload, source_audit=audit, rig=rig)
+    # This retained rig is diagnostic-only; it supplies sampler behavior,
+    # not observed support or an accepted movement.
+    diagnostic_path = (Path(__file__).parents[1] / '.scratch/hip-complete-cycle/'
+                       'inferred-bench-sensitivity/candidate-native-probe.json')
+    if diagnostic_path.is_file():
+        import hashlib
+        from exercise_motion_pkg.coupled_support_state import sampled_support_activation
+        from exercise_motion_pkg.render_geometry import material_body_axes
+        from exercise_motion_pkg.rig_playback import _native_sampling_rig, sample_rig
+
+        raw = diagnostic_path.read_bytes()
+        assert hashlib.sha256(raw).hexdigest() == (
+            '830d3eab8e67ae4d83e3d1f27e9d4bb438ecfc4fd2752af2ba88a79810ebd379')
+        diagnostic = json.loads(raw)
+        assert diagnostic['jointNames'] == names
+        np.testing.assert_allclose(diagnostic['fixedRig']['offsets'], rig.offsets)
+        sampling_rig = _native_sampling_rig(diagnostic)
+        dense_coordinates = np.asarray(sampling_rig['coordinates'], dtype=float)
+        dense_values = layout.pack(dense_coordinates, surface, np.full(len(points), .001))
+        cursors = np.arange(len(points) * 4) / 4.
+
+        def playback_sampler(q, positions, *, wrap):
+            return sample_rig({**sampling_rig, 'coordinates': q}, positions, wrap=wrap)
+
+        sampled = playback_sampler(dense_coordinates, cursors, wrap=True)
+        dense_axes = material_body_axes(sampled, names)
+        key_points = playback_sampler(dense_coordinates, np.arange(len(points)), wrap=True)
+        key_axes = material_body_axes(key_points, names)
+        assert np.max(np.abs(dense_axes[::4] - key_axes)) > 1e-4
+        dense_activation, activation_jacobian = sampled_support_activation(
+            np.full(len(points), .001), cursors, cyclic=True)
+        expected_dense = inferred_finite_body_support_residuals(
+            sampled, names, surface=surface, activation_weights=dense_activation,
+            torso_binding=torso_binding, body_axes=dense_axes)
+        actual_dense = layout.dense_support_residual(
+            dense_values, payload=payload, source_audit=audit, rig=rig,
+            torso_binding=torso_binding, cursors=cursors, cyclic=True,
+            playback_sampler=playback_sampler)
+        np.testing.assert_allclose(actual_dense[:-1], expected_dense.ravel(), atol=1e-10)
+        unit_dense = inferred_finite_body_support_residuals(
+            sampled, names, surface=surface, activation_weights=np.ones(len(cursors)),
+            torso_binding=torso_binding, body_axes=dense_axes)
+        expected_timing = np.zeros_like(unit_dense)
+        expected_timing[:, 1:] = (unit_dense[:, 1:]
+                                  * activation_jacobian[:, 28].toarray())
+        timing_samples = []
+
+        def counted_playback_sampler(q, positions, *, wrap):
+            timing_samples.append(1)
+            return playback_sampler(q, positions, wrap=wrap)
+
+        derivative = layout.dense_support_jacobian(
+            dense_values, payload=payload, source_audit=audit, rig=rig,
+            torso_binding=torso_binding, cursors=cursors, cyclic=True,
+            playback_sampler=counted_playback_sampler, columns=[layout.timing_start + 28])
+        assert len(timing_samples) == 2  # base evaluation and shared unit-activation rows
+        np.testing.assert_allclose(derivative.toarray()[:, 0],
+                                   np.r_[expected_timing.ravel(), -1.],
+                                   atol=1e-8, rtol=1e-5)
+        probe_columns = [28 * rig.width + rig.slots[names.index('pelvis')],
+                         layout.pose_size + 1]
+        dense_jacobian = layout.dense_support_jacobian(
+            dense_values, payload=payload, source_audit=audit, rig=rig,
+            torso_binding=torso_binding, cursors=cursors, cyclic=True,
+            playback_sampler=playback_sampler, columns=probe_columns).toarray()
+        for result_column, column in enumerate(probe_columns):
+            plus, minus = dense_values.copy(), dense_values.copy()
+            plus[column] += 2e-5
+            minus[column] -= 2e-5
+            finite_difference = (
+                layout.dense_support_residual(
+                    plus, payload=payload, source_audit=audit, rig=rig,
+                    torso_binding=torso_binding, cursors=cursors, cyclic=True,
+                    playback_sampler=playback_sampler)
+                - layout.dense_support_residual(
+                    minus, payload=payload, source_audit=audit, rig=rig,
+                    torso_binding=torso_binding, cursors=cursors, cyclic=True,
+                    playback_sampler=playback_sampler)) / 4e-5
+            assert np.any(np.abs(finite_difference) > 1e-8)
+            np.testing.assert_allclose(dense_jacobian[:, result_column], finite_difference,
+                                       atol=2e-5, rtol=3e-2)
+        with pytest.raises(ValueError, match='complete playback grid'):
+            layout.dense_support_residual(
+                dense_values, payload=payload, source_audit=audit, rig=rig,
+                torso_binding=torso_binding, cursors=cursors[:3], cyclic=True,
+                playback_sampler=playback_sampler)
+    weights = np.zeros(len(points))
+    coverage, jacobian = inferred_support_coverage_margin(
+        payload, weights, source_audit=audit, fit_contract=fit_contract)
+    assert coverage == -1.
+    assert np.all(jacobian == 1.)
+    # Satisfying the relaxed prior alone does not establish a contact frame.
+    diffuse = np.full(len(points), 1. / len(points))
+    relaxed, _ = inferred_support_coverage_margin(
+        payload, diffuse, source_audit=audit, fit_contract=fit_contract)
+    assert relaxed == pytest.approx(0.)
+    assert not np.any(diffuse >= .5)
+    weights[28] = 1e-5
+    perturbed, _ = inferred_support_coverage_margin(
+        payload, weights, source_audit=audit, fit_contract=fit_contract)
+    assert (perturbed - coverage) / 1e-5 == pytest.approx(jacobian[28], abs=1e-9)
+    weights[28] = 1.
+    coverage, _ = inferred_support_coverage_margin(
+        payload, weights, source_audit=audit, fit_contract=fit_contract)
+    assert coverage == 0.
+    with pytest.raises(ValueError, match='source authority'):
+        inferred_support_fit_contract(
+            payload, source_audit=audit, requirement=('foot', 'right', 'ground'))
+    tampered_contract = {**fit_contract, 'minimumEquivalentFrames': 0.}
+    with pytest.raises(ValueError, match='fit contract does not match'):
+        inferred_support_coverage_margin(
+            payload, weights, source_audit=audit, fit_contract=tampered_contract)
+    from exercise_motion_pkg.support_geometry import inferred_support_candidate_identity
+    moved = points.copy()
+    moved[:, names.index('pelvis'), 1] += .01
+    assert inferred_support_candidate_identity(payload, moved, names) != \
+        inferred_support_candidate_identity(payload, points, names)
+    moved_audit = audit_inferred_support_source(
+        payload, moved, names, exercise_motion_contract=payload['exerciseMotionContract'],
+        source_foot_support_evidence=payload['sourceFootSupportEvidence'],
+        source_pose=payload['sourcePoseReference'], selected_video_path=mapping['selectedSegmentPath'])
+    assert moved_audit.identity == audit.identity
+    assert moved_audit.allowed_requirements == audit.allowed_requirements
+    assert moved_audit.phase_clock == audit.phase_clock
+    from exercise_motion_pkg.render_geometry import upper_back_material_quads
+    from exercise_motion_pkg.support_geometry import verify_inferred_support_geometry
+    native_identity = inferred_support_candidate_identity(payload, points, names)
+    height = float(np.mean(upper_back_material_quads(points[:1], names)[0, 7, :, 1]))
+    native_hypothesis = {
+        'schemaVersion': 1, 'kind': 'inferred_support_geometry_hypothesis',
+        'status': 'authorized_inference', 'identity': native_identity,
+        'surfaces': [{
+            'surfaceId': 'bench-test', 'bodyRegion': {'name': 'upper_back', 'side': 'center'},
+            'sourceSurface': 'bench', 'normal': [0., 1., 0.], 'planeOffsetMeters': height,
+            'polygonMeters': [[-2., height, -2.], [2., height, -2.],
+                              [2., height, 2.], [-2., height, 2.]],
+            'contactPoints': [{'jointName': 'neck', 'activeFrameIndices': [0]}],
+            'activationWeights': [1.] + [0.] * (len(points) - 1),
+        }],
+    }
+    measured = verify_inferred_support_geometry(
+        payload, points, names, native_hypothesis,
+        candidate_identity=native_identity, source_audit=audit)
+    assert measured['sourceApproval'] is False
+    assert measured['surfaces'][0]['nativeTorsoSurface']['timingProvenance'] == 'inferred'
+    assert not measured['passed']
+    wrong_video = tmp_path / 'different.mp4'
+    wrong_video.write_bytes(b'not the retained video')
+    with pytest.raises(ValueError, match='video digest mismatch'):
+        run(payload, wrong_video)
+    altered = deepcopy(payload)
+    altered['sourceFootSupportEvidence']['bodySurfaceContactEvidence']['reviews'][0]['status'] = 'observed'
+    with pytest.raises(ValueError, match='support evidence binding mismatch'):
+        run(altered, mapping['selectedSegmentPath'])
+    altered = deepcopy(payload)
+    altered['sourceFootSupportEvidence']['contacts'].append(
+        {'jointName': 'right_foot', 'contactState': 'full_sole'})
+    with pytest.raises(ValueError, match='support evidence binding mismatch'):
+        run(altered, mapping['selectedSegmentPath'])
+    altered = deepcopy(payload)
+    altered['sourceFootSupportEvidence']['footPatchEvidence']['sourceVideoSha256'] = '0' * 64
+    with pytest.raises(ValueError, match='support evidence binding mismatch'):
+        run(altered, mapping['selectedSegmentPath'])
+    altered = deepcopy(payload)
+    altered['exerciseMotionContract']['bodySupportRequirements']['required'][0]['surface'] = 'floor'
+    with pytest.raises(ValueError, match='contract binding mismatch'):
+        run(altered, mapping['selectedSegmentPath'])
+    altered = deepcopy(payload)
+    altered['sourcePoseCameraReference']['sourceTimelineMapping']['selectedFrameClockReceiptSha256'] = '0' * 64
+    with pytest.raises(ValueError, match='clock receipt digest mismatch'):
+        run(altered, mapping['selectedSegmentPath'])
+    altered = deepcopy(payload)
+    altered['sourcePoseCameraReference']['sourceTimelineMapping']['sourcePoseReferenceSha256'] = '0' * 64
+    with pytest.raises(ValueError, match='pose mapping digest mismatch'):
+        run(altered, mapping['selectedSegmentPath'])
+    altered = deepcopy(payload)
+    altered['sourcePoseReference']['frames'][0]['joints']['nose'][0] += .01
+    with pytest.raises(ValueError, match='source pose reference is unavailable or mismatched'):
+        run(altered, mapping['selectedSegmentPath'])
+
+
+def test_inferred_finite_support_uses_native_upper_back_mesh_and_fixed_timing_rows():
+    import pytest
+    from exercise_motion_pkg.support_geometry import (
+        inferred_finite_body_support_residuals, inferred_support_activation_smoothness,
+    )
+    from exercise_motion_pkg.render_geometry import (
+        material_body_axes, native_torso_material_binding, upper_back_material_quads,
+    )
+
+    receipt = (Path(__file__).parents[1] / '.scratch/hip-complete-cycle/normal-selector/'
+               'barbell-hip-thrust-001-5s8sapgu-lk/fit-0e7dda-f19b4821f44a-997ea0.json')
+    if not receipt.is_file():
+        import pytest
+        pytest.skip('retained hip fit receipt is not available')
+    payload = json.loads(receipt.read_text(encoding='utf-8'))['payload']
+    names = payload['jointNames']
+    points = np.asarray([[frame['joints'][name] for name in names]
+                         for frame in payload['frames']])
+    binding = native_torso_material_binding(points, names)
+    quads = upper_back_material_quads(points, names, binding=binding)
+    assert quads.shape == (len(points), 15, 4, 3)
+    surface = {'center': [0., float(np.median(quads[..., 1])), 0.],
+               'normal': [0., 1., 0.],
+               'axisU': [1., 0., 0.], 'halfExtents': [.35, .2]}
+    activation = np.linspace(-4., 4., len(points))
+    rows = inferred_finite_body_support_residuals(
+        points, names, surface=surface, activation_logits=activation, torso_binding=binding)
+    assert rows.shape == (len(points), 4)
+    assert np.isfinite(rows).all()
+    axes = material_body_axes(points, names)
+    subset = inferred_finite_body_support_residuals(
+        points[27:28], names, surface=surface, activation_logits=activation[27:28],
+        torso_binding=binding, body_axes=axes[27:28])
+    np.testing.assert_allclose(subset[0], rows[27], atol=1e-10)
+    neighbor_changed = points.copy()
+    neighbor_changed[28, names.index('right_hip'), 2] += .01
+    changed_axes = material_body_axes(neighbor_changed, names)
+    assert np.linalg.norm(changed_axes[27] - axes[27]) > 1e-8
+    changed_full = inferred_finite_body_support_residuals(
+        neighbor_changed, names, surface=surface, activation_logits=activation,
+        torso_binding=binding)
+    changed_subset = inferred_finite_body_support_residuals(
+        neighbor_changed[27:28], names, surface=surface,
+        activation_logits=activation[27:28], torso_binding=binding,
+        body_axes=changed_axes[27:28])
+    np.testing.assert_allclose(changed_subset[0], changed_full[27], atol=1e-10)
+    with pytest.raises(ValueError, match='body-axis context'):
+        inferred_finite_body_support_residuals(
+            points[27:28], names, surface=surface,
+            activation_logits=activation[27:28], torso_binding=binding,
+            body_axes=np.zeros((1, 3, 2)))
+    assert inferred_support_activation_smoothness(activation).shape == (len(points)-1,)
+    changed = points.copy()
+    changed[:, :, 1] += .01
+    changed_rows = inferred_finite_body_support_residuals(
+        changed, names, surface=surface, activation_logits=activation, torso_binding=binding)
+    assert changed_rows.shape == rows.shape
+    assert not np.array_equal(changed_rows, rows)
+    # A finite support surface cannot penetrate an unrelated torso far beyond
+    # its footprint, even if the torso is below the support's infinite plane.
+    outside = points.copy()
+    outside[:, :, 0] += 10.
+    outside[:, :, 1] -= 10.
+    outside_rows = inferred_finite_body_support_residuals(
+        outside, names, surface=surface, activation_logits=activation, torso_binding=binding)
+    assert np.all(outside_rows[:, :-3] == 0.)
+    assert np.any(outside_rows[:, -2:] > 0.)
+    with pytest.raises(ValueError, match='fixed source torso material binding'):
+        inferred_finite_body_support_residuals(
+            points, names, surface=surface, activation_logits=activation)
+
+
+def test_inferred_support_objective_has_no_contact_bias_at_exact_back_touch():
+    import pytest
+    from exercise_motion_pkg.render_geometry import native_torso_material_binding, upper_back_material_quads
+    from exercise_motion_pkg.support_geometry import inferred_finite_body_support_residuals
+
+    receipt = (Path(__file__).parents[1] / '.scratch/hip-complete-cycle/normal-selector/'
+               'barbell-hip-thrust-001-5s8sapgu-lk/fit-0e7dda-f19b4821f44a-997ea0.json')
+    if not receipt.is_file():
+        pytest.skip('retained hip fit receipt is not available')
+    payload = json.loads(receipt.read_text(encoding='utf-8'))['payload']
+    names = payload['jointNames']
+    points = np.asarray([[frame['joints'][name] for name in names]
+                         for frame in payload['frames']])
+    binding = native_torso_material_binding(points, names)
+    quads = upper_back_material_quads(points[:1], names, binding=binding)
+    floor = float(quads[0, :, :, 1].min())
+    surface = {'center': [0., floor, 0.], 'normal': [0., 1., 0.],
+               'axisU': [1., 0., 0.], 'halfExtents': [2., 2.]}
+    rows = inferred_finite_body_support_residuals(
+        points[:1], names, surface=surface, activation_logits=[20.], torso_binding=binding)
+    assert rows[0, -3] == pytest.approx(0., abs=1e-10)
+
+
+def test_inferred_support_objective_checks_clipped_triangles_and_inactive_clearance(monkeypatch):
+    import pytest
+    from exercise_motion_pkg import render_geometry
+    from exercise_motion_pkg.support_geometry import inferred_finite_body_support_residuals
+
+    names = ['pelvis', 'neck', 'left_hip', 'right_hip', 'left_shoulder', 'right_shoulder']
+    points = np.zeros((1, len(names), 3))
+    quad = np.array([[-3., 0., -3.], [3., 0., -3.],
+                     [3., 0., 3.], [-3., 0., 3.]])
+    mesh = {'vertices': quad[None, :, :], 'triangles': np.array([[0, 1, 2], [0, 2, 3]])}
+    monkeypatch.setattr(render_geometry, 'native_torso_shell_geometry',
+                        lambda *a, **k: {**mesh, 'upperBackQuads': mesh['vertices'].reshape(1, 1, 4, 3)})
+    monkeypatch.setattr(render_geometry, 'upper_back_material_quads',
+                        lambda *a, **k: mesh['vertices'][:, None, :, :])
+    surface = {'center': [0., 0., 0.], 'normal': [0., 1., 0.],
+               'axisU': [1., 0., 0.], 'halfExtents': [.5, .5]}
+
+    def evaluate(logit):
+        return inferred_finite_body_support_residuals(
+            points, names, surface=surface, activation_logits=[logit],
+            torso_binding={'fixed': True})[0]
+
+    # No vertex lies within the rectangle, but both triangles cross it.
+    np.testing.assert_allclose(evaluate(20.), 0., atol=1e-12)
+    mesh['vertices'] = quad[None, :, :].copy()
+    mesh['vertices'][:, :, 1] = .01
+    assert evaluate(20.)[1] == pytest.approx(.01, abs=1e-9)
+    def bounded(weight):
+        return inferred_finite_body_support_residuals(
+            points, names, surface=surface, activation_weights=[weight],
+            torso_binding={'fixed': True})[0]
+    assert bounded(0.)[1] == pytest.approx(0.)
+    assert bounded(.5)[1] == pytest.approx(.005, abs=1e-9)
+    assert (bounded(1e-4)[1] - bounded(0.)[1]) / 1e-4 == pytest.approx(.01, abs=1e-8)
+    with pytest.raises(ValueError, match='weights'):
+        bounded(-.01)
+    with pytest.raises(ValueError, match='exactly one'):
+        inferred_finite_body_support_residuals(
+            points, names, surface=surface, activation_logits=[0.],
+            activation_weights=[.5], torso_binding={'fixed': True})
+    mesh['vertices'][:, :, 1] = -.01
+    assert evaluate(-40.)[0] == pytest.approx(.01, abs=1e-9)
+    assert bounded(0.)[0] == pytest.approx(.01, abs=1e-9)
+
+
+def test_native_torso_surface_contact_checker_replays_retained_hip_and_rejects_bad_geometry():
+    import pytest
+    from exercise_motion_pkg.body_surface_geometry import check_native_torso_surface_contact_clearance
+    from exercise_motion_pkg.render_geometry import native_torso_material_binding
+
+    receipt = (Path(__file__).parents[1] / '.scratch/hip-complete-cycle/normal-selector/'
+               'barbell-hip-thrust-001-5s8sapgu-lk/fit-0e7dda-f19b4821f44a-997ea0.json')
+    if not receipt.is_file():
+        pytest.skip('retained hip fit receipt is not available')
+    payload = json.loads(receipt.read_text(encoding='utf-8'))['payload']
+    names = payload['jointNames']
+    points = np.asarray([[frame['joints'][name] for name in names] for frame in payload['frames']])
+    binding = native_torso_material_binding(points, names)
+    surface = {'center': [0., 0., 0.], 'normal': [0., 1., 0.],
+               'axisU': [1., 0., 0.], 'halfExtents': [10., 10.]}
+    quads = __import__('exercise_motion_pkg.render_geometry', fromlist=['upper_back_material_quads']
+                       ).upper_back_material_quads(points, names, binding=binding)
+    # Place the finite surface at an actual native upper-back point; this
+    # is a geometric test only and does not create source support authority.
+    center = np.mean(quads[0, 7, :], axis=0)
+    surface['center'] = center.tolist()
+    result = check_native_torso_surface_contact_clearance(points, names, surface, [0],
+                                                          torso_binding=binding)
+    # A point on one quad is not proof that the rest of the patch is above
+    # the surface: this retained pose actually intersects the chosen plane.
+    assert not result['passed']
+    assert result['timingProvenance'] == 'inferred' and result['sourceApproval'] is False
+    outside = dict(surface, center=(center + np.array([100., 0., 0.])).tolist())
+    assert not check_native_torso_surface_contact_clearance(
+        points, names, outside, [0], torso_binding=binding)['passed']
+    penetrating = dict(surface, center=(center - np.array([0., .1, 0.])).tolist())
+    assert not check_native_torso_surface_contact_clearance(
+        points, names, penetrating, [0], torso_binding=binding)['passed']
+    for bad in ([], [len(points)], [0, 0], [1.5]):
+        with pytest.raises(ValueError):
+            check_native_torso_surface_contact_clearance(points, names, surface, bad,
+                                                         torso_binding=binding)
+
+
+def test_native_torso_surface_requires_contact_and_checks_inactive_clearance(monkeypatch):
+    from exercise_motion_pkg.body_surface_geometry import check_native_torso_surface_contact_clearance
+    from exercise_motion_pkg import render_geometry
+
+    # Every quad vertex is outside the finite patch, but the triangles cross it.
+    quad = np.array([[-3., 0., -3.], [3., 0., -3.],
+                     [3., 0., 3.], [-3., 0., 3.]])
+    points = np.zeros((2, 1, 3))
+    names = ['pelvis']
+    surface = {'center': [0., 0., 0.], 'normal': [0., 1., 0.],
+               'axisU': [1., 0., 0.], 'halfExtents': [.5, .5]}
+    triangles = np.array([[0, 1, 2], [0, 2, 3]])
+
+    def install(vertices):
+        monkeypatch.setattr(render_geometry, 'native_torso_shell_geometry',
+            lambda *args, **kwargs: {
+                'vertices': vertices.copy(), 'triangles': triangles,
+                'upperBackQuads': vertices[:, None, :, :].copy()})
+
+    vertices = np.stack([quad, quad])
+    install(vertices)
+    checker = check_native_torso_surface_contact_clearance
+    result = checker(points, names, surface, [0], torso_binding={'fixed': True})
+    assert result['passed']
+    assert result['frames'][0]['contactWithinFiniteFootprint']
+    assert result['sourceApproval'] is False
+
+    floating = vertices.copy()
+    floating[0, :, 1] = .01
+    install(floating)
+    assert not checker(points, names, surface, [0], torso_binding={'fixed': True})['passed']
+
+    penetrating = vertices.copy()
+    penetrating[1, :, 1] = -.01
+    install(penetrating)
+    assert not checker(points, names, surface, [0], torso_binding={'fixed': True})['passed']
+
+
+def test_inferred_support_geometry_checks_verified_candidate_geometry():
+    from exercise_motion_pkg.support_geometry import verify_inferred_support_geometry
+
+    payload, points, names, identity, hypothesis, audit = _inferred_geometry_case()
+    result = verify_inferred_support_geometry(
+        payload, points, names, hypothesis, candidate_identity=identity, source_audit=audit)
+    assert result['passed']
+    assert result['geometryApproval'] is True
+    assert result['sourceApproval'] is False
+    assert result['surfaces'][0]['contactFrameCount'] == 2
+    hypothesis['surfaces'][0]['bodyRegion'] = {'name': 'upper_back', 'side': 'center'}
+    wrong_region = verify_inferred_support_geometry(
+        payload, points, names, hypothesis, candidate_identity=identity, source_audit=audit)
+    assert not wrong_region['passed']
+    assert 'inferred surface is not bound to a pending support requirement' in wrong_region['rejectionReasons']
+
+
+def test_inferred_upper_back_requires_native_finite_surface_not_joint_proxy(monkeypatch):
+    from exercise_motion_pkg import render_geometry
+    from exercise_motion_pkg.support_geometry import (
+        inferred_support_candidate_identity, inferred_support_source_identity,
+        verify_inferred_support_geometry, _VerifiedInferredSupportAudit, _SOURCE_AUDIT_SEAL,
+    )
+
+    payload, points, names, _, hypothesis, _ = _inferred_geometry_case()
+    payload['jointNames'] = names
+    payload['frames'] = [{'timeSec': float(i), 'sourceJoints': dict(zip(names, frame.tolist()))}
+                         for i, frame in enumerate(points)]
+    identity = inferred_support_candidate_identity(payload, points, names)
+    hypothesis['identity'] = identity
+    surface = hypothesis['surfaces'][0]
+    surface['bodyRegion'] = {'name': 'upper_back', 'side': 'center'}
+    surface['contactPoints'] = [{'jointName': 'pelvis', 'activeFrameIndices': [0, 1]}]
+    # The proxy pelvis is above the plane, while the actual native patch touches.
+    audit = _VerifiedInferredSupportAudit(
+        inferred_support_source_identity(payload), [], _SOURCE_AUDIT_SEAL,
+        allowed_requirements={('upper_back', 'center', 'bench')})
+    quad = np.array([[-.8, 0., -.8], [.8, 0., -.8],
+                     [.8, 0., .8], [-.8, 0., .8]])
+    mesh = {'vertices': np.stack([quad, quad]),
+            'triangles': np.array([[0, 1, 2], [0, 2, 3]]),
+            'upperBackQuads': np.stack([quad, quad])[:, None, :, :]}
+    monkeypatch.setattr(render_geometry, 'native_torso_material_binding',
+                        lambda *args, **kwargs: {'fixed': True})
+    monkeypatch.setattr(render_geometry, 'native_torso_shell_geometry',
+                        lambda *args, **kwargs: mesh)
+    verify = lambda: verify_inferred_support_geometry(
+        payload, points, names, hypothesis, candidate_identity=identity, source_audit=audit)
+    result = verify()
+    assert result['passed'] and result['sourceApproval'] is False
+    assert result['timingApproval'] is False
+    assert result['surfaces'][0]['timingProvenance'] == 'inferred_not_source_approved'
+    # Dense sampling must use the keyframe clock, not treat keyframe 1 as
+    # dense row 1. An unknown transition is not promoted to active contact.
+    dense_points = np.stack((points[0], (points[0] + points[1]) / 2., points[1]))
+    cursors = [0., .5, 1.]
+    dense_identity = inferred_support_candidate_identity(
+        payload, dense_points, names, frame_positions=cursors)
+    dense_hypothesis = deepcopy(hypothesis)
+    dense_hypothesis['identity'] = dense_identity
+    dense_contact = dense_hypothesis['surfaces'][0]['contactPoints'][0]
+    mesh['vertices'] = np.stack([quad, quad, quad])
+    mesh['vertices'][1, :, 1] = .01
+    mesh['upperBackQuads'] = mesh['vertices'][:, None, :, :].copy()
+    dense_contact['activeFrameIndices'] = [0]
+    dense_result = verify_inferred_support_geometry(
+        payload, dense_points, names, dense_hypothesis, candidate_identity=dense_identity,
+        source_audit=audit, frame_positions=cursors)
+    assert dense_result['passed']
+    dense_contact['activeFrameIndices'] = [0, 1]
+    dense_result = verify_inferred_support_geometry(
+        payload, dense_points, names, dense_hypothesis, candidate_identity=dense_identity,
+        source_audit=audit, frame_positions=cursors)
+    assert not dense_result['passed']
+    assert 'native_torso_surface_failed:bench-top' in dense_result['rejectionReasons']
+    mesh['vertices'] = np.stack([quad, quad])
+    mesh['upperBackQuads'] = mesh['vertices'][:, None, :, :].copy()
+    # A joint exactly on the plane cannot rescue a floating native patch.
+    mesh['vertices'] = mesh['vertices'].copy()
+    mesh['vertices'][:, :, 1] = .01
+    mesh['upperBackQuads'] = mesh['vertices'][:, None, :, :].copy()
+    assert not verify()['passed']
+    # Penetration at an inactive frame must also be rejected.
+    surface['contactPoints'][0]['activeFrameIndices'] = [0]
+    mesh['vertices'][0, :, 1] = 0.
+    mesh['vertices'][1, :, 1] = -.01
+    mesh['upperBackQuads'] = mesh['vertices'][:, None, :, :].copy()
+    assert not verify()['passed']
+
+
+def test_inferred_surface_clock_keeps_release_gaps_and_wrap_ownership():
+    import pytest
+    from exercise_motion_pkg.support_geometry import _inferred_surface_sample_indices
+
+    payload = {'frames': [{}, {}, {}]}
+    positions = [0., .5, 1. - 1e-10, 1., 1.5, 2.]
+    assert _inferred_surface_sample_indices([1], payload, len(positions), positions) == [2, 3]
+    payload['loop'] = {'enabled': True}
+    positions = [0., .5, 1., 1.5, 2., 2.5]
+    assert _inferred_surface_sample_indices([0, 2], payload, len(positions), positions) == [0, 4, 5]
+    with pytest.raises(ValueError, match='outside the fit'):
+        _inferred_surface_sample_indices([0], payload, 1, [3.1])
+
+
+def test_inferred_support_audit_cannot_follow_changed_source_context():
+    from exercise_motion_pkg.support_geometry import (
+        verify_inferred_support_geometry, inferred_support_source_identity,
+        _VerifiedInferredSupportAudit, _SOURCE_AUDIT_SEAL,
+    )
+
+    payload, points, names, identity, hypothesis, audit = _inferred_geometry_case()
+    for changed in (
+            {'exerciseMotionContract': {'bodySupportRequirements': {'required': []}}},
+            {'sourcePoseReference': {'frames': [{'sourceTimeSec': 1.}]}},
+            {'sourceFootSupportEvidence': {'bodySupportObservation': {'state': 'no_contact'}}},
+            {'frames': [{'timeSec': 1., 'sourceFrameIndex': 1}]}):
+        altered = deepcopy(payload)
+        altered.update(changed)
+        result = verify_inferred_support_geometry(
+            altered, points, names, hypothesis, candidate_identity=identity, source_audit=audit)
+        assert not result['passed']
+        assert 'source contradiction audit is missing or mismatched' in result['rejectionReasons']
+
+    payload['frames'] = [{'timeSec': 0., 'sourceJoints': {'pelvis': [0., .5, 0.]}}]
+    audit = _VerifiedInferredSupportAudit(
+        inferred_support_source_identity(payload), [], _SOURCE_AUDIT_SEAL,
+        allowed_requirements={('hand', 'left', 'bench')})
+    payload['frames'][0]['sourceJoints']['pelvis'][0] = .01
+    result = verify_inferred_support_geometry(
+        payload, points, names, hypothesis, candidate_identity=identity, source_audit=audit)
+    assert not result['passed']
+    assert 'source contradiction audit is missing or mismatched' in result['rejectionReasons']
+
+
+def test_inferred_support_geometry_rejects_bad_binding_geometry_and_real_negative():
+    from copy import deepcopy
+    from exercise_motion_pkg.support_geometry import (
+        verify_inferred_support_geometry, inferred_support_source_identity,
+        _VerifiedInferredSupportAudit, _SOURCE_AUDIT_SEAL,
+    )
+
+    payload, points, names, identity, hypothesis, audit = _inferred_geometry_case()
+    forged = dict(identity, candidateSha256='0' * 64)
+    result = verify_inferred_support_geometry(
+        payload, points, names, hypothesis, candidate_identity=forged,
+        source_audit=audit)
+    assert not result['passed']
+    assert 'candidate/source/clock identity mismatch' in result['rejectionReasons']
+
+    outside = points.copy()
+    outside[:, 1, 0] = .8
+    outside_identity = __import__(
+        'exercise_motion_pkg.support_geometry', fromlist=['inferred_support_candidate_identity']
+    ).inferred_support_candidate_identity(payload, outside, names)
+    outside_hypothesis = deepcopy(hypothesis)
+    outside_hypothesis['identity'] = outside_identity
+    outside_audit = _VerifiedInferredSupportAudit(
+        inferred_support_source_identity(payload), [], _SOURCE_AUDIT_SEAL,
+        allowed_requirements={('hand', 'left', 'bench')})
+    result = verify_inferred_support_geometry(
+        payload, outside, names, outside_hypothesis,
+        candidate_identity=outside_identity, source_audit=outside_audit)
+    assert not result['passed']
+    assert any(reason.startswith('contact_outside_finite_surface:')
+               for reason in result['rejectionReasons'])
+
+    contradiction = _VerifiedInferredSupportAudit(
+        inferred_support_source_identity(payload),
+        [{'surfaceId': 'bench-top', 'activeFrameIndices': [1]}], _SOURCE_AUDIT_SEAL,
+        allowed_requirements={('hand', 'left', 'bench')})
+    result = verify_inferred_support_geometry(
+        payload, points, names, hypothesis, candidate_identity=identity,
+        source_audit=contradiction)
+    assert not result['passed']
+    assert 'source_contradicts_inferred_contact:bench-top' in result['rejectionReasons']
+
+    penetrated = points.copy()
+    penetrated[:, 0, 1] = -.02
+    penetrated_identity = __import__(
+        'exercise_motion_pkg.support_geometry', fromlist=['inferred_support_candidate_identity']
+    ).inferred_support_candidate_identity(payload, penetrated, names)
+    penetrated_hypothesis = deepcopy(hypothesis)
+    penetrated_hypothesis['identity'] = penetrated_identity
+    penetrated_audit = _VerifiedInferredSupportAudit(
+        inferred_support_source_identity(payload), [], _SOURCE_AUDIT_SEAL,
+        allowed_requirements={('hand', 'left', 'bench')})
+    result = verify_inferred_support_geometry(
+        payload, penetrated, names, penetrated_hypothesis,
+        candidate_identity=penetrated_identity, source_audit=penetrated_audit)
+    assert not result['passed']
+    assert 'non_contact_geometry_penetrates_surface:bench-top' in result['rejectionReasons']
+
+
 def supported_payload():
     names = ['pelvis', 'spine', 'neck', 'left_foot', 'right_foot']
     joints = dict(zip(names, [[0, 1, 0], [.5, 1.03, 0], [1, 1, 0], [0, 0, -.2], [0, 0, .2]]))
@@ -566,7 +1645,8 @@ def test_dense_shoe_orientation_checks_interpolated_full_sole_roll():
                 'left': {'states': ['full_sole', 'full_sole']}}},
             '_fitFrameStateIndices': [0, 1], '_fitFrameCount': 2,
         }}
-    stored = validate_supported_shoe_orientation(payload)
+    stored_rows = []
+    stored = validate_supported_shoe_orientation(payload, signed_margins_out=stored_rows)
     assert stored['passed'], stored
 
     dense = np.asarray([[frame['joints'][name] for name in names]
@@ -574,11 +1654,18 @@ def test_dense_shoe_orientation_checks_interpolated_full_sole_roll():
     midpoint = dense[0].copy()
     midpoint[names.index('left_ankle'), 1] = .03
     dense = np.stack([dense[0], midpoint, dense[1]])
+    dense_rows = []
     report = validate_supported_shoe_orientation(
-        payload, points=dense, cursors=[0., .5, 1.])
+        payload, points=dense, cursors=[0., .5, 1.], signed_margins_out=dense_rows)
 
     assert not report['passed'], report
     assert report['maximumOrientationErrorMeters'] > .005
+    assert np.isclose(min(dense_rows), 1. - report['maximumOrientationErrorMeters'] / .005)
+    combined_rows = []
+    validate_supported_shoe_orientation(
+        payload, points=np.concatenate((dense[[0, 2]], dense)),
+        cursors=[0., 1., 0., .5, 1.], signed_margins_out=combined_rows)
+    np.testing.assert_allclose(combined_rows, stored_rows + dense_rows)
 
 
 def test_full_sole_without_calibrated_material_pitch_remains_unresolved():

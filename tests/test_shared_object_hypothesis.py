@@ -194,6 +194,57 @@ def test_source_bound_inferred_producer_and_actual_playback(tmp_path, monkeypatc
         producer.produce_shared_object_hypothesis(observations, model, **kwargs)
 
 
+def test_source_bound_producer_refuses_partial_fragment_even_with_valid_clock(tmp_path, monkeypatch):
+    payload = accepted_payload()
+    count = len(payload["frames"])
+    clock_path = tmp_path / "clock.json"
+    clock_path.write_text("clock bytes")
+    pixel = tmp_path / "frame.png"
+    original = tmp_path / "original.avi"
+    writer = cv2.VideoWriter(str(original), cv2.VideoWriter_fourcc(*"MJPG"), 10., (10, 10))
+    for _ in range(count):
+        writer.write(np.zeros((10, 10, 3), dtype=np.uint8))
+    writer.release()
+    capture = cv2.VideoCapture(str(original))
+    ok, image = capture.read()
+    capture.release()
+    assert ok
+    cv2.imwrite(str(pixel), image)
+    clock = {
+        "sourceVideoSha256": "a" * 64, "outputVideoSha256": "b" * 64,
+        "sourceVideoPath": str(original),
+        "frames": [{"sourceFrameIndex": i, "sourceTimeSec": float(i)} for i in range(count)],
+    }
+    monkeypatch.setattr(producer, "load_verified_source_frame_clock", lambda *a, **k: clock)
+    binding = {
+        "sourceVideoSha256": "a" * 64, "candidateSha256": "b" * 64,
+        "clockSha256": hashlib.sha256(clock_path.read_bytes()).hexdigest(),
+    }
+    observations = {**binding, "observations": [
+        {"candidateFrameIndex": index, "originalFrameIndex": index,
+         "sourceTimeSec": float(index),
+         "frameSha256": hashlib.sha256(pixel.read_bytes()).hexdigest(),
+         "implementRegionXYXY": [0, 0, 2, 2], "implementStatus": status,
+         "imageSizePixels": [10, 10]}
+        for index, status in ((0, "partial"), (1, "visible"))]}
+    model = {
+        "basis": "explicit synthetic assumptions", "pixelsPerMeter": 100.,
+        "scaleRelativeError": 0., "pixelErrorPixels": 0., "contactErrorMeters": 0.,
+        "originPixels": [0., 0.], "worldOrigin": [0., 0., 0.],
+        "worldFromCamera": np.eye(3).tolist(),
+        "localContacts": {"left_hand": [0., 0., 0.], "right_hand": [.1, 0., 0.]},
+        "poseAssumptions": [{
+            "depthMeters": 0., "depthErrorMeters": 0.,
+            "rotationErrorRadians": 0., "quaternionXYZW": [0., 0., 0., 1.],
+        } for _ in range(2)],
+    }
+    with pytest.raises(ValueError, match="partial implement evidence"):
+        producer.produce_shared_object_hypothesis(
+            observations, model, video_path=tmp_path / "candidate.mp4",
+            clock_path=clock_path, frame_paths={0: pixel, 1: pixel},
+            attachment_tolerance_meters=.01)
+
+
 def test_perspective_lift_preserves_projection_and_bounds_depth_prior():
     camera = np.array([[700., 25., 320.], [0., 500., 180.], [0., 0., 1.]])
     region = [390., 90., 410., 110.]
@@ -216,3 +267,15 @@ def test_perspective_lift_preserves_projection_and_bounds_depth_prior():
             producer.lift_perspective_region(
                 region, camera, rotation, origin,
                 **{**arguments, "depth_meters": invalid_depth})
+
+
+@pytest.mark.parametrize("status", ["partial", "occluded"])
+def test_fragment_or_missing_object_identity_is_not_a_valid_pose_center(status):
+    observation = {"implementStatus": status,
+                   "visibleImplementRegionXYXY": [20, 20, 40, 40],
+                   "headObservations": [
+                       {"status": "visible", "visibleRegionXYXY": [20, 20, 30, 30]}]}
+    assert observation["implementStatus"] != "visible"
+    assert "implementRegionXYXY" not in observation
+    # One visible head or an occlusion does not define the rigid object's center.
+    assert not observation.get("headRegionsXYXY")

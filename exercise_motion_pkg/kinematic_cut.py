@@ -13,6 +13,7 @@ verifies one proposed cut instead of searching a grid of arbitrary ones.
 from __future__ import annotations
 
 import math
+import re
 import statistics
 from dataclasses import dataclass, field
 from typing import Any, Iterable, Sequence
@@ -48,6 +49,7 @@ DEFAULT_SPAN_PAD_SECONDS = 4.0
 MIN_SIGNAL_QUALITY = 0.12
 MAX_POSE_OBSERVATION_GAP_SECONDS = 0.5
 LOOP_BOUNDARY_QUIET_SPEED_TORSO_PER_SECOND = 0.15
+LOOP_BOUNDARY_POSE_GAP_TORSO_UNITS = 0.15
 MIN_AMPLITUDE_TORSO_UNITS = 0.10
 HOLD_MAX_MOTION_ENERGY_SCALE = 0.45
 SUSTAINED_STATE_SECONDS = 0.5
@@ -585,6 +587,68 @@ def detect_cycles(
     return cycles
 
 
+def _detect_turning_point_cycles(
+    signal: SignalResult,
+    *,
+    min_cycle_seconds: float = DEFAULT_MIN_CYCLE_SECONDS,
+    max_cycle_seconds: float = DEFAULT_MAX_CYCLE_SECONDS,
+) -> list[Cycle]:
+    """Find interior cycles bounded by consecutive like turning points.
+
+    Median excursions can merge adjacent repetitions when the signal spends
+    most of its time on one side of its global median. A consecutive
+    max-min-max (or min-max-min) is independent of that global occupancy.
+    Boundary compatibility and pose evidence remain downstream requirements.
+    """
+    times = signal.times
+    values = np.asarray(signal.signal, dtype=np.float64)
+    if len(times) != len(values) or len(values) < 3:
+        return []
+    maxima, minima = _signal_turning_indices(values)
+    cycles: list[Cycle] = []
+    for endpoints, opposite in ((maxima, minima), (minima, maxima)):
+        for start_index, end_index in zip(endpoints, endpoints[1:]):
+            # A source-edge extremum is not a measured turn: the adjacent
+            # motion is unobserved, so it cannot close an interior repetition.
+            if start_index == 0 or end_index == len(values) - 1:
+                continue
+            duration = float(times[end_index] - times[start_index])
+            if duration < min_cycle_seconds or duration > max_cycle_seconds:
+                continue
+            interior = [index for index in opposite if start_index < index < end_index]
+            if not interior:
+                continue
+            midpoint_height = (float(values[start_index]) + float(values[end_index])) / 2.0
+            middle_index = max(interior, key=lambda index: abs(float(values[index]) - midpoint_height))
+            amplitude = abs(float(values[middle_index]) - midpoint_height)
+            if amplitude < MIN_AMPLITUDE_TORSO_UNITS:
+                continue
+            cycles.append(
+                Cycle(
+                    start_seconds=float(times[start_index]),
+                    end_seconds=float(times[end_index]),
+                    amplitude=amplitude,
+                    duration_seconds=duration,
+                    peak_seconds=float(times[middle_index]),
+                )
+            )
+    return cycles
+
+
+def _deduplicate_cycles(cycles: Sequence[Cycle]) -> list[Cycle]:
+    ranked = sorted(cycles, key=lambda cycle: (-cycle.amplitude, cycle.start_seconds, cycle.end_seconds))
+    unique: list[Cycle] = []
+    for cycle in ranked:
+        if any(
+            abs(cycle.start_seconds - existing.start_seconds) < 0.1
+            and abs(cycle.end_seconds - existing.end_seconds) < 0.1
+            for existing in unique
+        ):
+            continue
+        unique.append(cycle)
+    return sorted(unique, key=lambda cycle: cycle.start_seconds)
+
+
 def _state_series(
     frames: Sequence[PoseFrame],
     constraints: dict[str, Any] | None,
@@ -642,7 +706,7 @@ def _cycle_proposals(
     max_proposals: int,
     include_complete_pairs: bool = False,
 ) -> list[CutProposal]:
-    cycles = detect_cycles(signal)
+    cycles = _deduplicate_cycles([*detect_cycles(signal), *_detect_turning_point_cycles(signal)])
     if not cycles:
         return []
     start_constraints = contract.get("startPoseConstraints")
@@ -665,14 +729,36 @@ def _cycle_proposals(
         scored.append((score, index, cycle))
     scored.sort(key=lambda item: (-item[0], item[1]))
     proposals: list[CutProposal] = []
-    for score, _, cycle in scored[:max_proposals]:
+    # Pair construction needs all observed members, not merely the individually
+    # top-ranked ones: a stronger cycle elsewhere must not hide a second
+    # temporally compatible member. Keep ordinary single-cut proposal limits.
+    proposal_limit = max_proposals
+    if include_complete_pairs or contract_completion_mode(contract) == "alternating_pair":
+        proposal_limit = max(proposal_limit, len(scored))
+    for score, _, cycle in scored[:proposal_limit]:
         start_seconds, end_seconds = cycle.start_seconds, cycle.end_seconds
-        if looping:
+        # A once-played pair is an open sequence of two independently closed
+        # members. Preserve each detected member's own bounds; snapping it to
+        # the neighboring extrema can collapse or shift its actual peak.
+        open_pair_candidate = (
+            contract.get("playbackMode") == "once"
+            and (
+                contract_completion_mode(contract) == "alternating_pair"
+                or (
+                    contract_requires_distinct_side_coverage(contract)
+                    and contract_completion_mode(contract) == "return_to_start"
+                )
+            )
+        )
+        if looping and not open_pair_candidate:
             start_seconds, end_seconds = _refine_cycle_bounds_to_signal(
                 signal=signal,
                 start_seconds=start_seconds,
                 end_seconds=end_seconds,
                 peak_seconds=cycle.peak_seconds,
+            )
+            start_seconds, end_seconds = _pair_observed_loop_boundaries(
+                frames, start_seconds, end_seconds, cycle.peak_seconds,
             )
         if _has_usable_pose_constraints(start_constraints) or _has_usable_pose_constraints(end_constraints):
             start_seconds, end_seconds = _refine_cycle_bounds_to_poses(
@@ -687,8 +773,13 @@ def _cycle_proposals(
         observed_indices = [index for index, time in enumerate(signal.times)
                             if start_seconds <= time <= end_seconds]
         boundary_baseline = (signal.signal[observed_indices[0]] + signal.signal[observed_indices[-1]]) / 2.0
-        measured_peak = max(observed_indices,
-                            key=lambda index: abs(signal.signal[index] - boundary_baseline))
+        measured_peak = max(
+            observed_indices,
+            key=lambda index: abs(signal.signal[index] - boundary_baseline),
+        )
+        peak_seconds = signal.times[measured_peak]
+        if open_pair_candidate and start_seconds < cycle.peak_seconds < end_seconds:
+            peak_seconds = cycle.peak_seconds
         proposals.append(
             CutProposal(
                 start_seconds=start_seconds,
@@ -699,7 +790,7 @@ def _cycle_proposals(
                     "amplitudeTorsoUnits": cycle.amplitude,
                     "durationSeconds": end_seconds - start_seconds,
                     "cycleCount": float(len(cycles)),
-                    "peakSeconds": signal.times[measured_peak],
+                    "peakSeconds": peak_seconds,
                     "explainedVarianceRatio": signal.explained_variance_ratio,
                 },
             )
@@ -707,22 +798,52 @@ def _cycle_proposals(
     pairs: list[CutProposal] = []
     if include_complete_pairs or contract_completion_mode(contract) == "alternating_pair":
         ordered = sorted(proposals, key=lambda proposal: proposal.start_seconds)
+        open_pair_requirement = contract_requires_distinct_side_coverage(contract)
+        allow_open_pair = (
+            contract.get("playbackMode") == "once"
+            and (
+                contract_completion_mode(contract) == "alternating_pair"
+                or (
+                    open_pair_requirement
+                    and contract_completion_mode(contract) == "return_to_start"
+                )
+            )
+        )
         for first, second in ((first, second) for first in ordered for second in ordered
-                              if first.end_seconds == second.start_seconds):
-            # Only adjacent observed cycles qualify. Side identity is deliberately
-            # not inferred from PCA sign: the qualitative source review owns it.
-            if first.end_seconds != second.start_seconds:
+                              if first.end_seconds <= second.start_seconds
+                              and (allow_open_pair or first.end_seconds == second.start_seconds)):
+            # Only adjacent observed cycles qualify for legacy paired loops.
+            # An explicitly open sequence may retain a measured transition gap.
+            # Side identity is deliberately not inferred from PCA sign.
+            separated_pair_allowed = allow_open_pair and open_pair_requirement
+            if first.end_seconds > second.start_seconds:
                 continue
-            if not all(member.start_seconds < member.stats['peakSeconds'] < member.end_seconds
-                       for member in (first, second)):
+            if first.end_seconds < second.start_seconds and not separated_pair_allowed:
+                continue
+            if not all(
+                member.start_seconds <= member.stats["peakSeconds"] <= member.end_seconds
+                if separated_pair_allowed
+                else member.start_seconds < member.stats["peakSeconds"] < member.end_seconds
+                for member in (first, second)
+            ):
+                continue
+            if first.start_seconds == second.start_seconds:
                 continue
             members = [
                 {"startSeconds": cycle.start_seconds, "peakSeconds": cycle.stats["peakSeconds"],
                  "endSeconds": cycle.end_seconds}
                 for cycle in (first, second)
             ]
+            if not all(
+                member["startSeconds"] <= member["peakSeconds"] <= member["endSeconds"]
+                if separated_pair_allowed
+                else member["startSeconds"] < member["peakSeconds"] < member["endSeconds"]
+                for member in members
+            ):
+                continue
             pairs.append(CutProposal(first.start_seconds, second.end_seconds,
-                "alternating_pair", min(first.confidence, second.confidence),
+                "once_pair" if allow_open_pair else "alternating_pair",
+                min(first.confidence, second.confidence),
                 {"completeMemberIntervals": members, "distinctSideCoverageRequired": True,
                  "durationSeconds": second.end_seconds - first.start_seconds,
                  "cycleCount": 2.0}))
@@ -1342,9 +1463,10 @@ def _proposal_observation_stats(
         return None
 
     mode = contract_completion_mode(contract)
+    pair_members = proposal.stats.get("completeMemberIntervals")
     start_constraints = contract.get("startPoseConstraints")
     end_constraints = contract.get("endPoseConstraints")
-    if mode in _LOOPING_COMPLETION_MODES:
+    if mode in _LOOPING_COMPLETION_MODES and not isinstance(pair_members, list):
         expected_start = start_constraints
         expected_end = start_constraints
     elif mode == "stable_hold":
@@ -1357,6 +1479,36 @@ def _proposal_observation_stats(
     end_score = pose_state_score(frames[end_index], expected_end) if _has_usable_pose_constraints(expected_end) else 1.0
     if start_score < POSE_MATCH_THRESHOLD or end_score < POSE_MATCH_THRESHOLD:
         return None
+    if isinstance(pair_members, list):
+        member_evidence: list[dict[str, float]] = []
+        for member in pair_members:
+            if not isinstance(member, dict):
+                return None
+            member_proposal = CutProposal(
+                start_seconds=float(member["startSeconds"]),
+                end_seconds=float(member["endSeconds"]),
+                policy="cycle_return_to_start",
+                confidence=proposal.confidence,
+                stats={"peakSeconds": float(member["peakSeconds"])},
+            )
+            member_mode = contract_completion_mode(contract)
+            member_contract = (
+                {**contract, "completionMode": "distinct_end_state"}
+                if member_mode in _LOOPING_COMPLETION_MODES
+                else contract
+            )
+            evidence = _proposal_observation_stats(member_proposal, frames, member_contract)
+            if evidence is None:
+                return None
+            member_evidence.append(evidence)
+        if len(member_evidence) != 2:
+            return None
+        pair_stats = {
+            "completeMemberIntervals": pair_members,
+            "memberObservationStats": member_evidence,
+        }
+    else:
+        pair_stats = {}
     stats = {
         "maxObservationGapSeconds": float(observed_gap),
         "startBoundaryScore": float(start_score),
@@ -1364,8 +1516,9 @@ def _proposal_observation_stats(
         "meanKeypointConfidence": float(
             statistics.mean(point[2] for frame in frames[start_index : end_index + 1] for point in frame.keypoints.values())
         ),
+        **pair_stats,
     }
-    if mode in _LOOPING_COMPLETION_MODES:
+    if mode in _LOOPING_COMPLETION_MODES and not isinstance(pair_members, list):
         boundary_motion = _loop_boundary_motion_compatibility(frames, start_index, end_index)
         if boundary_motion is None:
             return None
@@ -1466,6 +1619,52 @@ def _loop_boundary_motion_compatibility(
     }
 
 
+def _pair_observed_loop_boundaries(
+    frames: Sequence[PoseFrame], start_seconds: float, end_seconds: float, peak_seconds: float,
+) -> tuple[float, float]:
+    """Use nearby observed matching poses when the original loop seam is incompatible."""
+    if len(frames) < 3:
+        return start_seconds, end_seconds
+    times = [frame.time_seconds for frame in frames]
+    start_index = _nearest_time_index(times, start_seconds)
+    end_index = _nearest_time_index(times, end_seconds)
+    if _loop_boundary_motion_compatibility(frames, start_index, end_index) is not None:
+        return start_seconds, end_seconds
+    cadence = float(np.median(np.diff(times)))
+    if not math.isfinite(cadence) or cadence <= 0:
+        return start_seconds, end_seconds
+    radius = min(DEFAULT_CYCLE_MARGIN_SECONDS + cadence, MAX_POSE_OBSERVATION_GAP_SECONDS)
+    candidates = []
+    for left, first in enumerate(frames):
+        if abs(first.time_seconds - start_seconds) > radius or first.time_seconds >= peak_seconds:
+            continue
+        for right, last in enumerate(frames):
+            duration = last.time_seconds - first.time_seconds
+            if (abs(last.time_seconds - end_seconds) > radius or last.time_seconds <= peak_seconds
+                    or not DEFAULT_MIN_CYCLE_SECONDS <= duration <= DEFAULT_MAX_CYCLE_SECONDS):
+                continue
+            if _loop_boundary_motion_compatibility(frames, left, right) is None:
+                continue
+            common = [joint for joint in FEATURE_JOINTS
+                      if joint in first.keypoints and joint in last.keypoints
+                      and first.keypoints[joint][2] >= MIN_KEYPOINT_CONFIDENCE
+                      and last.keypoints[joint][2] >= MIN_KEYPOINT_CONFIDENCE]
+            scales = [_torso_length(first), _torso_length(last)]
+            if len(common) < MIN_CORE_JOINTS or any(value is None or value <= 0 for value in scales):
+                continue
+            scale = float(np.mean(scales))
+            distances = [np.linalg.norm(np.asarray(first.keypoints[joint][:2]) -
+                                        np.asarray(last.keypoints[joint][:2])) / scale for joint in common]
+            if float(np.percentile(distances, 90)) > LOOP_BOUNDARY_POSE_GAP_TORSO_UNITS:
+                continue
+            shift = abs(first.time_seconds - start_seconds) + abs(last.time_seconds - end_seconds)
+            candidates.append((shift, float(np.percentile(distances, 90)), first.time_seconds, last.time_seconds))
+    if not candidates:
+        return start_seconds, end_seconds
+    _, _, start, end = min(candidates)
+    return float(start), float(end)
+
+
 def contract_completion_mode(contract: dict[str, Any] | None) -> str:
     """Resolve completionMode without importing bake_and_rank."""
     if not isinstance(contract, dict):
@@ -1480,6 +1679,37 @@ def contract_completion_mode(contract: dict[str, Any] | None) -> str:
             return raw
     movement_type = str(contract.get("movementType") or "").strip().lower()
     return _MOVEMENT_TYPE_COMPLETION_MODES.get(movement_type, "")
+
+
+def contract_requires_distinct_side_coverage(contract: dict[str, Any] | None) -> bool:
+    """Return whether approved execution intent explicitly requires both sides.
+
+    Structured bilateral execution is authoritative when present. Some approved
+    definitions express the same obligation in a variant qualifier; recognize
+    only explicit side-coverage language rather than inferring it from an
+    exercise name or motion signal.
+    """
+    if not isinstance(contract, dict):
+        return False
+    bilateral = contract.get("bilateralExecution")
+    if (
+        isinstance(bilateral, dict)
+        and bilateral.get("required") is True
+        and str(bilateral.get("coverage") or "").strip().casefold()
+        in {"both_sides", "both-sides"}
+    ):
+        return True
+    qualifiers = contract.get("variantQualifiers")
+    if not isinstance(qualifiers, list):
+        return False
+    explicit_side_coverage = re.compile(
+        r"\b(?:both\s+sides|each\s+side|left\s+and\s+right|both\s+directions|each\s+direction)\b",
+        re.IGNORECASE,
+    )
+    return any(
+        isinstance(qualifier, str) and explicit_side_coverage.search(qualifier) is not None
+        for qualifier in qualifiers
+    )
 
 
 def filter_pose_samples_to_span(
@@ -1682,7 +1912,11 @@ def _propose_contiguous_run(
                     stats={**proposal.stats, **evidence},
                 )
             )
-    if mode == "alternating_pair":
+    if mode == "alternating_pair" or (
+        mode == "return_to_start"
+        and contract.get("playbackMode") == "once"
+        and contract_requires_distinct_side_coverage(contract)
+    ):
         supported = [proposal for proposal in supported
                      if proposal.stats.get("completeMemberIntervals")]
     return _deduplicate_proposals(supported)

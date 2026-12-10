@@ -113,3 +113,61 @@ def test_inferred_toe_anchor_places_native_shoe_on_floor_and_respects_owned_targ
     assert original_contacts["contacts"] == payload["sourceFootSupportEvidence"]["contacts"]
     assert np.array_equal(active_right_track["active"], original_track["active"])
     assert active_right_track["episodes"] == original_track["episodes"]
+
+
+def test_inferred_material_height_and_model_planar_rows_have_independent_ownership():
+    from exercise_motion_pkg.contact_interpolation import (
+        build_native_foot_contact_tracks, native_height_material_plane_residuals,
+    )
+    from exercise_motion_pkg.heel_contacts import resolved_foot_side_axes
+    from exercise_motion_pkg.sequence_stabilization import (
+        fit_contact_mask, model_intent_planar_mask, stance_contact_residuals,
+    )
+
+    names, points, item = _case()
+    item.update(groundContactMode="continuous", sourceFootSupportEvidence={})
+    axes = resolved_foot_side_axes(points, names, item["frames"])
+    geometry = item["nativeFootGeometry"]
+    scale = foot_scale_from_pose(points[0], names)
+    ankle, toe = (names.index(name) for name in ("left_ankle", "left_foot"))
+    vertices = shoe_vertices(points[0, ankle], points[0, toe], axes["left"][0],
+                             None, scale, native_geometry=geometry["sides"]["left"])
+    floor = float(vertices[:, 1].min()) - .01
+    keys = {"left": {0: {"regionRole": "full_sole"}, 2: {"regionRole": "full_sole"}}}
+    model_xyz = fit_contact_mask(item, names, 3, support_evidence={})
+    source_xyz = fit_contact_mask(
+        item, names, 3, support_evidence={}, include_model_intent=False)
+
+    def bind(pins, evidence=None):
+        return build_native_foot_contact_tracks(
+            {"jointNames": names}, points, pins, axes, evidence or {}, geometry,
+            floor=floor, inferred_floor_keys=keys)
+
+    assert not bind(model_xyz)[1].any()
+    tracks, owned = bind(source_xyz)
+    np.testing.assert_array_equal(owned[:, toe], [True, False, True])
+    protected_xyz = source_xyz.copy()
+    protected_xyz[0, ankle] = True
+    _, protected_owned = bind(protected_xyz)
+    np.testing.assert_array_equal(protected_owned[:, toe], [False, False, True])
+    _, airborne_owned = bind(source_xyz, {
+        "_fitFrameFootPatchStatesBySide": {"left": ["airborne", "unknown", "unknown"]},
+    })
+    np.testing.assert_array_equal(airborne_owned[:, toe], [False, False, True])
+    assert all(ep["mode"] == "verticalOnly" and "targetWorld" not in ep
+               for ep in tracks["left"]["episodes"])
+    planar = model_intent_planar_mask(item, names, 3, tracks, support_evidence={})
+    assert planar[:, toe].all()
+    seed = points.copy()
+    seed[[0, 2], ankle, 1] -= .01
+    seed[[0, 2], toe, 1] -= .01
+    cursors = [0., .5, 1., 1.5, 2., 2.5]
+    samples = seed[[0, 0, 1, 1, 2, 2]]
+    sample_axes = {side: values[[0, 0, 1, 1, 2, 2]] for side, values in axes.items()}
+    _, metrics = native_height_material_plane_residuals(
+        samples, names, tracks, cursors, side_axes=sample_axes,
+        native_geometry=geometry, foot_scale=scale, wrap=True, return_metrics=True)
+    assert metrics["sampleCount"] == 2  # Neither gap nor unverified seam is owned.
+    assert metrics["maximumErrorMeters"] < 1e-10
+    assert not stance_contact_residuals(
+        seed, points, source_xyz, planar, points[0]).any()

@@ -36,6 +36,24 @@ import java.util.UUID
  */
 class WorkoutHistoryStoreDataLayerGsonTest {
 
+    @Test
+    fun cyclingPowerSamplesRoundTripAndLegacyHistoryDefaultsToEmpty() {
+        val historyId = UUID.randomUUID()
+        val history = syntheticHistoryStore(syntheticOrderedSet(historyId)).WorkoutHistory.copy(
+            cyclingPowerSamples = listOf(
+                com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerHistorySample(
+                    123456L, 200, 85f, 49f, UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), 123_000_000L,
+                ),
+                com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerHistorySample(123789L, 0, null, null),
+            ),
+        )
+        val gson = dataLayerWorkoutHistoryGson()
+        val json = gson.toJsonTree(history).asJsonObject
+        assertEquals(history.cyclingPowerSamples, gson.fromJson(json, WorkoutHistory::class.java).cyclingPowerSamples)
+        json.remove("cyclingPowerSamples")
+        assertTrue(gson.fromJson(json, WorkoutHistory::class.java).cyclingPowerSamples.isEmpty())
+    }
+
     /**
      * Mirrors the production Wear sender ([com.gabstra.myworkoutassistant.data.sendWorkoutHistoryStore])
      * and mobile receiver builders, including the explicit [UIntAdapter] that keeps nullable `UInt?`

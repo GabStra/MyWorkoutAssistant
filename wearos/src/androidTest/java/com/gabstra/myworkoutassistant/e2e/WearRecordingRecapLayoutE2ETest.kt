@@ -15,6 +15,11 @@ import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.graphics.asAndroidBitmap
+import android.graphics.Bitmap
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
@@ -22,7 +27,6 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import androidx.test.uiautomator.UiDevice
 import com.gabstra.myworkoutassistant.composables.HeartRateCircularChart
 import com.gabstra.myworkoutassistant.composables.ProgressionInfo
 import com.gabstra.myworkoutassistant.composables.ProgressionSectionContent
@@ -61,13 +65,16 @@ class WearRecordingRecapLayoutE2ETest {
         android.os.SystemClock.sleep(300)
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val folder = File(context.getExternalFilesDir(null), "recording-recap-layout").apply { mkdirs() }
-        assertTrue(UiDevice.getInstance(InstrumentationRegistry.getInstrumentation()).takeScreenshot(File(folder, name)))
+        File(folder, name).outputStream().use { output ->
+            assertTrue(composeRule.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, output))
+        }
     }
 
     @Test fun freeformRecordingAndSavedRecapOnRoundScreen() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val scale = mutableFloatStateOf(1f)
         val saved = androidx.compose.runtime.mutableStateOf(false)
+        var closeClicks = 0
         val source = FreeformHeartRateSource.WATCH_SENSOR
         val sourceState = FreeformHeartRateSourceState(source, available = true, collecting = true,
             status = FreeformHeartRateStatus.STREAMING, bpm = 132, hasProducedSample = true)
@@ -117,15 +124,25 @@ class WearRecordingRecapLayoutE2ETest {
                             lowerBoundMaxHRPercent = null, upperBoundMaxHRPercent = null,
                             bottomPositioned = true,
                         ) }) else null,
-                        onStartClick = {}, onStopClick = {}, onCloseClick = {},
+                        onStartClick = {}, onStopClick = {}, onCloseClick = { closeClicks++ },
                     )
                 }
             }
         }
+        val screenBounds = composeRule.onRoot().fetchSemanticsNode().boundsInRoot
+        val indicatorBounds = composeRule.onNodeWithTag("freeformVerticalPageIndicator").fetchSemanticsNode().boundsInRoot
+        assertTrue("Vertical page indicator must be centered on the watch face",
+            kotlin.math.abs(screenBounds.center.y - indicatorBounds.center.y) <= 1f)
         capture("freeform-recording.png")
-        composeRule.onNodeWithTag("freeformStatsList").performTouchInput { swipeUp(startY = centerY + 45f, endY = centerY - 45f) }
+        composeRule.runOnIdle { scale.floatValue = 1.3f }
+        capture("freeform-recording-large-text.png")
+        composeRule.runOnIdle { scale.floatValue = 1f }
+        composeRule.onNodeWithTag("freeformVerticalPager").performTouchInput { swipeUp() }
         capture("freeform-recording-scrolled.png")
-        composeRule.onNodeWithTag("freeformStatsList").performTouchInput { swipeUp(startY = centerY + 45f, endY = centerY - 45f) }
+        composeRule.runOnIdle { scale.floatValue = 1.3f }
+        composeRule.onNodeWithText("08:06").assertIsDisplayed()
+        capture("freeform-running-large-text.png")
+        composeRule.runOnIdle { scale.floatValue = 1f }
         composeRule.onNodeWithText("08:06").assertIsDisplayed()
         composeRule.onNodeWithText("132").assertIsDisplayed()
         // The live readout must be moving pace, never the legacy total-duration average pace.
@@ -141,6 +158,67 @@ class WearRecordingRecapLayoutE2ETest {
         capture("freeform-recap-calories.png")
         composeRule.runOnIdle { scale.floatValue = 1.3f }
         capture("freeform-recap-large-text.png")
+        composeRule.onNodeWithTag("freeformRecapDone").performScrollTo()
+        composeRule.onNodeWithTag("freeformStatsList").performTouchInput { swipeUp() }
+        capture("freeform-recap-done.png")
+        composeRule.onNodeWithTag("freeformRecapDone").assertIsDisplayed().performClick()
+        composeRule.waitForIdle()
+        assertTrue("Saved recap must remain closeable after scrolling", closeClicks == 1)
+    }
+
+    @Test fun interruptedFreeformRecapWithoutDataRemainsCloseable() {
+        var closeClicks = 0
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        composeRule.setContent {
+            MyWorkoutAssistantTheme {
+                FreeformRecordingStatusPage(
+                    extraHeaderSpace = 0.dp,
+                    state = FreeformRecordingState(status = FreeformRecordingStatus.SAVED,
+                        failure = com.gabstra.myworkoutassistant.services.FreeformRecordingFailure.INTERRUPTED),
+                    savedSession = null, savedSessionResolved = true, nowEpochMs = 0L,
+                    distanceUnit = DistanceUnit.KILOMETERS, showCalories = false,
+                    heartRateStatusText = null, showHeartRateOverlay = false, heartRateOverlay = null,
+                    onStartClick = {}, onStopClick = {}, onCloseClick = { closeClicks++ },
+                )
+            }
+        }
+        composeRule.onNodeWithText(context.getString(
+            com.gabstra.myworkoutassistant.R.string.freeform_recording_interrupted_title)).assertIsDisplayed()
+        composeRule.onNodeWithTag("freeformRecapDone").performScrollTo()
+        composeRule.onNodeWithTag("freeformStatsList").performTouchInput { swipeUp() }
+        composeRule.onNodeWithTag("freeformRecapDone").performClick()
+        composeRule.waitForIdle()
+        assertTrue("Interrupted recap must remain closeable", closeClicks == 1)
+    }
+
+    @Test fun freeformPagesKeepRunningAndSensorStatusReachable() {
+        val scale = mutableFloatStateOf(1f)
+        composeRule.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, scale.floatValue)) {
+            MyWorkoutAssistantTheme {
+                FreeformRecordingStatusPage(
+                    extraHeaderSpace = 0.dp,
+                    state = FreeformRecordingState(
+                        status = FreeformRecordingStatus.RECORDING, startedAtEpochMs = 100_000L,
+                        runningGpsEnabled = true, runDistanceMeters = 1234.0,
+                        runMovingDurationMillis = 600_000L, runMovingDistanceMeters = 1234.0,
+                        heartRateSelected = true, cyclingPowerSelected = true,
+                    ),
+                    savedSession = null, nowEpochMs = 700_000L,
+                    distanceUnit = DistanceUnit.KILOMETERS, showCalories = false,
+                    heartRateStatusText = "Sensor reconnecting", showHeartRateOverlay = true,
+                    heartRateOverlay = null, onStartClick = {}, onStopClick = {}, onCloseClick = {},
+                )
+            }
+            }
+        }
+        composeRule.onNodeWithTag("freeformVerticalPager").performTouchInput { swipeUp() }
+        composeRule.onNodeWithText("08:06").assertIsDisplayed()
+        composeRule.onNodeWithTag("freeformSecondaryElapsed_RUNNING").assertIsDisplayed()
+        composeRule.onNodeWithTag("freeformVerticalPager").performTouchInput { swipeUp() }
+        composeRule.onNodeWithText("Sensor reconnecting").assertIsDisplayed()
+        composeRule.onNodeWithText("200 W").assertDoesNotExist()
     }
 
     @Test fun structuredWorkoutRecapOnRoundScreen() {
@@ -158,7 +236,7 @@ class WearRecordingRecapLayoutE2ETest {
                     persistenceSettledAndVerified = true,
                     onDoneClick = {}, progressionContent = {
                         ProgressionSectionContent(
-                            modifier = Modifier.weight(1f),
+                            inline = true, showHeader = false,
                             progressionData = listOf(ProgressionInfo("Bench Press", Ternary.ABOVE)),
                         )
                     },
@@ -171,12 +249,44 @@ class WearRecordingRecapLayoutE2ETest {
         capture("workout-recap-scrolled.png")
         composeRule.runOnIdle { showProgression.value = true }
         capture("workout-recap-before-progression.png")
+        composeRule.onNodeWithTag("workoutCompletionPrimaryAction").performScrollTo()
+        composeRule.onNodeWithTag("workoutRecapStats").performTouchInput { swipeUp() }
+        capture("workout-recap-action.png")
         composeRule.onNodeWithText("Next").performClick()
         capture("workout-recap-with-progression.png")
         composeRule.runOnIdle { scale.floatValue = 1.3f; showProgression.value = false }
         capture("workout-recap-large-text.png")
         composeRule.runOnIdle { showProgression.value = true }
         capture("workout-progression-large-text.png")
+    }
+
+    @Test fun longComparisonScrollsThroughAllExercisesToDone() {
+        var doneClicks = 0
+        composeRule.setContent {
+            MyWorkoutAssistantTheme {
+                Box(modifier = Modifier.size(198.dp).clipToBounds()) {
+                    WorkoutCompleteScreenContent(
+                        workoutName = "Strength", progressionDataCalculated = true,
+                        progressionIsEmpty = false, persistenceSettledAndVerified = true,
+                        onDoneClick = { doneClicks++ }, progressionContent = {
+                            ProgressionSectionContent(
+                                inline = true, showHeader = false,
+                                progressionData = (1..12).map { ProgressionInfo("Exercise $it", Ternary.ABOVE) },
+                            )
+                        },
+                    )
+                }
+            }
+        }
+        composeRule.onNodeWithText("Exercise 12").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("workoutComparisonHeader").assertIsDisplayed()
+        composeRule.onNodeWithTag("workoutCompletionPrimaryAction").performScrollTo()
+        composeRule.onNodeWithTag("workoutRecapStats").performTouchInput { swipeUp() }
+        composeRule.onNodeWithTag("workoutComparisonHeader").assertIsDisplayed()
+        capture("workout-long-comparison-end.png")
+        composeRule.onNodeWithTag("workoutCompletionPrimaryAction").performClick()
+        composeRule.waitForIdle()
+        assertTrue("Done must remain reachable after a long comparison", doneClicks == 1)
     }
 
     @Test fun completionWaitsForPendingProgressionAndKeepsExplicitFallback() {
@@ -200,6 +310,7 @@ class WearRecordingRecapLayoutE2ETest {
             }
         }
 
+        composeRule.onNodeWithTag("workoutCompletionPrimaryAction").performScrollTo()
         composeRule.onNodeWithText(context.getString(com.gabstra.myworkoutassistant.R.string.wear_completion_loading_comparison))
             .assertIsDisplayed()
             .assertIsNotEnabled()
@@ -284,7 +395,7 @@ class WearRecordingRecapLayoutE2ETest {
         assertTrue("A verified session must be closeable", doneClicks == 1)
     }
 
-    @Test fun longRecapFitsSmallWatch4BoundsWithPinnedExit() {
+    @Test fun longRecapScrollsToExitOnSmallWatch4() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         var doneClicks = 0
 
@@ -313,6 +424,7 @@ class WearRecordingRecapLayoutE2ETest {
 
         composeRule.onNodeWithTag("workoutRecapStats").assertIsDisplayed()
         composeRule.onNodeWithTag("workoutCompletionPrimaryAction")
+            .performScrollTo()
             .assertIsDisplayed()
             .assertIsEnabled()
             .assertHasClickAction()

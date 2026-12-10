@@ -174,6 +174,7 @@ from exercise_motion_pkg.segment_detection import (
     merge_detection_intervals,
     normalize_window_relative_seconds,
     parse_detection_payload,
+    parse_boundary_refinement_payload,
 )
 from exercise_motion_pkg.video_utils import BasicVideoMetadata, convert_video_to_webm, read_basic_video_metadata, trim_video
 from exercise_motion_pkg.reconstruction_smpl_preview import (
@@ -817,6 +818,76 @@ def test_explicit_segment_max_still_overrides_automatic_estimate() -> None:
     )
 
     assert bake_and_rank_module.resolved_segment_max_seconds(request) == pytest.approx(12.0)
+
+
+def test_boundary_refinement_binds_displayed_seek_label_to_verified_exposure():
+    span = DetectedSpan(0.0, 8.04, 0.9, 0.0, [])
+    exposures = [index / 25 for index in range(202)]
+    refined = parse_boundary_refinement_payload(
+        payload={"start_time_sec": 0.0, "end_time_sec": 7.99},
+        selected_span=span,
+        verified_exposure_times=exposures,
+    )
+    assert refined is not None
+    assert refined.end_seconds == pytest.approx(8.04)
+
+
+def test_boundary_refinement_exposure_end_is_half_open_and_rejects_bad_identity():
+    span = DetectedSpan(0.0, 2.0, 0.9, 0.0, [])
+    exposures = [0.0, 0.04, 0.08, 0.12]
+    interior = parse_boundary_refinement_payload(
+        payload={"start_time_sec": 0.0, "end_time_sec": 0.04},
+        selected_span=span,
+        verified_exposure_times=exposures,
+    )
+    assert interior is not None
+    assert interior.end_seconds == pytest.approx(0.08)
+    assert parse_boundary_refinement_payload(
+        payload={"start_time_sec": 0.0, "end_time_sec": 0.13},
+        selected_span=span,
+        verified_exposure_times=exposures,
+    ) is None
+
+
+def test_boundary_refinement_rejects_missing_exposure_identity_without_claiming_refinement(
+    tmp_path, monkeypatch,
+):
+    import exercise_motion_pkg.segment_detection as segment_detection
+
+    video_path = tmp_path / "source.mp4"
+    video_path.write_bytes(b"fixture")
+    selected_span = DetectedSpan(0.0, 2.0, 0.9, 0.0, [])
+    output_dir = tmp_path / "boundary_refinement"
+    monkeypatch.setattr(
+        segment_detection,
+        "load_verified_source_frame_clock",
+        lambda *args, **kwargs: {"frames": [{"outputPtsSec": 0.0}, {"outputPtsSec": 2.0}]},
+    )
+    monkeypatch.setattr(segment_detection, "extract_window_frames", lambda **kwargs: [])
+    monkeypatch.setattr(
+        segment_detection,
+        "extract_json_object",
+        lambda raw: {"start_time_sec": 0.0, "end_time_sec": 1.0},
+    )
+
+    class Client:
+        def caption_images(self, **kwargs):
+            return '{"start_time_sec":0.0,"end_time_sec":1.0}'
+
+    result = segment_detection.refine_selected_chunk_boundaries(
+        video_path=video_path,
+        output_dir=output_dir,
+        client=Client(),
+        selected_span=selected_span,
+        settings=DetectionSettings(),
+        exercise_name="Woodchopper",
+    )
+
+    decision = json.loads((output_dir / "boundary_refinement_decision.json").read_text())
+    assert result == selected_span  # unchanged span is conservative, not verified refinement
+    assert decision["accepted"] is False
+    assert decision["refinement_verified"] is False
+    assert decision["fallback"] == "unchanged_selected_span"
 
 
 def test_boundary_refinement_cannot_shrink_below_contract_duration_floor() -> None:
@@ -28124,6 +28195,96 @@ def test_source_cut_equipment_conflict_requires_matching_positive_scorecard() ->
     ) is False
 
 
+def test_source_cut_equipment_conflict_matches_each_structured_requirement() -> None:
+    ranking = LoopRanking(
+        score=0.95,
+        model_score=0.95,
+        reasons=["source_candidate_scorecard_passed"],
+        raw_response="{}",
+        payload={
+            "selectedScorecard": {
+                "id": "A",
+                "passed": True,
+                "requiredEquipment": "weight vest, nordic curl setup",
+                "namedEquipmentEngagedStatus": "engaged",
+            }
+        },
+    )
+    contract = {
+        "motionContext": {
+            "primaryEquipment": {"type": "WEIGHT_VEST", "name": "weighted vest"},
+            "requiredAccessories": [
+                {"type": "NORDIC_CURL_SETUP", "name": "padded ankle restraint"}
+            ],
+        }
+    }
+
+    def eligible(visible: list[str], **kwargs: object) -> bool:
+        return bake_and_rank_module.source_cut_scorecard_confirms_required_equipment(
+            ranking,
+            candidate_id=str(kwargs.pop("candidate_id", "A")),
+            equipment_observation={
+            "requiredEquipmentNames": ["weight vest", "nordic curl setup"],
+                "visibleEquipment": visible,
+                "passed": False,
+            },
+            exercise_name="Any exercise",
+            exercise_motion_contract=contract,
+            **kwargs,
+        )
+
+    assert eligible(["ab wheel"])
+    assert eligible([])
+    assert not bake_and_rank_module.source_cut_scorecard_confirms_required_equipment(
+        ranking,
+        candidate_id="A",
+        equipment_observation={
+            "requiredEquipmentNames": ["weight vest", "nordic curl setup"],
+            "visibleEquipment": ["weight vest", "nordic curl setup"],
+            "passed": True,
+        },
+        exercise_name="Any exercise",
+        exercise_motion_contract=contract,
+    )
+    assert not eligible(["weight vest", "padded ankle restraint"], candidate_id="B")
+
+
+def test_source_cut_equipment_conflict_uses_only_existing_ontology_aliases() -> None:
+    ranking = LoopRanking(
+        score=0.95,
+        reasons=[],
+        payload={"selectedScorecard": {
+            "id": "A",
+            "passed": True,
+            "requiredEquipment": "ab roller",
+            "namedEquipmentEngagedStatus": "engaged",
+        }},
+    )
+    observation = {
+        "requiredEquipmentNames": ["ab wheel"],
+        "visibleEquipment": ["ab wheel"],
+        "passed": False,
+    }
+
+    ranking.payload["selectedScorecard"]["requiredEquipment"] = "ab roller"
+    assert bake_and_rank_module.source_cut_scorecard_confirms_required_equipment(
+        ranking, candidate_id="A", equipment_observation=observation,
+    )
+    observation["requiredEquipmentNames"] = ["weight vest"]
+    assert not bake_and_rank_module.source_cut_scorecard_confirms_required_equipment(
+        ranking, candidate_id="A", equipment_observation=observation,
+    )
+    assert not bake_and_rank_module.source_cut_scorecard_confirms_required_equipment(
+        ranking,
+        candidate_id="A",
+        equipment_observation={
+            "requiredEquipmentNames": ["ab wheel"],
+            "visibleEquipment": ["ab wheel"],
+            "passed": True,
+        },
+    )
+
+
 def test_source_cut_equipment_conflict_repair_adjudicates_only_disputed_claim(
     tmp_path: Path,
 ) -> None:
@@ -33354,6 +33515,19 @@ def test_generate_candidate_motion_trims_llm_selected_source_segment(
 
     monkeypatch.setattr(bake_and_rank_module, "detect_exercise_segment", fake_detect_exercise_segment)
     monkeypatch.setattr(bake_and_rank_module, "trim_video", fake_trim_video)
+    def fake_materialize(**kwargs: object) -> tuple[Path, str]:
+        candidate = kwargs["candidate"]
+        candidate_id = str(candidate["candidateId"])
+        candidate_path = tmp_path / f"source_candidate_{candidate_id}" / "selected.mp4"
+        candidate_path.parent.mkdir(parents=True, exist_ok=True)
+        candidate_path.write_bytes(candidate_id.encode("ascii"))
+        return candidate_path, "fixture"
+
+    monkeypatch.setattr(
+        bake_and_rank_module,
+        "materialize_source_cut_candidate_for_exact_validation",
+        fake_materialize,
+    )
     monkeypatch.setattr(
         bake_and_rank_module,
         "prepare_reconstruction_inference_video",
@@ -33895,8 +34069,13 @@ def test_exact_pose_multi_cycle_source_with_missing_equipment_skips_sibling_cycl
     )
     monkeypatch.setattr(
         bake_and_rank_module,
-        "validate_exact_pre_reconstruction_source_video",
-        fake_validate_exact_pre_reconstruction_source_video,
+        "validate_exact_source_with_cached_gpu_handoff",
+        lambda **kwargs: fake_validate_exact_pre_reconstruction_source_video(**kwargs),
+    )
+    monkeypatch.setattr(
+        bake_and_rank_module,
+        "validate_exact_source_with_cached_gpu_handoff",
+        lambda **kwargs: fake_validate_exact_pre_reconstruction_source_video(**kwargs),
     )
     monkeypatch.setattr(
         bake_and_rank_module,
@@ -34060,9 +34239,14 @@ def test_exact_pose_confirmation_uses_retained_source_reference_provenance(
 
 
 
-def test_source_cut_confirmation_parent_window_fallback_rescues_fragmented_windows(
+@pytest.mark.parametrize("semantic_review_status", [
+    "valid", "missing", "wrong_candidate", "wrong_window", "equipment_unresolved",
+    "equipment_missing",
+])
+def test_source_cut_confirmation_parent_fallback_requires_own_review_and_clearance(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
+    semantic_review_status: str,
 ) -> None:
     candidate_a = source_cut_confirmation_test_candidate(
         tmp_path, "A", start_seconds=16.37, end_seconds=17.45
@@ -34083,6 +34267,9 @@ def test_source_cut_confirmation_parent_window_fallback_rescues_fragmented_windo
             "sourceCutScorecardCandidates": [
                 {"id": "A", "passed": True, "score": 0.96},
                 {"id": "D", "passed": True, "score": 0.94},
+                # Deliberately stale same-ID ranking evidence must not stand
+                # in for the fresh review of the parent fallback window.
+                {"id": "PARENT", "passed": True, "score": 0.99},
             ],
             "sourceCutCandidates": [candidate_a, candidate_b],
         },
@@ -34090,6 +34277,7 @@ def test_source_cut_confirmation_parent_window_fallback_rescues_fragmented_windo
     source_video = tmp_path / "source.mp4"
     source_video.write_bytes(b"source-video")
     validation_calls: list[str] = []
+    fresh_fallback_rows: list[dict[str, object]] = []
 
     def fake_trim_video(**kwargs: object) -> Path:
         output_path = Path(kwargs["output_path"])
@@ -34121,6 +34309,19 @@ def test_source_cut_confirmation_parent_window_fallback_rescues_fragmented_windo
         }
 
     monkeypatch.setattr(bake_and_rank_module, "trim_video", fake_trim_video)
+
+    def fake_materialize(**kwargs: object) -> tuple[Path, str]:
+        candidate_id = str(kwargs["candidate"]["candidateId"])
+        candidate_path = tmp_path / f"source_candidate_{candidate_id}" / "selected.mp4"
+        candidate_path.parent.mkdir(parents=True, exist_ok=True)
+        candidate_path.write_bytes(candidate_id.encode("ascii"))
+        return candidate_path, "fixture"
+
+    monkeypatch.setattr(
+        bake_and_rank_module,
+        "materialize_source_cut_candidate_for_exact_validation",
+        fake_materialize,
+    )
     monkeypatch.setattr(
         bake_and_rank_module, "exact_pose_single_cycle_refinement_candidates",
         lambda candidate, validation, **kwargs: [],
@@ -34128,13 +34329,45 @@ def test_source_cut_confirmation_parent_window_fallback_rescues_fragmented_windo
     monkeypatch.setattr(
         bake_and_rank_module,
         "confirm_pre_reconstruction_named_equipment",
-        lambda **_kwargs: {"passed": True, "reason": "test_equipment_observed"},
+        lambda **_kwargs: {
+            "passed": semantic_review_status != "equipment_unresolved",
+            "reason": "test_equipment_observed",
+        },
     )
     monkeypatch.setattr(
         bake_and_rank_module,
-        "validate_exact_pre_reconstruction_source_video",
-        fake_validate_exact_pre_reconstruction_source_video,
+        "validate_exact_source_with_cached_gpu_handoff",
+        lambda **kwargs: fake_validate_exact_pre_reconstruction_source_video(**kwargs),
     )
+
+    def semantic_review(candidate: dict[str, object]) -> dict[str, object] | None:
+        if semantic_review_status in {"missing", "equipment_missing"}:
+            return None
+        candidate_id = str(candidate["candidateId"])
+        start = float(candidate["startSeconds"])
+        end = float(candidate["endSeconds"])
+        if semantic_review_status == "wrong_candidate":
+            candidate_id = "OTHER"
+        if semantic_review_status == "wrong_window":
+            end -= 0.1
+        row = {
+            "passed": True,
+            "id": candidate_id,
+            "identityMatch": "match",
+            "confidence": 0.96,
+            "movementTopologyEvidence": {
+                "phaseTimingEvidence": {
+                    "candidateId": candidate_id,
+                    "candidateWindowSourceSeconds": {"start": start, "end": end},
+                    "sampleBinsById": {"phase": {"sampleBins": [
+                        {"frameId": "start", "sheetSha256": "a" * 64, "sourceTimestampSeconds": start},
+                        {"frameId": "end", "sheetSha256": "b" * 64, "sourceTimestampSeconds": end},
+                    ]}},
+                }
+            },
+        }
+        fresh_fallback_rows.append(row)
+        return row
 
     confirmed, _ = bake_and_rank_module.select_exact_pose_confirmed_source_cut(
         ranking,
@@ -34146,17 +34379,33 @@ def test_source_cut_confirmation_parent_window_fallback_rescues_fragmented_windo
         source_window=DetectionWindow(
             index=0, start_seconds=16.37, end_seconds=19.87
         ),
+        child_semantic_review=semantic_review,
     )
 
     assert confirmed.payload is not None
-    assert confirmed.payload["sourceCutDeterministicConfirmationPassed"] is True
-    assert confirmed.payload["selectedCandidateId"] == "PARENT"
+    expected_pass = semantic_review_status == "valid"
+    assert confirmed.payload["sourceCutDeterministicConfirmationPassed"] is expected_pass, confirmed.payload["sourceCutDeterministicConfirmationAttempts"]
+    if expected_pass:
+        assert confirmed.payload["selectedCandidateId"] == "PARENT"
     attempts = confirmed.payload["sourceCutDeterministicConfirmationAttempts"]
-    assert attempts[-1]["candidateId"] == "PARENT"
-    assert attempts[-1]["passed"] is True
+    assert attempts[-1]["candidateId"] == "PARENT", attempts
+    assert attempts[-1]["passed"] is expected_pass
     assert all(a["candidateId"] != "PARENT" for a in attempts[:-1])
     parent_attempt = attempts[-1]
-    assert parent_attempt["targetBlindEquipmentObservation"]["passed"] is None
+    assert parent_attempt["targetBlindEquipmentObservation"]["passed"] is (
+        semantic_review_status != "equipment_unresolved"
+    )
+    assert parent_attempt["childSemanticApproval"]["approved"] is (
+        semantic_review_status in {"valid", "equipment_unresolved"}
+    )
+    if semantic_review_status in {"missing", "equipment_missing"}:
+        assert parent_attempt["childSemanticApproval"]["reason"] == (
+            "child_semantic_review_missing_or_rejected"
+        )
+    if expected_pass:
+        # The selected fallback carries the fresh callback row, not the stale
+        # same-ID ranking scorecard, through selector output.
+        assert confirmed.payload["selectedScorecard"] == fresh_fallback_rows[-1]
     assert validation_calls[-1] == "PARENT"
 
 
@@ -45674,7 +45923,9 @@ def test_final_output_source_contact_sheets_use_exact_selected_source_window(
         llm_time_range_cut_applied=True,
     )
     captured: dict[str, object] = {}
-    sheet_path = tmp_path / "sheet.jpg"
+    output = tmp_path / "source"
+    output.mkdir()
+    sheet_path = output / "sheet.jpg"
 
     monkeypatch.setattr(
         bake_and_rank_module,
@@ -45686,13 +45937,21 @@ def test_final_output_source_contact_sheets_use_exact_selected_source_window(
         captured.update(kwargs)
         return [sheet_path]
 
+    sheet_path.parent.mkdir(parents=True, exist_ok=True)
+    sheet_path.write_bytes(b"manifest-bound sheet")
+    (output / "contact_sheet_evidence.json").write_text(json.dumps({
+        "sheets": {sheet_path.name: {
+            "sha256": bake_and_rank_module.file_sha256(sheet_path),
+        }},
+    }))
+
     monkeypatch.setattr(
         bake_and_rank_module,
         "render_video_window_contact_sheet",
         fake_render_video_window_contact_sheet,
     )
 
-    result = bake_and_rank_module.final_output_source_contact_sheets(item, output_dir=tmp_path / "source")
+    result = bake_and_rank_module.final_output_source_contact_sheets(item, output_dir=output)
 
     assert result == [sheet_path]
     assert captured["video_path"] == selected_segment
@@ -45700,6 +45959,41 @@ def test_final_output_source_contact_sheets_use_exact_selected_source_window(
     assert isinstance(window, DetectionWindow)
     assert window.start_seconds == pytest.approx(1.25)
     assert window.end_seconds == pytest.approx(3.75)
+
+
+def test_final_output_source_contact_sheets_returns_manifest_sheets_not_individual_frames(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    candidate_workspace = tmp_path / "candidate"
+    selected_segment = candidate_workspace / "input" / "selected_segment.mp4"
+    selected_segment.parent.mkdir(parents=True)
+    selected_segment.write_bytes(b"video")
+    item = ReviewItem(
+        exercise_index=0, candidate_rank=0, loop_index=-1, exercise_name="Back Squat",
+        candidate_title="Back Squat", candidate_workspace=candidate_workspace,
+        preview_html_path=candidate_workspace / "preview.html",
+        skeleton_path=candidate_workspace / "skeleton.json",
+        review_video_path=candidate_workspace / "review.webm", duration_sec=2.0,
+        loop_start_seconds=0.0, loop_end_seconds=2.0, candidate={"videoId": "squat"},
+    )
+    output = tmp_path / "source"
+    frames = [output / f"frame_{index:02d}.jpg" for index in range(1, 17)]
+    sheets = [output / "contact_sheet_01.jpg", output / "contact_sheet_02.jpg"]
+    for path in [*frames, *sheets]:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(path.name.encode())
+    (output / "contact_sheet_evidence.json").write_text(json.dumps({
+        "sheets": {path.name: {"sha256": bake_and_rank_module.file_sha256(path)}
+                   for path in sheets},
+        "selected": [{"imagePath": str(path)} for path in frames],
+    }))
+    monkeypatch.setattr(bake_and_rank_module, "read_basic_video_metadata",
+                        lambda _path: SimpleNamespace(duration_seconds=2.0))
+    monkeypatch.setattr(bake_and_rank_module, "render_video_window_contact_sheet",
+                        lambda **_kwargs: frames)
+
+    assert bake_and_rank_module.final_output_source_contact_sheets(item, output_dir=output) == sheets
+    assert bake_and_rank_module.source_cut_sample_frame_paths(output) == frames
 
 
 def test_selected_input_video_falls_back_to_retained_source_review_video(tmp_path: Path) -> None:
@@ -56818,6 +57112,409 @@ def test_kinematic_cut_alternating_pair_groups_complete_adjacent_cycles_without_
     for proposal in propose_source_cut(contract={'completionMode': 'alternating_pair'},
                                       dominant_pose_samples=gapped, max_proposals=4):
         assert not proposal.start_seconds < 4 < 8 < proposal.end_seconds
+
+
+def test_kinematic_cut_once_pair_preserves_separated_observed_reps() -> None:
+    from exercise_motion_pkg.kinematic_cut import propose_source_cut
+    samples = _kinematic_squat_samples()
+    proposals = propose_source_cut(
+        contract={'completionMode': 'alternating_pair', 'playbackMode': 'once'},
+        dominant_pose_samples=samples, max_proposals=4)
+    assert proposals
+    assert all(proposal.policy == 'once_pair' for proposal in proposals)
+    assert all(proposal.stats['completeMemberIntervals'][0]['endSeconds']
+               <= proposal.stats['completeMemberIntervals'][1]['startSeconds']
+               for proposal in proposals)
+    # Legacy loop pairs remain endpoint-shared.
+    loops = propose_source_cut(contract={'completionMode': 'alternating_pair'},
+                               dominant_pose_samples=samples, max_proposals=4)
+    assert loops
+    assert all(proposal.stats['completeMemberIntervals'][0]['endSeconds']
+               == proposal.stats['completeMemberIntervals'][1]['startSeconds']
+               for proposal in loops)
+
+
+def test_kinematic_cut_requires_open_pair_for_approved_both_sides_qualifier() -> None:
+    from exercise_motion_pkg.kinematic_cut import propose_source_cut
+
+    contract = {
+        "completionMode": "return_to_start",
+        "playbackMode": "once",
+        "variantQualifiers": ["Performed on both sides."],
+    }
+    proposals = propose_source_cut(
+        contract=contract,
+        dominant_pose_samples=_kinematic_squat_samples(),
+        max_proposals=4,
+        include_complete_pairs=True,
+    )
+
+    pairs = [proposal for proposal in proposals if proposal.policy == "once_pair"]
+    assert pairs
+    assert all(proposal.stats["distinctSideCoverageRequired"] is True for proposal in pairs)
+    assert all(
+        proposal.stats["completeMemberIntervals"][0]["endSeconds"]
+        <= proposal.stats["completeMemberIntervals"][1]["startSeconds"]
+        for proposal in pairs
+    )
+
+
+def test_once_playback_does_not_infer_loop_from_repetition_return_contract() -> None:
+    contract = {
+        'requiresReturnToStart': True,
+        'observableMotionSpec': {'requiresReturnToStart': True},
+        'playbackMode': 'once',
+    }
+    assert bake_and_rank_module.required_final_artifact_class(contract) is None
+    assert not bake_and_rank_module.exercise_requires_loop_continuity(
+        'Woodchopper', ranking_payload={'exerciseMotionContract': contract})
+    legacy_loop_contract = {
+        "requiresReturnToStart": True,
+        "observableMotionSpec": {"requiresReturnToStart": True},
+    }
+    assert bake_and_rank_module.required_final_artifact_class(
+        legacy_loop_contract
+    ) == "cyclic_rebake"
+
+
+def test_explicit_playback_mode_is_part_of_baked_identity_without_changing_legacy_identity() -> None:
+    from exercise_motion_pkg.artifact_state import baked_payload_identity
+
+    legacy = {"frames": [{"timeSec": 0.0}], "fps": 1.0, "loop": {"enabled": True}}
+    once = {**legacy, "playbackMode": "once"}
+    loop = {**legacy, "playbackMode": "loop"}
+    assert baked_payload_identity(legacy) == baked_payload_identity(
+        {**legacy, "playbackMode": None}
+    )
+    assert baked_payload_identity(once) != baked_payload_identity(loop)
+
+
+@pytest.mark.parametrize("playback_mode", ["once", "loop"])
+def test_staged_playback_mode_overrides_generated_contract_separately(playback_mode, monkeypatch, tmp_path) -> None:
+    from exercise_motion_pkg import bake_and_rank as bake
+
+    contract = {
+        "contractPolicyVersion": bake.EXERCISE_MOTION_CONTRACT_POLICY_VERSION,
+        "motionContext": {},
+        "groundContactMode": "floor",
+        "playbackMode": "loop" if playback_mode == "once" else "once",
+    }
+    monkeypatch.setattr(bake, "exercise_motion_contract_from_candidate", lambda _candidate: contract)
+    monkeypatch.setattr(bake, "normalize_exercise_motion_contract", lambda value, **_kwargs: value)
+    monkeypatch.setattr(bake, "exercise_motion_contract_is_usable", lambda *_args, **_kwargs: True)
+    monkeypatch.setattr(bake, "normalize_ground_contact_mode", lambda _value: "floor")
+    request = bake.BakeAndRankRequest(
+        candidates_json=tmp_path / "candidates.json",
+        workspace=tmp_path,
+        body_model_root=None,
+        pre_reconstruction_source_validation=True,
+        playback_mode=playback_mode,
+    )
+    resolver = bake.build_exercise_motion_contract_resolver(
+        request=request, caption_images=None,
+    )
+    assert resolver is not None
+    candidate = bake.RankedCandidate(
+        exercise_index=0, candidate_rank=0, exercise_id="woodchopper",
+        exercise_name="Dumbbell Woodchopper", exercise_slug="woodchopper",
+        candidate={"title": "source candidate"},
+    )
+    assert resolver(candidate)["playbackMode"] == playback_mode
+
+
+def test_source_pair_unit_once_keeps_source_identity_and_legacy_loop_guard() -> None:
+    from exercise_motion_pkg.source_evidence import verified_source_pair_execution_unit
+
+    hashes = [str(index) * 64 for index in range(1, 5)]
+    members = [
+        {"startSeconds": 0.0, "peakSeconds": 1.0, "endSeconds": 3.0},
+        {"startSeconds": 7.0, "peakSeconds": 8.0, "endSeconds": 10.0},
+    ]
+    unit = {
+        "executionUnitComplete": True,
+        "requiredSourceExposuresRetained": True,
+        "sourceVideoSha256": hashes[0],
+        "sourceOriginalVideoSha256": hashes[1],
+        "sourceManifestSha256": hashes[2],
+        "selectedFrameClockSha256": hashes[3],
+        "memberIntervals": members,
+        "playbackMode": "once",
+    }
+    mapping = {
+        "verified": True,
+        "selectedSegmentSha256": hashes[0],
+        "parentSourceSha256": hashes[1],
+        "selectionReceiptSha256": hashes[2],
+        "selectedFrameClockReceiptSha256": hashes[3],
+    }
+    payload = {
+        "preReconstructionSourceIntervalAuthority": {
+            "authoritative": True,
+            "playbackMode": "once",
+            "sourcePairExecutionUnit": unit,
+        },
+        "sourcePoseCameraReference": {"sourceTimelineMapping": mapping},
+    }
+    assert verified_source_pair_execution_unit(payload) == unit
+    loop_payload = {
+        **payload,
+        "preReconstructionSourceIntervalAuthority": {
+            **payload["preReconstructionSourceIntervalAuthority"],
+            "playbackMode": "loop",
+            "sourcePairExecutionUnit": {**unit, "playbackMode": "loop"},
+        },
+    }
+    assert verified_source_pair_execution_unit(loop_payload) is None
+    assert verified_source_pair_execution_unit(
+        {**payload, "sourcePoseCameraReference": {"sourceTimelineMapping": {
+            **mapping, "selectedSegmentSha256": "f" * 64,
+        }}}
+    ) is None
+
+
+@pytest.mark.parametrize("gap_case", ["continuous", "missing", "occluded", "discontinuous"])
+def test_open_pair_requires_observed_source_continuity_across_transition(gap_case, monkeypatch) -> None:
+    from exercise_motion_pkg import bake_and_rank as bake
+
+    frames = []
+    for index in range(101):
+        time_sec = index / 10
+        if gap_case == "missing" and 4.0 < time_sec < 6.0:
+            continue
+        keypoints = {f"joint_{joint}": [0.1 * joint, 0.1 * index, 0.99]
+                     for joint in range(8)}
+        if gap_case == "occluded" and 4.0 < time_sec < 6.0:
+            keypoints = {"joint_0": [0, 0, 0.1]}
+        if gap_case == "discontinuous" and 4.0 < time_sec < 6.0:
+            time_sec += 1.0
+        if gap_case == "continuous":
+            joints = {name: point[:2] + [0.0] for name, point in keypoints.items()}
+            frames.append({
+                "sourceTimeSec": round(time_sec, 3),
+                "joints": joints,
+                "jointConfidence": {name: point[2] for name, point in keypoints.items()},
+            })
+        else:
+            frames.append({"sourceTimeSec": round(time_sec, 3), "keypoints": keypoints})
+    # Member endpoint/phase checks are mocked independently; this regression
+    # isolates the requirement for actual source samples through the transition.
+    contract = {"playbackMode": "once"}
+    monkeypatch.setattr(bake, "full_repetition_phase_completeness_metrics_from_payload",
+                        lambda *args, **kwargs: {"passed": True, "hasSingleMajorCycle": True})
+    monkeypatch.setattr(
+        bake, "full_repetition_phase_completeness_metrics_from_source_pose_payload",
+        lambda *args, **kwargs: {"passed": True, "hasSingleMajorCycle": True},
+    )
+    monkeypatch.setattr(bake, "source_pose_endpoint_feature_summary", lambda *args, **kwargs: {})
+    monkeypatch.setattr(bake, "validate_source_pose_endpoints_against_contract",
+                        lambda *args, **kwargs: {"passed": True})
+    import exercise_motion_pkg.source_evidence as source_evidence
+    monkeypatch.setattr(source_evidence, "resolve_paired_cycle_semantics",
+                        lambda *args, **kwargs: {"passed": True})
+    monkeypatch.setattr(source_evidence, "source_requirements", lambda *args, **kwargs: [])
+    contract = {"playbackMode": "once"}
+    result = bake.complete_source_pair_phase_metrics(
+        {"frames": frames}, exercise_name="Woodchopper", contract=contract,
+        member_intervals=[
+            {"startSeconds": 0.0, "peakSeconds": 1.0, "endSeconds": 3.0},
+            {"startSeconds": 7.0, "peakSeconds": 8.0, "endSeconds": 10.0},
+        ])
+    transition_passed = result.get("observedTransition", {}).get("passed")
+    assert transition_passed is (gap_case == "continuous")
+
+
+@pytest.mark.parametrize("defect", ["nan_joint", "near_zero_confidence"])
+def test_open_pair_bridge_rejects_non_observation(defect, monkeypatch) -> None:
+    from exercise_motion_pkg import bake_and_rank as bake
+    import exercise_motion_pkg.source_evidence as source_evidence
+
+    frames = []
+    times = [round(index * 0.12, 3) for index in range(67)]
+    times.extend([8.0])
+    for index, timestamp in enumerate(times):
+        joints = {f"joint_{joint}": [0.1 * joint, 0.1 * index, 0.0]
+                  for joint in range(8)}
+        confidence = {name: 0.99 for name in joints}
+        if defect == "nan_joint" and 4.0 <= timestamp <= 4.2:
+            joints["joint_3"][1] = float("nan")
+        if defect == "near_zero_confidence" and 4.0 <= timestamp <= 4.2:
+            confidence = {name: 1e-12 for name in joints}
+        frames.append({"sourceTimeSec": timestamp, "joints": joints,
+                       "jointConfidence": confidence})
+    monkeypatch.setattr(
+        bake, "full_repetition_phase_completeness_metrics_from_payload",
+        lambda *args, **kwargs: {"passed": True, "hasSingleMajorCycle": True},
+    )
+    monkeypatch.setattr(
+        bake, "full_repetition_phase_completeness_metrics_from_source_pose_payload",
+        lambda *args, **kwargs: {"passed": True, "hasSingleMajorCycle": True},
+    )
+    monkeypatch.setattr(bake, "source_pose_endpoint_feature_summary", lambda *args, **kwargs: {})
+    monkeypatch.setattr(
+        bake, "validate_source_pose_endpoints_against_contract",
+        lambda *args, **kwargs: {"passed": True},
+    )
+    monkeypatch.setattr(source_evidence, "resolve_paired_cycle_semantics",
+                        lambda *args, **kwargs: {"passed": True})
+    monkeypatch.setattr(source_evidence, "source_requirements", lambda *args, **kwargs: [])
+    result = bake.complete_source_pair_phase_metrics(
+        {"frames": frames}, exercise_name="Woodchopper",
+        contract={"playbackMode": "once"},
+        member_intervals=[
+            {"startSeconds": 0.0, "peakSeconds": 0.96, "endSeconds": 2.0},
+            {"startSeconds": 5.8, "peakSeconds": 6.84, "endSeconds": 8.0},
+        ],
+    )
+    assert result["observedTransition"]["passed"] is False
+
+
+def test_open_pair_actual_retained_boundaries_use_pose_brackets(monkeypatch) -> None:
+    """Reproduce the 2.00/5.80 exposure boundary against 0.12s pose cadence."""
+    from exercise_motion_pkg import bake_and_rank as bake
+    import exercise_motion_pkg.source_evidence as source_evidence
+
+    # This retained cadence has no pose sample at either requested bridge
+    # boundary. Its actual neighboring observations are 1.92/2.04 and
+    # 5.76/5.88; the role times remain the selected child exposures.
+    times = [round(index * 0.12, 2) for index in range(67)]
+    times.append(8.0)
+    frames = []
+    for index, timestamp in enumerate(times):
+        joints = {f"joint_{joint}": [0.1 * joint, 0.01 * index, 0.0]
+                  for joint in range(8)}
+        frames.append({"sourceTimeSec": timestamp, "joints": joints,
+                       "jointConfidence": {name: 0.99 for name in joints}})
+    monkeypatch.setattr(
+        bake, "full_repetition_phase_completeness_metrics_from_payload",
+        lambda *args, **kwargs: {"passed": True, "hasSingleMajorCycle": True},
+    )
+    monkeypatch.setattr(
+        bake, "full_repetition_phase_completeness_metrics_from_source_pose_payload",
+        lambda *args, **kwargs: {"passed": True, "hasSingleMajorCycle": True},
+    )
+    monkeypatch.setattr(bake, "source_pose_endpoint_feature_summary", lambda *args, **kwargs: {})
+    monkeypatch.setattr(
+        bake, "validate_source_pose_endpoints_against_contract",
+        lambda *args, **kwargs: {"passed": True},
+    )
+    monkeypatch.setattr(source_evidence, "resolve_paired_cycle_semantics",
+                        lambda *args, **kwargs: {"passed": True})
+    monkeypatch.setattr(source_evidence, "source_requirements", lambda *args, **kwargs: [])
+    result = bake.complete_source_pair_phase_metrics(
+        {"frames": frames}, exercise_name="Woodchopper",
+        contract={"playbackMode": "once"},
+        member_intervals=[
+            {"startSeconds": 0.0, "peakSeconds": 0.96, "endSeconds": 2.0},
+            {"startSeconds": 5.8, "peakSeconds": 6.84, "endSeconds": 8.0},
+        ],
+    )
+    transition = result["observedTransition"]
+    assert transition["passed"] is True
+    assert transition["sourceBound"] is True
+    assert transition["maxGapSeconds"] == pytest.approx(0.12)
+
+
+def test_materialized_pair_uses_materialized_phase_validator_not_source_confidence_gate(monkeypatch) -> None:
+    from exercise_motion_pkg import bake_and_rank as bake
+    import exercise_motion_pkg.source_evidence as source_evidence
+
+    frames = []
+    for index in range(101):
+        timestamp = round(index / 10, 3)
+        frames.append({
+            "sourceTimeSec": timestamp,
+            "joints": {f"joint_{joint}": [0.1 * joint, 0.01 * index, 0.0]
+                       for joint in range(8)},
+        })
+    materialized_calls = []
+    monkeypatch.setattr(
+        bake, "full_repetition_phase_completeness_metrics_from_payload",
+        lambda *args, **kwargs: materialized_calls.append(True)
+        or {"passed": True, "hasSingleMajorCycle": True},
+    )
+    monkeypatch.setattr(
+        bake, "full_repetition_phase_completeness_metrics_from_source_pose_payload",
+        lambda *args, **kwargs: {"passed": False, "reason": "source_phase_missing_sample_coverage"},
+    )
+    monkeypatch.setattr(bake, "source_pose_endpoint_feature_summary", lambda *args, **kwargs: {})
+    monkeypatch.setattr(
+        bake, "validate_source_pose_endpoints_against_contract",
+        lambda *args, **kwargs: {"passed": True},
+    )
+    monkeypatch.setattr(source_evidence, "resolve_paired_cycle_semantics",
+                        lambda *args, **kwargs: {"passed": True})
+    monkeypatch.setattr(source_evidence, "source_requirements", lambda *args, **kwargs: [])
+    result = bake.complete_source_pair_phase_metrics(
+        {"frames": frames, "jointNames": [f"joint_{joint}" for joint in range(8)],
+         "rootJoint": "joint_0"},
+        exercise_name="Woodchopper", contract={"playbackMode": "once"},
+        member_intervals=[
+            {"startSeconds": 0.0, "peakSeconds": 1.0, "endSeconds": 3.0},
+            {"startSeconds": 7.0, "peakSeconds": 8.0, "endSeconds": 10.0},
+        ],
+        materialized_pose=True,
+    )
+    assert materialized_calls == [True, True]
+    assert result["memberPhaseChecksPassed"] is True
+    assert result["passed"] is True
+
+
+def test_open_pair_bridge_accepts_real_pose_brackets_but_not_unobserved_boundary(monkeypatch) -> None:
+    from exercise_motion_pkg import bake_and_rank as bake
+
+    frames = []
+    for index in range(101):
+        time_sec = index / 10
+        # Both requested transition boundaries (3.0 and 7.0) are bracketed
+        # by actual 0.1-second samples; no synthetic boundary row is created.
+        joints = {f"joint_{joint}": [0.1 * joint, 0.1 * index, 0.0]
+                  for joint in range(8)}
+        frames.append({
+            "sourceTimeSec": round(time_sec, 3),
+            "joints": joints,
+            "jointConfidence": {name: 0.99 for name in joints},
+        })
+
+    # Isolate transition evidence; member phase and semantic evidence are
+    # independent checks and are deliberately mocked as passing.
+    monkeypatch.setattr(
+        bake, "full_repetition_phase_completeness_metrics_from_payload",
+        lambda *args, **kwargs: {"passed": True, "hasSingleMajorCycle": True},
+    )
+    monkeypatch.setattr(
+        bake, "full_repetition_phase_completeness_metrics_from_source_pose_payload",
+        lambda *args, **kwargs: {"passed": True, "hasSingleMajorCycle": True},
+    )
+    monkeypatch.setattr(bake, "source_pose_endpoint_feature_summary", lambda *args, **kwargs: {})
+    monkeypatch.setattr(
+        bake, "validate_source_pose_endpoints_against_contract",
+        lambda *args, **kwargs: {"passed": True},
+    )
+    import exercise_motion_pkg.source_evidence as source_evidence
+    monkeypatch.setattr(
+        source_evidence, "resolve_paired_cycle_semantics",
+        lambda *args, **kwargs: {"passed": True},
+    )
+    monkeypatch.setattr(source_evidence, "source_requirements", lambda *args, **kwargs: [])
+    member_intervals = [
+        {"startSeconds": 0.0, "peakSeconds": 1.0, "endSeconds": 3.0},
+        {"startSeconds": 7.0, "peakSeconds": 8.0, "endSeconds": 10.0},
+    ]
+    result = bake.complete_source_pair_phase_metrics(
+        {"frames": frames}, exercise_name="Woodchopper",
+        contract={"playbackMode": "once"}, member_intervals=member_intervals,
+    )
+    assert result["observedTransition"]["passed"] is True
+
+    # An interior bridge hole beyond the allowed cadence must remain a
+    # hard failure even though the endpoint brackets still exist.
+    result = bake.complete_source_pair_phase_metrics(
+        {"frames": [frame for frame in frames
+                    if not 4.0 < frame["sourceTimeSec"] < 5.0]},
+        exercise_name="Woodchopper", contract={"playbackMode": "once"},
+        member_intervals=member_intervals,
+    )
+    assert result["observedTransition"]["passed"] is False
 
 
 def test_source_pair_semantic_gate_cannot_inherit_single_window_approval(tmp_path, monkeypatch) -> None:

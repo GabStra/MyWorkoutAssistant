@@ -7,6 +7,8 @@ import com.google.gson.JsonParser
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import java.security.MessageDigest
 import org.junit.Test
 
 class MovementSceneLoadingTest {
@@ -44,6 +46,154 @@ class MovementSceneLoadingTest {
     }
 
     @Test
+    fun v1PlaybackModeOverridesLegacyLoopFlagButMissingModePreservesIt() {
+        val loopPayload = payload()
+        assertEquals(true, field(call("parseWearSkeleton", loopPayload.toString()), "loopable"))
+
+        val oncePayload = payload().apply { addProperty("playbackMode", "once") }
+        assertEquals(false, field(call("parseWearSkeleton", oncePayload.toString()), "loopable"))
+
+        val explicitLoopPayload = payload().apply {
+            addProperty("playbackMode", "loop")
+            add("loop", JsonObject().apply { addProperty("enabled", false) })
+        }
+        assertEquals(true, field(call("parseWearSkeleton", explicitLoopPayload.toString()), "loopable"))
+    }
+
+    @Test
+    fun bundleLoaderValidatesEveryEmbeddedSkeletonAndPreservesOrderedSegments() {
+        fun sha(value: String) = MessageDigest.getInstance("SHA-256")
+            .digest(value.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
+        val bundle = JsonObject().apply {
+            addProperty("format", "wear_movement_bundle_json_v2")
+            addProperty("version", 2)
+            add("contract", JsonObject().apply {
+                addProperty("sha256", "0".repeat(64))
+                addProperty("policyVersion", 1)
+            })
+            add("requiredRoles", JsonArray().apply { add("left") })
+            add("segments", JsonArray().apply {
+                listOf("first", "second").forEachIndexed { index, id ->
+                    val skeleton = payload().apply {
+                        getAsJsonObject("loop").addProperty("enabled", index == 0)
+                    }.toString()
+                    add(JsonObject().apply {
+                        addProperty("id", id)
+                        addProperty("label", "Segment $index")
+                        addProperty("role", "left")
+                        addProperty("playback", if (index == 0) "loop" else "once")
+                        addProperty("skeletonJson", skeleton)
+                        addProperty("skeletonSha256", sha(skeleton))
+                        add("sourceEvidence", JsonObject().apply { addProperty("order", index) })
+                    })
+                }
+            })
+        }
+        val loaded = loadWearMovementBundle(bundle.toString())
+        assertEquals(listOf("first", "second"), loaded.segments.map { it.id })
+        assertEquals(WearMovementPlayback.ONCE, loaded.segments[1].playback)
+        assertEquals("1", loaded.segments[1].sourceEvidence.asJsonObject.get("order").asString)
+
+        bundle.getAsJsonArray("segments")[1].asJsonObject.addProperty("skeletonSha256", "f".repeat(64))
+        try {
+            loadWearMovementBundle(bundle.toString())
+            fail("Invalid later segment should reject the entire bundle.")
+        } catch (_: IllegalArgumentException) {
+            // Expected: no partially validated bundle escapes.
+        }
+    }
+
+    @Test
+    fun holdPlaysEntryThenClampsWhileOnceClampsAndLoopWraps() {
+        val fps = 2f
+        val entry = resolveSegmentPlayback(WearMovementPlayback.HOLD, 0.0, 4, fps)
+        val middle = resolveSegmentPlayback(WearMovementPlayback.HOLD, 1.0, 4, fps)
+        val held = resolveSegmentPlayback(WearMovementPlayback.HOLD, 20.0, 4, fps)
+        assertEquals(0, entry.frameIndex)
+        assertEquals(2, middle.frameIndex)
+        assertEquals(3, held.frameIndex)
+        assertEquals(3.0, held.frameCursor, 0.0)
+        assertEquals(3, resolveSegmentPlayback(WearMovementPlayback.HOLD, 20.0, 4, fps).frameIndex)
+        assertEquals(0, resolveSegmentPlayback(WearMovementPlayback.HOLD, 0.0, 1, fps).frameIndex)
+
+        assertEquals(3, resolveSegmentPlayback(WearMovementPlayback.ONCE, 20.0, 4, fps).frameIndex)
+        assertEquals(0, resolveSegmentPlayback(WearMovementPlayback.LOOP, 2.0, 4, fps).frameIndex)
+    }
+
+    @Test
+    fun holdShowsEntryUntilItIsExplicitlyStartedThenClampsAtTerminal() {
+        assertEquals(0, resolveSegmentPlayback(WearMovementPlayback.HOLD, 0.0, 4, 2f).frameIndex)
+        assertEquals(3, resolveSegmentPlayback(WearMovementPlayback.HOLD, 20.0, 4, 2f).frameIndex)
+        assertEquals(3, resolveSegmentPlayback(WearMovementPlayback.ONCE, 20.0, 4, 2f).frameIndex)
+        val loopEnd = resolveSegmentPlayback(WearMovementPlayback.LOOP, 1.99, 4, 2f)
+        val loopWrap = resolveSegmentPlayback(WearMovementPlayback.LOOP, 2.0, 4, 2f)
+        assertEquals(3, loopEnd.frameIndex)
+        assertEquals(0, loopWrap.frameIndex)
+        assertEquals(0.0, loopWrap.frameCursor, 0.0)
+    }
+
+    @Test
+    fun bundleSwapWithSameSegmentIdResetsPlaybackSubtree() {
+        val firstBundle = bundleWithSingleSegment("same", payload().toString())
+        val changedPayload = payload().apply {
+            getAsJsonArray("frames")[0].asJsonObject.getAsJsonObject("joints")
+                .getAsJsonArray("pelvis")[0] = com.google.gson.JsonPrimitive(0.125)
+        }.toString()
+        val secondBundle = bundleWithSingleSegment("same", changedPayload)
+        val first = loadWearMovementBundle(firstBundle)
+        val second = loadWearMovementBundle(secondBundle)
+        assertEquals(first.segments.single().id, second.segments.single().id)
+        assertTrue(first.segments.single().skeletonJson != second.segments.single().skeletonJson)
+        assertTrue(firstBundle != secondBundle)
+    }
+
+    @Test
+    fun invalidUnselectedBundleMemberRejectsWholeBundle() {
+        val skeleton = payload().toString()
+        val bundle = bundleWithSingleSegment("selected", skeleton, invalidOther = true)
+        try {
+            loadWearMovementBundle(bundle)
+            fail("An invalid unselected member must reject the entire bundle.")
+        } catch (_: IllegalArgumentException) {
+            // Every member is parsed before the bundle escapes.
+        }
+    }
+
+    private fun bundleWithSingleSegment(
+        id: String,
+        skeleton: String,
+        invalidOther: Boolean = false,
+    ): String {
+        fun sha(value: String) = MessageDigest.getInstance("SHA-256")
+            .digest(value.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
+        fun segment(segmentId: String, data: String) = JsonObject().apply {
+            addProperty("id", segmentId)
+            addProperty("label", segmentId)
+            addProperty("role", "left")
+            addProperty("playback", if (segmentId == "unselected") "once" else "loop")
+            addProperty("skeletonJson", data)
+            addProperty("skeletonSha256", sha(data))
+            add("sourceEvidence", JsonObject().apply { addProperty("source", "test") })
+        }
+        val other = if (invalidOther) {
+            val invalid = payload().toString()
+            segment("unselected", invalid)
+        } else null
+        val segments = listOfNotNull(segment(id, skeleton), other)
+        val envelope = JsonObject().apply {
+            addProperty("format", "wear_movement_bundle_json_v2")
+            addProperty("version", 2)
+            add("contract", JsonObject().apply {
+                addProperty("sha256", "0".repeat(64))
+                addProperty("policyVersion", 1)
+            })
+            add("requiredRoles", JsonArray().apply { add("left") })
+            add("segments", JsonArray().also { array -> segments.forEach(array::add) })
+        }
+        return envelope.toString()
+    }
+
+    @Test
     fun loadingPreservesValidatedRigAndUsesItForSceneBounds() {
         val payload = payload()
         val expected = FixedRigPlayback.parse(payload.getAsJsonObject("fixedRig"), 8)
@@ -68,6 +218,53 @@ class MovementSceneLoadingTest {
         val scene = call("toStableRenderedSceneCameraFrame", loaded, palette, 15f)
         val target = checkNotNull(field(scene, "target"))
         assertTrue(kotlin.math.abs(field(target, "x") as Float) < 10f)
+    }
+
+    @Test
+    fun productionPythonProjectedPlaybackExpectationMatchesRendererPosePath() {
+        val data = JsonParser.parseString(checkNotNull(javaClass.classLoader?.getResource(
+            "fixed-rig-continuous-parity.json")).readText()).asJsonObject
+        val rigJson = data.getAsJsonObject("rig").deepCopy().apply {
+            addProperty("interpolation", "limited_quaternion_hermite_v2")
+        }
+        val rig = FixedRigPlayback.parse(rigJson, 8)
+        val cursors = data.getAsJsonArray("cursors")
+        val joints = data.getAsJsonObject("rig").getAsJsonArray("jointNames").map { it.asString }
+        // Values are independently sampled with exercise_motion_pkg.rig_playback.sample_rig_pose_coordinates
+        // followed by decode_rig; raw expectedV2 remains covered by FixedRigPlaybackTest.
+        val cursorIndex = cursors.indexOfFirst { it.asDouble == 3.25 }
+        val expected = -0.15518729283728172
+        val neckIndex = joints.indexOf("neck")
+        val actual = rig.samplePose(3.25, wrap = true).joints.getValue("neck")[0]
+        assertTrue(cursorIndex >= 0)
+        assertTrue(neckIndex >= 0)
+        assertEquals(expected, actual, 1e-9)
+    }
+
+    @Test
+    fun terminalAndLoopModesReachTheRendererPoseSampler() {
+        fun sampledPelvis(loopable: Boolean, cursor: Double): Float {
+            val skeletonJson = payload().apply {
+                getAsJsonObject("loop").addProperty("enabled", loopable)
+                val rigCoordinates = getAsJsonObject("fixedRig").getAsJsonArray("coordinates")
+                rigCoordinates[0].asJsonArray[0] = com.google.gson.JsonPrimitive(0.0)
+                rigCoordinates[7].asJsonArray[0] = com.google.gson.JsonPrimitive(1.0)
+            }.toString()
+            val skeleton = call("parseWearSkeleton", skeletonJson)
+            val frameAt = renderer.declaredMethods.single {
+                it.name.startsWith("frameAt") && it.parameterCount == 2
+            }.apply { isAccessible = true }
+            val frame = frameAt.invoke(null, skeleton, cursor)
+            val joints = field(frame!!, "joints") as Map<*, *>
+            return field(checkNotNull(joints["pelvis"]), "x") as Float
+        }
+
+        val onceTerminal = sampledPelvis(loopable = false, cursor = 7.0)
+        val oncePastTerminal = sampledPelvis(loopable = false, cursor = 20.0)
+        assertEquals(onceTerminal, oncePastTerminal, 0f)
+        val loopLastSegment = sampledPelvis(loopable = true, cursor = 7.5)
+        val onceLastSegment = sampledPelvis(loopable = false, cursor = 7.5)
+        assertTrue(kotlin.math.abs(loopLastSegment - onceLastSegment) > 1e-4f)
     }
 
     @Test
@@ -116,7 +313,7 @@ class MovementSceneLoadingTest {
             .newInstance(vector(0f, 0f, 1f), vector(-1f, 0f, 0f))
         val palette = call("createSkeletonPalette", Color.White.value.toLong())
         val renderShoe = renderer.declaredMethods.single {
-            it.name == "addShoeBlockFromNames" && it.parameterCount == 11
+            it.name.startsWith("addShoeBlockFromNames") && it.parameterCount == 12
         }.apply { isAccessible = true }
         fun build(restPitch: Float): List<Any> {
             val mesh = meshClass.declaredConstructors.single { it.parameterCount == 0 }
@@ -134,6 +331,7 @@ class MovementSceneLoadingTest {
                 restPitch,
                 orientation,
                 null,
+                0f,
             )
             @Suppress("UNCHECKED_CAST")
             return field(mesh, "vertices") as List<Any>

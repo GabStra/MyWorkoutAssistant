@@ -296,6 +296,7 @@ fun ExerciseScreen(
                     exerciseName = animatedExercise.name,
                     equipmentName = equipment?.name,
                     accessoryNames = accessoryNames,
+                    shortCue = animatedExercise.shortCue,
                     notes = animatedExercise.notes,
                     targetRepRange = targetRepRange,
                     progressionLabel = state.progressionState?.localizedLabel(context),
@@ -347,6 +348,7 @@ fun ExerciseScreen(
                     exerciseName = stringResource(R.string.loc_notes),
                     equipmentName = null,
                     accessoryNames = emptyList(),
+                    shortCue = null,
                     notes = animatedExercise.notes,
                     targetRepRange = null,
                     progressionLabel = null,
@@ -552,6 +554,7 @@ private fun ExerciseSessionInfoPage(
     exerciseName: String,
     equipmentName: String?,
     accessoryNames: List<String>,
+    shortCue: String?,
     notes: String,
     targetRepRange: String?,
     progressionLabel: String?,
@@ -574,6 +577,9 @@ private fun ExerciseSessionInfoPage(
         equipmentName?.let { ExerciseInfoSection(stringResource(R.string.loc_equipment), listOf(it)) }
         if (accessoryNames.isNotEmpty()) {
             ExerciseInfoSection(stringResource(R.string.loc_accessories), accessoryNames)
+        }
+        shortCue?.takeIf { it.isNotBlank() }?.let {
+            ExerciseInfoSection(stringResource(R.string.exercise_short_cue_label), listOf(it))
         }
         if (notes.isNotBlank()) ExerciseInfoSection(stringResource(R.string.loc_notes), listOf(notes))
     }

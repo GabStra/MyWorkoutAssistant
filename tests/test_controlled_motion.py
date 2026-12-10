@@ -302,6 +302,30 @@ def test_contact_iterate_selection_distinguishes_stored_precision_from_playback_
         .0004, .002, .001, maximum_anatomy_residual=6.05171231182755e-08)
 
 
+def test_contact_iterate_selection_includes_inferred_objective_rows():
+    from exercise_motion_pkg import controlled_motion as motion
+
+    keyframes = np.zeros((2, 2, 3))
+    samples = np.zeros((1, 2, 3))
+    key_targets, sample_targets = keyframes.copy(), samples.copy()
+    observed_keys = np.array([[True, False], [True, False]])
+    observed_samples = np.array([[True, False]])
+    # The inferred joint is not an observed pin, but is active in the fit.
+    keyframes[1, 1, 0] = .001
+    samples[0, 1, 0] = .004
+    assert motion.contact_iterate_is_feasible(
+        *motion.contact_iterate_objective_errors(
+            keyframes, key_targets, observed_keys,
+            samples, sample_targets, observed_samples), 0.)
+    key_objective, sample_objective = observed_keys.copy(), observed_samples.copy()
+    key_objective[1, 1] = True
+    sample_objective[0, 1] = True
+    assert not motion.contact_iterate_is_feasible(
+        *motion.contact_iterate_objective_errors(
+            keyframes, key_targets, key_objective,
+            samples, sample_targets, sample_objective), 0.)
+
+
 def test_playback_repair_admits_stored_contact_failures_below_playback_tolerance():
     from time import monotonic
     from exercise_motion_pkg import controlled_motion as motion
@@ -449,9 +473,15 @@ def test_bounded_anatomy_projection_allows_temporal_near_misses_only():
         repairable_anatomy=True,
         cyclic=False,
     )
-    assert not motion.bounded_anatomy_projection_eligible(
+    assert motion.bounded_anatomy_projection_eligible(
         {'anatomy', 'motionDiscontinuity', 'playback'},
         {**checks, 'sourceArticulation': False},
+        repairable_anatomy=True,
+        cyclic=False,
+    )
+    assert not motion.bounded_anatomy_projection_eligible(
+        {'anatomy', 'motionDiscontinuity', 'playback'},
+        {**checks, 'contacts': False},
         repairable_anatomy=True,
         cyclic=False,
     )
@@ -2445,6 +2475,7 @@ def _authority_tracks(frame_count, episodes, active_frames):
 
 
 def test_qualified_native_binding_extends_only_authorized_runs():
+    from copy import deepcopy
     from exercise_motion_pkg.controlled_motion import _native_material_authority_report
 
     observed = [
@@ -2487,6 +2518,24 @@ def test_qualified_native_binding_extends_only_authorized_runs():
     ], range(6))
     passed, report = _native_material_authority_report(split, evidence, runs, 6)
     assert not passed and report['reason'] == 'right_material_identity_split'
+
+    measured = _authority_episode(0, 0, 'measured:right:0')
+    measured['worldXyzObserved'] = True
+    measured_tracks = _authority_tracks(6, [measured], [0])
+    assert _native_material_authority_report(
+        deepcopy(measured_tracks), measured_tracks, {}, 6)[0]
+    for edit in ('target', 'provenance', 'inferred_identity'):
+        changed = deepcopy(measured_tracks)
+        episode = changed['right']['episodes'][0]
+        if edit == 'target':
+            episode['targetWorld'][0] += .01
+        elif edit == 'provenance':
+            episode['worldXyzObserved'] = False
+        else:
+            episode['anchorId'] = 'inferred-qualified-stationary:right:0:0'
+            changed['right']['anchorIds'][0] = episode['anchorId']
+        passed, report = _native_material_authority_report(changed, measured_tracks, {}, 6)
+        assert not passed and report['reason'] == 'right_observed_world_anchor_changed'
 
 
 def test_retained_projection_rebinds_shared_native_contact_evidence():
@@ -3997,6 +4046,8 @@ def test_native_source_foot_ray_uses_absolute_times_and_bilateral_mapping():
     collapsed_phase = motion._source_foot_phase_fit_evidence(collapsed_ray, constraint)
     assert collapsed_phase['passed'] is False
     assert collapsed_phase['preservedRatioMedian'] is None
+
+
     phase_preserved = candidate.copy()
     for observation in phase_rays:
         phase = observation['heelPhasePreservation']
@@ -7381,6 +7432,39 @@ def test_seam_source_residual_keeps_full_frame_domain_for_all_observation_famili
     assert len(constraint['sourceFootHeelTrajectoryEvents']) == 1
 
 
+def test_source_direction_exemption_requires_declared_provenance_and_usable_vectors():
+    from exercise_motion_pkg import controlled_motion as motion
+
+    base = {
+        'sourceFootRaySideMapping': {'left': 'left'},
+        'sourceFootDirectionStateByMotionSide': {'left': 'image_observed_3d_unobservable'},
+        'sourceFootPitchReferenceSourceByMotionSide': {'left': 'heel_unobserved'},
+        'sourceFootRayObservations': [{'motionSide': 'left'}],
+    }
+    # A source path without a classified state is not a legacy no-source case.
+    missing_state = dict(base, sourceFootDirectionStateByMotionSide={})
+    result = motion._source_foot_direction_applicability(
+        missing_state, direction_guard_required=False)
+    assert result['status'] == 'unresolved'
+    assert result['bySide']['left']['reason'] == 'source_foot_direction_provenance_unknown'
+
+    # Legacy callers with no declared source evidence retain old behavior.
+    legacy = motion._source_foot_direction_applicability(
+        {}, direction_guard_required=False)
+    assert legacy['status'] == 'not_applicable'
+
+    # Exemptions cannot override explicit contracts or expected measurements.
+    contract = dict(base, sourceFootDirectionContract={
+        'required': True, 'requiredSides': ['left']})
+    result = motion._source_foot_direction_applicability(
+        contract, direction_guard_required=False)
+    assert result['bySide']['left']['status'] == 'applicable'
+    result = motion._source_foot_direction_applicability(
+        base, direction_guard_required=False,
+        expected_authority_samples_by_side={'left': 1})
+    assert result['bySide']['left']['status'] == 'applicable'
+
+
 def test_seam_projection_scores_grip_and_rejects_breaking_a_valid_pair(monkeypatch):
     from types import SimpleNamespace
     from exercise_motion_pkg import controlled_motion as motion
@@ -7719,11 +7803,36 @@ def test_open_seam_requires_body_playback_without_wrap():
     assert not loop_disabled_playback_passed(payload)
 
 
+def test_source_articulation_is_reported_but_not_an_acceptance_or_stop_gate():
+    from exercise_motion_pkg import controlled_motion as motion
+
+    checks = {name: True for name in motion.REQUIRED_FIT_CHECKS}
+    checks['sourceArticulation'] = False
+
+    # This is the same acceptance predicate used by both fitter validation
+    # checkpoints; the soft source-deviation measurement remains explicit.
+    assert checks['sourceArticulation'] is False
+    assert motion.fit_checks_passed(checks)
+    assert 'sourceArticulation' not in motion.fit_failed_check_names(checks)
+
+    # A genuine independent hard physical failure still rejects the same fit.
+    hard_failure = dict(checks, contacts=False)
+    assert not motion.fit_checks_passed(hard_failure)
+    assert motion.fit_failed_check_names(hard_failure) == ['contacts']
+
+    # Distortion alone must not make a completed solve appear unproductive.
+    assert not motion.unreachable_without_polish({
+        'checks': {'anatomy': True, 'contacts': True, 'sourceArticulation': False},
+        'physicalReasons': ['repair_articulation_distortion'],
+        'optimizerTermination': 'converged',
+    })
+
+
 def test_evidence_terminations_are_decisive_not_incomplete():
     from exercise_motion_pkg import controlled_motion as motion
     assert motion.unreachable_without_polish({
         'checks': {'trajectoryFit': False, 'rootTravel': False}})
-    assert motion.unreachable_without_polish({
+    assert not motion.unreachable_without_polish({
         'checks': {'anatomy': False, 'sourceArticulation': False, 'contacts': True},
         'physicalReasons': ['repair_articulation_distortion'],
         'optimizerTermination': 'converged'})
@@ -8920,6 +9029,71 @@ def test_excursion_constraint_protects_large_range_without_locking_small_motion(
     np.testing.assert_allclose(d[:,wrist],direction[:,wrist]@rotation,atol=1e-12)
 
 
+def test_excursion_authority_preserves_source_relative_path_across_root_translation():
+    from exercise_motion_pkg.controlled_motion import excursion_authority_reference
+
+    source = np.zeros((20, 2, 3))
+    source[:, 1, 1] = np.sin(np.linspace(0, np.pi, 20))
+    candidate = source * .2 + [2., -3., 1.]
+    authority, selected = excursion_authority_reference(candidate, source, 0, 1.)
+    assert selected.tolist() == [False, True]
+    np.testing.assert_allclose(authority[:, 1] - authority[:, 0],
+                               source[:, 1] - source[:, 0], atol=1e-12)
+
+
+def test_excursion_authority_restores_coherent_attenuated_joint_only():
+    from exercise_motion_pkg.controlled_motion import excursion_authority_reference
+
+    diagnostic = Path(__file__).parents[1] / '.scratch' / 'hip-rusin-exact-advance' / 'diagnostic'
+    if not all((diagnostic / name / 'motion.inferred.diagnostic.json').is_file()
+               for name in ('source-soft-support', 'inferred-support-stable')):
+        pytest.skip('retained Rusin diagnostic artifacts are not available')
+    source = json.loads((diagnostic / 'source-soft-support' /
+                         'motion.inferred.diagnostic.json').read_text())
+    candidate = json.loads((diagnostic / 'inferred-support-stable' /
+                            'motion.inferred.diagnostic.json').read_text())
+    names = source['jointNames']
+    assert names == candidate['jointNames']
+    source_points = np.asarray([[frame['joints'][name] for name in names]
+                                for frame in source['frames']], dtype=float)
+    candidate_points = np.asarray([[frame['joints'][name] for name in names]
+                                   for frame in candidate['frames']], dtype=float)
+    assert len(source_points) == len(candidate_points) == 66
+    root = names.index('pelvis')
+    pelvis = names.index('pelvis')
+    # The diagnostic's visible loss is pelvis relative to ankles; its source
+    # trajectory is coherent enough to authorize per-joint excursion retention.
+    left_ankle = names.index('left_ankle')
+    raw_range = np.ptp(source_points[:, pelvis, 1] - source_points[:, left_ankle, 1])
+    stable_range = np.ptp(candidate_points[:, pelvis, 1] - candidate_points[:, left_ankle, 1])
+    assert raw_range > .15 and stable_range < .11
+    authority, selected = excursion_authority_reference(
+        candidate_points, source_points, root, 1.0)
+    assert selected[left_ankle]
+    np.testing.assert_allclose(authority[:, left_ankle] - authority[:, root],
+                               source_points[:, left_ankle] - source_points[:, root])
+    right_ankle = names.index('right_ankle')
+    assert selected[right_ankle]
+    np.testing.assert_allclose(authority[:, right_ankle] - authority[:, root],
+                               source_points[:, right_ankle] - source_points[:, root])
+    shifted_candidate = candidate_points + [2., -3., 1.]
+    shifted_authority, shifted_selected = excursion_authority_reference(
+        shifted_candidate, source_points, root, 1.0)
+    np.testing.assert_array_equal(shifted_selected, selected)
+    np.testing.assert_allclose(shifted_authority - shifted_candidate[:, root:root + 1],
+                               authority - candidate_points[:, root:root + 1], atol=1e-12)
+    # A unilateral/asymmetric moving support which was not attenuated must
+    # keep its candidate trajectory instead of inheriting the other side's ROM.
+    asymmetric_candidate = candidate_points.copy()
+    asymmetric_candidate[:, right_ankle] = source_points[:, right_ankle]
+    asymmetric_authority, asymmetric_selected = excursion_authority_reference(
+        asymmetric_candidate, source_points, root, 1.0)
+    assert asymmetric_selected[left_ankle]
+    assert not asymmetric_selected[right_ankle]
+    np.testing.assert_allclose(asymmetric_authority[:, right_ankle],
+                               source_points[:, right_ankle])
+
+
 def test_downward_bone_does_not_invent_axial_half_turns():
     from exercise_motion_pkg.controlled_motion import transported_bone_rotations
     phase=np.linspace(0.,2*np.pi,80)
@@ -9452,6 +9626,21 @@ def test_solver_can_move_a_tiny_nonzero_rotation():
     first_rotation_probe=next(v for v in probes if v[0]!=initial[0] and v[1]==initial[1])
     derivative=(decode(first_rotation_probe)-decode(initial))/(first_rotation_probe[0]-initial[0])
     assert np.linalg.norm(derivative)>.1
+
+
+def test_solve_trajectory_respects_explicit_bounds():
+    from scipy.sparse import csr_matrix
+    from exercise_motion_pkg.controlled_motion import solve_trajectory
+
+    initial = np.array([0.5])
+    def residual(values):
+        assert np.all((values >= 0.) & (values <= 1.))
+        return values - 2.
+
+    solved = solve_trajectory(residual, initial,
+                              csr_matrix([[1]]), 30,
+                              bounds=(np.array([0.]), np.array([1.])))
+    assert 0.99 < solved.x[0] <= 1.
 
 
 def test_sparse_dependencies_cover_coupled_rotations_and_body_relative_motion():
@@ -10958,3 +11147,20 @@ def test_producer_repairs_run_before_final_acceptance_metrics():
     # Sole repair remains repair-only (never rewrites immutable validation).
     guard = source.split('sole_plane_repair_inputs.add', 1)[0]
     assert 'allow_repairs' in guard
+
+
+def test_source_foot_pose_constraint_binds_exact_encoded_candidate():
+    from exercise_motion_pkg import controlled_motion as motion
+
+    names, points = stance(8)
+    rig = motion.FixedRig(points, names)
+    rig.material_frames = {'referenceCoordinates': rig.initial.copy()}
+    candidate_coordinates = rig.initial.copy()
+    candidate_coordinates[-1, 0] += .01
+    bound = motion._source_foot_pose_constraint(
+        {'available': True},
+        sampling_rig=motion._sampling_payload(rig, candidate_coordinates))
+
+    np.testing.assert_array_equal(
+        bound['_nativeFootObservationRig']['coordinates'], candidate_coordinates)
+    assert bound['_nativeFootObservationRig']['coordinates'] is not rig.initial

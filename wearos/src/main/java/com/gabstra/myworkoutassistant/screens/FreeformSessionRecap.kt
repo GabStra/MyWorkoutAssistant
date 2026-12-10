@@ -3,7 +3,6 @@ package com.gabstra.myworkoutassistant.screens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
@@ -16,11 +15,12 @@ import com.gabstra.myworkoutassistant.preview.WearPreviewDevices
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.MaterialTheme
 import com.gabstra.myworkoutassistant.R
+import com.gabstra.myworkoutassistant.composables.styledMetricSuffixes
 import com.gabstra.myworkoutassistant.composables.SetValueSection
 import com.gabstra.myworkoutassistant.composables.TightNumericText
 import com.gabstra.myworkoutassistant.composables.TimeViewer
 import com.gabstra.myworkoutassistant.presentation.theme.MyWorkoutAssistantTheme
-import com.gabstra.myworkoutassistant.presentation.theme.numeralMicro
+import com.gabstra.myworkoutassistant.presentation.theme.tertiaryContent
 import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureRunSummary
 import com.gabstra.myworkoutassistant.shared.running.DistanceUnit
 
@@ -32,24 +32,20 @@ import com.gabstra.myworkoutassistant.shared.running.DistanceUnit
  * hides that block entirely instead of showing placeholders, so nothing is ever
  * invented after the fact. Non-null distance values are formatted by the existing
  * [FreeformDistancePace] component, which keeps its own em-dash placeholders for
- * unusable measurements; `caloriesText` is rendered verbatim because the caller
- * supplies it already localized (e.g. the recording screen's kcal estimate line).
+ * unusable measurements; `caloriesText` is supplied already localized by the caller
+ * (e.g. the recording screen's kcal estimate line).
  *
  * Typography mirrors the established recap/readout language: `wear_recap_time` and
  * `wear_recap_calories` labels in `bodyExtraSmall` via [SetValueSection], the
  * duration in [TimeViewer] with `numeralSmall` like the live freeform timer, and
- * the calorie value as [TightNumericText] in `numeralMicro` like the live block.
+ * the calorie value as [TightNumericText] in `numeralExtraSmall`.
  *
  * [isMovingPace] selects the label that matches the supplied [paceDurationMillis]. New sessions
  * pass true and their confirmed movement time; legacy sessions keep the historical average-pace
  * label and total duration so their stored numbers stay meaningful.
  *
- * Layout: time and calories share one compact row, followed by the distance/pace pair. The
- * previous single column needed four stacked label+value rows plus section gaps; on a Watch 4
- * recap viewport that split the distance/pace labels from their values at the scroll edge.
- * Two paired rows keep every label next to its value in roughly half the height while still
- * scrolling for accessibility font scales. The [modifier] applies to the scrolling container;
- * keep any page-level padding outside it so the inset scrolls with the content.
+ * Each metric has its own section; the caller provides the scroll container so the
+ * complete recap and its action remain reachable on small screens.
  */
 @Composable
 internal fun FreeformSessionRecap(
@@ -88,8 +84,8 @@ internal fun FreeformSessionRecap(
                 headerStyle = labelStyle,
             ) {
                 TightNumericText(
-                    text = calories,
-                    style = MaterialTheme.typography.numeralMicro,
+                    text = styledMetricSuffixes(calories, MaterialTheme.colorScheme.tertiaryContent, "kcal"),
+                    style = MaterialTheme.typography.numeralExtraSmall,
                     textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
@@ -104,24 +100,8 @@ internal fun FreeformSessionRecap(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(RecapSectionSpacing),
     ) {
-        when {
-            durationSeconds != null && caloriesText != null -> {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(RecapColumnGap),
-                    verticalAlignment = Alignment.Top,
-                ) {
-                    Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                        timeSection()
-                    }
-                    Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                        caloriesSection()
-                    }
-                }
-            }
-            durationSeconds != null -> timeSection()
-            caloriesText != null -> caloriesSection()
-        }
+        timeSection()
+        caloriesSection()
 
         val meters = distanceMeters
         if (meters != null) {
@@ -131,6 +111,8 @@ internal fun FreeformSessionRecap(
                 distanceUnit = distanceUnit,
                 isMovingPace = isMovingPace,
                 paceDistanceMeters = paceDistanceMeters ?: meters,
+                largerValues = true,
+                stacked = true,
             )
         }
     }
@@ -164,10 +146,8 @@ internal fun resolveFreeformRecapPace(summary: MotionCaptureRunSummary?): Freefo
     }
 }
 
-// Keep the row/grid rhythm tight: both rows must fit the Watch 4 recap viewport, while the two
-// gaps still separate the time/calories row from the distance/pace row.
-private val RecapSectionSpacing = 6.dp
-private val RecapColumnGap = 8.dp
+// Keep distinct metric groups readable as the user scrolls the recap.
+private val RecapSectionSpacing = 12.dp
 
 @Preview(
     name = "Full recap [Watch4 40mm]",

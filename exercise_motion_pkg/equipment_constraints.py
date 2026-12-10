@@ -879,6 +879,72 @@ def declared_hand_relationship(contract):
     return 'unknown'
 
 
+def contract_requires_single_object_two_hand_grasp(contract):
+    """Whether an explicit contract makes one held object part of acceptance.
+
+    This is deliberately based on contract structure, not an exercise name and
+    not merely ``rigid_pair``: a pair of hands can be constrained without a
+    shared implement.  A singular primary implement plus a hands-only,
+    rigid-pair contract is the explicit one-object/two-hand declaration.
+    """
+    contract = contract if isinstance(contract, dict) else {}
+    context = contract.get("motionContext")
+    primary = context.get("primaryEquipment") if isinstance(context, dict) else None
+    kind = str(primary.get("type") or "").strip().upper() if isinstance(primary, dict) else ""
+    return bool(
+        kind in {"BARBELL", "DUMBBELL", "KETTLEBELL", "MEDICINE_BALL"}
+        and declared_hand_relationship(contract) == "rigid_pair"
+        and str(contract.get("implementSupportMode") or "").casefold() == "hands_only"
+    )
+
+
+def validate_contract_shared_object(payload, constraint, *, frame_count=None):
+    """Validate a shared object when supplied; inferred equipment isn't a prop."""
+    shared = constraint.get("sharedObject")
+    if shared is None:
+        return
+    if not isinstance(shared, dict):
+        raise ValueError("sharedObject must be an object")
+    pair = constraint.get("endpointPair")
+    if (constraint.get("handRelationship") != "rigid_pair"
+            or constraint.get("available") is not True
+            or not isinstance(pair, (list, tuple)) or len(pair) != 2
+            or set(pair) != {"left_hand", "right_hand"}):
+        raise ValueError("explicit two-hand implement contract requires named hand endpoints")
+    if set(shared.get("localContacts", {})) != set(pair):
+        raise ValueError("shared object requires both named material grip contacts")
+    shared_object_solid_primitives(shared)
+    grasp = shared.get("inferredGrasp")
+    if not isinstance(grasp, dict) or set(grasp.get("contacts", {})) != set(pair):
+        raise ValueError("shared object requires both named material grip contacts")
+    binding = payload.get("sourceObjectBinding")
+    keys = ("sourceVideoSha256", "candidateSha256", "clockSha256")
+    if (not isinstance(binding, dict)
+            or any(not isinstance(binding.get(key), str) or len(binding[key]) != 64
+                   or any(char not in "0123456789abcdef" for char in binding[key])
+                   for key in keys)
+            or grasp.get("sourceBinding") != binding):
+        raise ValueError("shared object requires a valid source binding")
+    if "hypothesisSchemaVersion" in shared:
+        from .shared_object_hypothesis import validate_hypothesis_binding
+        validate_hypothesis_binding(shared, binding)
+    frames = payload.get("frames")
+    expected_count = frame_count if frame_count is not None else (
+        len(frames) if isinstance(frames, list) else None)
+    if (not isinstance(frames, list) or not frames or expected_count != len(frames)
+            or not isinstance(shared.get("poses"), list)
+            or len(shared["poses"]) != expected_count):
+        raise ValueError("shared object pose clock differs from candidate playback clock")
+    fps = payload.get("fps")
+    times = np.asarray([frame.get("timeSec") for frame in frames], dtype=float)
+    if (isinstance(fps, bool) or not isinstance(fps, (float, int))
+            or not np.isfinite(fps) or fps <= 0
+            or not np.isfinite(times).all()
+            or not np.allclose(times, np.arange(expected_count) / float(fps),
+                               atol=1e-8, rtol=0.)):
+        raise ValueError("candidate playback clock is invalid for shared object poses")
+
+
 def calibrated_grip_constraint(payload, points, names):
     supplied = payload.get('equipmentConstraints') or {}
     if 'sharedObject' in supplied:
@@ -1138,12 +1204,21 @@ def validate_grip_keyframes(payload, points, names, constraint):
 def validate_grip(points, names, constraint, *, cursors=None, wrap=False, frame_count=None,
                   source_binding=None, display_shoulder_width=None, payload=None,
                   dense_margins_out=None):
+    contract_failure = None
+    try:
+        validate_contract_shared_object(
+            payload or {}, constraint, frame_count=frame_count)
+    except (ValueError, KeyError, TypeError, IndexError) as failure:
+        contract_failure = str(failure)
     required = constraint.get('handRelationship') == 'rigid_pair'
     residual = grip_residual(points, names, constraint)
     error = float(np.max(abs(residual), initial=0.))
     passed = not required or (constraint.get('available', False) and error <= constraint['toleranceMeters'])
     result = {'required': required, 'passed': bool(passed), 'maximumSpacingErrorMeters': error,
               'constraint': constraint}
+    if contract_failure is not None:
+        result['passed'] = False
+        result['attachment'] = {'passed': False, 'reason': contract_failure}
     if dense_margins_out is not None and required and constraint.get('available', False):
         dense_margins_out['gripSpacing'] = constraint['toleranceMeters'] - abs(residual[:, 0])
     if 'sharedObject' in constraint:

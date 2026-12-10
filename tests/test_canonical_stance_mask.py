@@ -7,6 +7,8 @@ from exercise_motion_pkg.sequence_stabilization import (
     canonical_stance_compatibility,
     contact_mask,
     fit_contact_mask,
+    model_intent_planar_mask,
+    stance_contact_residuals,
 )
 from exercise_motion_pkg.youtube import normalize_bilateral_execution
 
@@ -69,6 +71,33 @@ def test_fit_contact_mask_does_not_mutate_source_evidence_or_contacts():
     fit_contact_mask(item, NAMES, 3, support_evidence=support)
     assert item == before_payload
     assert support == before_support
+
+
+def test_inferred_height_leaves_planar_stance_across_gaps_and_keeps_source_xyz():
+    item = payload(stance='stationary_bilateral')
+    support = evidence(states=['toe_only', 'unknown', 'toe_only'])
+    tracks = {'version': 2, 'left': {'episodes': [
+        {'mode': 'verticalOnly', 'anchorId': 'inferred-floor:left:0'},
+    ]}, 'right': {'episodes': [
+        {'mode': 'stationary', 'anchorId': 'observed:right:0'},
+    ]}}
+    mask = model_intent_planar_mask(item, NAMES, 3, tracks, support_evidence=support)
+    left = NAMES.index('left_foot')
+    right = NAMES.index('right_foot')
+    assert mask[:, left].all() and not mask[:, right].any()
+    xyz = np.zeros_like(mask)
+    xyz[2, left] = True
+    xyz[0, right] = True
+    points = np.broadcast_to([1., 2., 3.], (3, len(NAMES), 3))
+    error = stance_contact_residuals(
+        points, np.zeros_like(points), xyz, mask, np.zeros((len(NAMES), 3)))
+    np.testing.assert_array_equal(error[:, left], [[1., 0., 3.], [1., 0., 3.], [1., 2., 3.]])
+    np.testing.assert_array_equal(error[0, right], [1., 2., 3.])
+    assert not fit_contact_mask(item, NAMES, 3, support_evidence=support,
+                                include_model_intent=False).any()
+    airborne = evidence(states=['toe_only', 'airborne', 'toe_only'])
+    assert not model_intent_planar_mask(
+        item, NAMES, 3, tracks, support_evidence=airborne).any()
 
 
 def test_known_airborne_in_fit_scope_gets_no_model_pins():

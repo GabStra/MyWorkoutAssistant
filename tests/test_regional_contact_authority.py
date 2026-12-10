@@ -40,7 +40,10 @@ def test_moving_region_review_does_not_authorize_stationary_joint_anchors():
         'schemaVersion': 1, 'policyVersion': CONTACT_TIMELINE_POLICY_VERSION,
         'source': 'exact_source_visual_contact_timeline', 'sourceVideoSha256': 'a' * 64,
         'sourceClock': 'video_frame_zero_seconds', 'status': 'observed', 'samples': rows}
-    assert validated_body_support_contact_timeline(observation) == rows
+    effective_rows = validated_body_support_contact_timeline(observation)
+    assert [row['contactState'] for row in effective_rows] == ['unknown'] * len(rows)
+    assert [row['rawContactState'] for row in effective_rows] == ['direct_contact'] * len(rows)
+    assert all(row['effectiveVisibility'] == 'unknown' for row in effective_rows)
     assert observed_body_support_contacts(observation) == set()
     contract = {'bodySupportRequirements': {'required': [
         {'region': 'upper_back', 'side': 'center', 'surface': 'bench'}]}}
@@ -93,7 +96,7 @@ def test_required_region_unknown_can_only_defer_reconstruction(monkeypatch, tmp_
                 'allCanonicalPoseFramesObserved': True,
                 'canonicalPoseFrameCount': 3,
             },
-            'samples': [{'contactState': state} for state in states],
+            'samples': [{'contactState': state, 'visible': True} for state in states],
         }
 
     monkeypatch.setattr(body_surface_evidence, 'verify_body_surface_contact_evidence', verify)
@@ -197,7 +200,7 @@ def test_review_only_foot_fact_can_inform_image_classification_without_pinning()
                     'visible': True, 'sourceTrackStationary': False, 'reviewOnly': True}]}
     assert validated_body_support_contact_timeline(timeline)
     evidence = {'sourceVideoSha256': 'a' * 64, 'bodySupportObservation': timeline}
-    neutral, contact, forefoot, heel, stationary, exact_fullsole = _reviewed_sole_mode_masks(evidence, {
+    neutral, contact, forefoot, heel, stationary, exact_fullsole, _ = _reviewed_sole_mode_masks(evidence, {
         'sourceVideoSha256': 'a' * 64, 'frames': [{'timeSeconds': 0.}]}, 'left')
     assert neutral.tolist() == contact.tolist() == exact_fullsole.tolist() == [True]
     assert forefoot.tolist() == heel.tolist() == stationary.tolist() == [False]

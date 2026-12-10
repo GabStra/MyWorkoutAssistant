@@ -13,6 +13,53 @@ import kotlin.math.hypot
 
 class FixedRigPlaybackTest {
     @Test
+    fun legacyV1LoopFlagStillSelectsLoopAndAbsentFlagKeepsLegacyLoopDefault() {
+        val parser = Class.forName("com.gabstra.myworkoutassistant.motionrenderer.SkeletonMotionPreviewKt")
+            .getDeclaredMethod("resolveSkeletonLoopable", JsonObject::class.java).apply { isAccessible = true }
+        fun loopable(json: String): Boolean = parser.invoke(
+            null, JsonParser.parseString(json).asJsonObject,
+        ) as Boolean
+        assertEquals(true, loopable("""{"loop":{"enabled":true}}"""))
+        assertEquals(false, loopable("""{"loop":{"enabled":false}}"""))
+        assertEquals(true, loopable("""{}"""))
+    }
+
+    @Test
+    fun explicitPlaybackModeOverridesLegacyLoopFlag() {
+        val parser = Class.forName("com.gabstra.myworkoutassistant.motionrenderer.SkeletonMotionPreviewKt")
+            .getDeclaredMethod("resolveSkeletonLoopable", JsonObject::class.java).apply { isAccessible = true }
+        val modeOverridesLoopFlag = JsonParser.parseString(
+            """{"playbackMode":"once","loop":{"enabled":true}}"""
+        ).asJsonObject
+        assertEquals(false, parser.invoke(null, modeOverridesLoopFlag))
+    }
+
+    @Test
+    fun oncePlaybackClampsEvenWhenRestartFadeWasRequested() {
+        val playback = resolveLoopPlayback(
+            elapsedSeconds = 12.0,
+            frameCount = 10,
+            fps = 2f,
+            loopRestartFadeMillis = 250,
+            loopable = false,
+        )
+        assertEquals(9, playback.frameIndex)
+        assertEquals(9.0, playback.frameCursor, 0.0)
+        assertEquals(1f, playback.visibility)
+        assertEquals(4.5, playback.motionElapsedSeconds, 0.0)
+
+        val replay = resolveLoopPlayback(
+            elapsedSeconds = 0.0,
+            frameCount = 10,
+            fps = 2f,
+            loopRestartFadeMillis = 250,
+            loopable = false,
+        )
+        assertEquals(0, replay.frameIndex)
+        assertEquals(0.0, replay.frameCursor, 0.0)
+    }
+
+    @Test
     fun unsupportedPhaseTrackCannotFallBackToLegacy() {
         val sourceHash = "a".repeat(64)
         val payload = JsonParser.parseString("""
@@ -73,6 +120,10 @@ class FixedRigPlaybackTest {
             data.getAsJsonArray("cursors").forEachIndexed { frame, cursor ->
                 val result = rig.sample(cursor.asDouble, wrap = true)
                 rig.jointNames.forEachIndexed { joint, name ->
+                    // This raw interpolation fixture predates the authored socket
+                    // projection. Projected neck/head are covered separately against
+                    // production sample_rig_pose_coordinates expectations.
+                    if (name == "neck" || name == "head") return@forEachIndexed
                     (0..2).forEach { axis ->
                         assertEquals(expected[frame].asJsonArray[joint].asJsonArray[axis].asDouble,
                             checkNotNull(result[name])[axis], 1e-9)

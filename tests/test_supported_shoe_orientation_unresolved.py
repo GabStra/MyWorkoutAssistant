@@ -1,6 +1,7 @@
 """Fail-closed shoe-orientation checks for unresolvable required sole geometry."""
 
 import numpy as np
+import pytest
 
 
 def _payload(names, contact_joints, *, pitch_key):
@@ -78,3 +79,37 @@ def test_sole_contact_cannot_substitute_another_joint_for_the_knee():
     report = validate_supported_shoe_orientation(_payload(names, names, pitch_key='left'))
     assert report['required'] and report['passed'] is False
     assert report['reason'] == 'sole_orientation_unavailable'
+
+
+def test_reviewed_feet_remain_checked_when_only_bench_review_is_unresolved():
+    import copy
+    import json
+    from pathlib import Path
+    from exercise_motion_pkg.support_geometry import (
+        validate_supported_shoe_orientation, validate_support_geometry,
+    )
+
+    path = (Path(__file__).parents[1] / '.scratch/hip-complete-cycle/'
+            'restoration-boundary-stationary-feet-v1/candidate-0.json')
+    if not path.is_file():
+        pytest.skip('retained source-bound candidate unavailable')
+    payload = json.loads(path.read_text(encoding='utf-8'))
+    assert validate_supported_shoe_orientation(payload)['passed']
+    assert not validate_support_geometry(payload)['passed']
+
+    forged = copy.deepcopy(payload)
+    forged['sourceFootSupportEvidence']['stationarySoleIntervalReview'][
+        'sourceFrameClockProof']['receiptSha256'] = '0' * 64
+    assert not validate_supported_shoe_orientation(forged)['passed']
+    incomplete = copy.deepcopy(payload)
+    incomplete['sourceFootSupportEvidence']['stationarySoleIntervalReview'][
+        'feet']['left']['decisions'].pop()
+    assert not validate_supported_shoe_orientation(incomplete)['passed']
+
+    names = payload['jointNames']
+    points = np.asarray([[frame['joints'][name] for name in names]
+                         for frame in payload['frames']])
+    points[:, names.index('left_foot'), 1] += .05
+    measured = validate_supported_shoe_orientation(
+        payload, points=points, cursors=np.arange(len(points), dtype=float))
+    assert not measured['passed'] and measured['maximumOrientationErrorMeters'] > .005

@@ -24,5 +24,9 @@ class WorkoutMotionCaptureSettingsTest {
         assertEquals(true to low, resolveWorkoutMotionCapture(false, null, high, low))
         assertEquals(true to high, resolveWorkoutMotionCapture(true, null, high, low))
         assertEquals(false to low, resolveWorkoutMotionCapture(true, false, null, low))
+        assertEquals(false to high, resolveWorkoutMotionCapture(false, null, null, low, false, high))
+        assertEquals(true to low, resolveWorkoutMotionCapture(true, true, low, high, false, high))
+        assertEquals(true to high, resolveWorkoutMotionCapture(false, null, null, low, true, high))
+        assertEquals(true to low, resolveWorkoutMotionCapture(false, null, null, low, true, null))
     }
 }

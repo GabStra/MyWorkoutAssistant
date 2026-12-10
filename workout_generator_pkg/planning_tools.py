@@ -103,9 +103,9 @@ def placement_notes_text_contract(item, working_set_rir=None):
     contract = export_text_contract(item.get('placementNotes', ''), _NOTES_SCHEMA)
     contract.update(generatedText=generated, reservedCharacters=0,
                     exportMaximumCharacters=_NOTES_SCHEMA['maxLength'] + len(generated))
-    repair = 'Use local technique/setup cues only; do not invent a numeric RIR target, trial settings, calibration loads, counts or generatedText. Preserve valid execution and stop rules. Do not change the prescription to make text fit.'
+    repair = 'Keep exercise- and workout-relevant information in the format that best serves the athlete. Preserve user instructions, safety details, and the prescribed plan. Do not invent numeric targets or generatedText, or change the prescription to make text fit.'
     return {**contract,
-            'purpose': 'Local execution/setup cues only, on one line, each sentence ending with a period; typed effort acceptance are rendered separately.',
+            'purpose': 'Freeform, exercise- and context-specific notes; typed effort acceptance is rendered separately.',
             'repair': repair}
 
 
@@ -991,6 +991,7 @@ _EFFORT_ACCEPTANCE_SCHEMA = {'type': 'object', 'properties': {
     'additionalProperties': False}
 
 _EXERCISE = {"type": "object", "properties": {
+    "shortCue": {"type": ["string", "null"], "description": "Optional glanceable exercise cue. Aim for 26 characters including spaces where practical; this is guidance, not a hard limit. Preserve explicit user wording and safety information."},
     'effortAcceptance': {**copy.deepcopy(_EFFORT_ACCEPTANCE_SCHEMA),
         'description': ('Required when no approved general workingSetRIR exists. Choose either a plan-authored 0–10 RIR range (minimum <= maximum), '
             'or technical_criteria with a concrete observable acceptance criterion AND a concrete movement-specific stop criterion. '
@@ -1028,6 +1029,13 @@ _EXERCISE = {"type": "object", "properties": {
             "workSetIndex": {"type": "integer", "minimum": 0}, **_WORK_SET_FIELDS,
         }, "required": ["workSetIndex", "reps"], "additionalProperties": False,
     }},
+    "setTextOverrides": {"type": "array", "maxItems": 20, "items": {
+        "type": "object", "properties": {
+            "workSetIndex": {"type": "integer", "minimum": 0},
+            "shortCue": {"type": ["string", "null"], "description": "Set-specific glanceable cue; aim for 26 characters where practical, without truncating user text. Null inherits; empty suppresses."},
+            "fullNote": {"type": ["string", "null"], "description": "Freeform set-specific full note. Null inherits the exercise note; empty suppresses it."},
+        }, "required": ["workSetIndex"], "additionalProperties": False,
+    }, "description": "Optional text overrides for individual work sets, indexed 0-based over work sets only; rest and warm-up sets are not counted."},
 }, "required": ["definition_id", "numWorkSets", "minReps", "maxReps", "durationSeconds",
                  "restBetweenSetsSeconds", "restAfterExerciseSeconds", "superset",
                  "restAfterSupersetExerciseSeconds", "intraSetRestInSeconds", "generateWarmUpSets"],
@@ -4153,6 +4161,8 @@ def build_draft_plan(arguments, equipment, requirements, restriction_policy=None
             exercise['satisfiesCoverage'] = copy.deepcopy(item.get('satisfiesCoverage', []))
             if 'allocationBounds' in item:
                 exercise['allocationBounds'] = copy.deepcopy(item['allocationBounds'])
+            if 'shortCue' in item:
+                exercise['shortCue'] = copy.deepcopy(item['shortCue'])
             # User-facing notes stay concise and actionable. Counts, loads and
             # rest are already structured in the emitted sets; repeating them
             # here makes the athlete instructions long and stale-prone.
@@ -4179,6 +4189,8 @@ def build_draft_plan(arguments, equipment, requirements, restriction_policy=None
                 exercise['targetSetPrescriptions'] = [
                     {'workSetIndex': index, **copy.deepcopy(item['workSetTemplate'])}
                     for index in range(item['numWorkSets'])]
+            if 'setTextOverrides' in item:
+                exercise['setTextOverrides'] = copy.deepcopy(item['setTextOverrides'])
             load_field = 'additionalWeight' if kind == 'BODY_WEIGHT' else 'weight'
             targets = exercise.get('targetSetPrescriptions') or []
             if kind == 'BODY_WEIGHT' and exercise.get('equipmentId') is None:

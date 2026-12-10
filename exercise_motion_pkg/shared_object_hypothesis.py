@@ -323,8 +323,8 @@ def produce_shared_object_hypothesis(observations, model, *, video_path, clock_p
     count = len(clock["frames"])
     indices = [row["candidateFrameIndex"] for row in rows]
     if (any(type(i) is not int for i in indices) or indices != sorted(set(indices))
-            or indices[0] != 0 or indices[-1] != count - 1):
-        raise ValueError("observations must span the complete source clock without duplicates")
+            or indices[0] < 0 or indices[-1] >= count):
+        raise ValueError("observations must be ordered unique source-clock frames")
     for row, index in zip(rows, indices):
         expected = clock["frames"][index]
         if (row["originalFrameIndex"] != expected["sourceFrameIndex"]
@@ -364,6 +364,10 @@ def produce_shared_object_hypothesis(observations, model, *, video_path, clock_p
         raise ValueError("pose assumptions must cover observed frames")
     translations, rotations, bounds = [], [], []
     for row, assumption in zip(rows, assumptions):
+        # A visible fragment is not an enclosure centre. Only an explicit,
+        # complete object enclosure may initialize a geometric pose.
+        if row.get("implementStatus", "visible") != "visible":
+            raise ValueError("partial implement evidence cannot initialize object pose")
         box = np.asarray(row["implementRegionXYXY"], float)
         size = np.asarray(row["imageSizePixels"], float)
         if (box.shape != (4,) or size.shape != (2,)
@@ -419,6 +423,14 @@ def produce_shared_object_hypothesis(observations, model, *, video_path, clock_p
         "attachmentToleranceMeters": float(attachment_tolerance_meters),
         "poses": [{"translation": p.tolist(), "quaternionXYZW": q.tolist()}
                   for p, q in zip(positions, quaternions)],
+        "observedFrameIndices": indices,
+        "poseEvidence": {
+            "observed": "model_assumption_at_complete_implement_enclosures",
+            "unobserved": "inferred_interpolation",
+            "partialFragmentBoundsUsedAsPoseCenters": False,
+            "headObservationsUsedAsMeasuredCenters": False,
+            "depthRollAndScale": "unknown_unless_explicitly_assumed_by_model",
+        },
     }
     return {
         "handRelationship": "rigid_pair", "available": True,

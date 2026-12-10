@@ -1121,6 +1121,18 @@ def test_workout_plan_wrapper_acknowledges_ctrl_c_immediately() -> None:
     assert "exit 130" in script
 
 
+def test_shared_server_only_loop_can_cancel_and_run_cleanup() -> None:
+    script = (Path(__file__).resolve().parents[1] /
+              "scripts/run_exercise_motion_workout_plan.ps1").read_text(encoding="utf-8")
+    start = script.index('if ($SharedLlamaServerOnly) {', script.index('if ($SharedLlamaServerOnly -and'))
+    end = script.index('New-Item -ItemType Directory -Force -Path $WorkspaceRoot', start)
+    supervisor = script[start:end]
+    assert re.search(r'while\s*\(\$true\)\s*\{\s*'
+                     r'if\s*\(Test-MotionRunCancelRequested\)\s*\{\s*break\s*\}',
+                     supervisor)
+    assert re.search(r'finally\s*\{[\s\S]*?Stop-SharedLlamaServer', supervisor)
+
+
 @pytest.mark.skipif(os.name != "nt" or shutil.which("pwsh") is None, reason="PowerShell wrapper test requires Windows pwsh")
 @pytest.mark.parametrize("deadline_owner", ["source_checkpoint", "active_phase"])
 @pytest.mark.parametrize("queue_identity_matches,process_identity_matches", [

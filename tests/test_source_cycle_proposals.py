@@ -380,6 +380,55 @@ def test_selected_interval_output_phase_near_miss_remains_repairable(monkeypatch
     assert result["passed"] is True
 
 
+def test_source_cut_allows_separated_complete_pair_only_with_explicit_bilateral_once_requirement(monkeypatch):
+    from exercise_motion_pkg import kinematic_cut
+
+    frames = [kinematic_cut.PoseFrame(float(index), 1.0, {}) for index in range(10)]
+    signal = kinematic_cut.SignalResult(
+        times=tuple(float(index) for index in range(10)),
+        signal=tuple(float(index) for index in range(10)),
+        energy=tuple(0.0 for _ in range(10)),
+        explained_variance_ratio=1.0,
+        body_scale=1.0,
+        mean_confidence=1.0,
+        joint_coverage=1.0,
+    )
+    cycles = [
+        kinematic_cut.Cycle(0.0, 3.0, 0.8, 3.0, 1.0),
+        kinematic_cut.Cycle(5.0, 8.0, 0.8, 3.0, 6.0),
+    ]
+    monkeypatch.setattr(kinematic_cut, "detect_cycles", lambda _signal: cycles)
+    monkeypatch.setattr(kinematic_cut, "_boundary_state_score", lambda *_args: 1.0)
+    monkeypatch.setattr(kinematic_cut, "_peak_state_score", lambda *_args: 0.0)
+    monkeypatch.setattr(kinematic_cut, "_has_usable_pose_constraints", lambda _constraints: False)
+
+    base = {"completionMode": "return_to_start", "playbackMode": "once"}
+    explicit = {
+        **base,
+        "bilateralExecution": {"required": True, "coverage": "both_sides"},
+    }
+
+    proposal = kinematic_cut._cycle_proposals(
+        frames, signal, explicit, max_proposals=2, include_complete_pairs=True
+    )
+    assert any(item.policy == "once_pair" and
+               item.stats["completeMemberIntervals"] == [
+                   {"startSeconds": 0.0, "peakSeconds": 1.0, "endSeconds": 3.0},
+                   {"startSeconds": 5.0, "peakSeconds": 6.0, "endSeconds": 8.0},
+               ] for item in proposal)
+
+    missing_requirement = kinematic_cut._cycle_proposals(
+        frames, signal, base, max_proposals=2, include_complete_pairs=True
+    )
+    invalid_pair = kinematic_cut._cycle_proposals(
+        frames, signal,
+        {**explicit, "bilateralExecution": {"required": False, "coverage": "both_sides"}},
+        max_proposals=2, include_complete_pairs=True,
+    )
+    assert not any(item.policy == "once_pair" for item in missing_requirement)
+    assert not any(item.policy == "once_pair" for item in invalid_pair)
+
+
 # ---------------------------------------------------------------------------
 # Astra-proven candidate-local parent execution reference (bake_and_rank.py)
 #

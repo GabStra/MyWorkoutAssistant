@@ -110,6 +110,36 @@ def test_reach_jacobian_includes_refreshed_neighbor_roll_and_cyclic_seam():
     assert abs(jacobian[-1, rig.slots[8] + 2]) > 1e-6
 
 
+def test_height_contact_reach_proposal_fits_release_and_wrap_without_changing_binding():
+    from time import monotonic
+
+    from exercise_motion_pkg.native_contact_reach import restore_height_contact_reach
+
+    rig, tracks = _fixture('verticalOnly', correction=.004)
+    right = tracks['right']
+    right['active'][2] = False
+    right['anchorIds'][2] = None
+    episode = right['episodes'][0]
+    right['episodes'] = [{**episode, 'endFrame': 1},
+                         {**episode, 'startFrame': 3}]
+    sampling = {**_sampling_payload(rig, rig.initial), 'contactFootTracks': tracks}
+    cursors = np.arange(20) / 4.
+    with pytest.raises(ContactFootIKUnreachable) as control:
+        sample_rig(sampling, cursors, wrap=True)
+    failures = [sample['frameCursor'] for sample in control.value.evidence()['samples']]
+    assert any(1. < cursor < 2. for cursor in failures)
+    assert any(4. < cursor < 5. for cursor in failures)
+    binding = json.dumps(tracks, sort_keys=True)
+    proposal, report = restore_height_contact_reach(
+        sampling, cursors, cyclic=True, deadline=monotonic() + 10.)
+    assert report['applied'], report
+    assert json.dumps(tracks, sort_keys=True) == binding
+    np.testing.assert_array_equal(proposal[:, [0, *range(2, rig.width)]],
+                                  rig.initial[:, [0, *range(2, rig.width)]])
+    assert np.isfinite(sample_rig({**sampling, 'coordinates': proposal},
+                                  cursors, wrap=True)).all()
+
+
 def _full_fk_fixture():
     from copy import deepcopy
     from exercise_motion_pkg.native_material_frames import freeze_material_frames

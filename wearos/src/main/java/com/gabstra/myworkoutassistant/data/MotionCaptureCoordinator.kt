@@ -156,9 +156,11 @@ internal fun resolveWorkoutMotionCapture(
     enabledOverride: Boolean?,
     rateOverride: MotionCaptureSampleRate?,
     profileRate: MotionCaptureSampleRate,
+    workoutEnabled: Boolean = true,
+    workoutRate: MotionCaptureSampleRate? = null,
 ): Pair<Boolean, MotionCaptureSampleRate> =
-    (if (isSessionOverride) enabledOverride ?: true else true) to
-        (if (isSessionOverride) rateOverride ?: profileRate else profileRate)
+    (if (isSessionOverride) enabledOverride ?: workoutEnabled else workoutEnabled) to
+        (if (isSessionOverride) rateOverride ?: workoutRate ?: profileRate else workoutRate ?: profileRate)
 
 /**
  * Buffer for the chunk being written. A flush snapshots the buffer, writes the snapshot, and only
@@ -692,6 +694,8 @@ class MotionCaptureCoordinator(
             profileRate = activeSession?.sensorConfig?.sampleRateHz
                 ?.let { hz -> MotionCaptureSampleRate.entries.firstOrNull { it.hz == hz } }
                 ?: profileSampleRateProvider(),
+            workoutEnabled = screenState.selectedWorkout.motionCaptureEnabled,
+            workoutRate = if (activeSession != null) null else screenState.selectedWorkout.motionCaptureSampleRate,
         )
         val detailLevel = if (overrideWorkoutId == currentWorkoutId) {
             sessionOverrideDetailLevel ?: MotionCaptureDetailLevel.FULL

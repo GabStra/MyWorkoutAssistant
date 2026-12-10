@@ -80,6 +80,10 @@ class WorkoutAdapter : JsonDeserializer<Workout> {
                 ?.takeUnless { it.isJsonNull }?.asInt?.takeIf { it > 0 },
             prescriptionLabel = jsonObject.get("prescriptionLabel")
                 ?.takeUnless { it.isJsonNull }?.asString,
+            cyclingPowerEnabled = jsonObject.get("cyclingPowerEnabled")?.asBoolean ?: false,
+            motionCaptureEnabled = jsonObject.get("motionCaptureEnabled")?.takeUnless { it.isJsonNull }?.asBoolean ?: true,
+            motionCaptureSampleRate = jsonObject.get("motionCaptureSampleRate")?.takeUnless { it.isJsonNull }?.asString
+                ?.let { runCatching { com.gabstra.myworkoutassistant.shared.motion.MotionCaptureSampleRate.valueOf(it) }.getOrNull() },
         )
     }
 }

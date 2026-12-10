@@ -109,6 +109,18 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.UUID
 
+private data class TimedCueDraft(val time: String, val text: String) : java.io.Serializable
+
+
+private fun parseTimedCueTime(value: String): Int? {
+    val parts = value.trim().split(':')
+    if (parts.size != 2 || parts.any { it.isEmpty() || !it.all(Char::isDigit) }) return null
+    val minutes = parts[0].toLongOrNull() ?: return null
+    val seconds = parts[1].toIntOrNull() ?: return null
+    if (seconds !in 0..59 || minutes > 35_791L) return null
+    return (minutes * 60L + seconds).takeIf { it <= Int.MAX_VALUE / 1000 }?.toInt()
+}
+
 private fun formatPercentage(value: Double): String {
     val roundedValue = value.round(2)
     return if (roundedValue % 1.0 == 0.0) {
@@ -208,6 +220,11 @@ fun ExerciseForm(
     isSaving: Boolean = false
 ) {
     val context = LocalContext.current
+    var timedCueDrafts by rememberSaveable(exercise?.id) {
+        mutableStateOf(ArrayList(exercise?.timedCues.orEmpty().map { cue ->
+                TimedCueDraft("${cue.elapsedSeconds / 60}:${(cue.elapsedSeconds % 60).toString().padStart(2, '0')}", cue.text)
+            }))
+    }
     val scope = rememberCoroutineScope()
     val linkedDefinition = exercise?.exerciseDefinitionId?.let { definitionId ->
         viewModel.workoutStore.exerciseDefinitions.firstOrNull { it.id == definitionId }
@@ -219,6 +236,9 @@ fun ExerciseForm(
             if (exercise?.exerciseDefinitionId != null) exercise.placementNotes.orEmpty()
             else exercise?.notes.orEmpty()
         )
+    }
+    val shortCueState = rememberSaveable(exercise?.id) {
+        mutableStateOf(exercise?.shortCue.orEmpty())
     }
 
     val hms = rememberSaveable {
@@ -334,6 +354,8 @@ fun ExerciseForm(
     )
     val selectedLowerBoundMaxHRPercent = rememberSaveable { mutableStateOf(exercise?.lowerBoundMaxHRPercent) }
     val selectedUpperBoundMaxHRPercent = rememberSaveable { mutableStateOf(exercise?.upperBoundMaxHRPercent) }
+    val powerMinimum = rememberSaveable { mutableStateOf(exercise?.cyclingPowerTarget?.minimumWatts?.toString() ?: "") }
+    val powerMaximum = rememberSaveable { mutableStateOf(exercise?.cyclingPowerTarget?.maximumWatts?.toString() ?: "") }
 
     val loadJumpDefaultPctState = rememberSaveable { mutableFloatStateOf(exercise?.loadJumpDefaultPct?.toFloat() ?: 0.025f) }
     val loadJumpMaxPctState = rememberSaveable { mutableFloatStateOf(exercise?.loadJumpMaxPct?.toFloat() ?: 0.1f) }
@@ -577,6 +599,13 @@ fun ExerciseForm(
                     verticalArrangement = Arrangement.spacedBy(Spacing.md)
                 ) {
                     OutlinedTextField(
+                        value = shortCueState.value,
+                        onValueChange = { shortCueState.value = it },
+                        label = { Text(stringResource(R.string.exercise_short_cue_label)) },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true
+                    )
+                    OutlinedTextField(
                         value = nameState.value,
                         onValueChange = { nameState.value = it },
                         label = { Text(stringResource(R.string.exercise_name_label), style = MaterialTheme.typography.labelLarge) },
@@ -760,6 +789,63 @@ fun ExerciseForm(
                 Spacer(Modifier.height(Spacing.md))
 
                 FormSectionTitle(text = stringResource(R.string.exercise_training_setup))
+                if (selectedExerciseType.value == ExerciseType.COUNTDOWN || selectedExerciseType.value == ExerciseType.COUNTUP) {
+                    StyledCard(modifier = Modifier.fillMaxWidth()) {
+                        Column(modifier = Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                            Text(stringResource(R.string.exercise_timed_cues), style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(R.string.exercise_timed_cues_hint), style = MaterialTheme.typography.bodySmall)
+                            timedCueDrafts.forEachIndexed { index, cue ->
+                                OutlinedTextField(
+                                    value = cue.time,
+                                    onValueChange = { value -> timedCueDrafts = ArrayList(timedCueDrafts.toMutableList().apply { this[index] = cue.copy(time = value) }) },
+                                    label = { Text(stringResource(R.string.exercise_timed_cue_time)) },
+                                    isError = parseTimedCueTime(cue.time) == null,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    singleLine = true,
+                                )
+                                OutlinedTextField(
+                                    value = cue.text,
+                                    onValueChange = { value -> timedCueDrafts = ArrayList(timedCueDrafts.toMutableList().apply { this[index] = cue.copy(text = value) }) },
+                                    label = { Text(stringResource(R.string.exercise_timed_cue_text)) },
+                                    isError = cue.text.isBlank(),
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                                Button(onClick = { timedCueDrafts = ArrayList(timedCueDrafts.toMutableList().apply { removeAt(index) }) }) { Text(stringResource(R.string.exercise_timed_cue_remove)) }
+                            }
+                            Button(onClick = { timedCueDrafts = ArrayList(timedCueDrafts + TimedCueDraft("0:00", "")) }) {
+                                Text(stringResource(R.string.exercise_timed_cue_add))
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(Spacing.md))
+                }
+                StyledCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                        Text(stringResource(R.string.cycling_power_target), style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.cycling_power_target_hint), style = MaterialTheme.typography.bodySmall)
+                        OutlinedTextField(
+                            value = powerMinimum.value,
+                            onValueChange = { if (it.all(Char::isDigit)) powerMinimum.value = it },
+                            label = { Text(stringResource(R.string.cycling_power_target_min)) },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        OutlinedTextField(
+                            value = powerMaximum.value,
+                            onValueChange = { if (it.all(Char::isDigit)) powerMaximum.value = it },
+                            label = { Text(stringResource(R.string.cycling_power_target_max)) },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        val minimum = powerMinimum.value.toIntOrNull()
+                        val maximum = powerMaximum.value.toIntOrNull()
+                        if ((powerMinimum.value.isNotEmpty() || powerMaximum.value.isNotEmpty()) &&
+                            (minimum == null || maximum == null || maximum < minimum)) {
+                            Text(stringResource(R.string.cycling_power_target_invalid), color = MaterialTheme.colorScheme.error)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(Spacing.md))
                 // ----- Display -----
                 if (selectedExerciseType.value == ExerciseType.COUNTDOWN || selectedExerciseType.value == ExerciseType.COUNTUP) {
                     StyledCard(modifier = Modifier.fillMaxWidth()) {
@@ -1491,6 +1577,11 @@ fun ExerciseForm(
             )
             val canBeSaved =
                 nameState.value.isNotBlank() &&
+                        timedCueDrafts.all { parseTimedCueTime(it.time) != null && it.text.isNotBlank() } &&
+                        ((powerMinimum.value.isEmpty() && powerMaximum.value.isEmpty()) ||
+                            (powerMinimum.value.toIntOrNull()?.let { minimum ->
+                                powerMaximum.value.toIntOrNull()?.let { maximum -> maximum >= minimum }
+                            } == true)) &&
                         (if (selectedExerciseType.value == ExerciseType.WEIGHT) selectedEquipmentId.value != null else true) &&
                         (selectedExerciseType.value != ExerciseType.RUNNING ||
                             (runningTargetInput.value.toDoubleOrNull()?.let { it > 0.0 } == true))
@@ -1618,12 +1709,21 @@ fun ExerciseForm(
                             } else {
                                 notesState.value.trim()
                             },
+                            shortCue = shortCueState.value.trim().takeIf { it.isNotEmpty() },
                             sets = normalizedSets,
                             exerciseType = selectedExerciseType.value,
                             minReps = minReps.floatValue.toInt(),
                             maxReps = maxReps.floatValue.toInt(),
                             lowerBoundMaxHRPercent = selectedLowerBoundMaxHRPercent.value?.round(2),
                             upperBoundMaxHRPercent = selectedUpperBoundMaxHRPercent.value?.round(2),
+                            timedCues = timedCueDrafts.map { cue ->
+                                com.gabstra.myworkoutassistant.shared.workout.TimedExerciseCue(parseTimedCueTime(cue.time)!!, cue.text.trim())
+                            },
+                            cyclingPowerTarget = powerMinimum.value.toIntOrNull()?.let { minimum ->
+                                powerMaximum.value.toIntOrNull()?.let { maximum ->
+                                    com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerTarget(minimum, maximum)
+                                }
+                            },
                             equipmentId = selectedEquipmentId.value?.takeIf { selectedId ->
                                 equipments.any {
                                     it.id == selectedId && it.isCompatibleWith(selectedExerciseType.value)
@@ -1668,7 +1768,9 @@ fun ExerciseForm(
                                 nameState.value.trim().takeIf { it != definition.name }
                             },
                             placementNotes = if (exercise?.exerciseDefinitionId != null) {
-                                notesState.value.trim()
+                                notesState.value.trim().let { note ->
+                                    if (note.isEmpty() && exercise.placementNotes == null) null else note
+                                }
                             } else {
                                 exercise?.placementNotes
                             },

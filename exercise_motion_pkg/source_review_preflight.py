@@ -11,8 +11,25 @@ class SourceReviewIncomplete(RuntimeError):
 
 def review_prepared_source(candidate: bake.RankedCandidate, *, request: bake.BakeAndRankRequest,
                            selected_video: Path, contract: dict[str, Any] | None,
-                           caption_images: Callable[..., str]) -> None:
+                           caption_images: Callable[..., str],
+                           selection_split_path: Path | None = None,
+                           approved_split_sha256: str | None = None) -> None:
+    restricted = bool(getattr(request, "source_review_selection_required", False))
+    split_path = selection_split_path or getattr(request, "source_review_selection_split_path", None)
+    split_digest = approved_split_sha256 or getattr(request, "source_review_approved_split_sha256", None)
+    if restricted and (split_path is None or split_digest is None):
+        raise SourceReviewIncomplete(
+            "Restricted source review requires its approved split before any source export."
+        )
+    if (split_path is None) != (split_digest is None):
+        raise SourceReviewIncomplete("Explicit review selection requires its split and trusted digest.")
+    if restricted and not request.two_scale_source_validation:
+        raise SourceReviewIncomplete("Restricted source review cannot run with source validation disabled.")
     if not request.two_scale_source_validation:
+        if selection_split_path is not None or approved_split_sha256 is not None:
+            raise SourceReviewIncomplete(
+                "An explicitly selected source cannot bypass review when source validation is disabled."
+            )
         return
     workspace = request.workspace / candidate.workspace_slug
     duration = bake.read_basic_video_metadata(selected_video).duration_seconds
@@ -21,7 +38,33 @@ def review_prepared_source(candidate: bake.RankedCandidate, *, request: bake.Bak
         workspace / "wear/skeleton.json", workspace / "review.webm", duration, 0.0, duration,
         candidate.candidate, source_review_video_path=selected_video)
     output = workspace / "review" / "source-preflight"
-    sheets = bake.final_output_source_contact_sheets(item, output_dir=output / "source")
+    selection = None
+    if split_path is not None or split_digest is not None:
+        from .source_frame_clock import load_source_review_selection
+        try:
+            selection = load_source_review_selection(
+                video_path=selected_video, split_path=split_path,
+                approved_split_sha256=split_digest,
+            )
+        except (OSError, ValueError) as exc:
+            raise SourceReviewIncomplete(f"Explicit source selection is invalid: {exc}") from exc
+        validation = bake.validate_two_scale_source_with_caption_images(
+            item, uniform_sheet_paths=[], output_dir=output,
+            caption_images=caption_images, exercise_motion_contract=contract,
+            source_review_selection=selection,
+        )
+        # A selected semantic result is a review result only. It never grants
+        # full-child fitting authority or enters reconstruction from this gate.
+        summary = validation.get("missingEvidenceReasons", [])
+        if validation.get("reviewStatus") == "passed":
+            summary = ["selected_review_is_not_full_child_fitting_authority"]
+        raise SourceReviewIncomplete(
+            "Selected source review is review-only and cannot authorize full-child fitting: "
+            + ", ".join(summary)
+        )
+    sheets = bake.final_output_source_contact_sheets(
+        item, output_dir=output / "source", strict_uniform=True,
+    )
     phase = bake.pre_reconstruction_exact_source_phase_reference_metrics(item) or {}
     endpoints = phase.get("sourcePoseEndpointFeatures")
     deterministic = {

@@ -17,11 +17,23 @@ object CyclingPowerPreferences {
 
     fun enabled(context: Context): Boolean = prefs(context).getBoolean("enabled", false)
 
-    fun select(context: Context, device: CyclingPowerDevice) {
+    fun deviceForProfile(context: Context, profileName: String?): CyclingPowerDevice? {
+        val saved = device(context) ?: return null
+        if (profileName == null) return saved // Existing watch-only selection before profile sync.
+        val name = profileName.trim()
+        return saved.takeIf {
+            if (name.isEmpty()) prefs(context).getString("selected_profile_name", null) == ""
+            else it.name.trim().equals(name, ignoreCase = true)
+        }
+    }
+
+    fun select(context: Context, device: CyclingPowerDevice, profileName: String? = null) {
         prefs(context).edit {
             putString("address", device.address)
             putString("name", device.name)
             putBoolean("enabled", true)
+            if (profileName == null) remove("selected_profile_name")
+            else putString("selected_profile_name", profileName.trim())
         }
     }
 

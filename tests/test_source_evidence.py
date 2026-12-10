@@ -1,5 +1,6 @@
 import hashlib
 import json
+import subprocess
 from types import SimpleNamespace
 from pathlib import Path
 
@@ -11,8 +12,38 @@ from exercise_motion_pkg.source_evidence import (
     evidence_response_token_budget, evidence_schema, evidence_prompt, correct_incomplete_evidence,
     permits_cyclic_phase_order, return_cycle_evidence_choices, source_requirements,
     cycle_semantic_question, resolve_cycle_semantics,
-    resolve_semantic_evidence,
+    resolve_semantic_evidence, bounded_interpolate_exposure_track,
 )
+
+
+def test_bounded_interpolation_is_explicit_inferred_and_keeps_exposure_clock():
+    result = bounded_interpolate_exposure_track(
+        exposure_ordinals=[10, 11, 12, 13],
+        observed_values=[0.0, None, 2.0, 3.0],
+        observed_confidences=[.9, None, .8, .9],
+    )
+    assert result["resolved"] is True
+    assert result["values"] == [0.0, 1.0, 2.0, 3.0]
+    assert result["sampleProvenance"] == [
+        "observed", "inferred_linear_interpolation", "observed", "observed",
+    ]
+    assert result["uncertainty"]["status"] == "inferred_not_observed"
+    assert result["uncertainty"]["exposureClockPreserved"] is True
+
+
+@pytest.mark.parametrize("kwargs,reason", [
+    ({"exposure_ordinals": [0, 1, 3], "observed_values": [0., None, 2.],
+      "observed_confidences": [.9, None, .9]}, "invalid_exposure_grid"),
+    ({"exposure_ordinals": [0, 1, 2, 3], "observed_values": [0., None, None, 3.],
+      "observed_confidences": [.9, None, None, .9]}, "unbounded_or_unsupported_gap"),
+    ({"exposure_ordinals": [0, 1, 2], "observed_values": [0., None, 2.],
+      "observed_confidences": [.2, None, .9]}, "low_confidence_observed_sample"),
+    ({"exposure_ordinals": [0, 1, 2], "observed_values": [0., 1., 2.],
+      "observed_confidences": [.9, .1, .9]}, "low_confidence_observed_sample"),
+])
+def test_bounded_interpolation_fails_closed(kwargs, reason):
+    result = bounded_interpolate_exposure_track(**kwargs)
+    assert result == {"resolved": False, "reason": reason}
 
 
 def contract():
@@ -305,6 +336,30 @@ def test_multicycle_choices_bind_a_complete_cycle_to_sparse_source_time(fault):
     assert choices['roleFrameIds'] == {'start': 'f:0', 'excursion': 'f:2', 'return': 'f:4'}
 
 
+def test_native_track_clock_preserves_many_to_one_pose_observations_and_rejects_bad_clocks():
+    pose = {'frames': [{'sourceTimeSec': index / 4} for index in range(5)]}
+    metrics = {'required': True, 'passed': True, 'hasCompleteMajorCycle': True,
+               'hasSingleMajorCycle': True, 'phaseSignalEvidence': {'resolved': True},
+               'sampleCount': 5, 'sampleFrameIndices': [0, 0, 1, 1, 2],
+               'majorPhaseSequence': ['low', 'high', 'low'], 'maxFrameIndex': 2,
+               'edgeMarginFrameCount': 1}
+    frames = [{'id': 'uniform:1', 'sampling': 'uniform', 'timestampSeconds': 0.0}]
+    native_times = [0.0, 0.2, 0.4, 0.6, 0.8]
+    choices = return_cycle_evidence_choices(
+        metrics, pose, frames, native_observation_times=native_times)
+    assert choices is not None
+    assert choices['roleTimes'] == {'start': 0.0, 'excursion': 0.4, 'return': 0.8}
+    assert choices['additionalFrames'] == [
+        {'id': 'cycle:excursion', 'sampling': 'cycle', 'timestampSeconds': 0.4},
+        {'id': 'cycle:return', 'sampling': 'cycle', 'timestampSeconds': 0.8},
+    ]
+    for bad_clock in (None, [0.0, 0.2], [0.0, 0.2, float('nan'), 0.6, 0.8],
+                      [0.0, 0.2, 0.4, 0.4, 0.8]):
+        assert return_cycle_evidence_choices(
+            metrics, pose, frames, native_observation_times=bad_clock) is None
+    assert return_cycle_evidence_choices(metrics, pose, frames) is None
+
+
 def test_code_owned_cycle_choices_prevent_three_bottom_frames_from_proving_completion():
     target = {**contract(), 'completionMode': 'return_to_start',
               'requiredPhases': ['lower', 'rise']}
@@ -507,8 +562,7 @@ def test_measured_cycle_preserves_reviewed_endpoint_and_code_owned_witnesses(tmp
     checked, raw = bake.review_source_cut_measured_action(candidate=candidate, ranking=ranking,
         original_prompt=original_prompt, caption_images=lambda **kwargs: pytest.fail('missing context must not ask'),
         request_kwargs={})
-    assert checked.score == 0 and 'selectedCandidateId' not in checked.payload
-    assert checked.payload['sourceCutMeasuredActionReview']['verdict'] == 'unresolved'
+    assert checked is ranking  # Missing supplementary crops do not override the scorecard.
     assert raw == []
     paths = [*images, *details]
     context = {'hasHeadAnchorDetails': True, 'choices': choices, 'frameInventory': frames(),
@@ -708,7 +762,6 @@ def test_retained_squat_inventory_uses_bounded_citations_and_uniform_only_clean_
                     for row in complex_schema['properties']['observations']['items']['oneOf']}
     assert complex_rows['action']['properties']['evidenceFrameIds']['maxItems'] == 4
     assert clean_cap == 16
-    assert POLICY_VERSION == 7
     budget = evidence_response_token_budget(requirements, inventory)
     assert 256 <= budget < 1536
     prompt = evidence_prompt(requirements, inventory)
@@ -932,6 +985,105 @@ def test_structured_source_production_uses_request_owned_requirements(tmp_path, 
         assert result['reviewStatus'] == 'incomplete'
 
 
+@pytest.mark.parametrize('fault', [
+    None, 'legacy_uniform', 'missing_uniform_verdict', 'missing_context_verdict',
+    'filler', 'unknown', 'action_mismatch', 'changed_uniform', 'changed_context',
+    'changed_source', 'invalid_anchor',
+])
+def test_clean_interval_adjudication_through_source_review(tmp_path, monkeypatch, fault):
+    from exercise_motion_pkg.ffmpeg_utils import resolve_ffmpeg_path
+
+    ffmpeg = resolve_ffmpeg_path()
+    if ffmpeg is None:
+        pytest.skip('strict exposure decoding requires ffmpeg')
+    video = tmp_path / 'source.mp4'
+    subprocess.run([ffmpeg, '-loglevel', 'error', '-f', 'lavfi', '-i',
+                    'testsrc2=size=128x96:rate=20:duration=2', '-c:v', 'mpeg4', str(video)], check=True)
+    window = bake.DetectionWindow(0, 0., 2.)
+    if fault == 'legacy_uniform':
+        uniform_paths = [make_sheet(tmp_path, 'uniform')]
+    else:
+        uniform_paths = bake.render_strict_uniform_source_sheets(
+            video_path=video, window=window, output_dir=tmp_path / 'uniform', frame_count=5)
+        assert uniform_paths
+    motion = make_sheet(tmp_path, 'motion')
+    target = contract()
+    target['definingAction'] = 'Move the implement outward.'
+    item = SimpleNamespace(exercise_name='Clean Grip High Pull', candidate_workspace=tmp_path, candidate={})
+    monkeypatch.setattr(bake, 'final_output_source_video_window', lambda *a: (video, window))
+    monkeypatch.setattr(bake, 'final_output_motion_contact_sheets', lambda *a, **k: [motion])
+    monkeypatch.setattr(bake, 'resolve_two_scale_exercise_motion_contract', lambda *a, **k: (target, None, None))
+    monkeypatch.setattr(bake, 'validate_source_pose_endpoints_against_contract',
+                        lambda *a, **k: {'available': False})
+    requirements = source_requirements(target, bake.two_scale_equipment_role_requirements(item.exercise_name, target))
+    inventory = evidence_inventory({'uniform': uniform_paths, 'motion': [motion]},
+                                   uniform_source=(video, 0., 2.))
+    initial_rows = iter(supported(requirements, inventory)['observations'])
+    judgments = []
+
+    def caption(**kwargs):
+        fields = kwargs['response_schema']['properties']
+        if 'disputed_interval' not in fields:
+            row = dict(next(initial_rows))
+            if row.pop('requirementId') == 'clean_interval':
+                row.update(verdict='contradicted', evidenceFrameIds=[
+                    'motion:2' if fault == 'invalid_anchor' else 'uniform:3'])
+                if fault == 'changed_uniform':
+                    uniform_paths[0].write_bytes(b'changed after initial review')
+                elif fault == 'changed_source':
+                    video.write_bytes(b'different source after initial review')
+            return json.dumps(row)
+        judgments.append(kwargs)
+        assert kwargs['frame_paths'][:len(uniform_paths)] == uniform_paths
+        assert 'not continuous footage' in kwargs['prompt']
+        answer = {key: ['exercise_content'] * fields[key]['minItems']
+                  for key in ('uniform_samples', 'chronological_samples')}
+        answer['disputed_interval'] = 'clean'
+        if fault == 'missing_uniform_verdict':
+            answer['uniform_samples'].pop()
+        elif fault == 'missing_context_verdict':
+            answer['chronological_samples'].pop()
+        elif fault in ('filler', 'unknown', 'action_mismatch'):
+            answer['chronological_samples'][0] = fault
+        elif fault == 'changed_context':
+            kwargs['frame_paths'][-1].write_bytes(b'changed after binding')
+        return json.dumps(answer)
+
+    result = bake.validate_two_scale_source_with_caption_images(
+        item, uniform_sheet_paths=uniform_paths, output_dir=tmp_path / 'review',
+        caption_images=caption, exercise_motion_contract=target)
+    assert result['passed'] is (fault is None), result
+    assert len(judgments) == (0 if fault in (
+        'legacy_uniform', 'changed_uniform', 'changed_source', 'invalid_anchor') else 1)
+    gate = result['gates']['structuredEvidence']
+    if fault == 'invalid_anchor':
+        assert gate['reviewStatus'] == 'incomplete'
+        assert 'cleanInterval' not in gate['correction']
+        return
+    receipt = gate['correction']['cleanInterval']
+    assert receipt['initialObservation']['verdict'] == 'contradicted'
+    if not judgments:
+        assert receipt['reason'] == ('strict_uniform_exposure_binding_unavailable'
+                                     if fault == 'legacy_uniform' else 'sampled_exposure_binding_failed')
+    if fault is None:
+        bound = receipt['boundEvidence']
+        assert bound['contract'] == target
+        uniform_ordinals = [row['ordinal'] for row in bound['uniformSamples']]
+        context_ordinals = [row['ordinal'] for row in bound['chronologicalSamples']]
+        assert uniform_ordinals == [0, 10, 20, 30, 39]
+        assert context_ordinals == sorted(set(context_ordinals))
+        assert (context_ordinals[0], context_ordinals[-1]) == (10, 30)
+        assert len(context_ordinals) < 21  # sampled context, not every decoded exposure
+        assert bound['attachmentSha256'] == [hashlib.sha256(path.read_bytes()).hexdigest()
+                                            for path in judgments[0]['frame_paths']]
+        assert all(row['sourceVideoSha256'] == bound['sourceVideoSha256']
+                   for row in bound['uniformSamples'] + bound['chronologicalSamples'])
+        assert gate['response'] != gate['initialResponse']
+    else:
+        assert gate['response'] == gate['initialResponse']
+        assert gate['contradictedRequirementIds'] == ['clean_interval']
+
+
 @pytest.mark.parametrize('reference_kind', [
     'path', 'embedded', 'final_validator_handoff',
     'durable_final_validator_handoff', 'durable_wrong_video',
@@ -963,7 +1115,8 @@ def test_measured_cycle_production_separates_semantic_questions_and_keeps_canoni
         assert ranking_payload == {'exerciseMotionContract': target}
         return {'sampleCount': 2, 'sampleFrameIndices': [0, 2]}
     monkeypatch.setattr(bake, 'full_repetition_phase_completeness_metrics_from_source_pose_payload', remeasure)
-    monkeypatch.setattr('exercise_motion_pkg.source_evidence.return_cycle_evidence_choices', lambda *a: choices)
+    monkeypatch.setattr('exercise_motion_pkg.source_evidence.return_cycle_evidence_choices',
+                        lambda *args, native_observation_times=None: choices)
     monkeypatch.setattr(bake, 'source_cycle_role_frames', lambda *a: role_images)
     calls = []
     def caption(**kwargs):

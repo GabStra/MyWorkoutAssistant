@@ -741,6 +741,50 @@ def _material_point_drift(material_points, normal):
     return float(np.linalg.norm(tangential, axis=1).max())
 
 
+def _batched_clipped_triangle_minima(corners, signed, polygon_2d, first, second, tolerance):
+    """Clip boundary triangles in batches using the same ordered half-planes."""
+    count = len(corners)
+    capacity = 3 + 2 * len(polygon_2d)
+    projected = np.stack((corners @ first, corners @ second), axis=-1)
+    positions = np.zeros((count, capacity, 2), dtype=float)
+    distances = np.zeros((count, capacity), dtype=float)
+    positions[:, :3] = projected
+    distances[:, :3] = signed
+    lengths = np.full(count, 3, dtype=int)
+    rows = np.arange(count)[:, None]
+    slots = np.arange(capacity)[None, :]
+    for start, end in zip(polygon_2d, np.roll(polygon_2d, -1, axis=0)):
+        edge = end - start
+        valid = slots < lengths[:, None]
+        previous = np.where(slots == 0, np.maximum(lengths[:, None] - 1, 0), slots - 1)
+        previous_positions = positions[rows, previous]
+        previous_values = distances[rows, previous]
+        distance = edge[0] * (positions[..., 1] - start[1]) - edge[1] * (positions[..., 0] - start[0])
+        previous_distance = edge[0] * (previous_positions[..., 1] - start[1]) - edge[1] * (previous_positions[..., 0] - start[0])
+        inside = distance >= -tolerance
+        crossing = valid & (inside != (previous_distance >= -tolerance))
+        keep = valid & inside
+        alpha = np.divide(previous_distance, previous_distance - distance,
+                          out=np.zeros_like(distance), where=crossing)
+        intersections = previous_positions + alpha[..., None] * (positions - previous_positions)
+        intersection_values = previous_values + alpha * (distances - previous_values)
+        event_mask = np.stack((crossing, keep), axis=-1).reshape(count, -1)
+        event_positions = np.stack((intersections, positions), axis=2).reshape(count, -1, 2)
+        event_values = np.stack((intersection_values, distances), axis=2).reshape(count, -1)
+        lengths = np.sum(event_mask, axis=1)
+        if np.any(lengths > capacity):
+            raise ValueError('clipped native triangle exceeds vertex capacity')
+        output_slots = np.cumsum(event_mask, axis=1) - 1
+        row_indices, event_indices = np.nonzero(event_mask)
+        destination = output_slots[row_indices, event_indices]
+        positions = np.zeros_like(positions)
+        distances = np.zeros_like(distances)
+        positions[row_indices, destination] = event_positions[row_indices, event_indices]
+        distances[row_indices, destination] = event_values[row_indices, event_indices]
+    distances[slots >= lengths[:, None]] = np.inf
+    return np.min(distances, axis=1)
+
+
 def native_min_signed_distance(vertices, triangles, normal, offset, polygon=None):
     """Minimum signed plane distance over native material geometry.
 
@@ -750,6 +794,8 @@ def native_min_signed_distance(vertices, triangles, normal, offset, polygon=None
     still measured; material beyond the footprint is ignored. Frames whose
     geometry does not meet the footprint return ``inf`` (no contact).
     """
+    import os
+
     vertices = np.asarray(vertices, dtype=float)
     triangles = np.asarray(triangles, dtype=np.int64)
     normal = np.asarray(normal, dtype=float)
@@ -770,15 +816,184 @@ def native_min_signed_distance(vertices, triangles, normal, offset, polygon=None
     first, second, polygon_2d, scale = _oriented_polygon_2d(polygon, normal)
     tolerance = 1e-9 * scale * scale
     minimum = np.full(len(vertices), np.inf)
+    edges = np.roll(polygon_2d, -1, axis=0) - polygon_2d
+    boundary_frames, boundary_triangles = [], []
+    cuda_mode = os.environ.get('EXERCISE_MOTION_CUDA', 'auto').casefold()
+    if cuda_mode not in ('auto', '0', '1'):
+        raise ValueError('EXERCISE_MOTION_CUDA must be auto, 0, or 1')
+
+    def flush_boundary():
+        if not boundary_frames:
+            return
+        frames = np.asarray(boundary_frames, dtype=int)
+        boundary = np.asarray(boundary_triangles, dtype=int)
+        clip = _batched_clipped_triangle_minima
+        if cuda_mode != '0':
+            from .cuda_clipping import cuda_available, clipped_triangle_minima
+            available = cuda_available()
+            if cuda_mode == '1' and not available:
+                raise RuntimeError('CUDA clipping requested but no CUDA device is available')
+            if available and (cuda_mode == '1' or len(frames) >= 256):
+                clip = clipped_triangle_minima
+        clipped = clip(
+            vertices[frames[:, None], boundary], signed[frames[:, None], boundary],
+            polygon_2d, first, second, tolerance)
+        np.minimum.at(minimum, frames, clipped)
+        boundary_frames.clear()
+        boundary_triangles.clear()
+
     for frame, frame_vertices in enumerate(vertices):
-        frame_minimum = np.inf
-        for triangle in triangles:
-            for weight in _triangle_polygon_weights(
-                    frame_vertices[triangle], polygon_2d, first, second, tolerance):
-                frame_minimum = min(
-                    frame_minimum, float(weight @ signed[frame, triangle]))
+        projected = np.column_stack((frame_vertices @ first, frame_vertices @ second))
+        # A convex footprint either contains the whole triangle, excludes it
+        # by a separating edge, or needs exact boundary clipping. Retain the
+        # latter even if every triangle vertex is outside the footprint.
+        relative = projected[triangles][:, :, None, :] - polygon_2d[None, None, :, :]
+        sides = (edges[None, None, :, 0] * relative[..., 1]
+                 - edges[None, None, :, 1] * relative[..., 0])
+        inside = np.all(sides >= -tolerance, axis=(1, 2))
+        outside = np.any(np.all(sides < -tolerance, axis=1), axis=1)
+        frame_minimum = (float(np.min(signed[frame, triangles[inside]]))
+                         if np.any(inside) else np.inf)
+        boundary = triangles[~inside & ~outside]
+        if len(boundary):
+            boundary_frames.extend([frame] * len(boundary))
+            boundary_triangles.extend(boundary)
         minimum[frame] = frame_minimum
+        if len(boundary_frames) >= 4096:
+            flush_boundary()
+    flush_boundary()
     return minimum
+
+
+def _relaxed_torso_support_rows(upper_vertices, minimum, clearance, center, normal,
+                                axis_u, half_u, half_v, activation):
+    """Form the fitter's continuous rows from already measured native geometry."""
+    activation = np.asarray(activation, dtype=float)
+    if (activation.shape != (len(upper_vertices),) or not np.isfinite(activation).all()
+            or np.any(activation < 0.) or np.any(activation > 1.)):
+        raise ValueError('support activation weights are malformed')
+    axis_v = np.cross(normal, axis_u)
+    delta = upper_vertices - center
+    outside_u = np.maximum(np.abs(np.einsum('fvc,c->fv', delta, axis_u)) - half_u, 0.)
+    outside_v = np.maximum(np.abs(np.einsum('fvc,c->fv', delta, axis_v)) - half_v, 0.)
+    closest = np.argmin(outside_u * outside_u + outside_v * outside_v, axis=1)
+    rows = np.arange(len(upper_vertices))
+    intersects = np.isfinite(minimum)
+    fallback = np.einsum('fc,c->f', delta[rows, closest], normal)
+    contact = np.where(intersects, minimum, fallback)
+    penetration = np.maximum(-np.where(np.isfinite(clearance), clearance, 0.), 0.)
+    return np.column_stack((penetration, activation * np.maximum(contact, 0.),
+                            activation * np.where(intersects, 0., outside_u[rows, closest]),
+                            activation * np.where(intersects, 0., outside_v[rows, closest])))
+
+
+def check_native_torso_surface_contact_clearance(
+        points, names, surface, active_frame_indices, *, torso_binding,
+        tolerance_meters=.002, relaxed_activation=None, relaxed_rows_out=None):
+    """Check inferred finite-surface contact against the exact native torso mesh.
+
+    ``active_frame_indices`` are an explicit inference, not observed timing.
+    Returns a result for every clip frame; inactive frames are measured too but
+    do not need to be in contact. The torso material binding is fixed from the
+    source pose and reused for every candidate frame.
+    """
+    from .render_geometry import native_torso_shell_geometry
+
+    points = np.asarray(points, dtype=float)
+    if (points.ndim != 3 or points.shape[-1] != 3 or not len(points)
+            or not np.isfinite(points).all() or len(names) == 0):
+        raise ValueError("candidate torso points must be finite frames x joints x 3")
+    if not isinstance(torso_binding, dict) or not torso_binding:
+        raise ValueError("fixed source torso material binding is required")
+    if not isinstance(surface, dict):
+        raise ValueError("finite inferred support surface is required")
+    try:
+        center = np.asarray(surface["center"], dtype=float)
+        normal = np.asarray(surface["normal"], dtype=float)
+        axis_u = np.asarray(surface["axisU"], dtype=float)
+        half_u, half_v = map(float, surface["halfExtents"])
+    except (KeyError, TypeError, ValueError) as exc:
+        raise ValueError("finite support surface is malformed") from exc
+    if (center.shape != (3,) or normal.shape != (3,) or axis_u.shape != (3,)
+            or not np.isfinite(np.r_[center, normal, axis_u, half_u, half_v]).all()
+            or half_u <= 0. or half_v <= 0.):
+        raise ValueError("finite support surface is malformed")
+    normal_length = float(np.linalg.norm(normal))
+    if abs(normal_length - 1.) > 1e-6:
+        raise ValueError("support normal must be unit length")
+    normal = normal / normal_length
+    axis_length = float(np.linalg.norm(axis_u))
+    if abs(axis_length - 1.) > 1e-6 or abs(float(axis_u @ normal)) > 1e-6:
+        raise ValueError("support axis must be a unit tangent to the plane")
+    axis_u /= axis_length
+    axis_v = np.cross(normal, axis_u)
+    polygon = np.asarray([
+        center-axis_u*half_u-axis_v*half_v,
+        center+axis_u*half_u-axis_v*half_v,
+        center+axis_u*half_u+axis_v*half_v,
+        center-axis_u*half_u+axis_v*half_v,
+    ])
+    indices = np.asarray(active_frame_indices)
+    if (indices.ndim != 1 or not len(indices)
+            or not np.issubdtype(indices.dtype, np.integer)
+            or np.issubdtype(indices.dtype, np.bool_)
+            or np.any(indices < 0) or np.any(indices >= len(points))
+            or len(np.unique(indices)) != len(indices)):
+        raise ValueError("inferred active frame indices must be nonempty unique in-range integers")
+    tolerance = float(tolerance_meters)
+    if not np.isfinite(tolerance) or tolerance <= 0. or tolerance > .002:
+        raise ValueError("surface tolerance must be positive and no greater than 2 mm")
+    mesh = native_torso_shell_geometry(points, names, binding=torso_binding)
+    # upperBackQuads contains coordinates, not indices into the torso shell.
+    quads = np.asarray(mesh["upperBackQuads"], dtype=float)
+    if (quads.ndim != 4 or quads.shape[0] != len(points)
+            or quads.shape[2:] != (4, 3) or not np.isfinite(quads).all()):
+        raise ValueError("native upper-back quad geometry is malformed")
+    upper_vertices = quads.reshape(len(points), -1, 3)
+    starts = np.arange(quads.shape[1], dtype=np.int64) * 4
+    upper_triangles = np.vstack((
+        np.column_stack((starts, starts + 1, starts + 2)),
+        np.column_stack((starts, starts + 2, starts + 3))))
+    offset = float(center @ normal)
+    distances = native_min_signed_distance(
+        upper_vertices, upper_triangles, normal, offset, polygon)
+    clearance = native_min_signed_distance(
+        mesh['vertices'], mesh['triangles'], normal, offset, polygon)
+    if relaxed_rows_out is not None:
+        if not isinstance(relaxed_rows_out, list) or relaxed_activation is None:
+            raise ValueError('relaxed support rows require an output list and activation')
+        relaxed_rows_out.append(_relaxed_torso_support_rows(
+            upper_vertices, distances, clearance, center, normal, axis_u,
+            half_u, half_v, relaxed_activation))
+    active = np.zeros(len(points), dtype=bool)
+    active[indices] = True
+    frame_results = []
+    for frame, (distance, whole_body_distance) in enumerate(zip(distances, clearance)):
+        intersects = bool(np.isfinite(distance))
+        contact = bool(intersects and abs(distance) <= tolerance)
+        clear = bool(not np.isfinite(whole_body_distance)
+                     or whole_body_distance >= -tolerance)
+        frame_results.append({
+            "frameIndex": frame, "active": bool(active[frame]),
+            "minimumSignedDistance": float(distance) if intersects else None,
+            "minimumTorsoClearance": (float(whole_body_distance)
+                                      if np.isfinite(whole_body_distance) else None),
+            "contactWithinFiniteFootprint": contact,
+            "clearancePassed": clear,
+            "passed": clear and (not active[frame] or contact),
+        })
+    reasons = []
+    for row in frame_results:
+        if row["active"] and not row["contactWithinFiniteFootprint"]:
+            reasons.append(f"no_upper_back_contact_within_finite_surface:{row['frameIndex']}")
+        if not row["clearancePassed"]:
+            reasons.append(f"torso_penetrates_finite_surface:{row['frameIndex']}")
+    return {
+        "passed": not reasons, "geometryApproval": not reasons,
+        "sourceApproval": False, "timingProvenance": "inferred",
+        "activeFrameIndices": indices.astype(int).tolist(),
+        "frames": frame_results, "rejectionReasons": reasons,
+    }
 
 
 def bind_body_surface_contact_to_plane(record, meshes, primitive_id, surface_estimate,

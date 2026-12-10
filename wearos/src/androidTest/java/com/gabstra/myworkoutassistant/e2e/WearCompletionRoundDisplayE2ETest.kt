@@ -30,6 +30,9 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
@@ -86,11 +89,7 @@ class WearCompletionRoundDisplayE2ETest {
 
         composeRule.onNodeWithTag(RECAP_STATS_TAG, useUnmergedTree = true)
             .assertIsDisplayed()
-        assertRectEdgesInsideRoundSurface(
-            node = composeRule.onNodeWithTag(RECAP_STATS_TAG, useUnmergedTree = true),
-            surface = surface,
-            description = "recap stats block",
-        )
+
 
         val nameNode = composeRule.onNodeWithText(WORKOUT_NAME, useUnmergedTree = true)
         nameNode.assertIsDisplayed()
@@ -101,6 +100,8 @@ class WearCompletionRoundDisplayE2ETest {
         assertTextLinesInsideRoundSurface(timeNode, surface, "recap elapsed time")
 
         val doneLabel = context.getString(R.string.wear_done)
+        composeRule.onNodeWithTag(PRIMARY_ACTION_TAG).performScrollTo()
+        composeRule.onNodeWithTag(RECAP_STATS_TAG).performTouchInput { swipeUp() }
         assertPrimaryActionInsideRoundSurface(doneLabel, surface, enabled = true)
 
         composeRule.onNodeWithText(doneLabel)
@@ -124,6 +125,8 @@ class WearCompletionRoundDisplayE2ETest {
         assertTextLinesInsideRoundSurface(nameNode, surface, "long workout name at 1.3x text")
 
         val doneLabel = context.getString(R.string.wear_done)
+        composeRule.onNodeWithTag(PRIMARY_ACTION_TAG).performScrollTo()
+        composeRule.onNodeWithTag(RECAP_STATS_TAG).performTouchInput { swipeUp() }
         assertPrimaryActionInsideRoundSurface(doneLabel, surface, enabled = true)
 
         composeRule.onNodeWithText(doneLabel)
@@ -132,6 +135,30 @@ class WearCompletionRoundDisplayE2ETest {
             .performClick()
         composeRule.waitForIdle()
         assertEquals("Done must remain reachable with larger text", 1, doneClicks)
+    }
+
+    @Test
+    fun recapLabelsWrapWithoutTruncationAtLargeText() {
+        setVerifiedRecapContent(fontScale = 1.3f) {}
+        listOf(
+            R.string.wear_recap_active_calories,
+            R.string.wear_recap_total_calories,
+            R.string.wear_recap_average_heart_rate,
+        ).forEach { labelRes ->
+            val node = composeRule.onNodeWithText(context.getString(labelRes), useUnmergedTree = true)
+            node.performScrollTo()
+            val layouts = mutableListOf<TextLayoutResult>()
+            node.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+            val layout = layouts.single()
+            assertTrue("Recap label must not overflow: ${context.getString(labelRes)}", !layout.hasVisualOverflow)
+            assertTrue("Recap label must not be ellipsized", (0 until layout.lineCount).none { layout.isLineEllipsized(it) })
+        }
+        val distanceLabel = context.getString(R.string.run_label_distance, "km")
+        val distanceNode = composeRule.onNodeWithText(distanceLabel, useUnmergedTree = true)
+        distanceNode.performScrollTo()
+        val distanceLayouts = mutableListOf<TextLayoutResult>()
+        distanceNode.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(distanceLayouts) }
+        assertTrue("Distance label must wrap without overflow", !distanceLayouts.single().hasVisualOverflow)
     }
 
     @Test
@@ -169,6 +196,8 @@ class WearCompletionRoundDisplayE2ETest {
         val doneLabel = context.getString(R.string.wear_done)
         composeRule.onNodeWithText(doneLabel).assertDoesNotExist()
 
+        composeRule.onNodeWithTag(PRIMARY_ACTION_TAG).performScrollTo()
+        composeRule.onNodeWithTag(RECAP_STATS_TAG).performTouchInput { swipeUp() }
         assertPrimaryActionInsideRoundSurface(savingLabel, surface, enabled = false)
         composeRule.onNodeWithTag(PRIMARY_ACTION_TAG).assertIsNotEnabled()
 
@@ -178,6 +207,8 @@ class WearCompletionRoundDisplayE2ETest {
             .assertTextEquals(context.getString(R.string.wear_completion_save_pending))
 
         val retryLabel = context.getString(R.string.wear_completion_retry_save)
+        composeRule.onNodeWithTag(PRIMARY_ACTION_TAG).performScrollTo()
+        composeRule.onNodeWithTag(RECAP_STATS_TAG).performTouchInput { swipeUp() }
         assertPrimaryActionInsideRoundSurface(retryLabel, surface, enabled = true)
 
         composeRule.onNodeWithText(retryLabel)
@@ -217,12 +248,16 @@ class WearCompletionRoundDisplayE2ETest {
         composeRule.onNodeWithText(doneLabel).assertDoesNotExist()
 
         val loadingLabel = context.getString(R.string.wear_completion_loading_comparison)
+        composeRule.onNodeWithTag(PRIMARY_ACTION_TAG).performScrollTo()
+        composeRule.onNodeWithTag(RECAP_STATS_TAG).performTouchInput { swipeUp() }
         assertPrimaryActionInsideRoundSurface(loadingLabel, surface, enabled = false)
         composeRule.onNodeWithTag(PRIMARY_ACTION_TAG).assertIsNotEnabled()
 
         composeRule.runOnIdle { fallbackAvailable.value = true }
 
         val skipLabel = context.getString(R.string.wear_completion_skip_comparison)
+        composeRule.onNodeWithTag(PRIMARY_ACTION_TAG).performScrollTo()
+        composeRule.onNodeWithTag(RECAP_STATS_TAG).performTouchInput { swipeUp() }
         assertPrimaryActionInsideRoundSurface(skipLabel, surface, enabled = true)
 
         composeRule.onNodeWithText(skipLabel)

@@ -60,6 +60,7 @@ fun WeightSetScreen(
     customComponentWrapper: @Composable (@Composable () -> Unit) -> Unit,
 ) {
     val context = LocalContext.current
+    val exercise = remember(state.exerciseId) { viewModel.exercisesById[state.exerciseId]!! }
 
     val previousSetData = state.previousSetData as WeightSetData
     val historicalSetData = state.historicalSetData as? WeightSetData
@@ -449,7 +450,7 @@ fun WeightSetScreen(
                     }
                     SetScreen(customModifier = Modifier)
                     targetRepRange?.let { TargetRepRangeLabel(it) }
-                    state.set.note?.let { SetNoteLabel(it) }
+                    ResolvedSetNotes(state.set, exercise)
                 }
             }
         }

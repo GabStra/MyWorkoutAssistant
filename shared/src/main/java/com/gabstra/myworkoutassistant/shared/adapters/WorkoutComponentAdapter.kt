@@ -52,6 +52,7 @@ class WorkoutComponentAdapter : JsonSerializer<WorkoutComponent>,
                 jsonObject.addProperty("enabled", src.enabled)
                 jsonObject.addProperty("name", src.name)
                 jsonObject.addProperty("notes", src.notes)
+                src.shortCue?.let { jsonObject.addProperty("shortCue", it) }
                 src.exerciseDefinitionId?.let {
                     jsonObject.addProperty("exerciseDefinitionId", it.toString())
                 }
@@ -67,6 +68,17 @@ class WorkoutComponentAdapter : JsonSerializer<WorkoutComponent>,
 
                 jsonObject.addProperty("minReps", src.minReps)
                 jsonObject.addProperty("maxReps", src.maxReps)
+                src.cyclingPowerTarget?.let { jsonObject.add("cyclingPowerTarget", context.serialize(it)) }
+                if (src.timedCues.isNotEmpty()) {
+                    jsonObject.add("timedCues", JsonArray().apply {
+                        src.timedCues.forEach { cue ->
+                            add(JsonObject().apply {
+                                addProperty("elapsedSeconds", cue.elapsedSeconds)
+                                addProperty("text", cue.text)
+                            })
+                        }
+                    })
+                }
 
                 if (src.lowerBoundMaxHRPercent != null) {
                     jsonObject.addProperty("lowerBoundMaxHRPercent", src.lowerBoundMaxHRPercent)
@@ -437,6 +449,23 @@ class WorkoutComponentAdapter : JsonSerializer<WorkoutComponent>,
                         ?.takeUnless { it.isJsonNull }?.asString
                         ?.let { runCatching { LoadHistoryPolicy.valueOf(it) }.getOrNull() }
                         ?: LoadHistoryPolicy.NONE,
+                    cyclingPowerTarget = jsonObject.get("cyclingPowerTarget")?.takeIf { it.isJsonObject }?.asJsonObject?.let {
+                        val minimum = runCatching { it.get("minimumWatts")?.asInt }.getOrNull()
+                        val maximum = runCatching { it.get("maximumWatts")?.asInt }.getOrNull()
+                        if (minimum != null && maximum != null && minimum >= 0 && maximum >= minimum)
+                            com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerTarget(minimum, maximum)
+                        else null
+                    },
+                    timedCues = jsonObject.get("timedCues")?.takeIf { it.isJsonArray }?.asJsonArray
+                        ?.mapNotNull { element ->
+                            val item = element.takeIf { it.isJsonObject }?.asJsonObject ?: return@mapNotNull null
+                            val seconds = runCatching { item.get("elapsedSeconds")?.asInt }.getOrNull()
+                            val text = runCatching { item.get("text")?.asString }.getOrNull()
+                            if (seconds != null && seconds >= 0 && !text.isNullOrBlank())
+                                com.gabstra.myworkoutassistant.shared.workout.TimedExerciseCue(seconds, text)
+                            else null
+                        } ?: emptyList(),
+                    shortCue = jsonObject.get("shortCue")?.takeUnless { it.isJsonNull }?.asString,
                 )
             }
 

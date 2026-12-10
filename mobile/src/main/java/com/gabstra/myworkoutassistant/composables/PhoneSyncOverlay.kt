@@ -28,6 +28,7 @@ fun PhoneSyncOverlay(
             stringResource(R.string.loc_scr_sync_phase_with_profile, phaseText, it)
         } ?: phaseText,
         useOpaqueBackground = true,
+        animateText = false,
         progress = progress.takeIf { phase == SyncPhase.TRANSFERRING },
         completed = phase == SyncPhase.COMPLETED,
         error = phase == SyncPhase.MOVEMENT_ERROR,

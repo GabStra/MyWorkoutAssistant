@@ -97,6 +97,7 @@ fun LoadingOverlay(
     progress: Float? = null,
     completed: Boolean = false,
     error: Boolean = false,
+    animateText: Boolean = true,
     onCancel: (() -> Unit)? = null,
     onErrorDismiss: (() -> Unit)? = null,
 ) {
@@ -151,7 +152,7 @@ fun LoadingOverlay(
                     )
                 }
                 Spacer(Modifier.height(Spacing.md))
-                if (completed || error) {
+                if (completed || error || !animateText) {
                     // Terminal states are static: an endlessly animating ellipsis would keep the
                     // accessibility tree from settling, so automation (and the gated visual
                     // evidence) could never dump the real completion/error screen.

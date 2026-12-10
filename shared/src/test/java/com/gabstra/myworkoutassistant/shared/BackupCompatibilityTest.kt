@@ -22,6 +22,32 @@ import java.util.UUID
 
 class BackupCompatibilityTest {
     @Test
+    fun `sync backup round trip preserves exercise and set text`() {
+        val set = WeightSet(UUID.randomUUID(), 8, 20.0, note = "legacy cue", shortCue = "", fullNote = "Set details")
+        val exercise = com.gabstra.myworkoutassistant.shared.workoutcomponents.Exercise(
+            id = UUID.randomUUID(), enabled = true, name = "Lift", notes = "Exercise details", sets = listOf(set),
+            exerciseType = ExerciseType.WEIGHT, minReps = 8, maxReps = 8,
+            lowerBoundMaxHRPercent = null, upperBoundMaxHRPercent = null, equipmentId = null,
+            bodyWeightPercentage = null, shortCue = "Exercise cue")
+        val workout = Workout(id = UUID.randomUUID(), name = "Workout", description = "",
+            workoutComponents = listOf(exercise), order = 0, creationDate = LocalDate.of(2026, 1, 1),
+            globalId = UUID.randomUUID(), type = 0)
+        val backup = AppBackup(
+            WorkoutStore = WorkoutStore(workouts = listOf(workout), birthDateYear = 1990,
+                weightKg = 80.0, progressionPercentageAmount = 0.0),
+            WorkoutHistories = emptyList(), SetHistories = emptyList(), ExerciseInfos = emptyList(),
+            WorkoutSchedules = emptyList(), WorkoutRecords = emptyList(), ExerciseSessionProgressions = emptyList(),
+            IncludeWorkoutStore = true)
+        val restored = fromJSONtoAppBackup(fromAppBackupToJSON(backup))
+        val result = restored.WorkoutStore.workouts.single().workoutComponents.single() as
+            com.gabstra.myworkoutassistant.shared.workoutcomponents.Exercise
+        assertEquals("Exercise cue", result.shortCue)
+        assertEquals("Exercise details", result.notes)
+        assertEquals("legacy cue", result.sets.single().note)
+        assertEquals("", result.sets.single().shortCue)
+        assertEquals("Set details", result.sets.single().fullNote)
+    }
+    @Test
     fun `legacy workout history without end reason defaults to completed`() {
         val backupJson = """
             {

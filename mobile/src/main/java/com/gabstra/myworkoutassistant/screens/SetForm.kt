@@ -20,12 +20,18 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -53,6 +59,9 @@ import com.gabstra.myworkoutassistant.shared.sets.EnduranceSet
 import com.gabstra.myworkoutassistant.shared.sets.Set
 import com.gabstra.myworkoutassistant.shared.sets.TimedDurationSet
 import com.gabstra.myworkoutassistant.shared.sets.WeightSet
+import com.gabstra.myworkoutassistant.shared.sets.RestSet
+import com.gabstra.myworkoutassistant.shared.sets.RunningSet
+import com.gabstra.myworkoutassistant.shared.sets.WeightedEffortSet
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Exercise
 
 @Composable
@@ -64,7 +73,7 @@ fun getSetTypeFromExerciseType(exerciseType: ExerciseType): SetType {
         ExerciseType.BODY_WEIGHT -> SetType.BODY_WEIGHT_SET
         ExerciseType.COUNTUP -> SetType.COUNTUP_SET
         ExerciseType.COUNTDOWN -> SetType.COUNTDOWN_SET
-        ExerciseType.RUNNING -> SetType.COUNTUP_SET
+        ExerciseType.RUNNING -> SetType.RUNNING_SET
     }
 }
 
@@ -80,6 +89,25 @@ fun SetForm(
     isSaving: Boolean = false,
 ) {
     val selectedSetType = remember { mutableStateOf(getSetTypeFromExerciseType(exerciseType)) }
+    var cueInherits by rememberSaveable(set?.id) { mutableStateOf(set?.shortCue == null && set?.note == null) }
+    var cueText by rememberSaveable(set?.id) { mutableStateOf(set?.shortCue ?: set?.note.orEmpty()) }
+    var noteInherits by rememberSaveable(set?.id) { mutableStateOf(set?.fullNote == null) }
+    var fullNoteText by rememberSaveable(set?.id) { mutableStateOf(set?.fullNote.orEmpty()) }
+    val saveSet: (Set) -> Unit = { edited ->
+        val cueOverride = if (cueInherits) null else cueText
+        val noteOverride = if (noteInherits) null else fullNoteText
+        val legacyNote = if (cueInherits) null else set?.note ?: edited.note
+        val withNotes = when (edited) {
+            is WeightSet -> edited.copy(note = legacyNote, shortCue = cueOverride, fullNote = noteOverride)
+            is BodyWeightSet -> edited.copy(note = legacyNote, shortCue = cueOverride, fullNote = noteOverride)
+            is EnduranceSet -> edited.copy(note = legacyNote, shortCue = cueOverride, fullNote = noteOverride)
+            is TimedDurationSet -> edited.copy(note = legacyNote, shortCue = cueOverride, fullNote = noteOverride)
+            is RestSet -> edited.copy(note = legacyNote, shortCue = cueOverride, fullNote = noteOverride)
+            is RunningSet -> edited.copy(note = legacyNote, shortCue = cueOverride, fullNote = noteOverride)
+            is WeightedEffortSet -> edited.copy(note = legacyNote, shortCue = cueOverride, fullNote = noteOverride)
+        }
+        onSetUpsert(withNotes)
+    }
     val equipment = exercise.equipmentId?.let { viewModel.getEquipmentById(it) }
 
     val outlineVariant = MaterialTheme.colorScheme.outlineVariant
@@ -150,7 +178,38 @@ fun SetForm(
                     Spacer(modifier = Modifier.height(10.dp))
                 }
 
-                when (selectedSetType.value) {
+                Text(stringResource(R.string.exercise_short_cue_label), style = MaterialTheme.typography.titleSmall)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = cueInherits, onCheckedChange = { cueInherits = it })
+                    Text(stringResource(R.string.set_inherit_exercise_cue))
+                }
+                if (!cueInherits) {
+                    OutlinedTextField(
+                        value = cueText,
+                        onValueChange = { cueText = it },
+                        label = { Text(stringResource(R.string.exercise_short_cue_label)) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = noteInherits, onCheckedChange = { noteInherits = it })
+                    Text(stringResource(R.string.set_inherit_exercise_note))
+                }
+                if (!noteInherits) {
+                    OutlinedTextField(
+                        value = fullNoteText,
+                        onValueChange = { fullNoteText = it },
+                        label = { Text(stringResource(R.string.set_full_note_label)) },
+                        modifier = Modifier.fillMaxWidth(),
+                        minLines = 2,
+                    )
+                }
+
+                if (set is RunningSet || set is WeightedEffortSet) {
+                    Button(onClick = { saveSet(set) }, enabled = !isSaving) {
+                        Text(stringResource(R.string.common_save))
+                    }
+                } else when (selectedSetType.value) {
                     SetType.WEIGHT_SET -> {
                         if (equipment == null) {
                             val context = LocalContext.current
@@ -164,7 +223,7 @@ fun SetForm(
                         }
 
                         WeightSetForm(
-                            onSetUpsert = onSetUpsert,
+                            onSetUpsert = saveSet,
                             onCancel = onCancel,
                             weightSet = set as WeightSet?,
                             equipment = equipment,
@@ -174,7 +233,7 @@ fun SetForm(
 
                     SetType.BODY_WEIGHT_SET -> {
                         BodyWeightSetForm(
-                            onSetUpsert = onSetUpsert,
+                            onSetUpsert = saveSet,
                             onCancel = onCancel,
                             bodyWeightSet = set as BodyWeightSet?,
                             equipment = equipment,
@@ -184,7 +243,7 @@ fun SetForm(
 
                     SetType.COUNTUP_SET -> {
                         EnduranceSetForm(
-                            onSetUpsert = onSetUpsert,
+                            onSetUpsert = saveSet,
                             onCancel = onCancel,
                             enduranceSet = set as EnduranceSet?,
                             equipment = equipment,
@@ -193,7 +252,7 @@ fun SetForm(
 
                     SetType.COUNTDOWN_SET -> {
                         TimedDurationSetForm(
-                            onSetUpsert = onSetUpsert,
+                            onSetUpsert = saveSet,
                             onCancel = onCancel,
                             timedDurationSet = set as TimedDurationSet?,
                             equipment = equipment,

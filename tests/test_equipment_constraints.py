@@ -4,7 +4,9 @@ import json
 import numpy as np
 import pytest
 
-from exercise_motion_pkg.equipment_constraints import calibrated_grip_constraint, validate_grip
+from exercise_motion_pkg.equipment_constraints import (
+    calibrated_grip_constraint, validate_grip, validate_grip_keyframes,
+)
 from exercise_motion_pkg.bake_and_rank import exercise_motion_contract_requires_rigid_paired_hands
 from exercise_motion_pkg.controlled_motion import fit_controlled_motion, can_reuse_controlled_motion
 from exercise_motion_pkg.rig_playback import validate_rig_playback
@@ -123,6 +125,149 @@ def test_rigid_pair_preserves_an_observed_front_behind_bar_axis():
     assert result['passed']
     assert equipment['distanceSource'] == 'robust_reconstruction_estimate'
     assert np.all(points[:, 0, 2] > points[:, 1, 2])
+
+
+def _explicit_two_hand_implement_contract():
+    return {
+        "implementSupportMode": "hands_only",
+        "handRelationship": "rigid_pair",
+        "motionContext": {"primaryEquipment": {"type": "DUMBBELL"}},
+    }
+
+
+def _contract_grasp_payload():
+    payload = accepted_payload()
+    payload["exerciseMotionContract"] = _explicit_two_hand_implement_contract()
+    payload["sourceObjectBinding"] = {
+        key: "a" * 64 for key in
+        ("sourceVideoSha256", "candidateSha256", "clockSha256")
+    }
+    pair = ["left_hand", "right_hand"]
+    points = np.asarray([[frame["joints"][name] for name in payload["jointNames"]]
+                         for frame in payload["frames"]])
+    payload["equipmentConstraints"] = {
+        "handRelationship": "rigid_pair", "available": True,
+        "endpointPair": pair,
+        "distanceMeters": float(np.linalg.norm(
+            points[0, payload["jointNames"].index(pair[0])]
+            - points[0, payload["jointNames"].index(pair[1])])),
+        "toleranceMeters": .01,
+        "sharedObject": {
+            "geometryProvenance": "inferred",
+            "inferenceBasis": "test fixture; inferred, not measured",
+            "localContacts": {name: points[0, payload["jointNames"].index(name)].tolist()
+                              for name in pair},
+            "poses": [{"translation": [0., 0., 0.],
+                       "quaternionXYZW": [0., 0., 0., 1.]}
+                      for _ in payload["frames"]],
+            "attachmentToleranceMeters": .01,
+            "solidGeometry": {
+                "version": 1, "provenance": "inferred",
+                "inferenceBasis": "test fixture",
+                "capsules": [{"start": [-.1, 0., 0.], "end": [.1, 0., 0.],
+                              "radiusMeters": .01}],
+            },
+            "inferredGrasp": {
+                "version": 1, "provenance": "inferred",
+                "measuredFingerContacts": False,
+                "orientationModel": "arm_bend_plane_v1",
+                "sourceBinding": copy.deepcopy(payload["sourceObjectBinding"]),
+                "contacts": {
+                    name: {"side": side, "triangle": 0, "barycentric": [1., 0., 0.]}
+                    for name, side in zip(pair, ("left", "right"))
+                },
+            },
+        },
+    }
+    return payload
+
+
+def test_actual_wood_candidate_spacing_only_accepts_absent_inferred_prop():
+    import pickle
+    from pathlib import Path
+
+    path = (Path(__file__).parents[1] / ".scratch" / "wood-resume-handoff"
+            / "fresh-production-fit-final.pkl")
+    payload = pickle.loads(path.read_bytes())[0]
+    points = np.asarray([[frame["joints"][name] for name in payload["jointNames"]]
+                         for frame in payload["frames"]])
+    constraint = payload["equipmentConstraints"]
+
+    # Establish the regression: spacing alone accepts these actual 241 frames.
+    assert validate_grip(points, payload["jointNames"], constraint)["passed"]
+    report = validate_grip(
+        points, payload["jointNames"], constraint,
+        frame_count=len(payload["frames"]), payload=payload)
+    assert report["passed"]
+    assert "attachment" not in report
+    fit_report = validate_grip_keyframes(payload, points, payload["jointNames"], constraint)
+    assert fit_report["passed"]
+    playback = validate_rig_playback(payload)
+    assert playback["equipment"]["passed"] is True
+    assert playback["passed"] is True
+
+    displaced_hand = copy.deepcopy(payload)
+    for frame in displaced_hand["frames"]:
+        frame["joints"]["left_hand"][0] += .2
+    displaced_points = np.asarray([
+        [frame["joints"][name] for name in payload["jointNames"]]
+        for frame in displaced_hand["frames"]])
+    assert not validate_grip(
+        displaced_points, payload["jointNames"], constraint)["passed"]
+
+
+def test_explicit_contract_requires_valid_object_grasp_binding_and_pose_clock():
+    from exercise_motion_pkg.equipment_constraints import validate_contract_shared_object
+
+    payload = _contract_grasp_payload()
+    constraint = payload["equipmentConstraints"]
+    validate_contract_shared_object(payload, constraint, frame_count=len(payload["frames"]))
+
+    missing_grip = copy.deepcopy(payload)
+    del missing_grip["equipmentConstraints"]["sharedObject"]["inferredGrasp"]["contacts"]["right_hand"]
+    with pytest.raises(ValueError, match="both named material grip contacts"):
+        validate_contract_shared_object(missing_grip, missing_grip["equipmentConstraints"],
+                                        frame_count=len(missing_grip["frames"]))
+
+    wrong_binding = copy.deepcopy(payload)
+    wrong_binding["sourceObjectBinding"]["clockSha256"] = "b" * 64
+    with pytest.raises(ValueError, match="valid source binding"):
+        validate_contract_shared_object(wrong_binding, wrong_binding["equipmentConstraints"],
+                                        frame_count=len(wrong_binding["frames"]))
+
+    wrong_pose_count = copy.deepcopy(payload)
+    wrong_pose_count["equipmentConstraints"]["sharedObject"]["poses"].pop()
+    with pytest.raises(ValueError, match="pose clock"):
+        validate_contract_shared_object(wrong_pose_count, wrong_pose_count["equipmentConstraints"],
+                                        frame_count=len(wrong_pose_count["frames"]))
+
+    missing_solid = copy.deepcopy(payload)
+    del missing_solid["equipmentConstraints"]["sharedObject"]["solidGeometry"]
+    with pytest.raises(KeyError):
+        validate_contract_shared_object(missing_solid, missing_solid["equipmentConstraints"],
+                                        frame_count=len(missing_solid["frames"]))
+
+    malformed_object = copy.deepcopy(payload)
+    malformed_object["equipmentConstraints"]["sharedObject"] = []
+    with pytest.raises(ValueError, match="sharedObject must be an object"):
+        validate_contract_shared_object(
+            malformed_object, malformed_object["equipmentConstraints"],
+            frame_count=len(malformed_object["frames"]))
+
+
+def test_absent_or_nonexplicit_contract_keeps_legacy_rigid_pair_behavior():
+    payload = accepted_payload()
+    names = payload["jointNames"]
+    points = np.asarray([[frame["joints"][name] for name in names]
+                         for frame in payload["frames"]])
+    constraint = calibrated_grip_constraint(
+        {"equipmentConstraints": {"handRelationship": "rigid_pair"}}, points, names)
+    assert validate_grip(points, names, constraint, payload=payload)["passed"]
+    payload["exerciseMotionContract"] = {
+        **_explicit_two_hand_implement_contract(),
+        "handRelationship": "unknown",
+    }
+    assert validate_grip(points, names, constraint, payload=payload)["passed"]
 
 
 def test_equipment_checked_in_fit_playback_and_reuse():

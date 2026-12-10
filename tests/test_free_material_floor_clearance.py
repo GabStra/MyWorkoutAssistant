@@ -34,8 +34,9 @@ def native_geometry():
         (FIXTURES / 'native_foot_geometry_v1.json').read_text())['reference']
 
 
-def native_side_track(points, names, native, side, active_frames, *, target_offset):
-    """Build a mesh-consistent native track whose toe target is out of reach."""
+def native_side_track(points, names, native, side, active_frames, *, target_offset,
+                      side_axes=None, foot_scale=.2):
+    """Build a native stationary material track with a controlled world offset."""
     from exercise_motion_pkg.foot_geometry import shoe_vertices
     from exercise_motion_pkg.material_region_support import shoe_triangles
     from exercise_motion_pkg.native_foot_geometry import native_foot_bone_frame
@@ -43,9 +44,10 @@ def native_side_track(points, names, native, side, active_frames, *, target_offs
     ankle_i, foot_i = names.index(side + '_ankle'), names.index(side + '_foot')
     direction = points[:, foot_i] - points[:, ankle_i]
     direction /= np.linalg.norm(direction, axis=1)[:, None]
-    axes = np.cross(direction, np.asarray([0., 0., 1.]))
-    axes /= np.linalg.norm(axes, axis=1)[:, None]
-    foot_scale = .2
+    axes = side_axes
+    if axes is None:
+        axes = np.cross(direction, np.asarray([0., 0., 1.]))
+        axes /= np.linalg.norm(axes, axis=1)[:, None]
     triangle_index, bary = 22, np.asarray([0., 0., 1.])
     mesh = shoe_vertices(points[0, ankle_i], points[0, foot_i], axes[0], None,
                          foot_scale, native_geometry=native['sides'][side])
@@ -93,6 +95,30 @@ def payload(rig, native, tracks):
         'nativeFootGeometry': native,
         'loop': {'enabled': False},
     }
+
+
+def test_stationary_native_target_is_checked_at_preserved_playback_keys():
+    from exercise_motion_pkg.foot_geometry import (
+        _sample_material_foot_geometry, foot_scale_from_pose,
+    )
+
+    native, rig = native_geometry(), rig_payload()
+    names = rig['jointNames']
+    points = decode_rig(rig, rig['coordinates'])
+    axes = _sample_material_foot_geometry(
+        payload(rig, native, None), np.arange(len(points)), points)['left']['lateral']
+    for offset, passed in ((0., True), (.001, False)):
+        track = native_side_track(
+            points, names, native, 'left', (1,), target_offset=[offset, 0., 0.],
+            side_axes=axes, foot_scale=foot_scale_from_pose(points[0], names))
+        report = validate_rig_playback(payload(rig, native, {'version': 2, 'left': track}))
+        assert report['maximumSamplePoseMismatchMeters'] < 1e-7
+        assert report['maximumContactErrorMeters'] == 0.
+        proof = report['nativeStationaryMaterialShoes']
+        assert proof['storedFrameSampleCount'] == proof['expectedStoredFrameSampleCount'] == 1
+        assert proof['storedFrameMaximumErrorMeters'] == pytest.approx(offset, abs=1e-9)
+        assert report['admissionChecks']['contact'] is passed
+
 
 @pytest.mark.parametrize('cyclic, active_frames, owned_count', [
     (False, (0, 1, 2), None),

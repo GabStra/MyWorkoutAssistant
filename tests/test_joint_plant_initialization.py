@@ -133,7 +133,6 @@ def test_initializer_capture_does_not_require_fullsole_ownership():
     baseline = rig.initial.copy()
     targets = rig.decode(baseline)
     pins = np.zeros(targets.shape[:2], dtype=bool)
-    pins[:, [names.index('left_ankle'), names.index('left_foot')]] = True
     captures = {}
 
     def capture(stage, coordinates, report):
@@ -151,6 +150,43 @@ def test_initializer_capture_does_not_require_fullsole_ownership():
     assert 'after_free_foot_playback_clearance' in captures
     np.testing.assert_array_equal(captures['final_initializer'][0], initialized)
     assert captures['final_initializer'][1]['required'] is False
+
+
+def test_initializer_forwards_clearance_ownership_context(monkeypatch):
+    names, source = _stance(3)
+    rig = FixedRig(source, names)
+    baseline = rig.initial.copy()
+    targets = rig.decode(baseline)
+    pins = np.zeros(targets.shape[:2], dtype=bool)
+    pins[:, [names.index('left_ankle'), names.index('left_foot')]] = True
+    projection_constraint = object()
+    received = {}
+    original = joint_plant_initialization._free_foot_playback_clearance
+
+    def capture(*args, **kwargs):
+        received.update(kwargs)
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(
+        joint_plant_initialization, '_free_foot_playback_clearance', capture)
+    tracks = {
+        'version': 2,
+        'left': {'active': [False] * len(source), 'episodes': [],
+                 'sideAxes': np.tile([0., 0., 1.], (len(source), 1))},
+        'right': {'active': [False] * len(source), 'episodes': [],
+                  'sideAxes': np.tile([0., 0., 1.], (len(source), 1))},
+    }
+    initialize_joint_plant_coordinates(
+        rig, baseline, pins, targets, articulation_reference=source,
+        fps=37., cyclic=False, deadline=monotonic() + 10.,
+        floor_y=-10., foot_scale=.1, side_axis_by_side=np.tile(
+            np.array([[[0., 0., 1.], [0., 0., 1.]]]), (len(source), 1, 1)),
+        native_foot_tracks=tracks, native_foot_geometry={},
+        source_projection_constraint=projection_constraint)
+
+    assert received['source_projection_constraint'] is projection_constraint
+    assert received['articulation_reference'] is source
+    assert received['fps'] == 37.
 
 
 def test_joint_plant_fails_closed_when_two_contact_targets_force_new_foot_heading():

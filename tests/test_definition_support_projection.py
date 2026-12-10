@@ -1,4 +1,6 @@
 import json
+from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -10,6 +12,80 @@ MODEL_KNEE_PROJECTION = {
     "required": [{"region": "knee", "side": "both", "surface": "ground"}],
     "prohibited": [],
 }
+LEGACY_BENCH_SETUP = "Support the upper back on a bench with feet planted"
+LEGACY_BENCH_ACTION = (
+    LEGACY_BENCH_SETUP + " and a barbell across the hips, lower the hips, then extend "
+    "the hips to raise the pelvis and return under control."
+)
+
+
+def test_approved_plan_support_compiles_in_fresh_generation_and_policy_39_cache(tmp_path):
+    plan = Path(__file__).resolve().parents[1] / (
+        ".codex/canonical_definition_activation/bilateral_reviews/approved_workout_plan.json"
+    )
+    if plan.is_file():
+        exercise = next(
+            entry for entry in youtube.load_workout_plan_exercises(plan)
+            if entry.exercise_id == "a4a8dc45-7ddb-5044-9834-e25fc60507c4"
+        )
+    else:
+        # The local approved export is not tracked; retain its action in CI.
+        exercise = youtube.ExerciseEntry(
+            exercise_id="a4a8dc45-7ddb-5044-9834-e25fc60507c4",
+            name="Barbell Hip Thrust", slug="barbell-hip-thrust",
+            motion_context=_exercise(LEGACY_BENCH_ACTION).motion_context | {
+                "requiredAccessories": [],
+            },
+        )
+    definition = exercise.motion_context["exerciseDefinition"]
+    assert definition["definingAction"] == LEGACY_BENCH_ACTION
+    assert "bodySupportRequirements" not in definition
+    settings = youtube.YouTubeRankingSettings(
+        exercise_motion_contract_cache_dir=tmp_path,
+        exercise_motion_contract_critic_enabled=False,
+    )
+    ranker = SimpleNamespace(client=SimpleNamespace(
+        caption_images=lambda **kwargs: json.dumps(_definition_contract_payload()),
+    ))
+    expected = {
+        "required": [
+            {"region": "foot", "side": "both", "surface": "ground", "contactMode": "stationary"},
+            {"region": "upper_back", "side": "center", "surface": "bench"},
+        ],
+        "prohibited": [],
+    }
+    fresh = youtube.generate_exercise_motion_contract_with_ranker(
+        exercise=exercise, settings=settings, ranker=ranker,
+    )
+    assert fresh["status"] == "generated"
+    assert fresh["bodySupportRequirements"] == expected
+
+    # Replay the policy-39 artifact shape preceding deterministic compilation.
+    cached = {**fresh, "bodySupportRequirements": {"required": [], "prohibited": []}}
+    assert youtube.cache_exercise_motion_contract(exercise, settings, cached) is not None
+    reused = youtube.load_cached_exercise_motion_contract(exercise, settings)
+    assert reused["cacheStatus"] == "reused"
+    for contract in (fresh, reused):
+        assert youtube.exercise_motion_contract_for_prompt(contract)["bodySupportRequirements"] == expected
+        assert contract["bodySupportDiscoveryHints"] == MODEL_KNEE_PROJECTION
+    assert "bodySupportRequirements" not in definition
+
+
+@pytest.mark.parametrize(("action", "review_status"), [
+    (LEGACY_BENCH_SETUP, "pending"),
+    ("Do not support the upper back on a bench or keep feet planted.", "approved"),
+    ("If needed, support the upper back on a bench with feet planted.", "approved"),
+    ("Stand with a barbell supported across the upper back, then squat.", "approved"),
+    ("Plant your feet on a platform and extend the hips.", "approved"),
+])
+def test_legacy_prose_does_not_invent_support(action, review_status):
+    exercise = _exercise(action)
+    exercise.motion_context["exerciseDefinition"]["review"]["status"] = review_status
+    contract = youtube.normalize_definition_exercise_motion_contract_response(
+        _definition_contract_payload(), exercise=exercise, source="llm",
+    )
+    assert contract["bodySupportRequirements"] == {"required": [], "prohibited": []}
+    assert contract["bodySupportDiscoveryHints"] == MODEL_KNEE_PROJECTION
 
 
 def _exercise(definition):
@@ -119,7 +195,7 @@ def test_definition_projection_requires_a_current_structured_action():
     {"required": [{"region": "foot", "side": "both", "surface": "ground"}], "prohibited": []},
 ])
 def test_explicit_definition_support_overrides_the_model_projection(definition_support):
-    exercise = _exercise(APPROVED_ACTION)
+    exercise = _exercise(LEGACY_BENCH_SETUP)
     context = exercise.motion_context
     exercise = youtube.ExerciseEntry(
         exercise_id=exercise.exercise_id,

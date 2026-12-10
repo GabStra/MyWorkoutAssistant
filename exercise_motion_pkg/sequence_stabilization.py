@@ -251,7 +251,8 @@ def model_intent_contact_mask(payload, names, count, *, support_evidence=None):
     return pinned
 
 
-def fit_contact_mask(payload, names, count, *, support_evidence=None):
+def fit_contact_mask(payload, names, count, *, support_evidence=None,
+                     include_model_intent=True):
     """Add model-intent forefoot pins only when the declared stance is compatible.
 
     The observed-only contact mask remains the source authority. This mask is for
@@ -279,8 +280,35 @@ def fit_contact_mask(payload, names, count, *, support_evidence=None):
                 # so the calibrated shoe mesh and observed support plane can own
                 # its height.
                 pinned[start:end + 1, names.index(name)] = False
+    if not include_model_intent:
+        return pinned
     return pinned | model_intent_contact_mask(
         payload, names, count, support_evidence=support_evidence)
+
+
+def model_intent_planar_mask(payload, names, count, tracks, *, support_evidence=None):
+    """Keep model stance tangential on the whole side, including height gaps."""
+    intent = model_intent_contact_mask(
+        payload, names, count, support_evidence=support_evidence)
+    for side in ('left', 'right'):
+        name = f'{side}_foot'
+        if name not in names:
+            continue
+        episodes = ((tracks or {}).get(side) or {}).get('episodes') or []
+        if not any(ep.get('mode') == 'verticalOnly'
+                   and str(ep.get('anchorId', '')).startswith('inferred-floor:')
+                   for ep in episodes):
+            intent[:, names.index(name)] = False
+    return intent
+
+
+def stance_contact_residuals(samples, targets, xyz_mask, planar_mask, planar_targets):
+    """Evaluate separate Cartesian and model-tangential ownership."""
+    error = (samples - targets) * xyz_mask[:, :, None]
+    for axis in (0, 2):
+        error[:, :, axis] += ((samples[:, :, axis] - planar_targets[:, axis])
+                              * (planar_mask & ~xyz_mask))
+    return error
 
 
 def pose_digest(payload):

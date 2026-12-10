@@ -370,6 +370,11 @@ def baked_payload_identity(payload: dict[str, Any]) -> dict[str, Any]:
         "bounds": payload.get("bounds"),
         "frames": payload["frames"],
     }
+    playback_mode = payload.get("playbackMode")
+    if playback_mode in {"once", "loop"}:
+        # Preserve hashes for legacy payloads that predate explicit playback
+        # policy, while making explicitly different policies distinct artifacts.
+        identity_payload["playbackMode"] = playback_mode
     if "nativeFootGeometry" in payload:
         identity_payload["nativeFootGeometry"] = payload["nativeFootGeometry"]
     fixed_rig = payload.get("fixedRig")

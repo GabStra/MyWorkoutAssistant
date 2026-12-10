@@ -74,6 +74,8 @@ import com.gabstra.myworkoutassistant.composables.ContentTitle
 import com.gabstra.myworkoutassistant.composables.ExpandableContainer
 import com.gabstra.myworkoutassistant.composables.ExerciseHistoryRenderer
 import com.gabstra.myworkoutassistant.composables.HeartRateSessionCard
+import com.gabstra.myworkoutassistant.composables.CyclingPowerHistoryCard
+import com.gabstra.myworkoutassistant.cycling.cyclingPowerExerciseAverages
 import com.gabstra.myworkoutassistant.composables.HistoryGraphEmptyState
 import com.gabstra.myworkoutassistant.composables.HistoryGraphTabColumn
 import com.gabstra.myworkoutassistant.composables.HistoryFiltersBlock
@@ -963,9 +965,18 @@ fun WorkoutHistoryScreen(
             }
         }
 
+        val cyclingExerciseAverages = remember(selectedWorkoutHistory?.cyclingPowerSamples) {
+            cyclingPowerExerciseAverages(selectedWorkoutHistory?.cyclingPowerSamples.orEmpty())
+        }
         HistorySetsTabColumn(
             state = setHistoryLazyListState,
         ) {
+            val powerSamples = selectedWorkoutHistory?.cyclingPowerSamples.orEmpty()
+            if (powerSamples.isNotEmpty()) {
+                item(key = "cycling-power") {
+                    CyclingPowerHistoryCard(powerSamples, onInteractionChange = { isChartInteractionActive = it })
+                }
+            }
             selectedWorkoutHistory?.runningResults.orEmpty().forEach { result ->
                 item(key = "running-${result.exerciseId}") {
                     RunningHistoryCard(
@@ -1100,6 +1111,19 @@ fun WorkoutHistoryScreen(
                                                 .padding(start = 16.dp, end = 16.dp, bottom = 16.dp, top = 8.dp),
                                             verticalArrangement = Arrangement.spacedBy(Spacing.lg),
                                         ) {
+                                            selectedHistoryWorkout?.workoutComponents
+                                                ?.filterIsInstance<Superset>()?.firstOrNull { it.id == key }
+                                                ?.exercises?.filter { it.id in completedExerciseIds }
+                                                ?.forEach { historicalExercise ->
+                                                    cyclingExerciseAverages[historicalExercise.id]?.let { average ->
+                                                        Text("${historicalExercise.nameOverride ?: historicalExercise.name}: " +
+                                                            stringResource(R.string.cycling_power_exercise_average, average.watts, formatTime(average.observedSeconds.toInt())))
+                                                    }
+                                                    historicalExercise.cyclingPowerTarget?.let { target ->
+                                                        Text("${historicalExercise.nameOverride ?: historicalExercise.name}: " +
+                                                            stringResource(R.string.cycling_power_target_range, target.minimumWatts, target.maximumWatts))
+                                                    }
+                                                }
                                             SupersetSetHistoriesRenderer(
                                                 setHistories = setHistories,
                                                 restHistories = restsForSuperset,
@@ -1117,6 +1141,15 @@ fun WorkoutHistoryScreen(
                     is WorkoutHistoryLayoutItem.ExerciseSection -> {
                         val key = layoutItem.exerciseId
                         val exercise = exerciseById[key] ?: return@items
+                        val historicalPowerTarget = selectedHistoryWorkout?.workoutComponents
+                            ?.flatMap { component ->
+                                when (component) {
+                                    is Exercise -> listOf(component)
+                                    is Superset -> component.exercises
+                                    else -> emptyList()
+                                }
+                            }?.firstOrNull { it.id == key }?.cyclingPowerTarget
+                        val cyclingAverage = cyclingExerciseAverages[key]
 
                         val restsForExercise = restHistoriesByExerciseId[key].orEmpty()
                         val setHistoriesForRenderer = setHistoriesForRendererByExerciseId[key].orEmpty()
@@ -1153,8 +1186,15 @@ fun WorkoutHistoryScreen(
                                 appViewModel = appViewModel,
                                 setHistories = setHistoriesForRenderer,
                                 intraExerciseRestHistories = restsForExercise,
-                                contentBeforeMetadata = if (hasTarget) {
+                                contentBeforeMetadata = if (hasTarget || historicalPowerTarget != null || cyclingAverage != null) {
                                     {
+                                    cyclingAverage?.let { average ->
+                                        Text(stringResource(R.string.cycling_power_exercise_average, average.watts, formatTime(average.observedSeconds.toInt())))
+                                    }
+                                    historicalPowerTarget?.let { target ->
+                                        Text(stringResource(R.string.cycling_power_target_range, target.minimumWatts, target.maximumWatts))
+                                    }
+                                    if (hasTarget) {
                                     val lowHr = getHeartRateFromPercentage(
                                         exercise.lowerBoundMaxHRPercent!!,
                                         userAge,
@@ -1174,6 +1214,7 @@ fun WorkoutHistoryScreen(
                                         highHrBpm = highHr,
                                         contentPadding = PaddingValues(0.dp),
                                     )
+                                    }
                                     }
                                 } else {
                                     null

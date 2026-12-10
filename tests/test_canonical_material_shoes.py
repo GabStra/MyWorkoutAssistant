@@ -183,8 +183,9 @@ def test_material_checker_passes_symmetric_heel_articulation():
         [frame['joints'][name] for name in _MATERIAL_NAMES]
         for frame in payload['frames']
     ])
+    margins = {}
     result = canonical_material_shoe_evidence(
-        payload, points, np.arange(len(points), dtype=float))
+        payload, points, np.arange(len(points), dtype=float), dense_margins_out=margins)
 
     assert result['required'] is True
     assert result['passed'] is True
@@ -193,6 +194,9 @@ def test_material_checker_passes_symmetric_heel_articulation():
     # The production mesh has a small fixed chirality difference between the
     # reflected vertex sets even when the pose is exactly symmetric.
     assert result['maximumReflectedVertexErrorMeters'] <= result['toleranceMeters']
+    assert margins and all(len(row) == len(points) for row in margins.values())
+    assert min(float(np.min(row)) for row in margins.values()) == pytest.approx(
+        result['toleranceMeters'] - result['maximumReflectedVertexErrorMeters'])
 
 
 def test_material_checker_requires_estimated_orientation_to_be_exported():

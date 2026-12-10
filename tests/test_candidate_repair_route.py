@@ -133,10 +133,10 @@ def test_repair_branch_uses_constrained_restoration_not_global_fit():
     for node in ast.walk(tree):
         if not isinstance(node, ast.If):
             continue
-        test = node.test
-        if not (isinstance(test, ast.Compare)
-                and isinstance(test.left, ast.Name)
-                and test.left.id == 'validation_candidate'):
+        if not any(isinstance(test, ast.Compare)
+                   and isinstance(test.left, ast.Name)
+                   and test.left.id == 'validation_candidate'
+                   for test in ast.walk(node.test)):
             continue
         if any(
                 isinstance(call, ast.Call)
@@ -819,5 +819,7 @@ def test_capture_boundary_repairs_the_actual_captured_solver_input(
     assert seen['root_travel_target_authority']['provenance'][
         'solverInputPayloadDigest'] == sliced_digest
     assert seen['root_travel_target_meters'] == 0.10260174418868191
-    assert result['controlledMotionFit']['candidateRepairOnFitFailure'][
-        'applied'] is True
+    # This synthetic repaired payload lacks the production validation binding.
+    # The captured input must reach repair, but cannot be promoted as valid.
+    assert result['controlledMotionFit']['applied'] is False
+    assert result['controlledMotionFit']['reason'] == 'post_fit_pose_requires_validation'

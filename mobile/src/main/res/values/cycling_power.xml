@@ -1,0 +1,31 @@
+<resources>
+    <string name="workout_cycling_power_enabled">Connect cycling power meter</string>
+    <string name="cycling_power_title">Cycling power meter</string>
+    <string name="cycling_power_find">Find power meter</string>
+    <string name="cycling_power_forget">Forget power meter</string>
+    <string name="cycling_power_setup">Wake the pedals and disconnect other Bluetooth apps. For Assioma DUO, select the combined Bluetooth channel. Calibrate in the Favero app.</string>
+    <string name="cycling_power_status">Power meter: %1$s</string>
+    <string name="cycling_power_live">%1$d W · %2$s rpm · left %3$s%%</string>
+    <string name="cycling_power_waiting">Waiting for cycling power</string>
+    <string name="cycling_power_history_summary">Average %1$d W · Peak %2$d W · %3$d readings</string>
+    <string name="cycling_power_chart_title">Cycling power (W)</string>
+    <string name="cycling_power_chart_time_origin">Time since first power reading</string>
+    <string name="cycling_power_exercise_average">Average power: %1$d W (%2$s covered; gaps over 5 s excluded)</string>
+    <string name="cycling_power_legacy_attribution">Exercise averages are unavailable for older recordings without exercise attribution.</string>
+    <string name="cycling_power_not_selected">Select a power meter in Settings</string>
+    <string name="cycling_power_unavailable">Power meter unavailable. Tap to retry.</string>
+    <string name="cycling_power_permission">Power meter needs Bluetooth permission. Tap to retry.</string>
+    <string name="cycling_power_target">Cycling power target (W)</string>
+    <string name="cycling_power_target_min">Minimum watts</string>
+    <string name="cycling_power_target_max">Maximum watts</string>
+    <string name="cycling_power_target_hint">Leave both empty for no target. Enter a minimum and maximum to set a range.</string>
+    <string name="cycling_power_target_invalid">Enter a valid range with maximum greater than or equal to minimum.</string>
+    <string name="cycling_power_below">Below target</string>
+    <string name="cycling_power_in_range">In target</string>
+    <string name="cycling_power_above">Above target</string>
+    <string name="cycling_power_target_status">%1$s · %2$d–%3$d W</string>
+    <string name="cycling_power_target_range">Target: %1$d–%2$d W</string>
+    <string name="cycling_power_name">Bluetooth device name</string>
+    <string name="cycling_power_name_hint">Enter the exact Bluetooth name. For Assioma DUO, use the unified left (L) channel.</string>
+    <string name="cycling_power_ambiguous">Multiple meters have this name. Choose a unique name.</string>
+</resources>

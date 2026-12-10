@@ -463,6 +463,42 @@ def test_root_track_exact_frame_state_cache_preserves_solution_and_reduces_calls
     assert counts[True] < counts[False]
 
 
+def test_source_fullsole_endpoint_eligibility_uses_episode_bounds_and_native_anchor():
+    import exercise_motion_pkg.joint_plant_initialization as initialization
+
+    names = ["left_ankle", "left_foot"]
+    tracks = {
+        "version": 2,
+        "left": {
+            "active": [True, True, True],
+            "anchorIds": ["stance", "stance", "stance"],
+            "episodes": [{
+                "mode": "stationary", "regionRole": "full_sole",
+                "startFrame": 0, "endFrame": 1, "anchorId": "stance",
+            }],
+        },
+        "right": {"active": [False] * 3, "anchorIds": [None] * 3,
+                  "episodes": []},
+    }
+    source_pinned = np.zeros((3, 2), dtype=bool)
+    source_anchors = np.full((3, 2), None, dtype=object)
+    selected = initialization.native_fullsole_endpoint_eligibility(
+        tracks, source_pinned, source_anchors, names)
+    assert selected.tolist() == [[True, True], [True, True], [False, False]]
+
+    # Keeping the episode's original anatomical and native anchor IDs does
+    # not preserve row authority beyond its shortened inclusive end frame.
+    tracks["left"]["episodes"][0]["endFrame"] = 0
+    shortened = initialization.native_fullsole_endpoint_eligibility(
+        tracks, source_pinned, source_anchors, names)
+    assert shortened.tolist() == [[True, True], [False, False], [False, False]]
+
+    source_pinned[0, 0] = True
+    pair_occupied = initialization.native_fullsole_endpoint_eligibility(
+        tracks, source_pinned, source_anchors, names)
+    assert not pair_occupied[0].any()
+
+
 def test_joint_plant_mirrors_only_inferred_opposite_toe_target():
     (names, rig, coordinates, source_points, targets, pinned, tracks,
      native, scale, side_axis_by_side, target) = _case()

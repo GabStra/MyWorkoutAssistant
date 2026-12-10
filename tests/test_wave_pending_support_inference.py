@@ -3,6 +3,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+from pathlib import Path
 
 import pytest
 
@@ -31,7 +32,7 @@ def _stage(tmp_path, monkeypatch):
     pose_payload_sha = "2" * 64
     clock_sha = hashlib.sha256(clock_path.read_bytes()).hexdigest()
     clock_frames = [
-        {"sourceTimeSec": index / 30, "sourceFrameIndex": 700 + index}
+        {"sourceTimeSec": (700 + index) / 30, "sourceFrameIndex": 700 + index}
         for index in range(4)
     ]
 
@@ -40,6 +41,12 @@ def _stage(tmp_path, monkeypatch):
         source_frame_clock,
         "load_verified_source_frame_clock",
         lambda *_args, **_kwargs: {"outputFps": 30.0, "outputFrameCount": 4, "frames": clock_frames},
+    )
+    monkeypatch.setattr(
+        source_frame_clock, "verified_review_frame_rows",
+        lambda *_args, frame_ordinals, **_kwargs: [
+            {"outputPtsSec": index / 30} for index in frame_ordinals
+        ],
     )
     monkeypatch.setattr(
         "exercise_motion_pkg.pose_fidelity._canonical_source_pose_sha256",
@@ -90,7 +97,7 @@ def _stage(tmp_path, monkeypatch):
             "sourceVideoSha256": video_sha, "sourcePoseVideoSha256": video_sha,
             "sourcePosePayloadSha256": pose_payload_sha, "sourcePoseFrameCount": 2,
             "sourceFrameCount": 4, "sourceFps": 30.0,
-            "sourceTimesSec": [frame["sourceTimeSec"] for frame in clock_frames],
+            "sourceTimesSec": [index / 30 for index in range(4)],
             "feet": {
                 "left": {"states": ["unknown"] * 4},
                 "right": {"states": ["unknown", "toe_only", "unknown", "toe_only"]},
@@ -138,6 +145,7 @@ def test_required_foot_pending_route_is_exactly_bound_and_reconstruction_only(tm
     lambda stage: stage["pendingInferenceRequirements"][1].update(sourceFrameClockReceiptSha256="0" * 64),
     lambda stage: stage["pendingInferenceRequirements"][2].update(unknownSelectedSourceFrameIndexes=[999]),
     lambda stage: stage["evidence"]["footPatchEvidence"]["feet"]["left"].update(states=["no_contact"] * 4),
+    lambda stage: stage["evidence"]["footPatchEvidence"].update(sourceTimesSec=[i / 30 for i in range(700, 704)]),
     lambda stage: stage["readiness"].update(unresolvedSides=["left", "right", "center"]),
     lambda stage: stage["contractStatus"].update(failures=["required_foot_both_support_missing"]),
 ])
@@ -157,3 +165,195 @@ def test_pending_support_inference_is_nonexportable_and_nonterminal_processing()
     assert diagnostics[0]["stage"] == "support_inference"
     assert artifact_disposition(manifest) == "processing_incomplete"
     assert wave_manifest_is_exportable(manifest) is False
+
+
+@pytest.fixture(scope="module")
+def published_exact_lateral_source():
+    from exercise_motion_pkg import bake_and_rank as bake
+    from exercise_motion_pkg.source_support_stage import observe_source_support_stage
+
+    scratch = Path(__file__).resolve().parents[1] / ".scratch"
+    workspace = scratch / "v2845-dvids/publication"
+    video = workspace / "input/selected_segment.mp4"
+    reference = workspace / "segment_detection/exact_source_pose_reference.json"
+    contract_path = scratch / "v2844-dvids-source-only/contract.json"
+    if not (video.is_file() and reference.is_file() and contract_path.is_file()):
+        pytest.skip("Retained DVIDS publication is not installed")
+    contract = json.loads(contract_path.read_text(encoding="utf-8-sig"))
+    assert bake.file_sha256(video) == "2db2d4763ec89101e0b201a3e6bd51e76ae51accbc14ba5a6c9020205cc430fe"
+    pose = bake.load_verified_source_pose_reference(reference, video)
+    evidence = bake.load_pre_reconstruction_exact_source_phase_metrics(workspace)["sourceFootSupportEvidence"]
+
+    def observe(foot_evidence):
+        return observe_source_support_stage(
+            workspace, video, contract=contract, caption_images=None, source_pose=pose,
+            source_pose_reference={"sourceVideoSha256": pose["sourceVideoSha256"], "pose": pose},
+            source_foot_support_evidence=foot_evidence,
+            contract_status_fn=bake.body_support_contract_evidence_status,
+            persist_evidence=False, write_repair_marker=False,
+        )
+
+    return workspace, video, reference, contract, evidence, observe
+
+
+def test_published_exact_lateral_preflight(published_exact_lateral_source):
+    from exercise_motion_pkg import bake_and_rank as bake
+
+    workspace, video, reference, contract, evidence, observe = published_exact_lateral_source
+    stage = observe(evidence)
+    assert _reconstruction_only_pending_support_is_valid(
+        stage, selected_video=video, source_pose_reference_path=reference, contract=contract,
+    )
+    _, disposition = bake.preflight_candidate_body_support(workspace, contract, None, video)
+    assert disposition["status"] == "pending_inference"
+    assert disposition["reconstructionOnly"] is True
+    assert disposition["acceptanceEligible"] is False
+    plan = disposition["footReconstructionHypotheses"]
+    assert plan == stage["footReconstructionHypotheses"]
+    assert plan["optionalSupportObservation"] == "missing"
+    assert plan["acceptanceEligible"] is plan["sourceApproval"] is plan["geometryApproval"] is False
+    for foot in plan["feet"].values():
+        assert foot["identitySamples"][0]["exposure"]["parentFrameIndex"] == 466
+        assert foot["identitySamples"][0]["exposure"]["outputPtsSec"] == 0.
+        assert foot["identitySamples"][-1]["exposure"]["parentFrameIndex"] == 570
+        assert "visible_airborne" not in {window["hypothesis"] for window in foot["windows"]}
+
+    swapped_patch = copy.deepcopy(evidence["footPatchEvidence"])
+    swapped_patch["feet"]["left"], swapped_patch["feet"]["right"] = (
+        swapped_patch["feet"]["right"], swapped_patch["feet"]["left"],
+    )
+    for update in (
+        {"sourceVideoSha256": "0" * 64},
+        {"footPatchEvidence": None},
+        {"footPatchEvidence": swapped_patch},
+        {"bodySupportObservation": {"status": "observed"}},
+        {"reviewedNegativeSupport": {"status": "rejected"}},
+        {"footPatchEvidence": {**evidence["footPatchEvidence"],
+                               "sourceTimesSec": [t + 15.548866666666667
+                                                  for t in evidence["footPatchEvidence"]["sourceTimesSec"]]}},
+    ):
+        assert not _reconstruction_only_pending_support_is_valid(
+            {**stage, "evidence": {**evidence, **update}},
+            selected_video=video, source_pose_reference_path=reference, contract=contract,
+        )
+    assert not _reconstruction_only_pending_support_is_valid(
+        stage, selected_video=video, source_pose_reference_path=reference,
+        contract={**contract, "advisoryText": "unapproved contract"},
+    )
+
+
+def test_published_exact_lateral_preflight_preserves_visible_airborne_samples(published_exact_lateral_source):
+    _, video, reference, contract, evidence, observe = published_exact_lateral_source
+    video_sha = evidence["sourceVideoSha256"]
+    fps = evidence["footPatchEvidence"]["sourceFps"]
+    row = {
+        "sampleId": "visible-airborne", "side": "left", "landmark": "foot",
+        "sourceFrameIndex": 4, "sourcePoseFrameIndex": 1, "sourceTimeSec": 4 / fps,
+        "sourceFps": fps, "visible": True, "sourceTrackStationary": False, "reviewOnly": True,
+        "contactState": "airborne", "surface": "none",
+    }
+    observation = {
+        "status": "observed", "source": "exact_source_visual_support_observation",
+        "sourceVideoSha256": video_sha, "policyVersion": body_support_observation.POLICY_VERSION,
+        "observation": {"leftFoot": "unknown", "rightFoot": "unknown"},
+        "contactTimeline": {
+            "schemaVersion": 1, "policyVersion": body_support_observation.CONTACT_TIMELINE_POLICY_VERSION,
+            "status": "observed", "source": "exact_source_visual_contact_timeline",
+            "sourceClock": "video_frame_zero_seconds", "sourceVideoSha256": video_sha,
+            "samples": [row],
+        },
+    }
+    stage = observe({**evidence, "bodySupportObservation": observation})
+    assert _reconstruction_only_pending_support_is_valid(
+        stage, selected_video=video, source_pose_reference_path=reference, contract=contract,
+    )
+    windows = stage["footReconstructionHypotheses"]["feet"]["left"]["windows"]
+    airborne, = [window for window in windows if window["hypothesis"] == "visible_airborne"]
+    assert airborne["firstExposure"] == airborne["lastExposure"]
+    assert airborne["firstExposure"]["parentFrameIndex"] == 470
+    assert any(window["hypothesis"] == "stance_unresolved" for window in windows)
+    contradictory = {**observation, "contactTimeline": {
+        **observation["contactTimeline"], "samples": [row, {
+            **row, "sampleId": "contradictory", "contactState": "full_sole", "surface": "ground",
+        }],
+    }}
+    assert not _reconstruction_only_pending_support_is_valid(
+        {**stage, "evidence": {**evidence, "bodySupportObservation": contradictory}},
+        selected_video=video, source_pose_reference_path=reference, contract=contract,
+    )
+
+
+@pytest.mark.parametrize("negative", ["none", "provenance", "time", "airborne"])
+def test_retained_lateral_material_handoff(published_exact_lateral_source, tmp_path, negative):
+    from exercise_motion_pkg import bake_and_rank as bake
+    from exercise_motion_pkg.inferred_foot_support import (
+        fit_inferred_foot_support, infer_foot_material_support,
+    )
+
+    _, _, _, contract, _, _ = published_exact_lateral_source
+    workspace = (Path(__file__).resolve().parents[1] /
+                 "build/exercise_motion/v2850-dvids/dumbbell-lateral-lunge-dumbbell-pair-001-549290")
+    video = workspace / "input/selected_segment.mp4"
+    raw = workspace / "raw/motion.raw.json"
+    if not raw.is_file():
+        pytest.skip("Retained DVIDS raw reconstruction is not installed")
+    evidence, result = bake.preflight_candidate_body_support(workspace, contract, None, video)
+    plan = result["footReconstructionHypotheses"]
+    if negative == "provenance":
+        plan = {**plan, "sourcePoseReferenceSha256": "0" * 64}
+    if negative == "time":
+        changed = json.loads(raw.read_bytes())
+        changed["frames"][52]["sourceTimeSec"] += .001
+        raw = tmp_path / "wrong-clock.json"
+        raw.write_text(json.dumps(changed), encoding="utf-8")
+    if negative == "airborne":
+        from exercise_motion_pkg.source_support_stage import source_foot_reconstruction_hypotheses
+
+        evidence = copy.deepcopy(evidence)
+        patch = evidence["footPatchEvidence"]
+        patch["feet"]["left"]["states"][52] = "airborne"
+        plan = source_foot_reconstruction_hypotheses(workspace, video, contract, evidence)
+    inferred = infer_foot_material_support(workspace, video, contract, evidence, plan, raw)
+    if negative in {"provenance", "time"}:
+        assert inferred["reason"] == {
+            "provenance": "source_hypothesis_provenance_mismatch",
+            "time": "raw_source_exposure_mismatch",
+        }[negative]
+        return
+    cleaned = json.loads((workspace / "cleaned/motion.cleaned.json").read_bytes())
+    payload = {"frames": cleaned["frames"], "sourcePoseCameraReference": {
+        "sourceTimelineMapping": cleaned["metadata"]["sourceTimelineMapping"],
+    }}
+    keys = fit_inferred_foot_support(payload, {**evidence, "inferredFootMaterialSupport": inferred})
+    assert inferred["status"] == "inferred"
+    assert inferred["geometryProvenance"] == "inferred"
+    assert inferred["sourceApproval"] is inferred["geometryApproval"] is False
+    assert 20 not in keys["left"]  # Lateral step, not planted support.
+    assert (52 in keys["left"]) == (negative == "none")
+    assert 100 in keys["right"]
+    if negative == "none":
+        import numpy as np
+        from exercise_motion_pkg.contact_interpolation import build_native_foot_contact_tracks
+        from exercise_motion_pkg.heel_contacts import resolved_foot_side_axes
+        from exercise_motion_pkg.inferred_foot_support import inferred_floor_payload
+        from exercise_motion_pkg.native_foot_geometry import native_foot_geometry_from_prior
+
+        names = cleaned["jointNames"]
+        frames = cleaned["frames"]
+        points = np.asarray([[frame["joints"][name] for name in names] for frame in frames])
+        axes = resolved_foot_side_axes(points, names, frames)
+        geometry = native_foot_geometry_from_prior(
+            cleaned["metadata"]["reconstruction"]["footMarkerPrior"])
+        floor = inferred_floor_payload({"nativeFootGeometry": geometry}, points, names, axes, keys)
+        tracks, owned = build_native_foot_contact_tracks(
+            {"jointNames": names}, points, np.zeros(points.shape[:2], dtype=bool),
+            axes, {}, geometry, floor=floor["renderFloorY"], inferred_floor_keys=keys,
+        )
+        assert floor["renderFloorProvenance"]["observedFloorHeight"] is False
+        assert not owned[20, names.index("left_foot")]
+        episodes = [ep for side in ("left", "right")
+                    for ep in (tracks.get(side) or {}).get("episodes", [])]
+        assert episodes and all(ep["mode"] == "verticalOnly"
+                                and ep["anchorId"].startswith("inferred-floor:")
+                                and "targetWorld" not in ep and "soleNormalLocalMeters" not in ep
+                                for ep in episodes)

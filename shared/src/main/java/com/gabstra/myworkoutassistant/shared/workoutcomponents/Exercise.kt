@@ -61,6 +61,9 @@ data class Exercise (
     /** Stable identity of this slot within a recurring session, independent of library identity. */
     val recurringExerciseId: UUID? = null,
     val loadHistoryPolicy: LoadHistoryPolicy = LoadHistoryPolicy.NONE,
+    val cyclingPowerTarget: com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerTarget? = null,
+    val timedCues: List<com.gabstra.myworkoutassistant.shared.workout.TimedExerciseCue> = emptyList(),
+    val shortCue: String? = null,
     ): WorkoutComponent(id,enabled) {
 
     /**
@@ -114,6 +117,9 @@ data class Exercise (
         result = 31 * result + (durationProgression?.hashCode() ?: 0)
         result = 31 * result + (recurringExerciseId?.hashCode() ?: 0)
         result = 31 * result + loadHistoryPolicy.hashCode()
+        result = 31 * result + (cyclingPowerTarget?.hashCode() ?: 0)
+        result = 31 * result + timedCues.hashCode()
+        result = 31 * result + (shortCue?.hashCode() ?: 0)
         return result
     }
     
@@ -157,6 +163,9 @@ data class Exercise (
         if (durationProgression != other.durationProgression) return false
         if (recurringExerciseId != other.recurringExerciseId) return false
         if (loadHistoryPolicy != other.loadHistoryPolicy) return false
+        if (cyclingPowerTarget != other.cyclingPowerTarget) return false
+        if (timedCues != other.timedCues) return false
+        if (shortCue != other.shortCue) return false
         
         return true
     }

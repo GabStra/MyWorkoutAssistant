@@ -988,6 +988,23 @@ def test_evidence_qualified_adjacent_singletons_measure_fractional_sole():
         points, names, unqualified, [.5], side_axes=side_axes,
         native_geometry=geometry, foot_scale=1., return_metrics=True)
     assert unqualified_metrics['sampleCount'] == 0
+    _, stored_metrics = native_height_material_plane_residuals(
+        np.repeat(points, 2, axis=0), names, unqualified, [0., 1.],
+        side_axes={'left': np.repeat(side_axes['left'], 2, axis=0)},
+        native_geometry=geometry, foot_scale=1., return_metrics=True)
+    from exercise_motion_pkg.rig_playback import _native_height_grid_coverage
+
+    assert _native_height_grid_coverage(stored_metrics, unqualified_metrics, shifted=True) == (
+        True, 'no_owned_rows')
+    assert not _native_height_grid_coverage(
+        stored_metrics, unqualified_metrics, shifted=False)[0]
+    assert not _native_height_grid_coverage(
+        unqualified_metrics, unqualified_metrics, shifted=True)[0]
+    assert _native_height_grid_coverage(stored_metrics, metrics, shifted=True) == (
+        True, 'complete')
+    assert _native_height_grid_coverage(
+        stored_metrics, {**metrics, 'available': False, 'sampleCount': 0}, shifted=True) == (
+        False, 'missing')
 
     rig_names = ['left_hip', 'left_knee', 'left_ankle', 'left_foot']
     rig_points = np.asarray([[np.asarray([0., .8, 0.]), np.asarray([.1, .4, 0.]),

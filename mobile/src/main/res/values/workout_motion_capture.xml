@@ -1,0 +1,5 @@
+<resources>
+    <string name="workout_motion_capture_enabled">Record movement data on watch</string>
+    <string name="workout_motion_capture_rate">Movement sampling rate</string>
+    <string name="workout_motion_capture_profile_default">Profile default</string>
+</resources>

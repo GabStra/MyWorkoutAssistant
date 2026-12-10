@@ -152,6 +152,8 @@ class WorkoutStoreAdapter : JsonDeserializer<WorkoutStore> {
             workoutPlans = workoutPlans,
             weeklyProgressOverrides = weeklyProgressOverrides,
             externalHeartRateConfigs = migratedExternalConfigs,
+            cyclingPowerDeviceName = jsonObject.get("cyclingPowerDeviceName")
+                ?.takeUnless { it.isJsonNull }?.asString,
             birthDateYear = birthDateYear,
             weightKg = weightKg,
             heightCm = heightCm,
@@ -170,6 +172,9 @@ class WorkoutStoreAdapter : JsonDeserializer<WorkoutStore> {
                 ?.takeUnless { it.isJsonNull }?.asString
                 ?.let { runCatching { com.gabstra.myworkoutassistant.shared.motion.MotionCaptureSampleRate.valueOf(it) }.getOrNull() }
                 ?: com.gabstra.myworkoutassistant.shared.motion.MotionCaptureSampleRate.HZ_50,
+            cyclingPowerDisplayMode = jsonObject.get("cyclingPowerDisplayMode")?.takeUnless { it.isJsonNull }?.asString
+                ?.let { runCatching { com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerDisplayMode.valueOf(it) }.getOrNull() }
+                ?: com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerDisplayMode.THREE_SECOND,
             distanceUnit = jsonObject.get("distanceUnit")?.takeUnless { it.isJsonNull }?.asString
                 ?.let { runCatching { DistanceUnit.valueOf(it) }.getOrNull() }
                 ?: defaultDistanceUnit()

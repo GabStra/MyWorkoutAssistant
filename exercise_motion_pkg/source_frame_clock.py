@@ -4,10 +4,15 @@ import hashlib
 import json
 import math
 import os
+from types import MappingProxyType
 from pathlib import Path
 import re
 import subprocess
+from contextlib import contextmanager
+from contextvars import ContextVar
 from fractions import Fraction
+from dataclasses import dataclass
+from functools import wraps
 from typing import Any
 
 from .ffmpeg_utils import resolve_ffmpeg_path, resolve_ffprobe_path
@@ -15,10 +20,314 @@ from .video_utils import read_basic_video_metadata
 
 
 SOURCE_FRAME_CLOCK_SCHEMA_VERSION = 2
+_SOURCE_CLOCK_DECODE_CACHE = ContextVar('source_clock_decode_cache', default=None)
+_ORIGINAL_BASIC_VIDEO_METADATA = read_basic_video_metadata
+
+
+@contextmanager
+def _verified_clock_decode_scope():
+    """Reuse decoded evidence only inside one owning fit invocation."""
+    if _SOURCE_CLOCK_DECODE_CACHE.get() is not None:
+        yield
+        return
+    token = _SOURCE_CLOCK_DECODE_CACHE.set({})
+    try:
+        yield
+    finally:
+        _SOURCE_CLOCK_DECODE_CACHE.reset(token)
+
+
+def reuse_verified_clock_decodes(function):
+    """Scope immutable video-decoder evidence without caching validation."""
+    @wraps(function)
+    def wrapped(*args, **kwargs):
+        with _verified_clock_decode_scope():
+            return function(*args, **kwargs)
+    return wrapped
+
+
+def _reuse_decoded_clock_result(function):
+    """Cache successful decoder output only for the same freshly hashed bytes."""
+    @wraps(function)
+    def wrapped(video_path, *, video_role):
+        cache = _SOURCE_CLOCK_DECODE_CACHE.get()
+        if cache is None:
+            return function(video_path, video_role=video_role)
+        path = Path(video_path).expanduser().resolve()
+        try:
+            digest = sha256_file(path)
+            tools = []
+            for value in (resolve_ffprobe_path(), resolve_ffmpeg_path()):
+                if value is None:
+                    tools.append(None)
+                else:
+                    resolved = Path(value).expanduser().resolve()
+                    stat = resolved.stat()
+                    tools.append((str(resolved), stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns))
+        except (OSError, ValueError):
+            return function(video_path, video_role=video_role)
+        key = (function.__name__, str(path), digest, video_role, tuple(tools))
+        if key not in cache:
+            rows, time_base = function(video_path, video_role=video_role)
+            cache[key] = (tuple(rows), time_base)
+        rows, time_base = cache[key]
+        return list(rows), time_base
+    return wrapped
+
+
+def _read_verified_clock_metadata(video_path):
+    """Reuse successful ffprobe output for identical bytes inside one fit.
+
+    This never caches a receipt verdict or an OpenCV fallback. Callers still
+    recheck the current file hashes, receipt fields and decoder identity.
+    """
+    cache = _SOURCE_CLOCK_DECODE_CACHE.get()
+    if cache is None or read_basic_video_metadata is not _ORIGINAL_BASIC_VIDEO_METADATA:
+        return read_basic_video_metadata(video_path)
+    from . import video_utils
+
+    try:
+        path = Path(video_path).expanduser().resolve()
+        binary = video_utils.resolve_ffprobe_path()
+        if binary is None:
+            return read_basic_video_metadata(video_path)
+        resolved = Path(binary).expanduser().resolve()
+        stat = resolved.stat()
+        key = ('ffprobe_metadata', str(path), sha256_file(path), str(resolved),
+               stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns)
+    except (OSError, ValueError):
+        return read_basic_video_metadata(video_path)
+    if key not in cache:
+        metadata = video_utils.read_basic_video_metadata_with_ffprobe(path)
+        if metadata is None:
+            return read_basic_video_metadata(video_path)
+        try:
+            after = resolved.stat()
+            if (sha256_file(path) != key[2]
+                    or video_utils.resolve_ffprobe_path() != binary
+                    or (after.st_size, after.st_mtime_ns, after.st_ctime_ns) != key[4:]):
+                return read_basic_video_metadata(video_path)
+        except OSError:
+            return read_basic_video_metadata(video_path)
+        cache[key] = metadata
+    return cache[key]
+
+
+@dataclass(frozen=True)
+class SourceReviewSelection:
+    """Verified, hash-bound allowlist for a source-review export."""
+
+    schema_version: int
+    parent_video_sha256: str
+    output_video_sha256: str
+    clock_file_sha256: str
+    selection_input_sha256: str
+    parent_interval_half_open: tuple[int, int]
+    samples: tuple[Any, ...]
+    exclusions: tuple[Any, ...]
+    excluded_output_ordinals: tuple[int, ...]
+    selection_sha256: str
+    clock_receipt: Any
+    clock_receipt_path: Path
+    split_path: Path
+    approved_split_sha256: str
+
+    @property
+    def allowed_output_ordinals(self) -> tuple[int, ...]:
+        return tuple(sample["outputFrameOrdinal"] for sample in self.samples)
 
 
 def source_frame_clock_path_for_video(video_path: Path) -> Path:
     return video_path.with_suffix(".source_frame_clock.json")
+
+
+def load_source_review_selection(
+    *, video_path: Path, split_path: Path, approved_split_sha256: str
+) -> SourceReviewSelection:
+    """Load an explicit source-frame allowlist against the verified materialization clock.
+
+    The split JSON declares parent-frame identities. The clock sidecar is the
+    authority for resolving them to child output ordinals; identity hashes in
+    the split are checked against the actual parent, child, and clock bytes.
+    """
+    video_path = video_path.expanduser().resolve()
+    split_path = split_path.expanduser().resolve()
+    if not video_path.is_file() or not split_path.is_file():
+        raise ValueError("selected review video and split declaration must exist")
+    split_bytes = split_path.read_bytes()
+    split_sha = hashlib.sha256(split_bytes).hexdigest()
+    if not re.fullmatch(r"[0-9a-fA-F]{64}", approved_split_sha256):
+        raise ValueError("trusted approved split digest must be a SHA-256 hex digest")
+    if split_sha.casefold() != approved_split_sha256.casefold():
+        raise ValueError("source review split bytes do not match the approved split digest")
+    try:
+        def reject_duplicate_keys(pairs):
+            result = {}
+            for key, value in pairs:
+                if key in result:
+                    raise ValueError(f"duplicate JSON key {key!r}")
+                result[key] = value
+            return result
+        split = json.loads(split_bytes, object_pairs_hook=reject_duplicate_keys)
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise ValueError("source review split declaration is not valid JSON") from exc
+    if not isinstance(split, dict):
+        raise ValueError("source review split declaration must be an object")
+
+    clock_path = source_frame_clock_path_for_video(video_path)
+    receipt, clock_bytes = _load_verified_source_frame_clock_snapshot(
+        clock_path, expected_video_path=video_path
+    )
+    clock_bytes_sha = hashlib.sha256(clock_bytes).hexdigest()
+    parent_path = Path(str(receipt["sourceVideoPath"])).expanduser().resolve()
+    parent_sha = sha256_file(parent_path)
+    output_sha = sha256_file(video_path)
+
+    # The split is also the frozen identity declaration. These checks ensure a
+    # stale split cannot silently select a different source or child.
+    expected_hashes = (
+        ("sourceSha256", parent_sha),
+        ("childSha256", output_sha),
+        ("clockSha256", clock_bytes_sha),
+    )
+    for key, actual in expected_hashes:
+        expected = split.get(key)
+        if not isinstance(expected, str) or expected.casefold() != actual.casefold():
+            raise ValueError(f"source review split {key} does not match verified bytes")
+
+    interval = split.get("sourceIntervalHalfOpen")
+    if (not isinstance(interval, list) or len(interval) != 2
+            or any(type(value) is not int for value in interval)
+            or interval[0] < 0 or interval[1] <= interval[0]
+            or interval[1] > int(receipt["sourceFrameCount"])):
+        raise ValueError("source review parent interval is invalid")
+
+    requested = split.get("reviewSourceFrames")
+    if (not isinstance(requested, list) or not requested
+            or any(type(value) is not int or value < 0 for value in requested)
+            or len(set(requested)) != len(requested)):
+        raise ValueError("source review samples must be unique nonnegative parent frame IDs")
+    if any(right <= left for left, right in zip(requested, requested[1:])):
+        raise ValueError("source review samples must be in parent presentation order")
+
+    if "reservedSourceFrames" not in split or "previouslyInspectedReservedFrames" not in split:
+        raise ValueError("source review exclusion arrays are required")
+    reserved = split["reservedSourceFrames"]
+    inspected = split["previouslyInspectedReservedFrames"]
+    if (not isinstance(reserved, list) or not isinstance(inspected, list)
+            or any(type(value) is not int or value < 0 for value in reserved + inspected)
+            or len(set(reserved)) != len(reserved)
+            or len(set(inspected)) != len(inspected)):
+        raise ValueError("source review exclusions must be unique nonnegative parent frame IDs")
+    exclusion_ids = set(reserved) | set(inspected)
+    if any(index >= int(receipt["sourceFrameCount"]) for index in exclusion_ids):
+        raise ValueError("source review exclusion is outside the verified parent video")
+    if set(requested) & exclusion_ids:
+        raise ValueError("source review sample conflicts with an explicit exclusion")
+    if any(not interval[0] <= index < interval[1] for index in requested):
+        raise ValueError("source review sample is outside the declared parent interval")
+
+    frames = receipt.get("frames")
+    if not isinstance(frames, list):
+        raise ValueError("verified source clock has no frame mapping")
+    ordinals_by_parent: dict[int, list[int]] = {}
+    for ordinal, frame in enumerate(frames):
+        if not isinstance(frame, dict) or frame.get("outputFrameIndex") != ordinal:
+            raise ValueError("verified source clock frame rows are malformed")
+        parent_index = frame.get("sourceFrameIndex")
+        if type(parent_index) is not int:
+            raise ValueError("verified source clock has an invalid parent exposure ID")
+        ordinals_by_parent.setdefault(parent_index, []).append(ordinal)
+
+    samples: list[dict[str, int]] = []
+    for parent_index in requested:
+        matches = ordinals_by_parent.get(parent_index, [])
+        if len(matches) != 1:
+            raise ValueError(
+                f"parent sample {parent_index} resolves to {len(matches)} child frames; "
+                "an explicit child ordinal is required"
+            )
+        samples.append({
+            "outputFrameOrdinal": matches[0],
+            "parentFrameIndex": parent_index,
+        })
+
+    excluded_ordinals = sorted(
+        ordinal
+        for parent_index in exclusion_ids
+        for ordinal in ordinals_by_parent.get(parent_index, [])
+    )
+    exclusion_reasons = {
+        index: "reserved" for index in reserved
+    }
+    exclusion_reasons.update({
+        index: "previously_inspected"
+        for index in inspected if index not in exclusion_reasons
+    })
+    exclusions = [
+        MappingProxyType({"parentFrameIndex": index, "reason": exclusion_reasons[index]})
+        for index in sorted(exclusion_reasons)
+    ]
+    samples = [MappingProxyType(sample) for sample in samples]
+    normalized = {
+        "schemaVersion": 1,
+        "parentVideoSha256": parent_sha,
+        "outputVideoSha256": output_sha,
+        "clockFileSha256": clock_bytes_sha,
+        "selectionInputSha256": split_sha,
+        "parentIntervalHalfOpen": interval,
+        "samples": [_thaw_json(sample) for sample in samples],
+        "exclusions": [_thaw_json(exclusion) for exclusion in exclusions],
+        "excludedOutputOrdinals": excluded_ordinals,
+    }
+    selection_sha = hashlib.sha256(
+        json.dumps(_thaw_json(normalized), sort_keys=True, separators=(",", ":"), allow_nan=False)
+        .encode("utf-8")
+    ).hexdigest()
+    return SourceReviewSelection(
+        schema_version=1,
+        parent_video_sha256=parent_sha,
+        output_video_sha256=output_sha,
+        clock_file_sha256=clock_bytes_sha,
+        selection_input_sha256=normalized["selectionInputSha256"],
+        parent_interval_half_open=(interval[0], interval[1]),
+        samples=tuple(samples),
+        exclusions=tuple(exclusions),
+        excluded_output_ordinals=tuple(excluded_ordinals),
+        selection_sha256=selection_sha,
+        clock_receipt=_freeze_json(receipt),
+        clock_receipt_path=clock_path,
+        split_path=split_path,
+        approved_split_sha256=approved_split_sha256.casefold(),
+    )
+
+
+def _freeze_json(value: Any) -> Any:
+    if isinstance(value, dict):
+        return MappingProxyType({key: _freeze_json(item) for key, item in value.items()})
+    if isinstance(value, list):
+        return tuple(_freeze_json(item) for item in value)
+    return value
+
+
+def _thaw_json(value: Any) -> Any:
+    if isinstance(value, MappingProxyType):
+        return {key: _thaw_json(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_thaw_json(item) for item in value]
+    return value
+
+
+def _load_verified_source_frame_clock_snapshot(
+    receipt_path: Path, *, expected_video_path: Path | None = None
+) -> tuple[dict[str, Any], bytes]:
+    """Verify a clock parsed from exactly the byte snapshot whose digest is retained."""
+    data = receipt_path.expanduser().resolve().read_bytes()
+    receipt = json.loads(data.decode("utf-8"))
+    _validate_verified_clock_receipt(
+        receipt, receipt_path=receipt_path, expected_video_path=expected_video_path
+    )
+    return receipt, data
 
 
 def build_source_frame_clock(
@@ -109,6 +418,112 @@ def build_source_frame_clock(
         "outputPtsVerification": output_pts_verification,
         "frames": frame_mappings,
     }
+
+
+def build_exact_source_interval_clock(
+    *,
+    source_video_path: Path,
+    output_video_path: Path,
+    source_ordinals: list[int],
+    crop_start_seconds: float,
+    crop_end_seconds: float,
+) -> dict[str, Any]:
+    """Build a clock for an exact ordinal cut from an irregular source.
+
+    Unlike the legacy CFR receipt, this records the parent's integer PTS
+    ledger and never derives source exposure identity from nominal FPS.
+    """
+    source_video_path = source_video_path.expanduser().resolve()
+    output_video_path = output_video_path.expanduser().resolve()
+    ticks, time_base = _read_decoded_frame_pts_ticks(
+        source_video_path, video_role="irregular source",
+    )
+    if (not source_ordinals or any(type(i) is not int for i in source_ordinals)
+            or source_ordinals != list(range(source_ordinals[0], source_ordinals[-1] + 1))
+            or source_ordinals[0] < 0 or source_ordinals[-1] >= len(ticks)):
+        raise ValueError("exact source interval must identify contiguous decoded ordinals")
+    output_pts, output_time_base = _read_decoded_frame_pts_ticks(
+        output_video_path, video_role="exact interval output",
+    )
+    if len(output_pts) != len(source_ordinals):
+        raise ValueError("exact interval output frame count differs from selected ordinals")
+    output_meta = read_basic_video_metadata(output_video_path)
+    source_meta = read_basic_video_metadata(source_video_path)
+    source_times = [float(ticks[i] * time_base) for i in source_ordinals]
+    expected_output_times = [
+        float(Fraction(ticks[i] - ticks[source_ordinals[0]]) * time_base)
+        for i in source_ordinals
+    ]
+    decoded_output_times = [float(tick * output_time_base) for tick in output_pts]
+    if (len(decoded_output_times) != len(expected_output_times)
+            or any(abs(actual - expected) > max(float(output_time_base) * 1.1, 1e-7)
+                   for actual, expected in zip(decoded_output_times, expected_output_times))):
+        raise ValueError("exact interval output PTS do not preserve selected parent exposure cadence")
+    parent_pixel_hashes = _decoded_video_frame_md5s(source_video_path)
+    output_pixel_hashes = _decoded_video_frame_md5s(output_video_path)
+    selected_parent_hashes = [parent_pixel_hashes[i] for i in source_ordinals]
+    if output_pixel_hashes != selected_parent_hashes:
+        raise ValueError("exact ordinal interval failed ordered decoded-pixel correspondence")
+    return {
+        "schemaVersion": SOURCE_FRAME_CLOCK_SCHEMA_VERSION,
+        "sourceVideoPath": str(source_video_path),
+        "sourceVideoSha256": sha256_file(source_video_path),
+        "sourceFps": float(source_meta.fps),
+        "sourceFrameCount": len(ticks),
+        "sourceOriginTimeSec": 0.0,
+        "outputVideoPath": str(output_video_path),
+        "outputVideoSha256": sha256_file(output_video_path),
+        "outputFps": float(output_meta.fps),
+        "outputFrameCount": len(source_ordinals),
+        "cropStartSeconds": float(crop_start_seconds),
+        "cropEndSeconds": float(crop_end_seconds),
+        "sourcePtsVerification": {
+            "frameCount": len(ticks), "timeBaseSec": float(time_base),
+            "timestampsSec": [float(t * time_base) for t in ticks],
+            "originPtsSec": float(ticks[0] * time_base),
+        },
+        "outputPtsVerification": {
+            "frameCount": len(output_pts), "timeBaseSec": float(output_time_base),
+            "timestampsSec": [float(t * output_time_base) for t in output_pts],
+            "originPtsSec": float(output_pts[0] * output_time_base),
+        },
+        "exactOrdinalInterval": {
+            "sourceOrdinals": source_ordinals,
+            "sourcePtsTicks": [ticks[i] for i in source_ordinals],
+            "sourcePtsLedger": ticks,
+            "sourceTimeBase": f"{time_base.numerator}/{time_base.denominator}",
+            "decodedFrameMd5s": output_pixel_hashes,
+        },
+        "frames": [
+            {"outputFrameIndex": out_i, "sourceFrameIndex": source_i,
+             "sourceTimeSec": source_times[out_i]}
+            for out_i, source_i in enumerate(source_ordinals)
+        ],
+    }
+
+
+def _decoded_video_frame_md5s(video_path: Path) -> list[str]:
+    ffmpeg = resolve_ffmpeg_path()
+    if ffmpeg is None:
+        raise ValueError("FFmpeg is required for decoded-pixel correspondence verification")
+    try:
+        result = subprocess.run(
+            [ffmpeg, "-hide_banner", "-loglevel", "error", "-i", str(video_path),
+             "-map", "0:v:0", "-an", "-f", "framemd5", "-"],
+            check=False, capture_output=True, text=True, timeout=300,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise ValueError("cannot verify decoded-pixel correspondence") from exc
+    if result.returncode:
+        raise ValueError("cannot verify decoded-pixel correspondence")
+    hashes = [
+        line.rsplit(",", 1)[-1].strip()
+        for line in result.stdout.splitlines()
+        if line and not line.startswith("#")
+    ]
+    if not hashes:
+        raise ValueError("decoded-pixel correspondence has no frames")
+    return hashes
 
 
 def _ffmpeg_materialization_source_indices(
@@ -205,7 +620,60 @@ def load_verified_source_frame_clock(
     expected_video_path: Path | None = None,
 ) -> dict[str, Any]:
     receipt_path = receipt_path.expanduser().resolve()
-    receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+    receipt, _ = _load_verified_source_frame_clock_snapshot(
+        receipt_path, expected_video_path=expected_video_path
+    )
+    return receipt
+
+
+def full_cut_interval_matches_clock(clock: dict[str, Any], start: float, end: float) -> bool:
+    """Compare a legacy seconds interval to the verified full exposure duration."""
+    if start != 0 or not math.isfinite(end) or end <= 0:
+        return False
+    count = clock["outputFrameCount"]
+    nominal = Fraction(count) / Fraction(str(clock["outputFps"]))
+    exact = clock.get("exactOrdinalInterval") or {}
+    ticks = exact.get("sourcePtsTicks") or []
+    duration = nominal
+    if len(ticks) == count and count > 1:
+        step = ticks[1] - ticks[0]
+        if all(right - left == step for left, right in zip(ticks, ticks[1:])):
+            duration = count * step * Fraction(exact["sourceTimeBase"])
+    # Older review receipts subtract two rounded absolute crop endpoints.
+    # Allow only their floating-point representation error, not a clock tick.
+    roundoff = min(
+        math.ulp(float(clock["cropStartSeconds"])) + math.ulp(float(clock["cropEndSeconds"]))
+        + 2 * math.ulp(float(duration)),
+        float(duration / count) / 4,
+    )
+    if exact:
+        roundoff = min(roundoff, Fraction(exact["sourceTimeBase"]) / 4)
+    return abs(Fraction(end) - duration) <= roundoff
+
+
+def verify_byte_identical_cut_clock_mapping(
+    original_clock: dict[str, Any], *, selected_video_path: Path,
+) -> None:
+    """Verify a selected copy against an already verified review-cut clock."""
+    selected_clock = load_verified_source_frame_clock(
+        source_frame_clock_path_for_video(selected_video_path),
+        expected_video_path=selected_video_path,
+    )
+    relocation_fields = {
+        "outputVideoPath", "parentOutputVideoPath", "parentOutputVideoSha256",
+        "timelinePreservingTransform",
+    }
+    if ({key: value for key, value in selected_clock.items() if key not in relocation_fields}
+            != {key: value for key, value in original_clock.items() if key not in relocation_fields}):
+        raise ValueError("connected_selected_cut_clock_mapping_changed")
+
+
+def _validate_verified_clock_receipt(
+    receipt: Any,
+    *,
+    receipt_path: Path,
+    expected_video_path: Path | None = None,
+) -> None:
     if not isinstance(receipt, dict) or receipt.get("schemaVersion") != SOURCE_FRAME_CLOCK_SCHEMA_VERSION:
         raise ValueError("unsupported source frame clock receipt")
     source_path = Path(str(receipt.get("sourceVideoPath", ""))).expanduser().resolve()
@@ -224,20 +692,105 @@ def load_verified_source_frame_clock(
     source_origin = float(receipt.get("sourceOriginTimeSec", 0.0))
     if not math.isfinite(source_fps) or source_fps <= 0.0 or source_count <= 0 or not math.isfinite(source_origin):
         raise ValueError("source frame clock source timeline is invalid")
-    source_metadata = read_basic_video_metadata(source_path)
-    output_metadata = read_basic_video_metadata(output_path)
+    source_metadata = _read_verified_clock_metadata(source_path)
+    output_metadata = _read_verified_clock_metadata(output_path)
     if (source_metadata.frame_count != source_count
             or abs(source_metadata.fps - source_fps) > 0.02):
         raise ValueError("source frame clock source metadata no longer matches the retained video")
     if (output_metadata.frame_count != len(frames)
             or abs(output_metadata.fps - float(receipt.get("outputFps", 0.0))) > 0.02):
         raise ValueError("source frame clock output metadata no longer matches the prepared video")
-    _verify_constant_frame_rate_timestamps(
-        source_path, expected_fps=source_fps, expected_frame_count=source_count,
-        video_role="source",
+    exact_interval = receipt.get("exactOrdinalInterval")
+    if isinstance(exact_interval, dict):
+        source_ticks, source_time_base = _read_decoded_frame_pts_ticks(
+            source_path, video_role="irregular source",
+        )
+        try:
+            ordinals = exact_interval["sourceOrdinals"]
+            selected_ticks = exact_interval["sourcePtsTicks"]
+            full_ledger = exact_interval.get("sourcePtsLedger")
+            declared_time_base = Fraction(exact_interval["sourceTimeBase"])
+        except (KeyError, TypeError, ValueError, ZeroDivisionError) as exc:
+            raise ValueError("exact ordinal interval PTS provenance is malformed") from exc
+        mapped_indices = [row.get("sourceFrameIndex") if isinstance(row, dict) else None
+                          for row in frames]
+        if (declared_time_base != source_time_base
+                or not isinstance(ordinals, list) or not ordinals
+                or not isinstance(full_ledger, list) or full_ledger != source_ticks
+                or len(source_ticks) != source_count
+                or any(type(i) is not int or not 0 <= i < len(source_ticks)
+                       for i in mapped_indices)):
+            raise ValueError("exact ordinal interval no longer matches source PTS provenance")
+        composition = receipt.get("frameClockComposition")
+        if composition is None:
+            if ordinals != mapped_indices:
+                raise ValueError("exact ordinal interval rows disagree with selected source ordinals")
+            if selected_ticks != [source_ticks[i] for i in ordinals]:
+                raise ValueError("exact ordinal interval selected PTS disagree with source ledger")
+            expected_period = 1.0 / float(receipt.get("outputFps", 0.0))
+            selected_times = [float(Fraction(tick) * source_time_base) for tick in selected_ticks]
+            if not math.isfinite(expected_period) or expected_period <= 0.0:
+                raise ValueError("exact interval has invalid output cadence")
+            if any(right <= left for left, right in zip(selected_times, selected_times[1:])):
+                raise ValueError("exact ordinal interval decoded pixels are altered or reordered")
+            expected_output_times = [
+                float(Fraction(tick - selected_ticks[0]) * source_time_base)
+                for tick in selected_ticks
+            ]
+            decoded_output_ticks, decoded_output_base = _read_decoded_frame_pts_ticks(
+                output_path, video_role="exact interval output",
+            )
+            decoded_output_times = [
+                float(Fraction(tick) * decoded_output_base) for tick in decoded_output_ticks
+            ]
+            if (len(decoded_output_times) != len(expected_output_times)
+                    or any(abs(actual - expected) > max(float(decoded_output_base) * 1.1, 1e-7)
+                           for actual, expected in zip(decoded_output_times, expected_output_times))):
+                raise ValueError("exact interval output PTS do not preserve selected parent exposure cadence")
+            stored_hashes = exact_interval.get("decodedFrameMd5s")
+            source_hashes = _decoded_video_frame_md5s(source_path)
+            output_hashes = _decoded_video_frame_md5s(output_path)
+            expected_hashes = [source_hashes[i] for i in ordinals]
+            if (not isinstance(stored_hashes, list) or output_hashes != stored_hashes
+                    or output_hashes != expected_hashes):
+                raise ValueError("exact ordinal interval decoded pixels are altered or reordered")
+        else:
+            if not isinstance(composition, dict) or set(composition) != {
+                "intermediateVideoSha256", "upstreamReceiptSha256", "downstreamReceiptSha256"
+            } or any(not isinstance(value, str) or not re.fullmatch(r"[0-9a-f]{64}", value)
+                     for value in composition.values()):
+                raise ValueError("frame clock composition evidence is malformed")
+            if (not isinstance(selected_ticks, list)
+                    or selected_ticks != [source_ticks[i] for i in mapped_indices]):
+                raise ValueError("composed frame rows disagree with selected source PTS ledger")
+    else:
+        # Preserve the original schema-v2 CFR receipt contract.
+        _verify_constant_frame_rate_timestamps(
+            source_path, expected_fps=source_fps, expected_frame_count=source_count,
+            video_role="source",
+        )
+    output_pts_receipt = receipt.get("outputPtsVerification")
+    if isinstance(composition if isinstance(exact_interval, dict) else None, dict) and (
+        not isinstance(output_pts_receipt, dict)
+        or not isinstance(output_pts_receipt.get("timestampsSec"), list)
+    ):
+        raise ValueError("composed clock lacks decoded output PTS evidence")
+    output_pts, output_time_base = _read_decoded_frame_pts_ticks(
+        output_path, video_role="prepared output",
     )
-    _verify_constant_frame_rate_timestamps(
-        output_path, expected_fps=float(receipt["outputFps"]),
+    if len(output_pts) != len(frames):
+        raise ValueError("prepared output decoded PTS count differs from its receipt")
+    if isinstance(output_pts_receipt, dict) and "timestampsSec" in output_pts_receipt:
+        recorded_pts = output_pts_receipt.get("timestampsSec")
+        decoded_pts = [float(Fraction(tick) * output_time_base) for tick in output_pts]
+        if (not isinstance(recorded_pts, list) or len(recorded_pts) != len(decoded_pts)
+                or any(not isinstance(value, (int, float)) or not math.isfinite(float(value))
+                       or abs(float(value) - actual) > max(float(output_time_base) * 1.1, 1e-7)
+                       for value, actual in zip(recorded_pts, decoded_pts))):
+            raise ValueError("decoder PTS differ from recorded prepared output PTS")
+    _verify_timestamp_rows(
+        [float(Fraction(tick) * output_time_base) for tick in output_pts],
+        float(output_time_base), expected_fps=float(receipt["outputFps"]),
         expected_frame_count=len(frames), video_role="prepared output",
     )
     for index, item in enumerate(frames):
@@ -249,12 +802,17 @@ def load_verified_source_frame_clock(
             raise ValueError("source frame clock mapping has an invalid source frame index")
         if not isinstance(source_time, (int, float)) or not math.isfinite(float(source_time)):
             raise ValueError("source frame clock mapping lacks a numeric exposure time")
-        expected_time = source_origin + source_index / source_fps
+        if isinstance(exact_interval, dict):
+            expected_time = float(
+                Fraction(exact_interval["sourcePtsLedger"][source_index])
+                * Fraction(exact_interval["sourceTimeBase"])
+            )
+        else:
+            expected_time = source_origin + source_index / source_fps
         if abs(float(source_time) - expected_time) > 1e-6:
             raise ValueError("source frame clock exposure time does not match its source frame index")
         if index and float(source_time) < float(frames[index - 1]["sourceTimeSec"]):
             raise ValueError("source frame clock exposure times must be nondecreasing")
-    return receipt
 
 
 def source_times_for_frame_ids(receipt: dict[str, Any], frame_ids: list[int]) -> list[float]:
@@ -277,6 +835,132 @@ def source_references_for_frame_ids(
             "sourceTimeSec": float(item["sourceTimeSec"]),
         })
     return references
+
+
+def verified_review_frame_rows(
+    receipt: dict[str, Any],
+    *,
+    expected_video_path: Path,
+    frame_ordinals: list[int],
+    excluded_ordinals: set[int] | frozenset[int] = frozenset(),
+) -> list[dict[str, Any]]:
+    """Join explicitly selected output ordinals to a verified source clock.
+
+    Exclusions are applied before any caller exports frames. The returned rows
+    retain both output and parent identity; this helper does not imply that
+    non-adjacent rows form a continuous motion sequence.
+    """
+    video_path = expected_video_path.expanduser().resolve()
+    clock_path = source_frame_clock_path_for_video(video_path)
+    if not clock_path.is_file():
+        raise ValueError("selected video has no verified source frame clock")
+    verified_receipt = load_verified_source_frame_clock(
+        clock_path, expected_video_path=video_path,
+    )
+    supplied_digest = hashlib.sha256(
+        json.dumps(receipt, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
+    ).hexdigest()
+    verified_digest = hashlib.sha256(
+        json.dumps(verified_receipt, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
+    ).hexdigest()
+    if supplied_digest != verified_digest:
+        raise ValueError("provided source frame clock differs from the verified sidecar")
+    receipt = verified_receipt
+    output_pts = receipt.get("outputPtsVerification", {}).get("timestampsSec")
+    output_count = int(receipt.get("outputFrameCount", -1))
+    if not isinstance(output_pts, list) or len(output_pts) != output_count:
+        # Schema-v2 receipts written before timestampsSec was persisted still
+        # contain an independently verifiable output video identity. Recover
+        # the missing derived times from decoded integer PTS and its time base;
+        # never reconstruct them from nominal FPS or alter parent-frame mapping.
+        ticks, time_base = _read_decoded_frame_pts_ticks(
+            video_path, video_role="review output",
+        )
+        if len(ticks) != output_count:
+            raise ValueError("review clock has no complete PTS table")
+        output_pts = [float(Fraction(tick) * time_base) for tick in ticks]
+        _verify_timestamp_rows(
+            output_pts, float(time_base),
+            expected_fps=float(receipt.get("outputFps", 0.0)),
+            expected_frame_count=output_count,
+            video_role="review output",
+        )
+    if Path(str(receipt.get("outputVideoPath", ""))).expanduser().resolve() != video_path:
+        raise ValueError("review clock belongs to a different selected video")
+    video_sha = sha256_file(video_path)
+    if video_sha.casefold() != str(receipt.get("outputVideoSha256", "")).casefold():
+        raise ValueError("review video hash does not match the verified clock")
+    clock_sha = hashlib.sha256(
+        json.dumps(receipt, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
+    ).hexdigest()
+    if any(type(value) is not int or value < 0 for value in frame_ordinals):
+        raise ValueError("review frame ordinals must be nonnegative integers")
+    if len(set(frame_ordinals)) != len(frame_ordinals):
+        raise ValueError("review frame ordinals must not be duplicated")
+    if any(right <= left for left, right in zip(frame_ordinals, frame_ordinals[1:])):
+        raise ValueError("review frame ordinals must be in presentation order")
+    if any(type(value) is not int or value < 0 for value in excluded_ordinals):
+        raise ValueError("excluded frame ordinals must be nonnegative integers")
+    rows = []
+    frames = receipt.get("frames")
+    if not isinstance(frames, list):
+        raise ValueError("verified review clock has no frame table")
+    for ordinal in frame_ordinals:
+        if ordinal in excluded_ordinals:
+            continue
+        if ordinal >= len(frames):
+            raise ValueError(f"review frame ordinal {ordinal} is outside the verified clock")
+        row = frames[ordinal]
+        if not isinstance(row, dict) or row.get("outputFrameIndex") != ordinal:
+            raise ValueError("review clock has a missing or misordered output frame")
+        parent_index = row.get("sourceFrameIndex")
+        parent_time = row.get("sourceTimeSec")
+        if (type(parent_index) is not int or not isinstance(parent_time, (int, float))
+                or not math.isfinite(float(parent_time))):
+            raise ValueError("review clock row lacks verified parent exposure identity")
+        rows.append({
+            "outputFrameOrdinal": ordinal,
+            "outputVideoSha256": video_sha,
+            "clockSha256": clock_sha,
+            # Candidate value only: the producer replaces this from the same
+            # selected-stream decoder that yields the published pixels.
+            "outputPtsSec": float(output_pts[ordinal]),
+            "parentVideoSha256": receipt["sourceVideoSha256"],
+            "parentFrameIndex": parent_index,
+            "parentTimeSec": float(parent_time),
+        })
+    manifest_digest = hashlib.sha256(
+        json.dumps(rows, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
+    ).hexdigest()
+    rows = [{**row, "manifestSha256": manifest_digest} for row in rows]
+    return rows
+
+
+def require_adjacent_review_rows(rows: list[dict[str, Any]]) -> None:
+    """Reject missing, reordered, duplicate-parent, or skipped parent steps."""
+    identity_keys = (
+        "outputVideoSha256",
+        "clockSha256",
+        "selectionSha256",
+        "manifestSha256",
+    )
+    if len(rows) > 1:
+        for key in identity_keys:
+            values = [row.get(key) for row in rows]
+            if any(not isinstance(value, str) or not value.strip() for value in values):
+                raise ValueError(f"review rows lack a nonempty manifest identity ({key})")
+            if len({value.casefold() for value in values}) != 1:
+                raise ValueError(f"review rows do not share one verified manifest ({key})")
+    for previous, current in zip(rows, rows[1:]):
+        # A continuous-looking pair from independently verified cuts is not a
+        # single review edge. Keep the selection identity as well as the byte
+        # and clock identities in the adjacency boundary.
+        if current["outputFrameOrdinal"] != previous["outputFrameOrdinal"] + 1:
+            raise ValueError("review rows contain a missing or skipped output frame")
+        if current["parentVideoSha256"].casefold() != previous["parentVideoSha256"].casefold():
+            raise ValueError("review rows do not share one verified parent source")
+        if current["parentFrameIndex"] != previous["parentFrameIndex"] + 1:
+            raise ValueError("review rows contain a repeated or skipped parent exposure")
 
 
 def source_exposure_crop_window(
@@ -354,6 +1038,7 @@ def recover_materialized_cut_clock(
     selection: dict[str, Any],
     selected_video_path: Path,
     expected_parent_sha256: str | None = None,
+    verified_exact_clock: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Rebuild a cut clock only from a hash-bound, directly materialized cut.
 
@@ -423,14 +1108,98 @@ def recover_materialized_cut_clock(
         # only accept it when the exact parent is named explicitly.
         raise ValueError("ranked cut parent source is not explicitly recorded")
 
+    if verified_exact_clock is not None:
+        # A verified direct ordinal cut can have CFR-shaped PTS. Do not infer
+        # its provenance from cadence: the retained integer ledger owns it.
+        exact = verified_exact_clock["exactOrdinalInterval"]
+        if (
+            verified_exact_clock.get("frameClockComposition") is not None
+            or verified_exact_clock.get("sourceVideoSha256") != actual_parent_sha
+            or verified_exact_clock.get("outputVideoSha256") != selected_sha
+            or verified_exact_clock.get("cropStartSeconds") != crop_start
+            or verified_exact_clock.get("cropEndSeconds") != crop_end
+        ):
+            raise ValueError("verified exact cut clock conflicts with its materialization lineage")
+        receipt = build_exact_source_interval_clock(
+            source_video_path=parent_path,
+            output_video_path=selected_video_path,
+            source_ordinals=exact["sourceOrdinals"],
+            crop_start_seconds=crop_start,
+            crop_end_seconds=crop_end,
+        )
+        if any(
+            verified_exact_clock.get(key) != value
+            for key, value in receipt.items()
+            if key not in {"sourceVideoPath", "outputVideoPath"}
+        ):
+            raise ValueError("verified exact cut clock differs from decoded exposure lineage")
+        # Preserve the existing crop guard as well as the stronger clock
+        # identity check above. The exact builder already proves pixel order.
+        exposure_tolerance = max(1e-6, 0.51 / float(receipt["sourceFps"]))
+        if (receipt["frames"][0]["sourceTimeSec"] < crop_start - exposure_tolerance
+                or receipt["frames"][-1]["sourceTimeSec"] >= crop_end + exposure_tolerance):
+            raise ValueError("selected cut clock exposures extend outside the approved materialization interval")
+        if expected_parent_sha256 and actual_parent_sha != expected_parent_sha256.casefold():
+            raise ValueError("selected cut parent source hash conflicts with inference context clock")
+        return receipt
+
     selected_metadata = read_basic_video_metadata(selected_video_path)
-    receipt = build_source_frame_clock(
-        source_video_path=parent_path,
-        output_video_path=selected_video_path,
-        crop_start_seconds=crop_start,
-        crop_end_seconds=crop_end,
-        output_fps=float(selected_metadata.fps),
-    )
+    try:
+        receipt = build_source_frame_clock(
+            source_video_path=parent_path,
+            output_video_path=selected_video_path,
+            crop_start_seconds=crop_start,
+            crop_end_seconds=crop_end,
+            output_fps=float(selected_metadata.fps),
+        )
+    except ValueError:
+        # A retained direct cut from an irregular parent cannot be reconstructed
+        # on a nominal-FPS lattice. Reconcile decoded child PTS against the
+        # parent's verified integer PTS ledger instead; no cadence is guessed.
+        source_ticks, source_base = _read_decoded_frame_pts_ticks(
+            parent_path, video_role="retained cut parent",
+        )
+        try:
+            _verify_timestamp_rows(
+                [float(tick * source_base) for tick in source_ticks],
+                float(source_base), expected_fps=float(read_basic_video_metadata(parent_path).fps),
+                expected_frame_count=len(source_ticks), video_role="retained cut parent",
+            )
+        except ValueError:
+            output_ticks, output_base = _read_decoded_frame_pts_ticks(
+                selected_video_path, video_role="retained exact cut",
+            )
+            parent_times = [float(tick * source_base) for tick in source_ticks]
+            output_times = [float(tick * output_base) for tick in output_ticks]
+            if not output_times:
+                raise ValueError("retained exact cut has no decoded PTS")
+            interval_ordinals = [
+                index for index, timestamp in enumerate(parent_times)
+                if crop_start <= timestamp < crop_end
+            ]
+            if not interval_ordinals:
+                raise ValueError("retained exact cut interval contains no parent exposures")
+            interval_origin = parent_times[interval_ordinals[0]]
+            tolerance = max(float(source_base), float(output_base)) * 1.1
+            ordinals = []
+            for output_time in output_times:
+                matches = [
+                        index for index in interval_ordinals
+                        if abs(parent_times[index] - (interval_origin + output_time)) <= tolerance
+                ]
+                if len(matches) != 1:
+                    raise ValueError("retained cut PTS do not map uniquely to parent exposures")
+                ordinals.append(matches[0])
+            if ordinals != list(range(ordinals[0], ordinals[0] + len(ordinals))):
+                raise ValueError("retained cut does not map to a contiguous parent exposure interval")
+            if (parent_times[ordinals[0]] < crop_start - tolerance
+                    or parent_times[ordinals[-1]] >= crop_end + tolerance):
+                raise ValueError("retained cut exposures fall outside the approved interval")
+            receipt = build_exact_source_interval_clock(
+                source_video_path=parent_path, output_video_path=selected_video_path,
+                source_ordinals=ordinals, crop_start_seconds=crop_start,
+                crop_end_seconds=crop_end,
+            )
     if recorded_parent_hash and receipt.get("sourceVideoSha256") != str(recorded_parent_hash).casefold():
         raise ValueError("selected cut recovered clock source hash does not match its receipt")
     first_exposure = float(receipt["frames"][0]["sourceTimeSec"])
@@ -913,6 +1682,14 @@ def verified_source_timeline_mapping(
         clock_source_path = Path(str(selected_clock.get("sourceVideoPath") or "")).expanduser().resolve()
         clock_source_sha = str(selected_clock.get("sourceVideoSha256") or "").casefold()
         motion_clock_source_path = Path(str(parent_clock.get("sourceVideoPath") or "")).expanduser().resolve()
+        trimmed_materialization = bool(
+            materialization_parent
+            and selection.get("selectedSegmentMaterialization") == "trimmed_source_window"
+        )
+        if (trimmed_materialization
+                and str(selection.get("selectedSegmentSourceVideoSha256") or "").casefold()
+                != parent_video_sha):
+            return None
         # A relocated byte-identical parent is the same exposure domain, not
         # an intermediate crop. Enter ancestor-clock reconciliation only for
         # different content; otherwise it incorrectly applies discovery-span
@@ -921,6 +1698,73 @@ def verified_source_timeline_mapping(
             selected_crop = optional_float(selected_clock.get("cropStartSeconds"))
             selected_clock_origin = optional_float(selected_clock.get("sourceOriginTimeSec"))
             local_start = optional_float(span.get("startSeconds")) if isinstance(span, dict) else None
+            if trimmed_materialization:
+                # The cut's verified clock is expressed in the original
+                # ancestor domain, while its selection interval is local to
+                # the immediate parent chunk. Re-open that parent's clock and
+                # establish the exact exposure rows before composing domains.
+                materialization_clock_path = source_frame_clock_path_for_video(parent_video_path)
+                materialization_clock = load_verified_source_frame_clock(
+                    materialization_clock_path, expected_video_path=parent_video_path)
+                child_fps = optional_float(materialization_clock.get("outputFps"))
+                child_count = optional_int(materialization_clock.get("outputFrameCount"))
+                parent_origin = optional_float(materialization_clock.get("sourceOriginTimeSec"))
+                parent_crop_start = optional_float(materialization_clock.get("cropStartSeconds"))
+                local_start = optional_float(selection.get("selectedSegmentCropStartSeconds"))
+                local_end = optional_float(selection.get("selectedSegmentCropEndSeconds"))
+                original_end = optional_float(span.get("endSeconds")) if isinstance(span, dict) else None
+                local_span = selection.get("selectedSpan")
+                if (
+                    str(materialization_clock.get("outputVideoSha256") or "").casefold()
+                        != parent_video_sha
+                    or str(materialization_clock.get("sourceVideoSha256") or "").casefold()
+                        != clock_source_sha
+                    or str(selection.get("sourceVideoSha256") or "").casefold() != clock_source_sha
+                    or sha256_file(Path(str(selection.get("sourceVideoPath") or "")).expanduser().resolve())
+                        != clock_source_sha
+                    or not child_fps or not child_count
+                    or parent_origin is None or parent_crop_start is None
+                    or selected_crop is None or selected_clock_origin is None
+                    or local_start is None or local_end is None
+                    or local_start < 0.0 or local_end <= local_start
+                    or local_end > child_count / child_fps + 1.0 / child_fps + 1e-6
+                    or abs(parent_origin - selected_clock_origin) > 1e-6
+                    or origin is None or original_end is None
+                ):
+                    return None
+                parent_offset = parent_crop_start + parent_origin
+                if (abs(parent_offset + local_start - origin) > 1e-6
+                        or abs(parent_offset + local_end - original_end) > 1e-6
+                        or abs(selected_crop + selected_clock_origin - origin) > 1e-6):
+                    return None
+                if local_span is not None and (
+                    not isinstance(local_span, dict)
+                    or optional_float(local_span.get("startSeconds")) != local_start
+                    or optional_float(local_span.get("endSeconds")) != local_end
+                ):
+                    return None
+                # Recover the local trim against decoded child pixels before
+                # accepting the retained composed exposure table.
+                recovered_clock = recover_materialized_cut_clock(
+                    selection=selection, selected_video_path=selected_video_path,
+                    expected_parent_sha256=clock_source_sha,
+                )
+                composition = selected_clock.get("frameClockComposition")
+                if (not isinstance(composition, dict)
+                        or composition.get("intermediateVideoSha256") != parent_video_sha
+                        or any(recovered_clock.get(key) != selected_clock.get(key)
+                               for key in copy_clock_fields)):
+                    return None
+                nested_materialization = {
+                    "originSeconds": origin,
+                    "endSeconds": original_end,
+                    "localStartSeconds": local_start,
+                    "localEndSeconds": local_end,
+                    "materializationClockPath": str(materialization_clock_path.resolve()),
+                    "materializationClockSha256": sha256_file(materialization_clock_path),
+                }
+                parent_video_path = clock_source_path
+                parent_video_sha = clock_source_sha
             copied_materialization = (
                 materialization_parent
                 and selection.get("selectedSegmentMaterialization") == "source_copy_full_range"
@@ -947,7 +1791,7 @@ def verified_source_timeline_mapping(
                     return None
                 origin = local_start = selected_crop + selected_clock_origin
                 copied_parent_end = ancestor_end + selected_clock_origin
-            if (not clock_source_path.is_file()
+            if (not trimmed_materialization and (not clock_source_path.is_file()
                     or sha256_file(clock_source_path) != clock_source_sha
                     # Both clocks were reopened and verified above. Distinct
                     # retained paths may be byte-identical source copies; path
@@ -957,10 +1801,11 @@ def verified_source_timeline_mapping(
                     or local_start is None
                     or abs(selected_crop + selected_clock_origin - local_start) > 1e-6
                     or optional_float(selected_clock.get("sourceOriginTimeSec"))
-                    != optional_float(parent_clock.get("sourceOriginTimeSec"))):
+                    != optional_float(parent_clock.get("sourceOriginTimeSec")))):
                 return None
-            parent_video_path = clock_source_path
-            parent_video_sha = clock_source_sha
+            if not trimmed_materialization:
+                parent_video_path = clock_source_path
+                parent_video_sha = clock_source_sha
         selected_crop_start = optional_float(selected_clock.get("cropStartSeconds"))
         selected_clock_origin = optional_float(selected_clock.get("sourceOriginTimeSec"))
         if (not materialization_parent and isinstance(span, dict)
@@ -973,12 +1818,35 @@ def verified_source_timeline_mapping(
             if nested_materialization is not None:
                 origin = nested_materialization["originSeconds"]
         original_clock_authority = original_clock_authority_for_copy(selected_clock)
-        if copied_parent_end is not None:
+        if (origin is None and not materialization_parent and original_clock_authority
+                and selected_clock.get("exactOrdinalInterval")
+                and selected_clock["exactOrdinalInterval"] == parent_clock.get("exactOrdinalInterval")
+                and selected_clock["frames"] == parent_clock["frames"]
+                and selected_crop_start is not None and selected_clock_origin is not None):
+            # A full exact-cut copy can record only the local selected span.
+            # Translate it using the verified exposure receipt, not the
+            # source discovery window or the nominal reconstruction FPS.
+            local_span = selection.get("selectedSpan")
+            detection_path = Path(str(selection.get("detectionSourceVideoPath") or "")).resolve()
+            duration = selected_clock["outputFrameCount"] / selected_clock["outputFps"]
+            local_end = optional_float(local_span.get("endSeconds")) if isinstance(local_span, dict) else None
+            ancestor_end = optional_float(selected_clock.get("cropEndSeconds"))
+            if (isinstance(local_span, dict)
+                    and optional_float(local_span.get("startSeconds")) == 0.0
+                    and local_end is not None and abs(local_end - duration) <= 1e-6
+                    and ancestor_end is not None
+                    and (detection_path == selected_video_path
+                         or source_frame_clock_path_for_video(detection_path).resolve()
+                         == original_clock_authority[0])):
+                origin = selected_crop_start + selected_clock_origin
+                copied_parent_end = ancestor_end + selected_clock_origin
+        if copied_parent_end is not None and materialization_parent:
             selected_clock_receipt_path = materialization_clock_path.resolve()
             selected_clock_sha = sha256_file(materialization_clock_path)
         elif original_clock_authority is not None:
             selected_clock_receipt_path, selected_clock_sha = original_clock_authority
-        if materialization_parent and copied_parent_end is None:
+        if (materialization_parent and copied_parent_end is None
+                and selection.get("selectedSegmentMaterialization") != "trimmed_source_window"):
             crop_start = optional_float(selection.get("selectedSegmentCropStartSeconds"))
             clock_origin = optional_float(selected_clock.get("sourceOriginTimeSec"))
             if crop_start is None or clock_origin is None:
@@ -1392,7 +2260,7 @@ def compose_source_frame_clocks(
     downstream_digest = hashlib.sha256(
         json.dumps(downstream, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
     ).hexdigest()
-    return {
+    result = {
         "schemaVersion": SOURCE_FRAME_CLOCK_SCHEMA_VERSION,
         "sourceVideoPath": upstream["sourceVideoPath"],
         "sourceVideoSha256": upstream["sourceVideoSha256"],
@@ -1416,6 +2284,17 @@ def compose_source_frame_clocks(
             "downstreamReceiptSha256": downstream_digest,
         },
     }
+    upstream_exact = upstream.get("exactOrdinalInterval")
+    if isinstance(upstream_exact, dict):
+        result["exactOrdinalInterval"] = {
+            **upstream_exact,
+            "sourceOrdinals": [row["sourceFrameIndex"] for row in composed_frames],
+            "sourcePtsTicks": [
+                upstream_exact["sourcePtsLedger"][row["sourceFrameIndex"]]
+                for row in composed_frames
+            ],
+        }
+    return result
 
 
 def _verify_constant_frame_rate_timestamps(
@@ -1476,11 +2355,13 @@ def _verify_timestamp_rows(
         "frameCount": len(timestamps),
         "fps": float(expected_fps),
         "timeBaseSec": float(time_base),
+        "timestampsSec": [float(value) for value in timestamps],
         "maximumGridErrorSec": float(maximum_grid_error),
         "originPtsSec": float(origin),
     }
 
 
+@_reuse_decoded_clock_result
 def _read_decoded_frame_timestamps(
     video_path: Path,
     *,
@@ -1527,7 +2408,7 @@ def _read_decoded_frame_timestamps(
             )
         try:
             result = subprocess.run(
-                [ffmpeg, "-hide_banner", "-loglevel", "info", "-i", str(video_path),
+                [ffmpeg, "-hide_banner", "-loglevel", "info", "-copyts", "-i", str(video_path),
                  "-map", "0:v:0", "-vf", "showinfo", "-an", "-sn", "-dn",
                  "-f", "null", os.devnull],
                 check=False, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
@@ -1562,6 +2443,91 @@ def _read_decoded_frame_timestamps(
             f"{video_role} frame PTS are incomplete; refusing an exact source clock"
         )
     return timestamps, time_base
+
+
+@_reuse_decoded_clock_result
+def _read_decoded_frame_pts_ticks(
+    video_path: Path,
+    *,
+    video_role: str,
+) -> tuple[list[int], Fraction]:
+    """Return decoded best-effort PTS as integer stream ticks and exact time base."""
+    ffprobe = resolve_ffprobe_path()
+    if ffprobe is not None:
+        try:
+            result = subprocess.run(
+                [
+                    ffprobe, "-v", "error", "-select_streams", "v:0",
+                    "-show_entries", "stream=time_base:frame=best_effort_timestamp",
+                    "-of", "json", str(video_path),
+                ],
+                check=False, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                text=True, timeout=120,
+            )
+            if result.returncode != 0:
+                raise ValueError("ffprobe failed")
+            payload = json.loads(result.stdout)
+            time_base = Fraction(str(payload["streams"][0]["time_base"]))
+            rows = payload["frames"]
+            # A decoded ordinal is meaningful only when every decoded frame
+            # has an actual timestamp.  In particular, do not let int()
+            # coercion or a filtered ffmpeg log turn a missing PTS into a
+            # shorter, apparently ordered ledger.
+            if not rows or any(
+                not isinstance(frame, dict)
+                or "best_effort_timestamp" not in frame
+                or frame["best_effort_timestamp"] in (None, "N/A", "")
+                for frame in rows
+            ):
+                raise ValueError("incomplete PTS ledger")
+            ticks = [int(frame["best_effort_timestamp"]) for frame in rows]
+            if time_base <= 0:
+                raise ValueError("invalid PTS time base")
+            if any(right <= left for left, right in zip(ticks, ticks[1:])):
+                raise ValueError("decoded PTS must be strictly increasing")
+            return ticks, time_base
+        except (OSError, subprocess.SubprocessError, KeyError, IndexError, TypeError,
+                ValueError, ZeroDivisionError, json.JSONDecodeError):
+            # The FFmpeg decoder below is also able to provide exact integer
+            # ticks; missing ffprobe must not make verified review impossible.
+            pass
+    ffmpeg = resolve_ffmpeg_path()
+    if ffmpeg is None:
+        raise ValueError(f"cannot verify {video_role} integer PTS without ffprobe or ffmpeg")
+    try:
+        # Decoder diagnostics can interleave with showinfo on stderr and
+        # erase its frame prefix. Read muxed records on stdout instead.
+        result = subprocess.run(
+            [ffmpeg, "-hide_banner", "-loglevel", "error", "-copyts", "-i", str(video_path),
+             "-map", "0:v:0", "-an", "-sn", "-dn", "-c:v", "wrapped_avframe",
+             "-enc_time_base", "demux", "-fps_mode", "passthrough",
+             "-avoid_negative_ts", "disabled", "-f", "framecrc", "pipe:1"],
+            check=False, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            text=True, timeout=120,
+        )
+        if result.returncode != 0:
+            raise ValueError("ffmpeg timestamp scan failed")
+        time_bases = re.findall(r"^#tb 0:\s*(\d+/\d+)$", result.stdout, re.MULTILINE)
+        ticks = []
+        for line in result.stdout.splitlines():
+            if not line or line.startswith("#"):
+                continue
+            fields = line.split(",")
+            if len(fields) < 6 or fields[0].strip() != "0":
+                raise ValueError("ffmpeg returned a malformed decoded frame record")
+            ticks.append(int(fields[2]))
+        if len(time_bases) != 1 or not ticks:
+            raise ValueError("ffmpeg returned an incomplete integer PTS ledger")
+        time_base = Fraction(time_bases[0])
+        if time_base <= 0:
+            raise ValueError("invalid PTS time base")
+        if any(right <= left for left, right in zip(ticks, ticks[1:])):
+            raise ValueError("decoded PTS must be strictly increasing")
+        return ticks, time_base
+    except (OSError, subprocess.SubprocessError, TypeError, ValueError, ZeroDivisionError) as exc:
+        raise ValueError(
+            f"cannot read {video_role} integer PTS; refusing an exact source clock"
+        ) from exc
 
 
 def sha256_file(path: Path) -> str:

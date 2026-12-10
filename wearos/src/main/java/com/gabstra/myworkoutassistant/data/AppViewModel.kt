@@ -1317,6 +1317,12 @@ open class AppViewModel : WorkoutViewModel() {
     val isRestTimerPageVisible: State<Boolean> = _isRestTimerPageVisible
     private val _isExerciseDetailPageVisible = mutableStateOf(true)
     val isExerciseDetailPageVisible: State<Boolean> = _isExerciseDetailPageVisible
+    private val _isExerciseTimerPageVisible = mutableStateOf(true)
+    val isExerciseTimerPageVisible: State<Boolean> = _isExerciseTimerPageVisible
+
+    fun setExerciseTimerPageVisibility(isVisible: Boolean) {
+        _isExerciseTimerPageVisible.value = isVisible
+    }
 
     private val _isSyncingToPhone = mutableStateOf(false)
     val isSyncingToPhone: State<Boolean> = _isSyncingToPhone

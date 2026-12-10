@@ -8,6 +8,9 @@ from .physical_validation import angles, body_scale, validate_physical_motion, s
 from .sequence_stabilization import contact_mask
 from .contact_constraints import (stationary_target_track, stationary_contact_anchor_ids, interpolated_contact_mask,
                                    observed_ground_contact_mask, calibrate_shared_contact_pair,
+                                   motion_support_contacts,
+                                   contact_frame_bounds,
+                                   fit_frame_foot_patch_states_by_side,
                                    InfeasibleContactCorrection,
                                    height_only_contact_contract,
                                    height_only_contract_heights,
@@ -46,8 +49,78 @@ def playback_reference_samples(articulation, first, last, alpha, names):
     return reference_samples, anatomy_reference_samples
 
 
+def _inferred_flat_sole_ankle_target(ankle, episode, foot_length):
+    """Infer a stationary ankle from one fixed material point and sole plane."""
+    target = np.asarray(episode.get('targetWorld'), dtype=float)
+    normal = np.asarray(episode.get('surfaceNormal'), dtype=float)
+    offset = np.asarray(episode.get('materialOffsetLocalMeters'), dtype=float)
+    local_normal = np.asarray(episode.get('soleNormalLocalMeters'), dtype=float)
+    length = float(episode.get('referenceLengthMeters', 0.))
+    if (any(value.shape != (3,) or not np.isfinite(value).all()
+            for value in (target, normal, offset, local_normal))
+            or not np.isfinite([length, foot_length]).all() or min(length, foot_length) <= 0.
+            or abs(np.linalg.norm(normal) - 1.) > 1e-6
+            or abs(np.linalg.norm(local_normal) - 1.) > 1e-6):
+        return None
+    scale = foot_length / length
+    normal_component = float(offset @ local_normal) * scale
+    tangent_length = float(np.linalg.norm(offset - (offset @ local_normal) * local_normal)) * scale
+    tangent = target - np.asarray(ankle, dtype=float)
+    tangent -= (tangent @ normal) * normal
+    tangent_norm = float(np.linalg.norm(tangent))
+    if tangent_length > 1e-9 and tangent_norm <= 1e-9:
+        return None
+    tangent = tangent * (tangent_length / tangent_norm) if tangent_norm > 1e-9 else np.zeros(3)
+    return target - normal_component * normal - tangent
+
+
+def inferred_full_sole_ankle_episodes(names, pinned, tracks, *, evidence, floor,
+                                      stationary_positions=None):
+    """Find complete native sole episodes whose metric ankle is inferred."""
+    from .contact_constraints import ankle_contact_owns_observed_world_anchor
+    from .contact_interpolation import _validated_native_side_track
+
+    if floor is None or not isinstance(tracks, dict) or tracks.get('version') != 2:
+        return []
+    result = []
+    for side in ('left', 'right'):
+        track = tracks.get(side)
+        if not isinstance(track, dict):
+            continue
+        _validated_native_side_track(track, len(pinned), side)
+        ankle, foot = (names.index(f'{side}_{part}') for part in ('ankle', 'foot'))
+        for episode in track['episodes']:
+            if episode.get('mode') != 'stationary' or episode.get('regionRole') != 'full_sole':
+                continue
+            target = np.asarray(episode.get('targetWorld'), dtype=float)
+            normal = np.asarray(episode.get('surfaceNormal'), dtype=float)
+            if (target.shape != (3,) or normal.shape != (3,)
+                    or not np.isfinite(target).all()
+                    or not np.allclose(normal, [0., 1., 0.], atol=1e-8)
+                    or not np.isclose(target[1], floor, atol=1e-6, rtol=0.)):
+                continue
+            first, last = episode['startFrame'], episode['endFrame']
+            rows = [i for i in range(first, last + 1)
+                    if pinned[i, ankle] and not pinned[i, foot]
+                    and track['anchorIds'][i] == episode['anchorId']]
+            if (len(rows) != last - first + 1
+                    or (first > 0 and pinned[first - 1, ankle])
+                    or (last + 1 < len(pinned) and pinned[last + 1, ankle])):
+                continue
+            observed = f'{side}_ankle' in (stationary_positions or {}) or any(
+                contact.get('jointName') == f'{side}_ankle'
+                and ankle_contact_owns_observed_world_anchor(contact, evidence)
+                and not (contact_frame_bounds(contact, len(pinned))[1] < first
+                         or contact_frame_bounds(contact, len(pinned))[0] > last)
+                for contact in motion_support_contacts(evidence))
+            if not observed:
+                result.append((side, track, episode, rows))
+    return result
+
+
 def rig_contact_targets(points, names, pinned, offsets, *, stationary_positions=None,
-                        evidence=None, floor=None, rest_pitches=None):
+                        evidence=None, floor=None, rest_pitches=None,
+                        native_tracks_in_fit_frame=None):
     """Immutable source stance anchors, calibrated to the fixed foot geometry."""
     evidence = evidence if isinstance(evidence, dict) else {}
     reference = points.copy()
@@ -161,7 +234,6 @@ def rig_contact_targets(points, names, pinned, offsets, *, stationary_positions=
     # source-clock-mapped full-sole pins from the shared material calibration.
     patch = evidence.get('footPatchEvidence') or {}
     state_indices = evidence.get('_fitFrameStateIndices')
-    from .contact_constraints import fit_frame_foot_patch_states_by_side
     fit_patch_states = fit_frame_foot_patch_states_by_side(evidence, len(points))
     if state_indices is None:
         # Clockless legacy evidence has one unambiguous mapping only when its
@@ -231,7 +303,7 @@ def rig_contact_targets(points, names, pinned, offsets, *, stationary_positions=
     # A held ankle can outlast a full-sole patch (the toe may become hidden).
     # Calibrating only the paired rows would split that same observed point
     # into two heights, then a second target construction would median them.
-    from .contact_constraints import motion_support_contacts, contact_frame_bounds, is_stationary_contact
+    from .contact_constraints import is_stationary_contact
     for side in ('left', 'right'):
         ankle, foot = names.index(side + '_ankle'), names.index(side + '_foot')
         for contact in motion_support_contacts(evidence):
@@ -255,6 +327,39 @@ def rig_contact_targets(points, names, pinned, offsets, *, stationary_positions=
                 maximum_calibration = max(maximum_calibration, float(np.max(
                     np.linalg.norm(anchors[start:stop, ankle] - anchor, axis=-1))))
                 anchors[start:stop, ankle] = anchor
+    # A retained native full-sole material point owns its floor height even
+    # when its foot-joint pin has been suppressed. The source ankle's 3D
+    # reconstruction may use a different vertical gauge and lie below that
+    # plane; derive its position from that material point rather than pinning
+    # the ankle through the floor. Never use world tracks in an unplaced frame.
+    from .contact_interpolation import _native_pose_material_point
+    for side, track, episode, rows in inferred_full_sole_ankle_episodes(
+            names, pinned, native_tracks_in_fit_frame, evidence=evidence,
+            floor=floor, stationary_positions=stationary_positions):
+        ankle, foot = (names.index(f'{side}_{part}') for part in ('ankle', 'foot'))
+        target = np.asarray(episode['targetWorld'], dtype=float)
+        if episode.get('soleNormalLocalMeters') is not None:
+            calibrated = _inferred_flat_sole_ankle_target(
+                np.median(anchors[rows, ankle], axis=0), episode,
+                float(np.linalg.norm(offsets[foot])))
+            if calibrated is not None:
+                maximum_calibration = max(maximum_calibration, float(np.max(
+                    np.linalg.norm(anchors[rows, ankle] - calibrated, axis=1))))
+                anchors[rows, ankle] = calibrated
+                continue
+        if not all(anchors[i, ankle, 1] < floor for i in rows):
+            continue
+        material_targets = []
+        for i in rows:
+            material = _native_pose_material_point(
+                reference[i, ankle], reference[i, foot], track['sideAxes'][i],
+                episode, np.linalg.norm(offsets[foot]))
+            material_targets.append(target - (material - reference[i, ankle]))
+        calibrated = np.median(material_targets, axis=0)
+        if np.isfinite(calibrated).all() and calibrated[1] >= floor:
+            maximum_calibration = max(maximum_calibration, float(np.max(
+                np.linalg.norm(anchors[rows, ankle] - calibrated, axis=1))))
+            anchors[rows, ankle] = calibrated
     return anchors, maximum_calibration
 
 
@@ -803,8 +908,21 @@ def mirrored_arm_policy_evidence(payload, points=None):
             'numericalConsistencyToleranceMeters': RIG_NUMERICAL_CONSISTENCY_METERS}
 
 
+def canonical_pose_margins(points, names, execution, *, vectors_out=None):
+    """Signed dense-pose margins used by canonical playback admission."""
+    from .controlled_motion import KEYFRAME_CONTACT_LIMIT_METERS, canonical_bilateral_reference
+
+    points = np.asarray(points, dtype=float)
+    reference = canonical_bilateral_reference(points, names, execution)
+    vectors = reference - points
+    if vectors_out is not None:
+        vectors_out.append(vectors)
+    return KEYFRAME_CONTACT_LIMIT_METERS - np.linalg.norm(vectors, axis=-1)
+
+
 def canonical_execution_policy_evidence(payload, points=None, *,
-                                        sample_positions=None, side_axes=None):
+                                        sample_positions=None, side_axes=None,
+                                        dense_margins_out=None, dense_vectors_out=None):
     """Verify declared canonical pose and stance targets on dense native samples."""
     if payload.get('canonicalExecutionIntentProblem'):
         return {'required': True, 'passed': False,
@@ -886,9 +1004,14 @@ def canonical_execution_policy_evidence(payload, points=None, *,
 
     if pose_required:
         try:
-            from .controlled_motion import KEYFRAME_CONTACT_LIMIT_METERS, canonical_bilateral_reference
-            canonical = canonical_bilateral_reference(samples, names, pose_execution)
-            residual = np.linalg.norm(canonical - samples, axis=-1)
+            from .controlled_motion import KEYFRAME_CONTACT_LIMIT_METERS
+            margins = canonical_pose_margins(samples, names, pose_execution)
+            residual = KEYFRAME_CONTACT_LIMIT_METERS - margins
+            if dense_margins_out is not None:
+                if not isinstance(dense_margins_out, dict):
+                    raise ValueError('canonical pose margins output must be a mapping')
+                for index, name in enumerate(names):
+                    dense_margins_out[f'canonicalPose:{name}'] = margins[:, index]
             per_joint = {name: float(np.max(residual[:, index]))
                          for index, name in enumerate(names)}
             maximum = max(per_joint.values(), default=float('inf'))
@@ -911,10 +1034,12 @@ def canonical_execution_policy_evidence(payload, points=None, *,
         # The compatibility classifier is owned by source-contact policy. It
         # may allow estimates when source observations are unknown, but it must
         # veto known incompatible ground/airborne evidence.
+        support_evidence = None
+        count = len(payload.get('frames') or [])
         try:
-            from .sequence_stabilization import canonical_stance_compatibility, fit_contact_mask
+            from .sequence_stabilization import (
+                canonical_stance_compatibility, fit_contact_mask, model_intent_planar_mask)
             from .contact_constraints import motion_space_support_evidence
-            count = len(payload.get('frames') or [])
             if count < 2:
                 raise ValueError('stationary stance requires two native frames')
             support_evidence = motion_space_support_evidence(payload)
@@ -935,10 +1060,13 @@ def canonical_execution_policy_evidence(payload, points=None, *,
             frames = payload.get('frames') or []
             fixed_rig = payload.get('fixedRig') or {}
             native_tracks = fixed_rig.get('contactFootTracks')
+            planar_intent = model_intent_planar_mask(
+                payload, names, count, native_tracks, support_evidence=support_evidence)
             native_track_present = (
                 isinstance(native_tracks, dict) and native_tracks.get('version') == 2)
             material_forefeet = None
             native_observed_frames = {}
+            native_stationary_frames = {}
             if native_track_present:
                 if (playback_positions is None
                         or len(playback_positions) != len(samples)):
@@ -1033,7 +1161,9 @@ def canonical_execution_policy_evidence(payload, points=None, *,
                                 or not np.isfinite(bary_point).all()):
                             raise ValueError(f'{side} native stance episode point is invalid')
                         pivots[selected] = bary_point
-                        observed[selected] = True
+                        native_stationary_frames[side] = True
+                        if not str(episode['anchorId']).startswith('inferred-'):
+                            observed[selected] = True
                         episode_covered[selected] = True
                     if (np.any(active_sample) and not np.all(episode_covered[active_sample])):
                         raise ValueError(f'{side} native stance episode coverage is incomplete')
@@ -1067,16 +1197,43 @@ def canonical_execution_policy_evidence(payload, points=None, *,
                     raise KeyError(name)
                 pivot = (material_forefeet[side] if material_forefeet is not None
                          else samples[:, names.index(name)])
-                drift = np.linalg.norm(pivot - pivot[0], axis=-1)
+                split = bool(planar_intent[:, names.index(name)].any())
+                drift_delta = pivot - pivot[0]
+                drift = np.linalg.norm(drift_delta[:, [0, 2]] if split else drift_delta,
+                                       axis=-1)
+                planar_toe_drift = 0.
+                if split:
+                    toe = samples[:, names.index(name), :][:, [0, 2]]
+                    planar_toe_drift = float(np.max(np.linalg.norm(toe - toe[0], axis=-1)))
                 toe_floor_error = np.abs(pivot[:, 1] - float(floor))
+                if dense_margins_out is not None:
+                    dense_margins_out[f'canonicalStance:{side}:drift'] = KEYFRAME_CONTACT_LIMIT_METERS - drift
+                    dense_margins_out[f'canonicalStance:{side}:floor'] = KEYFRAME_CONTACT_LIMIT_METERS - toe_floor_error
+                    if split:
+                        dense_margins_out[f'canonicalStance:{side}:planarToe'] = (
+                            KEYFRAME_CONTACT_LIMIT_METERS
+                            - np.linalg.norm(toe - toe[0], axis=-1))
+                if dense_vectors_out is not None:
+                    drift_vector = drift_delta.copy()
+                    if split:
+                        drift_vector[:, 1] = 0.
+                    floor_vector = np.zeros_like(drift_delta)
+                    floor_vector[:, 1] = pivot[:, 1] - float(floor)
+                    dense_vectors_out[f'canonicalStance:{side}:drift'] = drift_vector
+                    dense_vectors_out[f'canonicalStance:{side}:floor'] = floor_vector
+                    if split:
+                        toe_vector = np.zeros_like(drift_delta)
+                        toe_vector[:, [0, 2]] = toe - toe[0]
+                        dense_vectors_out[f'canonicalStance:{side}:planarToe'] = toe_vector
                 observed_frames = native_observed_frames.get(side, 0)
                 toe_checks[side] = {
                     'maximumDriftMeters': float(np.max(drift)),
+                    'maximumModelPlanarDriftMeters': planar_toe_drift if split else None,
                     'maximumToeFloorErrorMeters': float(np.max(toe_floor_error)),
                     'toleranceMeters': KEYFRAME_CONTACT_LIMIT_METERS,
                     'pivotKind': (
                         'qualified_episode_material_point'
-                        if native_track_present and native_observed_frames.get(side, 0)
+                        if native_stationary_frames.get(side)
                         else 'native_forefoot_sole_patch'
                         if native_track_present else 'legacy_toe_joint'),
                     'geometryAuthority': (
@@ -1085,6 +1242,7 @@ def canonical_execution_policy_evidence(payload, points=None, *,
                     ) if native_track_present else 'legacy_payload_geometry',
                     'observedTrackFrameCount': native_observed_frames.get(side, 0),
                     'passed': bool(np.max(drift) <= KEYFRAME_CONTACT_LIMIT_METERS
+                                   and planar_toe_drift <= KEYFRAME_CONTACT_LIMIT_METERS
                                    and np.max(toe_floor_error) <= KEYFRAME_CONTACT_LIMIT_METERS),
                 }
             fit_mask_valid = (isinstance(fit_mask, np.ndarray)
@@ -1172,6 +1330,57 @@ def _unreachable_playback(error, *, probe):
     }
 
 
+def _native_height_grid_coverage(stored, sampled, *, shifted):
+    """Keep the stored witness mandatory; a shifted grid owns no knot rows."""
+    stored_complete = (stored['available']
+                       and stored['sampleCount'] == stored['expectedSampleCount'] > 0)
+    if shifted and sampled['expectedSampleCount'] == 0:
+        return bool(stored_complete and sampled['sampleCount'] == 0), 'no_owned_rows'
+    sampled_complete = (sampled['available']
+                        and sampled['sampleCount'] == sampled['expectedSampleCount'] > 0)
+    return bool(stored_complete and sampled_complete), 'complete' if sampled_complete else 'missing'
+
+
+def playback_joint_contact_binding(payload, rig, materialized_support):
+    """Resolve the same contact mask and anchors used by dense playback."""
+    names = rig['jointNames']
+    count = len(rig['coordinates'])
+    tracks = rig.get('contactFootTracks')
+    pinned = contact_mask(payload, names, count, support_evidence=materialized_support)
+    if pinned is None:
+        return None, {'passed': False, 'reason': 'unrepresented_heel_contact'}
+    if isinstance(tracks, dict) and tracks.get('version') == 2:
+        from .contact_interpolation import suppress_native_foot_pins
+        try:
+            pinned = suppress_native_foot_pins(
+                pinned, names, tracks, support_evidence=materialized_support)
+        except ValueError as error:
+            return None, {'passed': False, 'reason': 'native_foot_contact_track_invalid',
+                          'nativeFootContactError': str(error)}
+    source = np.asarray([[f.get('supportContactReferenceJoints', f.get('controlledSourceJoints', f['joints']))[n]
+                          for n in names] for f in payload['frames']], dtype=float)
+    placement = payload.get('scenePlacement', {})
+    unplaced, floor = source, payload.get('renderFloorY')
+    if placement.get('version') == 1:
+        rotation = Rotation.from_rotvec(placement['rotationVector'])
+        origin = np.asarray(placement['originAfterRotation'])
+        unplaced = rotation.inv().apply((source + origin).reshape(-1, 3)).reshape(source.shape)
+        floor = None if payload.get('renderFloorY') is None or placement.get('floorInferred') else float(payload['renderFloorY']) + float(origin[1])
+    try:
+        anchors, _ = rig_contact_targets(
+            unplaced, names, pinned, rig['offsets'], evidence=materialized_support,
+            floor=floor, rest_pitches=payload.get('footRestPitchRadians'),
+            native_tracks_in_fit_frame=(tracks if placement.get('version') != 1 else None))
+    except InfeasibleContactCorrection as error:
+        return None, {'passed': False, 'reason': 'incompatible_stationary_contact_anchors',
+                      'physicalReasons': ['incompatible_stationary_contact_anchors'],
+                      'contactConstraintError': str(error)}
+    if placement.get('version') == 1:
+        anchors = rotation.apply(anchors.reshape(-1, 3)).reshape(source.shape) - origin
+    return {'pinned': pinned, 'anchors': anchors, 'unplaced': unplaced, 'floor': floor,
+            'anchorIds': stationary_contact_anchor_ids(materialized_support, names, count)}, None
+
+
 def validate_rig_playback(payload, *, subdivisions=4, dense_margins_out=None,
                           sample_offset=0., temporal_margins_out=None, _prepared_hinge=None,
                           _sample_playback=None):
@@ -1227,39 +1436,17 @@ def validate_rig_playback(payload, *, subdivisions=4, dense_margins_out=None,
     scale=body_scale(points,names)
     originals=np.asarray([[f['joints'][n] for n in names] for f in payload['frames']],dtype=float)
     sample_error=float(np.max(abs(sampled_keys-originals)))
-    pinned=contact_mask(payload,names,count,support_evidence=materialized_support)
-    if pinned is None:
-        return {'passed':False,'reason':'unrepresented_heel_contact'}
-    if isinstance(contact_tracks, dict) and contact_tracks.get('version') == 2:
-        try:
-            pinned = suppress_native_foot_pins(
-                pinned, names, contact_tracks, support_evidence=materialized_support)
-        except ValueError as error:
-            return {'passed': False, 'reason': 'native_foot_contact_track_invalid',
-                    'nativeFootContactError': str(error)}
-    source=np.asarray([[f.get('supportContactReferenceJoints', f.get('controlledSourceJoints',f['joints']))[n] for n in names] for f in payload['frames']],dtype=float)
+    binding, binding_error = playback_joint_contact_binding(payload, rig, materialized_support)
+    if binding_error is not None:
+        return binding_error
+    pinned, anchors = binding['pinned'], binding['anchors']
+    unplaced, fitting_floor = binding['unplaced'], binding['floor']
+    anchor_ids = binding['anchorIds']
     placement = payload.get('scenePlacement', {})
-    unplaced, fitting_floor = source, payload.get('renderFloorY')
     if placement.get('version') == 1:
-        # Component medians are not rotation-equivariant. Reconstruct the
-        # immutable stance anchors in the fitting frame, then place them with
-        # the rig; do not choose new anchors after a presentation rotation.
         rotation = Rotation.from_rotvec(placement['rotationVector'])
         origin = np.asarray(placement['originAfterRotation'])
-        unplaced = rotation.inv().apply((source + origin).reshape(-1, 3)).reshape(source.shape)
-        fitting_floor = None if (payload.get('renderFloorY') is None or placement.get('floorInferred')) else float(payload['renderFloorY'])+float(origin[1])
-    try:
-        anchors,_=rig_contact_targets(
-            unplaced, names, pinned, rig['offsets'], evidence=materialized_support,
-            floor=fitting_floor, rest_pitches=payload.get('footRestPitchRadians'))
-    except InfeasibleContactCorrection as error:
-        return {'passed': False, 'reason': 'incompatible_stationary_contact_anchors',
-                'physicalReasons': ['incompatible_stationary_contact_anchors'],
-                'contactConstraintError': str(error)}
-    if placement.get('version') == 1:
-        anchors = rotation.apply(anchors.reshape(-1, 3)).reshape(source.shape) - origin
     first=np.floor(cursors).astype(int);last=np.ceil(cursors).astype(int)%count
-    anchor_ids = stationary_contact_anchor_ids(materialized_support, names, count)
     active = interpolated_contact_mask(pinned, first, last, anchor_ids)
     contact_distances = np.linalg.norm(points-anchors[first], axis=-1)
     contact_error = float(np.max(contact_distances[active], initial=0.))
@@ -1401,7 +1588,8 @@ def validate_rig_playback(payload, *, subdivisions=4, dense_margins_out=None,
             points, names, fps=fps * subdivisions, signed_margins_out=physical_margins)
     # Fixed-rig bone lengths are checked via maximumBoneLengthVariationMeters;
     # all source-relative articulation checks use the time-aligned reference.
-    _playback_ignore = {'repair_bone_length_distortion'}
+    from .physical_validation import SOURCE_RELATIVE_REPAIR_REASONS
+    _playback_ignore = {'repair_bone_length_distortion'} | SOURCE_RELATIVE_REPAIR_REASONS
     # Keyframe anatomy is already gated on the exported joints. Hermite can
     # overshoot torso/spine residuals between accepted knots; reject structure
     # only when it also appears on the knot samples themselves.
@@ -1553,12 +1741,29 @@ def validate_rig_playback(payload, *, subdivisions=4, dense_margins_out=None,
             originals[0, names.index('left_shoulder')] -
             originals[0, names.index('right_shoulder')])))
     from .support_geometry import validate_support_geometry, validate_supported_shoe_orientation
+    from .support_geometry import _inferred_playback_proof, validate_inferred_body_support_playback
+    inferred_proof = None
+    if payload.get('inferredBodySupportGeometry') is not None:
+        try:
+            inferred_proof, inferred_body_support = _inferred_playback_proof(
+                payload, originals, points, names, cursors)
+        except (KeyError, TypeError, ValueError, OSError, OverflowError) as error:
+            inferred_body_support = {'applicable': True, 'passed': False,
+                                     'sourceApproval': False, 'error': str(error)}
+        if inferred_proof is not None:
+            support_readiness = support_contact_readiness(
+                payload, evidence=materialized_support, _inferred_proof=inferred_proof)
+    else:
+        inferred_body_support = validate_inferred_body_support_playback(
+            payload, originals, points, names, cursors)
     # Evaluate support both on exported knots and on the rendered path. Timed
     # contact evidence is mapped by cursor for dense samples; untimed observed
     # torso/hand geometry still receives its whole-clip check.
-    stored_body_support = validate_support_geometry(payload, originals, names)
+    stored_body_support = validate_support_geometry(payload, originals, names,
+                                                    _inferred_proof=inferred_proof)
     dense_body_support = validate_support_geometry(
-        payload, points, names, frame_positions=cursors, dense_margins_out=dense_margins)
+        payload, points, names, frame_positions=cursors, dense_margins_out=dense_margins,
+        _inferred_proof=inferred_proof)
     stored_shoe_orientation = validate_supported_shoe_orientation(payload)
     dense_shoe_orientation = validate_supported_shoe_orientation(
         payload, points=points, cursors=cursors)
@@ -1589,11 +1794,45 @@ def validate_rig_playback(payload, *, subdivisions=4, dense_margins_out=None,
         if native_side_axes is not None and payload.get('renderFloorY') is not None
         else None)
     canonical_material_shoes = canonical_material_shoe_evidence(
-        payload, points, cursors, _sampled_side_axes=native_side_axes)
+        payload, points, cursors, _sampled_side_axes=native_side_axes,
+        **({'dense_margins_out': dense_margins} if dense_margins_out is not None else {}))
     material_shoes = validate_material_shoes(
         payload, points, cursors, floor_limit=PLAYBACK_FLOOR_LIMIT_METERS,
         contact_limit=PLAYBACK_CONTACT_LIMIT_METERS, dense_margins_out=dense_margins,
         _sampled_geometry=dense_material_geometry)
+    native_stationary_material = {'applicable': False, 'passed': True}
+    if native_side_axes is not None:
+        from .contact_interpolation import (
+            native_material_key_sample_requirements, native_material_playback_residuals,
+        )
+        required = native_material_key_sample_requirements(contact_tracks)[
+            'keyframeStationarySampleCount']
+        if required:
+            from .controlled_motion import KEYFRAME_CONTACT_LIMIT_METERS
+            from .foot_geometry import foot_scale_from_pose
+            key_cursors = np.arange(count, dtype=float)
+            # The sampler preserves integer poses even when a native target
+            # is wrong. Verify the actual rendered material point independently.
+            stored_geometry = _sample_material_foot_geometry(
+                payload, key_cursors, originals)
+            _, metrics = native_material_playback_residuals(
+                originals, names, rig['offsets'], contact_tracks, key_cursors,
+                key_side_axes={side: values['lateral']
+                               for side, values in stored_geometry.items()},
+                native_geometry=payload.get('nativeFootGeometry'),
+                foot_scale=foot_scale_from_pose(originals[0], names),
+                return_metrics=True)
+            measured = metrics['keyframeStationarySampleCount']
+            error = metrics['keyframeStationaryMaximumErrorMeters']
+            native_stationary_material = {
+                'applicable': True,
+                'passed': bool(metrics['available'] and measured == required
+                               and error <= KEYFRAME_CONTACT_LIMIT_METERS),
+                'expectedStoredFrameSampleCount': required,
+                'storedFrameSampleCount': measured,
+                'storedFrameMaximumErrorMeters': error,
+                'limitMeters': KEYFRAME_CONTACT_LIMIT_METERS,
+            }
     native_height_material = {
         'applicable': False, 'available': False, 'passed': True,
         'sampleCount': 0, 'storedFrameSampleCount': 0,
@@ -1627,10 +1866,14 @@ def validate_rig_playback(payload, *, subdivisions=4, dense_margins_out=None,
             foot_scale=material_scale, wrap=cyclic, return_metrics=True)
         stored_error = float(stored_metrics.get('maximumErrorMeters') or 0.)
         dense_error = float(dense_metrics.get('maximumErrorMeters') or 0.)
+        coverage_complete, dense_coverage = _native_height_grid_coverage(
+            stored_metrics, dense_metrics, shifted=bool(sample_offset))
         native_height_material.update({
-            'available': bool(stored_metrics.get('available')
-                              and dense_metrics.get('available')),
+            'available': coverage_complete,
+            'sampledGridCoverage': dense_coverage,
+            'expectedSampleCount': dense_metrics['expectedSampleCount'],
             'storedFrameSampleCount': int(stored_metrics.get('sampleCount') or 0),
+            'expectedStoredFrameSampleCount': stored_metrics['expectedSampleCount'],
             'sampleCount': int(dense_metrics.get('sampleCount') or 0),
             'storedFrameMaximumErrorMeters': stored_error,
             'maximumErrorMeters': dense_error,
@@ -1639,8 +1882,6 @@ def validate_rig_playback(payload, *, subdivisions=4, dense_margins_out=None,
         })
         native_height_material['passed'] = bool(
             native_height_material['available']
-            and native_height_material['storedFrameSampleCount'] > 0
-            and native_height_material['sampleCount'] > 0
             and stored_error <= PLAYBACK_FLOOR_LIMIT_METERS
             and dense_error <= PLAYBACK_FLOOR_LIMIT_METERS)
         # Native height-only ownership is the shoe material plane, not the
@@ -1652,7 +1893,8 @@ def validate_rig_playback(payload, *, subdivisions=4, dense_margins_out=None,
     alignment = validate_payload_alignment(payload, points, cursors)
     mirrored_arms = mirrored_arm_policy_evidence(payload, points)
     canonical_execution = canonical_execution_policy_evidence(
-        payload, points, sample_positions=cursors, side_axes=playback_side_axes)
+        payload, points, sample_positions=cursors, side_axes=playback_side_axes,
+        **({'dense_margins_out': dense_margins} if dense_margins_out is not None else {}))
     from .source_support_timeline import validate_inferred_support
     inferred_support = validate_inferred_support(
         payload, cursors, contact_limit=PLAYBACK_CONTACT_LIMIT_METERS,
@@ -1661,7 +1903,8 @@ def validate_rig_playback(payload, *, subdivisions=4, dense_margins_out=None,
         'storedPose': sample_error < 1e-7,
         'physical': physical['passed'],
         'supportReadiness': support_readiness['passed'],
-        'contact': contact_error <= PLAYBACK_CONTACT_LIMIT_METERS,
+        'contact': (contact_error <= PLAYBACK_CONTACT_LIMIT_METERS
+                    and native_stationary_material['passed']),
         'heightOnlyContact': vertical_error <= PLAYBACK_FLOOR_LIMIT_METERS,
         'storedHeightOnlyContact': frame_vertical_error <= PLAYBACK_FLOOR_LIMIT_METERS,
         'floor': floor_error <= PLAYBACK_FLOOR_LIMIT_METERS,
@@ -1669,6 +1912,7 @@ def validate_rig_playback(payload, *, subdivisions=4, dense_margins_out=None,
         'equipment': equipment['passed'],
         'bodySupport': body_support['passed'],
         'inferredSupport': inferred_support['passed'],
+        'inferredBodySupport': inferred_body_support['passed'],
         'shoeOrientation': shoe_orientation['passed'],
         'materialShoes': material_shoes['passed'],
         'canonicalShoes': canonical_shoes['passed'],
@@ -1740,10 +1984,12 @@ def validate_rig_playback(payload, *, subdivisions=4, dense_margins_out=None,
             },
             'maximumStoredFrameHeightOnlyContactErrorMeters':frame_vertical_error,
             'nativeHeightOnlyMaterialShoes': native_height_material,
+            'nativeStationaryMaterialShoes': native_stationary_material,
             'maximumHeelContactErrorMeters':heel_error,
             'equipment': equipment,
             'bodySupport': body_support,
             'inferredSupport': inferred_support,
+            'inferredBodySupport': inferred_body_support,
             'supportContactReadiness': support_readiness,
             'shoeOrientation': shoe_orientation,
             'materialShoes': material_shoes,
@@ -1758,5 +2004,7 @@ def validate_rig_playback(payload, *, subdivisions=4, dense_margins_out=None,
             'velocityContinuous': bool(velocity_continuous),
             'maximumStoredFrameContactErrorMeters':frame_contact_error,'maximumFloorPenetrationMeters':floor_error,
             'maximumBoneLengthVariationMeters':variation,'physicalReasons':physical['reasons'],
+            'sourceDeviationReasons': physical.get('sourceDeviationReasons', []),
+            'sourceDeviationEvents': physical.get('sourceDeviationEvents', [])[:8],
             'physicalEvents':physical['events'][:8], **seam_metrics,
             'loopTransition':'continuous' if seam_safe else 'requires_cycle_repair'}

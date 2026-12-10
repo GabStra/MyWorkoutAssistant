@@ -40,7 +40,8 @@ def source_surface_stage_evidence(bound_reviews, video, pose_reference):
         complete = (
             coverage.get("allCanonicalPoseFramesObserved") is True
             and len(samples) == coverage.get("canonicalPoseFrameCount")
-            and all(row.get("contactState") != "unknown" for row in samples)
+            and all(row.get("contactState") != "unknown"
+                    and row.get("visible") is True for row in samples)
         )
         rows.append({
             **review, "contactId": record["contactId"],

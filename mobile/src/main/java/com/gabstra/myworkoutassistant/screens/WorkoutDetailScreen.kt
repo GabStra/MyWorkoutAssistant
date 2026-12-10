@@ -1546,7 +1546,7 @@ fun WorkoutDetailScreen(
                     showStartConfirmationDialog = false
                 }
             )
-            StandardDialog(
+            if (showStartBlockedDialog) StandardDialog(
                 onDismissRequest = { showStartBlockedDialog = false },
                 title = stringResource(SharedR.string.workout_start_blocked_title),
                 body = {

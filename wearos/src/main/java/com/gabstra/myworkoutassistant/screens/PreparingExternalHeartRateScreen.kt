@@ -211,12 +211,13 @@ internal fun PreparingHeartRateContent(
     canSkip: Boolean,
     loadingText: String,
     needsSensorSetup: Boolean = false,
+    fallbackMessage: String? = null,
     onSkip: () -> Unit,
     onBack: () -> Unit,
 ) {
     var connectionHelp by remember { mutableStateOf<String?>(null) }
     val sensorSetupMessage = stringResource(R.string.wear_hr_sensor_setup_help)
-    val noSignalMessage = stringResource(R.string.wear_hr_no_signal_help)
+    val noSignalMessage = fallbackMessage ?: stringResource(R.string.wear_hr_no_signal_help)
     LaunchedEffect(canSkip, needsSensorSetup) {
         // Once a choice is offered, retry callbacks must not replace it or move its controls.
         if (canSkip && connectionHelp == null) {

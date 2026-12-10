@@ -196,6 +196,60 @@ def test_material_rotation_variables_persist_through_release():
     np.testing.assert_array_equal(problem.pins, pins)
 
 
+def test_retained_coupled_consumers_use_playback_keyframe_authority(monkeypatch):
+    import hashlib
+    import json
+    from pathlib import Path
+    import pytest
+    from exercise_motion_pkg import rig_playback
+    from exercise_motion_pkg.coupled_trajectory_initialization import (
+        _material_repair_reference, _material_repair_rows,
+    )
+
+    path = (Path(__file__).resolve().parents[1] / '.scratch/coupled-anatomy-lateral/'
+            'bilateral-dense-admission-replay/rejected-1a2735b59150eb1a.json')
+    if not path.is_file():
+        pytest.skip('retained lunge candidate is unavailable')
+    raw = path.read_bytes()
+    assert hashlib.sha256(raw).hexdigest() == (
+        '1a2735b59150eb1a2a5ac2e1baf4feb91f52aaf8f62a830272fbc91dd48bb24d')
+    candidate = json.loads(raw)['candidatePayload']
+    problem, _ = ProductionTrajectory.from_retained_payload(
+        candidate, source_pose=candidate['sourcePoseReference'], material_replay_only=True)
+    original = rig_playback.playback_reference_samples
+    calls = []
+
+    def checked(reference, first, last, alpha, names):
+        first, last, alpha = map(np.asarray, (first, last, alpha))
+        exact = alpha == 0.
+        assert np.any(exact) and np.any(~exact)
+        np.testing.assert_array_equal(last[exact], first[exact])
+        np.testing.assert_array_equal(last[~exact], (first[~exact] + 1) % problem.count)
+        calls.append(len(first))
+        return original(reference, first, last, alpha, names)
+
+    monkeypatch.setattr(rig_playback, 'playback_reference_samples', checked)
+    coordinates = np.zeros(problem.pose_size + 2 * len(problem.anchor_groups))
+    problem.evaluate(coordinates, 4)
+    reference = _material_repair_reference(problem, candidate)
+    rows, _, _ = _material_repair_rows(
+        problem, candidate, np.arange(problem.count * 4) / 4.,
+        wrap=True, reference=reference)
+    assert len(calls) >= 2 and all(count == problem.count * 4 for count in calls)
+
+    dense = {}
+    rig_playback.validate_rig_playback(candidate, subdivisions=4, dense_margins_out=dense)
+    actual_contact = dense['contact:right_ankle']
+    contact_mask = np.isfinite(actual_contact)
+    assert np.any(contact_mask)
+    ankle = problem.rig.names.index('right_ankle')
+    np.testing.assert_allclose(rows['prior'][contact_mask, ankle],
+                               actual_contact[contact_mask], atol=1e-10)
+    for column, side in enumerate(('left', 'right')):
+        np.testing.assert_allclose(rows['floor'][:, column],
+                                   dense[f'materialShoeFloor:{side}'], atol=1e-10)
+
+
 def test_source_admission_without_material_regions_owns_whole_body():
     from test_joint_plant_initialization import _stance
     from exercise_motion_pkg.controlled_motion import FixedRig
@@ -266,6 +320,37 @@ def _episode_owner():
     return problem, initial
 
 
+def test_material_phase_preserves_retained_foot_basis_near_zero():
+    from types import SimpleNamespace
+    from scipy.spatial.transform import Rotation
+    from test_continuous_contact_transition import _fixture_rig
+    from test_full_body_world_coordinates import owner_from_payload
+
+    rig = _fixture_rig()
+    rotation = Rotation.from_rotvec([0., 0., .2])
+    for side in ("left", "right"):
+        track = rig["contactFootTracks"][side]
+        for field in ("directions", "sideAxes"):
+            track[field] = rotation.apply(track[field]).tolist()
+    problem = owner_from_payload(rig)
+    problem.cyclic = False
+    clock = 12. + np.arange(problem.count) / problem.fps
+    problem.observations["sourceTimesSec"] = clock.copy()
+    payload = {"fixedRig": rig, "loop": {"enabled": False},
+               "frames": [{"sourceFrameIndex": i, "sourceTimeSec": float(t)}
+                          for i, t in enumerate(clock)]}
+    chart = problem.material_phase(SimpleNamespace(problem=problem, payload=payload,
+                                                    clock=clock),
+                                   [0, problem.count - 1])
+    controls = chart.initial.copy()
+    controls[:, 0] = 1e-12
+    candidate = chart.materialize(controls)
+    for side in ("left", "right"):
+        for field in ("directions", "sideAxes"):
+            np.testing.assert_allclose(candidate["fixedRig"]["contactFootTracks"][side][field],
+                                       rig["contactFootTracks"][side][field], atol=1e-9)
+
+
 def test_material_phase_exact_seed_and_serialized_ownership_transition():
     import json
     from types import SimpleNamespace
@@ -290,6 +375,12 @@ def test_material_phase_exact_seed_and_serialized_ownership_transition():
     controls = chart.initial.copy()
     right_shoe = chart.material_joints.index(rig["jointNames"].index("right_foot"))
     controls[:, 3+3*right_shoe:6+3*right_shoe] = [0., .001, 0.]
+    probe = chart._materialize(controls, detached=False)
+    detached = chart.materialize(controls)
+    assert probe == detached
+    assert probe["frames"][0] is not chart.payload["frames"][0]
+    assert probe["fixedRig"] is not chart.payload["fixedRig"]
+    assert detached["sourcePoseCameraReference"] is not chart.payload["sourcePoseCameraReference"]
     candidate = json.loads(json.dumps(chart.materialize(controls, close_contacts=True),
                                     allow_nan=False))
     assert candidate["loop"] == payload["loop"]
@@ -336,6 +427,446 @@ def test_material_phase_exact_seed_and_serialized_ownership_transition():
         np.testing.assert_allclose(periodic.basis(clock[0], nu=derivative),
                                    periodic.basis(end, nu=derivative), atol=1e-10)
     assert not np.array_equal(periodic.key_basis[0], periodic.key_basis[-1])
+
+
+def test_material_repair_selects_wrap_neighbors_and_distal_ancestors():
+    from test_continuous_contact_transition import _fixture_rig
+    from test_full_body_world_coordinates import owner_from_payload
+    from exercise_motion_pkg.coupled_trajectory_initialization import _material_repair_controls
+
+    problem = owner_from_payload(_fixture_rig())
+    problem.cyclic = True
+    names = problem.rig.names
+    rows = {
+        "reach": np.array([[1., -0.01]]),
+        "domain": np.ones((1, 1)),
+        "floor": np.ones((1, 2)),
+        "plane": np.empty((1, 0)),
+        "seam": np.ones((3, len(names))),
+    }
+    knots, active, joints = _material_repair_controls(problem, [problem.count - .5], rows)
+    assert {0, 1, problem.count - 2, problem.count - 1} <= set(knots[active])
+    assert names.index("right_knee") in joints
+    elbow = names.index("left_elbow")
+    assert problem.rig.parents[elbow] not in joints
+    rows["seam"][2, elbow] = -.01
+    _, _, coupled = _material_repair_controls(problem, [problem.count - .5], rows)
+    assert problem.rig.parents[elbow] in coupled
+
+
+def test_material_hermite_windows_merge_seam_without_activating_remote_keys():
+    from exercise_motion_pkg.coupled_trajectory_initialization import _material_hermite_windows
+
+    cursors = [19.75, .25, 8.5, 9.25]
+    wrapped = _material_hermite_windows(cursors, 20, cyclic=True)
+    assert {frozenset(window) for window in wrapped} == {
+        frozenset({18, 19, 0, 1, 2}), frozenset({7, 8, 9, 10, 11}),
+    }
+    assert _material_hermite_windows(cursors, 20, cyclic=False) == [
+        {0, 1, 2}, {7, 8, 9, 10, 11}, {18, 19},
+    ]
+
+
+def test_material_repair_selects_articulation_for_anatomy_failure():
+    from test_continuous_contact_transition import _fixture_rig
+    from test_full_body_world_coordinates import owner_from_payload
+    from exercise_motion_pkg.coupled_trajectory_initialization import _material_repair_controls
+
+    problem = owner_from_payload(_fixture_rig())
+    names = problem.rig.names
+    rows = {
+        "reach": np.ones((1, 2)), "domain": np.ones((1, 1)),
+        "floor": np.ones((1, 2)), "plane": np.empty((1, 0)),
+        "seam": np.ones((3, len(names))), "anatomy": np.array([[-.01]]),
+    }
+    knots, active, joints = _material_repair_controls(problem, [1.5], rows)
+    assert active.any()
+    assert set(problem.rig.active) <= joints
+
+
+def test_material_repair_rejects_trust_reference_from_another_clock():
+    from types import SimpleNamespace
+    from time import monotonic
+    import pytest
+    from exercise_motion_pkg.coupled_trajectory_initialization import restore_material_feasibility
+
+    frame = {"joints": {"pelvis": [0., 0., 0.]}, "sourceFrameIndex": 1,
+             "sourceTimeSec": 1., "timeSec": 0.}
+    payload = {"jointNames": ["pelvis"], "frames": [frame]}
+    other = {"jointNames": ["pelvis"], "frames": [{**frame, "sourceFrameIndex": 2}]}
+    problem = SimpleNamespace(count=1, cyclic=False, rig=SimpleNamespace(names=["pelvis"]))
+    with pytest.raises(ValueError, match="trust reference clock or joint identity mismatch"):
+        restore_material_feasibility(SimpleNamespace(problem=problem, payload=payload),
+                                     deadline=monotonic() + 1., trust_reference=other)
+
+
+def test_material_repair_rejects_trust_reference_from_another_video():
+    from types import SimpleNamespace
+    from time import monotonic
+    import pytest
+    from exercise_motion_pkg.coupled_trajectory_initialization import restore_material_feasibility
+
+    frame = {"joints": {"pelvis": [0., 0., 0.]}, "sourceFrameIndex": 1,
+             "sourceTimeSec": 1., "timeSec": 0.}
+    def payload(video):
+        return {"jointNames": ["pelvis"], "frames": [frame],
+                "sourcePoseCameraReference": {"sourceTimelineMapping":
+                    {"selectedSegmentSha256": video}}}
+    problem = SimpleNamespace(count=1, cyclic=False, rig=SimpleNamespace(names=["pelvis"]))
+    with pytest.raises(ValueError, match="trust reference clock or joint identity mismatch"):
+        restore_material_feasibility(SimpleNamespace(problem=problem, payload=payload("a")),
+                                     deadline=monotonic() + 1., trust_reference=payload("b"))
+
+
+def test_material_repair_rejects_invalid_pose_trust_limit():
+    import pytest
+    from exercise_motion_pkg.coupled_trajectory_initialization import restore_material_feasibility
+
+    for limit in (0., -1., float("nan"), float("inf")):
+        with pytest.raises(ValueError, match="pose trust limit"):
+            restore_material_feasibility(None, deadline=monotonic() + 1.,
+                                         max_pose_change_meters=limit)
+
+
+def test_material_repair_rejects_out_of_clock_dense_cursors():
+    from types import SimpleNamespace
+    import pytest
+    from exercise_motion_pkg.coupled_trajectory_initialization import restore_material_feasibility
+
+    problem = SimpleNamespace(count=4, cyclic=True)
+    for cursors in ([-.01], [4.], [float("nan")], [[1.]]):
+        with pytest.raises(ValueError, match="additional cursors outside playback clock"):
+            restore_material_feasibility(SimpleNamespace(problem=problem),
+                                         deadline=monotonic() + 1.,
+                                         additional_cursors=cursors)
+
+
+def test_inferred_ankle_gauge_is_limited_to_stationary_source_pose_pins():
+    from types import SimpleNamespace
+    import pytest
+    from exercise_motion_pkg.coupled_trajectory_initialization import (
+        _validate_inferred_stationary_ankle_gauge,
+    )
+
+    problem = SimpleNamespace(count=8, rig=SimpleNamespace(names=["right_ankle"]))
+    pins = np.ones((8, 1), dtype=bool)
+    contact = {
+        "jointName": "right_ankle", "contactMotion": "stationary",
+        "anchorKind": "ankle",
+        "source": "source_pose_stationary_ankle_excluding_observed_airborne",
+        "startFrame": 2, "endFrame": 5,
+    }
+    payload = {"selectedPreviewSettings": {"sourceFootSupportEvidence": {
+        "contacts": [contact]}}}
+    hypothesis = {"provenance": "inferred", "side": "right",
+                  "startFrame": 2, "endFrame": 5,
+                  "targetMeters": [.1, .2, .3]}
+
+    validated = _validate_inferred_stationary_ankle_gauge(
+        problem, payload, pins, hypothesis)
+    assert validated["provenance"] == "inferred"
+    assert validated["targetMeters"] == [.1, .2, .3]
+    assert validated["approval"] == "not_source_observation_or_admission"
+
+    cases = [
+        ({**hypothesis, "provenance": "observed"}, pins, payload),
+        ({**hypothesis, "observedMetricTarget": [0., 0., 0.]}, pins, payload),
+        ({**hypothesis, "targetMeters": [0., float("nan"), 0.]}, pins, payload),
+        ({**hypothesis, "startFrame": 1}, pins, payload),
+        (hypothesis, np.array([[True], [True], [True], [False],
+                               [True], [True], [True], [True]]), payload),
+        (hypothesis, pins, {"selectedPreviewSettings": {"sourceFootSupportEvidence": {
+            "contacts": [{**contact, "contactMotion": "airborne"}]}}}),
+    ]
+    for spec, pin_rows, authority_payload in cases:
+        with pytest.raises(ValueError):
+            _validate_inferred_stationary_ankle_gauge(
+                problem, authority_payload, pin_rows, spec)
+
+    observed = {"jointName": "right_ankle", "contactMotion": "stationary",
+                "surfaceKind": "ground", "startFrame": 4, "endFrame": 6}
+    with pytest.raises(ValueError, match="observed world anchor"):
+        _validate_inferred_stationary_ankle_gauge(
+            problem, payload, pins, hypothesis,
+            support_evidence={"contacts": [contact, observed]})
+    # The fit-local projection may omit source contacts. Source authority must
+    # still veto a competing inferred gauge when the consumer supplies it.
+    mixed_authority = {"selectedPreviewSettings": {"sourceFootSupportEvidence": {
+        "contacts": [contact, observed]}}}
+    with pytest.raises(ValueError, match="observed world anchor"):
+        _validate_inferred_stationary_ankle_gauge(
+            problem, mixed_authority, pins, hypothesis,
+            support_evidence={"contacts": [contact]})
+    with pytest.raises(ValueError, match="airborne"):
+        _validate_inferred_stationary_ankle_gauge(
+            problem, payload, pins, hypothesis,
+            support_evidence={"_fitFrameFootPatchStatesBySide": {
+                "right": ["unknown", "unknown", "unknown", "airborne",
+                          "unknown", "unknown", "unknown", "unknown"]}})
+    outside = {**observed, "startFrame": 6, "endFrame": 7}
+    assert _validate_inferred_stationary_ankle_gauge(
+        problem, payload, pins, hypothesis,
+        support_evidence={"contacts": [contact, outside]})["provenance"] == "inferred"
+
+
+def test_material_subspace_restoration_can_move_shared_inferred_gauge():
+    from exercise_motion_pkg.coupled_trajectory_initialization import _material_subspace_restore
+
+    # One trajectory control and the three coordinates of a shared inferred
+    # anchor. Only the anchor can resolve this deliberately anchor-owned row.
+    selected = np.ones((1, 4), dtype=bool)
+    bounds = np.ones(4) * .01
+
+    def margins(value):
+        return {"anchor_owned": np.array([value[3] - .005])}
+
+    gauge_x = np.zeros(4, dtype=bool)
+    gauge_x[3] = True
+    solved, report = _material_subspace_restore(
+        margins, bounds, selected, deadline=monotonic() + 10.,
+        max_iterations=2, side_modes=[gauge_x])
+    assert report["jacobianProbes"] > 0
+    assert report["acceptedSteps"] > 0
+    assert solved[3] > 0.
+    assert margins(solved)["anchor_owned"][0] >= 0.
+
+
+def test_inferred_gauge_layout_accepts_full_rig_control_width():
+    from exercise_motion_pkg.coupled_trajectory_initialization import _material_solver_layout
+
+    selected = np.array([[True, False, True, False, True, False],
+                         [False, True, False, False, False, True]])
+    layout, keys, columns = _material_solver_layout(selected, inferred_gauge=True)
+    assert layout.shape == (3, 6)
+    assert layout[-1].tolist() == [True, True, True, False, False, False]
+    assert keys[-3:].tolist() == [-1, -1, -1]
+    assert columns[-3:].tolist() == [0, 1, 2]
+    assert np.count_nonzero(layout) == np.count_nonzero(selected) + 3
+
+
+def test_material_seam_modes_probe_worst_joint_at_individual_endpoints():
+    from exercise_motion_pkg.coupled_trajectory_initialization import _material_seam_modes
+
+    selected = np.ones((5, 6), dtype=bool)
+    keys, columns = np.nonzero(selected)
+    seam = np.array([[0., -.03], [0., -.01], [0., 0.]])
+    modes = _material_seam_modes(keys, columns, np.arange(5), [1], seam)
+    assert modes and all(np.count_nonzero(mode) == 1 for mode in modes)
+    assert [(keys[mode][0], columns[mode][0]) for mode in modes[:3]] == [
+        (0, 3), (0, 4), (0, 5)]
+    assert all(keys[mode][0] != 2 for mode in modes)
+
+
+def test_diagnostic_gauge_binds_only_selected_fit_reference_frames():
+    from copy import deepcopy
+    import pytest
+    from exercise_motion_pkg.coupled_trajectory_initialization import _material_serialize_diagnostic_gauge
+
+    frame = {"supportContactReferenceJoints": {"right_ankle": [0., 0., 0.],
+                                                "pelvis": [1., 1., 1.]},
+             "sourceJoints": {"right_ankle": [2., 2., 2.]}}
+    candidate = {"jointNames": ["right_ankle", "pelvis"],
+                 "frames": [deepcopy(frame) for _ in range(4)]}
+    gauge = {"jointName": "right_ankle", "startFrame": 1, "endFrame": 2}
+    output = _material_serialize_diagnostic_gauge(candidate, gauge, [3., 4., 5.])
+    assert output["frames"][0] == frame and output["frames"][3] == frame
+    assert output["frames"][1]["supportContactReferenceJoints"]["right_ankle"] == [3., 4., 5.]
+    assert output["frames"][1]["sourceJoints"] == frame["sourceJoints"]
+    assert candidate["frames"][1] == frame
+    del candidate["frames"][1]["supportContactReferenceJoints"]["pelvis"]
+    with pytest.raises(ValueError, match="complete serialized fit targets"):
+        _material_serialize_diagnostic_gauge(candidate, gauge, [3., 4., 5.])
+
+
+def test_inferred_support_line_is_explicit_and_measures_perpendicular_distance():
+    import pytest
+    from exercise_motion_pkg.coupled_trajectory_initialization import _inferred_line_support_margins
+
+    points = np.array([[[0., .1, 0.]], [[2., .3, 0.]]])
+    hypothesis = {"provenance": "inferred", "jointName": "spine3",
+                  "linePointMeters": [0., 0., 0.], "lineDirection": [1., 0., 0.],
+                  "maxDistanceMeters": .2}
+    np.testing.assert_allclose(_inferred_line_support_margins(points, ["spine3"], hypothesis)[:, 0],
+                               [.1, -.1])
+    with pytest.raises(ValueError, match="explicitly inferred"):
+        _inferred_line_support_margins(points, ["spine3"], {**hypothesis, "provenance": "observed"})
+    margins, origin = _inferred_line_support_margins(
+        points, ["spine3"], {**hypothesis, "maxTranslationMeters": .15}, return_origin=True)
+    np.testing.assert_allclose(origin, [0., .15, 0.])
+    np.testing.assert_allclose(margins[:, 0], [.15, .05])
+
+
+def test_inferred_foot_phase_measures_toe_lift_only_in_selected_interval():
+    import pytest
+    from exercise_motion_pkg.coupled_trajectory_initialization import _inferred_foot_contact_margins
+
+    shoes = {side: np.zeros((3, 24, 3)) for side in ('left', 'right')}
+    shoes['right'][:, [21, 22], 1] = .05
+    spec = {"provenance": "inferred", "sides": {"right": {
+        "intervalFrames": [1., 1.], "heelXZ": [0., 0.], "toeXZ": [0., 0.],
+        "heightToleranceMeters": .003, "slideToleranceMeters": .003}}}
+    rows = _inferred_foot_contact_margins(shoes, 0., np.arange(3.), spec)
+    np.testing.assert_allclose(rows[:, 0], 1.)
+    np.testing.assert_allclose(rows[:, 1], [1., -.047, 1.])
+    with pytest.raises(ValueError, match="explicitly inferred"):
+        _inferred_foot_contact_margins(shoes, 0., np.arange(3.), {**spec, "provenance": "observed"})
+
+
+def test_material_subspace_restores_exact_coupled_margins_with_bounded_probes():
+    from exercise_motion_pkg.coupled_trajectory_initialization import _material_subspace_restore
+
+    selected = np.ones((24, 6), dtype=bool)
+    bounds = np.full(selected.sum(), .025)
+    sampled = []
+
+    def margins(value):
+        assert np.all(abs(value) <= bounds)
+        sampled.append(value.copy())
+        root = value.reshape(selected.shape)[:, :3].mean(axis=0)
+        return {
+            "reach": np.array([root[0] + root[1] - .004, root[1] - root[0] - .002]),
+            # Unconstrained reach restoration would consume this margin.
+            "floor": np.array([.0008 - root[0]]),
+        }
+
+    value, report = _material_subspace_restore(
+        margins, bounds, selected, deadline=monotonic()+10., max_iterations=2)
+    assert report["acceptedSteps"] >= 1
+    assert report["jacobianProbes"] <= 32 < len(bounds)
+    assert report["constraintEvaluations"] == len(sampled)
+    final = margins(value)
+    assert final["floor"].min() >= 0.
+    assert final["reach"].min() > margins(np.zeros_like(value))["reach"].min()
+
+
+def test_material_subspace_allows_bounded_nonlinear_tradeoff():
+    from exercise_motion_pkg.coupled_trajectory_initialization import _material_subspace_restore
+
+    selected = np.ones((1, 1), dtype=bool)
+    def margins(value):
+        x = value[0]
+        return {"reach": np.array([x - .02]),
+                "floor": np.array([.00002 - x*x])}
+
+    value, report = _material_subspace_restore(
+        margins, np.ones(1), selected, deadline=monotonic()+10., max_iterations=1)
+    assert report["acceptedSteps"] == 1
+    assert report["rejectedTrials"].get("no_family_progress", 0) >= 1
+    assert margins(value)["reach"][0] > margins(np.zeros(1))["reach"][0]
+    assert margins(value)["floor"][0] < 0.  # diagnostic proposal, not acceptance
+
+
+def test_material_subspace_seeds_coherent_root_before_local_probes():
+    from exercise_motion_pkg.coupled_trajectory_initialization import _material_subspace_restore
+
+    selected = np.ones((4, 3), dtype=bool)
+    bounds = np.full(selected.sum(), .12)
+    def margins(value):
+        y = value.reshape(4, 3)[:, 1]
+        return {"floor": y - .08, "upper": .10 - y}
+
+    value, report = _material_subspace_restore(
+        margins, bounds, selected, deadline=monotonic()+10., max_iterations=0)
+    assert report["acceptedSteps"] == 1
+    assert margins(value)["upper"].min() >= 0.
+    assert margins(value)["floor"].min() > margins(np.zeros_like(value))["floor"].min()
+
+
+def test_material_family_step_uses_reduced_jacobian_coordinates():
+    from time import monotonic
+    from exercise_motion_pkg.coupled_trajectory_initialization import _material_family_step
+
+    margins = np.array([-.1, .1])
+    jacobian = np.eye(2)
+    directions = np.array([[1., 0.], [0., 1.], [0., 0.]])
+    step = _material_family_step(
+        margins, jacobian, [slice(0, 1), slice(1, 2)], margins,
+        directions, np.zeros(3), monotonic() + 10.)
+    assert step.shape == (3,)
+    assert step[0] > 0.
+
+
+def test_material_family_step_progresses_when_another_family_sets_worst_bound():
+    from exercise_motion_pkg.coupled_trajectory_initialization import _material_family_step
+
+    margins = np.array([-.01, -.01])
+    step = _material_family_step(
+        margins, np.array([[0.], [1.]]), [slice(0, 1), slice(1, 2)], margins,
+        np.array([[1.]]), np.zeros(1), monotonic() + 10.)
+    assert step[0] > 0.
+
+
+def test_material_family_progress_allows_temporary_cross_family_tradeoff():
+    from exercise_motion_pkg.coupled_trajectory_initialization import (
+        _material_excursion_margins,
+        _material_final_feasible,
+        _material_family_progress,
+    )
+
+    before = np.array([-.012, -.003, -.001, .001])
+    groups = [slice(0, 1), slice(1, 4)]
+    assert _material_family_progress(before, np.array([-.002, -.004, -.001, .001]),
+                                     groups) == "no_family_progress"
+    assert _material_family_progress(before, np.array([-.002, -.003, -.001, -.001]),
+                                     groups) is None
+    assert _material_family_progress(before, np.array([-.002, -.003, -.001, .001]),
+                                     groups) is None
+
+    # A two-variable coupled feasibility path must first worsen a passing
+    # family row before reaching a zero-deficit endpoint. The old monotonic
+    # row guard rejected the first edge, so it could not discover the endpoint.
+    start = np.array([-.5, 0.])
+    detour = np.array([-.1, -.2])
+    feasible = np.array([0., 0.])
+    assert _material_family_progress(start, detour, groups) is None
+    assert _material_family_progress(detour, feasible, groups) is None
+    assert _material_final_feasible(feasible)
+    # A candidate ending with any negative final row remains infeasible.
+    assert not _material_final_feasible(np.array([0., -.01]))
+
+    source = np.array([0., .02, .04, .02])[:, None, None]
+    shifted = _material_excursion_margins(source, np.roll(source, 1, axis=0), .003)
+    assert shifted["axisExcursion"].min() > 0.
+    assert shifted["sameClockPose"].min() < 0.
+    flattened = _material_excursion_margins(source, source / 2., .003)
+    assert flattened["axisExcursion"].min() < 0.
+
+
+def test_material_family_progress_rejects_lunge_floor_tradeoff():
+    from exercise_motion_pkg.coupled_trajectory_initialization import _material_family_progress
+
+    # Retained lunge: many ankle-prior rows dominated the old squared sum,
+    # despite the sole-floor penetration becoming over three times worse.
+    initial = np.r_[np.full(129, -.0595), np.full(71, -.00253)]
+    proposed = np.r_[np.full(129, -.0481), np.full(71, -.00832)]
+    families = [slice(0, 129), slice(129, 200)]
+    assert proposed @ proposed < initial @ initial
+    assert _material_family_progress(initial, proposed, families, initial=initial) == "no_family_progress"
+
+
+def test_material_repair_stationary_key_margin_matches_production():
+    from test_free_material_floor_clearance import native_geometry, native_side_track, payload, rig_payload
+    from exercise_motion_pkg.coupled_trajectory_initialization import _stationary_material_key_margins
+    from exercise_motion_pkg.foot_geometry import _sample_material_foot_geometry, foot_scale_from_pose
+    from exercise_motion_pkg.rig_playback import _native_sampling_rig, decode_rig, validate_rig_playback
+
+    geometry, rig = native_geometry(), rig_payload()
+    names = rig["jointNames"]
+    stored = decode_rig(rig, rig["coordinates"])
+    axes = _sample_material_foot_geometry(
+        payload(rig, geometry, None), np.arange(len(stored)), stored)["left"]["lateral"]
+    track = native_side_track(
+        stored, names, geometry, "left", (1,), target_offset=[.001, 0., 0.],
+        side_axes=axes, foot_scale=foot_scale_from_pose(stored[0], names))
+    candidate = payload(rig, geometry, {"version": 2, "left": track})
+    margins, ownership = _stationary_material_key_margins(
+        candidate, names, stored, _native_sampling_rig(candidate))
+    proof = validate_rig_playback(candidate)["nativeStationaryMaterialShoes"]
+    assert len(ownership) == proof["expectedStoredFrameSampleCount"] == 1
+    assert ownership[0][:2] == (1, "left")
+    np.testing.assert_array_equal(np.argwhere(margins < 0.), [[1, 0]])
+    np.testing.assert_allclose(
+        margins[1, 0], proof["limitMeters"] - proof["storedFrameMaximumErrorMeters"])
 
 
 def test_material_phase_keeps_source_hash_mismatch_fatal():
@@ -386,7 +917,7 @@ def test_material_phase_closes_wrist_proxy_on_serialized_object_clock():
                                   [0, problem.count-1])
     controls = chart.initial.copy()
     controls[:, -6] = -.001
-    candidate = chart.materialize(controls, close_contacts=True)
+    candidate = chart.materialize(controls, close_contacts=True, close_grasp=True)
     cuts = np.arange(0., problem.count-1, .125)
     solved = sample_rig(candidate["fixedRig"], cuts)
     obj = candidate["equipmentConstraints"]["sharedObject"]
@@ -455,7 +986,7 @@ def test_episode_chart_rejects_retimed_or_nonfinite_clock():
             EpisodeWorldCoordinates(problem, initial, times)
 
 
-def test_real_episode_trf_rejects_displaced_failure(monkeypatch):
+def test_real_episode_trf_never_promotes_infeasible_final_contract(monkeypatch):
     from exercise_motion_pkg.coupled_trajectory_initialization import solve_episode_trajectory
 
     problem, initial = _episode_owner()
@@ -474,8 +1005,10 @@ def test_real_episode_trf_rejects_displaced_failure(monkeypatch):
     rows = contract(value, None)
     assert report["rejectedRowRegressions"] > 0, report
     assert -.8 < rows["floor", 0] < 0.
-    assert rows["floor", 1] >= 0.
+    from exercise_motion_pkg.coupled_trajectory_initialization import _material_final_feasible
+    assert not _material_final_feasible(list(rows.values()))
     assert not report["admitted"]
+    assert not report["contractFeasible"]
 
 
 def test_split_trf_retains_exact_accepted_trial_before_interrupted_jacobian(monkeypatch):
@@ -535,8 +1068,9 @@ def test_split_trf_retains_exact_accepted_trial_before_interrupted_jacobian(monk
             assert value[0] > .1
         else:
             assert report["rejectedRowRegressions"] == 1
-            assert report["acceptedIterateReplays"] == 0
-            np.testing.assert_array_equal(value, np.zeros(2))
+            assert report["acceptedIterateReplays"] == 1
+            assert not report["contractFeasible"]
+            assert not report["admitted"]
 
 
 def test_episode_contract_rejects_replaced_row_at_same_length(monkeypatch):
@@ -634,3 +1168,56 @@ def test_zero_owner_increment_preserves_serialized_rotation_branch_exactly():
     problem.baseline[:, slot:slot+3] = [3.4, .02, -.03]
     problem.rotations[0] = Rotation.from_rotvec(problem.baseline[:, slot:slot+3])
     np.testing.assert_array_equal(problem.pose_coordinates(initial), problem.baseline)
+
+
+def test_retained_production_fit_accepts_verified_repeated_source_exposures():
+    import pickle
+    from pathlib import Path
+    from exercise_motion_pkg.coupled_trajectory_initialization import ProductionTrajectory
+
+    path = (Path(__file__).resolve().parents[1] / ".scratch" /
+            "wood-resume-handoff" / "fresh-production-fit-final.pkl")
+    payload, _ = pickle.loads(path.read_bytes())
+    digest = "cc0e22ddd9a04e9068964da9988149a55e0f05baa013377bba141bd62f474c94"
+    import hashlib
+    assert hashlib.sha256(path.read_bytes()).hexdigest() == digest
+    playback = np.asarray([frame["timeSec"] for frame in payload["frames"]])
+    source = np.asarray([frame["sourceTimeSec"] for frame in payload["frames"]])
+    assert len(playback) == 241 and np.all(np.diff(playback) > 0.)
+    assert np.any(np.diff(source) == 0.)
+
+    problem, comparison = ProductionTrajectory.from_retained_payload(
+        payload, source_pose=payload["sourcePoseReference"])
+    assert problem.count == 241
+    assert np.array_equal(problem.observations["sourceTimesSec"], source)
+    assert comparison.clock.tolist() == source.tolist()
+    assert comparison.source_clock.tolist() == source.tolist()
+    assert np.array_equal(comparison.playback_clock, playback)
+    chart = problem.material_phase(comparison, [0, 40, 80, 120, 160, 200, 240])
+    assert np.array_equal(chart.clock, playback)
+    assert np.array_equal(chart.source_clock, source)
+
+
+def test_retained_production_fit_rejects_bad_playback_and_source_clock():
+    import pickle
+    from pathlib import Path
+    import pytest
+
+    path = (Path(__file__).resolve().parents[1] / ".scratch" /
+            "wood-resume-handoff" / "fresh-production-fit-final.pkl")
+    payload, _ = pickle.loads(path.read_bytes())
+    cases = []
+    bad_playback = pickle.loads(pickle.dumps(payload))
+    bad_playback["frames"][20]["timeSec"] = bad_playback["frames"][19]["timeSec"]
+    cases.append((bad_playback, "ordered source clock"))
+    backward_source = pickle.loads(pickle.dumps(payload))
+    backward_source["frames"][20]["sourceTimeSec"] = (
+        backward_source["frames"][19]["sourceTimeSec"] - .04)
+    cases.append((backward_source, "ordered source clock"))
+    wrong_source_identity = pickle.loads(pickle.dumps(payload))
+    wrong_source_identity["frames"][1]["sourceTimeSec"] += .001
+    cases.append((wrong_source_identity, "ordered source clock"))
+    for candidate, message in cases:
+        with pytest.raises(ValueError, match=message):
+            ProductionTrajectory.from_retained_payload(
+                candidate, source_pose=candidate["sourcePoseReference"])

@@ -14,6 +14,26 @@ AcceptanceStatus = Literal["valid", "invalid", "needs_manual_review"]
 SOURCE_SELECTION_CLEARANCE_POLICY_VERSION = 2
 
 
+def validate_demonstration_bundle_receipts(
+    bundle: dict[str, Any], *, approved_contract: dict[str, Any],
+) -> list[dict[str, Any]]:
+    """Recompute role coverage and validate member receipt bindings against authority."""
+    from .demonstration_bundle import build_bundle, validate_bundle
+
+    if not isinstance(approved_contract, dict):
+        raise ValueError("approved parent contract is required")
+    segments = validate_bundle(bundle, approved_contract=approved_contract)
+    expected_roles = approved_contract.get("requiredDemonstrationRoles")
+    if not isinstance(expected_roles, list) or not expected_roles:
+        raise ValueError("approved contract has no explicit requiredDemonstrationRoles")
+    rebuilt = build_bundle(
+        contract=approved_contract, required_roles=expected_roles, segments=segments,
+    )
+    if rebuilt != bundle:
+        raise ValueError("bundle does not match approved contract identity or member receipts")
+    return segments
+
+
 def source_contract_clearance_sha256(contract: dict[str, Any] | None) -> str:
     from .youtube import exercise_motion_contract_prompt_sha256
 
@@ -299,6 +319,10 @@ def selected_artifact_identity(
                 skeleton_payload, expected_fit_strategy,
             ) is not None:
                 return None
+        else:
+            skeleton_payload = json.loads(skeletons[0].read_text(encoding="utf-8"))
+            if not isinstance(skeleton_payload, dict):
+                return None
         return {
             "schemaVersion": 1,
             "sourceSha256": content_hash(sources[0]),
@@ -309,7 +333,7 @@ def selected_artifact_identity(
                 "selectedSectionStartSeconds", "selectedSectionEndSeconds", "settingsOptions",
                 "llmTimeRangeCutApplied", "sourceReviewStartSeconds", "sourceReviewEndSeconds",
                 "artifactClass", "artifactState", "sourceSelectionClearance",
-            )}),
+            )} | {"playbackMode": skeleton_payload.get("playbackMode")}),
             "policies": policies,
         }
     except (OSError, ValueError, TypeError):

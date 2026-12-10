@@ -83,6 +83,9 @@ import com.gabstra.myworkoutassistant.shared.fromAppBackupToJSONPrettyPrint
 import com.gabstra.myworkoutassistant.shared.fromJSONtoAppBackup
 import com.gabstra.myworkoutassistant.shared.fromWorkoutStoreToJSON
 import com.gabstra.myworkoutassistant.shared.motion.ExerciseMovementRef
+import com.gabstra.myworkoutassistant.shared.motion.BackupMovementWireClassification
+import com.gabstra.myworkoutassistant.shared.motion.classifyBackupMovementWire
+import com.gabstra.myworkoutassistant.shared.motion.classifyWorkoutStoreMovementWire
 import com.gabstra.myworkoutassistant.shared.setdata.BodyWeightSetData
 import com.gabstra.myworkoutassistant.shared.setdata.RestSetData
 import com.gabstra.myworkoutassistant.shared.setdata.SetSubCategory
@@ -161,6 +164,13 @@ sealed class SyncError(message: String, val transactionId: String? = null, val r
     class HandshakeError(transactionId: String?, retryAttempt: Int = 0) : 
         SyncError("Handshake failed - unable to establish connection", transactionId, retryAttempt)
 }
+
+/**
+ * V2 movements are deliberately deferred until the receiver can be negotiated and addressed
+ * safely. DataItems are broadcast/retained, so sending v2 on the legacy routes is unsafe.
+ */
+class MovementV2SyncDeferredException :
+    Exception("Update the watch app before syncing this profile's v2 movement bundle.")
 
 // Helper object to manage sync handshake state
 object SyncHandshakeManager {
@@ -442,6 +452,9 @@ suspend fun waitForSyncCompletion(transactionId: String): Boolean {
 }
 
 suspend fun sendWorkoutStore(dataClient: DataClient, workoutStore: WorkoutStore) {
+    require(classifyWorkoutStoreMovementWire(workoutStore) == BackupMovementWireClassification.LegacyCompatible) {
+        "Workout store contains movement data unsupported by the legacy DataLayer route."
+    }
     val transactionId = UUID.randomUUID().toString()
     Log.d("DataLayerSync", "Starting workout store sync, transactionId=$transactionId")
     try {
@@ -747,8 +760,7 @@ suspend fun sendAppBackup(
     hasFollowUp: Boolean = false,
 ) {
     val transactionId = UUID.randomUUID().toString()
-    onTransactionStarted(transactionId)
-    Log.d("DataLayerSync", "Starting app backup, transactionId=$transactionId")
+    var transactionDataItemsMayExist = false
     try {
         // Resolve the destination profile and the published index from a single Profiles.index
         // read, then serialize the payload once. The sync request, start item, chunks and optional
@@ -756,6 +768,18 @@ suspend fun sendAppBackup(
         // index edit cannot make the metadata disagree with the transmitted bytes.
         val indexSnapshot = context?.let { Profiles.index(it) }
         val sendSnapshot = resolvePhoneToWearSendSnapshot(appBackup, indexSnapshot)
+        // This is the production full-backup path. Never let a v2 reference fall through to
+        // legacy /appBackup DataItems: an older Wear process can receive retained items later.
+        val frozenBackup = fromJSONtoAppBackup(sendSnapshot.payloadJson)
+        when (val movementWire = classifyBackupMovementWire(frozenBackup)) {
+            BackupMovementWireClassification.LegacyCompatible -> Unit
+            BackupMovementWireClassification.RequiresV2 -> throw MovementV2SyncDeferredException()
+            is BackupMovementWireClassification.Invalid ->
+                throw IllegalArgumentException(movementWire.reason)
+        }
+        transactionDataItemsMayExist = true
+        onTransactionStarted(transactionId)
+        Log.d("DataLayerSync", "Starting app backup, transactionId=$transactionId")
         sendSnapshot.identity?.let { identity ->
             Log.d(
                 "DataLayerSync",
@@ -977,7 +1001,9 @@ suspend fun sendAppBackup(
         Log.e("DataLayerSync", "Error sending app backup", exception)
         throw exception
     } finally {
-        cleanupAppBackupTransactionDataItems(dataClient, transactionId)
+        if (transactionDataItemsMayExist) {
+            cleanupAppBackupTransactionDataItems(dataClient, transactionId)
+        }
     }
 }
 

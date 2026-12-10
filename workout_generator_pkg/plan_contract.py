@@ -125,6 +125,32 @@ def _has_percentage_semantics(body_weight_percentage: Any) -> bool:
     return body_weight_percentage > 1.0
 
 
+def _validate_set_text_overrides(value: Any, ex_name: str, work_set_count: Any) -> List[ContractIssue]:
+    issues: List[ContractIssue] = []
+    if not isinstance(value, list):
+        return [ContractIssue("invalid_set_text_overrides", f"Exercise '{ex_name}' setTextOverrides must be a list.")]
+    seen = set()
+    for index, override in enumerate(value):
+        if not isinstance(override, dict):
+            issues.append(ContractIssue("invalid_set_text_override", f"Exercise '{ex_name}' setTextOverrides[{index}] must be an object."))
+            continue
+        work_index = override.get("workSetIndex")
+        if (not isinstance(work_index, int) or isinstance(work_index, bool) or work_index < 0
+                or not isinstance(work_set_count, int) or work_index >= work_set_count or work_index in seen):
+            issues.append(ContractIssue("invalid_set_text_override_index",
+                f"Exercise '{ex_name}' setTextOverrides[{index}] requires a unique in-range zero-based workSetIndex."))
+        else:
+            seen.add(work_index)
+        if set(override) - {"workSetIndex", "shortCue", "fullNote"} or len(override) < 2:
+            issues.append(ContractIssue("invalid_set_text_override_fields",
+                f"Exercise '{ex_name}' setTextOverrides[{index}] requires shortCue or fullNote and no other fields."))
+        for field in ("shortCue", "fullNote"):
+            if field in override and override[field] is not None and not isinstance(override[field], str):
+                issues.append(ContractIssue("invalid_set_text_override_value",
+                    f"Exercise '{ex_name}' setTextOverrides[{index}].{field} must be a string or null."))
+    return issues
+
+
 def _work_set_type_for_exercise_type(exercise_type: str) -> Optional[str]:
     mapping = {
         "WEIGHT": "WeightSet",
@@ -554,6 +580,11 @@ def _collect_contract_issues_plan_index(
 
         ex_id = ex.get("id")
         ex_name = ex.get("name", "Unknown")
+        if "shortCue" in ex and ex["shortCue"] is not None and not isinstance(ex["shortCue"], str):
+            issues.append(ContractIssue("invalid_exercise_short_cue",
+                f"Exercise '{ex_name}' shortCue must be a string or null."))
+        if "setTextOverrides" in ex:
+            issues.extend(_validate_set_text_overrides(ex["setTextOverrides"], ex_name, ex.get("numWorkSets")))
         ex_type = ex.get("exerciseType")
         if not ex_id:
             issues.append(ContractIssue("missing_exercise_id", f"Exercise '{ex_name}' is missing id."))
@@ -1174,6 +1205,21 @@ def _collect_contract_issues_for_exercise(plan_ex: Dict[str, Any], actual: Dict[
 
     actual_work_sets, actual_rest_sets = _count_work_sets(actual)
     actual_sets = actual.get("sets", []) or []
+    overrides = plan_ex.get("setTextOverrides")
+    if isinstance(overrides, list):
+        emitted_work_sets = [item for item in actual_sets if isinstance(item, dict) and item.get("type") != "RestSet"]
+        for override in overrides:
+            if not isinstance(override, dict):
+                continue
+            index = override.get("workSetIndex")
+            if type(index) is not int or index < 0 or index >= len(emitted_work_sets):
+                issues.append(ContractIssue("set_text_override_missing_work_set",
+                    f"Exercise '{ex_id}' has no emitted work set at index {index!r} for its text override."))
+                continue
+            for field in ("shortCue", "fullNote"):
+                if field in override and emitted_work_sets[index].get(field) != override[field]:
+                    issues.append(ContractIssue("set_text_override_mismatch",
+                        f"Exercise '{ex_id}' workSetIndex {index} {field} does not match the plan."))
     for profile_error in validate_exercise_type_profile(actual, plan_entry=plan_ex, require_full_shape=True):
         issues.append(ContractIssue("exercise_type_profile_mismatch", profile_error))
     seen_set_ids_in_exercise: set[str] = set()
@@ -1217,7 +1263,7 @@ def _collect_contract_issues_for_exercise(plan_ex: Dict[str, Any], actual: Dict[
             )
 
     plan_equipment_id = plan_ex.get("equipmentId")
-    for field in ("notes", "generateWarmUpSets", "progressionMode", "requiresLoadCalibration"):
+    for field in ("notes", "generateWarmUpSets", "progressionMode", "requiresLoadCalibration", "shortCue"):
         if field in plan_ex and actual.get(field) != plan_ex[field]:
             issues.append(ContractIssue(
                 "exercise_guidance_mismatch",
@@ -1318,6 +1364,10 @@ def _collect_contract_issues_for_exercise(plan_ex: Dict[str, Any], actual: Dict[
                             f"Exercise '{ex_id}' workSetIndex {work_set_index} reps mismatch: expected {target_item.get('reps')}, got {actual_set.get('reps')} (name: '{actual_name}').",
                         )
                     )
+                for field in ("shortCue", "fullNote"):
+                    if field in target_item and actual_set.get(field) != target_item[field]:
+                        issues.append(ContractIssue("target_set_text_mismatch",
+                            f"Exercise '{ex_id}' workSetIndex {work_set_index} {field} mismatch."))
                 if expected_load_field not in target_item:
                     if plan_ex.get("requiresLoadCalibration") is not True or actual_set.get(expected_load_field) != 0:
                         issues.append(ContractIssue(

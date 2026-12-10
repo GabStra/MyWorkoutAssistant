@@ -3,6 +3,7 @@ package com.gabstra.myworkoutassistant.data
 import android.app.Application
 import android.Manifest
 import android.bluetooth.*
+import android.bluetooth.le.*
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Looper
@@ -23,6 +24,69 @@ import java.util.UUID
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class CyclingPowerSourceTest {
+    @Test fun `profile selection keeps legacy devices but respects clearing and replacement`() {
+        val context = RuntimeEnvironment.getApplication()
+        CyclingPowerPreferences.forget(context)
+        val device = com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerDevice("00:11:22:33:44:55", "Assioma Duo")
+        CyclingPowerPreferences.select(context, device)
+        assertEquals(device, CyclingPowerPreferences.deviceForProfile(context, null))
+        assertEquals(device, CyclingPowerPreferences.deviceForProfile(context, "assioma duo"))
+        assertNull(CyclingPowerPreferences.deviceForProfile(context, ""))
+        assertNull(CyclingPowerPreferences.deviceForProfile(context, "Other"))
+        CyclingPowerPreferences.select(context, device, "")
+        assertEquals(device, CyclingPowerPreferences.deviceForProfile(context, ""))
+        CyclingPowerPreferences.forget(context)
+    }
+
+    @Test fun `name discovery selects only exact matches and rejects duplicates`() {
+        val context = mock(Context::class.java)
+        val manager = mock(BluetoothManager::class.java)
+        val adapter = mock(BluetoothAdapter::class.java)
+        val scanner = mock(BluetoothLeScanner::class.java)
+        val device = mock(BluetoothDevice::class.java)
+        val other = mock(BluetoothDevice::class.java)
+        val link = mock(BluetoothGatt::class.java)
+        `when`(context.applicationContext).thenReturn(context)
+        `when`(context.checkPermission(anyString(), anyInt(), anyInt())).thenReturn(PackageManager.PERMISSION_GRANTED)
+        `when`(context.getSystemService(BluetoothManager::class.java)).thenReturn(manager)
+        `when`(manager.adapter).thenReturn(adapter)
+        `when`(adapter.isEnabled).thenReturn(true)
+        `when`(adapter.bluetoothLeScanner).thenReturn(scanner)
+        `when`(adapter.getRemoteDevice("00:11:22:33:44:55")).thenReturn(device)
+        `when`(device.address).thenReturn("00:11:22:33:44:55")
+        `when`(other.address).thenReturn("00:11:22:33:44:66")
+        `when`(device.connectGatt(eq(context), eq(false), any(BluetoothGattCallback::class.java), eq(BluetoothDevice.TRANSPORT_LE))).thenReturn(link)
+        var callback: ScanCallback? = null
+        var filters: List<ScanFilter> = emptyList()
+        doAnswer { filters = it.getArgument(0); callback = it.getArgument(2); null }.`when`(scanner).startScan(anyList(), any(ScanSettings::class.java), any(ScanCallback::class.java))
+        fun result(peripheral: BluetoothDevice, name: String): ScanResult {
+            val result = mock(ScanResult::class.java)
+            val record = mock(ScanRecord::class.java)
+            `when`(result.device).thenReturn(peripheral)
+            `when`(result.scanRecord).thenReturn(record)
+            `when`(record.deviceName).thenReturn(name)
+            return result
+        }
+        val source = BleCyclingPowerSource(context)
+        source.connectByName("Assioma Duo")
+        assertTrue(filters.any { it.deviceName == "Assioma Duo" })
+        assertTrue(filters.any { it.serviceUuid?.uuid == BleCyclingPowerSource.SERVICE_UUID })
+        callback!!.onScanResult(0, result(other, "Assioma Duo L"))
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(3))
+        verify(device, never()).connectGatt(any(), anyBoolean(), any(), anyInt())
+        callback!!.onScanResult(0, result(device, "ASSIOMA DUO"))
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2))
+        verify(device).connectGatt(eq(context), eq(false), any(BluetoothGattCallback::class.java), eq(BluetoothDevice.TRANSPORT_LE))
+        source.connectByName("Assioma Duo")
+        // A new scan is delayed to avoid Android's per-app scan-rate limit.
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(3))
+        callback!!.onScanResult(0, result(device, "Assioma Duo"))
+        callback!!.onScanResult(0, result(other, "Assioma Duo"))
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2))
+        assertEquals(CyclingPowerStatus.AMBIGUOUS, source.status.value)
+        verify(device, times(1)).connectGatt(eq(context), eq(false), any(BluetoothGattCallback::class.java), eq(BluetoothDevice.TRANSPORT_LE))
+        source.close()
+    }
     @Test fun `power only start requires BLE but not heart rate access`() {
         val context = RuntimeEnvironment.getApplication()
         FreeformSensorPreferences.setHeartRateEnabled(context, false)
@@ -87,11 +151,53 @@ class CyclingPowerSourceTest {
         // Stale notifications from the previous connection must not leak into the new session.
         firstCallback.onCharacteristicChanged(link, characteristic, byteArrayOf(0, 0, 120, 0))
         assertNull(source.reading.value)
+        // A longer outage must keep retrying beyond the old three-attempt ceiling.
+        for (delaySeconds in listOf(10L, 15L, 20L)) {
+            callback!!.onConnectionStateChange(link, 0, BluetoothProfile.STATE_DISCONNECTED)
+            assertEquals(CyclingPowerStatus.RETRYING, source.status.value)
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(delaySeconds))
+        }
+        verify(device, times(5)).connectGatt(eq(context), eq(false),
+            any(BluetoothGattCallback::class.java), eq(BluetoothDevice.TRANSPORT_LE))
+        val recovered = callback!!
+        recovered.onConnectionStateChange(link, 0, BluetoothProfile.STATE_CONNECTED)
+        recovered.onServicesDiscovered(link, 0)
+        recovered.onDescriptorWrite(link, descriptor, 0)
+        recovered.onCharacteristicChanged(link, characteristic, byteArrayOf(0, 0, 110, 0))
+        assertEquals(110, source.reading.value!!.measurement.watts)
+        recovered.onConnectionStateChange(link, 0, BluetoothProfile.STATE_DISCONNECTED)
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(5))
+        verify(device, times(6)).connectGatt(eq(context), eq(false),
+            any(BluetoothGattCallback::class.java), eq(BluetoothDevice.TRANSPORT_LE))
         source.close()
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMinutes(2))
-        verify(device, times(2)).connectGatt(eq(context), eq(false),
+        verify(device, times(6)).connectGatt(eq(context), eq(false),
             any(BluetoothGattCallback::class.java), eq(BluetoothDevice.TRANSPORT_LE))
         assertEquals(CyclingPowerStatus.IDLE, source.status.value)
+    }
+
+    @Test fun `bluetooth reenabled during a session triggers reconnect`() {
+        val context = mock(Context::class.java)
+        val manager = mock(BluetoothManager::class.java)
+        val adapter = mock(BluetoothAdapter::class.java)
+        val device = mock(BluetoothDevice::class.java)
+        val link = mock(BluetoothGatt::class.java)
+        `when`(context.applicationContext).thenReturn(context)
+        `when`(context.checkPermission(anyString(), anyInt(), anyInt())).thenReturn(PackageManager.PERMISSION_GRANTED)
+        `when`(context.getSystemService(BluetoothManager::class.java)).thenReturn(manager)
+        `when`(manager.adapter).thenReturn(adapter)
+        `when`(adapter.isEnabled).thenReturn(false, true)
+        `when`(adapter.getRemoteDevice(anyString())).thenReturn(device)
+        `when`(device.connectGatt(eq(context), eq(false), any(BluetoothGattCallback::class.java),
+            eq(BluetoothDevice.TRANSPORT_LE))).thenReturn(link)
+        val source = BleCyclingPowerSource(context)
+        source.connect("00:11:22:33:44:55")
+        assertEquals(CyclingPowerStatus.BLUETOOTH_UNAVAILABLE, source.status.value)
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(5))
+        assertEquals(CyclingPowerStatus.CONNECTING, source.status.value)
+        verify(device).connectGatt(eq(context), eq(false), any(BluetoothGattCallback::class.java),
+            eq(BluetoothDevice.TRANSPORT_LE))
+        source.close()
     }
 
     @Test fun `missing permission is terminal and does not touch the adapter`() {

@@ -166,6 +166,12 @@
     <string name="exercise_keep_screen_awake">Mantieni schermo attivo</string>
     <string name="exercise_prescription_notes_label">Note prescrizione</string>
     <string name="exercise_notes_label">Note</string>
+    <string name="exercise_short_cue_label">Indicazione breve</string>
+    <string name="set_full_note_label">Nota completa</string>
+    <string name="set_inherit_exercise_default">Usa il valore predefinito dell’esercizio</string>
+    <string name="set_inherit_exercise_cue">Eredita l’indicazione dell’esercizio</string>
+    <string name="set_inherit_exercise_note">Eredita le note dell’esercizio</string>
+    <string name="exercise_notes_accessibility">Note dell’esercizio</string>
     <string name="exercise_prescription_notes_hint">Usalo per l\'RPE e altre indicazioni specifiche dell\'allenamento.</string>
     <string name="exercise_running_target">Obiettivo corsa</string>
     <string name="exercise_environment_label">Ambiente</string>

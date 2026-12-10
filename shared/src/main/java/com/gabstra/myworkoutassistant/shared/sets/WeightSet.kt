@@ -9,5 +9,7 @@ data class WeightSet(
     val weight: Double,
     val subCategory: SetSubCategory = SetSubCategory.WorkSet,
     override val shouldReapplyHistoryToSet: Boolean = true,
-    override val note: String? = null
+    override val note: String? = null,
+    override val shortCue: String? = null,
+    override val fullNote: String? = null
 ) : Set(id, shouldReapplyHistoryToSet)

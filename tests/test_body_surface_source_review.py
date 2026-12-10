@@ -45,8 +45,7 @@ def test_source_first_review_replays_only_observed_exposures(tmp_path, observed_
     assert result["record"]["surfaceEstimate"] is None
     assert review["geometryApproval"] is False
     envelope = source_surface_stage_evidence([result], video, pose)
-    assert envelope["bodySurfaceContactEvidence"]["status"] == (
-        "observed" if observed_count == 4 else "insufficient_evidence")
+    assert envelope["bodySurfaceContactEvidence"]["status"] == "insufficient_evidence"
     assert envelope["bodySurfaceContactEvidence"]["reviews"][0]["contactId"] == record["contactId"]
     assert envelope["bodySurfaceContactEvidence"]["geometryApproval"] is False
     from exercise_motion_pkg.support_geometry import pre_reconstruction_source_support_readiness
@@ -56,7 +55,7 @@ def test_source_first_review_replays_only_observed_exposures(tmp_path, observed_
     envelope["bodySurfaceContactEvidence"]["reviews"][0]["requirement"] = requirement
     readiness = pre_reconstruction_source_support_readiness(
         envelope, source_pose=pose, source_video_path=video)
-    assert readiness["passed"] is (observed_count == 4)
+    assert readiness["passed"] is False
     if observed_count == 4:
         incomplete_envelope = {
             "bodySurfaceContactEvidence": {

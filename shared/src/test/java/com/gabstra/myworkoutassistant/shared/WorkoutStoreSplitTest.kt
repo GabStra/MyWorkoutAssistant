@@ -5,6 +5,7 @@ import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureSampleRate
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -27,6 +28,24 @@ class WorkoutStoreSplitTest {
         context = ApplicationProvider.getApplicationContext()
         profileDirectory = File(context.filesDir, "profiles/alice")
         repository = WorkoutStoreRepository(profileDirectory, context.filesDir)
+    }
+
+    @Test
+    fun cyclingPowerNameIsPersonalAndSurvivesBackupAndLegacyJson() {
+        val store = baseStore().copy(cyclingPowerDeviceName = "ASSIOMA DUO", cyclingPowerDisplayMode = com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerDisplayMode.EXERCISE_AVERAGE)
+        repository.saveWorkoutStore(store)
+        assertNull(fromJSONToWorkoutStore(File(context.filesDir, "workout_store.json").readText()).cyclingPowerDeviceName)
+        assertEquals("ASSIOMA DUO", repository.getWorkoutStore().cyclingPowerDeviceName)
+        assertEquals(store.cyclingPowerDisplayMode, repository.getWorkoutStore().cyclingPowerDisplayMode)
+        val backup = AppBackup(repository.getWorkoutStore(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), ProfileId = "alice")
+        assertEquals("ASSIOMA DUO", fromJSONtoAppBackup(fromAppBackupToJSON(backup)).WorkoutStore.cyclingPowerDeviceName)
+        assertEquals(store.cyclingPowerDisplayMode, fromJSONtoAppBackup(fromAppBackupToJSON(backup)).WorkoutStore.cyclingPowerDisplayMode)
+        assertNotEquals(
+            com.gabstra.myworkoutassistant.shared.sync.PhoneToWearSyncPayloadIdentity.storeHash(baseStore()),
+            com.gabstra.myworkoutassistant.shared.sync.PhoneToWearSyncPayloadIdentity.storeHash(store),
+        )
+        assertNull(fromJSONToWorkoutStore("""{"birthDateYear":1990,"weightKg":80,"progressionPercentageAmount":0}""").cyclingPowerDeviceName)
+        assertEquals("", fromJSONToWorkoutStore(fromWorkoutStoreToJSON(store.copy(cyclingPowerDeviceName = ""))).cyclingPowerDeviceName)
     }
 
     @Test

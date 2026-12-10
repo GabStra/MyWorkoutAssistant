@@ -159,6 +159,104 @@ def test_unknown_provenance_is_unresolved_not_exempted():
     assert gated['reason'] == 'source_foot_direction_applicability_unresolved'
 
 
+@pytest.mark.parametrize('binding', [None, {'available': False}])
+def test_unobservable_image_direction_does_not_require_clock_binding(binding):
+    constraint = {
+        'sourceFootRaySideMapping': {'left': 'left'},
+        'sourceFootDirectionStateByMotionSide': {
+            'left': 'image_observed_3d_unobservable'},
+        'sourceFootPitchReferenceSourceByMotionSide': {'left': 'heel_unobserved'},
+        'sourceFootRayObservations': [{'motionSide': 'left'}],
+    }
+    if binding is not None:
+        constraint['sourceFootDirectionSourceBindingByMotionSide'] = {
+            'left': binding}
+    applicability = motion._source_foot_direction_applicability(
+        constraint, direction_guard_required=False)
+    assert applicability['status'] == 'not_applicable'
+    gated = motion._apply_source_foot_direction_gate(
+        _evidence(), applicable=applicability)
+    assert gated['passed'] is True
+
+
+def test_legacy_direction_classifier_without_source_mapping_is_unchanged():
+    applicability = motion._source_foot_direction_applicability(
+        {'sourceFootDirectionStateByMotionSide': {
+            'left': 'image_observed_3d_unobservable'}},
+        direction_guard_required=False)
+    assert applicability['status'] == 'not_applicable'
+
+
+def test_receipt_calibration_only_both_feet_has_no_direction_obligation():
+    # Receipt-derived state: the verified selected-frame clock and full-sole
+    # rows support image calibration, while absolute sole pitch is explicitly
+    # unavailable and there are no heel trajectories, direction samples, or
+    # direction contract. Calibration must not be relabeled as 3D authority.
+    constraint = {
+        'available': True,
+        'sourceFootDirectionStateByMotionSide': {
+            'left': 'calibration_only', 'right': 'calibration_only'},
+        'sourceFootPitchReferenceSourceByMotionSide': {
+            'left': 'relative_stance', 'right': 'relative_stance'},
+        'sourceFootHeelCalibrationObservations': [
+            {'motionSide': side, 'state': 'full_sole'} for side in ('left', 'right')],
+        'sourceFootHeelImageObservations': [],
+        'sourceFootHeelTrajectoryObservations': [],
+        'sourceFootHeelTrajectoryEvents': [],
+        'sourceFootRayObservations': [
+            {'motionSide': side} for side in ('left', 'right')],
+    }
+    applicability = motion._source_foot_direction_applicability(
+        constraint, direction_guard_required=True,
+        expected_authority_samples_by_side={'left': 0, 'right': 0})
+    assert applicability['status'] == 'not_applicable'
+    assert applicability['applicable'] is False
+    for side in ('left', 'right'):
+        assert applicability['bySide'][side]['status'] == 'not_applicable'
+        assert applicability['bySide'][side]['sourceDirectionState'] == 'calibration_only'
+        assert applicability['bySide'][side]['obligations'] == []
+    gated = motion._apply_source_foot_direction_gate(
+        _evidence(), applicable=applicability)
+    assert gated['passed'] is True
+    assert gated['measured'] is False
+    assert {
+        side: detail['sourceDirectionState']
+        for side, detail in gated['applicability']['bySide'].items()
+    } == {'left': 'calibration_only', 'right': 'calibration_only'}
+
+
+def test_unknown_source_direction_state_remains_unresolved():
+    applicability = motion._source_foot_direction_applicability(
+        {'available': True,
+         'sourceFootDirectionStateByMotionSide': {
+             'left': 'unknown', 'right': 'calibration_only'},
+         'sourceFootPitchReferenceSourceByMotionSide': {
+             'left': 'relative_stance', 'right': 'relative_stance'}},
+        direction_guard_required=False,
+        expected_authority_samples_by_side={'left': 0, 'right': 0})
+    assert applicability['status'] == 'unresolved'
+    assert applicability['bySide']['left']['status'] == 'unresolved'
+
+
+def test_calibration_only_does_not_exempt_genuine_one_side_missing_direction():
+    applicability = motion._source_foot_direction_applicability(
+        {'available': True,
+         'sourceFootDirectionStateByMotionSide': {
+             'left': 'direction_owed', 'right': 'calibration_only'},
+         'sourceFootHeelImageObservations': [{'motionSide': 'left'}],
+         'sourceFootPitchReferenceSourceByMotionSide': {
+             'left': 'relative_stance', 'right': 'relative_stance'}},
+        direction_guard_required=True,
+        expected_authority_samples_by_side={'left': 0, 'right': 0})
+    assert applicability['status'] == 'applicable'
+    assert applicability['applicableSides'] == ['left']
+    gated = motion._apply_source_foot_direction_gate(
+        _evidence(), applicable=applicability)
+    assert gated['passed'] is False
+    assert gated['reason'] == 'source_foot_direction_authority_unavailable'
+    assert gated['missingSides'] == ['left']
+
+
 def test_gauge_bias_is_a_constant_of_source_data_only():
     names = ['pelvis', 'right_ankle', 'right_foot']
     frames = [{
