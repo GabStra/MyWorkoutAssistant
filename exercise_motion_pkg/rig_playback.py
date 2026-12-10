@@ -1408,7 +1408,9 @@ def validate_rig_playback(payload, *, subdivisions=4, dense_margins_out=None,
         except (KeyError, TypeError, ValueError) as error:
             return {'passed': False, 'reason': 'invalid_material_phase_object', 'error': str(error)}
     from .body_support_observation import materialize_stationary_sole_support
-    materialized_support = materialize_stationary_sole_support(payload)
+    verified_sole_review_rows = []
+    materialized_support = materialize_stationary_sole_support(
+        payload, _verified_dense_review_rows_out=verified_sole_review_rows)
     contact_tracks = rig.get('contactFootTracks')
     if isinstance(contact_tracks, dict) and contact_tracks.get('version') == 2:
         from .contact_interpolation import suppress_native_foot_pins
@@ -1764,9 +1766,11 @@ def validate_rig_playback(payload, *, subdivisions=4, dense_margins_out=None,
     dense_body_support = validate_support_geometry(
         payload, points, names, frame_positions=cursors, dense_margins_out=dense_margins,
         _inferred_proof=inferred_proof)
-    stored_shoe_orientation = validate_supported_shoe_orientation(payload)
+    stored_shoe_orientation = validate_supported_shoe_orientation(
+        payload, _verified_dense_review_rows=verified_sole_review_rows[0])
     dense_shoe_orientation = validate_supported_shoe_orientation(
-        payload, points=points, cursors=cursors)
+        payload, points=points, cursors=cursors,
+        _verified_dense_review_rows=verified_sole_review_rows[0])
     body_support = {
         **stored_body_support,
         'passed': stored_body_support.get('passed') is True

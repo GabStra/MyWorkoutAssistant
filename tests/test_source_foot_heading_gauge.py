@@ -316,3 +316,54 @@ def test_raw_camera_ray_side_also_gets_the_gate_matched_hinge():
     evidence = motion._source_foot_ray_fit_evidence(points, rebounded)
     assert evidence['bySide']['right']['gaugeMode'] == 'raw_camera_ray'
 
+
+def test_flat_sole_material_gauge_removes_ankle_height_bias_but_rejects_wrong_yaw():
+    """Flat-sole gauge absorbs SMPL-vs-subject pitch drop without hiding yaw errors."""
+    names = ['pelvis', 'right_ankle', 'right_foot']
+    # Source pose has a floating heel (foot dropped -0.07 m below ankle) facing +X.
+    frames = [{
+        'sourceJoints': {
+            'pelvis': [0., 0.5, 0.],
+            'right_ankle': [0., 0.10, 0.],
+            'right_foot': [0.115, 0.03, 0.],
+        },
+        'boneSides': {'right_ankle->right_foot': [0., 0., 1.]},
+    } for _ in range(4)]
+    # Oblique camera with strong vertical sensitivity (-0.5*Y).
+    projection = np.array([[0.33, -0.03, -0.40], [0.07, -0.50, 0.10]])
+    geometry = {'sides': {'right': {
+        'ankleToFootJointLengthMeters': 0.135,
+        'heelFromAnkleLocalMeters': [-0.037, 0.021, -0.057],
+        'toeFromAnkleLocalMeters': [0.181, -0.010, 0.013],
+    }}}
+    # Observed 2-D ray corresponds to the steeper source ankle->foot drop.
+    source_vec = projection @ np.array([0.115, -0.07, 0.])
+    source_ray = source_vec / np.linalg.norm(source_vec)
+    rays = [{'leftFrame': i, 'rightFrame': i, 'alpha': 0.,
+             'sourceRay': source_ray, 'targetRay': source_ray} for i in range(4)]
+    gauge = motion._source_material_gauge_bias(
+        frames, names, rays, projection, geometry['sides'], 'right', 'right',
+        flat_sole_normal=np.array([0., 1., 0.]))
+    assert gauge is not None
+    assert gauge['candidatePoseContributes'] is False
+    # Verify calibrated ray matches a flat-sole candidate at source yaw (+X)
+    # and rejects a flat-sole candidate turned +25 deg away in yaw.
+    bias = gauge['biasRadians']
+    calibrated_target = _rot2(bias) @ source_ray
+    d = np.array([0.181, -0.010, 0.013]) - np.array([-0.037, 0.021, -0.057])
+    alpha_flat = float(np.arctan2(-d[2], d[0]))
+    tl = np.array([0.181, -0.010, 0.013])
+    for yaw_deg, expect_pass in ((0.0, True), (25.0, False)):
+        h_fwd = np.array([np.cos(np.deg2rad(yaw_deg)), 0., np.sin(np.deg2rad(yaw_deg))])
+        h_lat = np.cross(h_fwd, np.array([0., 1., 0.]))
+        b_fwd = np.cos(alpha_flat) * h_fwd + np.sin(alpha_flat) * np.array([0., 1., 0.])
+        b_up = np.cross(h_lat, b_fwd)
+        toe_rel = b_fwd * tl[0] + h_lat * tl[1] + b_up * tl[2]
+        cand_2d = projection @ toe_rel
+        cand_2d /= np.linalg.norm(cand_2d)
+        err_deg = abs(float(np.degrees(np.arctan2(
+            calibrated_target[0] * cand_2d[1] - calibrated_target[1] * cand_2d[0],
+            float(np.dot(calibrated_target, cand_2d))))))
+        assert (err_deg <= 15.0) is expect_pass
+
+

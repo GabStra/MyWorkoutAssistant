@@ -2152,8 +2152,13 @@ def _native_fullsole_coverage(evidence, side, frame_count, frame_positions=None)
             if (episode.get('regionRole') == 'full_sole'
                     and np.asarray(episode.get('surfaceNormal'), dtype=float).shape == (3,)
                     and np.isfinite(float(episode.get('planeOffsetMeters')))):
-                coverage |= ((positions >= episode['startFrame'] - 1e-9)
-                             & (positions <= episode['endFrame'] + 1e-9))
+                in_episode = ((positions >= episode['startFrame'] - 1e-9)
+                              & (positions <= episode['endFrame'] + 1e-9))
+                if (int(episode['startFrame']) == 0
+                        and int(episode['endFrame']) == len(active) - 1
+                        and active[0] and active[-1]):
+                    in_episode |= (positions >= len(active) - 1 - 1e-9) & (positions < len(active))
+                coverage |= in_episode
         return coverage & np.asarray([
             0 <= value < len(active) and active[int(np.clip(np.floor(value), 0, len(active)-1))]
             for value in positions], dtype=bool)
@@ -2610,6 +2615,12 @@ def _native_foot_material_contact_residuals(points, names, evidence, *, frame_po
             else:
                 active = (positions >= int(episode['startFrame']) - 1e-9) & (
                     positions <= int(episode['endFrame']) + 1e-9)
+                track_active = track.get('active')
+                if (int(episode['startFrame']) == 0 and int(episode['endFrame']) == count - 1
+                        and isinstance(track_active, (list, tuple, np.ndarray))
+                        and len(track_active) == count
+                        and bool(track_active[0]) and bool(track_active[-1])):
+                    active |= (positions >= count - 1 - 1e-9) & (positions < count)
             ankle, foot = points[:, ankle_i], points[:, foot_i]
             vector = foot - ankle
             lengths = np.linalg.norm(vector, axis=1)
@@ -2904,6 +2915,8 @@ def _native_side_axes_for_coordinates(rig, coordinates, evidence, frame_indices=
             for binding in episode_bindings:
                 positions_in_episode = ((positions >= binding['startFrame'])
                                         & (positions <= binding['endFrame']))
+                if wrap and binding['startFrame'] == 0 and binding['endFrame'] == len(active) - 1:
+                    positions_in_episode |= (positions >= binding['endFrame']) & (positions < len(active))
                 left_active = active[first]
                 right_active = active[last]
                 positions_in_episode &= left_active & right_active
@@ -3637,12 +3650,18 @@ def _independent_reviewed_sole_evidence(payload, evidence, names, *, _verified_r
 
 
 def validate_supported_shoe_orientation(payload, *, points=None, cursors=None,
-                                        signed_margins_out=None):
+                                        signed_margins_out=None,
+                                        _verified_dense_review_rows=None):
     """Check rendered shoe-up during full-sole contact at stored or dense times."""
     from .body_support_observation import materialize_stationary_sole_support
     verified_rows = []
     materialized = materialize_stationary_sole_support(
-        payload, _verified_dense_review_rows_out=verified_rows)
+        payload,
+        _verified_dense_review_rows=_verified_dense_review_rows,
+        _verified_dense_review_rows_out=(None if _verified_dense_review_rows is not None else verified_rows))
+    resolved_verified_rows = (
+        _verified_dense_review_rows if _verified_dense_review_rows is not None else verified_rows[0]
+    )
     evidence = support_evidence(payload, materialized=materialized)
     contacts = evidence.get('soleContacts', [])
     if not contacts:
@@ -3650,7 +3669,7 @@ def validate_supported_shoe_orientation(payload, *, points=None, cursors=None,
     names = payload.get('jointNames', [])
     if ((evidence.get('status') != 'confirmed' or not evidence_is_complete(evidence, names))
             and not _independent_reviewed_sole_evidence(
-                payload, evidence, names, _verified_rows=verified_rows[0])):
+                payload, evidence, names, _verified_rows=resolved_verified_rows)):
         return {'required': True, 'passed': False, 'reason': 'sole_orientation_evidence_unresolved'}
     frames = payload.get('frames') or []
     dense_input = points is not None

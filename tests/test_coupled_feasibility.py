@@ -61,11 +61,16 @@ def test_surface_restoration_rechecks_other_families():
                  'relaxedSupport': np.array([surface - 1.]),
                  'source': np.array([-surface if blocked else .001])}, True)
 
-    accepted = coupled_surface_restoration(initial, Layout(), evaluate)
+    def evaluate_support(state):
+        groups, _ = evaluate(state)
+        return {key: groups[key] for key in ('support', 'relaxedSupport')}
+
+    accepted = coupled_surface_restoration(initial, Layout(), evaluate, evaluate_support=evaluate_support)
     assert accepted['status'] == 'proposal'
     assert accepted['state'][0] > 0.
     rejected = coupled_surface_restoration(
-        initial, Layout(), lambda state, **kwargs: evaluate(state, blocked=True, **kwargs))
+        initial, Layout(), lambda state, **kwargs: evaluate(state, blocked=True, **kwargs),
+        evaluate_support=evaluate_support)
     assert rejected['status'] == 'no_improving_proposal'
     np.testing.assert_array_equal(rejected['state'], initial)
 
@@ -327,6 +332,31 @@ def test_joint_iteration_falls_back_when_balanced_model_is_unavailable(monkeypat
         np.array([0.]), np.ones((1, 1)), np.array([0.]), np.array([.5]), evaluate)
     assert result['status'] == 'proposal'
     assert result['model']['objectiveMode'] == 'fair'
+
+
+def test_joint_iteration_seeks_per_side_heading_interior_without_changing_gate():
+    def evaluate(state):
+        x, y = state
+        headings = {'sourceFoot:left': np.array([x]), 'sourceFoot:right': np.array([y])}
+        return {
+            **headings, 'material': np.array([-.2 + x - y]),
+            'trajectoryFit': np.array([1.]),
+            '_materialVectors': np.array([[1.2 - x + y, 0., 0.]]),
+            '_trajectoryVector': np.array([0.]),
+        }, bool(min(x, y) >= 0.)
+
+    outcome = coupled_restoration_iteration(
+        np.zeros(2), np.eye(2), np.zeros(2), np.array([.1, .1]), evaluate)
+    assert outcome['model']['objectiveMode'] == 'heading_interior'
+    assert np.min(outcome['state']) >= .001 - 1e-8
+    assert evaluate(outcome['state'])[0]['material'][0] > -.2
+
+    # An unreachable search interior must not reject an otherwise valid fit.
+    fallback = coupled_restoration_iteration(
+        np.zeros(2), np.eye(2), np.zeros(2), np.array([.1, .0005]), evaluate)
+    assert fallback['status'] == 'proposal'
+    assert fallback['model']['objectiveMode'] != 'heading_interior'
+    assert evaluate(fallback['state'])[1]
 
 
 def test_restoration_backtracks_actual_nonlinear_constraints():

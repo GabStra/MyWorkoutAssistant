@@ -2578,10 +2578,19 @@ def inferred_support_seed_can_defer(report, support_gates, *, source_audited,
                          isinstance(error, (int, float, np.number))
                          and not isinstance(error, (bool, np.bool_))
                          and np.isfinite(error) and error >= 0.)
+    equipment_ref = report.get('supportReferenceEquipment') or {}
+    equipment_deferable = (
+        equipment_ref.get('passed') is True
+        or ((equipment_ref.get('constraint') or {}).get('distanceSource')
+            == 'body_supported_rigid_bar_evidence'
+            and isinstance(equipment_ref.get('maximumSpacingErrorMeters'), (int, float, np.number))
+            and np.isfinite(float(equipment_ref['maximumSpacingErrorMeters'])))
+    )
     return bool(source_audited and (source_guard_passed or source_direction_only)
-                and contact_deferable
+                and contact_deferable and equipment_deferable
                 and all(report[key]['passed'] for key in support_gates
-                        if key not in ('supportReferenceGeometry', 'supportReferenceContacts')))
+                        if key not in ('supportReferenceGeometry', 'supportReferenceContacts',
+                                       'supportReferenceEquipment')))
 
 
 def support_reference_anatomy_metrics(points, names, reference):
@@ -19295,6 +19304,52 @@ def _prepare_source_projection_fit_constraints(
             heading_offset = float(np.median(unwrapped_offsets))
         cosine, sine = np.cos(heading_offset), np.sin(heading_offset)
         heading_rotation = np.asarray([[cosine, -sine], [sine, cosine]])
+        # Aggregate stationary full-sole episodes to their robust circular-median
+        # ray so a motionless planted shoe does not chase per-frame 2-D detector
+        # jitter while keeping dynamic (non-stationary) rays strictly per-frame.
+        stationary_sides = set()
+        if isinstance(body_support, dict):
+            for joint_name in body_support.get('stationaryJoints') or ():
+                if str(joint_name).endswith(('_ankle', '_foot')):
+                    stationary_sides.add(str(joint_name).split('_', 1)[0])
+        if (payload.get('canonicalExecution') or {}).get('stance') == 'stationary_bilateral':
+            stationary_sides.update(('left', 'right'))
+        stationary_ray_groups = {}
+        side_has_dynamic_state = any(
+            item['state'] in ('toe_only', 'heel_only', 'airborne')
+            for item in side_rays
+        )
+        side_is_stationary_stance = (
+            motion_side in stationary_sides
+            and not side_has_dynamic_state
+            and any(item['state'] == 'full_sole' for item in side_rays)
+        )
+        for ray in side_rays:
+            group_key = ray.get('stationaryAnchorGroupId')
+            if group_key is not None and ray['state'] != 'full_sole':
+                group_key = None
+            if group_key is None and side_is_stationary_stance:
+                group_key = f'__stationary_full_sole__:{motion_side}'
+            if group_key is not None:
+                stationary_ray_groups.setdefault(group_key, []).append(ray)
+        for group_key, group_rays in stationary_ray_groups.items():
+            if len(group_rays) < 3:
+                continue
+            angles = np.asarray([float(item['sourceAngle']) for item in group_rays], dtype=float)
+            center_angle = float(np.arctan2(np.mean(np.sin(angles)), np.mean(np.cos(angles))))
+            unwrapped = np.arctan2(np.sin(angles - center_angle), np.cos(angles - center_angle))
+            consensus_angle = float(center_angle + np.median(unwrapped))
+            consensus_ray = np.asarray([np.cos(consensus_angle), np.sin(consensus_angle)], dtype=float)
+            dispersion_p95 = float(np.percentile(
+                np.abs(np.degrees(np.arctan2(
+                    np.sin(angles - consensus_angle), np.cos(angles - consensus_angle)))), 95))
+            for item in group_rays:
+                item['rawSourceRay'] = np.asarray(item['sourceRay'], dtype=float).copy()
+                item['rawSourceAngle'] = float(item['sourceAngle'])
+                item['sourceRay'] = consensus_ray.copy()
+                item['sourceAngle'] = consensus_angle
+                item['stationaryRayAggregation'] = 'stationary_full_sole_circular_median'
+                item['stationaryRayDispersionP95Degrees'] = dispersion_p95
         for ray in side_rays:
             ray['targetRay'] = heading_rotation @ ray['sourceRay']
             ray['headingOffsetRadians'] = heading_offset
@@ -19312,27 +19367,39 @@ def _prepare_source_projection_fit_constraints(
                         'acceptanceMinimumRatio': .85,
                     }
             source_foot_ray_observations.append(ray)
-        if not stance_offsets:
-            # Without any full-sole stance frame the absolute angle between a
-            # 2D toe-keypoint ray and the reconstructed material toe vector is
-            # not identifiable: the ray gauge carries a per-clip constant bias
-            # the stance calibration cannot measure. Estimate that single
-            # constant from the fixed authoritative SOURCE observations only
-            # (the source pose's own material toe vectors against the same
-            # rays). Candidates never contribute, so every per-frame angular
-            # change and any candidate heading deviation from the source stay
-            # fully observable; only the unobservable constant is absorbed.
-            gauge = _source_material_gauge_bias(
-                frames, names, side_rays, projection,
-                (payload.get('nativeFootGeometry') or {}).get('sides'),
-                motion_side, source_side,
-            )
-            if gauge is not None:
-                for ray in side_rays:
-                    ray['materialGaugeBiasRadians'] = gauge['biasRadians']
-                    ray['materialGaugeSampleCount'] = gauge['sampleCount']
-                    ray['materialGaugeDispersionP95Degrees'] = gauge['dispersionP95Degrees']
-                source_foot_material_gauge_by_side[source_side] = gauge
+        # Calibrate the constant material-toe gauge offset from fixed SOURCE data
+        # only (candidates never contribute). When full-sole stance frames exist,
+        # flatten the source foot's pitch onto the support plane normal while
+        # preserving its exact source 3-D yaw so avatar-vs-subject ankle height
+        # does not inject a constant vertical-drop projection bias.
+        full_sole_rays_for_gauge = [item for item in side_rays if item['state'] == 'full_sole']
+        flat_sole_normal = None
+        if stance_offsets and len(full_sole_rays_for_gauge) >= 3:
+            sole_normal = None
+            for contact in (body_support.get('soleContacts') or ()):
+                joints = contact.get('joints') or ()
+                if len(joints) == 3 and str(joints[1]).split('_', 1)[0] == motion_side and contact.get('normal') is not None:
+                    sole_normal = np.asarray(contact['normal'], dtype=float)
+                    break
+            flat_sole_normal = np.asarray([0., 1., 0.], dtype=float) if sole_normal is None else sole_normal
+        from .native_foot_geometry import promote_native_foot_geometry
+        resolved_foot_geometry = (
+            payload.get('nativeFootGeometry') or promote_native_foot_geometry(payload) or {}
+        )
+        gauge = _source_material_gauge_bias(
+            frames, names,
+            full_sole_rays_for_gauge if flat_sole_normal is not None else side_rays,
+            projection,
+            resolved_foot_geometry.get('sides'),
+            motion_side, source_side,
+            flat_sole_normal=flat_sole_normal,
+        )
+        if gauge is not None:
+            for ray in side_rays:
+                ray['materialGaugeBiasRadians'] = gauge['biasRadians']
+                ray['materialGaugeSampleCount'] = gauge['sampleCount']
+                ray['materialGaugeDispersionP95Degrees'] = gauge['dispersionP95Degrees']
+            source_foot_material_gauge_by_side[source_side] = gauge
         if len(stance_toe_offsets) >= 3:
             toe_offset = np.median(np.asarray(stance_toe_offsets), axis=0)
             source_foot_point_offset_by_side[source_side] = toe_offset.tolist()
@@ -20509,7 +20576,7 @@ def _source_projection_point_observations(constraint):
 
 
 def _source_material_gauge_bias(frames, names, rays, projection, geometry_sides,
-                                motion_side, source_side):
+                                motion_side, source_side, *, flat_sole_normal=None):
     """Estimate one side's constant camera-ray gauge bias from fixed source data.
 
     The returned ``biasRadians`` is the circular median of the signed angle
@@ -20517,10 +20584,11 @@ def _source_material_gauge_bias(frames, names, rays, projection, geometry_sides,
     the same native foot geometry the fit gate scores. It is computed only
     from retained source observations, never from a candidate, so applying it
     cannot conceal a candidate heading that differs from the source: such a
-    candidate still shows the full deviation in its residual. It returns
-    ``None`` when the constant-bias estimate is not identifiable (fewer than
-    three finite residuals, missing material geometry, or a non-finite
-    median), leaving the existing absolute ray behaviour untouched.
+    candidate still shows the full deviation in its residual. When
+    ``flat_sole_normal`` is provided for full-sole stance frames, only the
+    source foot's pitch/roll is flattened onto that support plane (preserving
+    exact source 3-D yaw) so avatar-vs-subject ankle height does not bias the
+    flat-sole material projection.
     """
     if (not isinstance(geometry_sides, dict) or len(rays) < 3
             or projection is None or not frames):
@@ -20529,6 +20597,23 @@ def _source_material_gauge_bias(frames, names, rays, projection, geometry_sides,
     if not isinstance(side_geometry, dict):
         return None
     from .native_foot_geometry import native_foot_marker_world
+    plane_normal = None
+    alpha_flat = 0.
+    toe_local = None
+    ref_length = None
+    if flat_sole_normal is not None:
+        normal_arr = np.asarray(flat_sole_normal, dtype=float)
+        if normal_arr.shape == (3,) and np.isfinite(normal_arr).all() and np.linalg.norm(normal_arr) > 1e-8:
+            plane_normal = normal_arr / float(np.linalg.norm(normal_arr))
+            heel_local = np.asarray(side_geometry.get('heelFromAnkleLocalMeters'), dtype=float)
+            toe_local = np.asarray(side_geometry.get('toeFromAnkleLocalMeters'), dtype=float)
+            ref_length = float(side_geometry.get('ankleToFootJointLengthMeters') or 0.)
+            if (heel_local.shape != (3,) or toe_local.shape != (3,)
+                    or not np.isfinite(heel_local).all() or not np.isfinite(toe_local).all()
+                    or not np.isfinite(ref_length) or ref_length <= 0.):
+                return None
+            sole_delta = toe_local - heel_local
+            alpha_flat = float(np.arctan2(-sole_delta[2], sole_delta[0]))
     residuals = []
     try:
         for ray in rays:
@@ -20536,12 +20621,6 @@ def _source_material_gauge_bias(frames, names, rays, projection, geometry_sides,
             alpha = float(ray['alpha'])
             if not 0 <= left < len(frames) or not 0 <= right < len(frames):
                 continue
-            axis_key = f'{motion_side}_ankle->{motion_side}_foot'
-            axis = (np.asarray(frames[left].get('boneSides', {}).get(axis_key), dtype=float) * (1. - alpha)
-                    + np.asarray(frames[right].get('boneSides', {}).get(axis_key), dtype=float) * alpha)
-            if axis.shape != (3,) or not np.isfinite(axis).all():
-                continue
-            axis = axis / max(float(np.linalg.norm(axis)), 1e-12)
             left_pose = frames[left].get('sourceJoints') or frames[left].get('joints') or {}
             right_pose = frames[right].get('sourceJoints') or frames[right].get('joints') or {}
             def source_point(name):
@@ -20554,11 +20633,35 @@ def _source_material_gauge_bias(frames, names, rays, projection, geometry_sides,
             foot = source_point(f'{motion_side}_foot')
             if ankle is None or foot is None:
                 continue
-            heel, toe = native_foot_marker_world(ankle, foot, axis, side_geometry)
-            vector = projection @ (toe - ankle)
+            if plane_normal is not None:
+                bone = foot - ankle
+                length = float(np.linalg.norm(bone))
+                if length <= 1e-9:
+                    continue
+                horizontal = bone - float(np.dot(bone, plane_normal)) * plane_normal
+                horiz_len = float(np.linalg.norm(horizontal))
+                if horiz_len <= 1e-9:
+                    continue
+                h_fwd = horizontal / horiz_len
+                h_lat = np.cross(h_fwd, plane_normal)
+                h_lat /= max(float(np.linalg.norm(h_lat)), 1e-12)
+                b_fwd = np.cos(alpha_flat) * h_fwd + np.sin(alpha_flat) * plane_normal
+                b_up = np.cross(h_lat, b_fwd)
+                factor = length / ref_length
+                toe_rel = (b_fwd * toe_local[0] + h_lat * toe_local[1] + b_up * toe_local[2]) * factor
+                vector = projection @ toe_rel
+            else:
+                axis_key = f'{motion_side}_ankle->{motion_side}_foot'
+                axis = (np.asarray(frames[left].get('boneSides', {}).get(axis_key), dtype=float) * (1. - alpha)
+                        + np.asarray(frames[right].get('boneSides', {}).get(axis_key), dtype=float) * alpha)
+                if axis.shape != (3,) or not np.isfinite(axis).all():
+                    continue
+                axis = axis / max(float(np.linalg.norm(axis)), 1e-12)
+                heel, toe = native_foot_marker_world(ankle, foot, axis, side_geometry)
+                vector = projection @ (toe - ankle)
             if not np.isfinite(vector).all() or float(np.linalg.norm(vector)) <= 1e-9:
                 continue
-            target = np.asarray(ray['targetRay'], dtype=float)
+            target = np.asarray(ray.get('rawSourceRay', ray.get('sourceRay', ray.get('targetRay'))), dtype=float)
             residuals.append(float(np.degrees(np.arctan2(
                 target[0] * vector[1] - target[1] * vector[0],
                 float(np.dot(target, vector))))))
@@ -29099,7 +29202,14 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     'maximumSpacingErrorMeters'),
                 **grip_projection_metrics,
             }
-            if grip_projection_metrics['passed']:
+            grip_accepted = bool(
+                grip_projection_metrics['passed']
+                or (defer_support_seed
+                    and grip_projection_metrics['equipment'].get('passed') is True
+                    and grip_projection_metrics['alignment'].get('passed') is True
+                    and grip_projection_metrics['anatomy'].get('passed') is True)
+            )
+            if grip_accepted:
                 rig.initial[:] = gripped
                 reference = gripped_reference
                 initialized_points = reference
@@ -29112,6 +29222,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 rig.initial[:] = before_grip_coordinates
         if (report.get('supportInitializationStrategy') ==
                 'bounded_joint_root_and_closed_chain_legs'
+                and not defer_support_seed
                 and not report['supportReferenceEquipment'].get('passed')):
             return payload, {
                 **report,
@@ -32475,21 +32586,14 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 native_contact_reach._values = None
             bound_material.update(values=values, tracks=native_foot_tracks)
 
+        from .coupled_symmetric_basis import (
+            initial_compact_support_surface, solve_coupled_smooth_proposal,
+        )
         inferred_material_state_binder = bind_material_state
         coordinates = np.asarray(coordinates, dtype=float).reshape(count, rig.width)
-        geometry = native_torso_shell_geometry(
-            rig.decode(coordinates), names, binding=layout.source_torso_binding)
-        back = np.asarray(geometry['upperBackQuads'], dtype=float).reshape(count, -1, 3)
-        centers = np.mean(back, axis=1)
         start, end = fit_contract['cycleFrameRange']
-        central = np.median(centers[start:end + 1], axis=0)
-        anchor = start + int(np.argmin(np.linalg.norm(centers[start:end + 1] - central, axis=1)))
-        anchor_back = back[anchor]
-        center = np.mean(anchor_back, axis=0)
-        center[1] = float(np.min(anchor_back[:, 1]))
-        half_extents = np.clip(np.ptp(anchor_back[:, (0, 2)], axis=0) / 2. + .05, .02, 1.99)
-        surface = {'center': center, 'normal': [0., 1., 0.], 'axisU': [1., 0., 0.],
-                   'halfExtents': half_extents}
+        anchor, surface = initial_compact_support_surface(
+            rig.decode(coordinates), names, layout.source_torso_binding, (start, end))
         activation = np.zeros(count)
         activation[start:end + 1] = 1.
         state = layout.pack(coordinates, surface, activation)
@@ -32564,7 +32668,69 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             except (KeyError, TypeError, ValueError, OverflowError) as error:
                 report['coupledSupportFit']['diagnosticCaptureError'] = str(error)
 
-        pose_blocks = coupled_pose_component_blocks(
+        smooth_pre_solved = False
+        if (validation_candidate is None and monotonic() < optimization_deadline
+                and int(max_evaluations) > 0):
+            try:
+                traj_lim = None
+                if trajectory_fit_target is not None:
+                    traj_lim = float(trajectory_fit_evidence(
+                        rig.decode(coordinates), trajectory_fit_target, names, scale,
+                        root_index=rig.root, pinned=pinned,
+                        support_evidence=fit_support_evidence,
+                        source_projection_constraint=source_projection_constraint,
+                        source_camera=((payload.get('sourcePoseCameraReference') or {}).get('camera') or {}),
+                        source_contact_mask=source_contact_pinned,
+                    )['limitMeters'])
+                smooth_budget = min(optimization_deadline, monotonic() + min(58., max(48., (optimization_deadline - monotonic()) * 0.56)))
+                smooth_state, smooth_info = solve_coupled_smooth_proposal(
+                    layout=layout, initial_state=selected, rig=rig, payload=payload,
+                    source_audit=source_audit, cyclic=cyclic, cursors=cursors,
+                    floor_y=floor, fit_contact_pinned=fit_contact_pinned,
+                    source_projection_constraint=source_projection_constraint,
+                    trajectory_fit_target=trajectory_fit_target,
+                    trajectory_fit_limit=traj_lim,
+                    gate_articulation_reference=gate_articulation_reference,
+                    support_articulation_reference=support_articulation_reference,
+                    equipment=equipment,
+                    production_sampling_rig=production_sampling_rig,
+                    bind_material_state=bind_material_state,
+                    material_tracks=original_material_tracks,
+                    foot_scale=fit_support_evidence.get('_nativeFootScale'),
+                    anatomy_reference=fit_anatomy_reference,
+                    direction_authority=direction_authority,
+                    fps=fps,
+                    hold_weights=hold_weights,
+                    settling_limit=settling_limit,
+                    deadline=smooth_budget, harmonics=5, max_nfev=32,
+                )
+                report['coupledSupportFit']['smoothCoupledPreSolve'] = smooth_info
+                selected = smooth_state
+                inferred_support_selected = (layout, selected.copy())
+                coupled_solved = SimpleNamespace(
+                    x=selected[:layout.pose_size].copy(),
+                    nfev=int(smooth_info['nfev']), status=1,
+                    cost=float(smooth_info['finalCost']),
+                )
+                evaluations += int(smooth_info['nfev'])
+                # Bind a lightweight objective for support_rows reuse in restoration.
+                objective = CoupledSupportObjective(
+                    layout=layout, initial_state=selected,
+                    pose_basis=np.eye(layout.pose_size, 1), anchor_frame=anchor,
+                    payload=source_payload, source_audit=source_audit, rig=rig,
+                    pose_residual=residual, pose_jacobian=full_pose_jacobian,
+                    playback_sampler=playback_sampler, cursors=cursors, cyclic=cyclic,
+                    support_weight=CONTACT_FIT_WEIGHT, deadline=optimization_deadline,
+                    pose_support_mask=support_mask, activation_preference_meters=.002,
+                    bind_state=bind_material_state if material_anchors else None)
+                capture_selected_state(objective, selected)
+                smooth_pre_solved = True
+            except (TimeoutError, ValueError, KeyError, TypeError, np.linalg.LinAlgError) as error:
+                report['coupledSupportFit']['smoothCoupledPreSolve'] = {
+                    'status': 'fallback_to_pose_blocks', 'error': str(error),
+                }
+
+        pose_blocks = [] if smooth_pre_solved else coupled_pose_component_blocks(
             rig, prioritize_feet=source_direction_guard_required)
         for block_index, (joint_names, components) in enumerate(pose_blocks):
             remaining = int(max_evaluations) - evaluations
@@ -32640,7 +32806,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 coupled_source_support_direction,
                 coupled_canonical_contact_direction,
                 inferred_scene_rotation_contacts_allowed,
-                coupled_surface_restoration,
+                coupled_surface_restoration, coupled_support_margins,
                 coupled_inferred_timing_margins, coupled_support_chain_direction,
                 coupled_key_material_corrections, coupled_knee_excursion_margins,
                 coupled_source_support_margins, coupled_joint_and_canonical_margins,
@@ -32658,8 +32824,12 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             restoration_report['timingHypothesisPolicy'] = (
                 'preserve_initial_binary_inference_not_observed_contact')
             restoration_report['evaluationWork'] = {
-                'fullCalls': 0, 'derivativeCalls': 0,
-                'snapshotSeconds': 0., 'relaxedSupportSeconds': 0.,
+                'fullCalls': 0, 'derivativeCalls': 0, 'surfaceDerivativeCalls': 0,
+                'setupSeconds': 0., 'snapshotSeconds': 0., 'relaxedSupportSeconds': 0.,
+                'jointCanonicalSeconds': 0., 'denseJointContactSeconds': 0.,
+                'canonicalShoeSeconds': 0., 'shoeOrientationSeconds': 0.,
+                'canonicalStanceSeconds': 0., 'sourceSupportSeconds': 0.,
+                'temporalDiscontinuitySeconds': 0., 'trajectorySeconds': 0.,
                 'sourceFootSeconds': 0., 'independentChecksSeconds': 0.,
             }
             restoration_report['independentFailureCounts'] = {}
@@ -32692,16 +32862,21 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
 
             capture_selected_state(objective, selected, restoration_sampling_rig)
 
-            def restoration_evaluate(state_value, *, derivative=False):
+            def restoration_evaluate(state_value, *, derivative=False, support_only=False):
                 nonlocal physical_scales, initial_policy, initial_temporal, initial_source_sides, initial_dense_joint_indices
                 work = restoration_report['evaluationWork']
-                work['derivativeCalls' if derivative else 'fullCalls'] += 1
+                work_key = ('surfaceDerivativeCalls' if support_only else
+                            'derivativeCalls' if derivative else 'fullCalls')
+                work[work_key] = work.get(work_key, 0) + 1
+                started_setup = monotonic()
                 q, _, activation = layout.unpack(state_value)
                 bind_material_state(state_value)
+                decoded_keys = rig.decode(q)
                 sub_q = sample_rig_coordinates(
                     {**playback_rig, 'coordinates': q}, subframe_cursors, wrap=cyclic)
-                update_inferred_anchor_targets(rig.decode(q), rig.decode(sub_q))
+                update_inferred_anchor_targets(decoded_keys, rig.decode(sub_q))
                 sampling = restoration_sampling_rig(q)
+                work['setupSeconds'] += monotonic() - started_setup
 
                 def temporal_checks(points):
                     started_check = monotonic()
@@ -32731,6 +32906,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     return values
 
                 started_snapshot = monotonic()
+                indep_before = work['independentChecksSeconds']
                 snapshot = coupled_feasibility_snapshot(
                     layout=layout, state=state_value, rig=rig, sampling_rig=sampling,
                     cursors=cursors, cyclic=cyclic,
@@ -32738,22 +32914,45 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     anatomy_reference=fit_anatomy_reference, fps=fps,
                     direction_authority=direction_authority, support_mask=bilateral,
                     temporal_checks=(lambda points: {}) if derivative else temporal_checks,
-                    policy_failures=(lambda points, coordinates: set()) if derivative else policy_failures)
-                work['snapshotSeconds'] += monotonic() - started_snapshot
+                    policy_failures=(lambda points, coordinates: set()) if derivative else policy_failures,
+                    support_only=support_only)
+                indep_delta = work['independentChecksSeconds'] - indep_before
+                work['snapshotSeconds'] += max(0., (monotonic() - started_snapshot) - indep_delta)
+                started_support = monotonic()
+                relaxed_support = 1. - np.abs(objective.support_rows(
+                    state_value,
+                    key_rows=snapshot['keyRelaxedRows'],
+                    dense_rows=snapshot['denseRelaxedRows'])) / .002
+                coverage_margin, _ = inferred_support_coverage_margin(
+                    source_payload, activation, source_audit=source_audit,
+                    fit_contract=layout.contract)
+                timing_hypothesis = coupled_inferred_timing_margins(
+                    activation, initial_timing_active)
+                work['relaxedSupportSeconds'] += monotonic() - started_support
+                if support_only:
+                    return {
+                        'support': coupled_support_margins(snapshot),
+                        'relaxedSupport': relaxed_support,
+                        'timingHypothesis': timing_hypothesis,
+                        'supportCoverage': np.asarray([coverage_margin], dtype=float),
+                    }
+                started_jc = monotonic()
                 groups, physical_scales = coupled_margin_groups(snapshot, physical_scales=physical_scales)
                 canonical_vectors = []
                 groups.update(coupled_joint_and_canonical_margins(
-                    rig.decode(q), fit_contact_targets, fit_contact_pinned,
+                    decoded_keys, fit_contact_targets, fit_contact_pinned,
                     snapshot['densePoints'], names, payload.get('canonicalExecution'),
                     canonical_vectors_out=canonical_vectors))
                 if canonical_vectors:
                     groups['_canonicalPoseVectors'] = canonical_vectors[0]
                 if 'jointContact' in groups:
                     groups['_jointContactVectors'] = (
-                        (rig.decode(q) - fit_contact_targets)[fit_contact_pinned]
+                        (decoded_keys - fit_contact_targets)[fit_contact_pinned]
                         / KEYFRAME_CONTACT_LIMIT_METERS)
+                work['jointCanonicalSeconds'] += monotonic() - started_jc
+                started_djc = monotonic()
                 dense_joint_margins, dense_joint_indices = coupled_dense_joint_contact_margins(
-                    payload, sampling, rig.decode(q), fit_contact_targets,
+                    payload, sampling, decoded_keys, fit_contact_targets,
                     snapshot['densePoints'], cursors,
                     source_review_cache=dense_joint_source_review_cache)
                 if initial_dense_joint_indices is None:
@@ -32762,33 +32961,38 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     raise ValueError('dense playback joint contact coverage changed')
                 if len(dense_joint_margins):
                     groups['denseJointContact'] = dense_joint_margins
+                work['denseJointContactSeconds'] += monotonic() - started_djc
+                started_cs = monotonic()
                 shoe_margins = coupled_canonical_shoe_margins(
                     payload, sampling, snapshot['densePoints'], cursors, snapshot['denseAxes'])
                 if shoe_margins is not None:
                     groups['canonicalMaterialShoe'] = shoe_margins
+                work['canonicalShoeSeconds'] += monotonic() - started_cs
+                started_so = monotonic()
                 orientation_margins = coupled_shoe_orientation_margins(
-                    payload, sampling, rig.decode(q), fit_contact_targets,
-                    snapshot['densePoints'], cursors)
+                    payload, sampling, decoded_keys, fit_contact_targets,
+                    snapshot['densePoints'], cursors,
+                    source_review_cache=dense_joint_source_review_cache)
                 if orientation_margins is not None:
                     groups['shoeOrientation'] = orientation_margins
+                work['shoeOrientationSeconds'] += monotonic() - started_so
+                started_st = monotonic()
                 stance_vectors = []
                 stance_margins = coupled_canonical_stance_margins(
-                    payload, sampling, rig.decode(q), fit_contact_targets,
+                    payload, sampling, decoded_keys, fit_contact_targets,
                     snapshot['densePoints'], cursors, snapshot['denseAxes'], vectors_out=stance_vectors)
                 if stance_margins is not None:
                     groups['canonicalStance'] = stance_margins
                     groups['_canonicalStanceVectors'] = stance_vectors[0]
-                groups['timingHypothesis'] = coupled_inferred_timing_margins(
-                    activation, initial_timing_active)
-                coverage_margin, _ = inferred_support_coverage_margin(
-                    source_payload, activation, source_audit=source_audit,
-                    fit_contract=layout.contract)
+                work['canonicalStanceSeconds'] += monotonic() - started_st
+                groups['timingHypothesis'] = timing_hypothesis
                 groups['supportCoverage'] = np.asarray([coverage_margin], dtype=float)
                 if snapshot['materialVectors']:
                     groups['_materialVectors'] = np.asarray(
                         list(snapshot['materialVectors'].values()), dtype=float).ravel()
-                points = sample_rig(sampling, np.arange(count, dtype=float), wrap=cyclic)
-                envelope = source_knee_envelope_metrics(gate_articulation_reference, rig.decode(q), names)
+                points = snapshot['keyPoints']
+                started_ss = monotonic()
+                envelope = source_knee_envelope_metrics(gate_articulation_reference, decoded_keys, names)
                 if not envelope.get('available') and envelope.get('passed') is not True:
                     raise ValueError('source knee envelope authority unavailable')
                 if envelope.get('available'):
@@ -32811,11 +33015,27 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                         points, support_articulation_reference, names,
                         interior=KNEE_EXCURSION_SEARCH_INTERIOR).items():
                     groups[f'kneeExcursion:{knee}'] = np.asarray([margin], dtype=float)
+                work['sourceSupportSeconds'] += monotonic() - started_ss
+                started_td = monotonic()
                 groups['temporal'] = coupled_temporal_margins(
                     points, shake_basis, fps=fps, jerk_limit=jerk_limit)
                 groups['motionDiscontinuity'] = coupled_discontinuity_margins(
                     points, names, root_joint=names[rig.root], fps=fps,
                     reference_tracks=restoration_source_tracks)
+                if cyclic:
+                    from .motion_placement import (
+                        ROOT_MOTION_LIMIT_BODY_RATIO, root_motion_second_differences,
+                    )
+                    from .physical_validation import body_scale
+                    dense = snapshot['densePoints']
+                    root = dense[:, names.index('pelvis')]
+                    # The repeated playback validator sees the same wrap rows.
+                    wrapped = np.concatenate((root[-1:], root, root[:1]))
+                    limit = ROOT_MOTION_LIMIT_BODY_RATIO * body_scale(dense, names)
+                    groups['loopRootContinuity'] = (
+                        1. - root_motion_second_differences(wrapped, fps * 4) / limit)
+                work['temporalDiscontinuitySeconds'] += monotonic() - started_td
+                started_tr = monotonic()
                 trajectory = trajectory_fit_evidence(
                     points, trajectory_fit_target if trajectory_fit_target is not None else target,
                     names, scale, root_index=rig.root, pinned=pinned,
@@ -32848,10 +33068,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     required = (ROOT_TRAVEL_MINIMUM_PRESERVED_RATIO * restoration_root_target
                                 - ROOT_TRAVEL_PRESERVATION_TOLERANCE_METERS)
                     groups['rootTravel'] = np.asarray([(travel - required) / max(scale, 1e-12)])
-                started_support = monotonic()
-                groups['relaxedSupport'] = 1. - np.abs(objective.support_rows(
-                    state_value, dense_rows=snapshot['denseRelaxedRows'])) / .002
-                work['relaxedSupportSeconds'] += monotonic() - started_support
+                work['trajectorySeconds'] += monotonic() - started_tr
+                groups['relaxedSupport'] = relaxed_support
                 if source_projection_constraint.get('sourceFootRayObservations'):
                     started_source = monotonic()
                     source_rows, _ = coupled_source_foot_margins(
@@ -32892,7 +33110,9 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             placement_branch_attempted = False
             try:
                 surface_step = coupled_surface_restoration(
-                    selected, layout, restoration_evaluate, deadline=optimization_deadline)
+                    selected, layout, restoration_evaluate, deadline=optimization_deadline,
+                    evaluate_support=lambda value: restoration_evaluate(
+                        value, derivative=True, support_only=True))
                 restoration_report['surfaceBlock'] = {
                     key: value for key, value in surface_step.items() if key != 'state'}
                 if surface_step['status'] == 'proposal':
@@ -32916,6 +33136,21 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     names, fit_contact_pinned, source_contact_pinned, inferred_anchor_authorities)
 
             while monotonic() < optimization_deadline:
+                # If every hard family and independent check already passes, skip
+                # redundant finite-difference chart construction.
+                try:
+                    pre_groups, pre_indep = restoration_evaluate(selected)
+                    hard_min = min(
+                        (float(np.min(np.asarray(vals, float), initial=0.))
+                         for key, vals in pre_groups.items()
+                         if key not in COUPLED_VECTOR_KEYS and key != 'relaxedSupport'),
+                        default=0.,
+                    )
+                    if pre_indep and hard_min >= 0.:
+                        restoration_report['status'] = 'all_hard_families_feasible'
+                        break
+                except (ValueError, KeyError, TypeError, ContactFootIKUnreachable):
+                    pass
                 chart, chart_lower, chart_upper = [], [], []
 
                 def add_restoration_direction(direction, low, high):
@@ -33053,6 +33288,22 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                                     direction[:layout.pose_size] = (native_contact * wave[:, None]).ravel()
                                     add_restoration_direction(direction, -.03, .03)
                     if trajectory_fit_target is not None:
+                        if cyclic:
+                            current = rig.decode(q)
+                            closure_target = current.copy()
+                            clock = np.arange(count, dtype=float)
+                            width = max(1., .12 * fps)
+                            taper = (np.exp(-.5 * (clock / width) ** 2)
+                                     - np.exp(-.5 * ((clock - count + 1) / width) ** 2))
+                            root_gap = current[-1, rig.root] - current[0, rig.root]
+                            closure_target += .5 * taper[:, None, None] * root_gap
+                            closure_target[fit_contact_pinned] = current[fit_contact_pinned]
+                            endpoint = coupled_source_headroom_direction(
+                                rig, q, closure_target, fit_contact_pinned, jacobian=jacobian)
+                            if endpoint is not None:
+                                direction = np.zeros(layout.size)
+                                direction[:layout.pose_size] = endpoint.ravel()
+                                add_restoration_direction(direction, 0., .03)
                         headroom = coupled_source_headroom_direction(
                             rig, q, trajectory_fit_target, fit_contact_pinned, jacobian=jacobian)
                         if headroom is not None:
@@ -33114,11 +33365,19 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     timing[layout.timing_start + anchor] = 0.
                     if np.any(timing):
                         add_restoration_direction(timing, -.05, .05)
+                support_only_cols = [
+                    idx for idx, direction in enumerate(chart)
+                    if not np.any(direction[:layout.pose_size])
+                    and not np.any(direction[layout.timing_end:])
+                ]
                 try:
                     restored = coupled_restoration_iteration(
                         selected, np.column_stack(chart), np.asarray(chart_lower), np.asarray(chart_upper),
                         restoration_evaluate,
                         evaluate_derivative=lambda value: restoration_evaluate(value, derivative=True),
+                        evaluate_support_derivative=lambda value: restoration_evaluate(
+                            value, derivative=True, support_only=True),
+                        support_only_columns=support_only_cols,
                         deadline=optimization_deadline, soft_families=('relaxedSupport',),
                         state_bounds=(state_lower, state_upper))
                     restoration_report['iterations'].append(
@@ -38332,10 +38591,28 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
     if coupled_validation:
         serialized = (candidate.get('fixedRig') or {}).get('coordinates') if isinstance(candidate, dict) else None
         try:
-            serialized_pose = np.asarray(serialized, dtype=float).reshape(-1) if serialized is not None else None
-        except (TypeError, ValueError):
-            serialized_pose = None
-        preserved = serialized_pose is not None and np.array_equal(serialized_pose, selected_pose)
+            serialized_pose = np.asarray(serialized, dtype=float).copy() if serialized is not None else None
+            if serialized_pose is not None:
+                placement = (candidate.get('scenePlacement') or {}) if isinstance(candidate, dict) else {}
+                if placement.get('version') == 1 and serialized_pose.ndim == 2:
+                    inv_rot = Rotation.from_rotvec(placement['rotationVector']).inv()
+                    serialized_pose[:, :3] = inv_rot.apply(
+                        serialized_pose[:, :3] + np.asarray(placement['originAfterRotation'], dtype=float))
+                    rot_names = (candidate.get('fixedRig') or {}).get('rotationJointNames') or []
+                    root_name = rig.names[rig.root]
+                    if root_name in rot_names:
+                        slot = 3 + 3 * rot_names.index(root_name)
+                        serialized_pose[:, slot:slot + 3] = (
+                            inv_rot * Rotation.from_rotvec(serialized_pose[:, slot:slot + 3])).as_rotvec()
+                    preserved = (
+                        serialized_pose.size == selected_pose.size
+                        and bool(np.allclose(serialized_pose.reshape(-1), selected_pose, rtol=0., atol=1e-11)))
+                else:
+                    preserved = bool(np.array_equal(serialized_pose.reshape(-1), selected_pose))
+            else:
+                preserved = False
+        except (KeyError, TypeError, ValueError):
+            preserved = False
         report['coupledSupportFit']['initialValidationPosePreserved'] = bool(preserved)
         if report.get('applied') and not preserved:
             report.update(applied=False, reason='coupled_validation_changed_selected_pose')

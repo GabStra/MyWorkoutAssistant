@@ -3,6 +3,39 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 
 
+def _world_rotations_subset(rig, coordinates, target_joints):
+    """Compute world rotation matrices only for target_joints and their ancestors."""
+    values = np.asarray(coordinates, dtype=float).reshape(-1, len(rig['coordinates'][0]))
+    names = rig['jointNames']
+    parents = rig['parents']
+    needed = set()
+    for joint in target_joints:
+        cur = int(joint)
+        while cur >= 0 and cur not in needed:
+            needed.add(cur)
+            cur = int(parents[cur])
+    slots = {names.index(name): index for index, name in enumerate(rig['rotationJointNames'])}
+    active_joints = [j for j in rig['order'] if j in needed and j in slots]
+    slot_indices = [slots[j] for j in active_joints]
+    rotvecs = values[:, 3:].reshape(len(values), -1, 3)
+    if slot_indices:
+        local_mats = Rotation.from_rotvec(
+            rotvecs[:, slot_indices, :].reshape(-1, 3)
+        ).as_matrix().reshape(len(values), len(slot_indices), 3, 3)
+        local_by_joint = {j: local_mats[:, idx] for idx, j in enumerate(active_joints)}
+    else:
+        local_by_joint = {}
+    identity = np.broadcast_to(np.eye(3), (len(values), 3, 3))
+    result = {}
+    for joint in rig['order']:
+        if joint not in needed:
+            continue
+        matrix = local_by_joint.get(joint, identity)
+        parent = parents[joint]
+        result[joint] = matrix if parent < 0 else result[parent] @ matrix
+    return result
+
+
 def world_rotations(rig, coordinates):
     values = np.asarray(coordinates, dtype=float).reshape(-1, len(rig['coordinates'][0]))
     names = rig['jointNames']
@@ -18,6 +51,7 @@ def world_rotations(rig, coordinates):
 
 
 _VALIDATED_MATERIAL_FRAMES = {}
+_CACHED_REFERENCE_LOCAL_SIDES = {}
 
 
 def validate_material_frames(rig):
@@ -112,46 +146,81 @@ def material_axes(rig, cursors, *, wrap=False, coordinates=None, coordinate_rate
     current = sample_rig_coordinates(rig, positions, wrap=wrap) if coordinates is None else np.asarray(coordinates)
     if current.shape != (len(positions), reference.shape[1]):
         raise ValueError('materialFrames sampled coordinates do not match cursor count')
-    reference_rig = {**rig, 'coordinates': reference}
-    reference_rig.pop('materialPhaseTrack', None)
     with_velocity = coordinate_rates is not None
-    ref = sample_rig_coordinates(reference_rig, positions, wrap=wrap, with_velocity=with_velocity)
+    foot_joints = [rig['jointNames'].index(f"{key.split('_')[0]}_foot")
+                   for key in binding['referenceBoneSides']]
     if with_velocity:
-        ref, ref_rates = ref
-        _, _, reference_omega = _decode_rig_coordinate_motion(rig, ref, ref_rates)
         _, _, current_omega = _decode_rig_coordinate_motion(rig, current, coordinate_rates)
-    current_world, reference_world = world_rotations(rig, current), world_rotations(rig, ref)
+    current_world = _world_rotations_subset(rig, current, foot_joints)
+
+    # Immutable reference local side axes depend only on the validated binding,
+    # rig structure, interpolation mode, cursors, wrap, and velocity flag.
+    interp_mode = rig.get('interpolation')
+    cache_key = (id(binding), positions.tobytes(), bool(wrap), bool(with_velocity), interp_mode)
+    cached_ref = _CACHED_REFERENCE_LOCAL_SIDES.get(cache_key)
+    if (cached_ref is not None and cached_ref[0] is binding
+            and cached_ref[1] is rig.get('jointNames')
+            and cached_ref[2] is rig.get('offsets')
+            and cached_ref[3] is binding.get('referenceCoordinates')):
+        local_by_key, local_rate_by_key = cached_ref[4], cached_ref[5]
+    else:
+        reference_rig = {**rig, 'coordinates': reference}
+        reference_rig.pop('materialPhaseTrack', None)
+        ref = sample_rig_coordinates(reference_rig, positions, wrap=wrap, with_velocity=with_velocity)
+        if with_velocity:
+            ref, ref_rates = ref
+            _, _, reference_omega = _decode_rig_coordinate_motion(rig, ref, ref_rates)
+        reference_world = _world_rotations_subset(rig, ref, foot_joints)
+        local_by_key = {}
+        local_rate_by_key = {}
+        for key, source in binding['referenceBoneSides'].items():
+            side = key.split('_')[0]
+            foot = rig['jointNames'].index(f'{side}_foot')
+            source_arr = np.asarray(source, dtype=float)
+            sampled = (hermite_samples(source_arr, first, last, alpha, wrap=wrap,
+                        smooth_limiter=interp_mode == INTERPOLATION,
+                        with_velocity=with_velocity)
+                       if interp_mode in (INTERPOLATION, LEGACY_INTERPOLATION)
+                       else source_arr[first]*(1.-alpha[:,None])+source_arr[last]*alpha[:,None])
+            if with_velocity:
+                if isinstance(sampled, tuple):
+                    sampled, source_rate = sampled
+                else:
+                    source_rate = source_arr[last] - source_arr[first]
+                local_rate = np.einsum('fji,fj->fi', reference_world[foot],
+                                       source_rate - np.cross(reference_omega[:, foot], sampled))
+            local = np.einsum('fji,fj->fi', reference_world[foot], sampled)
+            for episode in binding.get('stationaryLocalBindings', {}).get(key, []):
+                active = np.zeros(len(reference), dtype=bool)
+                active[episode['activeFrames']] = True
+                in_episode = (positions >= episode['startFrame']) & (positions <= episode['endFrame'])
+                if wrap and episode['startFrame'] == 0 and episode['endFrame'] == len(reference) - 1:
+                    in_episode |= (positions >= episode['endFrame']) & (positions < len(reference))
+                eligible = in_episode & active[first] & (active[last] | (alpha == 0.))
+                local[eligible] = episode['localSideAxis']
+                if with_velocity:
+                    local_rate[eligible] = 0.
+            local_by_key[key] = local
+            if with_velocity:
+                local_rate_by_key[key] = local_rate
+        if len(_CACHED_REFERENCE_LOCAL_SIDES) >= 32:
+            _CACHED_REFERENCE_LOCAL_SIDES.clear()
+        _CACHED_REFERENCE_LOCAL_SIDES[cache_key] = (
+            binding, rig.get('jointNames'), rig.get('offsets'),
+            binding.get('referenceCoordinates'), local_by_key, local_rate_by_key,
+        )
+
     result = {}
     rates = {}
-    for key, source in binding['referenceBoneSides'].items():
+    for key in binding['referenceBoneSides']:
         side = key.split('_')[0]
         foot = rig['jointNames'].index(f'{side}_foot')
-        source = np.asarray(source, dtype=float)
-        sampled = (hermite_samples(source, first, last, alpha, wrap=wrap,
-                    smooth_limiter=rig.get('interpolation') == INTERPOLATION,
-                    with_velocity=with_velocity)
-                   if rig.get('interpolation') in (INTERPOLATION, LEGACY_INTERPOLATION)
-                   else source[first]*(1.-alpha[:,None])+source[last]*alpha[:,None])
-        if with_velocity:
-            if isinstance(sampled, tuple):
-                sampled, source_rate = sampled
-            else:
-                source_rate = source[last] - source[first]
-            local_rate = np.einsum('fji,fj->fi', reference_world[foot],
-                                   source_rate - np.cross(reference_omega[:, foot], sampled))
-        local = np.einsum('fji,fj->fi', reference_world[foot], sampled)
-        for episode in binding.get('stationaryLocalBindings', {}).get(key, []):
-            active = np.zeros(len(reference), dtype=bool)
-            active[episode['activeFrames']] = True
-            eligible = ((positions >= episode['startFrame']) & (positions <= episode['endFrame'])
-                        & active[first] & (active[last] | (alpha == 0.)))
-            local[eligible] = episode['localSideAxis']
-            if with_velocity:
-                local_rate[eligible] = 0.
+        local = local_by_key[key]
         axis = np.einsum('fij,fj->fi', current_world[foot], local)
         forward = np.einsum('fij,j->fi', current_world[foot], rig['offsets'][foot])
         forward /= np.maximum(np.linalg.norm(forward, axis=1, keepdims=True), 1e-12)
         if with_velocity:
+            local_rate = local_rate_by_key[key]
             # Projection and normalization in the spinning foot frame only
             # differentiate the local gauge; add rigid rotation afterwards.
             gauge_rate = np.einsum('fij,fj->fi', current_world[foot], local_rate)

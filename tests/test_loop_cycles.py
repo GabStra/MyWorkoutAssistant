@@ -552,7 +552,7 @@ def test_cycle_preserves_independent_ankle_episode_clock(start, stop, expected):
     evidence = cycle['sourceFootSupportEvidence']
     intervals = evidence['feet']['left']['contactIntervals']
     assert payload == original
-    assert evidence['contacts'] == []
+    assert not evidence.get('contacts')
     assert not evidence['feet']['left']['continuousSupport']
     assert [f['sourceTimeSec'] for f in cycle['frames']] == [
         f['sourceTimeSec'] for f in payload['frames'][start:stop]]
@@ -599,10 +599,21 @@ def test_cycle_keeps_continuous_support_nested_without_duplicate_contacts():
     for start, stop in ((0, 100), (20, 80)):
         cycle = slice_loop_cycle(
             payload, {'startFrame': start, 'stopFrameExclusive': stop}, repair_drift=False)
-        assert cycle['sourceFootSupportEvidence']['contacts'] == []
+        assert not cycle['sourceFootSupportEvidence'].get('contacts')
         assert len(motion_support_contacts(cycle['sourceFootSupportEvidence'])) == 1
         np.testing.assert_array_equal(
             contact_mask(cycle, payload['jointNames'], stop-start), original_mask[start:stop])
+
+
+def test_full_cycle_keeps_source_bound_flat_support_evidence():
+    payload = repeated_motion()
+    payload['sourceFootSupportEvidence'] = {
+        'contacts': [{'joint': 'left_ankle', 'startRatio': 0., 'endRatio': 1.}],
+        'supportContacts': [{'joint': 'right_ankle', 'startRatio': .1, 'endRatio': .9}],
+    }
+    cycle = slice_loop_cycle(
+        payload, {'startFrame': 0, 'stopFrameExclusive': len(payload['frames'])}, repair_drift=False)
+    assert cycle['sourceFootSupportEvidence'] == payload['sourceFootSupportEvidence']
 
 
 def test_net_travel_and_stationary_holds_are_not_misidentified_as_cycles():

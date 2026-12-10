@@ -224,6 +224,13 @@ def align_registered_contacts_above_floor(points, pinned, foot_indices, floor):
     return (points.copy() if shift == 0. else points+np.array([0., shift, 0.])), shift
 
 
+def root_motion_second_differences(root, fps):
+    return np.linalg.norm(np.diff(root, n=2, axis=0), axis=-1) * (fps / 30.) ** 2
+
+
+ROOT_MOTION_LIMIT_BODY_RATIO = .05
+
+
 def root_motion_quality(root, fps, scale):
     """Screen abrupt placement changes independently of noisy input motion.
 
@@ -234,8 +241,8 @@ def root_motion_quality(root, fps, scale):
     root = np.asarray(root, dtype=float)
     if len(root) < 3 or not np.isfinite(root).all() or not np.isfinite(fps) or fps <= 0 or not np.isfinite(scale) or scale <= 0:
         return {'available': False, 'passed': False, 'reason': 'root_motion_unavailable'}
-    acceleration = np.linalg.norm(np.diff(root, n=2, axis=0), axis=-1)*(fps/30.)**2
-    limit = .05*scale
+    acceleration = root_motion_second_differences(root, fps)
+    limit = ROOT_MOTION_LIMIT_BODY_RATIO * scale
     events = np.flatnonzero(acceleration > limit)+1
     return {'available': True, 'passed': not bool(len(events)),
             'policy': 'root_translation_continuity_v1',

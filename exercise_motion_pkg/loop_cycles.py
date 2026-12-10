@@ -746,6 +746,7 @@ def slice_loop_cycle(payload, selection, *, repair_drift=True):
         frame['frameIndex'] = index
         frame['timeSec'] = index/fps
     evidence = deepcopy(payload.get('sourceFootSupportEvidence') or {})
+    identity = start == 0 and stop == original_count
 
     def clipped_contacts(records):
         contacts = []
@@ -770,30 +771,25 @@ def slice_loop_cycle(payload, selection, *, repair_drift=True):
 
     # Nested feet remain provenance and may generate legacy continuous support
     # at consumption time. Flattening them here as well would duplicate it.
-    contacts = clipped_contacts(
-        list(evidence.get('contacts') or []) + list(evidence.get('supportContacts') or []))
-    if 'footContactCandidates' in evidence:
-        evidence['footContactCandidates'] = clipped_contacts(evidence['footContactCandidates'])
     # Keep footPatchEvidence native and internally aligned: states, rays,
     # heel observations, timestamps and patch contacts are one source-clock
     # record. The fit-time mapper selects the cycle rows without rewriting it.
     # Normalize the two flat interval lists into ``contacts`` so legacy fields
     # cannot retain unsliced duplicate intervals.
     feet = evidence.get('feet')
-    if isinstance(feet, dict):
-        identity = start == 0 and stop == original_count
-        if identity:
-            # An identity slice is the same observation window: carry the
-            # record byte-for-byte rather than recomputing derived ratios.
-            evidence['feet'] = feet
-        else:
+    if not identity:
+        evidence['contacts'] = clipped_contacts(
+            list(evidence.get('contacts') or []) + list(evidence.get('supportContacts') or []))
+        if 'footContactCandidates' in evidence:
+            evidence['footContactCandidates'] = clipped_contacts(evidence['footContactCandidates'])
+        if isinstance(feet, dict):
             evidence['feet'] = {
                 side: _rebase_independent_foot_record(
                     record, start=start, stop=stop,
                     original_count=original_count, count=count)
                 for side, record in feet.items()}
-    evidence.pop('supportContacts', None)
-    evidence['contacts'] = contacts
+        evidence.pop('supportContacts', None)
+    # A full-interval selection carries the original source-audited evidence.
     result['sourceFootSupportEvidence'] = evidence
     result['frameCount'] = count
     result['totalFrames'] = count

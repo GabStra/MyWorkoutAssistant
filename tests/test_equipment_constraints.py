@@ -350,3 +350,38 @@ def test_shared_object_rotation_seam_and_missing_sampling_authority():
     assert validate_grip(points, list(samples), constraint, cursors=[.5, 1.5, 2.], wrap=True)['passed']
     shared['geometryProvenance'] = 'measured'
     assert not validate_grip(points, list(samples), constraint, cursors=[.5, 1.5, 2.], wrap=True)['passed']
+
+
+def test_body_supported_rigid_bar_grip_inferred_from_stable_source_spacing():
+    names = ['pelvis', 'left_hand', 'right_hand']
+    stable = np.zeros((10, 3, 3))
+    stable[:, 1] = [0.0, 0.2, -0.34]
+    stable[:, 2] = [0.0, 0.2, +0.34]
+    base_payload = {
+        'equipmentConstraints': {'handRelationship': 'none'},
+        'canonicalExecution': {'legs': 'mirrored', 'torso': 'sagittal', 'stance': 'stationary_bilateral'},
+        'exerciseMotionContract': {
+            'implementSupportMode': 'body_supported',
+            'handRelationship': 'none',
+            'motionContext': {'primaryEquipment': {'type': 'BARBELL'}},
+            'bilateralExecution': {'legs': 'mirrored', 'torso': 'sagittal', 'stance': 'stationary_bilateral'},
+        },
+    }
+    inferred = calibrated_grip_constraint(base_payload, stable, names)
+    assert inferred['handRelationship'] == 'rigid_pair'
+    assert inferred['available'] is True
+    assert inferred['distanceSource'] == 'body_supported_rigid_bar_evidence'
+    assert inferred['distanceMeters'] == pytest.approx(0.68, abs=1e-9)
+
+    # Swinging/unstable hands must NOT be forced into a rigid bar grip.
+    unstable = stable.copy()
+    unstable[:, 2, 2] = np.linspace(0.10, 0.85, 10)
+    rejected = calibrated_grip_constraint(base_payload, unstable, names)
+    assert rejected['handRelationship'] == 'none'
+
+    # Explicit independent/single equipment contracts must remain untouched.
+    independent_payload = copy.deepcopy(base_payload)
+    independent_payload['exerciseMotionContract']['handRelationship'] = 'independent'
+    untouched = calibrated_grip_constraint(independent_payload, stable, names)
+    assert untouched['handRelationship'] == 'none'
+

@@ -945,12 +945,78 @@ def validate_contract_shared_object(payload, constraint, *, frame_count=None):
         raise ValueError("candidate playback clock is invalid for shared object poses")
 
 
+def _body_supported_rigid_bar_eligible(payload):
+    """True when contract structure declares a body-supported single rigid bar
+    with bilateral symmetric legs/torso and no explicit independent/single hand rule."""
+    contract = payload.get('exerciseMotionContract')
+    if not isinstance(contract, dict):
+        return False
+    if str(contract.get('implementSupportMode') or '').casefold() != 'body_supported':
+        return False
+    relationship = declared_hand_relationship(contract)
+    if relationship in {'independent', 'single'}:
+        return False
+    context = contract.get('motionContext') if isinstance(contract.get('motionContext'), dict) else {}
+    primary = context.get('primaryEquipment') if isinstance(context.get('primaryEquipment'), dict) else {}
+    kind = str(primary.get('type') or '').strip().upper()
+    if kind not in {'BARBELL', 'EZ_BAR', 'TRAP_BAR'}:
+        return False
+    execution = payload.get('canonicalExecution') or contract.get('bilateralExecution') or {}
+    return (
+        execution.get('legs') == 'mirrored'
+        and execution.get('torso') in {'sagittal', 'support_aligned'}
+        and execution.get('arms') != 'unconstrained'
+    )
+
+
+def infer_body_supported_rigid_bar_grip(payload, points, names):
+    """Infer rigid two-hand bar spacing when source pose confirms a stable grip.
+
+    This never overrides an explicit independent/single contract or mutates the
+    sealed exercise contract; it requires both a structural body-supported
+    single-bar contract and consistent inter-hand spacing in the source pose.
+    """
+    if not _body_supported_rigid_bar_eligible(payload):
+        return None
+    pair = (['left_hand', 'right_hand']
+            if all(n in names for n in ('left_hand', 'right_hand'))
+            else ['left_wrist', 'right_wrist'])
+    if not all(n in names for n in pair):
+        return None
+    arr = np.asarray(points, dtype=float)
+    if arr.ndim != 3 or len(arr) < 3:
+        return None
+    spacing = np.linalg.norm(arr[:, names.index(pair[0])] - arr[:, names.index(pair[1])], axis=-1)
+    measured = spacing[np.isfinite(spacing) & (spacing > .001)]
+    if len(measured) < 3:
+        return None
+    median = float(np.median(measured))
+    if median < .20:
+        return None
+    p95_dev = float(np.percentile(np.abs(measured - median), 95))
+    if p95_dev > max(.08, .15 * median):
+        return None
+    return {
+        'handRelationship': 'rigid_pair',
+        'available': True,
+        'endpointPair': pair,
+        'distanceMeters': median,
+        'distanceSource': 'body_supported_rigid_bar_evidence',
+        'sourceSpacingP95DeviationMeters': p95_dev,
+        'toleranceMeters': max(.005, .02 * median),
+    }
+
+
 def calibrated_grip_constraint(payload, points, names):
     supplied = payload.get('equipmentConstraints') or {}
     if 'sharedObject' in supplied:
         if supplied.get('handRelationship') != 'rigid_pair' or supplied.get('available') is not True:
             raise ValueError('shared object requires a supplied rigid-pair calibration; do not infer it from hand spacing')
     if supplied.get('handRelationship') != 'rigid_pair':
+        if supplied.get('handRelationship') in (None, 'none', 'unknown'):
+            inferred = infer_body_supported_rigid_bar_grip(payload, points, names)
+            if inferred is not None:
+                return inferred
         return {'handRelationship': supplied.get('handRelationship', 'none')}
     if supplied.get('available') is True:
         # A calibration is already bound to particular endpoints and evidence.

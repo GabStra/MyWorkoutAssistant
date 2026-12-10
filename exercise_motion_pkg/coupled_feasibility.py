@@ -8,6 +8,7 @@ MATERIAL_MODEL_NORM_TOLERANCE = 1e-6
 # Search-only interior for a qualified source excursion ratio. Final source
 # validation continues to use its original exact 0.85 threshold.
 KNEE_EXCURSION_SEARCH_INTERIOR = 1e-4
+SOURCE_HEADING_SEARCH_INTERIOR = .001
 COUPLED_VECTOR_KEYS = frozenset((
     '_materialVectors', '_trajectoryVector', '_jointContactVectors', '_canonicalStanceVectors',
     '_sourceSupportPathVectors', '_canonicalPoseVectors',
@@ -170,8 +171,25 @@ def _coupled_playback_candidate(payload, sampling_rig, key_points, targets):
         for frame, points, anchor in zip(frames, key_points, targets)]}
 
 
+def _cached_verified_dense_review_rows(payload, candidate, source_review_cache):
+    """Cache verified dense sole-review rows per immutable fit payload."""
+    if source_review_cache is None:
+        return None
+    if source_review_cache.get('payload') is not payload:
+        source_review_cache.clear()
+        source_review_cache['payload'] = payload
+    if 'rows' not in source_review_cache:
+        from copy import deepcopy
+        from .body_support_observation import _dense_sole_review_timeline_rows
+        from .contact_constraints import motion_space_support_evidence
+        source_evidence = deepcopy(motion_space_support_evidence(candidate))
+        source_review_cache['rows'] = _dense_sole_review_timeline_rows(
+            source_evidence, candidate, source_evidence.get('stationarySoleIntervalReview') or {})
+    return source_review_cache['rows']
+
+
 def coupled_shoe_orientation_margins(payload, sampling_rig, key_points, targets,
-                                     dense_points, cursors):
+                                     dense_points, cursors, *, source_review_cache=None):
     """Use the final stored and dense sole-orientation validator's signed rows."""
     from .support_geometry import validate_supported_shoe_orientation
 
@@ -179,11 +197,13 @@ def coupled_shoe_orientation_margins(payload, sampling_rig, key_points, targets,
     sampling_view = {**sampling_rig, 'coordinates': np.asarray(
         sampling_rig['coordinates'], dtype=float).tolist()}
     candidate = _coupled_playback_candidate(payload, sampling_view, key_points, targets)
+    verified_rows = _cached_verified_dense_review_rows(payload, candidate, source_review_cache)
     rows = []
     report = validate_supported_shoe_orientation(
         candidate, points=np.concatenate((key_points, dense_points)),
         cursors=np.r_[np.arange(len(key_points), dtype=float), cursors],
-        signed_margins_out=rows)
+        signed_margins_out=rows,
+        _verified_dense_review_rows=verified_rows)
     if report.get('required') and not rows:
         raise ValueError('shoe orientation restoration authority unavailable')
     return np.asarray(rows, dtype=float) if rows else None
@@ -192,8 +212,8 @@ def coupled_shoe_orientation_margins(payload, sampling_rig, key_points, targets,
 def coupled_dense_joint_contact_margins(payload, sampling_rig, key_points, targets, dense_points, cursors,
                                         *, source_review_cache=None):
     """Resolve dense joint contacts through playback's actual binding owner."""
-    from .body_support_observation import materialize_stationary_sole_support, _dense_sole_review_timeline_rows
-    from .contact_constraints import interpolated_contact_mask, motion_space_support_evidence
+    from .body_support_observation import materialize_stationary_sole_support
+    from .contact_constraints import interpolated_contact_mask
     from .foot_geometry import foot_scale_from_pose
     from .rig_playback import PLAYBACK_CONTACT_LIMIT_METERS, playback_joint_contact_binding
 
@@ -204,19 +224,7 @@ def coupled_dense_joint_contact_margins(payload, sampling_rig, key_points, targe
     if (dense_points.shape != (len(cursors), len(names), 3)
             or not np.isfinite(dense_points).all() or not np.isfinite(cursors).all()):
         raise ValueError('dense contact candidate is malformed')
-    verified_rows = None
-    if source_review_cache is not None:
-        # A cache belongs to one immutable fit payload; never carry verified
-        # review rows to a different source or fit invocation.
-        if source_review_cache.get('payload') is not payload:
-            source_review_cache.clear()
-            source_review_cache['payload'] = payload
-        if 'rows' not in source_review_cache:
-            from copy import deepcopy
-            source_evidence = deepcopy(motion_space_support_evidence(candidate))
-            source_review_cache['rows'] = _dense_sole_review_timeline_rows(
-                source_evidence, candidate, source_evidence.get('stationarySoleIntervalReview') or {})
-        verified_rows = source_review_cache['rows']
+    verified_rows = _cached_verified_dense_review_rows(payload, candidate, source_review_cache)
     evidence = materialize_stationary_sole_support(
         candidate, _verified_dense_review_rows=verified_rows)
     tracks = sampling_rig.get('contactFootTracks')
@@ -798,27 +806,26 @@ def coupled_knee_excursion_margins(points, reference, names, *, interior=0.):
     return margins
 
 
-def coupled_margin_groups(snapshot, *, physical_scales=None):
-    """Return signed, normalized native rows; nonnegative means passing.
-
-    The reference scales must be reused for all probes of the same model.
-    Missing footprint intersections cannot be linearized as a distance and
-    therefore fail closed. Discrete temporal and source-policy checks remain
-    independent gates and are deliberately not represented as gradients.
-    """
-    groups = {'support': [], 'material': [], 'physical': []}
+def coupled_support_margins(snapshot):
+    rows = []
     for clock in ('keySupport', 'denseSupport'):
         for row in snapshot[clock]:
             clearance = row['minimumTorsoClearance']
             # No finite intersection means the torso is clear, not a penetration.
-            groups['support'].append(1. if clearance is None else 1. + float(clearance) / .002)
+            rows.append(1. if clearance is None else 1. + float(clearance) / .002)
             if row['active']:
                 distance = row['minimumSignedDistance']
                 if distance is None:
                     raise ValueError('active support has no finite footprint distance')
-                groups['support'].append(1. - abs(float(distance)) / .002)
+                rows.append(1. - abs(float(distance)) / .002)
             else:
-                groups['support'].append(1.)
+                rows.append(1.)
+    return np.asarray(rows, dtype=float)
+
+
+def coupled_margin_groups(snapshot, *, physical_scales=None):
+    """Return signed, normalized native rows using fixed reference scales."""
+    groups = {'support': coupled_support_margins(snapshot), 'material': [], 'physical': []}
     for error, limit, _strict in snapshot['material'].values():
         if not np.isfinite([error, limit]).all() or limit <= 0.:
             raise ValueError('invalid native material margin')
@@ -865,7 +872,7 @@ def coupled_minimax_step(margins, jacobians, lower, upper, *,
             or not np.isfinite(upper).all() or np.any(lower > 0.) or np.any(upper < 0.)):
         raise ValueError('restoration bounds must contain the initial state')
     families = list(margins)
-    if objective_mode not in ('fair', 'balanced'):
+    if objective_mode not in ('fair', 'balanced', 'heading_interior'):
         raise ValueError('restoration objective mode is invalid')
     soft_families = frozenset(soft_families)
     if not soft_families <= set(families) or soft_families == set(families):
@@ -934,13 +941,21 @@ def coupled_minimax_step(margins, jacobians, lower, upper, *,
         norm_models = {'material': (vectors, vector_jac),
                        'trajectoryFit': (trajectory[None, :], trajectory_jac[None, :, :]),
                        **extra_models}
+        proposal_margins = margins
+        if objective_mode == 'heading_interior':
+            proposal_margins = {
+                name: np.asarray(rows) - SOURCE_HEADING_SEARCH_INTERIOR
+                if name.startswith('sourceFoot:') else rows
+                for name, rows in margins.items()}
         smooth = smooth_minimax_step(
-            margins, jacobians, lower, upper, baseline=baseline,
+            proposal_margins, jacobians, lower, upper, baseline=baseline,
             soft_families=soft_families, norm_models=norm_models, deadline=deadline,
-            objective_mode=objective_mode)
+            objective_mode='balanced' if objective_mode == 'heading_interior' else objective_mode)
         if smooth is not None:
+            if objective_mode == 'heading_interior':
+                smooth['objectiveMode'] = objective_mode
             return smooth
-    if objective_mode == 'balanced':
+    if objective_mode != 'fair':
         return {'status': 'not_solved', 'message': 'balanced norm model unavailable or did not converge',
                 'baseline': baseline}
     cut_count = 0
@@ -1018,7 +1033,7 @@ def coupled_minimax_step(margins, jacobians, lower, upper, *,
 
 def coupled_restoration_backtrack(initial, direction, baseline, evaluate, *,
                                   fractions=(1., .5, .25, .125, .0625),
-                                  tolerance=1e-8, soft_families=()):
+                                  tolerance=1e-8, soft_families=(), proposal_filter=None):
     """Check real nonlinear family deficits before retaining any proposal.
 
     ``evaluate`` must evaluate the complete same-state constraints and return
@@ -1059,11 +1074,16 @@ def coupled_restoration_backtrack(initial, direction, baseline, evaluate, *,
         attempts.append({'fraction': fraction, 'deficits': measured,
                          'previouslyPassingIndependentChecksPreserved': checks_passed})
         if checks_passed and nonregressing and improved:
+            if proposal_filter is not None:
+                meets_search_target = proposal_filter(groups)
+                attempts[-1]['searchTargetImproved'] = meets_search_target
+                if not meets_search_target:
+                    continue
             return {'status': 'proposal', 'state': trial, 'attempts': attempts}
     return {'status': 'no_improving_proposal', 'state': initial.copy(), 'attempts': attempts}
 
 
-def coupled_surface_restoration(initial, layout, evaluate, *, deadline=None):
+def coupled_surface_restoration(initial, layout, evaluate, *, deadline=None, evaluate_support=None):
     """Propose a bounded inferred-surface fit, then recheck the full state.
 
     Pose, timing and material anchors remain unchanged during this block. The
@@ -1089,6 +1109,9 @@ def coupled_surface_restoration(initial, layout, evaluate, *, deadline=None):
     bounds = (np.maximum(lower[start:stop], initial_surface - radius),
               np.minimum(upper[start:stop], initial_surface + radius))
     residual_size = len(baseline['support']) + len(baseline['relaxedSupport']) + 8
+    if evaluate_support is None:
+        def evaluate_support(value):
+            return evaluate(value, derivative=True)[0]
 
     def residual(surface):
         if deadline is not None and monotonic() >= deadline:
@@ -1096,7 +1119,7 @@ def coupled_surface_restoration(initial, layout, evaluate, *, deadline=None):
         trial = initial.copy()
         trial[start:stop] = surface
         try:
-            groups, _ = evaluate(trial, derivative=True)
+            groups = evaluate_support(trial)
             return np.r_[np.minimum(groups['support'], 0.),
                          np.minimum(groups['relaxedSupport'], 0.),
                          .001 * (surface - initial_surface)]
@@ -1137,7 +1160,7 @@ def coupled_surface_restoration(initial, layout, evaluate, *, deadline=None):
             if amount == 0.:
                 raise ValueError('inferred surface variable has no differentiable room')
             probe[column] += amount
-            values, _ = evaluate(probe, derivative=True)
+            values = evaluate_support(probe)
             derivatives.append((np.asarray(values['support']) - exact) / amount)
         if len(derivatives) != len(columns):
             break
@@ -1164,7 +1187,8 @@ def coupled_surface_restoration(initial, layout, evaluate, *, deadline=None):
 
 
 def coupled_restoration_iteration(initial, directions, lower, upper, evaluate, *,
-                                  evaluate_derivative=None, deadline=None, step_size=1e-4,
+                                  evaluate_derivative=None, evaluate_support_derivative=None,
+                                  support_only_columns=(), deadline=None, step_size=1e-4,
                                   soft_families=(), state_bounds=None):
     """Linearize a complete coupled state, propose and remeasure a joint step.
 
@@ -1246,13 +1270,41 @@ def coupled_restoration_iteration(initial, directions, lower, upper, evaluate, *
     vector_columns = []
     trajectory_columns = []
     extra_columns = {key: [] for key in extra_vectors}
+    support_only_set = frozenset(int(c) for c in support_only_columns)
     for column in range(directions.shape[1]):
         # A one-sided derivative also supports variables at their actual bound.
         amount = min(step_size, upper[column]) if upper[column] > 0. else max(-step_size, lower[column])
         if amount == 0.:
             raise ValueError('coupled restoration direction has no feasible step')
+        trial_state = initial + amount * directions[:, column]
+        if column in support_only_set and evaluate_support_derivative is not None:
+            if deadline is not None and monotonic() >= deadline:
+                raise TimeoutError('coupled restoration deadline exceeded')
+            partial = evaluate_support_derivative(trial_state)
+            if not isinstance(partial, dict):
+                raise ValueError('coupled restoration support-only evaluation is malformed')
+            if state_lower is not None:
+                finite_lower, finite_upper = np.isfinite(state_lower), np.isfinite(state_upper)
+                partial = {**partial, 'stateBounds': np.r_[
+                    trial_state[finite_lower] - state_lower[finite_lower],
+                    state_upper[finite_upper] - trial_state[finite_upper]]}
+            for key in baseline:
+                if key in partial:
+                    val = np.asarray(partial[key], float).reshape(-1)
+                    if val.shape != baseline[key].shape:
+                        raise ValueError('coupled restoration support-only row coverage changed')
+                    columns[key].append((val - baseline[key]) / amount)
+                else:
+                    columns[key].append(np.zeros_like(baseline[key]))
+            if material_vectors is not None:
+                vector_columns.append(np.zeros_like(material_vectors))
+            if trajectory_vector is not None:
+                trajectory_columns.append(np.zeros_like(trajectory_vector))
+            for family, value in extra_vectors.items():
+                extra_columns[family].append(np.zeros_like(value))
+            continue
         values, _, vectors, trajectory, extra = measured(
-            initial + amount * directions[:, column], derivative=True, with_vectors=True)
+            trial_state, derivative=True, with_vectors=True)
         if values.keys() != baseline.keys():
             raise ValueError('coupled restoration families changed')
         for key in baseline:
@@ -1285,7 +1337,14 @@ def coupled_restoration_iteration(initial, directions, lower, upper, evaluate, *
     extra_models = {key: (value, np.stack(extra_columns[key], axis=-1))
                     for key, value in extra_vectors.items()}
     trust_trials = []
-    for radius in (1., .25, .0625):
+    mode = 'balanced' if material_vectors is not None and trajectory_vector is not None else 'fair'
+    attempts = [(radius, mode) for radius in (1., .25, .0625)]
+    heading_rows = [rows for key, rows in baseline.items() if key.startswith('sourceFoot:')]
+    # Leave room for percentile rank changes without modifying the measured gate.
+    if (mode == 'balanced' and heading_rows and all(np.min(rows) >= 0. for rows in heading_rows)
+            and any(np.min(rows) < SOURCE_HEADING_SEARCH_INTERIOR for rows in heading_rows)):
+        attempts.insert(0, (1., 'heading_interior'))
+    for radius, mode in attempts:
         def solve(model_jacobians, mode):
             return coupled_minimax_step(
                 baseline, model_jacobians, lower * radius, upper * radius,
@@ -1294,13 +1353,12 @@ def coupled_restoration_iteration(initial, directions, lower, upper, evaluate, *
                 extra_norm_models=extra_models, soft_families=soft_families, deadline=deadline,
                 objective_mode=mode)
 
-        mode = 'balanced' if material_vectors is not None and trajectory_vector is not None else 'fair'
         proposal = solve(jacobians, mode)
         if proposal['status'] != 'proposal' and mode == 'balanced':
             mode = 'fair'
             proposal = solve(jacobians, mode)
         if proposal['status'] != 'proposal':
-            trust_trials.append({'radiusFraction': radius, 'status': proposal['status'],
+            trust_trials.append({'radiusFraction': radius, 'objectiveMode': mode, 'status': proposal['status'],
                                  **{key: proposal[key] for key in (
                                      'message', 'materialCutCount', 'materialCutRounds',
                                      'materialMaximumNormalizedViolation',
@@ -1345,12 +1403,19 @@ def coupled_restoration_iteration(initial, directions, lower, upper, evaluate, *
             proposal = {**refined, 'step': bounded_step(refined['step'])}
             refinements += 1
             source_refinements += int(source_changed)
+        def gains_heading_headroom(rows):
+            gains = [float(np.min(rows[key]) - np.min(baseline[key]))
+                     for key in baseline if key.startswith('sourceFoot:')]
+            return min(gains) >= -1e-8 and max(gains) > 1e-8
+
+        proposal_filter = gains_heading_headroom if mode == 'heading_interior' else None
         chosen = coupled_restoration_backtrack(
-            initial, directions @ proposal['step'], baseline, measured, soft_families=soft_families)
+            initial, directions @ proposal['step'], baseline, measured,
+            soft_families=soft_families, proposal_filter=proposal_filter)
         if chosen['status'] != 'proposal' and refinements:
             fallback = coupled_restoration_backtrack(
                 initial, directions @ original_proposal['step'], baseline, measured,
-                soft_families=soft_families)
+                soft_families=soft_families, proposal_filter=proposal_filter)
             if fallback['status'] == 'proposal':
                 chosen, proposal = fallback, original_proposal
         if chosen['status'] != 'proposal' and mode == 'balanced':
@@ -1362,7 +1427,7 @@ def coupled_restoration_iteration(initial, directions, lower, upper, evaluate, *
                     soft_families=soft_families)
                 if fallback['status'] == 'proposal':
                     chosen, proposal = fallback, fair
-        trust_trials.append({'radiusFraction': radius, 'status': chosen['status'],
+        trust_trials.append({'radiusFraction': radius, 'objectiveMode': mode, 'status': chosen['status'],
                              'sourceFootSecantRefinements': source_refinements,
                              'constraintSecantRefinements': refinements,
                              'refinedFamilies': sorted(refined_families),
@@ -1377,7 +1442,7 @@ def coupled_restoration_iteration(initial, directions, lower, upper, evaluate, *
 def coupled_feasibility_snapshot(*, layout, state, rig, sampling_rig, cursors,
                                  cyclic, reference, anatomy_reference, fps,
                                  direction_authority, support_mask, temporal_checks,
-                                 policy_failures):
+                                 policy_failures, support_only=False):
     """Measure actual keyframe/playback bench, material feet and anatomy rows."""
     from .body_surface_geometry import check_native_torso_surface_contact_clearance
     from .contact_interpolation import native_material_playback_residuals
@@ -1402,12 +1467,19 @@ def coupled_feasibility_snapshot(*, layout, state, rig, sampling_rig, cursors,
     sampled_active, _ = sampled_support_activation(binary, cursors, cyclic=cyclic)
     sampled_weights, _ = sampled_support_activation(activation, cursors, cyclic=cyclic)
     binding = layout.source_torso_binding
+    key_relaxed_rows = []
     key_support = check_native_torso_surface_contact_clearance(
-        keys, rig.names, surface, np.flatnonzero(binary).tolist(), torso_binding=binding)
+        keys, rig.names, surface, np.flatnonzero(binary).tolist(), torso_binding=binding,
+        relaxed_activation=activation, relaxed_rows_out=key_relaxed_rows)
     dense_relaxed_rows = []
     dense_support = check_native_torso_surface_contact_clearance(
         dense, rig.names, surface, np.flatnonzero(sampled_active).tolist(), torso_binding=binding,
         relaxed_activation=sampled_weights, relaxed_rows_out=dense_relaxed_rows)
+    support = {'keySupport': key_support['frames'], 'denseSupport': dense_support['frames'],
+               'keyRelaxedRows': key_relaxed_rows[0], 'denseRelaxedRows': dense_relaxed_rows[0],
+               'keyPoints': keys}
+    if support_only:
+        return support
 
     tracks = sampling_rig.get('contactFootTracks')
     material = {}
@@ -1456,9 +1528,7 @@ def coupled_feasibility_snapshot(*, layout, state, rig, sampling_rig, cursors,
     failures = policy_failures(keys, coordinates)
     if not isinstance(failures, set) or any(not isinstance(value, str) for value in failures):
         raise ValueError('coupled guard source-policy failures are malformed')
-    return {'keySupport': key_support['frames'], 'denseSupport': dense_support['frames'],
-            'keyAxes': key_axes,
-            'denseRelaxedRows': dense_relaxed_rows[0],
+    return {**support, 'keyAxes': key_axes,
             'densePoints': dense, 'denseAxes': dense_axes,
             'material': material, 'materialVectors': material_vectors, 'materialPoints': material_points,
             'physical': physical_margins, 'temporal': temporal,

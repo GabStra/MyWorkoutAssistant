@@ -815,53 +815,40 @@ def native_min_signed_distance(vertices, triangles, normal, offset, polygon=None
         raise ValueError("support plane polygon is malformed")
     first, second, polygon_2d, scale = _oriented_polygon_2d(polygon, normal)
     tolerance = 1e-9 * scale * scale
-    minimum = np.full(len(vertices), np.inf)
     edges = np.roll(polygon_2d, -1, axis=0) - polygon_2d
-    boundary_frames, boundary_triangles = [], []
     cuda_mode = os.environ.get('EXERCISE_MOTION_CUDA', 'auto').casefold()
     if cuda_mode not in ('auto', '0', '1'):
         raise ValueError('EXERCISE_MOTION_CUDA must be auto, 0, or 1')
 
-    def flush_boundary():
-        if not boundary_frames:
-            return
-        frames = np.asarray(boundary_frames, dtype=int)
-        boundary = np.asarray(boundary_triangles, dtype=int)
-        clip = _batched_clipped_triangle_minima
-        if cuda_mode != '0':
-            from .cuda_clipping import cuda_available, clipped_triangle_minima
-            available = cuda_available()
-            if cuda_mode == '1' and not available:
-                raise RuntimeError('CUDA clipping requested but no CUDA device is available')
-            if available and (cuda_mode == '1' or len(frames) >= 256):
-                clip = clipped_triangle_minima
-        clipped = clip(
-            vertices[frames[:, None], boundary], signed[frames[:, None], boundary],
-            polygon_2d, first, second, tolerance)
-        np.minimum.at(minimum, frames, clipped)
-        boundary_frames.clear()
-        boundary_triangles.clear()
+    if cuda_mode != '0':
+        from .cuda_clipping import cuda_available, native_min_signed_distance_cuda
+        available = cuda_available()
+        if cuda_mode == '1' and not available:
+            raise RuntimeError('CUDA clipping requested but no CUDA device is available')
+        if available and (cuda_mode == '1' or len(vertices) * len(triangles) >= 8192):
+            return native_min_signed_distance_cuda(
+                vertices, triangles, normal, offset, polygon_2d, first, second, tolerance)
 
-    for frame, frame_vertices in enumerate(vertices):
-        projected = np.column_stack((frame_vertices @ first, frame_vertices @ second))
-        # A convex footprint either contains the whole triangle, excludes it
-        # by a separating edge, or needs exact boundary clipping. Retain the
-        # latter even if every triangle vertex is outside the footprint.
-        relative = projected[triangles][:, :, None, :] - polygon_2d[None, None, :, :]
-        sides = (edges[None, None, :, 0] * relative[..., 1]
-                 - edges[None, None, :, 1] * relative[..., 0])
-        inside = np.all(sides >= -tolerance, axis=(1, 2))
-        outside = np.any(np.all(sides < -tolerance, axis=1), axis=1)
-        frame_minimum = (float(np.min(signed[frame, triangles[inside]]))
-                         if np.any(inside) else np.inf)
-        boundary = triangles[~inside & ~outside]
-        if len(boundary):
-            boundary_frames.extend([frame] * len(boundary))
-            boundary_triangles.extend(boundary)
-        minimum[frame] = frame_minimum
-        if len(boundary_frames) >= 4096:
-            flush_boundary()
-    flush_boundary()
+    # Vectorized CPU classification across all frames at once (no per-frame Python loop).
+    projected = np.stack((np.einsum("fvc,c->fv", vertices, first),
+                          np.einsum("fvc,c->fv", vertices, second)), axis=-1)
+    tri_proj = projected[:, triangles]  # (F, T, 3, 2)
+    relative = tri_proj[:, :, :, None, :] - polygon_2d[None, None, None, :, :]
+    sides = (edges[None, None, None, :, 0] * relative[..., 1]
+             - edges[None, None, None, :, 1] * relative[..., 0])
+    inside = np.all(sides >= -tolerance, axis=(2, 3))        # (F, T)
+    outside = np.any(np.all(sides < -tolerance, axis=2), axis=2)  # (F, T)
+    tri_signed_min = np.min(signed[:, triangles], axis=2)    # (F, T)
+    minimum = np.min(np.where(inside, tri_signed_min, np.inf), axis=1)
+
+    boundary_mask = ~inside & ~outside
+    boundary_f, boundary_t = np.nonzero(boundary_mask)
+    if len(boundary_f):
+        boundary_verts = vertices[boundary_f[:, None], triangles[boundary_t]]
+        boundary_signed = signed[boundary_f[:, None], triangles[boundary_t]]
+        clipped = _batched_clipped_triangle_minima(
+            boundary_verts, boundary_signed, polygon_2d, first, second, tolerance)
+        np.minimum.at(minimum, boundary_f, clipped)
     return minimum
 
 
@@ -889,7 +876,8 @@ def _relaxed_torso_support_rows(upper_vertices, minimum, clearance, center, norm
 
 def check_native_torso_surface_contact_clearance(
         points, names, surface, active_frame_indices, *, torso_binding,
-        tolerance_meters=.002, relaxed_activation=None, relaxed_rows_out=None):
+        tolerance_meters=.002, relaxed_activation=None, relaxed_rows_out=None,
+        return_arrays=False, _precomputed_mesh=None):
     """Check inferred finite-surface contact against the exact native torso mesh.
 
     ``active_frame_indices`` are an explicit inference, not observed timing.
@@ -943,7 +931,8 @@ def check_native_torso_surface_contact_clearance(
     tolerance = float(tolerance_meters)
     if not np.isfinite(tolerance) or tolerance <= 0. or tolerance > .002:
         raise ValueError("surface tolerance must be positive and no greater than 2 mm")
-    mesh = native_torso_shell_geometry(points, names, binding=torso_binding)
+    mesh = (_precomputed_mesh if _precomputed_mesh is not None
+            else native_torso_shell_geometry(points, names, binding=torso_binding))
     # upperBackQuads contains coordinates, not indices into the torso shell.
     quads = np.asarray(mesh["upperBackQuads"], dtype=float)
     if (quads.ndim != 4 or quads.shape[0] != len(points)
@@ -959,6 +948,8 @@ def check_native_torso_surface_contact_clearance(
         upper_vertices, upper_triangles, normal, offset, polygon)
     clearance = native_min_signed_distance(
         mesh['vertices'], mesh['triangles'], normal, offset, polygon)
+    if return_arrays:
+        return distances, clearance, mesh
     if relaxed_rows_out is not None:
         if not isinstance(relaxed_rows_out, list) or relaxed_activation is None:
             raise ValueError('relaxed support rows require an output list and activation')

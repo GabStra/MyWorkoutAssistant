@@ -124,12 +124,23 @@ class CoupledSupportObjective:
         state[self.latent_columns] = variables[self.pose_columns:]
         return self.layout._validate(state)
 
-    def support_rows(self, state, *, dense_rows=None):
+    def support_rows(self, state, *, key_rows=None, dense_rows=None):
         if self.bind_state is not None:
             self.bind_state(state)
         options = dict(payload=self.payload, source_audit=self.source_audit,
                        rig=self.rig, torso_binding=self.layout.source_torso_binding)
-        key = self.layout.support_residual(state, **options)
+        if key_rows is None:
+            key = self.layout.support_residual(state, **options)
+        else:
+            from .support_geometry import inferred_support_coverage_margin
+            key_arr = np.asarray(key_rows, dtype=float)
+            if key_arr.shape != (self.layout.frame_count, 4) or not np.isfinite(key_arr).all():
+                raise ValueError('reused key support rows are malformed')
+            _, _, activation = self.layout.unpack(state)
+            margin, _ = inferred_support_coverage_margin(
+                self.payload, activation, source_audit=self.source_audit,
+                fit_contract=self.layout.contract)
+            key = np.r_[key_arr.ravel(), max(-margin, 0.)]
         if dense_rows is None:
             dense = self.layout.dense_support_residual(
                 state, **options, cursors=self.cursors, cyclic=self.cyclic,
@@ -169,9 +180,24 @@ class CoupledSupportObjective:
             self.last_jacobian_state = state.copy()
             self.last_jacobian_cost = self.last_residual_cost
         pose = state[:self.layout.pose_size]
-        pose_jacobian = csr_matrix(self.pose_jacobian(pose))
-        if pose_jacobian.shape[1] != self.layout.pose_size:
-            raise ValueError('production pose Jacobian width differs from the rig')
+        # When the reduced pose basis has far fewer columns than the full rig
+        # (e.g. 42 vs 4,599), probing pose_residual directly along pose_basis
+        # avoids building the huge full-rig Jacobian only to project it down.
+        if self.pose_columns <= 128 and self.pose_columns * 8 < self.layout.pose_size:
+            base_pose = np.asarray(self.pose_residual(pose), dtype=float).reshape(-1)
+            pose_cols = []
+            for direction in self.pose_basis.T:
+                if self.deadline is not None and monotonic() >= self.deadline:
+                    raise TimeoutError('coupled pose directional Jacobian deadline exceeded')
+                step = 1e-6 / max(1., float(np.max(np.abs(direction))))
+                plus_pose = pose + step * direction
+                pose_cols.append((np.asarray(self.pose_residual(plus_pose), dtype=float).reshape(-1) - base_pose) / step)
+            upper_pose = csr_matrix(np.column_stack(pose_cols))
+        else:
+            pose_jacobian = csr_matrix(self.pose_jacobian(pose))
+            if pose_jacobian.shape[1] != self.layout.pose_size:
+                raise ValueError('production pose Jacobian width differs from the rig')
+            upper_pose = pose_jacobian @ self.pose_basis
         options = dict(payload=self.payload, source_audit=self.source_audit,
                        rig=self.rig, torso_binding=self.layout.source_torso_binding)
         key = self.layout.support_jacobian(
@@ -187,6 +213,7 @@ class CoupledSupportObjective:
             if start <= frame <= end:
                 preference[frame - start, output] = -self.activation_preference_meters
         latent = vstack((key, dense, preference), format='csr')
+        base_support = self.support_rows(state)
         directions = []
         for direction in self.pose_basis.T:
             if self.deadline is not None and monotonic() >= self.deadline:
@@ -195,14 +222,13 @@ class CoupledSupportObjective:
                     and not np.any(direction[self.pose_support_mask])):
                 directions.append(np.zeros(latent.shape[0]))
                 continue
-            step = 1e-5 / max(1., float(np.max(np.abs(direction))))
-            plus, minus = state.copy(), state.copy()
+            step = 1e-6 / max(1., float(np.max(np.abs(direction))))
+            plus = state.copy()
             plus[:self.layout.pose_size] += step * direction
-            minus[:self.layout.pose_size] -= step * direction
-            directions.append((self.support_rows(plus) - self.support_rows(minus)) / (2. * step))
+            directions.append((self.support_rows(plus) - base_support) / step)
         support_pose = csr_matrix(np.column_stack(directions))
-        upper = hstack((pose_jacobian @ self.pose_basis,
-                        csr_matrix((pose_jacobian.shape[0], len(self.latent_columns)))), format='csr')
+        upper = hstack((upper_pose,
+                        csr_matrix((upper_pose.shape[0], len(self.latent_columns)))), format='csr')
         lower = hstack((support_pose, latent), format='csr') * self.weight
         result = vstack((upper, lower), format='lil')
         # Material placement changes both the pose residual and the actual
