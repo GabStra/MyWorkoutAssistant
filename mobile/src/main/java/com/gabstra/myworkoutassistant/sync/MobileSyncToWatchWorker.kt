@@ -16,7 +16,7 @@ import com.gabstra.myworkoutassistant.sendAppBackup
 import com.gabstra.myworkoutassistant.shared.AppBackup
 import com.gabstra.myworkoutassistant.shared.AppDatabase
 import androidx.room.withTransaction
-import com.gabstra.myworkoutassistant.shared.sync.CompletedHistoryDigest
+import com.gabstra.myworkoutassistant.shared.sync.HistorySyncSnapshot
 import com.gabstra.myworkoutassistant.shared.datalayer.DataLayerPaths
 import com.gabstra.myworkoutassistant.shared.datalayer.syncProfileLabel
 import com.gabstra.myworkoutassistant.shared.datalayer.SyncHistoryRetention
@@ -100,6 +100,7 @@ class MobileSyncToWatchWorker(
                 sendAppBackup(
                     dataClient = dataClient,
                     appBackup = appBackup,
+                    allowStoreReference = runAttemptCount == 0,
                     context = context,
                     onProgress = { phase, acknowledgedProgress ->
                         transactionId?.let { activeTransactionId ->
@@ -312,89 +313,81 @@ internal suspend fun buildPhoneProfileSyncPayload(
     validateWorkoutStoreForRuntimeUse(workoutStore)
 
     val workoutHistoryDao = db.workoutHistoryDao()
-    val setHistoryDao = db.setHistoryDao()
-    val restHistoryDao = db.restHistoryDao()
     val workoutRecordDao = db.workoutRecordDao()
     val exerciseInfoDao = db.exerciseInfoDao()
     val workoutScheduleDao = db.workoutScheduleDao()
-    val exerciseSessionProgressionDao = db.exerciseSessionProgressionDao()
     val errorLogDao = db.errorLogDao()
 
-    val (historyState, historyChildren) = db.withTransaction {
-        val histories = workoutHistoryDao.getAllWorkoutHistories()
-        Pair(
-            Pair(histories, workoutHistoryDao.getWorkoutHistoryDeletionIds()),
-            Triple(setHistoryDao.getAllSetHistories(), restHistoryDao.getAll(), exerciseSessionProgressionDao.getAllExerciseSessionProgressions()),
-        )
+    val (snapshot, deletedHistoryIds) = db.withTransaction {
+        HistorySyncSnapshot.load(db) to workoutHistoryDao.getWorkoutHistoryDeletionIds()
     }
-    val (workoutHistories, deletedHistoryIds) = historyState
-    val (capturedSets, capturedRests, capturedProgressions) = historyChildren
-    val setsByHistory = capturedSets.groupBy { it.workoutHistoryId }
-    val restsByHistory = capturedRests.groupBy { it.workoutHistoryId }
-    val progressionsByHistory = capturedProgressions.groupBy { it.workoutHistoryId }
-    val completed = workoutHistories.filter { it.isDone }
-    val completedHistoryDigests = completed.associate { history ->
-        history.id.toString() to CompletedHistoryDigest.of(history, setsByHistory[history.id].orEmpty(), restsByHistory[history.id].orEmpty(), progressionsByHistory[history.id].orEmpty())
-    }
-    val samplelessHistoryDigests = completed.associate { history ->
-        history.id.toString() to CompletedHistoryDigest.withoutSamples(history, setsByHistory[history.id].orEmpty(), restsByHistory[history.id].orEmpty(), progressionsByHistory[history.id].orEmpty())
-    }
-    val sampleComponents = completed.associate { it.id.toString() to CompletedHistoryDigest.sampleComponents(it) }
+    val workoutHistories = snapshot.histories
+    val capturedSets = snapshot.sets
+    val capturedRests = snapshot.rests
+    val capturedProgressions = snapshot.progressions
+    val completedHistoryDigests = snapshot.proofs.mapValues { it.value.full }
+    val samplelessHistoryDigests = snapshot.proofs.mapValues { it.value.sampleless }
+    val sampleComponents = snapshot.proofs.mapValues { it.value.components }
+    val workoutIdsWithHistory = workoutHistories.asSequence().map { it.workoutId }.toHashSet()
     val allowedWorkouts = workoutStore.workouts.filter { workout ->
-        workout.isActive || (!workout.isActive && workoutHistories.any { it.workoutId == workout.id })
+        workout.isActive || (!workout.isActive && workout.id in workoutIdsWithHistory)
     }
 
     val workoutRecords = workoutRecordDao.getAll()
-    val filteredWorkoutHistories = workoutHistories.filter { workoutHistory ->
-        allowedWorkouts.any { it.id == workoutHistory.workoutId } &&
-            (workoutHistory.isDone || workoutRecords.any { it.workoutHistoryId == workoutHistory.id })
-    }
-
-    val allExercises = allowedWorkouts.flatMap { workout ->
-        workout.workoutComponents.filterIsInstance<Exercise>() +
-            workout.workoutComponents.filterIsInstance<Superset>().flatMap { it.exercises }
-    }.distinctBy { it.id }
-
-    val workoutHistoryIdsByExercise = allExercises.mapNotNull { exercise ->
-        val setHistoriesForExercise = capturedSets.filter { it.exerciseId == exercise.id }
-        val workoutHistoryIds = setHistoriesForExercise.mapNotNull { it.workoutHistoryId }.distinct()
-        if (workoutHistoryIds.isEmpty()) null else exercise.id to workoutHistoryIds
-    }.toMap()
-
-    val workoutHistoriesByExerciseId = workoutHistoryIdsByExercise.mapValues { (_, ids) ->
-        filteredWorkoutHistories
-            .filter { it.id in ids }
-            .sortedByDescending { it.startTime }
-            .take(SyncHistoryRetention.SESSIONS_PER_EXERCISE)
-            .map { it.id }
-    }
-
-    // Plateau-style pruning above can drop an in-progress session from every exercise's
-    // "top 15" window (e.g. shared exercise id across many programs, or zero set rows yet).
-    // Workout records still reference that history; Wear merge drops records without a
-    // matching history in the payload, which hides Resume after sync.
-    val requiredFromActiveRecords = workoutRecords
-        .asSequence()
-        .filter { record -> allowedWorkouts.any { it.id == record.workoutId } }
+    val workoutHistoryIdsWithRecords = workoutRecords.asSequence()
         .map { it.workoutHistoryId }
-        .toSet()
+        .toHashSet()
+    val allowedWorkoutIds = allowedWorkouts.asSequence().map { it.id }.toHashSet()
+    val filteredWorkoutHistories = workoutHistories.filter { workoutHistory ->
+        workoutHistory.workoutId in allowedWorkoutIds &&
+            (workoutHistory.isDone || workoutHistory.id in workoutHistoryIdsWithRecords)
+    }
 
-    // Next-prescription guidance needs only the parent session row of the latest normally
-    // completed step; it must survive even when that step left no measured set rows to make
-    // it into an exercise's top-15 history window.
-    val requiredFromRecurringPrescriptions = requiredRecurringPrescriptionHistoryIds(
-        allowedWorkouts = allowedWorkouts,
-        histories = filteredWorkoutHistories,
-    )
+    // Manual sends and retries must carry every eligible history as proof. Skip the automatic
+    // retention indexes entirely for those paths rather than computing a selection we discard.
+    val retainAllHistories = isManualSync || runAttemptCount > 0
+    val validWorkoutHistories = if (retainAllHistories) {
+        filteredWorkoutHistories
+    } else {
+        val historiesById = filteredWorkoutHistories.associateBy { it.id }
+        val historyIdsByExercise = capturedSets.asSequence()
+            .filter { it.workoutHistoryId != null }
+            .groupBy({ it.exerciseId }, { it.workoutHistoryId!! })
+            .mapValues { (_, ids) -> ids.toHashSet() }
+        val selectedHistoryIds = HashSet<UUID>()
+        val exercises = allowedWorkouts.asSequence().flatMap { workout ->
+            workout.workoutComponents.asSequence().flatMap { component ->
+                when (component) {
+                    is Exercise -> sequenceOf(component)
+                    is Superset -> component.exercises.asSequence()
+                    is Rest -> emptySequence()
+                }
+            }
+        }.distinctBy { it.id }
+        exercises.forEach { exercise ->
+            historyIdsByExercise[exercise.id]
+                ?.asSequence()
+                ?.mapNotNull(historiesById::get)
+                ?.sortedByDescending { it.startTime }
+                ?.take(SyncHistoryRetention.SESSIONS_PER_EXERCISE)
+                ?.forEach { selectedHistoryIds += it.id }
+        }
 
-    val requiredWorkoutHistoryIds =
-        workoutHistoriesByExerciseId.values.flatten().toSet() +
-            requiredFromActiveRecords +
-            requiredFromRecurringPrescriptions +
-            // A watch may be protecting an older completed history that is outside the
-            // normal retention window. A manual sync or retry must carry it as proof.
-            if (isManualSync || runAttemptCount > 0) filteredWorkoutHistories.map { it.id }.toSet() else emptySet()
-    val validWorkoutHistories = filteredWorkoutHistories.filter { it.id in requiredWorkoutHistoryIds }
+        // Preserve in-progress records even when no exercise set row placed the session in a
+        // retention window. Records for excluded workouts remain excluded as before.
+        workoutRecords.asSequence()
+            .filter { it.workoutId in allowedWorkoutIds }
+            .map { it.workoutHistoryId }
+            .filter { it in historiesById }
+            .forEach { selectedHistoryIds += it }
+
+        // Keep the newest normally completed parent session for each active recurring family.
+        selectedHistoryIds += requiredRecurringPrescriptionHistoryIds(
+            allowedWorkouts = allowedWorkouts,
+            histories = filteredWorkoutHistories,
+        )
+        filteredWorkoutHistories.filter { it.id in selectedHistoryIds }
+    }
     val validWorkoutHistoryIds = validWorkoutHistories
         .map { it.id }
         .toHashSet()

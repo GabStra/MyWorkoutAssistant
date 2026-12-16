@@ -1,5 +1,6 @@
 package com.gabstra.myworkoutassistant.sync
 
+import com.gabstra.myworkoutassistant.shared.datalayer.SyncVerification
 import android.content.Context
 import android.util.Log
 import androidx.core.content.edit
@@ -51,7 +52,11 @@ object PhoneToWatchSyncCoordinator {
         val phase: SyncPhase,
         val progress: Float,
         /** Display label for the current transfer, including its position in the planned chain. */
-        val profileName: String? = null
+        val profileName: String? = null,
+        // Worker transactions start only after connection verification. The initial probe
+        // may run before the capability listener has resolved reachability.
+        val peerReachable: Boolean = true,
+        val verification: SyncVerification? = null,
     )
 
     private const val TAG = "PhoneToWatchSyncCoordinator"
@@ -355,11 +360,20 @@ object PhoneToWatchSyncCoordinator {
         }
         // Show the overlay as soon as the user asks: the Wear endpoint probe and WorkManager
         // start-up below take seconds, and a dead gap after the tap reads as a broken button.
-        setManualSyncState(SyncPhase.CONNECTING, 0f)
+        if (manualSyncGeneration.get() != requestGeneration) return false
+        val probing = ManualSyncUiState(
+            SyncPhase.CONNECTING, 0f, activeProfileName.get(),
+            peerReachable = WatchConnectionMonitor.watchReachable.value,
+        )
+        setManualSyncState(probing)
         if (!checkWearSyncEndpoint(appContext)) {
             Log.d(TAG, "manual sync: Wear endpoint unavailable; foreground sync not started")
             clearManualSyncState()
             return false
+        }
+        if (!probing.peerReachable) {
+            // Never replace a newer worker phase or bring back a cancelled overlay.
+            _manualSyncUiState.compareAndSet(probing, probing.copy(peerReachable = true))
         }
         val workerStartedDuringEndpointProbe = hasRunningSyncWork(appContext)
         mutex.withLock {
@@ -670,6 +684,7 @@ object PhoneToWatchSyncCoordinator {
         transactionId: String,
         phase: SyncPhase,
         progress: Float,
+        receiptDisplayAt: Long? = null,
     ): SyncProgressUpdate? {
         if (activeTransactionId.get() != transactionId) return null
         if (!progressSession.isActiveTransaction(transactionId)) return null
@@ -687,10 +702,10 @@ object PhoneToWatchSyncCoordinator {
         }
         // The sender accepts immediately. Only the two ring animations are scheduled;
         // the final receipt and phase changes always take priority over queued ticks.
-        val scheduled = transactionId == wearStartTransaction && displayProgress < 1f
+        val scheduled = (receiptDisplayAt != null || transactionId == wearStartTransaction) && displayProgress < 1f
         val update = SyncProgressUpdate(
             phase, aggregateProgress,
-            if (scheduled) System.currentTimeMillis() + SyncProgressUpdate.PRESENTATION_LEAD_MS else null,
+            if (scheduled) receiptDisplayAt ?: (System.currentTimeMillis() + SyncProgressUpdate.PRESENTATION_LEAD_MS) else null,
         )
         if (scheduled) {
             scope.launch {
@@ -747,8 +762,9 @@ object PhoneToWatchSyncCoordinator {
         val id = DataLayerPaths.parseTransactionId(event.path, DataLayerPaths.SYNC_PROGRESS_PREFIX) ?: return
         val update = SyncProgressUpdate.fromByteArray(event.data) ?: return
         if (update.phase != SyncPhase.TRANSFERRING) return
-        val accepted = acceptWearProgress(id, update.phase, update.progress) ?: return
-        acknowledgeProgress(appContext, id, accepted, event.sourceNodeId)
+        val accepted = acceptWearProgress(id, update.phase, update.progress, update.displayAtMillis) ?: return
+        // A timestamped receipt already schedules both rings. Legacy watches need the echo.
+        if (update.displayAtMillis == null) acknowledgeProgress(appContext, id, accepted, event.sourceNodeId)
     }
 
     private fun acknowledgeProgress(
@@ -826,10 +842,6 @@ object PhoneToWatchSyncCoordinator {
         _manualSyncProgress.value = null
         _manualSyncUiState.value = null
         setManualSyncState(ManualSyncUiState(SyncPhase.MOVEMENT_ERROR, 0f, activeProfileName.get()))
-    }
-
-    private fun setManualSyncState(phase: SyncPhase, progress: Float) {
-        setManualSyncState(ManualSyncUiState(phase, progress.coerceIn(0f, 1f), activeProfileName.get()))
     }
 
     private fun setManualSyncState(state: ManualSyncUiState) {

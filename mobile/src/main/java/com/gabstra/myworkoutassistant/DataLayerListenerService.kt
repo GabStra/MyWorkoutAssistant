@@ -1712,7 +1712,18 @@ class DataLayerListenerService : WearableListenerService() {
                                 .getBoolean(DataLayerPaths.SYNC_SCHEDULED_PROGRESS_KEY, false)) {
                             PhoneToWatchSyncCoordinator.expectWearTransferStart(transactionId)
                         }
-                        SyncHandshakeManager.completeAck(transactionId)
+                        SyncHandshakeManager.completeAck(
+                            transactionId, dataEvent.dataItem.uri.host,
+                            DataMapItem.fromDataItem(dataEvent.dataItem).dataMap.getByteArray(
+                                com.gabstra.myworkoutassistant.shared.sync.SharedStoreTransfer.ACK_KEY
+                            ),
+                            DataMapItem.fromDataItem(dataEvent.dataItem).dataMap.getByteArray(
+                                com.gabstra.myworkoutassistant.shared.sync.IncrementalTransfer.KEY
+                            ),
+                            DataMapItem.fromDataItem(dataEvent.dataItem).dataMap.getByteArray(
+                                com.gabstra.myworkoutassistant.shared.sync.DeltaReplay.KEY
+                            ),
+                        )
                     }
 
                     DataLayerPaths.matchesPrefix(path, DataLayerPaths.SYNC_COMPLETE_PREFIX) -> {

@@ -25,7 +25,10 @@ import com.gabstra.myworkoutassistant.shared.CompletionSyncMutex
 import com.gabstra.myworkoutassistant.shared.IncomingSyncFence
 import com.gabstra.myworkoutassistant.shared.RetiredSyncSender
 import com.gabstra.myworkoutassistant.shared.reconcileIncomingCompletionSync
-import com.gabstra.myworkoutassistant.shared.validateIncomingCompletionSync
+import com.gabstra.myworkoutassistant.shared.sync.SharedStoreTransfer
+import com.gabstra.myworkoutassistant.shared.sync.ValidatedStoreReference
+import com.gabstra.myworkoutassistant.shared.sync.IncrementalTransfer
+import com.gabstra.myworkoutassistant.shared.sync.DeltaReplay
 import kotlinx.coroutines.sync.withLock
 import com.gabstra.myworkoutassistant.shared.datalayer.DataLayerPaths
 import com.gabstra.myworkoutassistant.shared.datalayer.PROFILE_ID_KEY
@@ -42,6 +45,7 @@ import com.gabstra.myworkoutassistant.shared.datalayer.SYNC_OUTCOME_PARTIAL
 import com.gabstra.myworkoutassistant.shared.datalayer.SYNC_OUTCOME_KEY
 import com.gabstra.myworkoutassistant.shared.datalayer.SYNC_SENDER_ID_KEY
 import com.gabstra.myworkoutassistant.shared.datalayer.SyncPhase
+import com.gabstra.myworkoutassistant.shared.datalayer.transferPercent
 import com.gabstra.myworkoutassistant.shared.datalayer.SyncProgressUpdate
 import com.gabstra.myworkoutassistant.shared.datalayer.AcknowledgedProgressSession
 import com.gabstra.myworkoutassistant.shared.datalayer.WorkoutSessionCommand
@@ -52,7 +56,6 @@ import com.gabstra.myworkoutassistant.shared.decompressToString
 import com.gabstra.myworkoutassistant.shared.llm.DEFAULT_PHONE_LLM_OPERATION
 import com.gabstra.myworkoutassistant.shared.llm.PhoneLlmDataMapKeys
 import com.gabstra.myworkoutassistant.shared.llm.PhoneLlmOperationResult
-import com.gabstra.myworkoutassistant.shared.fromJSONtoAppBackup
 import com.gabstra.myworkoutassistant.shared.motion.ExerciseMovementRef
 import com.gabstra.myworkoutassistant.shared.motion.ExerciseMovementStorage
 import com.gabstra.myworkoutassistant.shared.motion.restoreExerciseMovementBackups
@@ -66,7 +69,7 @@ import com.gabstra.myworkoutassistant.sync.phoneHistoryWasNotFullyApplied
 import com.gabstra.myworkoutassistant.sync.HistoricalHistoryRecoveryQueue
 import com.gabstra.myworkoutassistant.sync.HistoricalHistoryRecoveryWorker
 import com.gabstra.myworkoutassistant.sync.PendingWorkoutHistorySyncTracker
-import com.gabstra.myworkoutassistant.shared.sync.CompletedHistoryDigest
+import com.gabstra.myworkoutassistant.shared.sync.HistorySyncSnapshot
 import com.gabstra.myworkoutassistant.shared.sync.HistoryInventorySnapshot
 import com.gabstra.myworkoutassistant.sync.BackupFollowUpTransactionRegistry
 import com.gabstra.myworkoutassistant.sync.SyncRequestStartDeadline
@@ -784,17 +787,13 @@ class DataLayerListenerService : WearableListenerService() {
                     val deleted = inventory.deletedIds.map(UUID::fromString).toSet()
                     val database = AppDatabase.getDatabase(applicationContext, inventory.profileId)
                     val needsFull = database.withTransaction {
-                        val histories = database.workoutHistoryDao().getAllWorkoutHistories().filter { it.isDone }
-                        val allIds = database.workoutHistoryDao().getWorkoutHistoryIndex().mapTo(mutableSetOf()) { it.id }
-                        if (deleted.any { it in allIds }) return@withTransaction true
-                        val sets = database.setHistoryDao().getAllSetHistories().groupBy { it.workoutHistoryId }
-                        val rests = database.restHistoryDao().getAll().groupBy { it.workoutHistoryId }
-                        val progressions = database.exerciseSessionProgressionDao().getAllExerciseSessionProgressions().groupBy { it.workoutHistoryId }
-                        val missing = histories.filter { history ->
-                            !CompletedHistoryDigest.isCovered(
-                                history, sets[history.id].orEmpty(), rests[history.id].orEmpty(), progressions[history.id].orEmpty(),
-                                inventory.completedDigests[history.id.toString()], inventory.samplelessDigests?.get(history.id.toString()),
-                                inventory.sampleComponents?.get(history.id.toString()),
+                        val snapshot = HistorySyncSnapshot.load(database)
+                        if (snapshot.histories.any { it.id in deleted }) return@withTransaction true
+                        val missing = snapshot.histories.filter { history ->
+                            val id = history.id.toString()
+                            history.isDone && !snapshot.proofs.getValue(id).coveredBy(
+                                inventory.completedDigests[id], inventory.samplelessDigests?.get(id),
+                                inventory.sampleComponents?.get(id),
                             )
                         }.map { it.id }
                         if (missing.isNotEmpty()) HistoricalHistoryRecoveryQueue.enqueue(applicationContext, inventory.profileId, missing)
@@ -1651,8 +1650,32 @@ class DataLayerListenerService : WearableListenerService() {
                                         tid
                                     )
                                     val ackDataMapRequest = PutDataMapRequest.create(ackPath)
-                                    ackDataMapRequest.dataMap.putString("transactionId", tid)
-                                    ackDataMapRequest.dataMap.putBoolean(DataLayerPaths.SYNC_SCHEDULED_PROGRESS_KEY, true)
+                                    if (dataMap.getBoolean(SharedStoreTransfer.ACK_KEY, false)) {
+                                        SharedStoreTransfer.advertisedHash(WorkoutStoreRepository.sharedFile(applicationContext))?.let {
+                                            ackDataMapRequest.dataMap.putByteArray(SharedStoreTransfer.ACK_KEY, it)
+                                        }
+                                    }
+                                    if (!isEndpointProbe && dataMap.getBoolean(IncrementalTransfer.KEY, false)) {
+                                        val profile = dataMap.getString(PROFILE_ID_KEY)
+                                        if (profile != null && Profiles.profiles(applicationContext).any { it.id == profile }) {
+                                            try {
+                                                val db = AppDatabase.getDatabase(applicationContext, profile)
+                                                val offer = IncrementalTransfer.offer(applicationContext, db)
+                                                val hint = dataMap.getByteArray(DeltaReplay.KEY)
+                                                ackDataMapRequest.dataMap.putByteArray(
+                                                    IncrementalTransfer.KEY, DeltaReplay.offerReply(hint, offer),
+                                                )
+                                                if (hint != null) {
+                                                    ackDataMapRequest.dataMap.putByteArray(
+                                                        DeltaReplay.KEY, DeltaReplay.advertisedPacket(profile),
+                                                    )
+                                                }
+                                            } catch (e: Exception) {
+                                                if (e is kotlinx.coroutines.CancellationException) throw e
+                                                Log.w(TAG, "Cannot offer history proofs; use full sync", e)
+                                            }
+                                        }
+                                    }
                                     ackDataMapRequest.dataMap.putString(
                                         "timestamp",
                                         System.currentTimeMillis().toString()
@@ -1929,7 +1952,7 @@ class DataLayerListenerService : WearableListenerService() {
                             // Retry chunks with same transaction ID should not trigger shouldStop
                             val shouldStop = !isRetry && (
                                     (isStart && hasStartedSync) ||
-                                            (backupChunk != null && !hasStartedSync) ||
+                                            (!isStart && backupChunk != null && !hasStartedSync) ||
                                             (currentTransactionId != null && currentTransactionId != transactionId)
                                     )
 
@@ -1979,6 +2002,7 @@ class DataLayerListenerService : WearableListenerService() {
                                 }
                             }
 
+                            var inlineStart: Intent? = null
                             if (isStart) {
                                 // Explicit capability negotiation keeps an older phone on local
                                 // receipt progress instead of waiting for a channel it lacks.
@@ -2016,6 +2040,11 @@ class DataLayerListenerService : WearableListenerService() {
                                 )
 
                                 resetBackupChunkState(transactionId)
+                                if (transactionId != null && dataMap.getBoolean(DataLayerPaths.SYNC_RECEIPT_CLOCK_KEY, false)) {
+                                    synchronized(syncProgressDispatchLock) {
+                                        syncProgressEchoStateByTransaction[transactionId] = SyncProgressEchoState(useReceiptClock = true)
+                                    }
+                                }
                                 headlessBackupId = transactionId?.takeUnless {
                                     dataMap.getBoolean(DataLayerPaths.SYNC_PHASE_DISPLAY_KEY, true)
                                 }
@@ -2044,10 +2073,17 @@ class DataLayerListenerService : WearableListenerService() {
                                         followUpTransactions.hasFollowUp(transactionId)
                                     )
                                 }.apply { setPackage(packageName) }
-                                sendBroadcast(intent)
-                                if (transactionId != null && transactionId != headlessBackupId &&
-                                    acknowledgedProgressSession.isNegotiated(transactionId)) {
-                                    enqueueSyncProgress(transactionId, 0f)
+                                // A one-packet start already contains the entire transfer. Publish
+                                // only after accepting the chunk, not a fictitious zero followed by
+                                // 100% that the two Compose frame clocks can sample differently.
+                                if (backupChunk != null && expectedChunks == 1 && chunkIndex == 0 && isLastChunk) {
+                                    inlineStart = intent
+                                } else {
+                                    sendBroadcast(intent)
+                                    if (transactionId != null && transactionId != headlessBackupId &&
+                                        acknowledgedProgressSession.isNegotiated(transactionId)) {
+                                        enqueueSyncProgress(transactionId, 0f)
+                                    }
                                 }
 
                                 removeTimeout()
@@ -2098,10 +2134,12 @@ class DataLayerListenerService : WearableListenerService() {
                                     receivedBackupChunkCount(chunkTransactionId).toFloat() /
                                         expectedChunks
 
+                                inlineStart?.let { start ->
+                                    sendBroadcast(start.putExtra(APP_BACKUP_START_FRACTION, progress))
+                                }
                                 if (chunkTransactionId != null &&
                                     acknowledgedProgressSession.isNegotiated(chunkTransactionId)) {
-                                    // Only the accepted echo drives the ring. Avoid waking the main
-                                    // thread with a second, deliberately ignored local broadcast.
+                                    // Publish a single receipt for the two displays.
                                     enqueueSyncProgress(chunkTransactionId, progress)
                                 } else {
                                     sendBroadcast(Intent(INTENT_ID).apply {
@@ -2286,25 +2324,24 @@ class DataLayerListenerService : WearableListenerService() {
                                                 throw IllegalStateException("Expected $processingExpectedChunks chunks but only ${sortedChunks.size} found after validation")
                                             }
 
-                                            val backupData = combineChunks(sortedChunks)
-
-                                            processingStep = "decompressing backup data"
-                                            Log.d(
-                                                "DataLayerSync",
-                                                "Decompressing backup data (size: ${backupData.size} bytes) for transaction: $transactionId"
-                                            )
-                                            val jsonBackup = decompressToString(backupData)
-                                            postProcessingTimeout(jsonBackup.length)
-
                                             processingStep = "parsing JSON backup"
-                                            Log.d(
-                                                "DataLayerSync",
-                                                "Parsing JSON backup (length: ${jsonBackup.length} chars) for transaction: $transactionId"
+                                            // Gzip ISIZE is a conservative upper bound for the UTF-8 character count.
+                                            // It only sizes the deadline; the decoder still reads through the CRC trailer.
+                                            val footer = sortedChunks.takeLast(2).flatMap { it.takeLast(4) }.takeLast(4)
+                                            require(footer.size == 4)
+                                            val uncompressedBytes = footer.foldRight(0L) { byte, size ->
+                                                (size shl 8) or (byte.toLong() and 255)
+                                            }
+                                            postProcessingTimeout(uncompressedBytes.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
+                                            val stream = java.io.SequenceInputStream(
+                                                java.util.Collections.enumeration(sortedChunks.map { it.inputStream() })
                                             )
-                                            val appBackup = fromJSONtoAppBackup(jsonBackup)
-                                                .normalizedWorkoutHistories()
-
+                                            val parseStart = android.os.SystemClock.elapsedRealtime()
                                             val pinnedProfile = transactionId?.let(incomingBackupProfiles::get)
+                                            val body = SharedStoreTransfer.open(stream, pinnedProfile?.id)
+                                            val appBackup = body.readBackup().normalizedWorkoutHistories()
+                                            Log.d("DataLayerSync", "applyTiming decode ${android.os.SystemClock.elapsedRealtime() - parseStart}ms " +
+                                                "sharedReference=${body.referencesSharedStore} tx=$transactionId")
                                             val targetProfileId = if (pinnedProfile != null) {
                                                 val backupProfileName = appBackup.ProfileName
                                                 require(appBackup.ProfileId == null || appBackup.ProfileId == pinnedProfile.id) {
@@ -2341,6 +2378,12 @@ class DataLayerListenerService : WearableListenerService() {
 
                                             CompletionSyncMutex.mutex.withLock {
                                             processingStep = "validating workout sync snapshot"
+                                            body.references?.let { refs ->
+                                                require(appBackup.ProfileId == targetProfileId && pinnedProfile != null)
+                                                require(appBackup.SyncSenderId != null && appBackup.SyncGeneration != null)
+                                                require(appBackup.IncludeWorkoutStore != false)
+                                                targetDatabase.withTransaction { refs.verify(targetDatabase, appBackup) }
+                                            }
                                             val payloadHasWorkoutStore = appBackup.IncludeWorkoutStore != false
                                             val previousFence = targetWorkoutHistoryDao.getIncomingSyncFence()
                                             val phoneHistoryIds = appBackup.PhoneCompletedHistoryIds?.toSet()
@@ -2381,47 +2424,38 @@ class DataLayerListenerService : WearableListenerService() {
                                                 }
                                             }
                                             val incomingHistoryIds = appBackup.WorkoutHistories.mapTo(mutableSetOf()) { it.id }
-                                            val journalIds = validateIncomingCompletionSync(
-                                                previousFence,
-                                                appBackup.SyncSenderId, appBackup.SyncGeneration,
-                                                pendingJournal,
-                                                targetWorkoutStoreRepository.getWorkoutStore(),
-                                                appBackup.WorkoutStore.takeIf { payloadHasWorkoutStore },
-                                                incomingHistoryIds, senderRetired,
-                                                appBackup.SetHistories,
-                                            )
-                                            var journalRetained = false
+                                            val orphanIds = targetWorkoutHistoryDao.getOrphanedCompletionIds().toSet()
+                                            val restoringOrphans = appBackup.WorkoutHistories
+                                                .filter { it.isDone && it.id in orphanIds && it.id !in deletedHistoryIds }
+                                                .associate { it.id to it.workoutId }
                                             var phoneHistoryNotFullyApplied = false
-                                            var workoutStoreToApply = appBackup.WorkoutStore
-                                            processingStep = "saving workout store"
-                                            // The phone omits the store when this watch already has
-                                            // that exact fingerprint; then WorkoutStore is a placeholder.
-                                            Log.d(
-                                                "DataLayerSync",
-                                                "Saving workout store for transaction: $transactionId " +
-                                                    "(payload includes store: $payloadHasWorkoutStore)"
+                                            var journalIds = emptyList<UUID>()
+                                            var journalRetained = false
+                                            require(!body.referencesSharedStore || payloadHasWorkoutStore)
+                                            val reference = ValidatedStoreReference.prepare(
+                                                this@DataLayerListenerService, body, appBackup,
+                                                previousFence, pendingJournal, senderRetired,
                                             )
-                                            if (payloadHasWorkoutStore) {
+                                            val reusedStore = targetWorkoutStoreRepository.applySyncSnapshot(reference) { currentStore ->
+                                                val incoming = if (payloadHasWorkoutStore) body.resolve(currentStore, appBackup.WorkoutStore) else null
+                                                val reconciliation = reconcileIncomingCompletionSync(
+                                                    previousFence, appBackup.SyncSenderId, appBackup.SyncGeneration,
+                                                    pendingJournal, currentStore, incoming, incomingHistoryIds,
+                                                    senderRetired, appBackup.SetHistories, restoringOrphans,
+                                                )
+                                                journalIds = reconciliation.journalIds
+                                                journalRetained = reconciliation.retainedPendingJournal
+                                                if (incoming == null) return@applySyncSnapshot null
+                                                processingStep = "saving workout store"
                                                 restoreExerciseMovementBackups(
                                                     context = this@DataLayerListenerService,
                                                     movementBackups = appBackup.ExerciseMovements.orEmpty()
                                                 )
-                                                requireExerciseMovementPayloads(
-                                                    this@DataLayerListenerService,
-                                                    appBackup.WorkoutStore,
-                                                )
-                                                targetWorkoutStoreRepository.updateWorkoutStoreAtomically { currentStore ->
-                                                    val reconciliation = reconcileIncomingCompletionSync(
-                                                        previousFence, appBackup.SyncSenderId, appBackup.SyncGeneration,
-                                                        pendingJournal, currentStore, appBackup.WorkoutStore,
-                                                        incomingHistoryIds, senderRetired, appBackup.SetHistories,
-                                                    )
-                                                    if (reconciliation.retainedPendingJournal) journalRetained = true
-                                                    workoutStoreToApply = reconciliation.storeToApply ?: appBackup.WorkoutStore
-                                                    workoutStoreToApply
-                                                }
+                                                val resolved = reconciliation.storeToApply ?: incoming
+                                                requireExerciseMovementPayloads(this@DataLayerListenerService, resolved)
+                                                resolved
                                             }
-
+                                            Log.d("DataLayerSync", "applyTiming decoded+store ${android.os.SystemClock.elapsedRealtime() - parseStart}ms reusedStore=$reusedStore tx=$transactionId")
                                             processingStep = "database operations"
                                             runBlocking {
                                                 var applyLap = System.currentTimeMillis()
@@ -2444,23 +2478,21 @@ class DataLayerListenerService : WearableListenerService() {
                                                 // wiped all workout_record rows and hid Resume on Wear.
                                                 withContext(NonCancellable) {
                                                     targetDatabase.withTransaction {
-                                                        targetWorkoutScheduleDao.deleteAll()
-
-                                                        // The backup is a partial view of phone history, not an
-                                                        // authoritative list of all workouts stored on this watch.
-                                                        val localHistories = targetWorkoutHistoryDao.getAllWorkoutHistories().filter { it.isDone && it.id !in deletedHistoryIds }
-                                                        val localSets = targetDatabase.setHistoryDao().getAllSetHistories().groupBy { it.workoutHistoryId }
-                                                        val localRests = targetDatabase.restHistoryDao().getAll().groupBy { it.workoutHistoryId }
-                                                        val localProgressions = targetDatabase.exerciseSessionProgressionDao().getAllExerciseSessionProgressions().groupBy { it.workoutHistoryId }
-                                                        val protectedIds = localHistories.filter { history ->
-                                                            val phoneDigest = phoneDigests?.get(history.id.toString())
-                                                            !CompletedHistoryDigest.isCovered(
-                                                                history, localSets[history.id].orEmpty(), localRests[history.id].orEmpty(), localProgressions[history.id].orEmpty(),
-                                                                phoneDigest, phoneSamplelessDigests?.get(history.id.toString()),
-                                                                phoneSampleComponents?.get(history.id.toString()),
-                                                            )
-                                                        }.mapTo(mutableSetOf()) { it.id }
-                                                        mergeIncomingWorkoutHistory(targetDatabase, appBackup, protectedIds)
+                                                        val snapshot = if (body.references != null) {
+                                                            HistorySyncSnapshot.forMerge(targetDatabase, appBackup)
+                                                        } else HistorySyncSnapshot.load(targetDatabase)
+                                                        val proofs = snapshot.proofs
+                                                        lap("history snapshot (cached=${snapshot.reused}/${proofs.size})")
+                                                        val protectedIds = mutableSetOf<UUID>()
+                                                        for ((id, proof) in proofs) {
+                                                            val uuid = UUID.fromString(id)
+                                                            if (uuid !in deletedHistoryIds && !proof.coveredBy(
+                                                                    phoneDigests?.get(id), phoneSamplelessDigests?.get(id),
+                                                                    phoneSampleComponents?.get(id),
+                                                                )
+                                                            ) protectedIds.add(uuid)
+                                                        }
+                                                        mergeIncomingWorkoutHistory(targetDatabase, appBackup, protectedIds, snapshot)
                                                         phoneHistoryNotFullyApplied = phoneHistoryWasNotFullyApplied(
                                                             protectedIds, incomingHistoryIds, phoneHistoryIds,
                                                         )
@@ -2507,6 +2539,15 @@ class DataLayerListenerService : WearableListenerService() {
                                                             targetWorkoutHistoryDao,
                                                             targetWorkoutRecordDao,
                                                         )
+                                                        for ((id, workoutId) in restoringOrphans) {
+                                                            val restored = targetWorkoutHistoryDao.getWorkoutHistoryById(id)
+                                                            check(restored?.isDone == true && restored.workoutId == workoutId) {
+                                                                "Completed workout was not restored; retaining sync journal"
+                                                            }
+                                                        }
+                                                        // Catch changes since the handshake, including child reparenting
+                                                        // by this merge. A failed proof rolls back the entire DB apply.
+                                                        body.references?.verify(targetDatabase, appBackup)
                                                         val acknowledgedJournalIds = journalIds.filterNot { it in protectedIds }
                                                         if (acknowledgedJournalIds.isNotEmpty() && !journalRetained) targetWorkoutHistoryDao.deleteCompletionSyncJournal(acknowledgedJournalIds)
                                                         if (appBackup.SyncSenderId != null && appBackup.SyncGeneration != null) {
@@ -2899,7 +2940,7 @@ class DataLayerListenerService : WearableListenerService() {
     ) {
         // The watch UI only displays whole percent, so echoing more often than a
         // percent change is pure Data Layer/broadcast cost on a weak CPU.
-        val percent = (progress.coerceIn(0f, 1f) * 100f).toInt()
+        val percent = SyncPhase.TRANSFERRING.transferPercent(progress) ?: return
         synchronized(syncProgressDispatchLock) {
             val state = syncProgressEchoStateByTransaction.getOrPut(transactionId) {
                 SyncProgressEchoState()
@@ -2937,15 +2978,32 @@ class DataLayerListenerService : WearableListenerService() {
             DataLayerPaths.SYNC_PROGRESS_PREFIX,
             transactionId
         )
-        val payload = SyncProgressUpdate(
-            phase = SyncPhase.TRANSFERRING,
-            progress = normalizedProgress
-        ).toByteArray()
-
         try {
             val targetNodeIds = connectedNodeIdsForSyncProgress(transactionId)
             check(targetNodeIds.isNotEmpty()) {
                 "No phone node available for sync progress transaction $transactionId"
+            }
+            // The phone-to-watch queue is busy carrying the backup itself. A return echo
+            // can trail the actual receipt by several chunks. Schedule from the receiving end.
+            val useReceiptClock = synchronized(syncProgressDispatchLock) {
+                syncProgressEchoStateByTransaction[transactionId]?.useReceiptClock == true
+            }
+            val receipt = SyncProgressUpdate(
+                SyncPhase.TRANSFERRING, normalizedProgress,
+                if (useReceiptClock) System.currentTimeMillis() + SyncProgressUpdate.PRESENTATION_LEAD_MS else null,
+            )
+            val payload = receipt.toByteArray()
+            if (useReceiptClock && normalizedProgress > 0f) {
+                DataLayerSyncSession.scope.launch {
+                    if (normalizedProgress < 1f) delay(receipt.presentationDelay())
+                    if (!acknowledgedProgressSession.isNegotiated(transactionId)) return@launch
+                    // A fraction-only event cannot reopen a phase after processing has begun.
+                    applicationContext.sendBroadcast(Intent(INTENT_ID).apply {
+                        putExtra(TRANSACTION_ID, transactionId)
+                        putExtra(APP_BACKUP_PROGRESS_UPDATE, normalizedProgress.toString())
+                        setPackage(packageName)
+                    })
+                }
             }
             targetNodeIds.forEach { nodeId ->
                 Tasks.await(
@@ -3160,6 +3218,7 @@ class DataLayerListenerService : WearableListenerService() {
         private val syncProgressDispatchLock = Any()
         private var syncProgressDispatchJob: Job? = null
         private data class SyncProgressEchoState(
+            val useReceiptClock: Boolean = false,
             var lastEnqueuedPercent: Int = -1,
             var connectedNodeIds: List<String>? = null,
         )
@@ -3227,6 +3286,7 @@ class DataLayerListenerService : WearableListenerService() {
         const val WORKOUT_STORE_JSON = "workoutStoreJson"
         const val APP_BACKUP_START_JSON = "appBackupStartJson"
         const val APP_BACKUP_START_ACCEPTED = "appBackupStartAccepted"
+        const val APP_BACKUP_START_FRACTION = "appBackupStartFraction"
         const val APP_BACKUP_END_JSON = "appBackupEndJson"
         const val APP_BACKUP_MORE_COMING = "appBackupMoreComing"
         const val APP_BACKUP_FAILED = "appBackupFailed"

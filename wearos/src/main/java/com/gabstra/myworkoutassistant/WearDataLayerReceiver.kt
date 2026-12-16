@@ -111,6 +111,10 @@ internal class WearDataLayerReceiver(
                 intent.getStringExtra(PROFILE_NAME_KEY),
             )
         }
+        syncSession.updateProfileProgress(
+            transactionId,
+            intent.getFloatExtra(DataLayerListenerService.APP_BACKUP_START_FRACTION, 0f),
+        )
         appViewModel.setBackupProgress(syncSession.profileProgress)
         // Bind the label to this transaction's phase instead of writing it eagerly: the phase
         // publication can be delayed behind the previous profile's staged step.
@@ -191,6 +195,7 @@ internal class WearDataLayerReceiver(
         val phase = SyncPhase.fromWireValue(
             intent.getStringExtra(DataLayerListenerService.APP_BACKUP_PHASE_UPDATE)
         )
+        if (phase == null && !syncSession.isActiveTransaction(transactionId)) return
         val startResult = if (phase == SyncPhase.CONNECTING) {
             // The phone starts each profile with a fresh transaction. Establish its segment here
             // so the next profile starts at zero while retaining the aggregate wire baseline.

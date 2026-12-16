@@ -110,7 +110,12 @@ import com.google.android.gms.wearable.DataClient
 import com.google.android.gms.wearable.PutDataMapRequest
 import com.google.android.gms.wearable.PutDataRequest
 import com.google.android.gms.wearable.Wearable
+import com.gabstra.myworkoutassistant.shared.sync.SharedStoreTransfer
+import com.gabstra.myworkoutassistant.shared.sync.IncrementalTransfer
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import com.gabstra.myworkoutassistant.shared.sync.DeltaReplay
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -175,6 +180,11 @@ class MovementV2SyncDeferredException :
 
 // Helper object to manage sync handshake state
 object SyncHandshakeManager {
+    data class Offer(val node: String, val store: ByteArray, val delta: ByteArray?, val replay: ByteArray?)
+    private val sharedStoreOffers = ConcurrentHashMap<String, Offer>()
+
+    fun takeSharedStoreOffer(transactionId: String) = sharedStoreOffers.remove(transactionId)
+
     private val pendingAcks = ConcurrentHashMap<String, CompletableDeferred<Unit>>()
     private val progressListeners = ConcurrentHashMap<String, (SyncPhase, Float) -> Unit>()
     private val pendingCompletions = ConcurrentHashMap<String, CompletableDeferred<Unit>>()
@@ -221,8 +231,15 @@ object SyncHandshakeManager {
         return deferred?.isCompleted == true
     }
 
-    fun completeAck(transactionId: String) {
-        pendingAcks.remove(transactionId)?.complete(Unit)
+    fun completeAck(
+        transactionId: String, nodeId: String? = null, storeHash: ByteArray? = null,
+        delta: ByteArray? = null, replay: ByteArray? = null, verifiedManifest: String? = null,
+    ) {
+        val waiter = pendingAcks.remove(transactionId) ?: return
+        if (nodeId != null && (storeHash?.size == 32 || delta != null)) {
+            sharedStoreOffers[transactionId] = Offer(nodeId, storeHash ?: byteArrayOf(), delta, replay)
+        }
+        waiter.complete(Unit)
     }
 
     fun registerProgressListener(
@@ -261,6 +278,7 @@ object SyncHandshakeManager {
     }
 
     fun cleanup(transactionId: String) {
+        sharedStoreOffers.remove(transactionId)
         progressListeners.remove(transactionId)
         pendingAcks.remove(transactionId)?.cancel()
         pendingCompletions.remove(transactionId)?.cancel()
@@ -372,6 +390,11 @@ suspend fun sendSyncRequest(
                 // The watch keeps its sync overlay up while more profile transactions follow.
                 dataMap.putBoolean("hasFollowUp", hasFollowUp)
                 dataMap.putBoolean(DataLayerPaths.SYNC_SCHEDULED_PROGRESS_KEY, true)
+                if (profileId != null) {
+                    dataMap.putBoolean(SharedStoreTransfer.ACK_KEY, true)
+                    dataMap.putBoolean(IncrementalTransfer.KEY, true)
+                    dataMap.putByteArray(DeltaReplay.KEY, DeltaReplay.request(profileId))
+                }
                 dataMap.putBoolean(
                     DataLayerPaths.SYNC_PROGRESS_CAPABILITY_KEY,
                     true,
@@ -766,8 +789,9 @@ private suspend fun cleanupExerciseMovementTransactionDataItems(
     }
 }
 
-private fun compressedChunks(json: String): List<ByteArray> {
-    val bytes = compressString(json)
+private fun compressedChunks(json: String) = splitCompressed(compressString(json))
+
+private fun splitCompressed(bytes: ByteArray): List<ByteArray> {
     val chunkSize = 90_000
     return (bytes.indices step chunkSize).map { start ->
         bytes.copyOfRange(start, minOf(start + chunkSize, bytes.size))
@@ -815,6 +839,7 @@ suspend fun sendAppBackup(
     hasFollowUp: Boolean = false,
     profilePosition: String? = null,
     phoneDisplaysPhases: Boolean = true,
+    allowStoreReference: Boolean = false,
 ) {
     val transactionId = UUID.randomUUID().toString()
     var transactionDataItemsMayExist = false
@@ -857,21 +882,50 @@ suspend fun sendAppBackup(
         cleanupAbandonedAppBackupPayloadDataItems(dataClient)
         onTransactionStarted(transactionId)
         
-        // Send sync request and wait for acknowledgment
-        val handshakeSuccess = sendSyncRequest(
-            dataClient, transactionId, context, hasFollowUp,
-            sendSnapshot.profileId, sendSnapshot.profileName, profilePosition
-        )
-        if (!handshakeSuccess) {
-            Log.e("DataLayerSync", "Failed to establish connection for app backup sync (transaction: $transactionId)")
-            throw SyncError.HandshakeError(transactionId, 0)
+        // Hash only the frozen logical backup. The watch can prepare its offer in parallel.
+        val payloadDigest = coroutineScope {
+            val digest = async(Dispatchers.Default) {
+                if (sendSnapshot.identity == null) null
+                else runCatching { PhoneToWearContentDigest.of(frozenBackup) }.getOrNull()
+            }
+            val handshakeSuccess = sendSyncRequest(
+                dataClient, transactionId, context, hasFollowUp,
+                sendSnapshot.profileId, sendSnapshot.profileName, profilePosition
+            )
+            if (!handshakeSuccess) throw SyncError.HandshakeError(transactionId, 0)
+            digest.await()
         }
         // Register completion and error waiters BEFORE sending data
         val completionWaiter = SyncHandshakeManager.registerCompletionWaiter(transactionId)
         val errorWaiter = SyncHandshakeManager.registerErrorWaiter(transactionId)
 
-        val chunks = compressedChunks(sendSnapshot.payloadJson)
+        val offer = SyncHandshakeManager.takeSharedStoreOffer(transactionId)
+        val compact = if (allowStoreReference && context != null && offer != null &&
+            frozenBackup.IncludeWorkoutStore != false && sendSnapshot.identity != null
+        ) runCatching {
+            val peer = Tasks.await(Wearable.getNodeClient(context).connectedNodes).singleOrNull()
+            if (peer?.id != offer.node) return@runCatching null
+            offer.delta?.let { reply ->
+                val inventory = if (offer.replay == null) reply else {
+                    DeltaReplay.resolveOffer(requireNotNull(sendSnapshot.profileId), reply)
+                }
+                SharedStoreTransfer.incremental(
+                    sendSnapshot.payloadJson, appBackup.WorkoutStore, frozenBackup, offer.store, inventory, offer.replay,
+                )
+            } ?: SharedStoreTransfer.encode(
+                sendSnapshot.payloadJson, appBackup.WorkoutStore, frozenBackup.WorkoutStore, offer.store,
+            )?.let { SharedStoreTransfer.Packet(it, true, 0, 0) }
+        }.onFailure { Log.w("DataLayerSync", "Using full payload after invalid offer", it) }.getOrNull() else null
+        val chunks = compact?.bytes?.let(::splitCompressed) ?: compressedChunks(sendSnapshot.payloadJson)
+        Log.d("DataLayerSync", "Backup sharedReference=${compact?.shared == true} " +
+            "reusedSessions=${compact?.sessions ?: 0} reusedAssets=${compact?.assets ?: 0} " +
+            "chunks=${chunks.size} bytes=${chunks.sumOf { it.size }} offerBytes=${offer?.delta?.size} tx=$transactionId")
 
+        // A negotiated small packet can travel with its start metadata, preventing an
+        // out-of-order chunk and avoiding another Data Layer delivery.
+        val inline = compact != null && offer?.replay != null && chunks.singleOrNull()?.let {
+            it.size <= 32_000 && sendSnapshot.profileIndexJson.orEmpty().toByteArray().size <= 32_000
+        } == true
         val startPath = DataLayerPaths.buildPath(DataLayerPaths.APP_BACKUP_START_PREFIX, transactionId)
         val startRequest = PutDataMapRequest.create(startPath).apply {
             dataMap.putBoolean("isStart", true)
@@ -882,6 +936,7 @@ suspend fun sendAppBackup(
             // flag alone is not enough: the receiver begins its per-transaction session here).
             // Without this marker it never publishes SYNC_PROGRESS, so the phone stays at 0%.
             dataMap.putBoolean(DataLayerPaths.SYNC_PROGRESS_CAPABILITY_KEY, true)
+            dataMap.putBoolean(DataLayerPaths.SYNC_RECEIPT_CLOCK_KEY, true)
             dataMap.putBoolean(DataLayerPaths.SYNC_PHASE_DISPLAY_KEY, phoneDisplaysPhases)
             // Pin the profile destination on the start item. Wear keeps the receiver's active
             // profile unchanged and applies the backup to this named profile's database/store.
@@ -892,18 +947,19 @@ suspend fun sendAppBackup(
             // The watch echoes this only after applying the payload, so the phone can confirm
             // delivery of this exact content rather than guessing from a store hash. A digest that
             // cannot be formed is omitted (never guessed) so the profile is simply resent later.
-            runCatching {
-                if (sendSnapshot.identity == null) null else
-                    PhoneToWearContentDigest.of(com.gabstra.myworkoutassistant.shared.fromJSONtoAppBackup(sendSnapshot.payloadJson))
-            }.getOrNull()
-                ?.let { digest -> dataMap.putString(PAYLOAD_DIGEST_KEY, digest) }
+            payloadDigest?.let { dataMap.putString(PAYLOAD_DIGEST_KEY, it) }
+            if (inline) {
+                dataMap.putByteArray("chunk", chunks.single())
+                dataMap.putInt("chunkIndex", 0)
+                dataMap.putBoolean("isLastChunk", true)
+            }
         }.asPutDataRequest().setUrgent()
 
         Tasks.await(dataClient.putDataItem(startRequest))
         onProgress(SyncPhase.TRANSFERRING, 0f)
 
         // Send chunks with indices
-        chunks.forEachIndexed { index, chunk ->
+        if (!inline) chunks.forEachIndexed { index, chunk ->
             val isLastChunk = index == chunks.size - 1
             val chunkPath = DataLayerPaths.buildPath(DataLayerPaths.APP_BACKUP_CHUNK_PREFIX, transactionId, index)
 

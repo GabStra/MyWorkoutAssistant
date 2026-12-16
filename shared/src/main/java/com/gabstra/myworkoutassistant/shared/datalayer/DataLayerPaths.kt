@@ -58,6 +58,7 @@ object DataLayerPaths {
     /** Phone -> Wear: progress actually accepted/displayed by the phone for this transaction. */
     const val SYNC_PROGRESS_ACK_PREFIX = "/sync/progressAck"
     const val SYNC_SCHEDULED_PROGRESS_KEY = "scheduledProgressSupported"
+    const val SYNC_RECEIPT_CLOCK_KEY = "wearReceiptClockSupported"
     const val SYNC_PROGRESS_CAPABILITY_KEY = "acknowledgedProgressSupported"
     const val SYNC_PHASE_ACK_TIMEOUT_MS = 5_000L
     // A profile-only push has a receipt channel but no phone UI to acknowledge PROCESSING.

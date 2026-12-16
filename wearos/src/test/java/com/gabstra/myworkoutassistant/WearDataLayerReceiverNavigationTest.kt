@@ -260,6 +260,9 @@ class WearDataLayerReceiverNavigationTest {
             },
         )
 
+        // The aggregate wire value is 50%, but each profile owns its displayed 0..100%.
+        assertEquals(0f, progressValues.last(), 0.0001f)
+        val beforeReplay = progressValues.toList()
         // Replayed transfer tick for the previous profile must not complete profile-2's segment.
         receiver.onReceive(
             context,
@@ -270,6 +273,18 @@ class WearDataLayerReceiverNavigationTest {
             },
         )
 
-        assertEquals(0.5f, progressValues.last(), 0.0001f)
+        assertEquals(beforeReplay, progressValues)
+
+        // A start containing the only packet must publish the received fraction directly.
+        receiver.onReceive(
+            context,
+            Intent().apply {
+                putExtra(DataLayerListenerService.TRANSACTION_ID, "profile-2")
+                putExtra(DataLayerListenerService.APP_BACKUP_START_JSON, "{}")
+                putExtra(DataLayerListenerService.APP_BACKUP_START_ACCEPTED, true)
+                putExtra(DataLayerListenerService.APP_BACKUP_START_FRACTION, 1f)
+            },
+        )
+        assertEquals(listOf(1f), progressValues.drop(beforeReplay.size))
     }
 }
