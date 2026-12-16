@@ -23,36 +23,55 @@ def _selected_local_exposure_lineage(rows, fps):
              row['parentFrameIndex'], row['parentTimeSec']) for row in rows]
 
 
-def raw_clock_matches_selected_exposures(raw_frames, raw_clock, selected_clock):
-    """Verify a selected cut against contiguous, possibly offset, raw exposure rows."""
+def selected_exposure_representatives(raw_frames, raw_clock, selected_clock):
+    """Map each selected source exposure to one reconstruction frame, or None.
+
+    Reconstruction runs on a constant-rate video, so a 29.97 fps cut can repeat one native
+    exposure in consecutive prepared frames. Those repeats are the same exposure, not extra
+    evidence: the first frame represents it and timing stays on the selected clock. Every
+    other mismatch (gap, reorder, missing exposure, other source) still fails.
+    """
     raw_rows = raw_clock.get('frames')
     selected_rows = selected_clock.get('frames')
     if (not isinstance(raw_rows, list) or not isinstance(selected_rows, list)
-            or not selected_rows or len(raw_frames) != len(selected_rows)
+            or not selected_rows or len(raw_frames) < len(selected_rows)
             or len(raw_rows) != raw_clock.get('outputFrameCount')
             or len(selected_rows) != selected_clock.get('outputFrameCount')
             or raw_clock.get('sourceVideoSha256') != selected_clock.get('sourceVideoSha256')):
-        return False
+        return None
+    representatives = []
     previous = None
-    for selected_ordinal, (frame, selected) in enumerate(zip(raw_frames, selected_rows, strict=True)):
-        index = frame.inference_frame_index
-        if (type(index) is not int or not 0 <= index < len(raw_rows)
-                or (previous is not None and index != previous + 1)
-                or selected.get('outputFrameIndex') != selected_ordinal):
-            return False
-        row = raw_rows[index]
-        if (row.get('outputFrameIndex') != index
-                or frame.source_frame_index != selected.get('sourceFrameIndex')
-                or row.get('sourceFrameIndex') != selected.get('sourceFrameIndex')):
-            return False
-        try:
-            if (not np.isclose(frame.source_time_sec, selected['sourceTimeSec'], atol=1e-6, rtol=0)
-                    or not np.isclose(row['sourceTimeSec'], selected['sourceTimeSec'], atol=1e-6, rtol=0)):
-                return False
-        except (KeyError, TypeError, ValueError):
-            return False
-        previous = index
-    return True
+    try:
+        for position, frame in enumerate(raw_frames):
+            index = frame.inference_frame_index
+            if (type(index) is not int or not 0 <= index < len(raw_rows)
+                    or (previous is not None and index != previous + 1)):
+                return None
+            row = raw_rows[index]
+            if (row.get('outputFrameIndex') != index
+                    or frame.source_frame_index != row.get('sourceFrameIndex')
+                    or not np.isclose(frame.source_time_sec, row['sourceTimeSec'], atol=1e-6, rtol=0)):
+                return None
+            ordinal = len(representatives)
+            selected = selected_rows[ordinal] if ordinal < len(selected_rows) else None
+            if (selected is not None and selected.get('outputFrameIndex') == ordinal
+                    and frame.source_frame_index == selected.get('sourceFrameIndex')
+                    and np.isclose(frame.source_time_sec, selected['sourceTimeSec'], atol=1e-6, rtol=0)):
+                representatives.append(position)
+            elif not (representatives
+                      and frame.source_frame_index == raw_frames[representatives[-1]].source_frame_index
+                      and np.isclose(frame.source_time_sec,
+                                     raw_frames[representatives[-1]].source_time_sec, atol=1e-6, rtol=0)):
+                return None
+            previous = index
+    except (KeyError, TypeError, ValueError):
+        return None
+    return representatives if len(representatives) == len(selected_rows) else None
+
+
+def raw_clock_matches_selected_exposures(raw_frames, raw_clock, selected_clock):
+    """Verify a selected cut against contiguous, possibly offset, raw exposure rows."""
+    return selected_exposure_representatives(raw_frames, raw_clock, selected_clock) is not None
 
 
 def infer_foot_material_support(workspace, video, contract, evidence, plan, raw_path, *, fit_only=False):
@@ -79,18 +98,19 @@ def infer_foot_material_support(workspace, video, contract, evidence, plan, raw_
             source_frame_clock_path_for_video(prepared), expected_video_path=prepared)
         selected = load_verified_source_frame_clock(
             source_frame_clock_path_for_video(video), expected_video_path=video)
-        count = len(raw.frames)
+        representatives = selected_exposure_representatives(raw.frames, clock, selected)
         if (clock["outputVideoSha256"] != raw_clock["outputVideoSha256"]
                 or clock["sourceVideoSha256"] != plan["parentVideoSha256"]
-                or not raw_clock_matches_selected_exposures(raw.frames, clock, selected)):
+                or representatives is None):
             return unavailable("raw_source_clock_mismatch")
+        count = len(representatives)
         rows = verified_review_frame_rows(
             selected, expected_video_path=video, frame_ordinals=list(range(count)))
         selected_fps = float(selected['outputFps'])
         if not np.isfinite(selected_fps) or selected_fps <= 0:
             return unavailable('selected_frame_rate_invalid')
         local_lineage = _selected_local_exposure_lineage(rows, selected_fps)
-        for frame, row in zip(raw.frames, rows, strict=True):
+        for frame, row in zip((raw.frames[i] for i in representatives), rows, strict=True):
             if (frame.source_frame_index != row["parentFrameIndex"]
                     or not np.isclose(frame.source_time_sec, row["parentTimeSec"], atol=1e-6, rtol=0)):
                 return unavailable("raw_source_exposure_mismatch")
@@ -99,7 +119,8 @@ def infer_foot_material_support(workspace, video, contract, evidence, plan, raw_
         if geometry is None:
             return unavailable("native_shoe_geometry_unavailable")
         names = motion.joint_names
-        points = np.asarray([[f.joints[name] for name in names] for f in motion.frames])
+        motion_frames = [motion.frames[i] for i in representatives]
+        points = np.asarray([[f.joints[name] for name in names] for f in motion_frames])
         scale = foot_scale_from_pose(points[0], names)
         vertices = {}
         for side in ("left", "right"):
@@ -108,7 +129,7 @@ def infer_foot_material_support(workspace, video, contract, evidence, plan, raw_
                 shoe_vertices(p[names.index(ankle)], p[names.index(foot)],
                               np.asarray(f.bone_sides[f"{ankle}->{foot}"]), None,
                               scale, native_geometry=geometry["sides"][side])
-                for p, f in zip(points, motion.frames, strict=True)
+                for p, f in zip(points, motion_frames, strict=True)
             ])
         if not all(np.isfinite(v).all() for v in vertices.values()):
             return unavailable("nonfinite_native_shoe_trajectory")

@@ -115,6 +115,8 @@ def test_reduced_chart_couples_root_rotation_without_rotating_planted_shoes():
 
 
 def test_continuous_projection_matches_full_contact_without_changing_keys():
+    from exercise_motion_pkg.controlled_motion import _validated_native_tracks
+
     rig = _fixture_rig()
     scale = rig["_nativeFootScaleForSampling"]
     # This fixture intentionally contains a fractional overreach at 21.0625.
@@ -128,6 +130,7 @@ def test_continuous_projection_matches_full_contact_without_changing_keys():
     keys = np.arange(len(rig["coordinates"]), dtype=float)
     before = sample_rig(rig, keys, wrap=True)
     rig["contactFootTracks"]["projectionMode"] = "continuous"
+    _validated_native_tracks(rig["contactFootTracks"], len(rig["coordinates"]))
     actual, axes = sample_rig(rig, cursors, wrap=True, return_side_axes=True)
     np.testing.assert_allclose(actual, expected, atol=1e-12)
     for side in axes:
@@ -136,3 +139,5 @@ def test_continuous_projection_matches_full_contact_without_changing_keys():
     rig["contactFootTracks"]["projectionMode"] = "unknown"
     with pytest.raises(ValueError, match="projectionMode"):
         sample_rig(rig, cursors, wrap=True)
+    with pytest.raises(ValueError, match="projectionMode"):
+        _validated_native_tracks(rig["contactFootTracks"], len(rig["coordinates"]))

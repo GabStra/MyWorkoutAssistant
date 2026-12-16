@@ -124,6 +124,7 @@ def test_support_first_preserves_dense_rows_and_leaves_other_controls_for_full_s
 
     problem = SimpleNamespace(
         joints=[0], rig=SimpleNamespace(names=["left_wrist"]), count=1, pose_size=6,
+        labels=["support", "protected"],
         anchor_end=6, hard_contract_margins=margins, hard_margin_difference_replay=None,
     )
 
@@ -471,6 +472,7 @@ def test_conic_refines_nonlinear_protection_before_contracting_box(tmp_path, mon
 
 
 def test_conic_refines_zero_slack_with_feasible_directional_cut(tmp_path):
+    pytest.importorskip("clarabel")
     from exercise_motion_pkg.coupled_solver_execution import bounded_conic_restoration
 
     def separate(x):
@@ -901,6 +903,7 @@ def test_restoration_unpredicted_branch_is_rejected_without_promotion(tmp_path):
 def test_selected_colored_csr_matches_full_bounded_differences():
     from scipy.optimize._numdiff import approx_derivative, group_columns
     from scipy.sparse import csr_matrix
+    from scipy.optimize._numdiff import group_columns
     from exercise_motion_pkg.coupled_solver_execution import _colored_csr_difference
 
     pattern = csr_matrix([[1, 0, 0], [1, 1, 0], [0, 0, 1], [0, 1, 1]])
@@ -1430,19 +1433,15 @@ def test_production_sparsity_against_uncolored_numerical_reference(cyclic):
     omitted = reference[reduced_pattern.toarray() == 0]
     np.testing.assert_allclose(omitted, 0., atol=1e-7)
     np.testing.assert_allclose(colored, reference, atol=1e-6, rtol=2e-5)
-    # Seven-key neighborhoods couple both keys across all pose/anchor columns,
-    # while region_image couples only lower-body/anchor/texture controls (not
-    # upper-body joints, so texture weights can share colors with upper-body).
-    pose_and_anchor_count = int(np.sum(columns < problem.anchor_end))
-    assert len(np.unique(group_columns(reduced_pattern))) == pose_and_anchor_count
-    foot_chain = problem._foot_chain_joint_indices()
-    foot_region_cols = [
-        i for i, col in enumerate(columns)
-        if col >= problem.pose_size
-        or (col % problem.width) < 3
-        or problem.joints[((col % problem.width) - 3) // 3] in foot_chain
-    ]
-    assert len(np.unique(group_columns(reduced_pattern[:, foot_region_cols]))) == len(foot_region_cols)
+    # The color count is an implementation detail (a sparser coloring is fine);
+    # what matters is that columns sharing a color never share a residual row,
+    # so one perturbation cannot mix two columns' derivatives.
+    groups = group_columns(reduced_pattern)
+    support = reduced_pattern.tocsc().astype(bool)
+    for color in np.unique(groups):
+        shared = np.asarray(support[:, np.flatnonzero(groups == color)].sum(axis=1)).ravel()
+        assert shared.max() <= 1
+    assert len(np.unique(groups)) <= len(columns)
     # Also verify the actual production owner can cross the process boundary.
     restored = pickle.loads(pickle.dumps(problem))
     restored.cache = None
@@ -1655,3 +1654,483 @@ def test_colored_csr_difference_unsorted_rows_selective_and_dense_jacobian(tmp_p
         dense_row_jacobian=dense_row_jac,
     )
     assert restored is not None and np.all(margins(restored) >= 0.)
+
+
+def test_soft_solve_that_cannot_afford_its_jacobians_keeps_the_initial_point(tmp_path):
+    from exercise_motion_pkg.coupled_solver_execution import SoftSolveUnaffordable
+    from time import sleep
+
+    initial = np.array([.125, -.25])
+
+    def slow_residual(x):
+        sleep(.5)
+        return x - 1.
+
+    # Two color groups at 0.5 s each: three Jacobians need ~3 s of a 1.5 s budget.
+    with pytest.raises(SoftSolveUnaffordable):
+        measured_least_squares(
+            slow_residual, initial, (-np.ones(2), np.ones(2)), csr_matrix(np.eye(2)),
+            monotonic() + 1.5, SolverEvidence(tmp_path), minimum_jacobians=3)
+    checkpoint = _read(tmp_path / "checkpoint.pkl")
+    assert checkpoint["kind"] == "initial"
+    np.testing.assert_array_equal(checkpoint["value"], initial)
+
+
+def test_batched_colored_difference_matches_serial_selective_probe():
+    from scipy.optimize._numdiff import group_columns
+    from exercise_motion_pkg.coupled_solver_execution import _colored_csr_difference
+
+    rng = np.random.default_rng(3)
+    pattern = csr_matrix((rng.random((40, 12)) < .3).astype(float))
+    weights = rng.normal(size=(40, 12))
+
+    def margins(x):
+        return weights @ (x + .1 * x**2)
+
+    x = rng.normal(size=12)
+    base = margins(x)
+    groups = group_columns(pattern)
+    rows = np.arange(40)
+    bounds = (-10. * np.ones(12), 10. * np.ones(12))
+
+    def batch(center, items):
+        assert np.array_equal(center, x)
+        return [margins(trial)[subset] for trial, subset in items]
+
+    serial = _colored_csr_difference(
+        margins, x, base, bounds, pattern, groups, rows, selective_probe=lambda t, r: margins(t))
+    batched = _colored_csr_difference(
+        margins, x, base, bounds, pattern, groups, rows,
+        selective_probe=lambda t, r: margins(t), batch_probe=batch)
+    np.testing.assert_array_equal(serial.toarray(), batched.toarray())
+
+
+def test_windowed_compact_difference_is_bit_identical_across_window_sizes(monkeypatch):
+    from scipy.optimize._numdiff import group_columns
+    from exercise_motion_pkg import coupled_solver_execution as execution
+
+    rng = np.random.default_rng(11)
+    pattern = csr_matrix((rng.random((90, 60)) < .12).astype(float))
+    weights = rng.normal(size=(90, 60))
+    margins = lambda x: weights @ (x + .1 * x**2)
+    x = rng.normal(size=60)
+    base, groups = margins(x), group_columns(pattern)
+    rows, bounds = np.arange(90), (-10. * np.ones(60), 10. * np.ones(60))
+    calls = []
+
+    def batch(center, items):
+        calls.append(len(items))
+        return [margins(trial)[subset] for trial, subset in items]
+
+    serial = execution._colored_csr_difference(
+        margins, x, base, bounds, pattern, groups, rows, selective_probe=lambda t, r: margins(t))
+    for window_bytes in (execution.PARALLEL_PROBE_WINDOW_BYTES, 8 * 60 * 8):
+        monkeypatch.setattr(execution, "PARALLEL_PROBE_WINDOW_BYTES", window_bytes)
+        calls.clear()
+        batched = execution._colored_csr_difference(
+            margins, x, base, bounds, pattern, groups, rows,
+            selective_probe=lambda t, r: margins(t), batch_probe=batch)
+        np.testing.assert_array_equal(serial.indptr, batched.indptr)
+        np.testing.assert_array_equal(serial.indices, batched.indices)
+        np.testing.assert_array_equal(serial.data, batched.data)
+        assert max(calls) <= max(8, min(execution.PARALLEL_PROBE_WINDOW, window_bytes // (8 * 60)))
+    assert len(calls) > 1
+
+
+def test_partial_jacobian_cache_matches_full_recomputation(tmp_path):
+    """Witness extension and special-row refresh must never lose measured rows."""
+    from scipy.sparse import csr_matrix, load_npz
+    from exercise_motion_pkg.coupled_solver_execution import restore_feasibility
+
+    n, rows, quad = 6, 12, .4
+    rng = np.random.default_rng(1)
+    pattern = np.zeros((rows, n))
+    for i in range(rows):
+        pattern[i, [i % n, (i + 1) % n]] = rng.uniform(.5, 1.5, 2) * rng.choice([-1, 1], 2)
+    mask = pattern != 0
+    special = np.array([0, 5])
+    offset = rng.uniform(0., .02, rows)
+    offset[special] = -.04
+    margins = lambda x: offset + pattern @ x + quad * np.where(mask, x[None, :]**2, 0).sum(1)
+    exact = lambda x: pattern + 2 * quad * np.where(mask, x[None, :], 0)
+    refreshed = []
+
+    def dense_rows(center, base, requested, bounds):
+        requested = np.asarray(requested)
+        handled = np.intersect1d(requested, special)
+        if set(requested.tolist()) <= set(special.tolist()):
+            refreshed.append(len(list(tmp_path.glob("restoration-jacobian-*.npz"))))
+        if not handled.size:
+            return np.array([], int), None
+        J = np.zeros((rows, n))
+        J[handled] = exact(center)[handled]
+        return handled, csr_matrix(J)
+
+    evidence = SolverEvidence(tmp_path)
+    restore_feasibility(
+        margins, np.zeros(n), (-.05*np.ones(n), .05*np.ones(n)), csr_matrix(mask.astype(float)),
+        monotonic()+60, evidence, family_width=3, max_nfev=40, dense_row_jacobian=dense_rows)
+    events = [json.loads(line) for line in (tmp_path / "phases.jsonl").read_text().splitlines()]
+    assert any(e.get("event") == "adaptive_derivative_witness_extension" for e in events)
+    assert refreshed
+    for k in refreshed:
+        J = load_npz(tmp_path / f"restoration-jacobian-{k}.npz").toarray()
+        x = _read(tmp_path / f"linearization-{k}.pkl")["x"]
+        reference = exact(x)
+        measured = np.abs(J).sum(axis=1) > 0
+        # Every carried row stays measured (a dropped cache reads as zeros) and
+        # within curvature * (reuse displacement) of a full recomputation.
+        previous = load_npz(tmp_path / f"restoration-jacobian-{k-1}.npz").toarray()
+        assert np.all(measured[np.abs(previous).sum(axis=1) > 0])
+        np.testing.assert_allclose(J[measured], reference[measured], atol=.05)
+        np.testing.assert_allclose(J[special], reference[special], atol=1e-12)
+
+
+def test_interior_target_falls_back_to_the_original_lp_at_the_same_center(tmp_path):
+    from scipy.sparse import csr_matrix
+    from exercise_motion_pkg.coupled_solver_execution import restore_feasibility
+
+    # Row 0 is exactly active and can only get worse (its variable sits at its
+    # lower bound), so aiming it 1e-8 inside is infeasible; the original LP
+    # still repairs row 1.
+    margins = lambda x: np.array([-x[0], -5e-7 + x[1]])
+    result = restore_feasibility(
+        margins, np.zeros(2), (np.array([0., -1.]), np.array([1., 1.])),
+        csr_matrix(np.eye(2)), monotonic()+30, SolverEvidence(tmp_path),
+        family_width=1, family_protected=True, max_nfev=6)
+    events = [json.loads(line) for line in (tmp_path / "phases.jsonl").read_text().splitlines()]
+    assert any(e.get("event") == "interior_target_fallback" for e in events)
+    assert result is not None and result[0] == 0. and result[1] >= 5e-7 - 1e-12
+    assert np.all(margins(result) >= 0.)
+
+
+class _FakeMarginProblem:
+    """Picklable stand-in: margins are a deterministic function of the value."""
+
+    @staticmethod
+    def hard_margin_difference_replay():
+        from contextlib import nullcontext
+        return nullcontext()
+
+    @staticmethod
+    def hard_contract_margins(value, subdivisions):
+        return np.outer(np.asarray(value) * subdivisions, np.arange(1., 4.))
+
+    def evaluate_selected_rows(self, value, subdivisions, rows):
+        return self.hard_contract_margins(value, subdivisions).ravel()
+
+
+def test_parallel_hard_margins_match_serial_and_reject_a_stale_worker(tmp_path):
+    from exercise_motion_pkg.coupled_parallel_margins import ParallelHardMargins
+
+    problem = _FakeMarginProblem()
+    rows = np.array([0, 4, 7])
+    items = [(np.full(4, float(k)), 2, rows) for k in range(12)]
+    serial = [problem.evaluate_selected_rows(v, s, r).ravel()[r] for v, s, r in items]
+    pool = ParallelHardMargins(problem, tmp_path, 2)
+    try:
+        got = pool.evaluate([(np.zeros(4), 2)], items, lambda: serial[0])
+        assert got is not None and not pool.failed
+        for left, right in zip(got, serial):
+            np.testing.assert_array_equal(left, right)
+        # A parent result that disagrees with the workers disables the pool.
+        pool._verified.clear()
+        assert pool.evaluate([(np.zeros(4), 2)], items, lambda: serial[0] + 1.) is None
+        assert pool.failed
+    finally:
+        pool.close()
+
+
+def test_solver_result_cache_only_replays_admitted_results_within_their_budget(tmp_path):
+    from exercise_motion_pkg.solver_result_cache import SolverResultCache, request_key
+
+    cache = SolverResultCache(tmp_path)
+    key = request_key("problem", np.zeros(3), 1)
+    assert key != request_key("problem", np.ones(3), 1)
+    cache.store(key, 100., (None, None, dict(status="bounded_solver_failure", feasible=False)))
+    assert cache.lookup(key, 100.) is None
+    q = np.arange(6.).reshape(2, 3)
+    cache.store(key, 100., (q, q[:, :1], dict(status="feasible", feasible=True)))
+    assert cache.lookup(key, 100.) is None  # no recorded module hashes: never replayed
+    from exercise_motion_pkg.solver_result_cache import loaded_module_hashes
+    hashes = loaded_module_hashes()
+    assert "solver_result_cache.py" in hashes
+    cache.store(key, 100., (q, q[:, :1], dict(status="feasible", feasible=True,
+                                              solverModuleHashes=hashes)))
+    q_hit, _, report = cache.lookup(key, 101.)
+    assert np.array_equal(q_hit, q) and report["solverCache"]["hit"]
+    assert cache.lookup(key, 150.) is None
+    stale = {**hashes, "solver_result_cache.py": "0" * 64}
+    cache.store(key, 100., (q, q[:, :1], dict(status="feasible", feasible=True,
+                                              solverModuleHashes=stale)))
+    assert cache.lookup(key, 100.) is None  # a recorded dependency changed
+
+
+def test_solver_pool_leases_share_the_machine_and_ignore_dead_owners(tmp_path, monkeypatch):
+    import json
+    from exercise_motion_pkg.resource_budget import SolverPoolLease
+
+    monkeypatch.setenv("EXERCISE_MOTION_SOLVER_POOL_CORES", "10")
+    (tmp_path / "dead.json").parent.mkdir(exist_ok=True)
+    (tmp_path / "dead.json").write_text(json.dumps(
+        dict(pid=2**22, identity=1, workers=9, createdAt=1.)))
+    first, second, third = (SolverPoolLease(8, tmp_path) for _ in range(3))
+    assert (first.acquire(), second.acquire(), third.acquire()) == (8, 2, 0)
+    first.release()
+    assert third.acquire() == 8
+
+
+def test_sampler_worker_request_is_isolated_only_and_overridable(monkeypatch):
+    from exercise_motion_pkg.coupled_parallel_margins import (
+        default_worker_count, requested_worker_count)
+
+    monkeypatch.delenv("COUPLED_SOLVER_WORKERS", raising=False)
+    base = default_worker_count()
+    assert requested_worker_count(False, 0, 28) == (base, "cpu_default")
+    assert requested_worker_count(True, 0, 28) == (max(base, 16), "sampler_isolated")
+    assert requested_worker_count(True, 0, 12) == (max(base, 12), "sampler_isolated")
+    assert requested_worker_count(True, 8, 28) == (base, "concurrent_fits_expected")
+    monkeypatch.setenv("COUPLED_SOLVER_WORKERS", "5")
+    assert requested_worker_count(True, 0, 28) == (5, "explicit_override")
+
+
+def test_lease_reports_live_workers_and_bounds_a_sampler_request(tmp_path, monkeypatch):
+    from exercise_motion_pkg.resource_budget import SolverPoolLease
+
+    monkeypatch.setenv("EXERCISE_MOTION_SOLVER_POOL_CORES", "20")
+    first = SolverPoolLease(0, tmp_path)
+    assert first.live_workers() == 0
+    first.requested = 16
+    assert first.acquire() == 16
+    second = SolverPoolLease(0, tmp_path)
+    assert second.live_workers() == 16
+    second.requested = 8
+    assert second.acquire() == 4          # lease still bounds a later fit
+    first.release(); second.release()
+
+
+def test_chart_far_from_feasible_needs_time_and_many_failing_families():
+    from exercise_motion_pkg.coupled_trajectory_initialization import chart_far_from_feasible
+
+    margins = -np.eye(8)[:6]
+    assert chart_far_from_feasible(50., margins) == (True, 6)
+    assert chart_far_from_feasible(30., margins) == (False, 6)
+    assert chart_far_from_feasible(50., margins[:3]) == (False, 3)
+
+
+def test_speculative_trial_waves_match_serial_backtracks(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+    from contextlib import nullcontext
+    from exercise_motion_pkg.coupled_solver_execution import restore_feasibility
+
+    seed = np.array([-.05, .02, .02, .03])
+    slope = np.array([1., -.1, -.1, -2.])
+    calls = []
+
+    def margins(value):
+        calls.append(float(value[0]))
+        # Curvature rejects the large fractions so several backtracks are needed.
+        return seed + slope * value[0] - np.array([0., 3., 3., 0.]) * value[0] ** 2
+
+    class Trials:
+        parity_pending, enabled = True, True
+
+        def __init__(self):
+            self.pool, self.submitted, self.mismatch = ThreadPoolExecutor(3), [], False
+
+        def submit(self, values):
+            self.submitted += [float(v[0]) for v in values]
+            return [self.pool.submit(lambda v=v: ("ok", margins(v))) for v in values]
+
+        def check_parity(self, future, rows):
+            self.parity_pending = False
+            self.mismatch = not np.array_equal(future.result()[1], rows)
+
+        def disable(self, reason):
+            self.enabled = False
+
+    def run(directory, trial_batch):
+        directory.mkdir()
+        calls.clear()
+        solution = restore_feasibility(
+            margins, np.zeros(1), (-np.ones(1), np.ones(1)), None, monotonic() + 30,
+            SolverEvidence(directory), max_nfev=12, row_layout=(("same_family", 4),),
+            difference_replay=nullcontext, trial_batch=trial_batch)
+        events = [json.loads(line) for line in (directory / "phases.jsonl").read_text().splitlines()]
+        return solution, [(e["fraction"], e["protected"]) for e in events
+                          if e["event"] == "dense_direction_backtrack"]
+
+    serial_solution, serial_trials = run(tmp_path / "serial", None)
+    trials = Trials()
+    pooled_solution, pooled_trials = run(tmp_path / "pooled", trials)
+    assert serial_trials and pooled_trials == serial_trials
+    assert (serial_solution is None) == (pooled_solution is None)
+    if serial_solution is not None:
+        np.testing.assert_array_equal(pooled_solution, serial_solution)
+    assert trials.submitted and not trials.mismatch and not trials.parity_pending
+
+
+class _ChartClock:
+    def __init__(self):
+        self.now = 0.
+
+    def __call__(self):
+        return self.now
+
+
+class _Evidence:
+    def event(self, *args, **kwargs):
+        pass
+
+
+def _chart_fixture(clock, coarse_factor, exact_factor, coarse_seconds=3.6, exact_seconds=7.5):
+    """State = squared deficit; margins are a pure function of the state."""
+    calls = []
+    margins = lambda state: np.array([[-np.sqrt(float(state[0]))]])
+
+    def step(state, current, exact):
+        calls.append((exact, float(state[0]), float(current[0, 0]**2)))
+        clock.now += exact_seconds if exact else coarse_seconds
+        factor = exact_factor if exact else coarse_factor
+        factor = factor(len(calls)) if callable(factor) else factor
+        return np.array([state[0] * factor])
+
+    return calls, margins, step
+
+
+def test_chart_stage_hands_the_exact_chart_the_accepted_state(monkeypatch):
+    from exercise_motion_pkg.coupled_trajectory_initialization import _temporal_chart_stage
+
+    clock = _ChartClock()
+    # The coarse chart is accepted but improves by less than the stall limit.
+    calls, margins, step = _chart_fixture(clock, 1. - 1e-6, .01)
+    _temporal_chart_stage(np.array([1.]), margins, step, 100., _Evidence(), clock=clock)
+    assert any(exact for exact, *_ in calls)
+    # Every proposal, coarse or exact, sees margins that belong to its own state.
+    for _, state_cost, margin_cost in calls:
+        assert margin_cost == pytest.approx(state_cost)
+
+
+def test_chart_stage_escalates_on_measured_yield_and_reserves_exact_time():
+    from exercise_motion_pkg.coupled_trajectory_initialization import _temporal_chart_stage
+
+    # Exact: x4 per 7.5 s (0.18/s); coarse: x1.3 per 3.6 s (0.07/s).
+    clock = _ChartClock()
+    # The coarse chart's returns diminish: x0.25 early, then x0.77 per step.
+    calls, margins, step = _chart_fixture(clock, lambda n: .25 if n <= 2 else 1/1.3, .25)
+    _temporal_chart_stage(np.array([1.]), margins, step, 120., _Evidence(), clock=clock)
+    kinds = [exact for exact, *_ in calls]
+    first = kinds.index(True)
+    assert first <= 3   # escalates after a few measured coarse steps, not on a fixed count
+    assert kinds[first:].count(True) > kinds[first:].count(False)
+
+    # Stalled coarse chart with less time left than 1.25x the exact estimate
+    # (twice the measured coarse step): the exact attempt is not started.
+    clock = _ChartClock()
+    clock.now = 108.
+    calls, margins, step = _chart_fixture(clock, 1. - 1e-6, .25)
+    _temporal_chart_stage(np.array([1.]), margins, step, 120., _Evidence(), clock=clock)
+    assert calls and not any(exact for exact, *_ in calls)
+
+    # The same remaining time is enough when the chart steps are short.
+    clock = _ChartClock()
+    clock.now = 112.
+    calls, margins, step = _chart_fixture(
+        clock, 1. - 1e-6, .25, coarse_seconds=1., exact_seconds=1.)
+    _temporal_chart_stage(np.array([1.]), margins, step, 120., _Evidence(), clock=clock)
+    assert any(exact for exact, *_ in calls)
+
+
+def test_chart_stage_stops_inside_the_near_feasible_band():
+    from exercise_motion_pkg.coupled_trajectory_initialization import _temporal_chart_stage
+
+    clock = _ChartClock()
+    calls, margins, step = _chart_fixture(clock, .25, .25)
+    # Squared deficit 4e-12 is a 2e-6 deficit; one more step reaches 1e-12 (1e-6).
+    _temporal_chart_stage(np.array([4e-12]), margins, step, 100., _Evidence(), clock=clock)
+    assert len(calls) == 1
+
+
+@pytest.mark.parametrize("reach, accepted", [(.5, True), (.0, False)])
+def test_local_direction_moves_only_coordinates_touching_violated_rows(
+        tmp_path, monkeypatch, reach, accepted):
+    """The opt-in local step frees only the violated row's coordinates, and falls back to the
+    unrestricted LP when those coordinates cannot clear the violation."""
+    from exercise_motion_pkg.coupled_solver_execution import (
+        LOCAL_DIRECTION_ENV_VAR, restore_feasibility)
+
+    monkeypatch.setenv(LOCAL_DIRECTION_ENV_VAR, "local")
+    # Row 0 is violated and depends on x0 (scaled by `reach`) and, through a second row, x1.
+    def margins(x):
+        return np.array([reach*x[0] + .2*x[1] - .02, x[2] + 1., x[3] + 1., 1. - x[1]])
+
+    result = restore_feasibility(
+        margins, np.zeros(4), (-np.ones(4), np.ones(4)), None,
+        monotonic()+20., SolverEvidence(tmp_path), max_nfev=6)
+    events = [json.loads(line) for line in (tmp_path / "phases.jsonl").read_text().splitlines()]
+    local = [row for row in events if row.get("event") == "local_direction_lp"]
+    assert local and local[0]["freeColumns"] < local[0]["columns"]
+    assert local[0]["accepted"] is accepted
+    if not accepted:   # one bounded step cannot clear the row: the unrestricted LP ran instead
+        assert any(row.get("event") == "linear_direction" for row in events)
+        return
+    assert result is not None
+    final = np.asarray(result[0] if isinstance(result, tuple) else result)
+    assert margins(final).min() >= 0.
+    np.testing.assert_array_equal(final[2:], 0.)   # untouched coordinates never move
+
+
+def _shared_height_lp(seed=5, n=60, rows=24):
+    """Direction LP in the production layout: d, slack, t columns; rows share one derivative row."""
+    from scipy.sparse import csr_matrix, hstack, vstack, eye
+    rng = np.random.default_rng(seed)
+    g = np.where(rng.random(n) < .6, rng.normal(0., 1., n), 0.)
+    sign = rng.choice([-1., 1.], rows)
+    local = np.zeros((rows, n))
+    for r in range(rows):                       # each sample row also depends on a few own columns
+        cols = rng.choice(n, 3, replace=False)
+        local[r, cols] = rng.normal(0., 1., 3)
+    jac = local + sign[:, None]*g[None, :]
+    current = rng.normal(0., .05, rows)
+    violated = np.flatnonzero(current < 0.)
+    slack = len(violated)
+    elastic = csr_matrix((np.ones(slack), (violated, np.arange(slack))), shape=(rows, slack))
+    matrix = vstack((hstack((-csr_matrix(jac), -elastic, csr_matrix((rows, n)))),
+                     hstack((eye(n), csr_matrix((n, slack)), -eye(n))),
+                     hstack((-eye(n), csr_matrix((n, slack)), -eye(n)))), format="csr")
+    rhs = np.r_[current - 1e-8*(current < 0.), np.zeros(2*n)]
+    cost = np.r_[np.zeros(n), np.ones(slack), np.full(n, 1e-6)]
+    bounds = [(-.1, .1)]*n + [(0., None)]*(slack + n)
+    return matrix, rhs, cost, bounds, n, rows
+
+
+def test_lifted_shared_height_lp_matches_the_original_and_rebuilds_the_original_constraints():
+    from scipy.optimize import linprog
+    from exercise_motion_pkg.coupled_solver_execution import lifted_shared_height_lp
+
+    matrix, rhs, cost, bounds, n, rows = _shared_height_lp()
+    groups = np.full(matrix.shape[0], -1)
+    groups[:rows] = 0
+    options = {"primal_feasibility_tolerance": 1e-9, "dual_feasibility_tolerance": 1e-9}
+    lifted, report = lifted_shared_height_lp(matrix, rhs, cost, bounds, options, n, groups)
+    original = linprog(cost, A_ub=matrix, b_ub=rhs, bounds=bounds, method="highs", options=options)
+    assert lifted is not None, report
+    assert report["nnzAfter"] < report["nnzBefore"] and report["liftedRows"][0] >= 20
+    assert abs(lifted.fun - original.fun) <= 1e-8*max(1., abs(original.fun))
+    assert float(np.max(matrix @ lifted.x - rhs)) <= 1e-7          # ORIGINAL rows hold
+    assert len(lifted.x) == len(cost)                                 # auxiliary z is stripped
+
+
+def test_lifted_shared_height_lp_declines_when_reconstruction_is_unsafe_or_nothing_is_shared(monkeypatch):
+    import exercise_motion_pkg.coupled_solver_execution as execution
+
+    matrix, rhs, cost, bounds, n, rows = _shared_height_lp()
+    groups = np.full(matrix.shape[0], -1)
+    groups[:rows] = 0
+    options = {"primal_feasibility_tolerance": 1e-9, "dual_feasibility_tolerance": 1e-9}
+    monkeypatch.setattr(execution, "LIFT_FEASIBILITY_TOLERANCE", -1.)   # nothing can be accepted
+    unsafe, report = execution.lifted_shared_height_lp(matrix, rhs, cost, bounds, options, n, groups)
+    assert unsafe is None and "violates" in report["reason"]
+    nothing, report = execution.lifted_shared_height_lp(
+        matrix, rhs, cost, bounds, options, n, np.full(matrix.shape[0], -1))
+    assert nothing is None and "no shared" in report["reason"]

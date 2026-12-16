@@ -564,6 +564,10 @@ def temporal_gate_metrics_and_jacobian(
     return metric_names, np.asarray(violations), vstack(gradient_rows, format='csr')
 
 
+class UnstableCanonicalProjection(ValueError):
+    """The local retraction did not produce a fixed point in this trial."""
+
+
 def canonical_pose_metrics_and_jacobian(coordinates, rig, policy, *, projected_coordinates=None,
                                         coordinate_projection=None, projection_jacobian=None,
                                         compute_jacobian=True):
@@ -584,7 +588,7 @@ def canonical_pose_metrics_and_jacobian(coordinates, rig, policy, *, projected_c
                       if projected_coordinates is not None else
                       values if coordinate_projection is None else np.asarray(coordinate_projection(values),dtype=float))
     if coordinate_projection is not None and np.max(np.abs(coordinate_projection(projected_values)-projected_values),initial=0.)>1e-9:
-        raise ValueError('canonical restoration requires an idempotent local coordinate projection')
+        raise UnstableCanonicalProjection('canonical restoration requires an idempotent local coordinate projection')
     config=policy.get('rig_payload'); execution=policy.get('execution'); names=list(policy.get('joint_names') or rig.names)
     if not isinstance(config,dict) or not isinstance(execution,dict) or names!=list(rig.names):
         raise ValueError('canonical pose policy requires the owning rig and execution contract')

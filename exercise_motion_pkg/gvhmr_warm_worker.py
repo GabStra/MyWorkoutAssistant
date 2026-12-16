@@ -272,8 +272,25 @@ def _verify_preprocess_manifest(
         return False
 
 
+def _process_resources() -> dict[str, float]:
+    """CPU seconds, major faults and bytes read by this process so far (Linux /proc; {} elsewhere)."""
+    resources: dict[str, float] = {}
+    try:
+        stat = Path("/proc/self/stat").read_text().rsplit(")", 1)[1].split()
+        ticks = os.sysconf("SC_CLK_TCK")
+        resources["majorFaults"] = float(stat[9])
+        resources["cpuSeconds"] = (float(stat[11]) + float(stat[12])) / ticks
+        for line in Path("/proc/self/io").read_text().splitlines():
+            if line.startswith("read_bytes:"):
+                resources["readBytes"] = float(line.split()[1])
+    except (OSError, ValueError, IndexError, AttributeError):
+        pass
+    return resources
+
+
 def load_gvhmr_once(stage_mode: str = "combined") -> dict[str, Any]:
     started = time.perf_counter()
+    resources_before = _process_resources()
     for path in (str(GVHMR_ROOT), str(Path(__file__).resolve().parent)):
         if path not in sys.path:
             sys.path.insert(0, path)
@@ -344,6 +361,10 @@ def load_gvhmr_once(stage_mode: str = "combined") -> dict[str, Any]:
         "ckptPath": str(startup_cfg.ckpt_path),
         "timings": timings,
         "startupTimings": dict(timings),
+        "startupResources": {
+            name: round(value - resources_before.get(name, 0.0), 3)
+            for name, value in _process_resources().items()
+        },
         "composeCfg": compose,
         "initializeConfigModule": initialize_config_module,
         "registerStoreGvhmr": register_store_gvhmr,
@@ -653,6 +674,9 @@ def main() -> int:
             "gpuDevice": args.gpu_device,
             "stageMode": state["stageMode"],
             "imageIdentity": state["imageIdentity"],
+            # Load-phase wall seconds and resources, kept apart from per-job timings.
+            "startupTimings": {key: round(value, 3) for key, value in state.get("startupTimings", {}).items()},
+            "startupResources": state.get("startupResources", {}),
         },
     )
     print(f"{RESULT_PREFIX} {json.dumps({'status': 'ready', 'loadSeconds': state['loadSeconds']})}", flush=True)

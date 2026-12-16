@@ -1,0 +1,111 @@
+"""One-line, stage-owned explanation of why a bake attempt produced no movement."""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+_STAGE_LABELS = {
+    "source_segment_detection": "Source detection",
+    "raw_reconstruction_validation": "Source evidence",
+    "reconstruction": "Reconstruction",
+    "fit": "Production fit",
+}
+
+
+def _label(result: dict[str, Any]) -> str:
+    stage = str(result.get("failureStage") or result.get("activeStage") or "")
+    owner = str(result.get("failureOwner") or "")
+    return _STAGE_LABELS.get(stage) or owner.replace("_", " ").capitalize() or stage.replace("_", " ").capitalize() or "Candidate"
+
+
+def earliest_actionable_failure(manifest: dict[str, Any]) -> str:
+    """Name the owning stage and first reason of the first failed candidate.
+
+    The full manifest stays the evidence; this is only the headline.
+    """
+    for result in manifest.get("candidateResults") or []:
+        if not isinstance(result, dict):
+            continue
+        status = str(result.get("status") or "")
+        if status in {"", "selected", "recommended"}:
+            continue
+        failures = [f for f in result.get("failures") or [] if isinstance(f, dict)]
+        first = failures[0] if failures else {}
+        reason = str(first.get("message") or first.get("reason") or status)
+        details = first.get("details")
+        if isinstance(details, list) and details and not first.get("message"):
+            reason = f"{reason} ({', '.join(str(d) for d in details[:2])})"
+        rejection_reasons = first.get("rejectionReasons")
+        if isinstance(rejection_reasons, list) and rejection_reasons and not first.get("message"):
+            reason = f"{reason} ({', '.join(str(r) for r in rejection_reasons[:2])})"
+        stage = str(first.get("failureStage") or "")
+        label = _STAGE_LABELS.get(stage) or _label(result)
+        return f"{label}: {reason.splitlines()[0][:200]}"
+    return "No candidate result recorded."
+
+
+def _recorded_at(payload: dict[str, Any], fallback: float) -> float:
+    """The manifest's own recorded time when it has one, else its file time.
+
+    ``generatedAt`` (selection manifests) and ``artifactLifecycle.updatedAt``
+    (candidate bake manifests) are written by the attempt itself, so they survive
+    copies and touches that change a file's modification time.
+    """
+    from datetime import datetime
+
+    lifecycle = payload.get("artifactLifecycle") if isinstance(payload.get("artifactLifecycle"), dict) else {}
+    for value in (payload.get("generatedAt"), lifecycle.get("updatedAt")):
+        if isinstance(value, str):
+            try:
+                return datetime.fromisoformat(value).timestamp()
+            except ValueError:
+                continue
+    return fallback
+
+
+def latest_attempt_manifest(workspace: Path) -> dict[str, Any] | None:
+    """The newest recorded result under a bake workspace.
+
+    ``selection_manifest.json`` is only rewritten when an attempt finishes selection,
+    so after a later attempt it describes an older run. The archived per-attempt
+    selection manifests and each candidate's own ``review/bake_manifest.json`` are
+    written by the attempt that produced them; the one with the newest explicit
+    recorded time (file time only when it has none) is the current attempt's result.
+    """
+    workspace = Path(workspace)
+    files = [(f, False) for f in (workspace / "selection_manifest.json",
+                                  *workspace.glob("attempt_manifests/selection_manifest.attempt-*.json"))]
+    files += [(f, True) for f in workspace.glob("*/review/bake_manifest.json")]
+    newest: tuple[float, dict[str, Any], bool] | None = None
+    for path, per_candidate in files:
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+            modified = path.stat().st_mtime
+        except (OSError, ValueError):
+            continue
+        if not isinstance(payload, dict):
+            continue
+        recorded = _recorded_at(payload, modified)
+        if newest is None or recorded > newest[0]:
+            newest = (recorded, payload, per_candidate)
+    if newest is None:
+        return None
+    return {"candidateResults": [newest[1]]} if newest[2] else newest[1]
+
+
+def earliest_actionable_failure_from_path(path: Path) -> str:
+    path = Path(path)
+    try:
+        manifest = latest_attempt_manifest(path) if path.is_dir() else json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return "Selection manifest unreadable."
+    return earliest_actionable_failure(manifest) if isinstance(manifest, dict) else "No candidate result recorded."
+
+
+if __name__ == "__main__":
+    import sys
+
+    if len(sys.argv) != 2:
+        raise SystemExit("usage: python -m exercise_motion_pkg.failure_summary <selection_manifest.json | bake workspace>")
+    print(earliest_actionable_failure_from_path(Path(sys.argv[1])))

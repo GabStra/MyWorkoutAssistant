@@ -10,6 +10,7 @@ import numpy as np
 from exercise_motion_pkg.bake_and_rank import load_verified_source_pose_reference
 from exercise_motion_pkg.body_support_observation import (
     CONTACT_TIMELINE_POLICY_VERSION,
+    NONFOOT_VISIBILITY_POLICY_VERSION,
     POLICY_VERSION,
 )
 
@@ -109,6 +110,23 @@ def build_nonfoot_support_fixture(
             'sourceClock': 'video_frame_zero_seconds',
             'status': 'observed',
             'samples': rows,
+        },
+        # Non-foot contact labels count only with an independent visibility review.
+        'nonfootVisibilityReview': {
+            'schemaVersion': 1,
+            'policyVersion': NONFOOT_VISIBILITY_POLICY_VERSION,
+            'source': 'exact_source_visual_nonfoot_visibility_review',
+            'sourceVideoSha256': digest,
+            'sourceClock': 'video_frame_zero_seconds',
+            'status': 'observed',
+            'requestSha256': 'fixture-request',
+            'responseSha256': 'fixture-response',
+            'reviewIdentity': {'fixture': True},
+            'samples': [{key: row[key] for key in (
+                'sampleId', 'side', 'landmark', 'jointName', 'sourceFrameIndex',
+                'sourcePoseFrameIndex', 'sourceFps', 'sourceTimeSec')}
+                | {'contactRegion': row.get('contactRegion'), 'visibility': 'visible'}
+                for row in rows],
         },
     }
     evidence = {

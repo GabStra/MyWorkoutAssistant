@@ -1,0 +1,128 @@
+import shutil
+import subprocess
+from dataclasses import replace
+from pathlib import Path
+
+import pytest
+
+from exercise_motion_pkg import segment_detection as sd
+from exercise_motion_pkg.ffmpeg_utils import resolve_ffmpeg_path
+
+
+class CountingClient:
+    def __init__(self):
+        self.calls = 0
+
+    def detect_window(self, *, frame_paths, window, exercise_name, require_complete_execution=True):
+        self.calls += 1
+        return sd.WindowDetection(
+            window=window, movement_present=True, contains_movement_start=True,
+            contains_movement_end=True, movement_start_seconds=window.start_seconds,
+            movement_end_seconds=window.end_seconds, confidence=0.9, summary="s", reason="r",
+            camera_variation=0.0, frame_paths=[str(path) for path in frame_paths])
+
+
+@pytest.fixture()
+def video(tmp_path):
+    path = tmp_path / "clip.mp4"
+    subprocess.run([resolve_ffmpeg_path(), "-y", "-loglevel", "error", "-f", "lavfi", "-i",
+                    "testsrc=size=160x120:rate=10:duration=6", "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                    str(path)], check=True)
+    return path
+
+
+def _settings(**changes):
+    base = sd.DetectionSettings(window_seconds=3.0, overlap_seconds=1.0, frames_per_window=2,
+                                max_frame_width=160, enable_boundary_refinement=False,
+                                refinement_frames_per_window=0, classification_workers=1,
+                                min_segment_seconds=1.0, max_segment_seconds=6.0)
+    return replace(base, **changes)
+
+
+IDENTITY = {"model": {"llama_cpp_model": {"sha256": "m1"}}, "code": "c1"}
+
+
+def _detect(video, out, cache, client, settings=None, identity=IDENTITY, exercise="Push-Up"):
+    return sd.detect_exercise_segment(
+        video_path=video, output_dir=out, settings=settings or _settings(),
+        exercise_name=exercise, client=client, cache_dir=cache, cache_identity=identity)
+
+
+def test_equivalent_requests_run_detection_once_and_rebind_frames(tmp_path, video):
+    cache, client = tmp_path / "cache", CountingClient()
+    first = _detect(video, tmp_path / "ws1" / "frames", cache, client)
+    calls = client.calls
+    assert calls > 0 and first.cache["status"] == "miss"
+    second = _detect(video, tmp_path / "ws2" / "frames", cache, client)
+    assert client.calls == calls and second.cache["status"] == "hit"
+    assert second.cache["avoidedWindowClassifications"] == len(first.windows)
+    assert second.detected_span == first.detected_span
+    paths = [Path(p) for window in second.windows for p in window.frame_paths]
+    assert paths and all(p.is_file() and str(tmp_path / "ws2") in str(p) for p in paths)
+
+
+def test_distinct_effective_inputs_trigger_fresh_inference(tmp_path, video):
+    cache, client = tmp_path / "cache", CountingClient()
+    _detect(video, tmp_path / "a" / "frames", cache, client)
+    calls = client.calls
+    _detect(video, tmp_path / "b" / "frames", cache, client, _settings(max_segment_seconds=4.0))
+    assert client.calls > calls
+
+
+def test_transport_settings_do_not_split_the_cache(tmp_path, video):
+    cache, client = tmp_path / "cache", CountingClient()
+    _detect(video, tmp_path / "a" / "frames", cache, client)
+    calls = client.calls
+    again = _detect(video, tmp_path / "b" / "frames", cache, client,
+                    _settings(request_timeout_seconds=5.0, classification_workers=2))
+    assert client.calls == calls and again.cache["status"] == "hit"
+
+
+def test_incomplete_classification_is_never_cached(tmp_path, video):
+    class Failing(CountingClient):
+        def detect_window(self, **kwargs):
+            result = super().detect_window(**kwargs)
+            return replace(result, confidence=0.0)
+    cache = tmp_path / "cache"
+    _detect(video, tmp_path / "a" / "frames", cache, Failing())
+    assert not [p for p in cache.iterdir() if not p.name.startswith(".")] if cache.exists() else True
+
+
+def test_sampling_temperature_disables_the_cache(tmp_path, video):
+    cache, client = tmp_path / "cache", CountingClient()
+    result = _detect(video, tmp_path / "a" / "frames", cache, client, _settings(llama_cpp_temperature=0.7))
+    assert result.cache == {"status": "miss", "reason": "non_deterministic_temperature", "key": None}
+
+
+def test_changed_model_or_prompt_code_identity_invalidates_reuse(tmp_path, video):
+    cache, client = tmp_path / "cache", CountingClient()
+    _detect(video, tmp_path / "a" / "frames", cache, client)
+    calls = client.calls
+    other_model = {**IDENTITY, "model": {"llama_cpp_model": {"sha256": "m2"}}}
+    assert _detect(video, tmp_path / "b" / "frames", cache, client, identity=other_model).cache["status"] == "miss"
+    assert client.calls > calls
+    calls = client.calls
+    other_code = {**IDENTITY, "code": "c2"}
+    assert _detect(video, tmp_path / "c" / "frames", cache, client, identity=other_code).cache["status"] == "miss"
+    assert client.calls > calls
+
+
+def test_unverified_model_identity_bypasses_the_cache(tmp_path, video):
+    cache, client = tmp_path / "cache", CountingClient()
+    first = _detect(video, tmp_path / "a" / "frames", cache, client, identity=None)
+    calls = client.calls
+    again = _detect(video, tmp_path / "b" / "frames", cache, client, identity=None)
+    assert first.cache["reason"] == again.cache["reason"] == "model_identity_unavailable"
+    assert client.calls == 2 * calls and not cache.exists()
+
+
+def test_changed_exercise_or_focus_scope_invalidates_reuse(tmp_path, video):
+    cache, client = tmp_path / "cache", CountingClient()
+    _detect(video, tmp_path / "a" / "frames", cache, client)
+    calls = client.calls
+    assert _detect(video, tmp_path / "b" / "frames", cache, client, exercise="Squat").cache["status"] == "miss"
+    assert client.calls > calls
+    calls = client.calls
+    scoped = _settings(static_challenge_focus_regions=("head",))
+    assert _detect(video, tmp_path / "c" / "frames", cache, client, scoped).cache["status"] == "miss"
+    assert client.calls > calls

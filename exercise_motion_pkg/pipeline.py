@@ -23,7 +23,9 @@ from exercise_motion_pkg.cleanup import (
     ground_contact_mode_allows_floor_support,
 )
 from exercise_motion_pkg.gpu_lock import exclusive_gpu_device, gpu_stage_lock, resolve_stage_cuda_device
-from exercise_motion_pkg.stage_cache import cache_key, load_stage, save_stage, stage_lock
+from exercise_motion_pkg.stage_cache import (
+    cache_key, cache_key_with_components, load_stage, record_key_components, save_stage, stage_lock,
+)
 from exercise_motion_pkg.ground import (
     GroundMetadata,
     estimate_native_ground_plane_from_source_support,
@@ -891,13 +893,17 @@ def run_generation_pipeline(
             model_root / "SMPL_NEUTRAL.pkl",
             model_root / "smpl" / "SMPL_NEUTRAL.pkl",
         ))
-    key = cache_key(settings, inputs)
+    key, key_components = cache_key_with_components(settings, inputs)
     with stage_lock(checkpoint):
         cached = (
             load_stage(checkpoint, key)
             if request.reuse_reconstruction_cache and runtime_identity.get("cacheable", False)
             else None
         )
+        # Why a repeat call missed: the settings/inputs that differ from the previous call's key.
+        changed_components = record_key_components(
+            checkpoint.with_name("generation_key_components.jsonl"), key, key_components,
+            hit=cached is not None)
         if cached is not None:
             path_fields = {field.name for field in fields(GenerateResult)
                            if "Path" in str(field.type)}
@@ -922,6 +928,8 @@ def run_generation_pipeline(
                    if isinstance(getattr(result, field.name), Path)]
         if runtime_identity.get("cacheable", False):
             save_stage(checkpoint, key, asdict(result), outputs)
+        if changed_components:
+            result = replace(result, timings={**result.timings, "generationKeyChangedComponents": changed_components})
         return result
 
 

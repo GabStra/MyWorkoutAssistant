@@ -1095,6 +1095,26 @@ def _reviewed_sole_mode_masks(evidence, observations, side, source_pose=None, *,
             exact_fullsole, exact_heel_only)
 
 
+HEEL_RAISE_WITHIN_CONTACT_DEGREES = 15.0
+
+
+def _heel_raised_within_contact(image_pitch, valid, possible_contact):
+    """Whether the heel visibly lifts while the foot stays in contact.
+
+    Without a ground-referenced calibration, per-frame sole modes come from a
+    neutral pitch reference. When the observed pitch itself spans more than the
+    pitch tolerance inside the contact span (a heel raise on a planted
+    forefoot), no single neutral stance exists, so the number of reviewed
+    frames must not decide the path: contact confirms the forefoot anchor and
+    sole-flat or heel-lift state stays unresolved.
+    """
+    span = np.asarray(valid, dtype=bool) & np.asarray(possible_contact, dtype=bool)
+    if np.count_nonzero(span) < 4:
+        return False
+    low, high = np.percentile(np.asarray(image_pitch, dtype=float)[span], (5, 95))
+    return bool(high - low > np.deg2rad(HEEL_RAISE_WITHIN_CONTACT_DEGREES))
+
+
 def _contiguous_frame_ranges(frame_indices):
     indices = np.unique(np.asarray(frame_indices, dtype=int))
     if not len(indices):
@@ -1885,7 +1905,9 @@ def classify_foot_contacts(
         image_only_toe = np.zeros(count, dtype=bool)
         unresolved_heel_recontact = np.zeros(count, dtype=bool)
         neutral_pitch_forefoot_only = np.zeros(count, dtype=bool)
-        uncalibrated_toe = np.count_nonzero(calibration) < 4
+        uncalibrated_toe = (np.count_nonzero(calibration) < 4
+                            or (not ground_referenced
+                                and _heel_raised_within_contact(image_pitch, valid, possible_contact)))
         observed = evidence.get('bodySupportObservation') or {}
         from .body_support_observation import validated_body_support_answer
         answer = validated_body_support_answer(observed)
@@ -2086,7 +2108,10 @@ def classify_foot_contacts(
         )
         # Exact-video heel contact supersedes a proxy-based recontact guess;
         # preserve only those reviewed instants, never the intervening gap.
-        for index in np.flatnonzero(reviewed_neutral & valid):
+        # Without a usable neutral reference (including a heel that lifts inside
+        # the contact) a sole-flat review cannot establish the sole mode, so it
+        # must not cut the forefoot contact it sits within.
+        for index in np.flatnonzero(reviewed_neutral & valid & (not uncalibrated_toe)):
             states[index] = 'full_sole'
             unresolved_heel_recontact[index] = False
         for index in np.flatnonzero(exact_heel_only_review & valid):
@@ -2285,6 +2310,126 @@ def _loop_seam_stationary_anchor_partner(contacts, contact, side, first, last, c
     return None
 
 
+def _classification_inputs_digest(payload: Any) -> str:
+    return hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":"), default=str).encode("utf-8")).hexdigest()
+
+
+def foot_patch_input_components(
+    evidence: dict[str, Any], observations: dict[str, Any] | None,
+    depth_alignment: dict[str, Any] | None = None,
+    source_pose: dict[str, Any] | None = None, camera_normal: Any = None,
+) -> dict[str, str]:
+    """Per-input digests of everything classify_foot_contacts consumes.
+
+    Derived output (the patch itself, material evidence, timings, paths) is
+    excluded so an input's identity never depends on its own result. Evidence
+    bound to a different video contributes nothing: it cannot influence the
+    classification. The landmark component is omitted when landmarks are not
+    available, so the remaining components can still prove staleness.
+    """
+    from .body_support_observation import (
+        validated_body_support_answer, validated_body_support_contact_timeline)
+    from .source_support_tracking import FOOT_MATERIAL_POLICY_VERSION
+
+    digest = str(evidence.get("sourceVideoSha256") or "").casefold()
+
+    def same_video(payload: Any) -> bool:
+        return (isinstance(payload, dict) and bool(digest)
+                and str(payload.get("sourceVideoSha256") or "").casefold() == digest)
+
+    body = evidence.get("bodySupportObservation")
+    body_bound = same_video(body)
+    review = evidence.get("stationarySoleIntervalReview")
+    visible = evidence.get("visibleContactSupport") or {}
+    candidates = evidence.get("footContactCandidates")
+    if not isinstance(candidates, list):
+        candidates = evidence.get("contacts") or []
+    alignment = depth_alignment or {}
+    pose = source_pose or {}
+    components = {
+        "video": _classification_inputs_digest(digest),
+        "candidates": _classification_inputs_digest([
+            row for row in candidates if isinstance(row, dict)
+            and str(row.get("jointName") or "").endswith(("_ankle", "_foot", "_heel"))]),
+        "bodySupportAnswer": _classification_inputs_digest(
+            validated_body_support_answer(body) if body_bound else None),
+        "contactTimeline": _classification_inputs_digest(
+            validated_body_support_contact_timeline(body, expected_video_sha256=digest)
+            if body_bound else None),
+        "soleIntervalReview": _classification_inputs_digest(review if same_video(review) else None),
+        "visibleStates": _classification_inputs_digest(
+            visible.get("states") if (visible.get("verification") or {}).get("passed") is True else None),
+        "pose": _classification_inputs_digest({
+            "video": pose.get("sourceVideoSha256"), "origin": pose.get("sourceTimeOriginSec"),
+            "width": pose.get("imageWidth"), "height": pose.get("imageHeight"),
+            "frames": pose.get("frames")}),
+        "alignment": _classification_inputs_digest({
+            "video": alignment.get("sourceVideoSha256"),
+            "plane": alignment.get("cameraGroundPlane"),
+            "floorDistance": alignment.get("videoFloorDistanceObservations"),
+            "suppliedNormal": camera_normal}),
+        "policy": _classification_inputs_digest({
+            "classifier": POLICY_VERSION, "material": FOOT_MATERIAL_POLICY_VERSION}),
+    }
+    if observations is not None:
+        components["landmarks"] = _classification_inputs_digest({
+            key: observations.get(key) for key in (
+                "sourceVideoSha256", "modelSha256", "observationCacheVersion", "policyVersion",
+                "fps", "imageWidth", "imageHeight", "frames")})
+    return components
+
+
+def foot_patch_input_identity(
+    evidence: dict[str, Any], observations: dict[str, Any] | None,
+    depth_alignment: dict[str, Any] | None = None,
+    source_pose: dict[str, Any] | None = None, camera_normal: Any = None,
+) -> str:
+    return _classification_inputs_digest(foot_patch_input_components(
+        evidence, observations, depth_alignment, source_pose, camera_normal))
+
+
+def foot_patch_freshness(
+    evidence: dict[str, Any], observations: dict[str, Any] | None,
+    depth_alignment: dict[str, Any] | None = None,
+    source_pose: dict[str, Any] | None = None, camera_normal: Any = None,
+) -> str:
+    """'current', 'stale' (known) or 'unverifiable' (landmarks unavailable).
+
+    Known-stale must never be treated as current authority, even when it cannot
+    be recomputed; unverifiable keeps the prior behavior.
+    """
+    patch = evidence.get("footPatchEvidence")
+    if not isinstance(patch, dict):
+        return "stale"
+    stamped = patch.get("classificationInputComponents")
+    if not isinstance(stamped, dict):
+        # Unstamped (legacy): stale only when validated inputs exist that the
+        # classifier would now consume.
+        components = foot_patch_input_components(
+            evidence, None, depth_alignment, source_pose, camera_normal)
+        empty = _classification_inputs_digest(None)
+        consumes = any(components[name] != empty for name in (
+            "bodySupportAnswer", "contactTimeline", "soleIntervalReview"))
+        return "stale" if consumes else "current"
+    components = foot_patch_input_components(
+        evidence, observations, depth_alignment, source_pose, camera_normal)
+    for name, value in components.items():
+        if name in stamped and stamped[name] != value:
+            return "stale"
+    if "landmarks" not in components:
+        return "unverifiable" if "landmarks" in stamped else "current"
+    return "current" if set(stamped) == set(components) else "stale"
+
+
+def foot_patch_requires_refresh(
+    evidence: dict[str, Any], observations: dict[str, Any] | None,
+    depth_alignment: dict[str, Any] | None = None,
+    source_pose: dict[str, Any] | None = None, camera_normal: Any = None,
+) -> bool:
+    return foot_patch_freshness(
+        evidence, observations, depth_alignment, source_pose, camera_normal) == "stale"
+
+
 def add_observed_foot_contacts(
     evidence: dict[str, Any], observations: dict[str, Any], source_pose: dict[str, Any],
     camera_normal: list[float] | None = None,
@@ -2295,6 +2440,11 @@ def add_observed_foot_contacts(
 
     result = copy.deepcopy(evidence)
     patch_evidence = classify_foot_contacts(observations, evidence, source_pose, camera_normal, depth_alignment)
+    if isinstance(patch_evidence, dict):
+        components = foot_patch_input_components(
+            evidence, observations, depth_alignment, source_pose, camera_normal)
+        patch_evidence["classificationInputComponents"] = components
+        patch_evidence["classificationInputsIdentity"] = _classification_inputs_digest(components)
     material_evidence = None
     if source_video_path is not None and patch_evidence.get("available"):
         from .source_support_tracking import material_episode_scene_registered

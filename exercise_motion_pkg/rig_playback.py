@@ -1946,9 +1946,17 @@ def validate_rig_playback(payload, *, subdivisions=4, dense_margins_out=None,
         for event in loop_motion.get(branch, ())
     )
     row_coverage = {}
+    from .physical_validation import SOURCE_RELATIVE_REPAIR_REASONS
     for label, margins in sorted(dense_margins.items()):
         qualified = ~np.isnan(margins)
         row_coverage[label] = np.packbits(qualified).tobytes().hex()
+        if (label.startswith('physical:')
+                and label.split(':')[1] in SOURCE_RELATIVE_REPAIR_REASONS):
+            # Source-fidelity diagnostics, ignored as events above: their
+            # signed margins stay visible to callers but are not admission rows.
+            if dense_margins_out is not None:
+                dense_margins_out[label] = margins
+            continue
         failed_rows.extend(
             ['dense', label, int(sample)]
             for sample in np.flatnonzero(qualified & ((margins < 0) | ~np.isfinite(margins))))

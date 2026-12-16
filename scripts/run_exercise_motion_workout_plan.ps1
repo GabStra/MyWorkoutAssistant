@@ -189,6 +189,9 @@ param(
     [Nullable[int]]$LlamaCppFitCtx = 49152,
     [Nullable[int]]$LlamaCppFitTarget = 2048,
     [Nullable[int]]$LlamaCppImageMinTokens = 1024,
+    # Opt-in only. A different image floor requires a separate discovery session.
+    [ValidateRange(1, 2147483647)]
+    [Nullable[int]]$DiscoveryImageMinTokens,
     [Nullable[int]]$LlamaCppImageMaxTokens = 2048,
     [Nullable[int]]$LlamaCppMtmdBatchMaxTokens = 768,
     [bool]$LlamaCppMmap = $true,
@@ -362,7 +365,7 @@ function Add-LlamaCppTextArgs {
 }
 
 function Add-LlamaCppTuningArgs {
-    param([string[]]$Arguments)
+    param([string[]]$Arguments, [Nullable[int]]$ImageMinTokens = $LlamaCppImageMinTokens)
     $result = @($Arguments)
     if (-not [string]::IsNullOrWhiteSpace($LlamaCppMtpModel)) {
         $result += @("--llama-cpp-mtp-model", $LlamaCppMtpModel, "--llama-cpp-spec-draft-n-max", "$LlamaCppSpecDraftNMax")
@@ -402,8 +405,8 @@ function Add-LlamaCppTuningArgs {
     if ($null -ne $LlamaCppFitTarget) {
         $result += @("--llama-cpp-fit-target", "$LlamaCppFitTarget")
     }
-    if ($null -ne $LlamaCppImageMinTokens) {
-        $result += @("--llama-cpp-image-min-tokens", "$LlamaCppImageMinTokens")
+    if ($null -ne $ImageMinTokens) {
+        $result += @("--llama-cpp-image-min-tokens", "$ImageMinTokens")
     }
     if ($null -ne $LlamaCppImageMaxTokens) {
         $result += @("--llama-cpp-image-max-tokens", "$LlamaCppImageMaxTokens")
@@ -862,6 +865,22 @@ function Get-SelectionTimingSummary {
         }
     }
     return $summary
+}
+
+function Get-EarliestActionableFailure {
+    param([object]$WorkItem)
+    # Name the earliest stage that actually failed, rather than a generic
+    # deferral. A missing or unreadable manifest degrades to an empty string.
+    try {
+        # The summarizer picks the newest attempt result in the workspace; the fixed
+        # selection_manifest.json can describe an earlier run.
+        if (-not (Test-Path -LiteralPath $WorkItem.bakeWorkspace)) { return "" }
+        $headline = (& $PythonCommand -m exercise_motion_pkg.failure_summary $WorkItem.bakeWorkspace 2>$null | Select-Object -Last 1)
+        if ($LASTEXITCODE -ne 0) { return "" }
+        return "$headline".Trim()
+    } catch {
+        return ""
+    }
 }
 
 function New-TerminalExerciseSummary {
@@ -2818,6 +2837,14 @@ function Start-GvhmrWarmWorkerSingle {
         [string]$PhysicalGpuDevice
     )
 
+    # Resolve before acquiring a lease. Run the ID itself so a moved tag
+    # cannot give the cache a different identity than the loaded model.
+    $workerImageIdentity = (& docker image inspect '--format={{.Id}}' $ReconstructionDockerImage 2>$null)
+    if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace([string]$workerImageIdentity)) {
+        throw "Cannot resolve immutable Docker image identity for the GVHMR $StageMode worker."
+    }
+    $workerImageIdentity = ([string]$workerImageIdentity).Trim()
+
     $sessionLeaseKey = Acquire-MotionServiceSessionLease `
         -SessionDirectory $SessionDir `
         -Stage "GVHMR warm-worker service"
@@ -2846,13 +2873,7 @@ function Start-GvhmrWarmWorkerSingle {
         -RuntimeOwner $runtimeOwner `
         -ServiceState "starting"
     $dockerArgs = @("run", "-d", "--rm", "--name", $containerName)
-    if ($StageMode -ne "combined") {
-        $workerImageIdentity = (& docker image inspect '--format={{.Id}}' $ReconstructionDockerImage 2>$null)
-        if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace([string]$workerImageIdentity)) {
-            throw "Cannot resolve immutable Docker image identity for the GVHMR $StageMode worker."
-        }
-        $dockerArgs += @("--env", "GVHMR_IMAGE_IDENTITY=$(([string]$workerImageIdentity).Trim())")
-    }
+    $dockerArgs += @("--env", "GVHMR_IMAGE_IDENTITY=$workerImageIdentity")
     $workerGpuSelection = $ReconstructionDockerGpus
     if (-not [string]::IsNullOrWhiteSpace($PhysicalGpuDevice)) {
         $gpuRows = @(& nvidia-smi --query-gpu=index,uuid --format=csv,noheader,nounits 2>$null)
@@ -2921,7 +2942,7 @@ function Start-GvhmrWarmWorkerSingle {
             "-v", "$($WorkerScriptPath):/worker/gvhmr_warm_worker.py:ro",
             "-v", "$($warmWorkerRetentionPath):/worker/warm_worker_retention.py:ro",
             "-w", "/opt/gvhmr",
-            $ReconstructionDockerImage,
+            $workerImageIdentity,
             "python", "-u", "/worker/gvhmr_warm_worker.py",
             "--state-dir", "/worker_state",
             "--stage-mode", $StageMode,
@@ -2934,7 +2955,9 @@ function Start-GvhmrWarmWorkerSingle {
         Write-Host "Starting motion extractor..."
         $script:GvhmrWorkerStartedOnce = $true
     }
+    $launchRequestedAt = [DateTimeOffset]::UtcNow
     $containerId = (& docker @dockerArgs 2>&1)
+    $dockerReturnedAt = [DateTimeOffset]::UtcNow
     if ($LASTEXITCODE -ne 0) {
         throw "Failed to start warm GVHMR worker container: $containerId"
     }
@@ -2961,7 +2984,25 @@ function Start-GvhmrWarmWorkerSingle {
         }
         if (Test-Path -LiteralPath $readyPath) {
             $ready = Get-Content -LiteralPath $readyPath -Raw | ConvertFrom-Json
+            $readyObservedAt = [DateTimeOffset]::UtcNow
             Write-Host ("Motion extractor ready in {0}s ({1})." -f $ready.loadSeconds, $ready.gpuName)
+            # Launch-side phases, kept apart from the worker's own load phases in ready.json:
+            # docker create+start (to docker returning), then entrypoint-to-ready as seen here.
+            $launchTimings = [ordered]@{
+                stageMode = $StageMode
+                gpuSelection = $workerGpuSelection
+                launchRequestedAt = $launchRequestedAt.ToString("o")
+                dockerReturnedAt = $dockerReturnedAt.ToString("o")
+                readyObservedAt = $readyObservedAt.ToString("o")
+                dockerRunSeconds = [math]::Round(($dockerReturnedAt - $launchRequestedAt).TotalSeconds, 3)
+                dockerReturnToReadySeconds = [math]::Round(($readyObservedAt - $dockerReturnedAt).TotalSeconds, 3)
+                workerLoadSeconds = $ready.loadSeconds
+            }
+            try {
+                $launchTimings | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $SessionDir "worker_launch.json") -Encoding UTF8
+            } catch {
+            }
+            Write-Host ("Motion extractor launch: docker run {0}s, ready {1}s after docker returned." -f $launchTimings.dockerRunSeconds, $launchTimings.dockerReturnToReadySeconds)
             return [pscustomobject]@{
                 containerName = $containerName
                 containerId = $containerId
@@ -3678,6 +3719,19 @@ function Set-DiscoveryArgumentValue {
     return [string[]]$updated.ToArray()
 }
 
+function Get-RecoverySuitableTarget {
+    # The suitable target counts videos, and videos already attempted are still counted as suitable by
+    # discovery. A cap on the target therefore has to bound the NEW suitable videos a recovery turn may
+    # add, not the absolute count: an absolute cap of 1 makes the failed video satisfy the target and
+    # the turn reviews nothing (observed: reviewedThisTurn 0 with 96 candidates and 900 s available).
+    param([int]$CurrentTarget, [int]$AttemptedVideoCount, [int]$MaxNewSuitableVideos)
+    $target = [Math]::Max($CurrentTarget, $AttemptedVideoCount + 1)
+    if ($MaxNewSuitableVideos -gt 0) {
+        $target = [Math]::Min($target, $AttemptedVideoCount + $MaxNewSuitableVideos)
+    }
+    return $target
+}
+
 function Set-BoundedSourceRecoveryDiscovery {
     param(
         [object]$WorkItem,
@@ -3730,16 +3784,13 @@ function Set-BoundedSourceRecoveryDiscovery {
     # Suitable discovery counts videos, so only distinct failed videos advance
     # its target. Exact window keys remain the exclusion unit. A no-winner
     # discovery turn has no failed video to replace. Preserve the cap.
-    $nextSuitableTarget = [Math]::Max(
-        [int]$WorkItem.candidateReviewTargetSuitableCount,
-        $persistedAttemptVideoCount + 1
-    )
     $maxSuitableTarget = Get-ObjectProperty `
         -Object $WorkItem `
         -Name 'maxCandidateReviewTargetSuitableCount'
-    if ($null -ne $maxSuitableTarget -and [int]$maxSuitableTarget -gt 0) {
-        $nextSuitableTarget = [Math]::Min($nextSuitableTarget, [int]$maxSuitableTarget)
-    }
+    $nextSuitableTarget = Get-RecoverySuitableTarget `
+        -CurrentTarget ([int]$WorkItem.candidateReviewTargetSuitableCount) `
+        -AttemptedVideoCount $persistedAttemptVideoCount `
+        -MaxNewSuitableVideos $(if ($null -ne $maxSuitableTarget) { [int]$maxSuitableTarget } else { 0 })
     $WorkItem.candidateReviewTargetSuitableCount = $nextSuitableTarget
     $retryCount = if ($WorkItem.PSObject.Properties.Name -contains 'sourceDiscoveryRetryCount') {
         [int]$WorkItem.sourceDiscoveryRetryCount
@@ -8516,6 +8567,13 @@ $effectiveSharedLlamaServer = (
     $SharedLlamaServer -and
     -not $SkipVisionRanking
 )
+$separateDiscoveryVision = $null -ne $DiscoveryImageMinTokens -and $DiscoveryImageMinTokens -ne $LlamaCppImageMinTokens
+if ($separateDiscoveryVision -and $effectiveSharedLlamaServer) {
+    throw "A discovery-only image budget requires an unshared llama.cpp server."
+}
+if ($separateDiscoveryVision -and $null -ne $LlamaCppImageMaxTokens -and $DiscoveryImageMinTokens -gt $LlamaCppImageMaxTokens) {
+    throw "DiscoveryImageMinTokens cannot exceed LlamaCppImageMaxTokens."
+}
 if ($AttachExistingSharedLlamaServer -and -not $SharedLlamaServer) {
     throw "-AttachExistingSharedLlamaServer requires -SharedLlamaServer."
 }
@@ -8685,7 +8743,8 @@ if ($UseLlamaCppQueryPlanner -and -not $SkipLlamaCppQueryPlanner -and -not $UseD
 if ($null -ne $LlamaCppParallel) {
     $youtubeBaseArgs += @("--llama-cpp-parallel", "$LlamaCppParallel")
 }
-$youtubeBaseArgs = Add-LlamaCppTuningArgs -Arguments $youtubeBaseArgs
+$discoveryTokenFloor = if ($separateDiscoveryVision) { $DiscoveryImageMinTokens } else { $LlamaCppImageMinTokens }
+$youtubeBaseArgs = Add-LlamaCppTuningArgs -Arguments $youtubeBaseArgs -ImageMinTokens $discoveryTokenFloor
 if ($effectiveSharedLlamaServer) {
     # Discovery and contract prefetch attach to the supervisor-owned shared
     # server; the session dir arrives via the inherited environment variable.
@@ -8697,7 +8756,8 @@ if ($null -ne $LlamaCppReasoningBudget) {
 if (-not [string]::IsNullOrWhiteSpace($LlamaCppReasoningBudgetMessage)) {
     $youtubeBaseArgs += @("--llama-cpp-reasoning-budget-message", $LlamaCppReasoningBudgetMessage)
 }
-if ($KeepLlamaCppServer) {
+# Never leave a discovery-only server for the full-resolution bake to inherit.
+if ($KeepLlamaCppServer -and -not $separateDiscoveryVision) {
     $youtubeBaseArgs += "--keep-llama-cpp-server"
 }
 if ($VisionFramesPerCandidate -gt 0) {
@@ -10381,6 +10441,32 @@ if ($pendingPrefetchItems.Count -gt 0 -or $pendingDiscoveryItems.Count -gt 0 -or
                                 Add-SchedulerTimelineItemEvent -WorkItem $waveItem -ReadyReason "source_turn_deferred" -MarkEnqueued
                                 $pendingBakeItems.Enqueue($waveItem)
                                 Write-Host ("Continuing source review: {0} - remaining approved-source attempts resume from the saved candidate cursor." -f $waveItem.exerciseName)
+                            } elseif ($waveState -and (
+                                (Get-ObjectProperty -Object $waveState -Name 'retryDisposition') -eq 'source_work_parked' -or
+                                ((Get-ObjectProperty -Object $waveState -Name 'retryDisposition') -eq 'retry_infrastructure' -and
+                                    (Get-ObjectProperty -Object $waveState.source -Name 'noNewWork') -eq $true -and
+                                    [string]::IsNullOrWhiteSpace([string](Get-ObjectProperty -Object $waveState.source -Name 'error')))
+                            )) {
+                                # No actionable retained source input remains. Never re-run the legacy bake. When only the retained
+                                # candidate set is exhausted (not the turn budget), different footage may still be discoverable, so
+                                # use the remaining bounded discovery allowance before parking.
+                                $budgetStopReason = [string](Get-ObjectProperty -Object $waveState.source -Name 'failureReason')
+                                $candidateSetExhausted = $budgetStopReason -in @('source_attempt_history_exhausted', 'no_source_candidates_available', 'source_candidates_already_processed')
+                                if ($candidateSetExhausted -and -not $waveItem.preparedCandidates -and (Set-BoundedSourceRecoveryDiscovery `
+                                    -WorkItem $waveItem `
+                                    -WaveState $waveState `
+                                    -CandidateBudget $DiscoveryCandidateBudget `
+                                    -TimeBudgetSeconds $DiscoveryTimeBudgetSeconds)) {
+                                    Add-SchedulerTimelineItemEvent -WorkItem $waveItem -ReadyReason "bounded_source_discovery_retry" -MarkEnqueued
+                                    $pendingDiscoveryItems.Enqueue($waveItem)
+                                    Write-Host ("Retained sources exhausted for {0}; discovering different footage with the remaining allowance (exact attempted windows are skipped)." -f $waveItem.exerciseName)
+                                } else {
+                                Add-SchedulerTimelineItemEvent -WorkItem $waveItem -FinalStatus "failed"
+                                $summaryByIndex[$waveItem.index] = New-TerminalExerciseSummary -WorkItem $waveItem -Status "needs_source_review" -ErrorMessage ("Source work is parked ($budgetStopReason): no new candidate, evidence or budget is available; retained source/reconstruction work remains resumable and reopens when a dependency changes.") -Stage "source_review" -ExitCode 0
+                                $completedCount += 1
+                                $bakeCompletedCount += 1
+                                Write-Host ("Needs source review: {0} - {1}" -f $waveItem.exerciseName, $budgetStopReason)
+                                }
                             } elseif ($waveState -and (Get-ObjectProperty -Object $waveState -Name 'retryDisposition') -eq 'next_source') {
                                 $nextCandidateKey = Get-ObjectProperty -Object $waveState.source -Name 'nextCandidateKey'
                                 if (-not [string]::IsNullOrWhiteSpace([string]$nextCandidateKey)) {
@@ -10471,7 +10557,8 @@ if ($pendingPrefetchItems.Count -gt 0 -or $pendingDiscoveryItems.Count -gt 0 -or
                                 $summaryByIndex[$retryWorkItem.index] = New-TerminalExerciseSummary -WorkItem $retryWorkItem -Status "no_selection" -ErrorMessage "Candidate did not produce a validated movement; deferred to the next library round." -Stage "bake" -ExitCode 0
                                 $completedCount += 1
                                 $bakeCompletedCount += 1
-                                Write-Host ("Deferred: {0} - candidate did not produce a validated movement." -f $retryWorkItem.exerciseName)
+                                $failureHeadline = Get-EarliestActionableFailure -WorkItem $retryWorkItem
+                                Write-Host ("Deferred: {0} - {1}" -f $retryWorkItem.exerciseName, $(if ($failureHeadline) { $failureHeadline } else { "candidate did not produce a validated movement." }))
                             } else {
                                 $pendingLegacyBakeItems.Enqueue($retryWorkItem)
                             }
@@ -10640,6 +10727,7 @@ $summary = [ordered]@{
         batchSize = $LlamaCppBatchSize
         ubatchSize = $LlamaCppUBatchSize
         imageMinTokens = $LlamaCppImageMinTokens
+        discoveryImageMinTokens = $discoveryTokenFloor
         imageMaxTokens = $LlamaCppImageMaxTokens
         mtmdBatchMaxTokens = $LlamaCppMtmdBatchMaxTokens
     }

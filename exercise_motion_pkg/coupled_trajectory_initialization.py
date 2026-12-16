@@ -4,6 +4,7 @@ Numerical restoration is not an infeasibility certificate. All acceptance is
 through production playback, with immutable contact identities and source time.
 """
 import json
+import os
 from contextlib import contextmanager
 from copy import deepcopy
 from dataclasses import dataclass
@@ -81,11 +82,26 @@ def source_region_observations(payload):
             regions.append(deepcopy(region))
     if not regions:
         return None
-    clock = np.asarray([frame["sourceTimeSec"] for frame in payload["frames"]], float)
-    if not np.isfinite(clock).all() or np.any(np.diff(clock) <= 0):
+    frames = payload["frames"]
+    clock = np.asarray([frame["sourceTimeSec"] for frame in frames], float)
+    if not np.isfinite(clock).all() or np.any(np.diff(clock) < 0):
         raise ValueError("region observations require an ordered source clock")
     camera_reference = payload["sourcePoseCameraReference"]
     mapping = camera_reference.get("sourceTimelineMapping")
+    # Multiple inference samples can represent one verified source exposure.
+    # Select its first playback cursor; never renumber subsequent frames.
+    knots = np.arange(len(clock))
+    if np.any(np.diff(clock) == 0):
+        from .contact_constraints import _validated_selected_frame_lineage
+        lineage = _validated_selected_frame_lineage(mapping) or ()
+        exposures = {(index, time) for _, _, index, time in lineage}
+        indices = [frame.get("sourceFrameIndex") for frame in frames]
+        if (any(type(i) is not int or (i, t) not in exposures
+                for i, t in zip(indices, clock))
+                or np.any(np.diff(indices) < 0)
+                or np.any((np.diff(indices) == 0) != (np.diff(clock) == 0))):
+            raise ValueError("duplicate source exposures require verified frame lineage")
+        knots = np.flatnonzero(np.r_[True, np.diff(clock) > 0])
     camera = camera_reference["camera"]
     placement = materialized_camera_placement_transform(payload["sourcePoseReference"], payload)
     if not placement.get("available"):
@@ -127,7 +143,7 @@ def source_region_observations(payload):
                     raise ValueError("region observation row coverage mismatch")
                 region[field] = [row for row, keep in zip(region[field], inside, strict=True)
                                  if keep]
-        region["cursors"] = np.interp(fit_times[inside], clock, np.arange(len(clock)))
+        region["cursors"] = np.interp(fit_times[inside], clock[knots], knots)
         retained_regions.append(region)
     if not retained_regions:
         return None
@@ -174,6 +190,11 @@ def _ground_material_velocity(vertices, times, floor_y, *, cyclic, period,
     # A released shoe receives no friction merely because it has a lowest point.
     grounded = np.clip(1. - np.maximum(clearance, 0.) / contact_tolerance, 0., 1.)
     return velocity[rows, lowest][:, [0, 2]] * grounded[:, None]
+
+
+def _injected_samples(payload, key):
+    """Samples an accelerator already produced for this probe's payload (``coupled_gpu_probes``)."""
+    return (payload.get("_injectedSamples") or {}).get(key)
 
 
 def _sample_playback_domain(payload, cursors, *, cyclic, contact_reach_out=None):
@@ -929,6 +950,16 @@ class ProductionTrajectory:
                 replay_references[subdivisions] = reference_samples
         return reference_samples
 
+    def extra_sample_cursors(self):
+        """Probe-independent cursor sets the row families sample besides the requested grid samples."""
+        sets = {"knots": np.arange(self.count, dtype=float)}
+        if self.regions:
+            sets["regions"] = np.unique(np.concatenate([region["cursors"] for region in self.regions]))
+        if self.foot_rays:
+            sets["rays"] = np.asarray([row["leftFrame"] + row["alpha"]
+                                       for row in self.foot_rays["observations"]])
+        return sets
+
     def foot_ray_evidence(self, payload, points):
         """Use the final heading gate on exact exposures of this contact trajectory."""
         from .controlled_motion import _source_foot_ray_fit_evidence
@@ -939,7 +970,7 @@ class ProductionTrajectory:
         cursors = np.asarray([row['leftFrame'] + row['alpha'] for row in rows])
         replays = getattr(self, "_difference_playback_replays", None)
         sample = replays[2].sample if (replays is not None and len(replays) > 2) else _sample_playback_domain
-        sampled, axes, reach = sample(payload, cursors, cyclic=self.cyclic)
+        sampled, axes, reach = _injected_samples(payload, "rays") or sample(payload, cursors, cyclic=self.cyclic)
         markers = foot_markers_from_pose(sampled, self.rig.names, axes, rows, self.geometry)
         physical = projected_foot_vectors(markers, observation['projection'])
         evidence = _source_foot_ray_fit_evidence(points, {
@@ -960,7 +991,7 @@ class ProductionTrajectory:
         cursors = np.asarray([row['leftFrame'] + row['alpha'] for row in rows])
         replays = getattr(self, "_difference_playback_replays", None)
         sample = replays[2].sample if (replays is not None and len(replays) > 2) else _sample_playback_domain
-        sampled, axes, _ = sample(payload, cursors, cyclic=self.cyclic)
+        sampled, axes, _ = _injected_samples(payload, "rays") or sample(payload, cursors, cyclic=self.cyclic)
         markers = foot_markers_from_pose(sampled, self.rig.names, axes, rows, self.geometry)
         physical = projected_foot_vectors(markers, observation['projection'])
         ankle_tolerances = [limit for label, _, _, _, limit in ARTICULATIONS
@@ -987,7 +1018,7 @@ class ProductionTrajectory:
             return_inverse=True)
         replays = getattr(self, "_difference_playback_replays", None)
         sample = replays[1].sample if replays is not None else _sample_playback_domain
-        sampled, axes, reach = sample(
+        sampled, axes, reach = _injected_samples(payload, "regions") or sample(
             payload, cursors, cyclic=self.cyclic)
         side_vertices = {}
         geometry = []
@@ -1350,8 +1381,14 @@ class ProductionTrajectory:
         """
         return self.evaluate(value, subdivisions)[0].copy()
 
-    def evaluate_selected_rows(self, value, subdivisions, row_indices):
-        """Evaluate only requested flat hard-margin rows identically to evaluate()."""
+    def evaluate_selected_rows(self, value, subdivisions, row_indices, _capture=None):
+        """Evaluate only requested flat hard-margin rows identically to evaluate().
+
+        ``_capture`` (accelerator hand-off): a dict with ``skip``, label prefixes whose
+        rows the caller computes itself, and the sampled playback poses of every
+        requested sample are returned in it as ``sampled``/``side_axes``/``sample_indices``.
+        Skipped rows are left at zero here.
+        """
         from .anatomical_repair import repair_residuals
         from .contact_interpolation import native_material_playback_residuals
         from .foot_geometry import shoe_vertices
@@ -1372,9 +1409,14 @@ class ProductionTrajectory:
         sample_indices = np.unique(row_indices // width)
         col_indices = np.unique(row_indices % width)
         requested = {self.labels[c] for c in col_indices}
+        if _capture is not None:
+            requested -= {label for label in requested
+                          if label.startswith(tuple(_capture.get("skip", ())))}
         col_map = {label: i for i, label in enumerate(self.labels)}
 
-        _, points, _, refreshed, payload = self._prepare_evaluation_payload(value)
+        _, points, _, refreshed, payload = (
+            _capture["prepared"] if _capture is not None and "prepared" in _capture
+            else self._prepare_evaluation_payload(value))
         cursors = (np.arange(self.count)[:, None]
                    + np.arange(subdivisions) / subdivisions).ravel()
         if not self.cyclic:
@@ -1386,7 +1428,7 @@ class ProductionTrajectory:
                     or lbl == "observed_foot_ray_reach"
                     or lbl.startswith("observed_foot_ray_p95:"))
         }
-        if grid_labels:
+        if grid_labels or _capture is not None:
             need_hinge = any(lbl.startswith("repair_hinge_") for lbl in requested)
             need_loop = self.cyclic and any(lbl.startswith("loop_motion:") for lbl in requested)
             need_reach = any(
@@ -1424,6 +1466,13 @@ class ProductionTrajectory:
                 if contact_reach:
                     raw_reach = contact_reach["margins"][sample_indices]
                     reach_active = contact_reach["active"][sample_indices]
+            elif _capture is not None and "precomputed" in _capture:
+                # Accelerator hand-off: the samples of this probe were produced on the device.
+                sampled, side_axes, precomputed_reach = _capture["precomputed"]
+                reach = np.ones(len(sample_indices))
+                if contact_reach is not None:
+                    contact_reach.update(precomputed_reach)
+                    raw_reach, reach_active = contact_reach["margins"], contact_reach["active"]
             else:
                 sampled, side_axes, reach = _sample_playback_domain(
                     payload, cursors[sample_indices], cyclic=self.cyclic,
@@ -1433,6 +1482,8 @@ class ProductionTrajectory:
             sub_cursors = cursors[sample_indices]
             sub_first = first[sample_indices]
             sub_alpha = alpha[sample_indices]
+            if _capture is not None:
+                _capture.update(sampled=sampled, side_axes=side_axes, sample_indices=sample_indices)
             if "production_playback_reach" in requested:
                 out[sample_indices, col_map["production_playback_reach"]] = reach / .1
             if need_reach:
@@ -1529,7 +1580,7 @@ class ProductionTrajectory:
                     if need_full_hinge:
                         knots = sampled_full[::subdivisions]
                     else:
-                        knots, _, _ = _sample_playback_domain(
+                        knots, _, _ = _injected_samples(payload, "knots") or _sample_playback_domain(
                             payload, np.arange(self.count, dtype=float), cyclic=self.cyclic)
                     temporal, temporal_labels = loop_motion_constraint_rows(
                         knots, self.rig.names, admission_context["reference"],
@@ -4426,7 +4477,8 @@ def _native_phase_local_direction(problem, active, current, jac, step):
 
 
 def _temporal_restoration_seed(problem, initial, bounds, active, base, deadline,
-                               evidence, *, expand, subdivisions, exact_chart=False):
+                               evidence, *, expand, subdivisions, exact_chart=False,
+                               margin_pool=None):
     """Measure local native-channel directions before building a full Jacobian."""
     from scipy.optimize import linprog
     from scipy.sparse import csr_matrix, eye, hstack, vstack
@@ -4538,6 +4590,7 @@ def _temporal_restoration_seed(problem, initial, bounds, active, base, deadline,
         with problem.hard_margin_difference_replay():
             if not np.array_equal(replay(start, proposal_subdivisions), flat):
                 raise ValueError("temporal chart replay differs from the proposal base")
+            probes = []
             for i, vector in enumerate(basis.T):
                 step = 1e-5
                 if np.any(start + step*vector > limits):
@@ -4546,9 +4599,32 @@ def _temporal_restoration_seed(problem, initial, bounds, active, base, deadline,
                 if np.any(abs(probe) > limits):
                     derivatives[:, i] = 0.
                     continue
-                values = replay(probe, proposal_subdivisions,
-                                rows if exact_chart else None)
-                derivatives[:, i] = (values[derivative_samples] - flat[derivative_samples])/step
+                probes.append((i, step, probe))
+            selected = rows if exact_chart else None
+            pooled = None
+            if margin_pool is not None and probes:
+                if monotonic() >= deadline:
+                    raise TimeoutError
+                verify_probe = (lambda: replay(probes[0][2], proposal_subdivisions, selected)
+                                if selected is None
+                                else replay(probes[0][2], proposal_subdivisions, selected)[selected])
+                if selected is not None:
+                    pooled = margin_pool.probe_rows(
+                        expand(start), [(expand(probe), selected) for _, _, probe in probes],
+                        proposal_subdivisions, None, verify_probe)
+                elif (pool := margin_pool.get()) is not None:
+                    pooled = pool.evaluate(
+                        [(expand(start), proposal_subdivisions)],
+                        [(expand(probe), proposal_subdivisions, None) for _, _, probe in probes],
+                        verify_probe)
+            for number, (i, step, probe) in enumerate(probes):
+                # A pooled result is already restricted to the selected rows.
+                values = (pooled[number] if pooled is not None
+                          else replay(probe, proposal_subdivisions, selected))
+                if pooled is not None and selected is not None:
+                    derivatives[:, i] = (values - flat[selected])/step
+                else:
+                    derivatives[:, i] = (values[derivative_samples] - flat[derivative_samples])/step
         if not np.isfinite(derivatives).all():
             return start
         evidence.event("temporal_chart_linearized", directions=basis.shape[1],
@@ -4583,11 +4659,30 @@ def _temporal_restoration_seed(problem, initial, bounds, active, base, deadline,
                 break
             direction = basis @ fit.x[:basis.shape[1]]
             witnesses = np.empty(0, dtype=int)
-            for fraction in (1., .5, .25, .125, .0625, .03125, .015625):
-                trial = start + fraction*direction
-                if np.any(abs(trial) > limits):
+            fractions = (1., .5, .25, .125, .0625, .03125, .015625)
+            trials = {fraction: start + fraction*direction for fraction in fractions
+                      if not np.any(abs(start + fraction*direction) > limits)}
+            # The nonlinear trials are independent evaluations at known points;
+            # evaluate them together and still accept the first in the same
+            # order the serial search would.
+            pooled_values = {}
+            pool = margin_pool.get() if margin_pool is not None and len(trials) >= 2 else None
+            if pool is not None:
+                if monotonic() >= deadline:
+                    raise TimeoutError
+                batch = pool.evaluate(
+                    [(expand(start), proposal_subdivisions)],
+                    [(expand(trial), subdivisions, None) for trial in trials.values()],
+                    lambda: replay(next(iter(trials.values())), subdivisions), minimum=2)
+                if batch is not None:
+                    pooled_values = dict(zip(trials, batch))
+            for fraction in fractions:
+                if fraction not in trials:
                     continue
-                values = replay(trial, subdivisions)
+                trial = trials[fraction]
+                values = pooled_values.get(fraction)
+                if values is None:
+                    values = replay(trial, subdivisions)
                 failures = np.flatnonzero(protected.ravel() & (values < 0.))
                 if failures.size:
                     worst = failures[np.argsort(values[failures], kind="stable")[:256]]
@@ -4626,6 +4721,111 @@ def _temporal_restoration_seed(problem, initial, bounds, active, base, deadline,
     return best
 
 
+CHART_STAGE_MAX_STEPS = 60  # runaway guard only; the deadline and measured progress decide
+CHART_STALL_RELATIVE_IMPROVEMENT = 1e-4
+
+
+def _temporal_chart_stage(restored, hard_margins, seed_step, deadline, evidence, *,
+                          guard=None, clock=monotonic):
+    """Alternate the coarse and exact temporal charts on measured progress.
+
+    ``seed_step(restored, margins, exact)`` proposes a new state from ``margins``,
+    which must be ``hard_margins(restored)``; the state, its margins and its cost
+    are only ever replaced together. The coarse chart runs until it stagnates or
+    until the last exact attempt delivered more log-improvement per second than
+    the last coarse step. An attempt starts only when the time left covers
+    1.25x its own measured duration; ``deadline`` is a safety boundary. The stage
+    ends at the restoration's near-feasible band, not at exact zero.
+    """
+    def squared_deficit(margins):
+        return float(np.sum(np.maximum(-margins, 0.)**2))
+
+    def rate(before, after, seconds):
+        if before <= 0. or seconds <= 0.:
+            return 0.
+        return float(np.log(before / max(after, 1e-300)) / seconds)
+
+    current = hard_margins(restored)
+    cost = squared_deficit(current)
+    seconds = {False: None, True: None}   # last measured duration per mode
+    rates = {False: None, True: None}     # last measured log-improvement per second
+    coarse_stalls, exact_futile, peak_coarse_rate = 0, False, 0.
+    from .coupled_solver_execution import NEAR_FEASIBLE_DEFICIT
+    for _ in range(CHART_STAGE_MAX_STEPS):
+        # Within the restoration's own near-feasible band the exact LP stages
+        # finish the job in one step; more chart steps only polish noise.
+        if float(np.max(np.maximum(-current, 0.))) <= NEAR_FEASIBLE_DEFICIT:
+            break
+        if guard is not None:
+            guard(current)
+        remaining = deadline - clock()
+        # Exact attempts cost about twice a coarse step; use that until measured.
+        estimate = {exact: (seconds[exact] if seconds[exact] is not None
+                            else (2.*seconds[False] if exact and seconds[False] is not None else 5.))
+                    for exact in (False, True)}
+        # Diminishing coarse returns (below half its own best) justify measuring
+        # the exact chart once; afterwards the two measured rates decide.
+        exact_due = (coarse_stalls >= 2 or (rates[False] is not None and (
+            rates[False] < .5*peak_coarse_rate if rates[True] is None
+            else rates[True] > rates[False])))
+        exact = exact_due and not exact_futile
+        if remaining < 1.25*estimate[exact]:
+            if (exact and coarse_stalls >= 2) or remaining < 1.25*estimate[False]:
+                break
+            exact = False
+        started = clock()
+        candidate = seed_step(restored, current, exact)
+        elapsed = max(clock() - started, 1e-9)
+        seconds[exact] = elapsed
+        if np.array_equal(candidate, restored):
+            rates[exact] = 0.
+            evidence.event("temporal_chart_stage_step", exact=exact, accepted=False,
+                           stepSeconds=elapsed, cost=cost, remaining=remaining)
+            if exact:
+                if coarse_stalls < 2:
+                    exact_futile = True   # nothing for exact here; let coarse try again
+                    coarse_stalls = 0
+                    continue
+                break
+            if exact_futile:
+                break   # both charts proposed nothing from this state
+            coarse_stalls = 2
+            continue
+        after = hard_margins(candidate)
+        new_cost = squared_deficit(after)
+        rates[exact] = rate(cost, new_cost, elapsed)
+        if not exact:
+            peak_coarse_rate = max(peak_coarse_rate, rates[False])
+        relative = (cost - new_cost) / max(cost, 1e-12)
+        evidence.event("temporal_chart_stage_step", exact=exact, accepted=True,
+                       stepSeconds=elapsed, cost=cost, newCost=new_cost, remaining=remaining,
+                       coarseRate=rates[False], exactRate=rates[True])
+        restored, current, cost = candidate, after, new_cost
+        exact_futile = False
+        if exact:
+            coarse_stalls = 0
+            if relative < CHART_STALL_RELATIVE_IMPROVEMENT:
+                break
+        else:
+            coarse_stalls = coarse_stalls + 1 if relative < CHART_STALL_RELATIVE_IMPROVEMENT else 0
+    return restored
+
+
+# Every saved solve whose proposal chart reached feasibility had at most 3 failing
+# hard-row families within 15 s of chart time; none of the solves still at 6 or
+# more after 30 s ever became feasible. The exact stages cannot rescue a chart
+# that far away, so spending the remaining budget on them only delays the failure.
+CHART_FAR_AFTER_SECONDS = 45.
+CHART_FAR_FAILING_FAMILIES = 6
+
+
+def chart_far_from_feasible(chart_seconds, margins):
+    """Whether the proposal chart is still far from feasible; also the failing family count."""
+    failing = int(np.count_nonzero(np.maximum(-np.asarray(margins), 0.).max(axis=0)))
+    return (chart_seconds >= CHART_FAR_AFTER_SECONDS
+            and failing >= CHART_FAR_FAILING_FAMILIES), failing
+
+
 def _foot_chain_local_mask(problem, active):
     """Return boolean mask of lower-body, anchor, and texture columns within active."""
     foot_chain = (
@@ -4649,7 +4849,7 @@ def _foot_chain_local_mask(problem, active):
 def _support_first_restoration(problem, initial, bounds, active, base, deadline,
                                evidence, *, subdivisions,
                                proposal_subdivisions=None,
-                               lane_name="support-first"):
+                               lane_name="support-first", margin_pool=None):
     """Try lower-body contact repair before opening every rotation and texture control."""
     from .coupled_solver_execution import SolverEvidence, restore_feasibility
 
@@ -4698,7 +4898,7 @@ def _support_first_restoration(problem, initial, bounds, active, base, deadline,
     dense_row_jacobian = (
         (lambda reduced, base_margins, row_indices, bnds: _global_row_csr_jacobian(
             problem, local, full_value, reduced, base_margins, bnds, row_indices,
-            proposal_subdivisions))
+            proposal_subdivisions, margin_pool=margin_pool))
         if (getattr(problem, "foot_rays", None) or getattr(problem, "heights", None))
         else None)
     search_margins = margins
@@ -4708,20 +4908,6 @@ def _support_first_restoration(problem, initial, bounds, active, base, deadline,
     search_coloring = coloring
     search_width = base.shape[1]
     search_dense_jac = dense_row_jacobian
-    if getattr(problem, "heights", None) and getattr(problem, "labels", None):
-        ah_specs = [
-            (idx, int(lbl.split(":", 1)[1]), base.shape[1] + k)
-            for k, (idx, lbl) in enumerate(
-                (i, l) for i, l in enumerate(problem.labels)
-                if l.startswith("ankle_height:") and base[:, i].min() < 0.
-            )
-        ]
-        if ah_specs:
-            (search_margins, search_selective, search_pattern, search_coloring,
-             search_width, search_dense_jac) = _two_sided_ankle_height_search_wrappers(
-                problem, local, full_value, proposal_subdivisions, base.shape[1],
-                ah_specs, pattern, coloring, dense_row_jacobian,
-            )
     best, best_cost = initial, before_cost
     trial_guard = None if proposal_subdivisions == subdivisions else dense_progress
     try:
@@ -4733,6 +4919,13 @@ def _support_first_restoration(problem, initial, bounds, active, base, deadline,
             selective_margins=search_selective,
             dense_row_jacobian=search_dense_jac,
             family_protected=True,
+            shared_row_groups=_shared_height_row_groups(problem),
+            parallel_probe=(_parallel_hard_probe(
+                margin_pool, problem, full_value, proposal_subdivisions)
+                if margin_pool is not None else None),
+            trial_batch=(_ParallelTrials(
+                margin_pool, full_value, proposal_subdivisions, local_evidence)
+                if margin_pool is not None and trial_guard is None else None),
         )
         if trial_guard is None and solution is not None:
             after = np.maximum(-margins(solution), 0.)
@@ -4755,167 +4948,31 @@ def _support_first_restoration(problem, initial, bounds, active, base, deadline,
     return best[active].copy()
 
 
-def _two_sided_ankle_height_search_wrappers(problem, local, full_value, subdivisions,
-                                            base_width, ah_specs, pattern, coloring,
-                                            base_dense_jac):
-    """Split violated ankle_height:{i} into smooth lower/upper search inequalities."""
-    from scipy.optimize._numdiff import _adjust_scheme_to_bounds, _compute_absolute_step, group_columns
-    from scipy.sparse import csr_matrix
-    from .joint_plant_initialization import _resolve_ankle_height_episodes
+def _shared_height_row_groups(problem):
+    """Row -> episode id for ``ankle_height:*`` rows of episodes without a fixed height, else -1.
 
-    n_samples = problem.count * subdivisions
-    aug_width = base_width + len(ah_specs)
-    ah_col_to_spec = {ah_col: (ep_idx, extra_col) for ah_col, ep_idx, extra_col in ah_specs}
-    extra_to_spec = {extra_col: (ah_col, ep_idx) for ah_col, ep_idx, extra_col in ah_specs}
-    cursors = (np.arange(problem.count)[:, None]
-               + np.arange(subdivisions) / subdivisions).ravel()
-    if not problem.cyclic:
-        cursors = np.minimum(cursors, problem.count - 1)
-
-    class _RemappedStencil:
-        def __init__(self, inner):
-            self._inner = inner
-            self.shape = (n_samples * aug_width, inner.shape[1])
-            self.nnz = int(inner.nnz)
-
-        def __getitem__(self, row_ids):
-            row_arr = np.asarray(row_ids, dtype=int)
-            samples = row_arr // aug_width
-            cols = row_arr % aug_width
-            mapped_cols = np.array([
-                extra_to_spec[int(c)][0] if int(c) in extra_to_spec else int(c)
-                for c in cols
-            ], dtype=int)
-            return self._inner[samples * base_width + mapped_cols]
-
-    remapped_pattern = _RemappedStencil(pattern)
-    col_csr = coloring.tocsr()
-    c_indptr, c_indices = [0], []
-    for s in range(col_csr.shape[0] // base_width):
-        base_off = s * base_width
-        for c in range(base_width):
-            cols = col_csr.indices[col_csr.indptr[base_off + c]:col_csr.indptr[base_off + c + 1]]
-            c_indices.extend(cols.tolist())
-            c_indptr.append(len(c_indices))
-        for ah_col, _, _ in ah_specs:
-            cols = col_csr.indices[col_csr.indptr[base_off + ah_col]:col_csr.indptr[base_off + ah_col + 1]]
-            c_indices.extend(cols.tolist())
-            c_indptr.append(len(c_indices))
-    remapped_coloring = csr_matrix(
-        (np.ones(len(c_indices), dtype=bool), np.asarray(c_indices, dtype=np.int32),
-         np.asarray(c_indptr, dtype=np.int32)),
-        shape=((col_csr.shape[0] // base_width) * aug_width, col_csr.shape[1]),
-    )
-
-    def _eval_ah_pair(val, ep_idx):
-        _, points, _, _, payload = problem._prepare_evaluation_payload(val)
-        eps = (_resolve_ankle_height_episodes(problem.heights, points)
-               if problem.regions else problem.heights)
-        ep = eps[ep_idx]
-        sampled, _, _ = _sample_playback_domain(payload, cursors, cyclic=problem.cyclic)
-        active = (cursors >= ep["startFrame"]) & (cursors <= ep["endFrame"])
-        diff = sampled[:, ep["jointIndex"], 1] - ep["heightMeters"]
-        lo = np.where(active, 1e-5 + diff, 1.) / .1
-        hi = np.where(active, 1e-5 - diff, 1.) / .1
-        return lo, hi
-
-    def aug_margins(reduced):
-        val = full_value(reduced)
-        base_m = problem.hard_contract_margins(val, subdivisions=subdivisions)
-        out = np.empty((n_samples, aug_width), dtype=float)
-        out[:, :base_width] = base_m
-        for ah_col, ep_idx, extra_col in ah_specs:
-            lo, hi = _eval_ah_pair(val, ep_idx)
-            out[:, ah_col] = lo
-            out[:, extra_col] = hi
-        return out
-
-    def aug_selective(reduced, row_indices):
-        val = full_value(reduced)
-        row_arr = np.asarray(row_indices, dtype=int)
-        samples = row_arr // aug_width
-        cols = row_arr % aug_width
-        base_rows = np.unique([
-            int(s) * base_width + (extra_to_spec[int(c)][0] if int(c) in extra_to_spec else int(c))
-            for s, c in zip(samples, cols)
-        ])
-        base_out = problem.evaluate_selected_rows(val, subdivisions, base_rows).reshape(n_samples, base_width)
-        out = np.zeros((n_samples, aug_width), dtype=float)
-        out[:, :base_width] = base_out
-        need_eps = {
-            (ah_col_to_spec[int(c)][0] if int(c) in ah_col_to_spec else extra_to_spec[int(c)][1])
-            for c in cols if (int(c) in ah_col_to_spec or int(c) in extra_to_spec)
-        }
-        for ah_col, ep_idx, extra_col in ah_specs:
-            if ep_idx in need_eps:
-                lo, hi = _eval_ah_pair(val, ep_idx)
-                out[:, ah_col] = lo
-                out[:, extra_col] = hi
-        return out.ravel()
-
-    def aug_dense_jac(reduced, base_margins, row_indices, bnds):
-        row_arr = np.asarray(row_indices, dtype=int)
-        ah_mask = np.array([
-            (int(r % aug_width) in ah_col_to_spec) or (int(r % aug_width) in extra_to_spec)
-            for r in row_arr
-        ], dtype=bool)
-        handled_parts = []
-        jac_total = None
-        if np.any(~ah_mask) and base_dense_jac is not None:
-            other_rows = row_arr[~ah_mask]
-            other_base = (other_rows // aug_width) * base_width + (other_rows % aug_width)
-            h_other, j_other = base_dense_jac(
-                reduced, base_margins.reshape(n_samples, aug_width)[:, :base_width].ravel(),
-                other_base, bnds,
-            )
-            if len(h_other):
-                handled_parts.append((h_other // base_width) * aug_width + (h_other % base_width))
-            if j_other is not None:
-                coo = j_other.tocoo()
-                new_r = (coo.row // base_width) * aug_width + (coo.row % base_width)
-                jac_total = csr_matrix((coo.data, (new_r, coo.col)), shape=(len(base_margins), len(reduced)))
-        ah_rows = row_arr[ah_mask]
-        if ah_rows.size:
-            handled_parts.append(ah_rows)
-            # Delegate to _ankle_height_csr_jacobian on base_width for each sign by FD on aug_selective
-            # using the exact 1-frame + 4-frame stencil from remapped_pattern.
-            ah_stencil = remapped_pattern[ah_rows].tocsr()
-            ah_groups = group_columns(ah_stencil)
-            steps = _compute_absolute_step(None, reduced, base_margins, "2-point")
-            steps, _ = _adjust_scheme_to_bounds(reduced, steps, 1, "1-sided", *bnds)
-            out_r, out_c, out_d = [], [], []
-            ah_csc = ah_stencil.tocsc()
-            for color in range(int(ah_groups.max()) + 1):
-                g_cols = np.flatnonzero(ah_groups == color)
-                if not g_cols.size:
-                    continue
-                trial = reduced.copy()
-                trial[g_cols] += steps[g_cols]
-                pert = aug_selective(trial, ah_rows)
-                for col in g_cols:
-                    dx = float(trial[col] - reduced[col])
-                    if dx == 0.:
-                        continue
-                    for k_idx in ah_csc.indices[ah_csc.indptr[col]:ah_csc.indptr[col + 1]]:
-                        r = int(ah_rows[k_idx])
-                        deriv = (float(pert[r]) - float(base_margins[r])) / dx
-                        if deriv != 0.:
-                            out_r.append(r)
-                            out_c.append(int(col))
-                            out_d.append(deriv)
-            j_ah = csr_matrix((out_d, (out_r, out_c)), shape=(len(base_margins), len(reduced)))
-            jac_total = j_ah if jac_total is None else (jac_total + j_ah)
-        handled = np.unique(np.concatenate(handled_parts)) if handled_parts else np.empty(0, dtype=int)
-        return handled, jac_total
-
-    return aug_margins, aug_selective, remapped_pattern, remapped_coloring, aug_width, aug_dense_jac
+    Every sample row of such an episode compares its ankle Y with the SAME mean of keyframe Y, so
+    the rows share one derivative row; the id is the real row ownership the LP lift relies on."""
+    labels = list(problem.labels)
+    width = len(labels)
+    owner = np.full(width, -1, dtype=int)
+    for column, label in enumerate(labels):
+        if label.startswith("ankle_height:"):
+            episode = int(label.split(":", 1)[1])
+            heights = getattr(problem, "heights", None) or []
+            if episode < len(heights) and heights[episode].get("fixedHeightMeters") is None:
+                owner[column] = episode
+    if not (owner >= 0).any():
+        return None
+    return lambda rows: owner[np.asarray(rows, dtype=int) % width]
 
 
 def _foot_ray_per_frame_restoration(problem, initial, bounds, active, base, deadline,
-                                    evidence, *, subdivisions):
+                                    evidence, *, subdivisions, margin_pool=None):
     """Expose individual failing foot-ray exposures in unused p95 column slots."""
     from scipy.optimize._numdiff import _adjust_scheme_to_bounds, _compute_absolute_step, group_columns
     from scipy.sparse import csr_matrix
+    from .coupled_parallel_margins import selected_rows_with_ray_exposures
     from .coupled_solver_execution import SolverEvidence, restore_feasibility
 
     local = _foot_chain_local_mask(problem, active)
@@ -4970,19 +5027,8 @@ def _foot_ray_per_frame_restoration(problem, initial, bounds, active, base, dead
         return m
 
     def aug_selective(reduced, row_indices):
-        val = full_value(reduced)
-        out = problem.evaluate_selected_rows(val, subdivisions, row_indices).copy()
-        row_arr = np.asarray(row_indices, dtype=int)
-        need_cols = {int(r % width) for r in row_arr if int(r % width) in side_obs and int(r // width) >= 1}
-        if need_cols:
-            a_deg, a_degen, a_tol = problem.foot_ray_exposure_angles(val)
-            out_2d = out.reshape(n_samples, width)
-            for col_idx in need_cols:
-                obs_idx = side_obs[col_idx]
-                out_2d[1:1 + len(obs_idx), col_idx] = np.where(
-                    a_degen[obs_idx], -np.pi, np.deg2rad((a_tol - 0.05) - a_deg[obs_idx])
-                )
-        return out
+        return selected_rows_with_ray_exposures(
+            problem, full_value(reduced), subdivisions, row_indices, side_obs)
 
     full_cols = np.flatnonzero(local)
     col_map = np.full(len(local), -1, dtype=np.int32)
@@ -5004,8 +5050,8 @@ def _foot_ray_per_frame_restoration(problem, initial, bounds, active, base, dead
         jac_total = None
         if np.any(slot0_mask):
             h0, j0 = _global_row_csr_jacobian(
-                problem, local, full_value, reduced, base_margins, bnds, row_arr[slot0_mask], subdivisions
-            )
+                problem, local, full_value, reduced, base_margins, bnds, row_arr[slot0_mask], subdivisions,
+                margin_pool=margin_pool)
             if len(h0):
                 handled_parts.append(h0)
             if j0 is not None:
@@ -5084,6 +5130,9 @@ def _foot_ray_per_frame_restoration(problem, initial, bounds, active, base, dead
             selective_margins=aug_selective,
             dense_row_jacobian=aug_dense_jacobian,
             family_protected=True,
+            parallel_probe=(_parallel_hard_probe(
+                margin_pool, problem, full_value, subdivisions, side_obs)
+                if margin_pool is not None else None),
         )
         if solution is not None:
             cand = full_value(solution)
@@ -5103,6 +5152,179 @@ def _foot_ray_per_frame_restoration(problem, initial, bounds, active, base, dead
             if np.isfinite(after).all() and not np.any(before_clean & (after.max(axis=0) > 0.)) and cost < best_cost:
                 best, best_cost = ckpt_value, cost
     return best[active].copy()
+
+
+# A soft-polish solve must be able to afford at least this many Jacobians in
+# its remaining budget, otherwise it can only return its initial point.
+SOFT_SOLVE_MINIMUM_JACOBIANS = 3
+# The optional soft polish runs after hard feasibility is already established and
+# the main trajectory solve re-optimizes everything afterwards, so it may use at most
+# this share of the time still available. Without a cap it fills the whole stage
+# deadline and a larger fit budget leaves the main solve less time (split squat,
+# 900 s budget: soft polish 481 s, main solve 34 s).
+SOFT_POLISH_MAX_SHARE = 0.25
+
+class _LazyMarginPool:
+    """Starts the shared hard-margin worker pool on first use; None when unavailable."""
+
+    def __init__(self, problem, evidence):
+        self.problem, self.evidence = problem, evidence
+        self.pool, self.tried, self.lease = None, False, None
+        self.gpu, self._gpu_tried = None, False
+
+    def probe_rows(self, center_value, items, subdivisions, side_obs, verify):
+        """Rows of every ``(value, rows)`` probe in order: opt-in CUDA backend (hinge and
+        native-floor families), else the process pool; None when neither applies."""
+        backend = self.gpu_backend()
+        cuda = backend is not None and not backend.disabled
+        if cuda and backend.live:
+            rows = backend.evaluate(center_value, items, subdivisions, side_obs, verify)
+            if rows is not None:
+                return rows
+        pool = self.get()
+        if pool is None:
+            return None
+        cpu = pool.evaluate([(center_value, subdivisions)],
+                            [(value, subdivisions, rows) for value, rows in items], verify, side_obs)
+        if cuda and backend.shadow and cpu is not None:
+            backend.evaluate(center_value, items, subdivisions, side_obs, verify, cpu_reference=cpu)
+        return cpu
+
+    def gpu_backend(self):
+        """The opt-in CUDA probe backend, or None (default); CPU-only runs never import torch."""
+        if not self._gpu_tried:
+            self._gpu_tried = True
+            from .coupled_gpu_probes import GpuProbeBackend, probe_backend_mode
+            mode = probe_backend_mode()
+            if mode != "cpu":
+                self.gpu = GpuProbeBackend(self.problem, self.evidence, self, mode)
+
+        return self.gpu
+
+    def get(self):
+        if not self.tried:
+            self.tried = True
+            from .coupled_gpu_probes import probe_backend_mode
+            from .coupled_parallel_margins import ParallelHardMargins, requested_worker_count
+            from .resource_budget import SolverPoolLease, solver_pool_core_capacity
+            capacity = solver_pool_core_capacity()
+            self.lease = SolverPoolLease(0)
+            leased = self.lease.live_workers()
+            requested, reason = requested_worker_count(
+                probe_backend_mode() == "cuda_sampler", leased, capacity)
+            self.lease.requested = requested
+            workers = self.lease.acquire()
+            self.evidence.event("parallel_pool_allocation", requested=requested, granted=workers,
+                                reason=reason, otherLeasedWorkers=leased, capacity=capacity)
+            if workers < 2:
+                self.evidence.event("parallel_margins_no_machine_capacity",
+                                    requested=self.lease.requested)
+            else:
+                try:
+                    with self.evidence.phase("parallel_pool_start"):
+                        from .coupled_solver_execution import snapshot_observed_problem
+                        snapshot = snapshot_observed_problem(self.problem)
+                        snapshot._difference_playback_replays = None
+                        snapshot._difference_reference_samples = None
+                        self.pool = ParallelHardMargins(
+                            snapshot, self.evidence.directory, workers)
+                except Exception as error:
+                    self.evidence.event("parallel_margins_unavailable", error=repr(error))
+                    self.lease.release()
+        if self.pool is not None and self.pool.failed:
+            self.evidence.event("parallel_margins_disabled", reason=self.pool.failure)
+            self.close()
+        return self.pool
+
+    def close(self):
+        if getattr(self, "gpu", None) is not None:
+            self.gpu.close()
+            self.gpu = None
+        if self.pool is not None:
+            self.pool.close()
+            self.pool = None
+        if getattr(self, "lease", None) is not None:
+            self.lease.release()
+
+
+def _parallel_hard_probe(holder, problem, full_value, subdivisions, side_obs=None):
+    """Batch probe for ``restore_feasibility``: compact rows per perturbed reduced value."""
+    from .coupled_parallel_margins import selected_rows_with_ray_exposures
+
+    def probe(center, items):
+        def verify():
+            trial, rows = items[0]
+            return selected_rows_with_ray_exposures(
+                problem, full_value(trial), subdivisions, rows, side_obs).ravel()[rows]
+
+        return holder.probe_rows(full_value(center),
+                                 [(full_value(trial), rows) for trial, rows in items],
+                                 subdivisions, side_obs, verify)
+    return probe
+
+
+class _ParallelTrials:
+    """Ordered full-grid trial evaluation on the shared hard-margin pool.
+
+    Workers only evaluate; the parent's reducer decides. The first speculative wave
+    also recomputes the parent's own trial once, and the pool is disabled for good
+    unless the worker's rows are bit-identical.
+    """
+
+    def __init__(self, holder, full_value, subdivisions, evidence):
+        self.holder, self.full_value = holder, full_value
+        self.subdivisions, self.evidence = subdivisions, evidence
+        self.parity_pending, self.disabled = True, False
+
+    @property
+    def enabled(self):
+        return not self.disabled and self.holder.get() is not None
+
+    def submit(self, reduced_values):
+        pool = self.holder.get()
+        if pool is None or self.disabled:
+            return None
+        return pool.submit_trials(
+            [(self.full_value(value), self.subdivisions) for value in reduced_values])
+
+    def check_parity(self, future, rows):
+        self.parity_pending = False
+        status, payload = future.result()
+        if status != "ok" or not np.array_equal(np.asarray(payload, float).ravel(), rows):
+            self.disable("trial parity mismatch")
+
+    def disable(self, reason):
+        self.disabled = True
+        pool = self.holder.pool
+        if pool is not None:
+            pool.failed, pool.failure = True, reason
+        self.evidence.event("parallel_trials_disabled", reason=reason)
+
+
+def _verified_parallel_joint_residual(problem, subdivisions, evidence, value):
+    """A worker pool for the soft Jacobian, only if it reproduces the serial residual."""
+    from .coupled_parallel_residual import ParallelJointResidual, default_worker_count
+    from .coupled_solver_execution import snapshot_observed_problem
+
+    workers = default_worker_count()
+    if workers < 2:
+        return None
+    pool = None
+    try:
+        pool = ParallelJointResidual(
+            snapshot_observed_problem(problem), subdivisions, evidence.directory, workers)
+        expected = problem.joint_residual(value, subdivisions).ravel()
+        rows = np.arange(0, len(expected), max(1, len(expected)//4096))
+        if pool.verified_against(value, expected, rows):
+            evidence.event("parallel_residual_enabled", workers=workers)
+            return pool
+        evidence.event("parallel_residual_rejected", reason="worker_residual_mismatch")
+    except Exception as exc:  # The serial Jacobian remains the reference.
+        evidence.event("parallel_residual_unavailable", error=type(exc).__name__,
+                       message=str(exc)[:200])
+    if pool is not None:
+        pool.close()
+    return None
 
 
 def _solve_observed_trajectory_in_process(problem, initial, bounds, deadline, *,
@@ -5132,6 +5354,7 @@ def _solve_observed_trajectory_in_process(problem, initial, bounds, deadline, *,
     # Keep one full state for playback/admission; remove contact-retracted
     # redundant directions only from the numerical optimization.
     evaluations = 0
+    margin_pool = _LazyMarginPool(problem, evidence)
 
     def expand(reduced):
         value = initial.copy()
@@ -5151,7 +5374,8 @@ def _solve_observed_trajectory_in_process(problem, initial, bounds, deadline, *,
 
     reason = "deadline"
     admission_reserve = None
-    from .coupled_solver_execution import measured_least_squares, restore_feasibility
+    from .coupled_solver_execution import (
+        SoftSolveUnaffordable, measured_least_squares, restore_feasibility)
     hard_subdivisions = 64
 
     def hard_margins(reduced):
@@ -5181,50 +5405,34 @@ def _solve_observed_trajectory_in_process(problem, initial, bounds, deadline, *,
                         evidence, expand=expand, hard_subdivisions=hard_subdivisions)
             elif getattr(problem, 'foot_rays', None) and optimization_deadline - monotonic() >= 12.:
                 chart_deadline = monotonic() + min(110., (optimization_deadline - monotonic()) * .45)
-                stall_count = 0
+                chart_started = monotonic()
+
+                def far_guard(current):
+                    far, failing_families = chart_far_from_feasible(
+                        monotonic() - chart_started, current)
+                    if far:
+                        evidence.event("coupled_ray_restoration_far_from_feasible",
+                                       failingFamilies=failing_families,
+                                       chartSeconds=monotonic() - chart_started)
+                        raise TimeoutError("chart_far_from_feasible: "
+                                           f"{failing_families} hard families still failing")
+
                 with evidence.phase('coupled_ray_restoration'):
-                    for _ in range(30):
-                        if chart_deadline - monotonic() < 5.:
-                            break
-                        current = hard_margins(restored)
-                        if np.all(current >= 0.):
-                            break
-                        prev_sq = float(np.sum(np.maximum(-current, 0.)**2))
-                        candidate = _temporal_restoration_seed(
-                            problem, expand(restored), bounds, active, current, chart_deadline,
-                            evidence, expand=expand, subdivisions=hard_subdivisions)
-                        if not np.array_equal(candidate, restored):
-                            after_cand = hard_margins(candidate)
-                            next_sq = float(np.sum(np.maximum(-after_cand, 0.)**2))
-                            rel_impr = (prev_sq - next_sq) / max(prev_sq, 1e-12)
-                            restored = candidate
-                            if rel_impr < 1e-4:
-                                stall_count += 1
-                            else:
-                                stall_count = 0
-                            if stall_count < 2:
-                                continue
-                        if chart_deadline - monotonic() < 12.:
-                            break
-                        candidate = _temporal_restoration_seed(
-                            problem, expand(restored), bounds, active, current, chart_deadline,
-                            evidence, expand=expand, subdivisions=hard_subdivisions, exact_chart=True)
-                        if np.array_equal(candidate, restored):
-                            break
-                        after_exact = hard_margins(candidate)
-                        exact_sq = float(np.sum(np.maximum(-after_exact, 0.)**2))
-                        rel_exact = (prev_sq - exact_sq) / max(prev_sq, 1e-12)
-                        restored = candidate
-                        if rel_exact < 1e-4:
-                            break
-                        stall_count = 0
+                    restored = _temporal_chart_stage(
+                        restored, hard_margins,
+                        lambda state, margins, exact: _temporal_restoration_seed(
+                            problem, expand(state), bounds, active, margins, chart_deadline,
+                            evidence, expand=expand, subdivisions=hard_subdivisions,
+                            exact_chart=exact, margin_pool=margin_pool),
+                        chart_deadline, evidence, guard=far_guard)
             elif optimization_deadline - monotonic() >= 80.:
                 seed_deadline = min(monotonic()+55., monotonic()
                                     + (optimization_deadline-monotonic())/3.)
                 with evidence.phase("temporal_restoration_seed"):
                     restored = _temporal_restoration_seed(
                         problem, initial, bounds, active, initial_hard, seed_deadline,
-                        evidence, expand=expand, subdivisions=hard_subdivisions)
+                        evidence, expand=expand, subdivisions=hard_subdivisions,
+                        margin_pool=margin_pool)
             with evidence.phase("hard_sparsity_pattern"):
                 restoration_sparse, coloring = _observed_sparsity(
                     problem, initial, hard_subdivisions, initial_hard.shape[1],
@@ -5243,7 +5451,7 @@ def _solve_observed_trajectory_in_process(problem, initial, bounds, deadline, *,
                     restored = _support_first_restoration(
                         problem, seed, bounds, active, hard_margins(restored),
                         monotonic() + min(165., remaining * .65), evidence,
-                        subdivisions=hard_subdivisions,
+                        subdivisions=hard_subdivisions, margin_pool=margin_pool,
                     )
             if not coarse_seed and problem.regions and optimization_deadline - monotonic() > 5.:
                 after_sf = hard_margins(restored)
@@ -5258,7 +5466,7 @@ def _solve_observed_trajectory_in_process(problem, initial, bounds, deadline, *,
                             restored = _foot_ray_per_frame_restoration(
                                 problem, expand(restored), bounds, active, after_sf,
                                 optimization_deadline, evidence,
-                                subdivisions=hard_subdivisions,
+                                subdivisions=hard_subdivisions, margin_pool=margin_pool,
                             )
                         after_sf = hard_margins(restored)
                         failing_rows = np.flatnonzero(after_sf.ravel() < 0.)
@@ -5271,7 +5479,7 @@ def _solve_observed_trajectory_in_process(problem, initial, bounds, deadline, *,
                                 optimization_deadline, evidence,
                                 subdivisions=hard_subdivisions,
                                 proposal_subdivisions=hard_subdivisions,
-                                lane_name="support-first-dense",
+                                lane_name="support-first-dense", margin_pool=margin_pool,
                             )
             if np.all(hard_margins(restored) >= 0.):
                 pass
@@ -5279,7 +5487,7 @@ def _solve_observed_trajectory_in_process(problem, initial, bounds, deadline, *,
                 dense_row_jacobian = (
                     (lambda reduced, base_margins, row_indices, bnds: _global_row_csr_jacobian(
                         problem, active, expand, reduced, base_margins, bnds, row_indices,
-                        hard_subdivisions))
+                        hard_subdivisions, margin_pool=margin_pool))
                     if (getattr(problem, "foot_rays", None) or getattr(problem, "heights", None))
                     else None)
                 restored = restore_feasibility(
@@ -5295,7 +5503,9 @@ def _solve_observed_trajectory_in_process(problem, initial, bounds, deadline, *,
                     selective_margins=lambda reduced, rows: problem.evaluate_selected_rows(
                         expand(reduced), hard_subdivisions, rows),
                     dense_row_jacobian=dense_row_jacobian,
-                    family_protected=bool(problem.regions))
+                    family_protected=bool(problem.regions),
+                    parallel_probe=_parallel_hard_probe(
+                        margin_pool, problem, expand, hard_subdivisions))
         if restored is None:
             reason = "bounded_restoration_without_feasible_checkpoint"
         else:
@@ -5304,22 +5514,39 @@ def _solve_observed_trajectory_in_process(problem, initial, bounds, deadline, *,
             # own initial-cost evaluation or first accepted callback.
             evidence.checkpoint(expand(restored), "hard_feasible")
             soft_deadline = optimization_deadline - 8.0
+            soft_deadline = min(
+                soft_deadline,
+                monotonic() + SOFT_POLISH_MAX_SHARE * max(0., soft_deadline - monotonic()))
             if soft_deadline - monotonic() >= 15.0:
                 with evidence.phase("soft_sparsity_pattern"):
                     initial_rows = problem.joint_residual(expand(restored), subdivisions)
                     sparse = _observed_sparsity(
                         problem, initial, subdivisions, initial_rows.shape[1], active=active)
-                fit = measured_least_squares(
-                    residual, restored, (-bounds[active], bounds[active]),
-                    sparse, soft_deadline, evidence, checkpoint_value=expand,
-                    trial_feasible=lambda x: bool(np.all(hard_margins(x) >= 0.)))
+                pool = _verified_parallel_joint_residual(
+                    problem, subdivisions, evidence, expand(restored))
+                try:
+                    fit = measured_least_squares(
+                        residual, restored, (-bounds[active], bounds[active]),
+                        sparse, soft_deadline, evidence, checkpoint_value=expand,
+                        trial_feasible=lambda x: bool(np.all(hard_margins(x) >= 0.)),
+                        parallel_residual_rows=pool.evaluate if pool else None,
+                        minimum_jacobians=SOFT_SOLVE_MINIMUM_JACOBIANS)
+                except SoftSolveUnaffordable as unaffordable:
+                    reason = f"hard_feasible_soft_polish_unaffordable: {unaffordable}"
+                    fit = None
+                finally:
+                    if pool:
+                        pool.close()
                 # Only the checked initial point and real SciPy callback own the
                 # checkpoint, including when termination follows a rejected trial.
-                reason = str(fit.message)
+                if fit is not None:
+                    reason = str(fit.message)
             else:
                 reason = "hard_feasible_without_soft_polish"
     except TimeoutError:
         pass
+    finally:
+        margin_pool.close()
     import pickle
     with (evidence.directory / "checkpoint.pkl").open("rb") as stream:
         checkpoint = pickle.load(stream)
@@ -5392,21 +5619,45 @@ class _ObservedRowStencil:
                           shape=(len(rows), self.shape[1]))
 
 
+def _color_payloads(problem, margin_pool, kind, values, argument, minimum=4):
+    """Raw geometry for every perturbed color, on the resident pool when it pays off.
+
+    The pooled and serial paths run the same ``derivative_payload``; the first color is
+    recomputed in the parent once per pool and kind, and any difference disables the pool.
+    """
+    from .coupled_parallel_margins import derivative_payload, payloads_equal
+
+    pool = margin_pool.get() if margin_pool is not None and len(values) >= minimum else None
+    if pool is not None:
+        parts = pool.derivative_payloads(kind, values, argument)
+        if parts is not None:
+            key = ("derivative", kind)
+            if key in pool._verified:
+                return parts
+            if payloads_equal(parts[0], derivative_payload(kind, problem, values[0], argument)):
+                pool._verified.add(key)
+                return parts
+            pool.failed, pool.failure = True, f"derivative payload mismatch {kind}"
+    return [derivative_payload(kind, problem, value, argument) for value in values]
+
+
 def _global_row_csr_jacobian(problem, active, expand, reduced, base_margins,
-                             bounds, row_indices, subdivisions):
+                             bounds, row_indices, subdivisions, margin_pool=None):
     """Exact local-colored Jacobians for global reduction rows (p95 rays & ankle heights)."""
     handled_parts = []
     jac_parts = []
     if getattr(problem, "foot_rays", None):
         h_ray, j_ray = _foot_ray_p95_csr_jacobian(
-            problem, active, expand, reduced, base_margins, bounds, row_indices)
+            problem, active, expand, reduced, base_margins, bounds, row_indices,
+            margin_pool=margin_pool)
         if h_ray is not None and len(h_ray):
             handled_parts.append(h_ray)
         if j_ray is not None:
             jac_parts.append(j_ray)
     if getattr(problem, "heights", None):
         h_ah, j_ah = _ankle_height_csr_jacobian(
-            problem, active, expand, reduced, base_margins, bounds, row_indices, subdivisions)
+            problem, active, expand, reduced, base_margins, bounds, row_indices, subdivisions,
+            margin_pool=margin_pool)
         if h_ah is not None and len(h_ah):
             handled_parts.append(h_ah)
         if j_ah is not None:
@@ -5420,8 +5671,84 @@ def _global_row_csr_jacobian(problem, active, expand, reduced, base_margins,
     return handled, jac
 
 
+def _assemble_ankle_height_derivatives(active_rows, height_episodes, base_sampled, s_pattern,
+                                       s_colors, sampled_slabs, pert_mean_by_ep, actual_dx,
+                                       base_margins, tile_entries=4_000_000):
+    """Vectorized exact twin of the per-row dictionary assembly.
+
+    Per active row the entries are the union of its structural sample columns and its
+    episode's mean-affected columns; a missing side keeps the base sample/episode height.
+    Arithmetic, ordering (active-row major, column ascending) and the dx/derivative filters
+    match the dictionary loop element for element.
+    """
+    n_active = len(active_rows)
+    empty = (np.empty(0, dtype=np.int32), np.empty(0, dtype=np.int32), np.empty(0, dtype=float))
+    if not n_active:
+        return empty
+    n_cols = len(actual_dx)
+    row_ids = np.asarray([row for row, _, _, _ in active_rows], dtype=np.int64)
+    episode_of = np.asarray([ep for _, _, _, ep in active_rows], dtype=np.int64)
+    joint_of = np.asarray([height_episodes[ep]["jointIndex"] for ep in episode_of], dtype=np.int64)
+    base_s = np.asarray(base_sampled)[np.arange(n_active), joint_of, 1].astype(float)
+
+    # Sample side: every structural (row, column) pair carries its color's perturbed Y.
+    counts = np.diff(s_pattern.indptr)
+    sample_rows = np.repeat(np.arange(n_active, dtype=np.int64), counts)
+    sample_cols = np.asarray(s_pattern.indices, dtype=np.int64)
+    sample_vals = np.empty(sample_cols.size, dtype=float)
+    if sample_cols.size:
+        color_of_col = np.full(n_cols, -1, dtype=np.int64)
+        for color, columns in enumerate(s_colors):
+            color_of_col[columns] = color
+        colors = color_of_col[sample_cols]
+        assert (colors >= 0).all(), "structural sample column without a perturbation color"
+        sample_vals = sampled_slabs[colors, sample_rows]
+
+    keys, derivs = [], []
+    for ep_idx in np.unique(episode_of):
+        rows = np.flatnonzero(episode_of == ep_idx)
+        mean_map = pert_mean_by_ep.get(int(ep_idx)) or {}
+        mean_cols = np.fromiter(sorted(mean_map), dtype=np.int64, count=len(mean_map))
+        mean_vals = np.asarray([mean_map[int(c)] for c in mean_cols], dtype=float)
+        height = float(height_episodes[int(ep_idx)]["heightMeters"])
+        per_row = max(1, mean_cols.size + int(counts[rows].max()))
+        tile = max(1, tile_entries // per_row)
+        in_episode = np.zeros(n_active, dtype=bool)
+        for start in range(0, rows.size, tile):
+            tile_rows = rows[start:start + tile]
+            in_episode[:] = False
+            in_episode[tile_rows] = True
+            selected = in_episode[sample_rows]
+            key_s = sample_rows[selected] * n_cols + sample_cols[selected]
+            val_s = sample_vals[selected]
+            key_m = (tile_rows[:, None] * n_cols + mean_cols[None, :]).ravel()
+            val_m = np.tile(mean_vals, tile_rows.size)
+            union = np.union1d(key_s, key_m)
+            rows_u, cols_u = union // n_cols, union % n_cols
+            base_margin = base_margins[row_ids[rows_u]]
+            s_arr = base_s[rows_u].copy()
+            s_arr[np.searchsorted(union, key_s)] = val_s
+            m_arr = np.full(union.size, height)
+            m_arr[np.searchsorted(union, key_m)] = val_m
+            dx = actual_dx[cols_u]
+            keep = dx != 0.
+            pert_margin = (1e-5 - np.abs(s_arr - m_arr)) / .1
+            with np.errstate(divide="ignore", invalid="ignore"):
+                deriv = (pert_margin - base_margin) / np.where(keep, dx, 1.)
+            keep &= deriv != 0.
+            keys.append(union[keep])
+            derivs.append(deriv[keep])
+    if not keys:
+        return empty
+    key = np.concatenate(keys)
+    deriv = np.concatenate(derivs)
+    order = np.argsort(key, kind="stable")      # active-row major, column ascending, like the loop
+    key, deriv = key[order], deriv[order]
+    return (row_ids[key // n_cols].astype(np.int32), (key % n_cols).astype(np.int32), deriv)
+
+
 def _ankle_height_csr_jacobian(problem, active, expand, reduced, base_margins,
-                               bounds, row_indices, subdivisions):
+                               bounds, row_indices, subdivisions, margin_pool=None):
     """Exact 1-frame + 4-frame colored Jacobian for relative ankle_height:* rows."""
     from scipy.optimize._numdiff import (
         _adjust_scheme_to_bounds, _compute_absolute_step, group_columns,
@@ -5503,13 +5830,18 @@ def _ankle_height_csr_jacobian(problem, active, expand, reduced, base_margins,
         p_relevant = np.flatnonzero(np.diff(p_csc.indptr) > 0)
         if p_relevant.size:
             p_groups = group_columns(p_pattern[:, p_relevant])
-            for color in range(int(p_groups.max()) + 1):
-                g_cols = p_relevant[p_groups == color]
-                if not g_cols.size:
-                    continue
+            p_colors = [p_relevant[p_groups == color]
+                        for color in range(int(p_groups.max()) + 1)]
+            p_colors = [cols for cols in p_colors if cols.size]
+            p_trials = []
+            for g_cols in p_colors:
                 trial = reduced.copy()
                 trial[g_cols] += steps[g_cols]
-                pert_points = problem.rig.decode(problem.coordinates(expand(trial)))
+                p_trials.append(expand(trial))
+            joint_list = sorted({height_episodes[e]["jointIndex"] for e in unfixed_eps})
+            joint_slot = {joint: slot for slot, joint in enumerate(joint_list)}
+            for g_cols, pert_y in zip(p_colors, _color_payloads(
+                    problem, margin_pool, "points_y", p_trials, joint_list)):
                 for col in g_cols:
                     affected_p_rows = p_csc.indices[p_csc.indptr[col]:p_csc.indptr[col + 1]]
                     affected_frames = {all_frames[r] for r in affected_p_rows}
@@ -5522,7 +5854,7 @@ def _ankle_height_csr_jacobian(problem, active, expand, reduced, base_margins,
                         j_idx = ep["jointIndex"]
                         vals = base_points[start_f:end_f + 1, j_idx, 1].copy()
                         for f in overlap:
-                            vals[f - start_f] = pert_points[f, j_idx, 1]
+                            vals[f - start_f] = pert_y[f, joint_slot[j_idx]]
                         pert_mean_by_ep[ep_idx][int(col)] = float(np.mean(vals))
 
     unique_cursors = np.asarray([c for _, _, c, _ in active_rows], dtype=float)
@@ -5546,57 +5878,52 @@ def _ankle_height_csr_jacobian(problem, active, expand, reduced, base_margins,
     )
     s_csc = s_pattern.tocsc()
     s_relevant = np.flatnonzero(np.diff(s_csc.indptr) > 0)
-    pert_s_by_arow = [{} for _ in range(len(active_rows))]
+    s_colors = []
+    sampled_slabs = None
     if s_relevant.size:
         s_groups = group_columns(s_pattern[:, s_relevant])
-        for color in range(int(s_groups.max()) + 1):
-            g_cols = s_relevant[s_groups == color]
-            if not g_cols.size:
-                continue
+        s_colors = [s_relevant[s_groups == color] for color in range(int(s_groups.max()) + 1)]
+        s_colors = [cols for cols in s_colors if cols.size]
+        s_trials = []
+        for g_cols in s_colors:
             trial = reduced.copy()
             trial[g_cols] += steps[g_cols]
-            _, _, _, _, pert_payload = problem._prepare_evaluation_payload(expand(trial))
-            pert_sampled, _, _ = _sample_playback_domain(
-                pert_payload, unique_cursors, cyclic=problem.cyclic)
-            for col in g_cols:
-                affected_s = s_csc.indices[s_csc.indptr[col]:s_csc.indptr[col + 1]]
-                for a_idx in affected_s:
-                    ep_idx = active_rows[a_idx][3]
-                    j_idx = height_episodes[ep_idx]["jointIndex"]
-                    pert_s_by_arow[a_idx][int(col)] = float(pert_sampled[a_idx, j_idx, 1])
+            s_trials.append(expand(trial))
+        sample_joints = sorted({height_episodes[ep_idx]["jointIndex"]
+                                for _, _, _, ep_idx in active_rows})
+        sample_slot = {joint: slot for slot, joint in enumerate(sample_joints)}
+        slot_of_row = np.asarray([sample_slot[height_episodes[ep_idx]["jointIndex"]]
+                                  for _, _, _, ep_idx in active_rows], dtype=np.intp)
+        row_range = np.arange(len(active_rows))
 
-    out_rows, out_cols, out_data = [], [], []
-    for a_idx, (row_idx, _, _, ep_idx) in enumerate(active_rows):
-        ep = height_episodes[ep_idx]
-        j_idx = ep["jointIndex"]
-        base_s = float(base_sampled[a_idx, j_idx, 1])
-        base_m = float(ep["heightMeters"])
-        base_val = base_margins[row_idx]
-        s_map = pert_s_by_arow[a_idx]
-        m_map = pert_mean_by_ep[ep_idx]
-        for col in sorted(set(s_map) | set(m_map)):
-            dx = actual_dx[col]
-            if dx == 0.:
-                continue
-            s_val = s_map.get(col, base_s)
-            m_val = m_map.get(col, base_m)
-            pert_margin = (1e-5 - abs(s_val - m_val)) / .1
-            deriv = (pert_margin - base_val) / dx
-            if deriv != 0.:
-                out_rows.append(row_idx)
-                out_cols.append(col)
-                out_data.append(deriv)
-    jac = csr_matrix(
-        (np.asarray(out_data, dtype=float),
-         (np.asarray(out_rows, dtype=np.int32), np.asarray(out_cols, dtype=np.int32))),
-        shape=(len(base_margins), len(reduced)),
-    )
-    jac.eliminate_zeros()
-    return handled_rows, jac
+        def cpu_slabs(colors):
+            # One compact [color, active row] slab holding each row's own joint Y. (Sampling only
+            # each color's touched cursors was measured at 84% of all rows: not worth a new path.)
+            return np.stack([
+                np.asarray(pert_y)[row_range, slot_of_row]
+                for pert_y in _color_payloads(
+                    problem, margin_pool, "sampled_y", [s_trials[i] for i in colors],
+                    (sample_joints, unique_cursors))])
+
+        sampled_slabs = cpu_slabs(range(len(s_colors)))
+
+    def build(slabs):
+        rows, cols, data = _assemble_ankle_height_derivatives(
+            active_rows, height_episodes, base_sampled, s_pattern, s_colors, slabs,
+            pert_mean_by_ep, actual_dx, base_margins)
+        jac = csr_matrix(
+            (np.asarray(data, dtype=float),
+             (np.asarray(rows, dtype=np.int32), np.asarray(cols, dtype=np.int32))),
+            shape=(len(base_margins), len(reduced)),
+        )
+        jac.eliminate_zeros()
+        return jac
+
+    return handled_rows, build(sampled_slabs)
 
 
 def _foot_ray_p95_csr_jacobian(problem, active, expand, reduced, base_margins,
-                               bounds, row_indices):
+                               bounds, row_indices, margin_pool=None):
     """Exact local-exposure colored finite-difference Jacobian for p95 foot rays."""
     from scipy.optimize._numdiff import (
         _adjust_scheme_to_bounds, _compute_absolute_step, group_columns,
@@ -5670,13 +5997,16 @@ def _foot_ray_p95_csr_jacobian(problem, active, expand, reduced, base_margins,
 
     out_rows, out_cols, out_data = [], [], []
     side_masks = {side: (obs_sides == side) for _, side in sample0_rows}
-    for color in range(int(ray_groups.max()) + 1):
-        group_cols = relevant_cols[ray_groups == color]
-        if not group_cols.size:
-            continue
+    ray_colors = [relevant_cols[ray_groups == color] for color in range(int(ray_groups.max()) + 1)]
+    ray_colors = [cols for cols in ray_colors if cols.size]
+    ray_trials = []
+    for group_cols in ray_colors:
         trial = reduced.copy()
         trial[group_cols] += steps[group_cols]
-        pert_angles, pert_degen, _ = problem.foot_ray_exposure_angles(expand(trial))
+        ray_trials.append(trial)
+    ray_payloads = _color_payloads(
+        problem, margin_pool, "ray", [expand(trial) for trial in ray_trials], None)
+    for group_cols, trial, (pert_angles, pert_degen) in zip(ray_colors, ray_trials, ray_payloads):
         for col in group_cols:
             dx = float(trial[col] - reduced[col])
             if dx == 0.:

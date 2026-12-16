@@ -2023,6 +2023,12 @@ def pre_reconstruction_source_support_readiness(
                 status='incomplete', required_sides=(), reason=veto['reason']),
             'reviewedNegativeSupportVeto': veto,
         }
+    from .sole_transition import conflicts as sole_transition_conflicts
+    disputed = sole_transition_conflicts(evidence)
+    if disputed:
+        return _support_readiness_result(
+            status='incomplete', required_sides={item['side'] for item in disputed},
+            reason='source_contact_transition_unresolved', conflicts=disputed)
     payload = {'sourceFootSupportEvidence': evidence, 'groundContactMode': ground_contact_mode}
     if exercise_motion_contract is not None:
         payload['exerciseMotionContract'] = exercise_motion_contract

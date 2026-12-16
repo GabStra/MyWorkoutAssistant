@@ -10,6 +10,14 @@ from exercise_motion_pkg.contact_interpolation import (
 )
 
 
+def _native_contact_geometry_v2():
+    import json
+    from pathlib import Path
+
+    resources = Path(__file__).resolve().parents[1] / "motion-renderer" / "src" / "test" / "resources"
+    return json.loads((resources / "native_material_contact_tracks_v2.json").read_bytes())["nativeFootGeometry"]
+
+
 def test_legacy_contact_batch_reports_first_invalid_query():
     from exercise_motion_pkg.contact_interpolation import _legacy_contact_query_frames
 
@@ -45,13 +53,9 @@ def test_unreachable_contact_retains_filtered_batch_clock_and_geometry():
 
 
 def test_nested_same_anchor_stance_episodes_resolve_to_exact_ownership():
-    import json
-    from pathlib import Path
     from exercise_motion_pkg.contact_interpolation import build_native_foot_contact_tracks
 
-    fixture = json.loads((Path(__file__).parent.parent / '.scratch'
-                          / 'goal-contact-continuation' / 'native-foot-contact-owner-v270'
-                          / 'native_material_contact_tracks_v2.json').read_text())
+    geometry = _native_contact_geometry_v2()
     names = ['left_hip', 'right_hip', 'left_ankle', 'left_foot']
     count = 6
     points = np.asarray([
@@ -75,7 +79,7 @@ def test_nested_same_anchor_stance_episodes_resolve_to_exact_ownership():
                              stance('full_sole', [2, 3])]}
     tracks, owned = build_native_foot_contact_tracks(
         {'jointNames': names}, points, pinned, side_axes, evidence,
-        fixture['nativeFootGeometry'], floor=0.)
+        geometry, floor=0.)
     foot = names.index('left_foot')
     np.testing.assert_array_equal(owned[:, foot], np.ones(count, dtype=bool))
     roles = {index: episode['regionRole']
@@ -99,7 +103,7 @@ def test_nested_same_anchor_stance_episodes_resolve_to_exact_ownership():
     with pytest.raises(ValueError, match='episodes overlap'):
         build_native_foot_contact_tracks(
             {'jointNames': names}, points, pinned, side_axes, conflicting,
-            fixture['nativeFootGeometry'], floor=0.)
+            geometry, floor=0.)
 
 
 def _native_episode(start, end, anchor):
@@ -1052,13 +1056,9 @@ def test_bare_untyped_full_sole_ankle_pin_is_not_an_observed_world_anchor():
     np.testing.assert_array_equal(result[:, names.index('left_ankle')], np.zeros(5, dtype=bool))
 
 def test_native_contact_binding_pre_rig_uses_joint_name_context():
-    import json
-    from pathlib import Path
     from exercise_motion_pkg.contact_interpolation import build_native_foot_contact_tracks
 
-    fixture = json.loads((Path(__file__).parent.parent / '.scratch'
-                          / 'goal-contact-continuation' / 'native-foot-contact-owner-v270'
-                          / 'native_material_contact_tracks_v2.json').read_text())
+    geometry = _native_contact_geometry_v2()
     names = ['left_hip', 'right_hip', 'left_ankle', 'left_foot']
     points = np.asarray([
         [[-.1, 1., 0.], [.1, 1., 0.], [0., .1, 0.],
@@ -1074,7 +1074,7 @@ def test_native_contact_binding_pre_rig_uses_joint_name_context():
     }]}
     tracks, owned = build_native_foot_contact_tracks(
         {'jointNames': names}, points, pinned, side_axes, evidence,
-        fixture['nativeFootGeometry'], floor=0.)
+        geometry, floor=0.)
     assert tracks['version'] == 2
     np.testing.assert_array_equal(owned[:, names.index('left_foot')], [True, True])
 
@@ -1088,8 +1088,6 @@ def test_native_contact_reselection_refuses_a_different_material_patch():
     ``targetWorld`` would pin a different patch to the old world location, so the
     rebind must be refused and the episode identity/target left untouched.
     """
-    import json
-    from pathlib import Path
     from exercise_motion_pkg.body_surface_geometry import (
         native_shoe_region_candidates, select_native_shoe_material_point,
     )
@@ -1099,10 +1097,7 @@ def test_native_contact_reselection_refuses_a_different_material_patch():
     from exercise_motion_pkg.foot_geometry import shoe_vertices
     from exercise_motion_pkg.material_region_support import shoe_triangles
 
-    fixture = json.loads((Path(__file__).parent.parent / '.scratch'
-                          / 'goal-contact-continuation' / 'native-foot-contact-owner-v270'
-                          / 'native_material_contact_tracks_v2.json').read_text())
-    geometry = fixture['nativeFootGeometry']
+    geometry = _native_contact_geometry_v2()
     names = ['right_ankle', 'right_foot']
     pose = np.asarray([
         [-0.4323607135131624, -0.3668031489591078, 0.20551202042933472],
@@ -2312,14 +2307,10 @@ def test_native_lowest_admissible_batch_a_b_a_is_stateless():
 
 def test_build_native_tracks_merges_contiguous_observed_toe_with_qualified_forefoot(monkeypatch):
     """Contiguous observed stationary forefoot boundaries merge with qualified stationary forefoot."""
-    import json
-    from pathlib import Path
     from exercise_motion_pkg import contact_constraints
     from exercise_motion_pkg.contact_interpolation import build_native_foot_contact_tracks
 
-    fixture = json.loads((Path(__file__).parent.parent / '.scratch'
-                          / 'goal-contact-continuation' / 'native-foot-contact-owner-v270'
-                          / 'native_material_contact_tracks_v2.json').read_text())
+    geometry = _native_contact_geometry_v2()
     names = ['left_hip', 'right_hip', 'right_ankle', 'right_foot']
     count = 6
     points = np.asarray([
@@ -2363,10 +2354,60 @@ def test_build_native_tracks_merges_contiguous_observed_toe_with_qualified_foref
     )
     tracks, _ = build_native_foot_contact_tracks(
         {'jointNames': names}, points, pinned, side_axes, evidence,
-        fixture['nativeFootGeometry'], floor=0., cyclic=True,
+        geometry, floor=0., cyclic=True,
     )
     episodes = tracks['right']['episodes']
     assert len(episodes) == 1
     assert episodes[0]['startFrame'] == 0
     assert episodes[0]['endFrame'] == count - 1
     assert episodes[0]['anchorId'] == f'inferred-qualified-stationary:right:0:{count - 1}'
+
+
+def _reviewed_stance_fixture(world_xyz_observed):
+    """A derived-position anchor with no ``inferred-`` name prefix."""
+    rig, key_points, names, fixture, foot_scale, raw_side, episode, target = (
+        _inferred_track_frame_fixture(anchor_id='left:reviewed-stance:toe'))
+    if world_xyz_observed is not None:
+        episode['worldXyzObserved'] = world_xyz_observed
+    return rig, key_points, names, fixture, foot_scale, raw_side, target
+
+
+def test_unobserved_stationary_anchor_is_resigned_by_provenance_not_name():
+    from exercise_motion_pkg.contact_interpolation import resign_inferred_material_targets
+
+    rig, key_points, names, fixture, foot_scale, raw_side, target = _reviewed_stance_fixture(False)
+    resigned, report = resign_inferred_material_targets(
+        rig['contactFootTracks'], key_points, names,
+        side_axes={'left': np.repeat(raw_side[None], 4, axis=0)},
+        native_geometry=fixture, foot_scale=foot_scale)
+    assert report['bySide']['left'][0]['status'] == 'resigned'
+    np.testing.assert_allclose(
+        resigned['left']['episodes'][0]['targetWorld'], target, atol=1e-9)
+
+
+@pytest.mark.parametrize('observed', [True, None])
+def test_observed_or_unlabelled_anchor_is_never_resigned(observed):
+    from exercise_motion_pkg.contact_interpolation import (
+        is_unobserved_stationary_material_anchor, resign_inferred_material_targets)
+
+    rig, key_points, names, fixture, foot_scale, raw_side, _ = _reviewed_stance_fixture(observed)
+    assert not is_unobserved_stationary_material_anchor(
+        rig['contactFootTracks']['left']['episodes'][0])
+    resigned, report = resign_inferred_material_targets(
+        rig['contactFootTracks'], key_points, names,
+        side_axes={'left': np.repeat(raw_side[None], 4, axis=0)},
+        native_geometry=fixture, foot_scale=foot_scale)
+    assert resigned is rig['contactFootTracks'] and report['changed'] is False
+
+
+def test_unobserved_anchor_needs_a_complete_immutable_mesh_binding():
+    from exercise_motion_pkg.contact_interpolation import is_unobserved_stationary_material_anchor
+
+    rig, *_ = _reviewed_stance_fixture(False)
+    episode = rig['contactFootTracks']['left']['episodes'][0]
+    assert is_unobserved_stationary_material_anchor(episode)
+    for key in ('triangleIndex', 'barycentric', 'materialOffsetLocalMeters',
+                'surfaceNormal', 'planeOffsetMeters'):
+        broken = {k: v for k, v in episode.items() if k != key}
+        assert not is_unobserved_stationary_material_anchor(broken), key
+    assert not is_unobserved_stationary_material_anchor({**episode, 'mode': 'rolling'})

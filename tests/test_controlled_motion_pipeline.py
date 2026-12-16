@@ -380,7 +380,7 @@ def test_reviewed_bilateral_target_reaches_rig_seed_without_rewriting_source(mon
         'bilateralExecutionAuthority': 'structured_definition',
     })
     working, = captured
-    assert working['canonicalExecution'] == {'arms': 'mirrored'}
+    assert working['canonicalExecution'] == {'arms': 'mirrored', 'torso': 'sagittal'}
     assert not can_reuse_controlled_motion(working)
     for frame, source in zip(working['frames'], before['frames']):
         assert frame['sourceJoints'] == source['sourceJoints']

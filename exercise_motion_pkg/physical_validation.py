@@ -468,6 +468,13 @@ class PreparedHingeContext:
             self.source_frames = None
 
 
+def _hinge_body_frame(frame, label):
+    """Knees are read in the pelvis frame; the chest twisting relative to the
+    pelvis (which a symmetric torso removes) is not a knee bend-plane change."""
+    from .structural_refinement import _body_local_frame
+    return _body_local_frame(frame, pelvis_lateral=label.endswith('_knee'))
+
+
 def hinge_direction_events(points, names, reference, *, fps=30., direction_authority=None,
                            constraint_out=None, prepared=None, sample_indices=None):
     """Preserve reliable observed knee bend planes as well as hinge branches."""
@@ -519,7 +526,8 @@ def hinge_direction_events(points, names, reference, *, fps=30., direction_autho
                     target_frames[frame] = MotionFrame(
                         frame / fps, dict(zip(names, map(tuple, points[pos]))))
                 proposed_bend = _local_hinge_bend(
-                    target_frames[frame], a, h, b, body=source_body[frame])
+                    target_frames[frame], a, h, b,
+                    body=_hinge_body_frame(target_frames[frame], label))
                 source_bend = source_track[frame]
                 if proposed_bend is None:
                     continue
@@ -544,8 +552,8 @@ def hinge_direction_events(points, names, reference, *, fps=30., direction_autho
             continue
         block = None if prepared is None else prepared.blocks.get(label)
         if block is None:
-            source_track=[_local_hinge_bend(f,a,h,b,body=source_body[i])
-                          for i,f in enumerate(source_frames)]
+            source_track=[_local_hinge_bend(f,a,h,b,body=_hinge_body_frame(f,label))
+                          for f in source_frames]
             support = np.array([
                 value is not None and _source_branch_is_temporally_supported(
                     source_track, i, max(1, round(fps*.1)))
@@ -576,8 +584,11 @@ def hinge_direction_events(points, names, reference, *, fps=30., direction_autho
             if frame not in target_frames:
                 target_frames[frame] = MotionFrame(
                     frame/fps, dict(zip(names, map(tuple, points[frame]))))
+            # Each pose is read in its own frame: a legitimate torso
+            # re-alignment (e.g. the world-axis canonicalization) rotates the
+            # legs with it and must not register as a knee bend-plane change.
             proposed_track[frame] = _local_hinge_bend(
-                target_frames[frame], a, h, b, body=source_body[frame])
+                target_frames[frame], a, h, b, body=_hinge_body_frame(target_frames[frame], label))
             source_bend,proposed_bend=source_track[frame],proposed_track[frame]
             if source_bend is None or proposed_bend is None or not block["support"][frame]:
                 continue

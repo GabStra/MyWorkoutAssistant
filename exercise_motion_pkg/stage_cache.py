@@ -33,9 +33,79 @@ def file_identity(path: Path) -> dict[str, Any]:
     return {"path": str(path), "sha256": digest.hexdigest()}
 
 
+def cache_key_with_components(settings: Any, inputs: list[Path]) -> tuple[str, dict[str, Any]]:
+    """The stage key plus per-setting and per-input digests that explain any miss."""
+    identities = [file_identity(path) for path in inputs]
+    payload = {"settings": settings, "inputs": identities}
+    key = hashlib.sha256(json.dumps(payload, sort_keys=True, default=str).encode()).hexdigest()
+    short = lambda value: hashlib.sha256(
+        json.dumps(value, sort_keys=True, default=str).encode()).hexdigest()[:16]
+    return key, {
+        "settings": ({name: short(value) for name, value in settings.items()}
+                     if isinstance(settings, dict) else {"": short(settings)}),
+        "inputs": {identity["path"]: (identity.get("sha256") or "missing")[:16] for identity in identities},
+    }
+
+
 def cache_key(settings: Any, inputs: list[Path]) -> str:
-    payload = {"settings": settings, "inputs": [file_identity(path) for path in inputs]}
-    return hashlib.sha256(json.dumps(payload, sort_keys=True, default=str).encode()).hexdigest()
+    return cache_key_with_components(settings, inputs)[0]
+
+
+def changed_key_components(previous: dict[str, Any] | None, current: dict[str, Any]) -> list[str]:
+    """Names of settings/inputs whose digest differs from the previous call's key."""
+    if not isinstance(previous, dict):
+        return []
+    changed = []
+    for section in ("settings", "inputs"):
+        before, after = previous.get(section) or {}, current.get(section) or {}
+        changed.extend(f"{section}:{name}" for name in sorted(set(before) | set(after))
+                       if before.get(name) != after.get(name))
+    return changed
+
+
+def diagnose_stage_miss(path: Path, key: str) -> str:
+    """Why load_stage(path, key) returned nothing: one stable reason name (read-only)."""
+    if not path.is_file():
+        return "checkpoint_missing"
+    try:
+        record = loads_reconstruction_metadata(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, TypeError):
+        return "checkpoint_unreadable"
+    if not isinstance(record, dict) or not record.get("outputs") or not isinstance(record.get("payload"), dict):
+        return "checkpoint_malformed"
+    if record.get("key") != key:
+        return "key_changed"
+    for identity in record["outputs"]:
+        identity_path = identity.get("path") if isinstance(identity, dict) else None
+        if not isinstance(identity_path, str) or not identity.get("sha256"):
+            return "checkpoint_malformed"
+        if not Path(identity_path).is_file():
+            return "output_missing"
+        if file_identity(Path(identity_path)) != identity:
+            return "output_changed"
+    return "checkpoint_paths_not_verified"
+
+
+def record_key_components(path: Path, key: str, components: dict[str, Any], *, hit: bool,
+                          outcome: str | None = None, keep: int = 6) -> list[str]:
+    """Append this call's key components beside the checkpoint; return what changed vs the last call."""
+    import time as _time
+
+    records: list[dict[str, Any]] = []
+    try:
+        records = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    except (OSError, ValueError):
+        records = []
+    changed = changed_key_components(records[-1].get("components") if records else None, components)
+    records.append({"at": _time.time(), "key": key, "hit": hit, "outcome": outcome, "changed": changed,
+                    "components": components})
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("".join(json.dumps(record, sort_keys=True) + "\n" for record in records[-keep:]),
+                        encoding="utf-8", newline="\n")
+    except OSError:
+        pass  # diagnostics only; never fail generation
+    return changed
 
 
 @contextmanager

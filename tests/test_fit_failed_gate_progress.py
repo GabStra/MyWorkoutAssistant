@@ -388,3 +388,41 @@ def test_height_only_violation_metrics_report_true_meters_and_explicit_ratio():
     assert progress['improved'] is True
     assert progress['reason'] == 'normalized_failed_gate_violation_reduced'
     assert progress['improvedChecks'] == ['heightOnlyContacts']
+
+
+def _knee_report(left, right, *, failed=('sourceKneeEnvelope',)):
+    envelope = {
+        'available': True, 'passed': False,
+        'maximumPreventedExcessLimitDegrees': 5.0,
+        'sourceEnvelopes': {
+            'left_knee': {'maximumPreventedExcessDegrees': left},
+            'right_knee': {'maximumPreventedExcessDegrees': right}},
+    }
+    checks = {'contacts': True, 'sourceKneeEnvelope': False}
+    checks.update({name: False for name in failed})
+    return {'applied': False, 'checks': checks, 'sourceKneeEnvelope': envelope,
+            'playback': {'passed': True}}
+
+
+def test_source_knee_envelope_progress_is_measured_and_fails_closed():
+    before = _knee_report(7.5, 6.0)
+    assert motion.fit_report_check_violation_metrics(before)['sourceKneeEnvelope'] == {
+        'left_knee': pytest.approx(0.5), 'right_knee': pytest.approx(0.2)}
+    better = motion.fit_report_acceptance_progress(before, _knee_report(6.0, 6.0))
+    assert better['improved'] and better['reason'] == 'normalized_failed_gate_violation_reduced'
+    worse = motion.fit_report_acceptance_progress(before, _knee_report(7.5, 6.5))
+    assert not worse['improved'] and worse['reason'] == 'failed_gate_violation_regressed'
+    same = motion.fit_report_acceptance_progress(before, deepcopy(before))
+    assert not same['improved'] and same['reason'] == 'no_measured_acceptance_progress'
+
+
+def test_restoration_owner_runs_first_only_for_gates_it_owns_and_solver_cannot_measure():
+    assert motion.restoration_owner_precedes_solver_continuation(_knee_report(5.4, 1.0))
+    # A measured or solver-owned gate keeps the solver block first.
+    assert not motion.restoration_owner_precedes_solver_continuation(
+        _knee_report(5.4, 1.0, failed=('jerk',)))
+    assert not motion.restoration_owner_precedes_solver_continuation(
+        _knee_report(5.4, 1.0, failed=('playback',)))
+    applied = _knee_report(5.4, 1.0)
+    applied['applied'] = True
+    assert not motion.restoration_owner_precedes_solver_continuation(applied)

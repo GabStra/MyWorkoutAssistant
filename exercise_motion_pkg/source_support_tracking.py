@@ -291,6 +291,7 @@ def _material_identity_tracks(images, joints, side, scale, cv2, diagnostics=None
                               parts=('heel', 'toe')):
     """Track the same visible shoe features both ways; anatomy only bounds identity."""
     masks = []
+    shoe_axes = []
     visibility = []
     for image, row in zip(images, joints):
         ankle, heel, toe = [np.asarray(row[f'{side}_{part}']['image'][:2])*scale
@@ -301,10 +302,8 @@ def _material_identity_tracks(images, joints, side, scale, cv2, diagnostics=None
         cv2.fillConvexPoly(mask, cv2.convexHull(np.rint([ankle, heel, toe]).astype(np.int32)), 255)
         margin = max(2, int(round(.15*length)))
         mask = cv2.dilate(mask, np.ones((2*margin+1, 2*margin+1), np.uint8))
-        yy, xx = np.indices(image.shape)
-        along = ((xx-heel[0])*vector[0]+(yy-heel[1])*vector[1])/max(length**2, 1e-12)
-        masks.append({name: np.where(region, mask, 0).astype(np.uint8)
-                      for name, region in [('heel', along <= .5), ('toe', along > .5)]})
+        masks.append(mask)
+        shoe_axes.append((heel, vector, length))
         # Prefer the exposure whose independently observed hands are farthest
         # from the shoe. This selects visibility, never low measured motion.
         hands = [np.asarray(point['image'][:2])*scale for name, point in row.items()
@@ -313,13 +312,20 @@ def _material_identity_tracks(images, joints, side, scale, cv2, diagnostics=None
         visibility.append(min((np.linalg.norm(hand-point) for hand in hands
                                for point in (heel, toe)), default=0.)/max(length, 1e-12))
     seed_index = int(np.argmax(visibility))
+    # Only the seed assigns a corner to heel/toe. Subsequent frames use
+    # the union, which is the original dilated mask on every finite axis.
+    heel, vector, length = shoe_axes[seed_index]
+    yy, xx = np.ogrid[:images[seed_index].shape[0], :images[seed_index].shape[1]]
+    along = ((xx-heel[0])*vector[0]+(yy-heel[1])*vector[1])/max(length**2, 1e-12)
+    seed_masks = {name: np.where(region, masks[seed_index], 0).astype(np.uint8)
+                  for name, region in [('heel', along <= .5), ('toe', along > .5)]}
     if diagnostics is not None:
         diagnostics['seedFrameOffset'] = seed_index
         diagnostics['parts'] = {}
     groups = {}
     for name in parts:
         seeds = cv2.goodFeaturesToTrack(images[seed_index], maxCorners=40,
-                                       qualityLevel=.01, minDistance=2, mask=masks[seed_index][name])
+                                       qualityLevel=.01, minDistance=2, mask=seed_masks[name])
         if seeds is None:
             return None
         tracks = np.zeros((len(images), len(seeds), 1, 2), np.float32)
@@ -339,7 +345,7 @@ def _material_identity_tracks(images, joints, side, scale, cv2, diagnostics=None
                 identity = np.zeros(len(seeds), bool)
                 # Material identity was assigned at the clean seed exposure.
                 # Joint jitter must not relabel a tracked corner between halves.
-                whole_shoe = masks[index]['heel'] | masks[index]['toe']
+                whole_shoe = masks[index]
                 identity[inside] = whole_shoe[xy[inside, 1], xy[inside, 0]] > 0
                 valid &= (status[:, 0] == 1)&(back_status[:, 0] == 1)&(np.linalg.norm(back-points, axis=2)[:, 0] < 1.)&identity
                 tracks[index] = moved
@@ -495,6 +501,17 @@ def observe_foot_material_episodes(
                 or np.any(np.abs(native_times - expected_native_times) > clock_tolerance)):
             return {**result, 'reason': 'source_native_clock_mismatch'}
 
+        # Reuse decoded exposures only within this verified video and clock.
+        # Avoid predecoding long clips or holding an unbounded frame cache.
+        gray_frames = None
+        if len(episodes) > 1 and frame_count * width * height <= 128 * 1024**2:
+            gray_frames = []
+            for frame_index in range(frame_count):
+                ok, image = capture.read()
+                if not ok or capture.get(cv2.CAP_PROP_POS_FRAMES) != frame_index + 1:
+                    gray_frames = None
+                    break
+                gray_frames.append(cv2.cvtColor(image, cv2.COLOR_BGR2GRAY))
         for episode in episodes:
             side = str(episode.get('side') or '').casefold()
             start = episode.get('startFrame')
@@ -606,25 +623,27 @@ def observe_foot_material_episodes(
                     **record, 'reason': 'foot_material_region_too_small',
                 })
                 continue
-            ok = capture.set(cv2.CAP_PROP_POS_FRAMES, start)
-            decoded, image = capture.read()
-            if not ok or not decoded:
-                result['episodes'].append({**record, 'reason': 'episode_frame_decode_failed'})
-                continue
-            gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
-            identity_images = [gray]
-            for _ in range(start+1, end+1):
-                decoded, identity_image = capture.read()
-                if not decoded:
-                    break
-                identity_images.append(cv2.cvtColor(identity_image, cv2.COLOR_BGR2GRAY))
+            if gray_frames is not None:
+                identity_images = gray_frames[start:end+1]
+                gray = identity_images[0]
+            else:
+                ok = capture.set(cv2.CAP_PROP_POS_FRAMES, start)
+                decoded, image = capture.read()
+                if not ok or not decoded:
+                    result['episodes'].append({**record, 'reason': 'episode_frame_decode_failed'})
+                    continue
+                gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+                identity_images = [gray]
+                for _ in range(start+1, end+1):
+                    decoded, identity_image = capture.read()
+                    if not decoded:
+                        break
+                    identity_images.append(cv2.cvtColor(identity_image, cv2.COLOR_BGR2GRAY))
             identity_diagnostics = {}
             identity_groups = (_material_identity_tracks(
                 identity_images, episode_joints, side, scale, cv2, identity_diagnostics,
                 parts=required_parts)
                 if len(identity_images) == end-start+1 else None)
-            capture.set(cv2.CAP_PROP_POS_FRAMES, start)
-            capture.read()
             if identity_groups is None:
                 result['episodes'].append({**record,
                     'reason': 'foot_material_identity_or_visibility_incomplete',
@@ -670,10 +689,7 @@ def observe_foot_material_episodes(
             previous_gray = gray
             for _frame_index in range(start, end + 1):
                 if _frame_index > start:
-                    decoded, image = capture.read()
-                    if not decoded:
-                        break
-                    current_gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+                    current_gray = identity_images[_frame_index - start]
                     if scene_transforms:
                         scene = estimate_background_camera_transform(
                             previous_gray=gray, current_gray=current_gray,

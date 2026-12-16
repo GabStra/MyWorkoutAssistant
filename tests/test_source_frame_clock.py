@@ -2640,3 +2640,69 @@ def test_source_exposure_crop_rejects_clock_drift_or_uncovered_interval(inferenc
 
     with pytest.raises(ValueError):
         source_exposure_crop_window(selected, inference)
+
+
+def _ffmpeg_reencode(source: Path, output: Path, video_filter: str | None = None) -> None:
+    command = [resolve_ffmpeg_path(), "-y", "-loglevel", "error", "-i", str(source)]
+    if video_filter:
+        command += ["-vf", video_filter]
+    command += ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-an", str(output)]
+    subprocess.run(command, check=True)
+
+
+def _stabilization_clock_fixture(tmp_path: Path) -> tuple[Path, dict]:
+    """A parent clip whose decoded PTS start one frame late, like a cut source segment."""
+    base = tmp_path / "base.mp4"
+    plain = tmp_path / "plain.mp4"
+    parent = tmp_path / "segment.mp4"
+    _write_clock_test_video(plain, fps=30.0, frame_count=60)
+    _ffmpeg_reencode(plain, base)
+    subprocess.run([
+        resolve_ffmpeg_path(), "-y", "-loglevel", "error", "-itsoffset", "0.0333333",
+        "-i", str(base), "-c", "copy", str(parent)], check=True)
+    receipt = build_source_frame_clock(
+        source_video_path=parent, output_video_path=parent,
+        crop_start_seconds=0.0, output_fps=30.0,
+    )
+    write_source_frame_clock(receipt, output_path=source_frame_clock_path_for_video(parent))
+    return parent, load_verified_source_frame_clock(
+        source_frame_clock_path_for_video(parent), expected_video_path=parent)
+
+
+def test_timeline_rebind_records_transformed_output_pts_for_constant_origin_shift(tmp_path: Path) -> None:
+    parent, receipt = _stabilization_clock_fixture(tmp_path)
+    shifted = tmp_path / "plain.mp4"  # same 60 frames written by the stabilizer, PTS origin 0
+    assert receipt["outputPtsVerification"]["originPtsSec"] > 0.03
+    assert _read_decoded_frame_timestamps(shifted, video_role="test")[0][0] == pytest.approx(0.0, abs=1e-6)
+
+    rebound = rebind_source_frame_clock(receipt, output_video_path=shifted, transform="stabilize")
+    write_source_frame_clock(rebound, output_path=source_frame_clock_path_for_video(shifted))
+    verified = load_verified_source_frame_clock(
+        source_frame_clock_path_for_video(shifted), expected_video_path=shifted)
+
+    assert verified["outputPtsVerification"]["originPtsSec"] == pytest.approx(0.0, abs=1e-6)
+    assert [row["sourceFrameIndex"] for row in verified["frames"]] == [
+        row["sourceFrameIndex"] for row in receipt["frames"]]
+    assert verified["parentOutputVideoSha256"] == receipt["outputVideoSha256"]
+
+
+def test_timeline_rebind_keeps_unchanged_timeline(tmp_path: Path) -> None:
+    parent, receipt = _stabilization_clock_fixture(tmp_path)
+    same = tmp_path / "same.mp4"
+    subprocess.run([resolve_ffmpeg_path(), "-y", "-loglevel", "error", "-i", str(parent),
+                    "-c", "copy", str(same)], check=True)
+    rebound = rebind_source_frame_clock(receipt, output_video_path=same, transform="stabilize")
+    write_source_frame_clock(rebound, output_path=source_frame_clock_path_for_video(same))
+    verified = load_verified_source_frame_clock(
+        source_frame_clock_path_for_video(same), expected_video_path=same)
+    assert verified["outputPtsVerification"]["timestampsSec"][0] == pytest.approx(
+        _read_decoded_frame_timestamps(same, video_role="test")[0][0], abs=1e-6)
+
+
+@pytest.mark.parametrize("video_filter", ["select='lt(n,50)',setpts=N/(30*TB)", "setpts=PTS*1.5"])
+def test_timeline_rebind_rejects_frame_count_or_timing_changes(tmp_path: Path, video_filter: str) -> None:
+    parent, receipt = _stabilization_clock_fixture(tmp_path)
+    changed = tmp_path / "changed.mp4"
+    _ffmpeg_reencode(parent, changed, video_filter)
+    with pytest.raises(ValueError):
+        rebind_source_frame_clock(receipt, output_video_path=changed, transform="stabilize")

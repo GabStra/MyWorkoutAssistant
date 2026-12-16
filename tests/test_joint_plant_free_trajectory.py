@@ -49,10 +49,10 @@ def test_free_foot_geometry_follows_timed_direction_without_adding_contact_pins(
     assert not spec['toeFollowsRoot'].any()
     np.testing.assert_array_equal(pinned[:, toe_i], [False, False, True, False])
 
-    raw_midpoint = .5 * (points[:, ankle_i] + points[:, toe_i])
-    target_midpoint = .5 * (spec['targetAnkle'] + spec['targetToe'])
-    placement = target_midpoint[2] - raw_midpoint[2]
-    np.testing.assert_allclose(target_midpoint - raw_midpoint,
+    # Carry translation relative to the direction-conditioned shoe. The
+    # raw midpoint also moves when the independently timed pitch changes.
+    placement = targets[2, toe_i] - desired_direction * fixed_length - points[2, ankle_i]
+    np.testing.assert_allclose(spec['targetAnkle'] - points[:, ankle_i],
                                np.tile(placement, (len(points), 1)), atol=1e-12)
     np.testing.assert_allclose(spec['targetToe'][3] - spec['targetAnkle'][3],
                                points[3, toe_i] - points[3, ankle_i])
@@ -101,11 +101,32 @@ def test_contact_release_carries_placement_without_retiming_or_root_follow(
     assert not spec['toeFollowsRoot'].any()
     np.testing.assert_array_equal(pins, original_pins)
     np.testing.assert_array_equal(spec['activeContact'], pins[:, ankle] | pins[:, toe])
-    assert spec['activePoseTarget'].all()
-
+    # Pins alone cannot authorize IK across the release.
+    np.testing.assert_array_equal(spec['activePoseTarget'], spec['activeContact'])
     from exercise_motion_pkg.contact_heel_repair import _encode_root_adjusted_pose
+    # Keep the six-centimeter relocation, with a feasible root correction
+    # distinct from the foot offset. At zero the knee exceeds its source envelope.
+    root_shift = np.tile([0., -.001, .055], (len(points), 1))
+    pins_only, _, _ = _encode_root_adjusted_pose(
+        rig, rig.initial, specs, root_shift)
+    assert pins_only is not None
+    free = ~spec['activeContact']
+    np.testing.assert_allclose(pins_only[free, 3:], rig.initial[free, 3:], atol=1e-10)
+
+    # A supplied timed trajectory does own the released pose, but not contact.
+    directions = np.stack([points[:, names.index(side + '_foot')]
+                           - points[:, names.index(side + '_ankle')]
+                           for side in ('left', 'right')], axis=1)
+    specs, report = _make_specs(
+        names, points, pins, targets, points, cyclic=cyclic,
+        desired_world_foot_directions=directions,
+        pitch_trajectory_mask_by_side={'left': np.ones(len(points), dtype=bool)})
+    assert report['feasible'], report
+    spec = next(s for s in specs if s['side'] == 'left')
+    assert spec['activePoseTarget'].all()
+    np.testing.assert_array_equal(spec['activeContact'], ~free)
     encoded, _, _ = _encode_root_adjusted_pose(
-        rig, rig.initial, specs, np.zeros((len(points), 3)))
+        rig, rig.initial, specs, root_shift)
     assert encoded is not None
     actual = rig.decode(encoded)
     for label, joint in [('targetAnkle', ankle), ('targetToe', toe)]:
@@ -113,7 +134,7 @@ def test_contact_release_carries_placement_without_retiming_or_root_follow(
     # Legacy contact-only callers still leave released poses untouched.
     spec.pop('activePoseTarget')
     legacy, _, _ = _encode_root_adjusted_pose(
-        rig, rig.initial, specs, np.zeros((len(points), 3)))
+        rig, rig.initial, specs, root_shift)
     assert legacy is not None
     np.testing.assert_allclose(rig.decode(legacy)[~spec['activeContact'], ankle],
-                               points[~spec['activeContact'], ankle], atol=1e-10)
+                               points[free, ankle] + root_shift[free], atol=1e-10)

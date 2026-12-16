@@ -153,6 +153,23 @@ def authoritative_mirror_sides(pinned, names, execution):
     return authority
 
 
+def world_fixed_mirror_groups(names, execution, pinned, anchors, authority):
+    """Mirrored groups whose supported side is held at constant world anchors."""
+    pins = np.asarray(pinned, dtype=bool)
+    anchors = np.asarray(anchors, dtype=float)
+    index = {name: position for position, name in enumerate(names)}
+    groups = set()
+    for group, side in authority.items():
+        if (execution or {}).get(group) != 'mirrored':
+            continue
+        for part in BILATERAL_EXECUTION_CHAINS[group][1:]:
+            column = index.get(f'{side}_{part}')
+            if (column is not None and pins[:, column].all()
+                    and np.ptp(anchors[:, column], axis=0).max() < 1e-6):
+                groups.add(group)
+    return groups
+
+
 def contact_consistent_policy_target(points, names, execution, pinned, anchors, *,
                                      root_index=0, root_reference=None):
     """Place contacts before deriving the mirrored target of an unsupported chain."""
@@ -163,7 +180,9 @@ def contact_consistent_policy_target(points, names, execution, pinned, anchors, 
         points, pinned, anchors, root_index=root_index, root_reference=root_reference)
     authority = authoritative_mirror_sides(pinned, names, execution)
     if authority:
-        points = canonical_bilateral_reference(points, names, execution, authoritative_sides=authority)
+        points = canonical_bilateral_reference(
+            points, names, execution, authoritative_sides=authority,
+            world_fixed_groups=world_fixed_mirror_groups(names, execution, pinned, anchors, authority))
         points, _, placement = contact_consistent_target(
             points, pinned, anchors, root_index=root_index, root_reference=root_reference)
     return points, placement

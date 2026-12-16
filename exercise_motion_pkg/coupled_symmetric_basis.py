@@ -21,6 +21,8 @@ from scipy.ndimage import gaussian_filter1d
 from scipy.optimize import least_squares
 from scipy.spatial.transform import Rotation
 
+from .batched_least_squares import (
+    ground_pool_enabled, least_squares_pooled_fd, single_thread_numerics, smooth_probe_pool)
 
 _CENTERLINE_SAGITTAL_JOINTS = ('spine1', 'spine2', 'spine3', 'neck', 'head')
 _BILATERAL_LEG_PREFIXES = ('knee', 'ankle', 'foot')
@@ -521,6 +523,7 @@ def solve_coupled_smooth_proposal(
                         and ep.get('regionRole') == 'full_sole'
                         and 'triangleIndex' in ep and 'barycentric' in ep):
                     side_material_episodes[side] = {
+                        'wholeClip': ep.get('startFrame') == 0 and ep.get('endFrame') == count - 1,
                         'anchorId': ep.get('anchorId'),
                         'primitiveId': ep['primitiveId'],
                         'triangleIndex': int(ep['triangleIndex']),
@@ -531,16 +534,6 @@ def solve_coupled_smooth_proposal(
                     break
 
     # Precompute source knee envelope bounds (per knee) and elbow articulation refs.
-    pin_dense_union = (
-        np.unique(np.concatenate([e[4] for e in pin_entries if len(e[4])]))
-        if any(len(e[4]) for e in pin_entries) else np.empty(0, dtype=int)
-    )
-    pin_cursors = dense_cursors[pin_dense_union]
-    pin_entries = [
-        (ji, frames_j, tgt_frames, tgt_mean, np.searchsorted(pin_dense_union, dense_idx))
-        for ji, frames_j, tgt_frames, tgt_mean, dense_idx in pin_entries
-    ]
-
     knee_refs = []
     elbow_refs = []
     ref_for_artic = support_articulation_reference if support_articulation_reference is not None else gate_articulation_reference
@@ -675,6 +668,12 @@ def solve_coupled_smooth_proposal(
                         {'primitiveId': prim, 'points': [{'triangleIndex': ep['triangleIndex'], 'barycentric': ep['barycentric'].tolist()}]},
                     )[:, 0]
                     f_parts.append(((mat_pt - np.mean(mat_pt, axis=0, keepdims=True)) * 3500.0).ravel())
+                    # Canonical playback measures pivot drift from the first
+                    # sample, not the episode centroid. Keep both objectives:
+                    # opposite deviations from the mean can double the drift.
+                    if (execution.get('stance') == 'stationary_bilateral'
+                            and len(frames_idx) == count and ep['wholeClip']):
+                        f_parts.append(((mat_pt - mat_pt[0]) * 5500.0).ravel())
                 else:
                     heel, toe = native_foot_marker_world(ank, ft, side_ax, side_g)
                     if floor_y is not None:
@@ -748,9 +747,8 @@ def solve_coupled_smooth_proposal(
             v_settle = (np.diff(rel, axis=0) * float(fps) * settling_hw).ravel() / settling_denom
             spd = float(np.linalg.norm(v_settle))
             s_lim = float(settling_limit)
-            w_settle = 50.0 + 18000.0 * max(0.0, spd / s_lim - 0.88)
+            w_settle = 50.0 + 3500.0 * max(0.0, spd / s_lim - 0.88)
             parts.append(v_settle * w_settle)
-            parts.append(np.array([max(0.0, spd / s_lim - 0.94) * 6000.0]))
 
         # 8. Mild jerk regularization.
         parts.append(np.diff(pts, n=3, axis=0).ravel() * 30.0)
@@ -1185,16 +1183,6 @@ def solve_coupled_ground_smooth_proposal(
                 if np.any(valid_h):
                     knee_hinge_refs.append((ih, ik, ia, n0 / np.maximum(nn0, 1e-12), valid_h))
 
-    pin_dense_union = (
-        np.unique(np.concatenate([e[4] for e in pin_entries if len(e[4])]))
-        if any(len(e[4]) for e in pin_entries) else np.empty(0, dtype=int)
-    )
-    pin_cursors = dense_cursors[pin_dense_union]
-    pin_entries = [
-        (ji, frames_j, tgt_frames, tgt_mean, np.searchsorted(pin_dense_union, dense_idx))
-        for ji, frames_j, tgt_frames, tgt_mean, dense_idx in pin_entries
-    ]
-
     knee_refs = []
     if gate_articulation_reference is not None:
         ref_pts = np.asarray(gate_articulation_reference, dtype=float)
@@ -1226,10 +1214,10 @@ def solve_coupled_ground_smooth_proposal(
     best = {'cost': np.inf, 'x': x0.copy()}
     r_len = [None]
 
-    def eval_residual(x):
+    def eval_pure(x):
+        """Side-effect-free residual: ``(residual, tracked)``; the bookkeeping lives in ``record``."""
         if deadline is not None and monotonic() >= deadline:
             raise TimeoutError('coupled ground smooth proposal deadline exceeded')
-        eval_count[0] += 1
         coeffs = basis.base_coeffs.copy()
         coeffs[:, active_spatial] = x.reshape(basis.mode_count, len(active_spatial))
         q = basis.decode(coeffs)
@@ -1244,7 +1232,7 @@ def solve_coupled_ground_smooth_proposal(
         except ContactFootIKUnreachable:
             if r_len[0] is None:
                 raise
-            return np.full(r_len[0], 1e4, dtype=float)
+            return np.full(r_len[0], 1e4, dtype=float), False   # unreachable: never a ranked candidate
 
         parts = []
         if reach_out.get('active') is not None and np.any(reach_out['active']):
@@ -1297,8 +1285,14 @@ def solve_coupled_ground_smooth_proposal(
             cross = ray_target_rays[:, 0] * fitted_rays[:, 1] - ray_target_rays[:, 1] * fitted_rays[:, 0]
             dot = np.sum(ray_target_rays * fitted_rays, axis=-1)
             ray_angles = np.abs(np.arctan2(cross, dot))
-            parts.append(ray_conf * (cross / safe_lens) * 8.0)
-            parts.append(np.maximum(0.0, ray_angles - np.deg2rad(14.0)) * 25.0)
+            # Constrain each side independently: pooled rays can hide a sparse stance.
+            parts.append(ray_conf * (cross / safe_lens) * 25.0)
+            parts.append(np.maximum(0.0, ray_angles - np.deg2rad(12.0)) * 250.0)
+            for mask in ray_side_masks.values():
+                s_angs = ray_angles[mask]
+                if len(s_angs) >= 3:
+                    p95 = float(np.percentile(s_angs, 95))
+                    parts.append(np.array([max(0.0, p95 - np.deg2rad(13.5)) * 1200.0]))
 
         if target_pts is not None:
             diff = (pts - target_pts).ravel()
@@ -1350,11 +1344,20 @@ def solve_coupled_ground_smooth_proposal(
             )
             parts.append(dense_root_d2.ravel() * 200.0)
 
-        res = np.concatenate(parts)
+        return np.concatenate(parts), True
+
+    def record(x, res, tracked):
+        eval_count[0] += 1
+        if not tracked:
+            return
         cost = 0.5 * float(np.dot(res, res))
         if cost < best['cost']:
             best['cost'] = cost
-            best['x'] = x.copy()
+            best['x'] = np.array(x, copy=True)
+
+    def eval_residual(x):
+        res, tracked = eval_pure(x)
+        record(x, res, tracked)
         return res
 
     r0 = eval_residual(x0)
@@ -1362,11 +1365,15 @@ def solve_coupled_ground_smooth_proposal(
     init_cost = 0.5 * float(np.dot(r0, r0))
     nfev_used = 0
     try:
-        sol = least_squares(
-            eval_residual, x0, bounds=(x0 - 0.6, x0 + 0.6),
-            max_nfev=int(max_nfev), diff_step=1e-4, ftol=1e-4, xtol=1e-4,
-            tr_options={'initial_trust_radius': 0.1},
-        )
+        # Opt-in: evaluate the finite-difference probes in the shared pool (one owner of parallelism).
+        pooled = ground_pool_enabled()
+        with single_thread_numerics(pooled):
+            sol = least_squares_pooled_fd(
+                eval_residual, eval_pure, record, x0, bounds=(x0 - 0.6, x0 + 0.6),
+                diff_step=1e-4, pool=smooth_probe_pool(len(x0)) if pooled else None,
+                max_nfev=int(max_nfev), ftol=1e-4, xtol=1e-4,
+                tr_options={'initial_trust_radius': 0.1},
+            )
         nfev_used = int(sol.nfev)
         x_best = best['x'] if best['cost'] < sol.cost else sol.x
     except TimeoutError:
@@ -1737,6 +1744,7 @@ def solve_coupled_forefoot_pivot_proposal(
     source_approval=False,
     hold_weights=None,
     settling_limit=None,
+    contact_stiffness_schedule=(0.1, 1.0),
 ):
     """Fit coherent closed-chain forefoot-pivot leg motion inside CoupledSmoothBasis.
 
@@ -2050,10 +2058,9 @@ def solve_coupled_forefoot_pivot_proposal(
                 ).as_rotvec()
         return q
 
-    def eval_res(x):
-        if stage1_deadline is not None and monotonic() >= stage1_deadline:
-            raise TimeoutError('forefoot pivot smooth proposal deadline exceeded')
-        eval_count[0] += 1
+    stiffness = [1.0]
+
+    def eval_res_pure(x):
         q = _decode_pivot_x(x)
         pts = rig.decode(q)
         parts = []
@@ -2068,7 +2075,7 @@ def solve_coupled_forefoot_pivot_proposal(
             except ContactFootIKUnreachable:
                 if r_len[0] is None:
                     raise
-                return np.full(r_len[0], 1e4, dtype=float)
+                return np.full(r_len[0], 1e4, dtype=float), False
             if reach_out.get('active') is not None and np.any(reach_out['active']):
                 rm = reach_out['margins'][reach_out['active']]
                 parts.append(np.maximum(0.0, 0.002 - rm).ravel() * 12000.0)
@@ -2078,9 +2085,9 @@ def solve_coupled_forefoot_pivot_proposal(
                 native_geometry=geom, foot_scale=resolved_scale,
             )
             if mat_res.size:
-                parts.append(mat_res.ravel() * 4000.0)
+                parts.append(mat_res.ravel() * 4000.0 * stiffness[0])
                 mat_err = np.linalg.norm(mat_res.reshape(len(eval_cursors), -1, 3), axis=-1)
-                parts.append(np.maximum(0.0, mat_err - 0.00032).ravel() * 15000.0)
+                parts.append(np.maximum(0.0, mat_err - 0.00032).ravel() * 15000.0 * stiffness[0])
             side_verts = {}
             for side in sides:
                 ref = side_refs[side]
@@ -2100,13 +2107,13 @@ def solve_coupled_forefoot_pivot_proposal(
                 refl = side_verts['right'] - 2.0 * np.sum(off * lat[:, None, :], axis=-1, keepdims=True) * lat[:, None, :]
                 dmat = np.linalg.norm(side_verts['left'][:, :, None, :] - refl[:, None, :, :], axis=-1)
                 shoe_err = np.maximum(np.min(dmat, axis=2).max(axis=1), np.min(dmat, axis=1).max(axis=1))
-                parts.append(np.maximum(0.0, shoe_err - 0.0020) * 4000.0)
+                parts.append(np.maximum(0.0, shoe_err - 0.0020) * 4000.0 * stiffness[0])
                 for j_part in ('knee', 'ankle', 'foot'):
                     l_j, r_j = names.index(f'left_{j_part}'), names.index(f'right_{j_part}')
                     rj_off = k_pts[:, r_j] - mid
                     rj_refl = k_pts[:, r_j] - 2.0 * np.sum(rj_off * lat, axis=-1, keepdims=True) * lat
                     pair_mir_err = np.linalg.norm(k_pts[:, l_j] - rj_refl, axis=-1)
-                    parts.append(np.maximum(0.0, pair_mir_err - 0.00032) * 12000.0)
+                    parts.append(np.maximum(0.0, pair_mir_err - 0.00032) * 12000.0 * stiffness[0])
         else:
             _, axes = sample_rig({**base_sampling, 'coordinates': q}, keys, wrap=bool(cyclic), return_side_axes=True)
             for side in sides:
@@ -2172,23 +2179,42 @@ def solve_coupled_forefoot_pivot_proposal(
         else:
             d3 = np.diff(pts, n=3, axis=0)
         parts.append(d3.ravel() * 30.0)
-        res = np.concatenate(parts)
-        cost = 0.5 * float(np.dot(res, res))
-        if cost < best['cost']:
-            best['cost'] = cost
-            best['x'] = x.copy()
+        return np.concatenate(parts), True
+
+    def record_res(x, res, tracked):
+        eval_count[0] += 1
+        if tracked:
+            cost = 0.5 * float(np.dot(res, res))
+            if cost < best['cost']:
+                best['cost'] = cost
+                best['x'] = np.array(x, copy=True)
+
+    def eval_res(x):
+        if stage1_deadline is not None and monotonic() >= stage1_deadline:
+            raise TimeoutError('forefoot pivot smooth proposal deadline exceeded')
+        res, tracked = eval_res_pure(x)
+        record_res(x, res, tracked)
         return res
 
     r0 = eval_res(x0)
     r_len[0] = len(r0)
     nfev_used = 0
+    termination = {'solverMessage': 'deadline'}
     try:
-        sol = least_squares(
-            eval_res, x0, bounds=(lo_b, hi_b),
-            max_nfev=int(max_nfev), diff_step=1e-4, ftol=1e-4, xtol=1e-4,
-        )
-        nfev_used = int(sol.nfev)
-        x_best = best['x'] if best['cost'] < sol.cost else sol.x
+        x_best = x0
+        nfev_used = 0
+        for stage_stiffness in contact_stiffness_schedule:
+            stiffness[0] = float(stage_stiffness)
+            best['cost'] = float('inf')
+            sol = least_squares_pooled_fd(
+                eval_res, eval_res_pure, record_res, x_best, bounds=(lo_b, hi_b),
+                diff_step=1e-4, pool=smooth_probe_pool(len(x_best)),
+                max_nfev=int(max_nfev), ftol=1e-4, xtol=1e-4,
+            )
+            nfev_used += int(sol.nfev)
+            x_best = best['x'] if best['cost'] < sol.cost else sol.x
+        termination = {'solverStatus': int(sol.status), 'solverMessage': str(sol.message),
+                       'solverOptimality': float(sol.optimality)}
     except TimeoutError:
         nfev_used = int(eval_count[0])
         x_best = best['x']
@@ -2299,6 +2325,8 @@ def solve_coupled_forefoot_pivot_proposal(
         'elapsedSeconds': round(monotonic() - started, 3),
         'nfev': int(nfev_used),
         'finalCost': round(float(best['cost']), 4),
+        'initialCost': round(0.5 * float(np.dot(r0, r0)), 4),
+        **termination,
         'allMarginsClear': all_clear,
         'cyclic': bool(cyclic),
         'sourceApproval': bool(source_approval),
@@ -2459,10 +2487,7 @@ def solve_coupled_nonfoot_smooth_proposal(
     eval_count = [0]
     stage1_deadline = None if deadline is None else started + max(2.0, (deadline - started) * 0.78)
 
-    def eval_res(x):
-        if stage1_deadline is not None and monotonic() >= stage1_deadline:
-            raise TimeoutError('coupled nonfoot smooth proposal deadline exceeded')
-        eval_count[0] += 1
+    def eval_res_pure(x):
         coeffs = basis.base_coeffs.copy()
         coeffs[:, active_spatial] = x.reshape(basis.mode_count, len(active_spatial))
         q = basis.decode(coeffs)
@@ -2529,20 +2554,30 @@ def solve_coupled_nonfoot_smooth_proposal(
                 n=2, axis=0,
             )
             parts.append(pts_root_d2.ravel() * 30.0)
-        res = np.concatenate(parts)
+        return np.concatenate(parts), True
+
+    def record_res(x, res, tracked):
+        eval_count[0] += 1
         cost = 0.5 * float(np.dot(res, res))
         if cost < best['cost']:
             best['cost'] = cost
-            best['x'] = x.copy()
+            best['x'] = np.array(x, copy=True)
+
+    def eval_res(x):
+        if stage1_deadline is not None and monotonic() >= stage1_deadline:
+            raise TimeoutError('coupled nonfoot smooth proposal deadline exceeded')
+        res, tracked = eval_res_pure(x)
+        record_res(x, res, tracked)
         return res
 
     r0 = eval_res(x0)
     init_cost = 0.5 * float(np.dot(r0, r0))
     nfev_used = 0
     try:
-        sol = least_squares(
-            eval_res, x0, bounds=(x0 - 0.6, x0 + 0.6),
-            max_nfev=int(max_nfev), diff_step=1e-4, ftol=1e-4, xtol=1e-4,
+        sol = least_squares_pooled_fd(
+            eval_res, eval_res_pure, record_res, x0, bounds=(x0 - 0.6, x0 + 0.6),
+            diff_step=1e-4, pool=smooth_probe_pool(len(x0)),
+            max_nfev=int(max_nfev), ftol=1e-4, xtol=1e-4,
             tr_options={'initial_trust_radius': 0.1},
         )
         nfev_used = int(sol.nfev)

@@ -335,7 +335,7 @@ def test_export_contacts_use_registered_motion_without_replacing_camera_source(m
         raise ReachedPlayback
 
     monkeypatch.setattr(rig_playback, 'validate_rig_playback', check_export)
-    monkeypatch.setattr(scene_placement, 'normalize_scene_placement', lambda candidate: candidate)
+    monkeypatch.setattr(scene_placement, 'normalize_scene_placement', lambda candidate, **_kwargs: candidate)
     monkeypatch.setattr(motion, '_align_shared_contact_anchors_to_source_projection', relocate_anchors)
     # The fitter converts validator exceptions into failed-playback evidence to
     # keep a solved candidate; re-raise here so this export assertion stops at
@@ -404,3 +404,28 @@ def test_source_anchor_adjustment_preserves_pinned_rigid_segment(shared_group):
         assert report['adjustedGroupCount'] == 0
         assert report['skippedRigidContactGroupCount'] == 1
         np.testing.assert_array_equal(corrected, targets)
+
+
+def test_parallel_colored_jacobian_matches_scipy_two_point_difference():
+    import numpy as np
+    from scipy.optimize._numdiff import approx_derivative, group_columns
+    from scipy.sparse import csr_matrix
+    from exercise_motion_pkg.coupled_solver_execution import _parallel_colored_jacobian
+
+    rng = np.random.default_rng(3)
+    columns, rows = 40, 90
+    pattern = csr_matrix((rng.random((rows, columns)) < .08).astype(float))
+    weights = rng.standard_normal((rows, columns)) * pattern.toarray()
+
+    def residual(x):
+        return weights @ x + (weights != 0.) @ (x ** 2)
+
+    x = rng.standard_normal(columns)
+    bounds = (-np.full(columns, 5.), np.full(columns, 5.))
+    groups = group_columns(pattern)
+    expected = approx_derivative(residual, x, method="2-point", f0=residual(x),
+                                 bounds=bounds, sparsity=(pattern, groups))
+    got = _parallel_colored_jacobian(
+        lambda tasks: (residual(value)[rows_] for value, rows_ in tasks),
+        lambda value: value, x, residual(x), bounds, pattern.tocsc(), groups, lambda: None)
+    np.testing.assert_allclose(got.toarray(), expected.toarray(), rtol=1e-9, atol=1e-12)

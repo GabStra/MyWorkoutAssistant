@@ -2036,17 +2036,34 @@ def rebind_source_frame_clock(
     )
     output_video_path = output_video_path.expanduser().resolve()
     output_metadata = read_basic_video_metadata(output_video_path)
-    if (
-        output_metadata.frame_count != int(receipt.get("outputFrameCount", -1))
-        or abs(float(output_metadata.fps) - float(receipt.get("outputFps", 0.0))) > 0.02
-    ):
+    # Container-reported FPS is duration-derived and shifts with a timestamp
+    # origin; the decoded-PTS grid check below is the rate authority.
+    if output_metadata.frame_count != int(receipt.get("outputFrameCount", -1)):
         raise ValueError(f"{transform} changed the source-clock frame timeline")
-    _verify_constant_frame_rate_timestamps(
+    output_verification = _verify_constant_frame_rate_timestamps(
         output_video_path, expected_fps=float(receipt.get("outputFps", 0.0)),
         expected_frame_count=int(receipt.get("outputFrameCount", -1)),
         video_role=f"{transform} output",
     )
+    # The transformed file owns its own decoded PTS. A constant origin shift is
+    # accepted only when every frame keeps its relative exposure time; the
+    # receipt then records the transformed output's PTS, never the parent's.
+    parent_pts = (receipt.get("outputPtsVerification") or {}).get("timestampsSec")
+    output_pts = output_verification["timestampsSec"]
+    if not isinstance(parent_pts, list) or len(parent_pts) != len(output_pts):
+        raise ValueError(f"{transform} output has no comparable parent PTS timeline")
+    relative_tolerance = min(
+        max(float(output_verification["timeBaseSec"]), 1e-7) * 1.1,
+        0.01 / float(receipt.get("outputFps", 0.0)),
+    )
+    if any(
+        abs((float(output_pts[i]) - float(output_pts[0])) - (float(parent_pts[i]) - float(parent_pts[0])))
+        > relative_tolerance
+        for i in range(len(output_pts))
+    ):
+        raise ValueError(f"{transform} changed the relative frame timing of the source clock")
     rebound = dict(receipt)
+    rebound["outputPtsVerification"] = output_verification
     rebound["parentOutputVideoPath"] = receipt.get("outputVideoPath")
     rebound["parentOutputVideoSha256"] = receipt.get("outputVideoSha256")
     rebound["outputVideoPath"] = str(output_video_path)

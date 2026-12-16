@@ -349,7 +349,7 @@ def verify_trusted_fit_envelope(envelope, *, expected_digest, source_digest,
         return None, "trusted_fit_envelope_embedded_digest_mismatch"
     if not isinstance(source_digest, str) or envelope.get("sourceDigest") != source_digest:
         return None, "trusted_fit_envelope_source_mismatch"
-    candidate_digest = canonical_solver_payload_digest(candidate)
+    candidate_digest = canonical_candidate_identity_digest(candidate)
     if candidate_digest is None or envelope.get("candidateDigest") != candidate_digest:
         return None, "trusted_fit_envelope_candidate_mismatch"
     # Freeze an owned copy recursively so mutations to caller data cannot alter
@@ -401,7 +401,7 @@ def trusted_fit_endpoint_targets(context, *, source_digest, candidate,
             or data.get("envelopeDigest") not in (None, context.digest)
             or context.source_digest != source_digest
             or data.get("sourceDigest") != source_digest
-            or context.candidate_digest != canonical_solver_payload_digest(candidate)
+            or context.candidate_digest != canonical_candidate_identity_digest(candidate)
             or data.get("candidateDigest") != context.candidate_digest
             or data.get("candidatePoseDigest") != _safe_pose_digest(candidate)):
         raise ValueError("trusted_fit_context_binding_mismatch")
@@ -483,10 +483,16 @@ def trusted_fit_floor_payload(payload, floor):
             return [thaw(item) for item in value]
         return deepcopy(value)
 
+    if floor is None and payload.get("renderFloorY") is not None:
+        return dict(payload)
     if not isinstance(floor, Mapping):
         raise ValueError("trusted_fit_context_floor_unavailable")
     floor = thaw(floor)
     result = dict(payload)
+    if floor.get("floorIndependent") is True:
+        if floor.get("renderFloorY") is not None or payload.get("renderFloorY") is not None:
+            raise ValueError("trusted_fit_context_floor_independence_conflict")
+        return result
     if result.get("renderFloorSource") == "explicit_source_floor":
         return result
     if floor.get("renderFloorY") is None:
@@ -520,10 +526,26 @@ def canonical_solver_payload_digest(payload):
         return None
 
 
+_LINEAGE_KEYS = ("controlledMotionFit", "artifactState")
+
+
+def canonical_candidate_identity_digest(candidate):
+    """Digest of the movement artifact independent of its lineage envelope.
+
+    The outer cycle wrapper restamps ``artifactState`` (and drops
+    ``controlledMotionFit``) after the fit returns, so an accepted candidate is
+    bound by its movement content, matching ``immutable_fit_output_digest``.
+    """
+    if not isinstance(candidate, dict):
+        return None
+    return canonical_solver_payload_digest(
+        {key: value for key, value in candidate.items() if key not in _LINEAGE_KEYS})
+
+
 def build_trusted_fit_envelope(
         source_payload, calibrated_payload, candidate, *,
         fit_contact_pinned, joint_contact_pinned, fit_contact_targets,
-        source_anchor_ids, floor_report=None):
+        source_anchor_ids, floor_report=None, floor_independent=False):
     """Build producer-owned context at the serialized-trial boundary.
 
     The returned digest is deliberately separate from the envelope. It is an
@@ -581,13 +603,21 @@ def build_trusted_fit_envelope(
 
     original_digest = canonical_solver_payload_digest(source_payload)
     calibrated_digest = canonical_solver_payload_digest(calibrated_payload)
-    candidate_digest = canonical_solver_payload_digest(candidate)
+    candidate_digest = canonical_candidate_identity_digest(candidate)
     if not all((original_digest, calibrated_digest, candidate_digest)):
         raise ValueError("fit envelope identity digest unavailable")
     floor_source = calibrated_payload.get("renderFloorSource")
     floor_y = calibrated_payload.get("renderFloorY")
     provenance = calibrated_payload.get("renderFloorProvenance")
-    if floor_y is None:
+    if floor_independent:
+        # Source-proven: no observed ground contact needs a support plane.
+        if floor_y is not None or source_payload.get("renderFloorY") is not None:
+            raise ValueError("floor-independent fit carries a floor")
+        floor = {"renderFloorY": None, "floorIndependent": True}
+    elif floor_y is None or (floor_source is None
+                             and source_payload.get("renderFloorY") is not None):
+        # An unlabeled floor the source itself carries is authenticated by the
+        # source digest; replay keeps it instead of an envelope-owned floor.
         floor = None
     elif (isinstance(floor_y, bool) or not isinstance(floor_y, (int, float))
           or not math.isfinite(floor_y)):

@@ -1268,6 +1268,19 @@ class YouTubeRankingSettings:
     include_disabled: bool = False
     vision_early_stop_score: float = 0.95
 
+    # (lookup length, draft length); included in the visual evidence identity.
+    llama_cpp_ngram_draft: tuple[int, int] | None = None
+
+    def for_source_review(self) -> "YouTubeRankingSettings":
+        """Only an owned, single-slot source server can change its decoder."""
+        if (os.environ.get("EXERCISE_MOTION_SOURCE_NGRAM") != "1"
+                or self.llama_cpp_shared_server or self.keep_llama_cpp_server
+                or not self.llama_cpp_auto_start_server or self.llama_cpp_mtp_model
+                or DEFAULT_LLAMA_CPP_SPEC_TYPE or self.llama_cpp_parallel != 1
+                or self.llama_cpp_temperature != 0):
+            return self
+        return dataclass_replace(self, llama_cpp_ngram_draft=(4, 10))
+
     def __post_init__(self) -> None:
         object.__setattr__(
             self,
@@ -9255,6 +9268,7 @@ def discover_and_rank_youtube_candidates(
             signature_settings = {
                 key: value for key, value in asdict(settings).items()
                 if key.startswith(("llama_cpp_", "pose_prefilter_", "semantic_gate_", "vision_"))
+                and not (key == "llama_cpp_ngram_draft" and value is None)
                 and not any(word in key for word in ("workers", "candidates", "timeout", "parallel", "batch", "ctx", "server", "base_url"))
             }
             signature = hashlib.sha256(json.dumps({
@@ -10215,6 +10229,28 @@ def search_youtube_with_empty_retries(
     return last_results, max_attempts
 
 
+def _discovery_answer(directory, identity, frames, prompt, max_tokens, ask):
+    """Reuse a completed model answer only; scoring and contradiction checks run again."""
+    from .review_questions import answer_question
+    from .segment_detection import extract_json_object
+
+    def operation():
+        raw = ask()
+        return raw, extract_json_object(raw)
+
+    def complete(value):
+        return (isinstance(value, dict)
+                and all(isinstance(value.get(key), bool) for key in (
+                    "correct_exercise", "usable_for_motion_extraction",
+                    "complete_repetition_visible"))
+                and not any(key in value for key in ("error", "timeout", "unavailable")))
+
+    raw, _ = answer_question(
+        directory=directory, name="discovery-questions", frames=frames, prompt=prompt,
+        max_tokens=max_tokens, identity=identity, operation=operation, reusable=complete)
+    return raw
+
+
 class LlamaCppVisionRanker:
     def __init__(
         self,
@@ -10474,6 +10510,11 @@ class LlamaCppVisionRanker:
                     "all" if self.settings.llama_cpp_backend == "gpu" else "0",
                 ]
             )
+        elif getattr(self.settings, "llama_cpp_ngram_draft", None):
+            lookup, draft = self.settings.llama_cpp_ngram_draft
+            args.extend(["--spec-type", "ngram-simple",
+                         "--spec-ngram-simple-size-n", str(lookup),
+                         "--spec-ngram-simple-size-m", str(draft)])
         elif DEFAULT_LLAMA_CPP_SPEC_TYPE:
             # No draft model configured; n-gram drafting costs neither a second model nor VRAM.
             args.extend(["--spec-type", DEFAULT_LLAMA_CPP_SPEC_TYPE])
@@ -10833,6 +10874,20 @@ class LlamaCppVisionRanker:
                 "Stop the existing server or use a different --llama-cpp-base-url."
             )
 
+    def _discovery_reviewer_identity(self):
+        # A remote/borrowed server cannot prove which weights it loaded.
+        if self.process is None or self.process.poll() is not None:
+            return None
+        from .bake_and_rank import source_review_model_identity
+        identity = source_review_model_identity(self.settings)
+        for key in ("llama_cpp_model", "llama_cpp_mmproj", "llama_cpp_server_command"):
+            file = (identity or {}).get(key)
+            if not isinstance(file, dict) or not file.get("sha256"):
+                return None
+        if self.settings.llama_cpp_mtp_model:
+            return None
+        return {"policy": 1, "reviewer": identity, "disableReasoning": True}
+
     def rank_prepared(
         self,
         prepared: PreparedVisionReview,
@@ -10840,8 +10895,18 @@ class LlamaCppVisionRanker:
         *,
         stop_event: threading.Event | None = None,
     ) -> VisionRankResult:
-        def caption_images_without_reasoning(**kwargs: Any) -> str:
-            return self.client.caption_images(disable_reasoning=True, **kwargs)
+        def caption_images_without_reasoning(*, frame_paths, prompt):
+            def ask():
+                return self.client.caption_images(
+                    disable_reasoning=True, frame_paths=frame_paths, prompt=prompt)
+
+            if prepared.artifact_dir is None or not frame_paths:
+                return ask()
+            identity = self._discovery_reviewer_identity()
+            if identity is None or not all(path.is_file() for path in frame_paths):
+                return ask()
+            return _discovery_answer(prepared.artifact_dir, identity, frame_paths, prompt,
+                                     self.settings.llama_cpp_n_predict, ask)
 
         return score_prepared_vision_review(
             prepared=prepared,
@@ -12139,6 +12204,42 @@ def prioritized_review_chunk_indexes(prepared: PreparedVisionReview, chunk_count
     return ordered
 
 
+def _discovery_frames(render, extract):
+    """Reuse only a complete, byte-verified set of exposures and its evidence."""
+    from .ffmpeg_utils import resolve_ffmpeg_path
+    from .stage_cache import cache_key, load_stage, save_stage
+    from .source_work_receipts import stage_claim
+
+    binary = resolve_ffmpeg_path()
+    if not binary or not Path(binary).is_file() or not render["video_path"].is_file():
+        return extract(**render)
+    import cv2
+    from .bake_and_rank import vlm_model_file_identity
+
+    # Do not let a different plan overwrite files being scored by another turn.
+    key = cache_key(
+        {**render, "window": vars(render["window"]), "opencv": cv2.__version__,
+         "ffmpeg": vlm_model_file_identity(Path(binary)), "policy": 1},
+        [render["video_path"], Path(__file__).with_name("segment_detection.py")],
+    )
+    directory = render["output_dir"] / key[:24]
+    count = render["frames_per_window"]
+    frames = [directory / f"frame_{i+1:02d}.jpg" for i in range(count)]
+    per_sheet = max(1, render["contact_sheet_frames_per_sheet"])
+    sheets = [directory / f"contact_sheet_{i+1:02d}.jpg"
+              for i in range((count + per_sheet - 1) // per_sheet)]
+    outputs = [*frames, *sheets, directory / "contact_sheet_evidence.json"]
+    checkpoint = directory / "render.json"
+    with stage_claim(directory, "render"):
+        cached = load_stage(checkpoint, key)
+        if cached and cached.get("paths") == [str(path) for path in outputs]:
+            return frames
+        paths = extract(**{**render, "output_dir": directory})
+        if paths == frames and all(path.is_file() for path in outputs):
+            save_stage(checkpoint, key, {"paths": [str(path) for path in outputs]}, outputs)
+        return paths
+
+
 def get_prepared_chunk_paths(
     prepared: PreparedVisionReview,
     chunk_index: int,
@@ -12146,7 +12247,7 @@ def get_prepared_chunk_paths(
 ) -> tuple[list[Path], float]:
     if chunk_index in prepared.rendered_chunk_cache:
         return prepared.rendered_chunk_cache[chunk_index][0], 0.0
-    if chunk_index < len(prepared.frame_path_chunks):
+    if chunk_index < len(prepared.frame_path_chunks) and prepared.frame_path_chunks[chunk_index]:
         paths = prepared.frame_path_chunks[chunk_index]
         prepared.rendered_chunk_cache[chunk_index] = (paths, 0.0)
         return paths, 0.0
@@ -12156,7 +12257,7 @@ def get_prepared_chunk_paths(
 
     window = prepared.review_windows[chunk_index]
     started = time.monotonic()
-    frame_samples = extract_window_frames(
+    render = dict(
         video_path=prepared.video_path,
         window=DetectionWindow(
             index=window.index,
@@ -12173,6 +12274,10 @@ def get_prepared_chunk_paths(
         contact_sheet_sequence_labels=True,
         output_dir=(prepared.artifact_dir or Path(prepared.temp_dir.name)) / "frames" / f"chunk_{chunk_index:04d}",
     )
+    if prepared.artifact_dir is None:
+        frame_samples = extract_window_frames(**render)
+    else:
+        frame_samples = _discovery_frames(render, extract_window_frames)
     elapsed = time.monotonic() - started
     paths = [sample.path if hasattr(sample, "path") else sample for sample in frame_samples]
     prepared.rendered_chunk_cache[chunk_index] = (paths, elapsed)

@@ -78,3 +78,88 @@ def browser_worker_limit() -> int:
 
 def staged_generation_cpu_workers() -> int:
     return min(cpu_fit_slot_limit(), logical_core_count())
+
+
+SOLVER_POOL_CORES_ENV_VAR = "EXERCISE_MOTION_SOLVER_POOL_CORES"
+MINIMUM_SOLVER_POOL_WORKERS = 2
+SOLVER_POOL_LEASE_UNKNOWN_IDENTITY_MAX_AGE_SECONDS = 2 * 60 * 60
+
+
+def solver_pool_core_capacity() -> int:
+    """Worker processes all concurrent fits on this host may run in solver pools."""
+    override = os.environ.get(SOLVER_POOL_CORES_ENV_VAR)
+    if override:
+        try:
+            value = int(override)
+        except ValueError:
+            value = 0
+        if value >= 1:
+            return value
+    return logical_core_count()
+
+
+class SolverPoolLease:
+    """Machine-wide share of solver pool workers, so concurrent fits never oversubscribe.
+
+    Each live fit records its grant in a small file; a new fit receives what is left
+    (at most what it asked for) or nothing when fewer than two workers remain, in which
+    case it solves serially. Leases of exited processes are ignored.
+    """
+
+    def __init__(self, requested: int, directory=None) -> None:
+        import tempfile
+        from pathlib import Path
+
+        self.requested = max(0, int(requested))
+        self.directory = Path(directory) if directory else (
+            Path(tempfile.gettempdir()) / "exercise-motion-solver-pool-leases")
+        self.path = None
+
+    def _live_workers(self) -> int:
+        import json
+        import time
+        from .process_lock import process_identity
+
+        total = 0
+        for path in self.directory.glob("*.json"):
+            try:
+                lease = json.loads(path.read_text(encoding="utf-8"))
+                identity = process_identity(int(lease["pid"]))
+                age = time.time() - float(lease["createdAt"])
+                alive = (identity == lease.get("identity") if identity is not None
+                         else age < SOLVER_POOL_LEASE_UNKNOWN_IDENTITY_MAX_AGE_SECONDS)
+                if alive:
+                    total += int(lease["workers"])
+                else:
+                    path.unlink(missing_ok=True)
+            except (OSError, ValueError, KeyError, TypeError):
+                continue
+        return total
+
+    def live_workers(self) -> int:
+        """Workers currently leased by live fits (including this one once acquired)."""
+        return self._live_workers()
+
+    def acquire(self) -> int:
+        import json
+        import time
+        import uuid
+        from .process_lock import InterProcessFileLock, process_identity
+
+        self.directory.mkdir(parents=True, exist_ok=True)
+        with InterProcessFileLock(self.directory / ".lock", stage="solver_pool_lease",
+                                  timeout_seconds=15., stale_after_seconds=60.):
+            free = solver_pool_core_capacity() - self._live_workers()
+            granted = min(self.requested, free)
+            if granted < MINIMUM_SOLVER_POOL_WORKERS:
+                return 0
+            self.path = self.directory / f"{os.getpid()}-{uuid.uuid4().hex}.json"
+            self.path.write_text(json.dumps({
+                "pid": os.getpid(), "identity": process_identity(os.getpid()),
+                "workers": granted, "createdAt": time.time()}), encoding="utf-8")
+            return granted
+
+    def release(self) -> None:
+        if self.path is not None:
+            self.path.unlink(missing_ok=True)
+            self.path = None

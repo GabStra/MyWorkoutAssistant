@@ -37532,8 +37532,8 @@ def test_playwright_review_frames_transfer_the_motion_payload_once(monkeypatch: 
     assert len(calls) == 1
     assert "renderedPixelRatio" in calls[0][0]
     assert "Preview renderer did not produce a nonblank warm-up frame" in calls[0][0]
+    assert json.loads(calls[0][1].pop("exportJson")) == export_payload
     assert calls[0][1] == {
-        "exportPayload": export_payload,
         "frameIndices": frame_indices,
         "options": options,
         "allowFrameBatch": True,
@@ -53499,8 +53499,9 @@ def test_exact_source_phase_validation_cache_reuses_identical_clips_across_works
     second_video = tmp_path / "workspace-b" / "selected_segment.mp4"
     first_video.parent.mkdir(parents=True)
     second_video.parent.mkdir(parents=True)
-    first_video.write_bytes(b"same exact video bytes")
-    second_video.write_bytes(b"same exact video bytes")
+    # The production cache key includes the decoded frame rate.
+    write_quality_test_video(first_video, [np.full((64, 64, 3), n, dtype=np.uint8) for n in (0, 64, 128)])
+    second_video.write_bytes(first_video.read_bytes())
     shared_cache = tmp_path / "shared-cache"
     calls: list[Path] = []
     handoff_options: list[dict[str, object]] = []

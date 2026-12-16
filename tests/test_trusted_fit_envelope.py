@@ -666,3 +666,68 @@ def test_floor_consumer_thaws_nested_immutable_provenance_without_mutating_conte
     assert tuple(verified.envelope["floor"]["renderFloorProvenance"][
         "details"]["review"]) == before[3]
 
+
+
+def _floorless_producer_case():
+    source = {"jointNames": ["right_ankle"], "fps": 30.0,
+              "frames": [{"timeSec": 0.0, "joints": {"right_ankle": [0., 0., 0.]}}]}
+    candidate = copy.deepcopy(source)
+    candidate["frames"][0]["supportContactReferenceJoints"] = {"right_ankle": [0.1, 0.2, 0.3]}
+    candidate["frames"][0]["joints"]["right_ankle"] = [0.2, 0.3, 0.4]
+    return source, candidate
+
+
+def test_floor_independent_envelope_is_explicit_and_replays_without_a_floor():
+    source, candidate = _floorless_producer_case()
+    kwargs = dict(
+        fit_contact_pinned=[[True]], joint_contact_pinned=[[False]],
+        fit_contact_targets=[[[0.1, 0.2, 0.3]]],
+        source_anchor_ids=[["right:reviewed-stance:ankle"]])
+    envelope, digest = build_trusted_fit_envelope(
+        source, copy.deepcopy(source), candidate, floor_independent=True, **kwargs)
+    assert envelope["floor"] == {"renderFloorY": None, "floorIndependent": True}
+    assert verify_trusted_fit_envelope(
+        envelope, expected_digest=digest,
+        source_digest=canonical_solver_payload_digest(source),
+        candidate=candidate)[1] is None
+    # Replay keeps the payload floor-less; it never invents a plane.
+    assert "renderFloorY" not in trusted_fit_floor_payload({}, envelope["floor"]) or (
+        trusted_fit_floor_payload({}, envelope["floor"])["renderFloorY"] is None)
+    # A floor-less fit that was NOT proven floor-independent stays an unlabeled
+    # missing floor (no marker), so floor-requiring replay still fails closed.
+    plain, _ = build_trusted_fit_envelope(
+        source, copy.deepcopy(source), candidate, **kwargs)
+    assert plain["floor"] is None
+    try:
+        trusted_fit_floor_payload({}, plain["floor"])
+    except ValueError as error:
+        assert str(error) == "trusted_fit_context_floor_unavailable"
+    else:
+        raise AssertionError("missing floor accepted without independence proof")
+
+
+def test_floor_independence_conflicts_with_any_floor():
+    source, candidate = _floorless_producer_case()
+    kwargs = dict(
+        fit_contact_pinned=[[True]], joint_contact_pinned=[[False]],
+        fit_contact_targets=[[[0.1, 0.2, 0.3]]],
+        source_anchor_ids=[["right:reviewed-stance:ankle"]])
+    calibrated = copy.deepcopy(source)
+    calibrated["renderFloorY"] = -0.5
+    for bad_source, bad_calibrated in ((source, calibrated),
+                                       (calibrated, copy.deepcopy(source))):
+        try:
+            build_trusted_fit_envelope(
+                bad_source, bad_calibrated, candidate, floor_independent=True, **kwargs)
+        except ValueError as error:
+            assert "floor-independent fit carries a floor" in str(error)
+        else:
+            raise AssertionError("floor-independent envelope accepted a floor")
+    for payload in ({"renderFloorY": -0.5},):
+        try:
+            trusted_fit_floor_payload(
+                payload, {"renderFloorY": None, "floorIndependent": True})
+        except ValueError as error:
+            assert str(error) == "trusted_fit_context_floor_independence_conflict"
+        else:
+            raise AssertionError("independent floor marker accepted over a real floor")

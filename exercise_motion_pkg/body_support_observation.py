@@ -527,21 +527,101 @@ def _support_identity_landmarks(video_path, digest):
                         and observed.get('sourceVideoSha256') == digest) else None
 
 
-def _mark_support_components(frame, source_frame):
+_SUPPORT_SAMPLE_RATIOS = (.05, .25, .5, .75, .95)
+# label, joint, and the opposite-side joint whose track identity must not be confusable with it
+_SUPPORT_IDENTITY_JOINTS = (
+    ('A', 'left_ankle', 'right_ankle'), ('B', 'right_ankle', 'left_ankle'),
+    ('C', 'left_knee', 'right_knee'), ('D', 'right_knee', 'left_knee'),
+    ('E', 'left_wrist', 'right_wrist'), ('F', 'right_wrist', 'left_wrist'))
+
+
+def _support_image_point(source_frame, joint):
+    image = np.asarray(((source_frame.get('joints') or {}).get(joint) or {}).get('image', []), dtype=float)
+    return image if (image.shape == (2,) and np.isfinite(image).all()
+                     and np.all((image >= 0.) & (image <= 1.))) else None
+
+
+def _support_confident_components(source_frame):
+    joints = source_frame.get('joints') or {}
+    components = {}
+    for label, joint, _ in _SUPPORT_IDENTITY_JOINTS:
+        image = _support_image_point(source_frame, joint)
+        if (image is not None and (joints.get(joint) or {}).get('confidence', 0.) >= .8):
+            components[label] = {'sourceJoint': joint, 'imagePoint': image.tolist(),
+                                 'measurementBasis': 'landmark_estimator_prediction'}
+    return components
+
+
+def _recovered_support_identity(identity_source, native_indices):
+    """Identity of a below-confidence locator, proven by an unswapped track between confident samples.
+
+    A sampled frame's locator may fall below the estimator confidence gate although the joint is
+    plainly the same physical one. It is recovered only when the same label is confidently marked in
+    a sampled frame before and after it, the opposite joint is confidently marked there, and over
+    every source frame in between each joint stays nearer to its own previous position than to the
+    opposite joint's (no identity swap is possible). The confidence gate itself is unchanged; the
+    marker records its basis, and the reviewer still judges visibility and contact from pixels.
+    """
+    frames = identity_source.get('frames', [])
+    base = {index: _support_confident_components(frames[index]) for index in native_indices}
+    recovered = {}
+    for label, joint, opposite in _SUPPORT_IDENTITY_JOINTS:
+        confident = [index for index in native_indices if label in base[index]]
+        for index in native_indices:
+            before = [i for i in confident if i < index]
+            after = [i for i in confident if i > index]
+            image = _support_image_point(frames[index], joint)
+            if (label in base[index] or not before or not after or image is None
+                    or not any(other in base[index] for other, name, _ in _SUPPORT_IDENTITY_JOINTS
+                               if name == opposite)):
+                continue
+            first, last = max(before), min(after)
+            own = [_support_image_point(frames[t], joint) for t in range(first, last + 1)]
+            other = [_support_image_point(frames[t], opposite) for t in range(first, last + 1)]
+            if any(point is None for point in own + other) or any(
+                    not (np.linalg.norm(own[t] - own[t - 1]) < np.linalg.norm(own[t] - other[t - 1])
+                         and np.linalg.norm(other[t] - other[t - 1]) < np.linalg.norm(other[t] - own[t - 1]))
+                    for t in range(1, len(own))):
+                continue
+            recovered.setdefault(index, {})[label] = {
+                'sourceJoint': joint, 'imagePoint': image.tolist(),
+                'measurementBasis': 'temporal_identity_continuity',
+                'anchorFrames': [first, last]}
+    return recovered
+
+
+def _recovered_identity_presentation(identity_source):
+    """(recovered markers by frame, pixel presentation version, recovery digest) for one cut."""
+    count = len((identity_source or {}).get('frames', []))
+    indices = [round(max(0, count - 1) * ratio) for ratio in _SUPPORT_SAMPLE_RATIOS]
+    recovered = _recovered_support_identity(identity_source, indices) if count else {}
+    digest = (hashlib.sha256(json.dumps(recovered, sort_keys=True).encode()).hexdigest()
+              if recovered else None)
+    return recovered, (3 if recovered else 2), digest
+
+
+def support_review_presentation_is_current(observation, video_path):
+    """Whether a labeled review was made with the marker presentation this cut renders now.
+
+    Landmarks that are unavailable cannot change the presentation, so they never invalidate it.
+    """
+    markers = (observation or {}).get('identityMarkers')
+    if not isinstance(markers, dict):
+        return True
+    video_path = Path(video_path)
+    source = _support_identity_landmarks(video_path, hashlib.sha256(video_path.read_bytes()).hexdigest())
+    if source is None:
+        return True
+    return (markers.get('pixelPresentationVersion'), markers.get('identityRecoverySha256')
+            ) == _recovered_identity_presentation(source)[1:]
+
+
+def _mark_support_components(frame, source_frame, recovered=None):
     """Bind component locators to estimates, not visibility/contact assertions."""
     import cv2
     height, width = frame.shape[:2]
     joints = source_frame.get('joints') or {}
-    components = {}
-    for label, joint in (('A', 'left_ankle'), ('B', 'right_ankle'),
-                         ('C', 'left_knee'), ('D', 'right_knee'),
-                         ('E', 'left_wrist'), ('F', 'right_wrist')):
-        point = joints.get(joint) or {}
-        image = np.asarray(point.get('image', []), dtype=float)
-        if (point.get('confidence', 0.) >= .8 and image.shape == (2,)
-                and np.isfinite(image).all() and np.all((image >= 0.) & (image <= 1.))):
-            components[label] = {'sourceJoint': joint, 'imagePoint': image.tolist(),
-                                 'measurementBasis': 'landmark_estimator_prediction'}
+    components = {**_support_confident_components(source_frame), **(recovered or {})}
     hips = [joints.get(side+'_hip') or {} for side in ('left', 'right')]
     if all(point.get('confidence', 0.) >= .8 for point in hips):
         image = np.asarray([point.get('image', []) for point in hips], dtype=float)
@@ -680,6 +760,8 @@ def observe_body_support(video_path, caption_images, cache_dir, *, existing_obse
             observations.insert(0, json.loads(labeled_cache.read_text(encoding='utf-8')))
         except (OSError, ValueError):
             pass
+    expected_presentation = (_recovered_identity_presentation(identity_source)[1:]
+                             if identity_source is not None else None)
     for cached in observations:
         if (not isinstance(cached, dict) or caption_images is not None
                 and cached.get('reviewIdentity') != review_identity):
@@ -689,7 +771,11 @@ def observe_body_support(video_path, caption_images, cache_dir, *, existing_obse
             # answer as history at most; do not reuse it for this request.
             continue
         if (isinstance(cached.get('identityMarkers'), dict)
-                and (cached['identityMarkers'].get('pixelPresentationVersion') != 2
+                and (cached['identityMarkers'].get('pixelPresentationVersion') not in (2, 3)
+                     or (expected_presentation is not None
+                         and (cached['identityMarkers'].get('pixelPresentationVersion'),
+                              cached['identityMarkers'].get('identityRecoverySha256'))
+                         != expected_presentation)
                      or not cached.get('footEndpointEvidence'))):
             # Old annotations could cover the very shoe pixels being reviewed.
             # Preserve that receipt, but do not reuse it as the new pixel review.
@@ -745,6 +831,8 @@ def observe_body_support(video_path, caption_images, cache_dir, *, existing_obse
         return {'status': 'unknown', 'reason': 'support_source_identity_unavailable',
                 'sourceVideoSha256': digest, 'policyVersion': POLICY_VERSION,
                 'reviewIdentity': review_identity}
+    recovered_identity, presentation_version, recovery_digest = _recovered_identity_presentation(
+        identity_source)
     if identity_source is not None:
         identity_digest = hashlib.sha256(json.dumps(identity_source, sort_keys=True).encode()).hexdigest()
         cache = labeled_cache
@@ -774,7 +862,8 @@ def observe_body_support(video_path, caption_images, cache_dir, *, existing_obse
                             'sourceVideoSha256': digest, 'policyVersion': POLICY_VERSION,
                             'reviewIdentity': review_identity}
                 original_frame = frame.copy()
-                components = _mark_support_components(frame, source_frame)
+                components = _mark_support_components(
+                    frame, source_frame, recovered_identity.get(native_index))
                 # Never replace the visual evidence with estimator annotations.
                 # Both panels retain native resolution; labels are locators only.
                 frame = np.concatenate((original_frame, frame), axis=1)
@@ -920,7 +1009,11 @@ its listed surfaces, none or unknown. Do not split these into separate fields.''
             'sides': endpoint_answers,
         }
         result['identityMarkers'] = {'sourceVideoSha256': digest,
-                                     'pixelPresentationVersion': 2,
+                                     'pixelPresentationVersion': presentation_version,
+                                     'identityRecoverySha256': recovery_digest,
+                                     # Keep native integer lookup internal. Playwright requires
+                                     # JSON object keys even on the first, uncached review.
+                                     'identityRecovery': {str(i): value for i, value in recovered_identity.items()},
                                      'sourceLandmarksSha256': identity_digest,
                                      'fieldMap': field_map, 'frames': identity_frames}
         if (isinstance(existing_observation, dict)
@@ -959,6 +1052,80 @@ def _contact_region_for_locator(joint):
     if joint in {'left_shoulder', 'right_shoulder'}:
         return 'upper_back'
     return 'hand' if joint.endswith('_wrist') else joint.rsplit('_', 1)[-1]
+
+
+STATIONARY_INTERVAL_PITCH_TOLERANCE_DEGREES = 15.0
+
+
+def _image_foot_pitch_degrees(sample, image_width, image_height):
+    """Heel-to-toe elevation of a candidate in image pixels, or None."""
+    try:
+        heel, toe = (np.asarray(sample[key], dtype=float) for key in ('heel', 'toe'))
+        delta = (toe - heel) * [image_width, image_height]
+        return float(np.degrees(np.arctan2(-delta[1], abs(delta[0]) + 1e-9)))
+    except (KeyError, TypeError, ValueError, IndexError):
+        return None
+
+
+def _stationary_interval_samples_matching_the_support_pose(samples, pose):
+    """Keep samples whose foot pose matches the interval's own boundary samples.
+
+    A span (a stationary interval, the whole-clip span proposed from a
+    stationary ankle track, or a run of unknown patch states) is reviewed at
+    its start, middle and end. When the foot returns to the same heel-to-toe
+    pitch at both ends but a middle frame departs from it by more than the
+    pitch tolerance, the pose itself shows the foot left that pose there (for
+    example a raised heel). A flat-sole answer on that frame is ill-posed and
+    conflicts with the exact patch state, so it is not requested. Boundary
+    samples are always kept; if the ends differ or pitch is unmeasurable,
+    nothing is dropped.
+    """
+    if len(samples) < 3:
+        return samples
+    try:
+        width, height = float(pose['imageWidth']), float(pose['imageHeight'])
+    except (KeyError, TypeError, ValueError):
+        return samples
+    if not np.isfinite([width, height]).all() or min(width, height) <= 0.:
+        return samples
+    pitches = [_image_foot_pitch_degrees(sample, width, height) for sample in samples]
+    if pitches[0] is None or pitches[-1] is None:
+        return samples
+    if abs(pitches[0] - pitches[-1]) > STATIONARY_INTERVAL_PITCH_TOLERANCE_DEGREES:
+        return samples
+    support_pitch = float(np.mean((pitches[0], pitches[-1])))
+    return [sample for index, (sample, pitch) in enumerate(zip(samples, pitches))
+            if index in (0, len(samples) - 1) or pitch is None
+            or abs(pitch - support_pitch) <= STATIONARY_INTERVAL_PITCH_TOLERANCE_DEGREES]
+
+
+def _review_only_samples_matching_the_stationary_support_pose(samples, pose):
+    """Drop review-only samples whose pitch contradicts the same side's stationary samples.
+
+    Review-only samples exist to resolve unknown patch states. When the side
+    has stationary-interval samples, their median heel-to-toe pitch is its
+    support pose. A review-only frame that departs from it by more than the
+    pitch tolerance shows a foot that has left that pose, so a flat-sole answer
+    there is ill-posed. Without a stationary reference nothing is dropped.
+    """
+    try:
+        width, height = float(pose['imageWidth']), float(pose['imageHeight'])
+    except (KeyError, TypeError, ValueError):
+        return samples
+    if not np.isfinite([width, height]).all() or min(width, height) <= 0.:
+        return samples
+    reference = [pitch for sample in samples if not sample.get('reviewOnly')
+                 for pitch in (_image_foot_pitch_degrees(sample, width, height),) if pitch is not None]
+    if not reference:
+        return samples
+    support_pitch = float(np.median(reference))
+    kept = []
+    for sample in samples:
+        pitch = _image_foot_pitch_degrees(sample, width, height) if sample.get('reviewOnly') else None
+        if pitch is not None and abs(pitch - support_pitch) > STATIONARY_INTERVAL_PITCH_TOLERANCE_DEGREES:
+            continue
+        kept.append(sample)
+    return kept
 
 
 def _contact_timeline_candidates(source_pose, evidence):
@@ -1100,12 +1267,13 @@ def _contact_timeline_candidates(source_pose, evidence):
                     'stationaryStartTimeSec': start,
                     'stationaryEndTimeSec': end,
                 })
+            pose_samples = _stationary_interval_samples_matching_the_support_pose(pose_samples, pose)
             if pose_samples:
                 # Boundary and interior samples expose variation without turning
                 # sparse visual observations into an interval-wide contact claim.
                 indexes = sorted({0, len(pose_samples) // 2, len(pose_samples) - 1})
                 unknown_intervals.extend(pose_samples[index] for index in indexes)
-        candidates.extend(unknown_intervals)
+        candidates.extend(_review_only_samples_matching_the_stationary_support_pose(unknown_intervals, pose))
 
     # Any coarse stationary-contact claim that can become a fitted anchor must
     # receive the same exact-time visual check. Pose stationarity alone is not contact.
@@ -3063,15 +3231,17 @@ def materialize_timed_visual_contact_points(evidence, frames=None, joint_names=N
     mapping = evidence.get('motionSpaceMapping') or {}
     swapped = mapping.get('bilateralAssignment') == 'swapped'
     from .contact_constraints import (
-        _body_timeline_parent_exposure_time,
+        _body_exposure_resolver, _PatchTimeIndex,
         _indistinguishable_forefoot_patch_at_time,
         _neutral_pitch_forefoot_patch_at_time,
         _source_timeline_mapping_for_payload,
-        observed_full_sole_patch_support_at_time,
+        _observed_full_sole_patch_support_at_time,
     )
     source_timeline_mapping = evidence.get('_fitSourceTimelineMapping')
     if source_timeline_mapping is None:
         source_timeline_mapping = _source_timeline_mapping_for_payload(evidence)
+    resolve_exposure = _body_exposure_resolver(source_timeline_mapping, str(digest or '').casefold())
+    patch_clock = _PatchTimeIndex(evidence)
     names = set(joint_names or [])
     times = []
     for frame in frames or []:
@@ -3099,8 +3269,7 @@ def materialize_timed_visual_contact_points(evidence, frames=None, joint_names=N
                 or row['contactState'] not in {'full_sole', 'forefoot'}):
             continue
         source_side = row['side']
-        parent_exposure_time = _body_timeline_parent_exposure_time(
-            row, source_timeline_mapping, str(digest or '').casefold())
+        parent_exposure_time = resolve_exposure(row)
         if parent_exposure_time is None:
             continue
         rig_side = ('right' if source_side == 'left' else 'left') if swapped else source_side
@@ -3110,11 +3279,11 @@ def materialize_timed_visual_contact_points(evidence, frames=None, joint_names=N
         source_foot_patch = ((evidence.get('footPatchEvidence') or {}).get('feet') or {}).get(source_side) or {}
         heel_unobserved = source_foot_patch.get('pitchReferenceSource') == 'heel_unobserved'
         indistinguishable_forefoot = _indistinguishable_forefoot_patch_at_time(
-            evidence, source_side, row.get('sourceTimeSec'))
+            evidence, source_side, row.get('sourceTimeSec'), clock=patch_clock)
         neutral_pitch_forefoot = _neutral_pitch_forefoot_patch_at_time(
-            evidence, source_side, row.get('sourceTimeSec'))
-        patch_support = observed_full_sole_patch_support_at_time(
-            evidence, source_side, row.get('sourceTimeSec'))
+            evidence, source_side, row.get('sourceTimeSec'), clock=patch_clock)
+        patch_support = _observed_full_sole_patch_support_at_time(
+            evidence, source_side, row.get('sourceTimeSec'), clock=patch_clock)
         point = {
             'jointName': joint,
             'supportKind': 'exact_timed_visual_contact',
@@ -3940,6 +4109,11 @@ def observe_stationary_sole_intervals(video_path, source_pose_reference, evidenc
             'decisions': conclusions,
             'sourcePoseTrackProof': track_proof,
             'frameObservations': frame_observations}
+        if clock_proof is not None:
+            from .sole_transition import review_boundaries
+            review_boundaries(result['feet'][side], side, answer, pages, cache_dir,
+                              model_identity, caption_images, result['framesPerChunk'],
+                              _STATIONARY_SOLE_REVIEW_IMAGES_PER_REQUEST)
     return result
 
 
@@ -4180,10 +4354,18 @@ def materialize_knee_support(payload, source_pose_reference):
     evidence = payload.get('sourceFootSupportEvidence') or {}
     observed = evidence.get('bodySupportObservation') or {}
     answer = validated_body_support_answer(observed) or {}
-    reference = source_pose_reference or {}
-    pose = reference.get('pose') or {}
+    reference = source_pose_reference if isinstance(source_pose_reference, dict) else {}
+    # Accept {digest, pose} and {digest, pose: {digest, pose}} like the sibling
+    # materializers; a nested reference must not silently drop a verified knee.
+    while isinstance(reference.get('pose'), dict) and isinstance(
+            reference['pose'].get('pose'), dict):
+        reference = {**reference['pose'],
+                     'sourceVideoSha256': reference.get('sourceVideoSha256')
+                     or reference['pose'].get('sourceVideoSha256')}
+    pose = reference.get('pose') if isinstance(reference.get('pose'), dict) else reference
     same_source = (bool(observed.get('sourceVideoSha256'))
-                   and reference.get('sourceVideoSha256') == observed.get('sourceVideoSha256')
+                   and (reference.get('sourceVideoSha256') or pose.get('sourceVideoSha256'))
+                   == observed.get('sourceVideoSha256')
                    and observed.get('sourceClock') == 'video_frame_zero_seconds')
     times = [frame.get('sourceTimeSec') for frame in pose.get('frames') or []]
     valid_clock = (len(times) >= 6 and all(isinstance(t, (int, float)) and np.isfinite(t)
@@ -4320,8 +4502,10 @@ def materialize_ankle_support(payload, source_pose, *, source_video_path=None):
             source_video_path, track_proof)
         if not receipts:
             continue
+        # The stationary track proof covers the whole source clock, so the
+        # verified samples bound one stationary run, not isolated instants.
+        bracket = [float(receipt['row']['sourceTimeSec']) for receipt in receipts]
         for receipt in receipts:
-            timestamp = float(receipt['row']['sourceTimeSec'])
             contacts.append({'jointName': name,
                              'supportKind': 'observed_stationary_ankle_restraint',
                              'contactMotion': 'stationary', 'verticalOnly': False,
@@ -4330,8 +4514,8 @@ def materialize_ankle_support(payload, source_pose, *, source_video_path=None):
                              'anchorGroupId': f'observed-stationary-ankle-restraint:{name}',
                              'sourceTimeBasis': 'absolute_source_video',
                              'sourceClock': 'video_frame_zero_seconds',
-                             'sourcePoseStartTimeSec': timestamp,
-                             'sourcePoseEndTimeSec': timestamp,
+                             'sourcePoseStartTimeSec': min(bracket),
+                             'sourcePoseEndTimeSec': max(bracket),
                              'startRatio': 0., 'endRatio': 1.,
                              'sourceVideoSha256': observed['sourceVideoSha256'],
                              'nonFootSupportReceipt': receipt})

@@ -39,7 +39,9 @@ from exercise_motion_pkg.bake_and_rank import (
     expand_ranked_candidates_for_source_windows,
     first_attempt_portfolio_size,
     first_attempt_readiness_assessment,
+    exercise_motion_contract_from_candidate,
     generate_candidate_motion,
+    generation_support_evidence_for_cut,
     limit_bake_fallback_candidates,
     load_ranked_candidates_manifest,
     prepare_candidate_input_video,
@@ -728,8 +730,17 @@ def wave_retry_disposition(state: dict[str, Any]) -> str:
         "no_source_passed_exact_window_validation", "source_turn_deferred",
         "no_reconstruction_ready_source", "no_approved_discovery_candidates",
         "same_input_progress_budget_exhausted",
+        # Every remaining cut is evidence-exhausted for its recorded dependencies: advance to
+        # distinct sources or park. Re-running the legacy bake would repeat the same review.
+        "source_evidence_exhausted",
     }:
         return "next_source"
+    if source.get("noNewWork") is True and not source.get("error"):
+        # Every exhaustion outcome (spent turn budget, every retained candidate already attempted,
+        # filtered or unavailable candidates) records noNewWork without an error: no actionable
+        # input remains, so park instead of re-running the legacy bake. Infrastructure retries
+        # are reserved for states that carry an actual error or no exhaustion proof.
+        return "source_work_parked"
     return "retry_infrastructure"
 
 
@@ -1389,6 +1400,25 @@ def _utc_now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+def _attach_generation_support_evidence(
+    kwargs: dict[str, Any], item: Any, candidate: RankedCandidate, video_path: Path,
+    caption_images: Callable[..., str],
+) -> None:
+    """Give the staged generation the same support evidence the later bake passes.
+
+    The processed-stage cache keys on that evidence; without it the bake's identical-looking
+    call missed the cache and repeated structural refinement and the rest of post-neural work.
+    """
+    if not callable_accepts_keyword(generate_candidate_motion, "source_foot_support_evidence"):
+        return
+    evidence = generation_support_evidence_for_cut(
+        item.request.workspace / candidate.workspace_slug,
+        exercise_motion_contract_from_candidate(candidate.candidate),
+        caption_images, selected_video_path=video_path)
+    if evidence is not None:
+        kwargs["source_foot_support_evidence"] = evidence
+
+
 def _candidate_key(candidate: RankedCandidate) -> str:
     return f"{candidate.exercise_id}:{candidate.workspace_slug}"
 
@@ -1558,6 +1588,7 @@ def _progress_outcome_is_terminal(status: str, retry_disposition: str) -> bool:
         "export_manual_review",
         "needs_definition_review",
         "repair_contract",
+        "source_work_parked",
     }:
         return True
     if status in {"selected", "needs_manual_review", "no_selection"}:
@@ -1671,6 +1702,25 @@ def _session_timing_manifest(session: object) -> dict[str, Any]:
         return {}
     payload = timing_manifest()
     return dict(payload) if isinstance(payload, dict) else {}
+
+
+def _record_attempt_support_observability(
+    request: BakeAndRankRequest, candidate: RankedCandidate, selected_video: Path,
+) -> None:
+    """Record measured foot visibility from the cut's cached landmarks for later ranking."""
+    from . import foot_contact_observation as fco
+    from .source_observability import (
+        foot_landmark_visibility_measurement, record_support_observability, support_observability_root,
+    )
+    try:
+        measurement = foot_landmark_visibility_measurement(
+            fco.load_cached_foot_landmarks(Path(selected_video)))
+        if measurement is not None:
+            record_support_observability(
+                support_observability_root(request.source_outcome_index, request.workspace),
+                candidate.video_id, fco._sha256_file(Path(selected_video)), measurement)
+    except (OSError, ValueError):
+        pass  # advisory ranking evidence must never fail an attempt
 
 
 def _wave_candidates(request: BakeAndRankRequest) -> list[RankedCandidate]:
@@ -1974,6 +2024,8 @@ def run_staged_bake_wave(
     render_futures: dict[str, Any] = {}
     render_workspaces: dict[str, Path] = {}
     heartbeat_stop = threading.Event()
+    from .gvhmr_prepare import start_for_wave
+    preparation = start_for_wave(items)
     try:
         if render_executor is not None:
             report = _run_staged_bake_wave(
@@ -2018,6 +2070,8 @@ def run_staged_bake_wave(
         raise
     finally:
         heartbeat_stop.set()
+        if preparation is not None:
+            preparation.close()
     if render_futures:
         drain_started = time.perf_counter()
         drained_prefetch = _drain_render_prefetch_futures(
@@ -2350,6 +2404,7 @@ def _run_staged_bake_wave(
         }
         if callable_accepts_keyword(generate_candidate_motion, "stage_identity"):
             kwargs["stage_identity"] = stage_identity
+        _attach_generation_support_evidence(kwargs, item, candidate, video_path, uncached_source_only)
         try:
             result = generate_candidate_motion(candidate, **kwargs)
         except BaseException as exc:
@@ -2408,6 +2463,10 @@ def _run_staged_bake_wave(
                     base_url=items[0].request.llama_cpp_base_url,
                 ))
             source_session = LazyLlamaCppVisionSession(items[0].request)
+            if not getattr(items[0].request, "shared_llama_server", False):
+                from exercise_motion_pkg.youtube import YouTubeRankingSettings
+                if isinstance(getattr(source_session, "settings", None), YouTubeRankingSettings):
+                    source_session.settings = source_session.settings.for_source_review()
             source_phase_started = time.perf_counter()
             source_phase_completed = False
             source_session_retained_for_empty_handoff = False
@@ -2777,7 +2836,8 @@ def _run_staged_bake_wave(
                     )
                     source_turn_budget.attempts_used = max(
                         source_turn_budget.attempts_used,
-                        len(historical_attempt_keys),
+                        len([key for key in historical_attempt_keys
+                             if key not in source_turn_budget.refunded_keys]),
                     )
                     source_turn_incomplete = False
                     source_turn_stop_reason: str | None = None
@@ -2981,6 +3041,7 @@ def _run_staged_bake_wave(
                                 persist_fn=_persist_exact_source_support_evidence,
                                 write_json_fn=_write_json_atomic,
                             )
+                            _record_attempt_support_observability(item.request, candidate, selected_video)
                             source_support_evidence = support_stage['evidence']
                             support_contract_status = support_stage['contractStatus']
                             support_evidence_refreshed = support_stage['refreshed']
@@ -3022,9 +3083,18 @@ def _run_staged_bake_wave(
                                     'reconstruction was not started.'
                                 )
                                 attempt['bodySupportContract'] = support_contract_status
-                                source_turn_incomplete = True
-                                source_turn_stop_reason = (
-                                    'source_support_contract_evidence_incomplete')
+                                cut_disposition = support_stage.get('cutDisposition')
+                                if cut_disposition:
+                                    attempt['cutDisposition'] = cut_disposition
+                                if (cut_disposition or {}).get('reused'):
+                                    source_turn_budget.refund_attempt(attempt['candidateKey'])
+                                    attempt['attemptRefunded'] = True
+                                if not (cut_disposition or {}).get('reused'):
+                                    # Exhausted evidence already recorded for this exact cut and
+                                    # dependencies is not new work: advance to distinct cuts.
+                                    source_turn_incomplete = True
+                                    source_turn_stop_reason = (
+                                        'source_support_contract_evidence_incomplete')
                                 source_event(
                                     f"Source attempt: {item.exercise_name} | video {candidate.video_id} | "
                                     "required support evidence remains unresolved; retaining source for review."
@@ -3040,6 +3110,11 @@ def _run_staged_bake_wave(
                                 attempt['failureOwner'] = 'source_evidence'
                                 attempt['reasonTags'] = rejection_reasons
                                 attempt['sourceContactReadiness'] = readiness
+                                if support_stage.get('cutDisposition'):
+                                    attempt['cutDisposition'] = support_stage['cutDisposition']
+                                    if support_stage['cutDisposition'].get('reused'):
+                                        source_turn_budget.refund_attempt(attempt['candidateKey'])
+                                        attempt['attemptRefunded'] = True
                                 if {'source_support_observation_invalid',
                                         'source_support_evidence_persistence_unavailable'}.intersection(
                                             rejection_reasons):
@@ -3050,6 +3125,25 @@ def _run_staged_bake_wave(
                                     "support evidence remains unresolved after the bounded exact-cut observation; "
                                     f"retaining source for review: {attempt['reasonTags']}"
                                 )
+                                continue
+                            pending_disposition = support_stage.get('cutDisposition') or {}
+                            if (reconstruction_only_pending
+                                    and pending_disposition.get('status') == 'pending_inference_terminal'
+                                    and pending_disposition.get('reused')):
+                                # The same cut, evidence, policies and inference code already
+                                # ended pending with no publishable path: not new work.
+                                attempt['status'] = 'needs_source_review'
+                                attempt['failureOwner'] = 'source_evidence'
+                                attempt['reasonTags'] = [
+                                    'pending_inference_terminal', *pending_disposition.get('reasons', [])]
+                                attempt['cutDisposition'] = pending_disposition
+                                source_turn_budget.refund_attempt(attempt['candidateKey'])
+                                attempt['attemptRefunded'] = True
+                                source_event(
+                                    f"Source attempt: {item.exercise_name} | video {candidate.video_id} | "
+                                    "pending support inference already ended for this exact cut and "
+                                    f"dependencies ({', '.join(pending_disposition.get('reasons', []))}); "
+                                    "not reconstructing it again.")
                                 continue
                             if reconstruction_only_pending:
                                 attempt['sourceSupportQualification'] = {
@@ -3338,6 +3432,21 @@ def _run_staged_bake_wave(
                             source_state["status"] = "needs_source_review"
                             source_state["failureReason"] = "source_review_incomplete"
                     elif not selected_sources and not item_states[item.exercise_id]["source"].get("deferred"):
+                        review_attempts = [a for a in attempts if a.get("status") == "needs_source_review"]
+                        if review_attempts and all(
+                                (a.get("cutDisposition") or {}).get("reused") for a in review_attempts):
+                            # Every remaining cut is already known to be evidence-exhausted for
+                            # these exact dependencies: end with the named blockers, not a generic
+                            # "no usable source".
+                            with checkpoint_lock:
+                                source_state = item_states[item.exercise_id]["source"]
+                                source_state["status"] = "needs_source_review"
+                                source_state["failureReason"] = "source_evidence_exhausted"
+                                source_state["blockers"] = [
+                                    {"cutKey": a["cutDisposition"].get("cutKey"),
+                                     "reasons": a["cutDisposition"].get("reasons"),
+                                     "videoId": a.get("videoId")}
+                                    for a in review_attempts]
                         attempted_keys = [attempt["candidateKey"] for attempt in attempts]
                         attempted_video_ids = [
                             attempt["videoId"] for attempt in attempts if attempt.get("videoId")
@@ -3700,6 +3809,8 @@ def _run_staged_bake_wave(
         }
         if callable_accepts_keyword(generate_candidate_motion, "stage_identity"):
             generate_kwargs["stage_identity"] = stage_identity
+        _attach_generation_support_evidence(
+            generate_kwargs, item, candidate, selected_video_path, cached_source_only)
         if (
             (generation_session is not None or accelerator_phase is not None)
             and callable_accepts_keyword(generate_candidate_motion, "run_reconstruction_exclusive")
@@ -3843,6 +3954,11 @@ def _run_staged_bake_wave(
                             attempt["reconstructionFailure"] = failure_details
                         if isinstance(exc, RawMotionRejected):
                             attempt["rawReconstructionMotionGate"] = exc.gate
+                            if exc.reused_from:
+                                attempt["effectiveInputReuse"] = {
+                                    "reusedReceiptFrom": exc.reused_from,
+                                    "effectiveInputIdentity": exc.effective_input_identity,
+                                }
                             candidate_workspace = item.request.workspace / candidate.workspace_slug
                             attempt["artifactRetention"] = apply_artifact_retention_policy(
                                 candidate_workspace,

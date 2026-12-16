@@ -1584,6 +1584,17 @@ def material_anchored_source_target(points, names, native_foot_tracks, payload, 
         stationary_sides = [side for side, spec in frame_specs.items()
                             if spec["kind"] == "stationary"]
         candidates = [("zero", np.zeros(3, dtype=float))]
+        # If both the displacement and history costs are zero, this first
+        # admissible candidate wins every tie. No vertical scan or sphere
+        # construction can improve it. Keep the smoothing pass below.
+        if previous is None or not np.any(previous):
+            zero = candidates[0][1]
+            trial = evaluate(frame, zero, frame_specs)
+            if trial is not None and trial["maxError"] <= 2.0 + 1e-9:
+                selected[frame] = ("zero", zero, trial)
+                policy_counts["zero"] = policy_counts.get("zero", 0) + 1
+                previous = zero
+                continue
         if previous is not None:
             candidates.append(("previous", np.asarray(previous, dtype=float)))
         best_vertical = None
