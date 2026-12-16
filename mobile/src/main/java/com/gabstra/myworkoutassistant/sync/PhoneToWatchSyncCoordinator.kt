@@ -23,6 +23,10 @@ import com.gabstra.myworkoutassistant.shared.datalayer.SyncUiGateRuntime
 import com.gabstra.myworkoutassistant.shared.datalayer.SyncProgressSession
 import com.gabstra.myworkoutassistant.shared.datalayer.SyncProgressUpdate
 import com.gabstra.myworkoutassistant.shared.datalayer.WearProgressAcceptanceSession
+import androidx.room.withTransaction
+import com.gabstra.myworkoutassistant.shared.AppDatabase
+import com.gabstra.myworkoutassistant.shared.sync.HistorySyncSnapshot
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -374,7 +378,22 @@ object PhoneToWatchSyncCoordinator {
             verification = challenge?.let { SyncVerification.VERIFYING },
         )
         setManualSyncState(probing)
-        if (!checkWearSyncEndpoint(appContext, challenge)) {
+        val batch = PhoneInventoryBatch(Profiles.profiles(appContext).map { it.id })
+        val reachable = coroutineScope {
+            if (challenge == null) launch(Dispatchers.IO) {
+                try {
+                    for (profile in batch.profiles) {
+                        val db = AppDatabase.getDatabase(appContext, profile)
+                        db.withTransaction { HistorySyncSnapshot.warm(db) }
+                    }
+                } catch (e: Exception) {
+                    if (e is kotlinx.coroutines.CancellationException) throw e
+                    Log.w("DataLayerSync", "Proof warmup unavailable; validate during send", e)
+                }
+            }
+            checkWearSyncEndpoint(appContext, challenge, batch)
+        }
+        if (!reachable) {
             Log.d(TAG, "manual sync: Wear endpoint unavailable; foreground sync not started")
             clearManualSyncState()
             return false
@@ -413,7 +432,7 @@ object PhoneToWatchSyncCoordinator {
             } else {
                 if (challenge != null) setManualSyncState(probing.copy(verification = null, peerReachable = true))
                 // A miss takes the normal manual path, never a reduced retention snapshot.
-                MobileSyncToWatchWorker.enqueueManual(appContext)
+                MobileSyncToWatchWorker.enqueueManual(appContext, inventoryId = batch.id)
                 // [cancelManualSyncToWatch] bumps the generation outside this mutex and then
                 // cancels the unique chain. If the bump lands while the chain is being enqueued,
                 // that cancellation can run before the chain exists, which would let the
@@ -436,11 +455,11 @@ object PhoneToWatchSyncCoordinator {
     @Volatile private var wearStartTransaction: String? = null
 
     @Synchronized
-    internal fun expectWearTransferStart(transactionId: String) {
+    internal fun expectWearTransferStart(transactionId: String, acknowledged: Boolean = true) {
         if (transactionId != activeTransactionId.get()) return
         wearStartTransaction = transactionId
-        // The ordinary handshake ACK is also proof of receipt if the UI cue was lost.
-        showConnectingIfPending(transactionId)
+        // A batch inventory is not evidence that the next profile has started on Wear.
+        if (acknowledged) showConnectingIfPending(transactionId)
     }
 
     @Synchronized
@@ -714,6 +733,7 @@ object PhoneToWatchSyncCoordinator {
     ): SyncProgressUpdate? {
         if (activeTransactionId.get() != transactionId) return null
         if (!progressSession.isActiveTransaction(transactionId)) return null
+        showConnectingIfPending(transactionId)
         val currentPhase = activeWorkerSyncState.get()?.phase
         if (currentPhase != null && phase.ordinal < currentPhase.ordinal) return null
         if (phase == SyncPhase.TRANSFERRING && progress == 0f && currentPhase == SyncPhase.CONNECTING) {

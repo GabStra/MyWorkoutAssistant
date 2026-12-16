@@ -56,6 +56,16 @@ class HistorySyncSnapshot private constructor(
             return proofs.takeIf { completed.size == it.size && completed.all { id -> id.toString() in proofs } }
         }
 
+        /** Only derived proofs are warmed. The eventual send/merge rechecks its own snapshot. */
+        suspend fun warm(database: AppDatabase) {
+            val sql = database.openHelper.writableDatabase
+            check(sql.inTransaction())
+            val missing = sql.query("""SELECT 1 FROM workout_history h
+                LEFT JOIN sync_history_proof p ON p.historyId=h.id AND p.format=${HistoryProofCache.FORMAT}
+                WHERE h.isDone=1 AND p.historyId IS NULL LIMIT 1""").use { it.moveToFirst() }
+            if (missing) load(database)
+        }
+
         suspend fun load(database: AppDatabase): HistorySyncSnapshot {
             val sql = database.openHelper.writableDatabase
             check(sql.inTransaction()) { "History proofs require a consistent database snapshot" }

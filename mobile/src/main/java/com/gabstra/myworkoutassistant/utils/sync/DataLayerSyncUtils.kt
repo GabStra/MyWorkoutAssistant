@@ -2,6 +2,9 @@ package com.gabstra.myworkoutassistant
 
 import com.gabstra.myworkoutassistant.shared.sync.SyncProof
 import com.gabstra.myworkoutassistant.sync.VerifiedManualSync
+import com.gabstra.myworkoutassistant.sync.PhoneInventoryBatch
+import com.gabstra.myworkoutassistant.sync.PhoneToWatchSyncCoordinator
+import com.gabstra.myworkoutassistant.shared.sync.ProfileInventoryBatch
 import android.annotation.SuppressLint
 import android.content.ContentUris
 import android.content.ContentValues
@@ -183,6 +186,16 @@ class MovementV2SyncDeferredException :
 
 // Helper object to manage sync handshake state
 object SyncHandshakeManager {
+    private val inventoryRequests = ConcurrentHashMap<String, PhoneInventoryBatch>()
+
+    internal fun requestInventory(transaction: String, request: PhoneInventoryBatch?, map: com.google.android.gms.wearable.DataMap) {
+        if (request == null) return
+        val bytes = ProfileInventoryBatch.request(request.profiles) ?: return
+        inventoryRequests[transaction] = request
+        map.putByteArray(ProfileInventoryBatch.KEY, bytes)
+        map.putBoolean(SharedStoreTransfer.ACK_KEY, true)
+    }
+
     internal val challenges = ConcurrentHashMap<String, VerifiedManualSync.Challenge>()
     data class Offer(val node: String, val store: ByteArray, val delta: ByteArray?, val replay: ByteArray?)
     private val sharedStoreOffers = ConcurrentHashMap<String, Offer>()
@@ -238,10 +251,15 @@ object SyncHandshakeManager {
     fun completeAck(
         transactionId: String, nodeId: String? = null, storeHash: ByteArray? = null,
         delta: ByteArray? = null, replay: ByteArray? = null, verifiedManifest: String? = null,
+        inventory: ByteArray? = null,
     ) {
         val waiter = pendingAcks.remove(transactionId) ?: return
         challenges.remove(transactionId)?.let {
             it.verified = nodeId == it.node && verifiedManifest == it.manifest
+        }
+        val batch = inventoryRequests.remove(transactionId)
+        if (nodeId != null && storeHash != null && inventory != null) {
+            batch?.accept(nodeId, storeHash, inventory)
         }
         if (nodeId != null && (storeHash?.size == 32 || delta != null)) {
             sharedStoreOffers[transactionId] = Offer(nodeId, storeHash ?: byteArrayOf(), delta, replay)
@@ -285,6 +303,7 @@ object SyncHandshakeManager {
     }
 
     fun cleanup(transactionId: String) {
+        inventoryRequests.remove(transactionId)
         sharedStoreOffers.remove(transactionId)
         progressListeners.remove(transactionId)
         pendingAcks.remove(transactionId)?.cancel()
@@ -362,6 +381,8 @@ suspend fun sendSyncRequest(
     profileId: String? = null,
     profileName: String? = null,
     profilePosition: String? = null,
+    batchId: String? = null,
+    remainingProfiles: List<String> = emptyList(),
 ): Boolean {
     val maxRetries = 3
     var attempt = 0
@@ -397,6 +418,9 @@ suspend fun sendSyncRequest(
                 // The watch keeps its sync overlay up while more profile transactions follow.
                 dataMap.putBoolean("hasFollowUp", hasFollowUp)
                 dataMap.putBoolean(DataLayerPaths.SYNC_SCHEDULED_PROGRESS_KEY, true)
+                if (batchId != null && remainingProfiles.isNotEmpty()) {
+                    SyncHandshakeManager.requestInventory(transactionId, PhoneInventoryBatch(remainingProfiles, batchId), dataMap)
+                }
                 if (profileId != null) {
                     dataMap.putBoolean(SharedStoreTransfer.ACK_KEY, true)
                     dataMap.putBoolean(IncrementalTransfer.KEY, true)
@@ -587,12 +611,14 @@ suspend fun sendWorkoutStore(dataClient: DataClient, workoutStore: WorkoutStore)
  */
 internal suspend fun checkWearSyncEndpoint(
     context: android.content.Context, challenge: VerifiedManualSync.Challenge? = null,
+    batch: PhoneInventoryBatch? = null,
 ): Boolean {
     val appContext = context.applicationContext
     val dataClient = Wearable.getDataClient(appContext)
     return probeWearSyncEndpoint(
         challenge = challenge,
-        transactionId = challenge?.transaction ?: UUID.randomUUID().toString(),
+        batch = batch,
+        transactionId = challenge?.transaction ?: batch?.id ?: UUID.randomUUID().toString(),
         sendRequest = { request -> Tasks.await(dataClient.putDataItem(request)) },
         cleanupRequest = { path ->
             val uri = Uri.Builder().scheme("wear").path(path).build()
@@ -620,6 +646,7 @@ internal suspend fun probeWearSyncEndpoint(
     transactionId: String = UUID.randomUUID().toString(),
     ackTimeoutMs: Long = 2 * DataLayerListenerService.HANDSHAKE_TIMEOUT_MS,
     challenge: VerifiedManualSync.Challenge? = null,
+    batch: PhoneInventoryBatch? = null,
 ): Boolean = withContext(Dispatchers.IO) {
     if (!connectionCheck()) {
         Log.d("DataLayerSync", "Wear sync endpoint probe skipped: no connected Wear node")
@@ -633,6 +660,7 @@ internal suspend fun probeWearSyncEndpoint(
             dataMap.putString("transactionId", transactionId)
             dataMap.putString("timestamp", System.currentTimeMillis().toString())
             dataMap.putBoolean("endpointProbe", true)
+            SyncHandshakeManager.requestInventory(transactionId, batch, dataMap)
             challenge?.let {
                 SyncHandshakeManager.challenges[transactionId] = it
                 dataMap.putString(SyncProof.KEY, it.manifest)
@@ -859,6 +887,8 @@ suspend fun sendAppBackup(
     phoneDisplaysPhases: Boolean = true,
     allowStoreReference: Boolean = false,
     onPayloadDigest: (String?) -> Unit = {},
+    batchId: String? = null,
+    remainingProfiles: List<String> = emptyList(),
 ) {
     val transactionId = UUID.randomUUID().toString()
     var transactionDataItemsMayExist = false
@@ -901,17 +931,24 @@ suspend fun sendAppBackup(
         cleanupAbandonedAppBackupPayloadDataItems(dataClient)
         onTransactionStarted(transactionId)
         
+        val negotiated = if (allowStoreReference && batchId != null && context != null) {
+            val node = runCatching { Tasks.await(Wearable.getNodeClient(context).connectedNodes).singleOrNull() }.getOrNull()
+            PhoneInventoryBatch.take(batchId, sendSnapshot.profileId, node?.id)
+        } else null
         // Hash only the frozen logical backup. The watch can prepare its offer in parallel.
         val payloadDigest = coroutineScope {
             val digest = async(Dispatchers.Default) {
                 if (sendSnapshot.identity == null) null
                 else runCatching { PhoneToWearContentDigest.of(frozenBackup) }.getOrNull()
             }
-            val handshakeSuccess = sendSyncRequest(
-                dataClient, transactionId, context, hasFollowUp,
-                sendSnapshot.profileId, sendSnapshot.profileName, profilePosition
-            )
-            if (!handshakeSuccess) throw SyncError.HandshakeError(transactionId, 0)
+            if (negotiated != null) {
+                Log.d("DataLayerSync", "Using negotiated profile inventory tx=$transactionId")
+                PhoneToWatchSyncCoordinator.expectWearTransferStart(transactionId, acknowledged = false)
+            } else if (!sendSyncRequest(
+                    dataClient, transactionId, context, hasFollowUp,
+                    sendSnapshot.profileId, sendSnapshot.profileName, profilePosition, batchId, remainingProfiles,
+                )
+            ) throw SyncError.HandshakeError(transactionId, 0)
             digest.await()
         }
         onPayloadDigest(payloadDigest)
@@ -919,7 +956,7 @@ suspend fun sendAppBackup(
         val completionWaiter = SyncHandshakeManager.registerCompletionWaiter(transactionId)
         val errorWaiter = SyncHandshakeManager.registerErrorWaiter(transactionId)
 
-        val offer = SyncHandshakeManager.takeSharedStoreOffer(transactionId)
+        val offer = negotiated ?: SyncHandshakeManager.takeSharedStoreOffer(transactionId)
         val compact = if (allowStoreReference && context != null && offer != null &&
             frozenBackup.IncludeWorkoutStore != false && sendSnapshot.identity != null
         ) runCatching {
@@ -957,6 +994,10 @@ suspend fun sendAppBackup(
             // Without this marker it never publishes SYNC_PROGRESS, so the phone stays at 0%.
             dataMap.putBoolean(DataLayerPaths.SYNC_PROGRESS_CAPABILITY_KEY, true)
             dataMap.putBoolean(DataLayerPaths.SYNC_RECEIPT_CLOCK_KEY, true)
+            if (negotiated != null) {
+                dataMap.putBoolean(ProfileInventoryBatch.KEY, true)
+                dataMap.putBoolean("hasFollowUp", hasFollowUp)
+            }
             dataMap.putBoolean(DataLayerPaths.SYNC_PHASE_DISPLAY_KEY, phoneDisplaysPhases)
             // Pin the profile destination on the start item. Wear keeps the receiver's active
             // profile unchanged and applies the backup to this named profile's database/store.

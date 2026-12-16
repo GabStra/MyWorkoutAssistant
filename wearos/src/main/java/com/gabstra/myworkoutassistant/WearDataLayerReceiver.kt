@@ -43,11 +43,16 @@ internal class WearDataLayerReceiver(
     private val syncProfileIdentity = SyncProfileIdentitySession()
     private val mainScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var followUpDeadlineJob: Job? = null
+    private var preparationDeadline: Job? = null
     private var completionDismissJob: Job? = null
 
     override fun onReceive(context: Context, intent: Intent) {
         activity.run {
             try {
+                if (intent.getBooleanExtra(DataLayerListenerService.APP_BACKUP_PREPARING, false)) {
+                    showPreparation()
+                    return
+                }
                 handleBackupStart(intent)
                 handleWorkoutStoreRefresh(intent)
                 handleBackupEnd(intent)
@@ -67,6 +72,24 @@ internal class WearDataLayerReceiver(
         mainScope.cancel()
     }
 
+    /** The probe is not a transfer and must never establish a transaction or an ACK.
+     * Keep the same loader through START so preparation is held once, not once per message. */
+    private fun showPreparation() {
+        if (syncSession.isActive || isLoadingVisible() || navController.currentDestination?.route == Screen.Workout.route) return
+        cancelPendingDismissals()
+        appViewModel.resetBackupSyncPresentation()
+        appViewModel.setBackupSyncPhase(SyncPhase.CONNECTING)
+        showLoadingIfNeeded()
+        preparationDeadline = mainScope.launch {
+            delay(30_000)
+            if (!syncSession.isActive && isLoadingVisible()) {
+                appViewModel.resetBackupSyncPresentation()
+                navController.popBackStack()
+            }
+            preparationDeadline = null
+        }
+    }
+
     private fun handleBackupStart(intent: Intent) {
         val appBackupStartJson = intent.getStringExtra(DataLayerListenerService.APP_BACKUP_START_JSON)
         val startAccepted = intent.getBooleanExtra(
@@ -77,6 +100,7 @@ internal class WearDataLayerReceiver(
             return
         }
         val transactionId = intent.getStringExtra(DataLayerListenerService.TRANSACTION_ID)
+        val alreadyPreparing = preparationDeadline != null && isLoadingVisible()
         Log.d("DataLayerSync", "Received APP_BACKUP_START_JSON - triggering loading screen")
         val startResult = syncSession.beginProfile(
             transactionId = transactionId,
@@ -110,6 +134,11 @@ internal class WearDataLayerReceiver(
                 transactionId,
                 intent.getStringExtra(PROFILE_NAME_KEY),
             )
+        }
+        if (!alreadyPreparing && startResult == ProfileStartResult.STARTED &&
+            intent.getBooleanExtra(com.gabstra.myworkoutassistant.shared.sync.ProfileInventoryBatch.KEY, false)
+        ) {
+            appViewModel.setBackupSyncPhase(SyncPhase.CONNECTING, syncProfileIdentity.nameFor(transactionId))
         }
         syncSession.updateProfileProgress(
             transactionId,
@@ -423,6 +452,8 @@ internal class WearDataLayerReceiver(
     }
 
     private fun cancelPendingDismissals() {
+        preparationDeadline?.cancel()
+        preparationDeadline = null
         followUpDeadlineJob?.cancel()
         followUpDeadlineJob = null
         completionDismissJob?.cancel()

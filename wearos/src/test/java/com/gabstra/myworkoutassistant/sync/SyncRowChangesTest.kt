@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.room.withTransaction
 import com.gabstra.myworkoutassistant.shared.AppDatabase
 import com.gabstra.myworkoutassistant.shared.WorkoutSchedule
+import com.gabstra.myworkoutassistant.shared.sync.ProfileInventoryBatch
 import java.util.UUID
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -48,5 +49,17 @@ class SyncRowChangesTest {
         db.withTransaction { applySchedules(db, emptyList(), active = true) }
         assertEquals(setOf(a.id.toString(), b.id.toString()), pending())
         assertTrue(dao.getAllSchedules().isEmpty())
+    }
+
+    @Test fun malformedBatchIsNotAValidPartialReply() {
+        val entry = ProfileInventoryBatch.Entry("a", ByteArray(32), byteArrayOf(1))
+        val encoded = ProfileInventoryBatch.encode(listOf(entry, entry.copy(profile = "b")))!!
+        assertEquals(listOf("a", "b"), ProfileInventoryBatch.decode(encoded, true).map { it.profile })
+        assertThrows(IllegalArgumentException::class.java) {
+            ProfileInventoryBatch.decode(ProfileInventoryBatch.encode(listOf(entry, entry))!!, true)
+        }
+        assertThrows(IllegalArgumentException::class.java) { ProfileInventoryBatch.decode(encoded, false) }
+        assertThrows(IllegalArgumentException::class.java) { ProfileInventoryBatch.decode(encoded + 0, true) }
+        assertNull(ProfileInventoryBatch.encode(listOf(entry.copy(inventory = ByteArray(80000)))))
     }
 }

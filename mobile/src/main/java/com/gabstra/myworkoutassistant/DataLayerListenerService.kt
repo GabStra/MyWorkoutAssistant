@@ -1711,24 +1711,17 @@ class DataLayerListenerService : WearableListenerService() {
                         }
 
                         Log.d("DataLayerSync", "Received SYNC_ACK for transaction: $transactionId")
-                        if (DataMapItem.fromDataItem(dataEvent.dataItem).dataMap
-                                .getBoolean(DataLayerPaths.SYNC_SCHEDULED_PROGRESS_KEY, false)) {
+                        val ack = DataMapItem.fromDataItem(dataEvent.dataItem).dataMap
+                        if (ack.getBoolean(DataLayerPaths.SYNC_SCHEDULED_PROGRESS_KEY, false)) {
                             PhoneToWatchSyncCoordinator.expectWearTransferStart(transactionId)
                         }
                         SyncHandshakeManager.completeAck(
                             transactionId, dataEvent.dataItem.uri.host,
-                            DataMapItem.fromDataItem(dataEvent.dataItem).dataMap.getByteArray(
-                                com.gabstra.myworkoutassistant.shared.sync.SharedStoreTransfer.ACK_KEY
-                            ),
-                            DataMapItem.fromDataItem(dataEvent.dataItem).dataMap.getByteArray(
-                                com.gabstra.myworkoutassistant.shared.sync.IncrementalTransfer.KEY
-                            ),
-                            DataMapItem.fromDataItem(dataEvent.dataItem).dataMap.getByteArray(
-                                com.gabstra.myworkoutassistant.shared.sync.DeltaReplay.KEY
-                            ),
-                            DataMapItem.fromDataItem(dataEvent.dataItem).dataMap.getString(
-                                com.gabstra.myworkoutassistant.shared.sync.SyncProof.KEY
-                            ),
+                            ack.getByteArray(com.gabstra.myworkoutassistant.shared.sync.SharedStoreTransfer.ACK_KEY),
+                            ack.getByteArray(com.gabstra.myworkoutassistant.shared.sync.IncrementalTransfer.KEY),
+                            ack.getByteArray(com.gabstra.myworkoutassistant.shared.sync.DeltaReplay.KEY),
+                            ack.getString(com.gabstra.myworkoutassistant.shared.sync.SyncProof.KEY),
+                            ack.getByteArray(com.gabstra.myworkoutassistant.shared.sync.ProfileInventoryBatch.KEY),
                         )
                     }
 

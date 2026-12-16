@@ -133,6 +133,8 @@ class MobileSyncToWatchWorker(
                     phoneDisplaysPhases = isGlobalSync,
                     profilePosition = profilePosition,
                     onPayloadDigest = { payloadDigest = it },
+                    batchId = if (runAttemptCount == 0) inputData.getString(INPUT_BATCH) else null,
+                    remainingProfiles = inputData.getStringArray(INPUT_REMAINING)?.toList().orEmpty(),
                 )
                 capture?.finish(appBackup.SyncSenderId, appBackup.SyncGeneration, payloadDigest)
                 if (isGlobalSync) {
@@ -186,6 +188,8 @@ class MobileSyncToWatchWorker(
         private const val TAG = "MobileSyncToWatchWorker"
         const val UNIQUE_WORK_NAME = "mobile_sync_to_watch"
         const val SYNC_TAG = "mobile_sync_to_watch_work"
+        private const val INPUT_BATCH = "inventory_batch"
+        private const val INPUT_REMAINING = "remaining_profiles"
         private const val INPUT_IS_MANUAL_SYNC = "is_manual_sync"
         private const val INPUT_PROFILE_ID = "profile_id"
         private const val INPUT_PROFILE_POSITION = "profile_position"
@@ -200,11 +204,12 @@ class MobileSyncToWatchWorker(
         }
 
         /** Manual sync exchanges every profile, even those previously confirmed. */
-        suspend fun enqueueManual(context: Context, fingerprint: String? = null) {
+        suspend fun enqueueManual(context: Context, fingerprint: String? = null, inventoryId: String? = null) {
             enqueueInternal(
                 context,
                 ExistingWorkPolicy.REPLACE,
                 isManualSync = true,
+                inventoryId = inventoryId,
                 fingerprint = fingerprint,
             )
         }
@@ -235,6 +240,7 @@ class MobileSyncToWatchWorker(
             context: Context,
             policy: ExistingWorkPolicy,
             isManualSync: Boolean = false,
+            inventoryId: String? = null,
             fingerprint: String? = null,
         ) {
             val appContext = context.applicationContext
@@ -251,12 +257,19 @@ class MobileSyncToWatchWorker(
                 }
                 return
             }
+            // Manual runs already negotiated on the endpoint probe. Other chains piggyback
+            // the remaining inventories on their first profile handshake.
+            val remaining = jobs.drop(1).map { it.profileId }
+                .takeIf { inventoryId == null && it.size in 1..32 && it.all { id -> id.length <= 64 } }
+            val batchId = inventoryId ?: remaining?.let { UUID.randomUUID().toString() }
             val requests = jobs.mapIndexed { index, job ->
                 OneTimeWorkRequestBuilder<MobileSyncToWatchWorker>()
                     .setInputData(
                         workDataOf(
                             INPUT_IS_MANUAL_SYNC to isManualSync,
                             INPUT_PROFILE_ID to job.profileId,
+                            INPUT_BATCH to batchId,
+                            INPUT_REMAINING to if (index == 0) remaining?.toTypedArray() else null,
                             INPUT_PROFILE_POSITION to "${index + 1}/${jobs.size}",
                             INPUT_IS_FINAL_JOB to job.isFinalJob,
                             INPUT_IS_GLOBAL_SYNC to true,

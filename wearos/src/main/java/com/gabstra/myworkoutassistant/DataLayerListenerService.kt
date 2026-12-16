@@ -33,6 +33,7 @@ import com.gabstra.myworkoutassistant.shared.sync.IncrementalTransfer
 import com.gabstra.myworkoutassistant.shared.sync.SectionReferences
 import com.gabstra.myworkoutassistant.sync.applySchedules
 import com.gabstra.myworkoutassistant.sync.rowChanges
+import com.gabstra.myworkoutassistant.shared.sync.ProfileInventoryBatch
 import com.gabstra.myworkoutassistant.shared.sync.DeltaReplay
 import kotlinx.coroutines.sync.withLock
 import com.gabstra.myworkoutassistant.shared.datalayer.DataLayerPaths
@@ -1605,8 +1606,16 @@ class DataLayerListenerService : WearableListenerService() {
 
                             val isEndpointProbe = dataMap.getBoolean("endpointProbe", false)
                             val challenge = if (isEndpointProbe) dataMap.getString(SyncProof.KEY) else null
-                            if (challenge != null && !hasStartedSync && currentTransactionId == null) {
-                                uri.host?.let { WearVerification.checking(tid, it) }
+                            if (isEndpointProbe && !hasStartedSync && currentTransactionId == null) {
+                                uri.host?.let { source ->
+                                    if (challenge != null) WearVerification.checking(tid, source)
+                                    else if (dataMap.containsKey(ProfileInventoryBatch.KEY)) {
+                                        sendBroadcast(Intent(INTENT_ID).apply {
+                                            putExtra(APP_BACKUP_PREPARING, true)
+                                            setPackage(packageName)
+                                        })
+                                    }
+                                }
                             }
                             if (!isEndpointProbe) {
                                 WearVerification.clear()
@@ -1666,7 +1675,9 @@ class DataLayerListenerService : WearableListenerService() {
                                 tid,
                                 isEndpointProbe,
                             )
-                            (if (hold != null) SyncAckHoldGate.holdScope else scope).launch {
+                            // Inventory queries can outlive the transient WearableListenerService binding.
+                            // The process session owns the reply, just like backup processing and phase ACKs.
+                            (if (hold != null) SyncAckHoldGate.holdScope else DataLayerSyncSession.scope).launch {
                                 var ackSent = false
                                 try {
                                     if (hold != null) {
@@ -1684,12 +1695,13 @@ class DataLayerListenerService : WearableListenerService() {
                                         tid
                                     )
                                     val ackDataMapRequest = PutDataMapRequest.create(ackPath)
-                                    if (challenge != null && matchesManualProof(challenge)) {
+                                    val verified = challenge != null && matchesManualProof(challenge)
+                                    if (verified) {
                                         ackDataMapRequest.dataMap.putString(SyncProof.KEY, challenge)
                                     }
                                     ackDataMapRequest.dataMap.putString("transactionId", tid)
                                     ackDataMapRequest.dataMap.putBoolean(DataLayerPaths.SYNC_SCHEDULED_PROGRESS_KEY, true)
-                                    if (dataMap.getBoolean(SharedStoreTransfer.ACK_KEY, false)) {
+                                    if (!verified && dataMap.getBoolean(SharedStoreTransfer.ACK_KEY, false)) {
                                         SharedStoreTransfer.advertisedHash(WorkoutStoreRepository.sharedFile(applicationContext))?.let {
                                             ackDataMapRequest.dataMap.putByteArray(SharedStoreTransfer.ACK_KEY, it)
                                         }
@@ -1726,6 +1738,15 @@ class DataLayerListenerService : WearableListenerService() {
                                         WatchInstallIdentity.get(this@DataLayerListenerService),
                                     )
 
+                                    if (!verified) {
+                                        dataMap.getByteArray(ProfileInventoryBatch.KEY)?.let { request ->
+                                            val ack = ackDataMapRequest.dataMap
+                                            val used = ack.getByteArray(IncrementalTransfer.KEY)?.size ?: 0
+                                            inventoryReply(request)?.takeIf { it.size + used <= 80 * 1024 }?.let {
+                                                ack.putByteArray(ProfileInventoryBatch.KEY, it)
+                                            }
+                                        }
+                                    }
                                     val ackRequest =
                                         ackDataMapRequest.asPutDataRequest().setUrgent()
                                     val task = dataClient.putDataItem(ackRequest)
@@ -2081,6 +2102,11 @@ class DataLayerListenerService : WearableListenerService() {
                                 )
 
                                 resetBackupChunkState(transactionId)
+                                val batched = dataMap.getBoolean(ProfileInventoryBatch.KEY, false)
+                                if (batched && transactionId != null) {
+                                    WearVerification.clear()
+                                    followUpTransactions.remember(transactionId, dataMap.getBoolean("hasFollowUp", false))
+                                }
                                 if (transactionId != null && dataMap.getBoolean(DataLayerPaths.SYNC_RECEIPT_CLOCK_KEY, false)) {
                                     synchronized(syncProgressDispatchLock) {
                                         syncProgressEchoStateByTransaction[transactionId] = SyncProgressEchoState(useReceiptClock = true)
@@ -2098,6 +2124,7 @@ class DataLayerListenerService : WearableListenerService() {
                                 val intent = Intent(INTENT_ID).apply {
                                     putExtra(APP_BACKUP_START_JSON, APP_BACKUP_START_JSON)
                                     putExtra(APP_BACKUP_START_ACCEPTED, true)
+                                    putExtra(ProfileInventoryBatch.KEY, batched)
                                     putExtra(TRANSACTION_ID, transactionId)
                                     putExtra(
                                         APP_BACKUP_ACKNOWLEDGED_PROGRESS,
@@ -3163,6 +3190,25 @@ class DataLayerListenerService : WearableListenerService() {
         }
     }
 
+    private suspend fun inventoryReply(request: ByteArray): ByteArray? = try {
+        val entries = ProfileInventoryBatch.decode(request, response = false)
+        val known = Profiles.profiles(applicationContext).map { it.id }.toSet()
+        require(entries.all { it.profile in known })
+        ProfileInventoryBatch.encode(entries.map { entry ->
+            val db = AppDatabase.getDatabase(applicationContext, entry.profile)
+            db.withTransaction { HistorySyncSnapshot.warm(db) }
+            val fresh = IncrementalTransfer.offer(applicationContext, db, sections = true)
+            ProfileInventoryBatch.Entry(
+                entry.profile, DeltaReplay.advertisedPacket(entry.profile),
+                DeltaReplay.offerReply(entry.hint, fresh),
+            )
+        })
+    } catch (e: Exception) {
+        if (e is kotlinx.coroutines.CancellationException) throw e
+        Log.w(TAG, "Cannot negotiate batch; use per-profile requests", e)
+        null
+    }
+
     override fun onDestroy() {
         if (activeService === this) {
             activeService = null
@@ -3348,6 +3394,7 @@ class DataLayerListenerService : WearableListenerService() {
         const val ERROR_LOGS_SYNC_PATH = "/errorLogsSync"
         const val INTENT_ID = "com.gabstra.myworkoutassistant.workoutstore"
         const val WORKOUT_STORE_JSON = "workoutStoreJson"
+        const val APP_BACKUP_PREPARING = "appBackupPreparing"
         const val APP_BACKUP_START_JSON = "appBackupStartJson"
         const val APP_BACKUP_START_ACCEPTED = "appBackupStartAccepted"
         const val APP_BACKUP_START_FRACTION = "appBackupStartFraction"
