@@ -42,6 +42,7 @@ fun reconcileIncomingCompletionSync(
     journal: List<CompletionSyncJournal>, current: WorkoutStore, incoming: WorkoutStore?,
     incomingHistoryIds: Set<UUID>, senderIsRetired: Boolean = false,
     incomingSetHistories: List<SetHistory> = emptyList(),
+    restoringOrphans: Map<UUID, UUID> = emptyMap(),
 ): CompletionSyncReconciliation {
     validateIncomingIdentity(previous, sender, generation, journal, current, incoming, incomingHistoryIds, senderIsRetired)
     if (journal.isEmpty()) {
@@ -51,6 +52,17 @@ fun reconcileIncomingCompletionSync(
     val incomingStore = requireNotNull(incoming)
     val gson = backupGson()
     val latestByWorkout = journal.map { entry -> entry to gson.fromJson(entry.desired, Workout::class.java) }
+        // An older local reset could leave a journal but no history or recovery intent.
+        // Only retire that proof when the same phone restores the completed session and
+        // both stores already agree. Live entries for this workout still validate below.
+        .filterNot { (entry, desired) ->
+            if (previous == null || previous.sender != sender ||
+                restoringOrphans[entry.historyId] != desired.id
+            ) return@filterNot false
+            val local = current.workouts.singleOrNull { it.id == desired.id }
+            val remote = incomingStore.workouts.singleOrNull { it.id == desired.id }
+            local != null && local.workoutComponents == remote?.workoutComponents
+        }
         .groupBy { it.second.id }
     latestByWorkout.forEach { (workoutId, entries) ->
         val desired = entries.last().second
@@ -119,15 +131,15 @@ fun validateIncomingCompletionSync(
     journal: List<CompletionSyncJournal>, current: WorkoutStore, incoming: WorkoutStore?,
     incomingHistoryIds: Set<UUID>, senderIsRetired: Boolean = false,
     incomingSetHistories: List<SetHistory> = emptyList(),
+    restoringOrphans: Map<UUID, UUID> = emptyMap(),
 ): List<UUID> = reconcileIncomingCompletionSync(
     previous, sender, generation, journal, current, incoming,
-    incomingHistoryIds, senderIsRetired, incomingSetHistories,
+    incomingHistoryIds, senderIsRetired, incomingSetHistories, restoringOrphans,
 ).journalIds
 
-private fun validateIncomingIdentity(
+internal fun validateSyncOrder(
     previous: IncomingSyncFence?, sender: String?, generation: Long?,
-    journal: List<CompletionSyncJournal>, current: WorkoutStore, incoming: WorkoutStore?,
-    incomingHistoryIds: Set<UUID>, senderIsRetired: Boolean,
+    journal: List<CompletionSyncJournal>, senderIsRetired: Boolean,
 ) {
     val versioned = !sender.isNullOrBlank() && generation != null && generation > 0
     require((sender == null && generation == null) || versioned) { "Incomplete sync snapshot identity" }
@@ -137,12 +149,21 @@ private fun validateIncomingIdentity(
         check(!senderIsRetired) { "A replaced phone cannot sync older snapshots" }
         if (previous.sender == sender) {
             check(generation!! > previous.generation) { "Older sync snapshot rejected" }
-        } else {
-            check(incoming != null) { "A replacement phone must send the complete workout store" }
-            val local = current.workouts.associate { it.id to it.workoutComponents }
-            val remote = incoming.workouts.associate { it.id to it.workoutComponents }
-            check(local == remote) { "Phone and watch workout changes conflict; reconcile them before syncing" }
         }
+    }
+}
+
+private fun validateIncomingIdentity(
+    previous: IncomingSyncFence?, sender: String?, generation: Long?,
+    journal: List<CompletionSyncJournal>, current: WorkoutStore, incoming: WorkoutStore?,
+    incomingHistoryIds: Set<UUID>, senderIsRetired: Boolean,
+) {
+    validateSyncOrder(previous, sender, generation, journal, senderIsRetired)
+    if (previous != null && previous.sender != sender) {
+        check(incoming != null) { "A replacement phone must send the complete workout store" }
+        val local = current.workouts.associate { it.id to it.workoutComponents }
+        val remote = incoming.workouts.associate { it.id to it.workoutComponents }
+        check(local == remote) { "Phone and watch workout changes conflict; reconcile them before syncing" }
     }
     if (journal.isEmpty()) return
     check(journal.all { it.historyId in incomingHistoryIds }) { "Phone snapshot does not contain completed watch histories" }

@@ -134,6 +134,19 @@ interface WorkoutHistoryDao {
     @Query("SELECT * FROM completion_sync_journal ORDER BY rowid")
     suspend fun getCompletionSyncJournal(): List<CompletionSyncJournal>
 
+    @Query("""
+        SELECT j.historyId FROM completion_sync_journal j
+        WHERE NOT EXISTS (SELECT 1 FROM workout_history h WHERE h.id = j.historyId)
+          AND NOT EXISTS (SELECT 1 FROM completion_recovery r WHERE r.historyId = j.historyId)
+    """)
+    suspend fun getOrphanedCompletionIds(): List<UUID>
+
+    @Query("DELETE FROM completion_sync_journal")
+    suspend fun clearCompletionJournal()
+
+    @Query("DELETE FROM completion_recovery")
+    suspend fun clearCompletionRecovery()
+
     @Query("DELETE FROM completion_sync_journal WHERE historyId IN (:ids)")
     suspend fun deleteCompletionSyncJournal(ids: List<UUID>)
 

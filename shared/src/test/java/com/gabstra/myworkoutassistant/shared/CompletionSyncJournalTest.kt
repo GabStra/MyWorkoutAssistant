@@ -20,6 +20,28 @@ class CompletionSyncJournalTest {
     )
     private fun store(w: Workout) = WorkoutStore(workouts = listOf(w), birthDateYear = 1990, weightKg = 70.0, progressionPercentageAmount = 5.0)
     private val entryId = UUID.randomUUID()
+    @Test fun orphanRepairRequiresMatchingStoresSenderAndRestoredWorkoutAndPreservesLiveChecks() {
+        val template = workout(60)
+        val current = store(template)
+        val journal = CompletionSyncJournal(entryId, backupGson().toJson(workout(120)))
+        val live = journal.copy(historyId = UUID.randomUUID())
+        fun validate(
+            incoming: WorkoutStore = current,
+            sender: String = "phone",
+            restoredWorkout: UUID = workoutId,
+            entries: List<CompletionSyncJournal> = listOf(journal),
+        ) = validateIncomingCompletionSync(
+            IncomingSyncFence(sender = "phone", generation = 1), sender, 2L, entries,
+            current, incoming, entries.map { it.historyId }.toSet(),
+            restoringOrphans = mapOf(entryId to restoredWorkout),
+        )
+        assertEquals(listOf(entryId), validate())
+        assertThrows(IllegalStateException::class.java) { validate(incoming = store(workout(90))) }
+        assertThrows(IllegalStateException::class.java) { validate(sender = "other") }
+        assertThrows(IllegalStateException::class.java) { validate(restoredWorkout = UUID.randomUUID()) }
+        assertThrows(IllegalStateException::class.java) { validate(entries = listOf(live, journal)) }
+    }
+
     @Test fun staleAndReorderedPayloadsCannotOverwriteCompletedWorkout() {
         val desired = workout(120)
         val current = store(desired)

@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gabstra.myworkoutassistant.shared.AppDatabase
+import com.gabstra.myworkoutassistant.shared.CompletionSyncMutex
 import com.gabstra.myworkoutassistant.shared.ExerciseInfo
 import com.gabstra.myworkoutassistant.shared.ExerciseInfoDao
 import com.gabstra.myworkoutassistant.shared.ExerciseSessionProgression
@@ -1850,17 +1851,27 @@ open class WorkoutViewModel(
 
     fun resetAll() {
         workoutTimerService.unregisterAll()
-        resetWorkoutStore()
-        workoutStoreRepository.saveWorkoutStore(workoutStore)
+        val database = checkNotNull(persistenceDatabase)
+        val repository = workoutStoreRepository
         launchMain {
-            withContext(dispatchers.io) {
-                workoutHistoryDao.deleteAll()
-                setHistoryDao.deleteAll()
-                restHistoryDao.deleteAll()
-                exerciseInfoDao.deleteAll()
-                workoutRecordDao.deleteAll()
-                workoutScheduleDao.deleteAll()
-                exerciseInfoDao.deleteAll()
+            CompletionSyncMutex.mutex.withLock {
+                resetWorkoutStore()
+                val cleared = workoutStore
+                withContext(dispatchers.io) {
+                    repository.saveWorkoutStore(cleared)
+                    database.withTransaction {
+                        database.workoutHistoryDao().apply {
+                            deleteAll()
+                            clearCompletionJournal()
+                            clearCompletionRecovery()
+                        }
+                        database.setHistoryDao().deleteAll()
+                        database.restHistoryDao().deleteAll()
+                        database.exerciseInfoDao().deleteAll()
+                        database.workoutRecordDao().deleteAll()
+                        database.workoutScheduleDao().deleteAll()
+                    }
+                }
             }
         }
     }
