@@ -612,7 +612,7 @@ internal class CompletedReview(
             row.executionSequence to ExercisesPageRowModel(
                 rowIndex = 0, key = row.id.toString(), contentType = ExercisesPageRowContentType.Set,
                 setIdentifier = identifier, setText = identifier, valueText = value,
-                repsText = reps?.toString(), valueWeight = if (reps == null) 3f else 2f,
+                repsText = reps?.toString(),
                 editableSet = row.takeIf(::canEditCompletedSet)
             )
         }

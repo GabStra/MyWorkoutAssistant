@@ -869,6 +869,7 @@ internal data class ExercisePreviewScenario(
     val includeSupersetMetadata: Boolean = false,
     val includePlateauWarning: Boolean = false,
     val previewSetCount: Int = 1,
+    val includeAlternateExercise: Boolean = true,
     val openPage: ExercisePreviewPage? = null,
     val openPowerPage: Boolean = false,
     val openPageIndex: Int? = null,
@@ -1208,7 +1209,7 @@ internal fun buildExercisePreviewFixture(scenario: ExercisePreviewScenario): Exe
         )
     }
 
-    val workoutStates = listOf(state) + extraMainSetStates + altState
+    val workoutStates = listOf(state) + extraMainSetStates + listOfNotNull(altState.takeIf { scenario.includeAlternateExercise })
     val stateMachine = createPreviewWorkoutStateMachine(
         states = workoutStates,
         timeProvider = { now },
@@ -1701,6 +1702,31 @@ private fun ExerciseScreenPreviewBodyWeightInlineDelta() {
         ExercisePreviewScenario(
             name = "body_weight_inline_delta",
             setType = ExercisePreviewSetType.BODY_WEIGHT,
+        )
+    )
+}
+
+@Preview(
+    name = "Timed Exercise Page [Watch4 40mm]",
+    group = "ExerciseScreen/Timers",
+    device = WearPreviewDevices.GALAXY_WATCH4_40MM,
+    showBackground = true,
+)
+@Preview(
+    name = "Timed Exercise Page [Watch7 44mm]",
+    group = "ExerciseScreen/Timers",
+    device = WearPreviewDevices.GALAXY_WATCH7_44MM,
+    showBackground = true,
+)
+@Composable
+private fun ExerciseScreenPreviewTimedExercisesPage() {
+    ExerciseScreenPreviewScenario(
+        ExercisePreviewScenario(
+            name = "timed_exercises_page",
+            setType = ExercisePreviewSetType.TIMED_DURATION,
+            previewSetCount = 3,
+            includeAlternateExercise = false,
+            openPage = ExercisePreviewPage.EXERCISES,
         )
     )
 }

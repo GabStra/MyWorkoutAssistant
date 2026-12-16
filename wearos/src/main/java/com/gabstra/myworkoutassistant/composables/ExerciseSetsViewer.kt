@@ -279,6 +279,8 @@ internal fun trendForTime(setState: WorkoutState.Set): SetTrendIndicator? {
     }
 }
 
+private const val SetValueColumnWeight = 2f
+
 internal enum class ExerciseSetsHeaderType { WEIGHT, TIME, MIXED }
 
 @Composable
@@ -302,20 +304,21 @@ internal fun ExerciseSetsTableHeader(
             text = setHeader, modifier = Modifier.weight(1f).height(16.dp),
             style = headerStyle, minTextSize = 8.sp,
         )
-        if (headerType != ExerciseSetsHeaderType.TIME) {
-            ScalableFadingText(
-                text = if (headerType == ExerciseSetsHeaderType.MIXED) resultHeader else weightHeader,
-                modifier = Modifier.weight(2f).height(16.dp),
-                style = headerStyle, minTextSize = 8.sp,
-            )
+        ScalableFadingText(
+            text = when (headerType) {
+                ExerciseSetsHeaderType.WEIGHT -> weightHeader
+                ExerciseSetsHeaderType.TIME -> timeHeader
+                ExerciseSetsHeaderType.MIXED -> resultHeader
+            },
+            modifier = Modifier.weight(SetValueColumnWeight).height(16.dp),
+            style = headerStyle, minTextSize = 8.sp,
+        )
+        if (headerType == ExerciseSetsHeaderType.TIME) {
+            Spacer(Modifier.weight(1f))
+        } else {
             ScalableFadingText(
                 text = if (headerType == ExerciseSetsHeaderType.MIXED) detailHeader else repsHeader,
                 modifier = Modifier.weight(1f).height(16.dp),
-                style = headerStyle, minTextSize = 8.sp,
-            )
-        } else {
-            ScalableFadingText(
-                text = timeHeader, modifier = Modifier.weight(3f).height(16.dp),
                 style = headerStyle, minTextSize = 8.sp,
             )
         }
@@ -584,7 +587,7 @@ private fun FastExercisesPageSetTableRow(
 
         FastExercisesPageCellText(
             modifier = Modifier
-                .weight(rowModel.valueWeight)
+                .weight(SetValueColumnWeight)
                 .height(fittedRow?.valueText?.containerHeight ?: ExercisesPageSetRowInnerHeight),
             text = rowModel.valueText.orEmpty(),
             fittedText = fittedRow?.valueText,
@@ -834,9 +837,9 @@ private fun buildExercisesPageFittedRows(
             ExercisesPageRowContentType.Set -> {
                 // Every set row uses the same three-column grid. Timed sets leave the
                 // trailing column empty so their value remains centered in the middle column.
-                val totalWeight = 1f + rowModel.valueWeight + 1f
+                val totalWeight = 1f + SetValueColumnWeight + 1f
                 val setTextWidth = setInnerWidth * (1f / totalWeight)
-                val valueTextWidth = setInnerWidth * (rowModel.valueWeight / totalWeight)
+                val valueTextWidth = setInnerWidth * (SetValueColumnWeight / totalWeight)
                 val repsTextWidth = setInnerWidth * (1f / totalWeight)
 
                 ExercisesPageFittedRow(
@@ -1084,7 +1087,6 @@ internal data class ExercisesPageRowModel(
     val setText: String? = null,
     val valueText: String? = null,
     val repsText: String? = null,
-    val valueWeight: Float = 3f,
     val centeredText: String? = null,
     val restSeconds: Int? = null,
     val editableSet: SetHistory? = null,
@@ -1103,7 +1105,6 @@ internal data class ExercisesPageRowLabels(
 private data class ExercisesPageSetRowTexts(
     val valueText: String,
     val repsText: String?,
-    val valueWeight: Float
 )
 
 internal fun buildExercisesPagePreparedRows(
@@ -1302,7 +1303,6 @@ private fun buildExercisesPageRowModel(
                 setText = rowSetContentDescription.orEmpty(),
                 valueText = rowTexts.valueText,
                 repsText = rowTexts.repsText,
-                valueWeight = rowTexts.valueWeight
             )
         }
 
@@ -1371,7 +1371,6 @@ private fun buildExercisesPageSetRowTexts(
             ExercisesPageSetRowTexts(
                 valueText = displayWeightText,
                 repsText = currentSetData.actualReps.toString(),
-                valueWeight = 2f
             )
         }
 
@@ -1390,20 +1389,17 @@ private fun buildExercisesPageSetRowTexts(
             ExercisesPageSetRowTexts(
                 valueText = displayWeightText,
                 repsText = currentSetData.actualReps.toString(),
-                valueWeight = 2f
             )
         }
 
         is TimedDurationSetData -> ExercisesPageSetRowTexts(
             valueText = FormatTime(currentSetData.startTimer / 1000),
             repsText = null,
-            valueWeight = 2f
         )
 
         is EnduranceSetData -> ExercisesPageSetRowTexts(
             valueText = FormatTime(currentSetData.startTimer / 1000),
             repsText = null,
-            valueWeight = 2f
         )
 
         else -> throw RuntimeException("Unsupported set type")
