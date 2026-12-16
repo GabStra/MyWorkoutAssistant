@@ -1,6 +1,7 @@
 package com.gabstra.myworkoutassistant.sync
 
 import com.gabstra.myworkoutassistant.shared.datalayer.SyncVerification
+import com.gabstra.myworkoutassistant.shared.sync.SyncProof
 import android.content.Context
 import android.util.Log
 import androidx.core.content.edit
@@ -360,13 +361,20 @@ object PhoneToWatchSyncCoordinator {
         }
         // Show the overlay as soon as the user asks: the Wear endpoint probe and WorkManager
         // start-up below take seconds, and a dead gap after the tap reads as a broken button.
+        val challenge = withContext(Dispatchers.IO) {
+            if (pendingFollowUp.get() || pendingManualOverride.get() ||
+                automaticSyncState.hasUnsentAutomaticState()
+            ) null
+            else VerifiedManualSync.candidate(appContext)
+        }
         if (manualSyncGeneration.get() != requestGeneration) return false
         val probing = ManualSyncUiState(
             SyncPhase.CONNECTING, 0f, activeProfileName.get(),
             peerReachable = WatchConnectionMonitor.watchReachable.value,
+            verification = challenge?.let { SyncVerification.VERIFYING },
         )
         setManualSyncState(probing)
-        if (!checkWearSyncEndpoint(appContext)) {
+        if (!checkWearSyncEndpoint(appContext, challenge)) {
             Log.d(TAG, "manual sync: Wear endpoint unavailable; foreground sync not started")
             clearManualSyncState()
             return false
@@ -375,7 +383,10 @@ object PhoneToWatchSyncCoordinator {
             // Never replace a newer worker phase or bring back a cancelled overlay.
             _manualSyncUiState.compareAndSet(probing, probing.copy(peerReachable = true))
         }
-        val workerStartedDuringEndpointProbe = hasRunningSyncWork(appContext)
+        val verified = challenge != null && withContext(Dispatchers.IO) { challenge.stillValid(appContext) }
+        val activeWork = WorkManager.getInstance(appContext)
+            .getWorkInfosByTagFlow(MobileSyncToWatchWorker.SYNC_TAG).first().filterNot { it.state.isFinished }
+        val workerStartedDuringEndpointProbe = activeWork.any { it.state == WorkInfo.State.RUNNING }
         mutex.withLock {
             if (manualSyncGeneration.get() != requestGeneration) {
                 Log.d(TAG, "manual sync: cancelled during endpoint probe; not starting")
@@ -385,8 +396,23 @@ object PhoneToWatchSyncCoordinator {
             activeWorkerSyncState.get()?.let(::setManualSyncState)
             if (workerStartedDuringEndpointProbe || isWorkerRunning.get()) {
                 Log.d(TAG, "manual sync: attached foreground state to worker started during endpoint probe")
+            } else if (verified && challenge != null && activeWork.isEmpty() &&
+                !pendingFollowUp.get() && !pendingManualOverride.get() &&
+                !automaticSyncState.hasUnsentAutomaticState()
+            ) {
+                val done = ManualSyncUiState(SyncPhase.COMPLETED, 1f, verification = SyncVerification.UNCHANGED)
+                setManualSyncState(done)
+                Log.d("DataLayerSync", "Verified unchanged manual sync tx=${challenge.transaction}")
+                Wearable.getMessageClient(appContext).sendMessage(
+                    challenge.node, SyncProof.RESULT_PATH + challenge.transaction, byteArrayOf(1),
+                )
+                scope.launch {
+                    delay(1800)
+                    if (_manualSyncUiState.compareAndSet(done, null)) _manualSyncProgress.value = null
+                }
             } else {
-                // Manual requests exchange every profile, including previously confirmed profiles.
+                if (challenge != null) setManualSyncState(probing.copy(verification = null, peerReachable = true))
+                // A miss takes the normal manual path, never a reduced retention snapshot.
                 MobileSyncToWatchWorker.enqueueManual(appContext)
                 // [cancelManualSyncToWatch] bumps the generation outside this mutex and then
                 // cancels the unique chain. If the bump lands while the chain is being enqueued,

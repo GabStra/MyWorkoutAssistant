@@ -6,6 +6,12 @@
 
 package com.gabstra.myworkoutassistant
 
+import androidx.compose.foundation.background
+import androidx.compose.ui.input.pointer.pointerInput
+import com.gabstra.myworkoutassistant.sync.WearVerification
+import com.gabstra.myworkoutassistant.shared.datalayer.SyncVerification
+import com.gabstra.myworkoutassistant.shared.datalayer.SyncFrameTrace
+import com.gabstra.myworkoutassistant.composables.FullScreenLoadingIndicator
 import android.Manifest
 import android.app.AlarmManager
 import android.app.KeyguardManager
@@ -852,6 +858,26 @@ fun WearApp(
                                     profileName = syncProfileName,
                                 )
                             }
+                        }
+                        val verification by WearVerification.display.collectAsState()
+                        verification?.let { display ->
+                            val done = display.status == SyncVerification.UNCHANGED
+                            SyncFrameTrace.Observe(
+                                if (done) com.gabstra.myworkoutassistant.shared.datalayer.SyncPhase.COMPLETED
+                                else com.gabstra.myworkoutassistant.shared.datalayer.SyncPhase.CONNECTING,
+                                null, display.status,
+                            )
+                            FullScreenLoadingIndicator(
+                                modifier = Modifier.background(androidx.compose.ui.graphics.Color.Black)
+                                    .pointerInput(Unit) {
+                                        awaitPointerEventScope {
+                                            while (true) awaitPointerEvent().changes.forEach { it.consume() }
+                                        }
+                                    },
+                                text = androidx.compose.ui.res.stringResource(display.status.label),
+                                completed = done,
+                                animateText = false,
+                            )
                         }
                     }
                 }

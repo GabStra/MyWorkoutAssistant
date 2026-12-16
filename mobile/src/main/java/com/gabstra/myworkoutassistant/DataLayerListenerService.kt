@@ -1665,6 +1665,9 @@ class DataLayerListenerService : WearableListenerService() {
             appliedAtMs = System.currentTimeMillis(),
         )
         val accepted = ProfileSyncConfirmationStore.forContext(this).acceptReceipt(receipt)
+        if (accepted) dataMap.getString("transactionId")?.let {
+            com.gabstra.myworkoutassistant.sync.VerifiedManualSync.accepted(it, receipt)
+        }
         Log.d(
             "DataLayerSync",
             "Profile sync receipt profile=$profileId node=$nodeId accepted=$accepted",
@@ -1722,6 +1725,9 @@ class DataLayerListenerService : WearableListenerService() {
                             ),
                             DataMapItem.fromDataItem(dataEvent.dataItem).dataMap.getByteArray(
                                 com.gabstra.myworkoutassistant.shared.sync.DeltaReplay.KEY
+                            ),
+                            DataMapItem.fromDataItem(dataEvent.dataItem).dataMap.getString(
+                                com.gabstra.myworkoutassistant.shared.sync.SyncProof.KEY
                             ),
                         )
                     }

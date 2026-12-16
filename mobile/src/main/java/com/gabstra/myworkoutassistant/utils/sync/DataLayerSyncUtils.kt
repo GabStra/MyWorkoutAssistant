@@ -1,5 +1,7 @@
 package com.gabstra.myworkoutassistant
 
+import com.gabstra.myworkoutassistant.shared.sync.SyncProof
+import com.gabstra.myworkoutassistant.sync.VerifiedManualSync
 import android.annotation.SuppressLint
 import android.content.ContentUris
 import android.content.ContentValues
@@ -180,6 +182,7 @@ class MovementV2SyncDeferredException :
 
 // Helper object to manage sync handshake state
 object SyncHandshakeManager {
+    internal val challenges = ConcurrentHashMap<String, VerifiedManualSync.Challenge>()
     data class Offer(val node: String, val store: ByteArray, val delta: ByteArray?, val replay: ByteArray?)
     private val sharedStoreOffers = ConcurrentHashMap<String, Offer>()
 
@@ -236,6 +239,9 @@ object SyncHandshakeManager {
         delta: ByteArray? = null, replay: ByteArray? = null, verifiedManifest: String? = null,
     ) {
         val waiter = pendingAcks.remove(transactionId) ?: return
+        challenges.remove(transactionId)?.let {
+            it.verified = nodeId == it.node && verifiedManifest == it.manifest
+        }
         if (nodeId != null && (storeHash?.size == 32 || delta != null)) {
             sharedStoreOffers[transactionId] = Offer(nodeId, storeHash ?: byteArrayOf(), delta, replay)
         }
@@ -577,10 +583,14 @@ suspend fun sendWorkoutStore(dataClient: DataClient, workoutStore: WorkoutStore)
  * therefore means "no Wear node" or "watch never acknowledged" - the intended unavailable-watch
  * semantics - instead of "acknowledged slightly later than 5s".
  */
-suspend fun checkWearSyncEndpoint(context: android.content.Context): Boolean {
+internal suspend fun checkWearSyncEndpoint(
+    context: android.content.Context, challenge: VerifiedManualSync.Challenge? = null,
+): Boolean {
     val appContext = context.applicationContext
     val dataClient = Wearable.getDataClient(appContext)
     return probeWearSyncEndpoint(
+        challenge = challenge,
+        transactionId = challenge?.transaction ?: UUID.randomUUID().toString(),
         sendRequest = { request -> Tasks.await(dataClient.putDataItem(request)) },
         cleanupRequest = { path ->
             val uri = Uri.Builder().scheme("wear").path(path).build()
@@ -607,6 +617,7 @@ internal suspend fun probeWearSyncEndpoint(
     cleanupRequest: suspend (String) -> Unit = {},
     transactionId: String = UUID.randomUUID().toString(),
     ackTimeoutMs: Long = 2 * DataLayerListenerService.HANDSHAKE_TIMEOUT_MS,
+    challenge: VerifiedManualSync.Challenge? = null,
 ): Boolean = withContext(Dispatchers.IO) {
     if (!connectionCheck()) {
         Log.d("DataLayerSync", "Wear sync endpoint probe skipped: no connected Wear node")
@@ -620,6 +631,10 @@ internal suspend fun probeWearSyncEndpoint(
             dataMap.putString("transactionId", transactionId)
             dataMap.putString("timestamp", System.currentTimeMillis().toString())
             dataMap.putBoolean("endpointProbe", true)
+            challenge?.let {
+                SyncHandshakeManager.challenges[transactionId] = it
+                dataMap.putString(SyncProof.KEY, it.manifest)
+            }
         }.asPutDataRequest().setUrgent()
         sendRequest(request)
         val acknowledged = awaitSyncAcknowledgment(ackWaiter, ackTimeoutMs)
@@ -637,6 +652,7 @@ internal suspend fun probeWearSyncEndpoint(
         false
     } finally {
         SyncHandshakeManager.cleanup(transactionId)
+        SyncHandshakeManager.challenges.remove(transactionId)
         // A probe is a durable DataItem, not an ephemeral message. Remove only this probe,
         // including on cancellation, so it cannot be replayed as a stale handshake later.
         withContext(NonCancellable) {
@@ -840,6 +856,7 @@ suspend fun sendAppBackup(
     profilePosition: String? = null,
     phoneDisplaysPhases: Boolean = true,
     allowStoreReference: Boolean = false,
+    onPayloadDigest: (String?) -> Unit = {},
 ) {
     val transactionId = UUID.randomUUID().toString()
     var transactionDataItemsMayExist = false
@@ -895,6 +912,7 @@ suspend fun sendAppBackup(
             if (!handshakeSuccess) throw SyncError.HandshakeError(transactionId, 0)
             digest.await()
         }
+        onPayloadDigest(payloadDigest)
         // Register completion and error waiters BEFORE sending data
         val completionWaiter = SyncHandshakeManager.registerCompletionWaiter(transactionId)
         val errorWaiter = SyncHandshakeManager.registerErrorWaiter(transactionId)

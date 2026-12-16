@@ -64,6 +64,8 @@ class MobileSyncToWatchWorker(
         val targetProfileId = inputData.getString(INPUT_PROFILE_ID)
             ?: Profiles.activeProfileId(applicationContext)
         var transactionId: String? = null
+        var capture: VerifiedManualSync.Capture? = null
+        var payloadDigest: String? = null
         return runCatching {
             val context = applicationContext
             val dataClient = Wearable.getDataClient(context)
@@ -84,6 +86,7 @@ class MobileSyncToWatchWorker(
 
             // Always sends the complete logical profile snapshot. Confirmation is bound to this
             // exact content, so the receiver must get the full store rather than a placeholder.
+            if (isManualSync && isGlobalSync) capture = VerifiedManualSync.begin(context, targetProfileId)
             val appBackup = buildPhoneProfileSyncPayload(
                 context = context,
                 targetProfile = targetProfile,
@@ -115,6 +118,7 @@ class MobileSyncToWatchWorker(
                     },
                     onTransactionStarted = { startedTransactionId ->
                         transactionId = startedTransactionId
+                        capture?.register(startedTransactionId)
                         if (isGlobalSync) {
                             PhoneToWatchSyncCoordinator.onTransactionStarted(
                                 startedTransactionId,
@@ -128,7 +132,9 @@ class MobileSyncToWatchWorker(
                     hasFollowUp = !isFinalJob,
                     phoneDisplaysPhases = isGlobalSync,
                     profilePosition = profilePosition,
+                    onPayloadDigest = { payloadDigest = it },
                 )
+                capture?.finish(appBackup.SyncSenderId, appBackup.SyncGeneration, payloadDigest)
                 if (isGlobalSync) {
                     transactionId?.let {
                         PhoneToWatchSyncCoordinator.onProfileSyncFinished(it, hasFollowUp = !isFinalJob)
@@ -147,7 +153,7 @@ class MobileSyncToWatchWorker(
                 )
             }
             Result.success()
-        }.getOrElse { exception ->
+        }.also { capture?.release() }.getOrElse { exception ->
             if (exception is CancellationException) {
                 if (isGlobalSync) PhoneToWatchSyncCoordinator.onWorkerSyncStopped()
                 throw exception

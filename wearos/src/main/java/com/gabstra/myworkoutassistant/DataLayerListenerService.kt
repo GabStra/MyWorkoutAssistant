@@ -1,5 +1,7 @@
 package com.gabstra.myworkoutassistant
 
+import com.gabstra.myworkoutassistant.shared.sync.SyncProof
+import com.gabstra.myworkoutassistant.sync.WearVerification
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -762,8 +764,32 @@ class DataLayerListenerService : WearableListenerService() {
         })
     }
 
+    private fun matchesManualProof(challenge: String): Boolean {
+        if (!CompletionSyncMutex.mutex.tryLock()) return false
+        return try {
+            val app = applicationContext
+            if (hasStartedSync || currentTransactionId != null ||
+                HistoricalHistoryRecoveryQueue.pending(app).isNotEmpty() ||
+                PendingWorkoutHistorySyncTracker.getPendingIds(app).isNotEmpty()
+            ) return false
+            val install = WatchInstallIdentity.get(app)
+            SyncProof.manifest(app) { receipt, node ->
+                node.isEmpty() && receipt.install == install
+            } == challenge
+        } catch (failure: Exception) {
+            Log.w("DataLayerSync", "Manual verification unavailable; requesting normal sync", failure)
+            false
+        } finally {
+            CompletionSyncMutex.mutex.unlock()
+        }
+    }
+
     override fun onMessageReceived(messageEvent: MessageEvent) {
         val path = messageEvent.path
+        if (path.startsWith(SyncProof.RESULT_PATH)) {
+            WearVerification.completed(path.removePrefix(SyncProof.RESULT_PATH), messageEvent.sourceNodeId)
+            return
+        }
         if (DataLayerPaths.matchesPrefix(path, DataLayerPaths.HISTORY_INVENTORY_RESPONSE_PATH)) {
             val bytes = messageEvent.data.copyOf()
             val nodeId = messageEvent.sourceNodeId
@@ -1575,7 +1601,12 @@ class DataLayerListenerService : WearableListenerService() {
                             }
 
                             val isEndpointProbe = dataMap.getBoolean("endpointProbe", false)
+                            val challenge = if (isEndpointProbe) dataMap.getString(SyncProof.KEY) else null
+                            if (challenge != null && !hasStartedSync && currentTransactionId == null) {
+                                uri.host?.let { WearVerification.checking(tid, it) }
+                            }
                             if (!isEndpointProbe) {
+                                WearVerification.clear()
                                 // More profile transactions follow this one: the sync overlay must
                                 // stay up instead of dropping back to the watch UI between them.
                                 val hasFollowUp = dataMap.getBoolean("hasFollowUp", false)
@@ -1650,6 +1681,11 @@ class DataLayerListenerService : WearableListenerService() {
                                         tid
                                     )
                                     val ackDataMapRequest = PutDataMapRequest.create(ackPath)
+                                    if (challenge != null && matchesManualProof(challenge)) {
+                                        ackDataMapRequest.dataMap.putString(SyncProof.KEY, challenge)
+                                    }
+                                    ackDataMapRequest.dataMap.putString("transactionId", tid)
+                                    ackDataMapRequest.dataMap.putBoolean(DataLayerPaths.SYNC_SCHEDULED_PROGRESS_KEY, true)
                                     if (dataMap.getBoolean(SharedStoreTransfer.ACK_KEY, false)) {
                                         SharedStoreTransfer.advertisedHash(WorkoutStoreRepository.sharedFile(applicationContext))?.let {
                                             ackDataMapRequest.dataMap.putByteArray(SharedStoreTransfer.ACK_KEY, it)
@@ -2436,6 +2472,7 @@ class DataLayerListenerService : WearableListenerService() {
                                                 this@DataLayerListenerService, body, appBackup,
                                                 previousFence, pendingJournal, senderRetired,
                                             )
+                                            val beforeFiles = SyncProof.files(applicationContext, targetProfileId)
                                             val reusedStore = targetWorkoutStoreRepository.applySyncSnapshot(reference) { currentStore ->
                                                 val incoming = if (payloadHasWorkoutStore) body.resolve(currentStore, appBackup.WorkoutStore) else null
                                                 val reconciliation = reconcileIncomingCompletionSync(
@@ -2456,6 +2493,9 @@ class DataLayerListenerService : WearableListenerService() {
                                                 resolved
                                             }
                                             Log.d("DataLayerSync", "applyTiming decoded+store ${android.os.SystemClock.elapsedRealtime() - parseStart}ms reusedStore=$reusedStore tx=$transactionId")
+                                            val stableFiles = beforeFiles?.takeIf {
+                                                it == SyncProof.files(applicationContext, targetProfileId)
+                                            }
                                             processingStep = "database operations"
                                             runBlocking {
                                                 var applyLap = System.currentTimeMillis()
@@ -2557,6 +2597,20 @@ class DataLayerListenerService : WearableListenerService() {
                                                             targetWorkoutHistoryDao.saveIncomingSyncFence(
                                                                 IncomingSyncFence(sender = requireNotNull(appBackup.SyncSenderId), generation = requireNotNull(appBackup.SyncGeneration))
                                                             )
+                                                            val digest = pinnedProfile?.payloadDigest
+                                                            if (stableFiles != null && digest != null &&
+                                                                payloadHasWorkoutStore && !phoneHistoryNotFullyApplied && !journalRetained
+                                                            ) {
+                                                                SyncProof.applied(
+                                                                    targetDatabase.openHelper.writableDatabase,
+                                                                    SyncProof.Receipt(
+                                                                        targetProfileId, requireNotNull(appBackup.SyncSenderId),
+                                                                        requireNotNull(appBackup.SyncGeneration), digest,
+                                                                        transactionId, WatchInstallIdentity.get(applicationContext),
+                                                                    ),
+                                                                    stableFiles,
+                                                                )
+                                                            }
                                                         }
                                                     }
                                                     lap("reconcile+commit")
