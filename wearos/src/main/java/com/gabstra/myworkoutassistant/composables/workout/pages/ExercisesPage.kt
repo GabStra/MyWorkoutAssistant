@@ -88,7 +88,7 @@ import com.gabstra.myworkoutassistant.composables.ExerciseSetsViewer
 import com.gabstra.myworkoutassistant.composables.ExercisesPageRowContentType
 import com.gabstra.myworkoutassistant.composables.ExercisesPageRowLabels
 import com.gabstra.myworkoutassistant.composables.ExercisesRestRow
-import com.gabstra.myworkoutassistant.composables.FadingText
+import com.gabstra.myworkoutassistant.composables.ExerciseNameText
 import com.gabstra.myworkoutassistant.composables.ProgressState
 import com.gabstra.myworkoutassistant.composables.RestSetsTableHeader
 import com.gabstra.myworkoutassistant.composables.ScalableFadingText
@@ -133,8 +133,7 @@ internal fun resolveExercisesPageFirstSetListItemIndex(hasSupersetMemberNamesIte
 internal fun resolveExercisesPageScrollTargetIndex(
     firstSetListItemIndex: Int,
     selectedSetIndex: Int,
-    hasSupersetMemberNamesItem: Boolean,
-): Int = if (hasSupersetMemberNamesItem && selectedSetIndex == 0) {
+): Int = if (selectedSetIndex <= 0) {
     firstSetListItemIndex - 1
 } else {
     firstSetListItemIndex + selectedSetIndex
@@ -809,7 +808,7 @@ private fun ExerciseStep(
                 exerciseId = pageItem.representativeExercise.id,
             ).isNotEmpty()
     }
-    // Item 0 is the spacer used to reserve room for the fixed header overlay.
+    // The names and table header share the item immediately before the first set.
     val hasSupersetMemberNamesItem = selectedPageItem is ExercisesPageItem.SupersetPage
     val firstSetListItemIndex = resolveExercisesPageFirstSetListItemIndex(hasSupersetMemberNamesItem)
     val selectedPageCurrentSet = resolvePageCurrentSet(selectedPageItem, activeWorkoutState)
@@ -856,15 +855,15 @@ private fun ExerciseStep(
         selectedPageItem,
         selectedPagePreparedRows,
         firstSetListItemIndex,
+        selectedPageHasDisplayableRows,
     ) {
         when {
             selectedPageItem is ExercisesPageItem.RestPage -> firstSetListItemIndex
-            selectedPagePreparedRows == null -> null
+            !selectedPageHasDisplayableRows || selectedPagePreparedRows == null -> null
             else -> resolveExercisesPageScrollTargetIndex(
                 firstSetListItemIndex = firstSetListItemIndex,
                 selectedSetIndex = selectedPagePreparedRows.setIndex,
-                hasSupersetMemberNamesItem = hasSupersetMemberNamesItem,
-            ).coerceAtLeast(firstSetListItemIndex - if (hasSupersetMemberNamesItem) 1 else 0)
+            )
         }
     }
     val transformationSpec = rememberTransformationSpec(
@@ -891,15 +890,13 @@ private fun ExerciseStep(
         hasReps -> ExerciseSetsHeaderType.WEIGHT
         else -> ExerciseSetsHeaderType.TIME
     }
-    val isSelectedPageScrollable = selectedPageItem !is ExercisesPageItem.RestPage &&
-        (hasSupersetMemberNamesItem || (selectedPagePreparedRows?.rowModels?.size ?: 0) > 1)
+    val isSelectedPageScrollable = selectedPageItem !is ExercisesPageItem.RestPage
     val titleStyle = exercisePageTitleStyle()
     val titleHeightDp = rememberTitleHeight(titleStyle)
-    val fixedHeaderType = headerType.takeUnless { hasSupersetMemberNamesItem }
-    val headerOverlayHeightDp = if (fixedHeaderType != null || selectedPageItem is ExercisesPageItem.RestPage) {
-        titleHeightDp + 18.dp
-    } else {
-        titleHeightDp
+    val headerOverlayHeightDp = when (selectedPageItem) {
+        is ExercisesPageItem.ExercisePage -> 0.dp
+        is ExercisesPageItem.SupersetPage -> titleHeightDp
+        is ExercisesPageItem.RestPage -> titleHeightDp + 18.dp
     }
     val setsViewerDescription = stringResource(R.string.page_exercises_cd_sets_viewer)
 
@@ -909,6 +906,7 @@ private fun ExerciseStep(
             .semantics { contentDescription = setsViewerDescription }
     ) {
         val rowHorizontalPadding = if (maxWidth <= 200.dp) 16.dp else 20.dp
+        val titleInset = (maxWidth * 0.15f - rowHorizontalPadding).coerceAtLeast(0.dp)
         val pageTopInset = if (isHostPagePadded) {
             0.dp
         } else {
@@ -1050,72 +1048,65 @@ private fun ExerciseStep(
                     )
                 }
             } else {
-                if (!selectedPageHasDisplayableRows) {
-                    TransformingLazyColumn(
-                        modifier = listViewportModifier,
-                        state = transformingLazyColumnState,
-                        userScrollEnabled = false,
-                        verticalArrangement = Arrangement.spacedBy(itemSpacingDp, Alignment.Top),
-                        contentPadding = listContentPadding
-                    ) {
+                TransformingLazyColumn(
+                    modifier = listViewportModifier,
+                    state = transformingLazyColumnState,
+                    userScrollEnabled = !isAutoScrolling,
+                    verticalArrangement = Arrangement.spacedBy(itemSpacingDp, Alignment.Top),
+                    contentPadding = listContentPadding
+                ) {
+                    if (hasSupersetMemberNamesItem) {
                         InvisibleListSpacer(headerOverlayHeightDp)
-                        EmptyExerciseSetsContent()
                     }
-                } else if (selectedPagePreparedRows != null) {
-                    TransformingLazyColumn(
-                        modifier = listViewportModifier,
-                        state = transformingLazyColumnState,
-                        userScrollEnabled = isSelectedPageScrollable && !isAutoScrolling,
-                        verticalArrangement = Arrangement.spacedBy(itemSpacingDp, Alignment.Top),
-                        contentPadding = listContentPadding
-                    ) {
-                        InvisibleListSpacer(headerOverlayHeightDp)
-                        if (hasSupersetMemberNamesItem) {
-                            val supersetPage = selectedPageItem
-                            item {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .transformedHeight(this, transformationSpec)
-                                        .graphicsLayer {
-                                            with(transformationSpec) {
-                                                applyContainerTransformation(scrollProgress)
-                                            }
-                                        },
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                ) {
-                                    supersetPage.exercises.forEach { exercise ->
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                        ) {
-                                            // Fixed letter column so every name starts at the same x.
-                                            Text(
-                                                text = resolveSupersetExercisePrefix(
-                                                    viewModel = viewModel,
-                                                    exerciseId = exercise.id,
-                                                ).orEmpty(),
-                                                modifier = Modifier.width(14.dp),
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                textAlign = TextAlign.Start,
-                                            )
-                                            FadingText(
-                                                text = exercise.name,
-                                                modifier = Modifier.weight(1f),
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                textAlign = TextAlign.Start,
-                                            )
-                                        }
-                                    }
-                                    if (headerType != null) {
-                                        ExerciseSetsTableHeader(
-                                            modifier = Modifier.padding(top = itemSpacingDp),
-                                            headerType = headerType,
+                    item {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            if (selectedPageItem is ExercisesPageItem.ExercisePage) {
+                                ExerciseNameText(
+                                    text = selectedPageItem.exercise.name,
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = titleInset),
+                                    style = titleStyle,
+                                    maxLines = Int.MAX_VALUE,
+                                )
+                            } else if (selectedPageItem is ExercisesPageItem.SupersetPage) {
+                                selectedPageItem.exercises.forEach { exercise ->
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.Top,
+                                    ) {
+                                        // Fixed letter column so every name starts at the same x.
+                                        Text(
+                                            text = resolveSupersetExercisePrefix(
+                                                viewModel = viewModel,
+                                                exerciseId = exercise.id,
+                                            ).orEmpty(),
+                                            modifier = Modifier.width(14.dp),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            textAlign = TextAlign.Start,
+                                        )
+                                        Text(
+                                            text = exercise.name,
+                                            maxLines = Int.MAX_VALUE,
+                                            modifier = Modifier.weight(1f),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            textAlign = TextAlign.Start,
                                         )
                                     }
                                 }
                             }
+                            if (headerType != null) {
+                                ExerciseSetsTableHeader(
+                                    modifier = Modifier.padding(top = itemSpacingDp),
+                                    headerType = headerType,
+                                )
+                            }
                         }
+                    }
+                    if (!selectedPageHasDisplayableRows || selectedPagePreparedRows == null) {
+                        EmptyExerciseSetsContent()
+                    } else {
                         ExerciseSetsViewer(
                             transformationSpec = transformationSpec,
                             onEdit = review?.onEdit,
@@ -1129,36 +1120,36 @@ private fun ExerciseStep(
             }
         }
 
-        Column(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .fillMaxWidth()
-                // Mask the rows under the header without covering the top of the scroll arc.
-                .padding(horizontal = rowHorizontalPadding)
-                .background(MaterialTheme.colorScheme.background)
-                .padding(top = pageTopInset)
-                .height(headerOverlayHeightDp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceBetween,
-        ) {
-            val title = when (selectedPageItem) {
-                is ExercisesPageItem.SupersetPage -> stringResource(R.string.page_exercises_superset)
-                is ExercisesPageItem.ExercisePage -> selectedPageItem.exercise.name
-                is ExercisesPageItem.RestPage -> stringResource(R.string.page_exercises_rest_title)
-            }
-            ScalableFadingText(
-                text = title,
+        if (selectedPageItem !is ExercisesPageItem.ExercisePage) {
+            Column(
                 modifier = Modifier
+                    .align(Alignment.TopCenter)
                     .fillMaxWidth()
-                    .padding(horizontal = this@BoxWithConstraints.maxWidth * 0.15f - rowHorizontalPadding)
-                    .height(titleHeightDp),
-                style = titleStyle,
-                minTextSize = titleStyle.fontSize * 0.8f,
-            )
-            if (selectedPageItem is ExercisesPageItem.RestPage) {
-                RestSetsTableHeader(modifier = Modifier)
-            } else if (fixedHeaderType != null) {
-                ExerciseSetsTableHeader(modifier = Modifier, headerType = fixedHeaderType)
+                    // Mask the rows under the header without covering the top of the scroll arc.
+                    .padding(horizontal = rowHorizontalPadding)
+                    .background(MaterialTheme.colorScheme.background)
+                    .padding(top = pageTopInset)
+                    .height(headerOverlayHeightDp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.SpaceBetween,
+            ) {
+                val title = if (selectedPageItem is ExercisesPageItem.SupersetPage) {
+                    stringResource(R.string.page_exercises_superset)
+                } else {
+                    stringResource(R.string.page_exercises_rest_title)
+                }
+                ScalableFadingText(
+                    text = title,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = titleInset)
+                        .height(titleHeightDp),
+                    style = titleStyle,
+                    minTextSize = titleStyle.fontSize * 0.8f,
+                )
+                if (selectedPageItem is ExercisesPageItem.RestPage) {
+                    RestSetsTableHeader(modifier = Modifier)
+                }
             }
         }
     }
@@ -1187,7 +1178,7 @@ private fun buildExercisesPagePreviewFixture(): ExercisesPagePreviewFixture {
     val firstExercise = Exercise(
         id = UUID.fromString("71000000-0000-0000-0000-000000000001"),
         enabled = true,
-        name = "Bench Press",
+        name = "Incline Barbell Bench Press",
         notes = "",
         sets = listOf(
             WeightSet(
@@ -1259,7 +1250,7 @@ private fun buildExercisesPagePreviewFixture(): ExercisesPagePreviewFixture {
     val supersetExerciseA = Exercise(
         id = UUID.fromString("71000000-0000-0000-0000-000000000003"),
         enabled = true,
-        name = "Incline Dumbbell Press Press Press",
+        name = "Incline Dumbbell Chest Press",
         notes = "",
         sets = listOf(
             WeightSet(
@@ -1284,7 +1275,7 @@ private fun buildExercisesPagePreviewFixture(): ExercisesPagePreviewFixture {
     val supersetExerciseB = Exercise(
         id = UUID.fromString("71000000-0000-0000-0000-000000000004"),
         enabled = true,
-        name = "One-arm Row",
+        name = "Single-Arm Dumbbell Row",
         notes = "",
         sets = listOf(
             WeightSet(

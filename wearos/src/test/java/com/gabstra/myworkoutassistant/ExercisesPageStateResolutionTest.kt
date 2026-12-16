@@ -37,6 +37,7 @@ class ExercisesPageStateResolutionTest {
 
     @Test
     fun `superset member item shifts first set list index`() {
+        assertEquals(0, resolveExercisesPageScrollTargetIndex(firstSetListItemIndex = 1, selectedSetIndex = 0))
         assertEquals(1, resolveExercisesPageFirstSetListItemIndex(hasSupersetMemberNamesItem = false))
         assertEquals(2, resolveExercisesPageFirstSetListItemIndex(hasSupersetMemberNamesItem = true))
         assertEquals(
@@ -44,7 +45,6 @@ class ExercisesPageStateResolutionTest {
             resolveExercisesPageScrollTargetIndex(
                 firstSetListItemIndex = 2,
                 selectedSetIndex = 0,
-                hasSupersetMemberNamesItem = true,
             ),
         )
         assertEquals(
@@ -52,7 +52,6 @@ class ExercisesPageStateResolutionTest {
             resolveExercisesPageScrollTargetIndex(
                 firstSetListItemIndex = 2,
                 selectedSetIndex = 1,
-                hasSupersetMemberNamesItem = true,
             ),
         )
     }
