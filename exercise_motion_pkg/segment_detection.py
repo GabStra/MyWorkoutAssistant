@@ -8,6 +8,7 @@ import math
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -15,6 +16,9 @@ import re
 from fractions import Fraction
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from collections.abc import Callable
+import dataclasses
+import os
+import uuid
 from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime, timezone
 from pathlib import Path
@@ -586,6 +590,153 @@ class DetectionResult:
     source_total_frames: int = 0
     source_width: int = 0
     source_height: int = 0
+    cache: dict | None = None
+
+
+DETECTION_CACHE_POLICY_VERSION = 1
+# Transport and scheduling settings do not change what a window judgment says.
+_DETECTION_CACHE_EXCLUDED_SETTINGS = frozenset({
+    "base_url", "clef_systemone_base_url", "request_timeout_seconds", "classification_workers",
+    "clef_gpu_exclusive_runner", "static_challenge_crop_provider",
+})
+
+
+def _file_sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for block in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def detection_cache_key(
+    *, video_path: Path, settings: "DetectionSettings", exercise_name: str | None, client_identity: str | None,
+    cache_identity: dict | None,
+) -> tuple[str | None, str]:
+    """Identity of a detection request by the content that determines its result.
+
+    Returns (key, reason). The key is None when a result could differ between
+    identical requests (sampling temperature above zero).
+    """
+    if float(settings.llama_cpp_temperature or 0.0) != 0.0:
+        return None, "non_deterministic_temperature"
+    # The caller identifies what actually executes the windows (model and
+    # projector bytes, sampling policy, the code that prepares and sends the
+    # frames). Without a verified identity a cached judgment could belong to a
+    # different model, so reuse is bypassed rather than assumed.
+    if not cache_identity:
+        return None, "model_identity_unavailable"
+    fields = {
+        item.name: getattr(settings, item.name) for item in dataclasses.fields(settings)
+        if item.name not in _DETECTION_CACHE_EXCLUDED_SETTINGS
+    }
+    code = [Path(__file__)]
+    payload = {
+        "policy": DETECTION_CACHE_POLICY_VERSION,
+        "video": _file_sha256(video_path),
+        "exercise": exercise_name,
+        "settings": fields,
+        "client": client_identity,
+        "executor": cache_identity,
+        "code": [_file_sha256(path) for path in code],
+    }
+    encoded = json.dumps(payload, sort_keys=True, separators=(",", ":"), default=str).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest(), "keyed"
+
+
+def load_detection_result(path: Path) -> DetectionResult:
+    """Inverse of save_detection_result."""
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    span = payload.get("detectedSpan")
+    resolution = payload.get("sourceResolution") or {}
+    return DetectionResult(
+        video_path=payload["videoPath"],
+        exercise_name=payload.get("exerciseName"),
+        source_duration_seconds=payload["sourceDurationSeconds"],
+        window_seconds=payload["windowSeconds"],
+        overlap_seconds=payload["overlapSeconds"],
+        detected_span=None if span is None else DetectedSpan(**span),
+        windows=[
+            WindowDetection(
+                window=DetectionWindow(
+                    index=item["index"], start_seconds=item["startSeconds"], end_seconds=item["endSeconds"]),
+                movement_present=item["movementPresent"],
+                contains_movement_start=item["containsMovementStart"],
+                contains_movement_end=item["containsMovementEnd"],
+                movement_start_seconds=item["movementStartSeconds"],
+                movement_end_seconds=item["movementEndSeconds"],
+                confidence=item["confidence"], summary=item["summary"], reason=item["reason"],
+                camera_variation=item["cameraVariation"], frame_paths=list(item["framePaths"]),
+                executions=tuple(CandidateExecution(**row) for row in item.get("executions", [])),
+            )
+            for item in payload["windows"]
+        ],
+        source_fps=payload.get("sourceFps", 0.0), source_total_frames=payload.get("sourceTotalFrames", 0),
+        source_width=resolution.get("width", 0), source_height=resolution.get("height", 0),
+    )
+
+
+def _rebase_frame_paths(result: DetectionResult, old_root: str, new_root: Path) -> DetectionResult:
+    def rebase(value: str) -> str:
+        try:
+            return str(new_root / Path(value).relative_to(old_root))
+        except ValueError:
+            return value
+    return replace(result, windows=[
+        replace(window, frame_paths=[rebase(path) for path in window.frame_paths])
+        for window in result.windows
+    ])
+
+
+def probe_detection_cache(
+    *, video_path: Path, settings: "DetectionSettings", exercise_name: str | None,
+    client_identity: str | None, cache_dir: Path | None, cache_identity: dict | None,
+) -> dict:
+    """Report whether detect_exercise_segment would be served from the cache."""
+    if cache_dir is None:
+        return {"status": "miss", "reason": "no_cache_dir", "key": None}
+    key, reason = detection_cache_key(
+        video_path=sanitize_video_for_processing(video_path), settings=settings,
+        exercise_name=exercise_name, client_identity=client_identity, cache_identity=cache_identity)
+    if key is None:
+        return {"status": "miss", "reason": reason, "key": None}
+    hit = (cache_dir / key / "result.json").is_file() and (cache_dir / key / "meta.json").is_file()
+    return {"status": "hit" if hit else "miss", "reason": "found" if hit else "not_found", "key": key}
+
+
+def _store_detection_result(cache_dir: Path, key: str, result: DetectionResult, output_dir: Path) -> None:
+    entry = cache_dir / key
+    if entry.exists():
+        return
+    # Only complete classifications are deterministic evidence. Zero confidence
+    # marks a parser or transport failure, which must be re-attempted.
+    if any(window.confidence <= 0.0 for window in result.windows):
+        return
+    staging = cache_dir / f".tmp-{uuid.uuid4().hex}"
+    try:
+        staging.mkdir(parents=True)
+        save_detection_result(staging / "result.json", result)
+        shutil.copytree(output_dir, staging / "frames")
+        (staging / "meta.json").write_text(json.dumps({
+            "policy": DETECTION_CACHE_POLICY_VERSION, "key": key, "framesRoot": str(output_dir),
+        }), encoding="utf-8")
+        os.replace(staging, entry)
+    except OSError:
+        shutil.rmtree(staging, ignore_errors=True)
+
+
+def _load_cached_detection(cache_dir: Path, key: str, output_dir: Path) -> DetectionResult | None:
+    entry = cache_dir / key
+    try:
+        meta = json.loads((entry / "meta.json").read_text(encoding="utf-8"))
+        if meta.get("policy") != DETECTION_CACHE_POLICY_VERSION or meta.get("key") != key:
+            return None
+        result = load_detection_result(entry / "result.json")
+        output_dir.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(entry / "frames", output_dir, dirs_exist_ok=True)
+        return _rebase_frame_paths(result, str(meta["framesRoot"]), output_dir)
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
 
 
 def detect_exercise_segment(
@@ -595,8 +746,40 @@ def detect_exercise_segment(
     settings: DetectionSettings,
     exercise_name: str | None = None,
     client: object | None = None,
+    cache_dir: Path | None = None,
+    cache_client_identity: str | None = None,
+    cache_identity: dict | None = None,
 ) -> DetectionResult:
     sanitized_video_path = sanitize_video_for_processing(video_path)
+    cache_key, cache_reason = (None, "no_cache_dir")
+    if cache_dir is not None:
+        cache_key, cache_reason = detection_cache_key(
+            video_path=sanitized_video_path, settings=settings, exercise_name=exercise_name,
+            client_identity=cache_client_identity or (type(client).__name__ if client is not None else None),
+            cache_identity=cache_identity)
+        if cache_key is not None:
+            cached = _load_cached_detection(cache_dir, cache_key, output_dir)
+            if cached is not None:
+                return replace(cached, cache={
+                    "status": "hit", "key": cache_key,
+                    "avoidedWindowClassifications": len(cached.windows)})
+            cache_reason = "not_found"
+    result = _detect_exercise_segment_uncached(
+        sanitized_video_path=sanitized_video_path, output_dir=output_dir, settings=settings,
+        exercise_name=exercise_name, client=client)
+    if cache_dir is not None and cache_key is not None:
+        _store_detection_result(cache_dir, cache_key, result, output_dir)
+    return replace(result, cache={"status": "miss", "reason": cache_reason, "key": cache_key})
+
+
+def _detect_exercise_segment_uncached(
+    *,
+    sanitized_video_path: Path,
+    output_dir: Path,
+    settings: DetectionSettings,
+    exercise_name: str | None,
+    client: object | None,
+) -> DetectionResult:
     metadata = read_video_metadata(sanitized_video_path)
     if client is not None:
         active_client = client
@@ -1903,6 +2086,7 @@ def save_detection_result(path: Path, result: DetectionResult) -> None:
         },
         "windowSeconds": result.window_seconds,
         "overlapSeconds": result.overlap_seconds,
+        "detectionCache": result.cache,
         "detectedSpan": None if result.detected_span is None else asdict(result.detected_span),
         "windows": [
             {
@@ -2297,6 +2481,29 @@ def _extract_strict_contact_sheets(
     (output_dir / "contact_sheet_evidence.json").write_text(json.dumps(evidence, indent=2),
                                                             encoding="utf-8")
     return sheets
+
+
+def _single_video_stream(video_path: Path) -> bool:
+    """Only batch unambiguous streams small enough for four simultaneous decoders."""
+    # The bundled imageio FFmpeg ships without ffprobe. Ask the decoder
+    # itself for a header for *all* video streams, without decoding frames.
+    ffmpeg = resolve_ffmpeg_path()
+    if not ffmpeg:
+        return False
+    try:
+        result = subprocess.run(
+            [ffmpeg, "-v", "error", "-i", str(video_path), "-map", "0:v",
+             "-c", "copy", "-frames:v", "0", "-f", "framehash", "-"],
+            capture_output=True, timeout=5,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    if result.returncode or result.stdout.count(b"#media_type ") != 1:
+        return False
+    dimensions = re.search(rb"^#dimensions 0: (\d+)x(\d+)", result.stdout, re.MULTILINE)
+    return bool(dimensions and int(dimensions[1]) * int(dimensions[2]) <= 1920 * 1080)
+
+
 def extract_window_frames_with_ffmpeg(
     *,
     video_path: Path,
@@ -2308,44 +2515,45 @@ def extract_window_frames_with_ffmpeg(
     if ffmpeg is None:
         return []
     frame_paths: list[Path] = []
-    scale_filter = []
-    if max_frame_width > 0:
-        scale_filter = ["-vf", f"scale='min({max_frame_width},iw)':-2"]
+    scale_filter = ["-vf", f"scale='min({max_frame_width},iw)':-2"] if max_frame_width > 0 else []
     output_dir.mkdir(parents=True, exist_ok=True)
+
+    def decode(batch: list[tuple[float, Path]]) -> bool:
+        # Keep independent input seeks and independent one-frame JPEG encodes.
+        # A continuous fps filter can pick a different exposure, especially on VFR.
+        command = [ffmpeg, "-hide_banner", "-y", "-loglevel", "error"]
+        for timestamp, _ in batch:
+            seek = math.floor(timestamp * 1_000_000) / 1_000_000
+            command.extend(["-ss", f"{seek:.6f}", "-i", str(video_path)])
+        for index, (_, path) in enumerate(batch):
+            if len(batch) > 1:
+                command.extend(["-map", f"{index}:v:0"])
+            command.extend(["-frames:v", "1", *scale_filter, "-q:v", "5", str(path)])
+        try:
+            result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                    text=True, timeout=20)
+        except subprocess.TimeoutExpired:
+            return False
+        return result.returncode == 0 and all(
+            path.is_file() and path.stat().st_size > 0 for _, path in batch)
+
+    # Bound simultaneous decoders. Ambiguous streams keep the original command.
+    width = 4 if len(times) >= 4 and _single_video_stream(video_path) else 1
     with tempfile.TemporaryDirectory(dir=output_dir) as temporary_directory:
-        for frame_index, timestamp_seconds in enumerate(times, start=1):
-            frame_path = output_dir / f"frame_{frame_index:02d}.jpg"
-            temporary_frame = Path(temporary_directory) / frame_path.name
-            command = [
-                ffmpeg,
-                "-hide_banner",
-                "-y",
-                "-loglevel",
-                "error",
-                "-ss",
-                # Seek at or before the exposure in FFmpeg's microsecond clock.
-                f"{math.floor(timestamp_seconds * 1_000_000) / 1_000_000:.6f}",
-                "-i",
-                str(video_path),
-                "-frames:v",
-                "1",
-                *scale_filter,
-                "-q:v",
-                "5",
-                str(temporary_frame),
-            ]
-            try:
-                result = subprocess.run(
-                    command,
-                    stdout=subprocess.PIPE,
-                    stderr=subprocess.PIPE,
-                    text=True,
-                    timeout=20,
-                )
-            except subprocess.TimeoutExpired:
-                continue
-            if (result.returncode == 0 and temporary_frame.exists()
-                    and temporary_frame.stat().st_size > 0):
+        temp = Path(temporary_directory)
+        for start in range(0, len(times), width):
+            batch = [(times[i], temp / f"frame_{i+1:02d}.jpg")
+                     for i in range(start, min(start + width, len(times)))]
+            complete = decode(batch)
+            for timestamp, temporary_frame in batch:
+                if not complete:
+                    if len(batch) == 1:
+                        continue
+                    # A partial output from a failed batch is not evidence.
+                    temporary_frame.unlink(missing_ok=True)
+                    if not decode([(timestamp, temporary_frame)]):
+                        continue
+                frame_path = output_dir / temporary_frame.name
                 temporary_frame.replace(frame_path)
                 frame_paths.append(frame_path)
     return frame_paths
