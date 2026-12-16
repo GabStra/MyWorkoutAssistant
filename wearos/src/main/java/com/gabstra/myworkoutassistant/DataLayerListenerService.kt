@@ -30,6 +30,9 @@ import com.gabstra.myworkoutassistant.shared.reconcileIncomingCompletionSync
 import com.gabstra.myworkoutassistant.shared.sync.SharedStoreTransfer
 import com.gabstra.myworkoutassistant.shared.sync.ValidatedStoreReference
 import com.gabstra.myworkoutassistant.shared.sync.IncrementalTransfer
+import com.gabstra.myworkoutassistant.shared.sync.SectionReferences
+import com.gabstra.myworkoutassistant.sync.applySchedules
+import com.gabstra.myworkoutassistant.sync.rowChanges
 import com.gabstra.myworkoutassistant.shared.sync.DeltaReplay
 import kotlinx.coroutines.sync.withLock
 import com.gabstra.myworkoutassistant.shared.datalayer.DataLayerPaths
@@ -1696,7 +1699,9 @@ class DataLayerListenerService : WearableListenerService() {
                                         if (profile != null && Profiles.profiles(applicationContext).any { it.id == profile }) {
                                             try {
                                                 val db = AppDatabase.getDatabase(applicationContext, profile)
-                                                val offer = IncrementalTransfer.offer(applicationContext, db)
+                                                val offer = IncrementalTransfer.offer(
+                                                    applicationContext, db, dataMap.getBoolean(SectionReferences.KEY, false),
+                                                )
                                                 val hint = dataMap.getByteArray(DeltaReplay.KEY)
                                                 ackDataMapRequest.dataMap.putByteArray(
                                                     IncrementalTransfer.KEY, DeltaReplay.offerReply(hint, offer),
@@ -2375,12 +2380,12 @@ class DataLayerListenerService : WearableListenerService() {
                                             val parseStart = android.os.SystemClock.elapsedRealtime()
                                             val pinnedProfile = transactionId?.let(incomingBackupProfiles::get)
                                             val body = SharedStoreTransfer.open(stream, pinnedProfile?.id)
-                                            val appBackup = body.readBackup().normalizedWorkoutHistories()
+                                            val wireBackup = body.readBackup().normalizedWorkoutHistories()
                                             Log.d("DataLayerSync", "applyTiming decode ${android.os.SystemClock.elapsedRealtime() - parseStart}ms " +
                                                 "sharedReference=${body.referencesSharedStore} tx=$transactionId")
                                             val targetProfileId = if (pinnedProfile != null) {
-                                                val backupProfileName = appBackup.ProfileName
-                                                require(appBackup.ProfileId == null || appBackup.ProfileId == pinnedProfile.id) {
+                                                val backupProfileName = wireBackup.ProfileName
+                                                require(wireBackup.ProfileId == null || wireBackup.ProfileId == pinnedProfile.id) {
                                                     "Backup body profile ID does not match the transaction start"
                                                 }
                                                 require(backupProfileName == null ||
@@ -2390,8 +2395,8 @@ class DataLayerListenerService : WearableListenerService() {
                                             } else {
                                                 Profiles.ensureIncomingBackupProfile(
                                                     this@DataLayerListenerService,
-                                                    appBackup.ProfileId,
-                                                    appBackup.ProfileName,
+                                                    wireBackup.ProfileId,
+                                                    wireBackup.ProfileName,
                                                 ) ?: error("Backup profile ID/name is missing or invalid")
                                             }
                                             Log.d(
@@ -2405,7 +2410,6 @@ class DataLayerListenerService : WearableListenerService() {
                                             )
                                             val targetWorkoutHistoryDao = targetDatabase.workoutHistoryDao()
                                             val targetExerciseInfoDao = targetDatabase.exerciseInfoDao()
-                                            val targetWorkoutScheduleDao = targetDatabase.workoutScheduleDao()
                                             val targetWorkoutRecordDao = targetDatabase.workoutRecordDao()
                                             val targetWorkoutStoreRepository = WorkoutStoreRepository(
                                                 Profiles.directory(this@DataLayerListenerService, targetProfileId),
@@ -2414,12 +2418,19 @@ class DataLayerListenerService : WearableListenerService() {
 
                                             CompletionSyncMutex.mutex.withLock {
                                             processingStep = "validating workout sync snapshot"
-                                            body.references?.let { refs ->
-                                                require(appBackup.ProfileId == targetProfileId && pinnedProfile != null)
-                                                require(appBackup.SyncSenderId != null && appBackup.SyncGeneration != null)
-                                                require(appBackup.IncludeWorkoutStore != false)
-                                                targetDatabase.withTransaction { refs.verify(targetDatabase, appBackup) }
-                                            }
+                                            val sections = body.sections
+                                            val appBackup = body.references?.let { refs ->
+                                                require(wireBackup.ProfileId == targetProfileId && pinnedProfile != null)
+                                                require(wireBackup.SyncSenderId != null && wireBackup.SyncGeneration != null)
+                                                require(wireBackup.IncludeWorkoutStore != false)
+                                                targetDatabase.withTransaction {
+                                                    val verified = sections?.verify(targetDatabase, wireBackup) ?: wireBackup
+                                                    refs.verify(targetDatabase, verified)
+                                                    verified
+                                                }
+                                            } ?: wireBackup
+                                            if (sections != null) Log.d("DataLayerSync",
+                                                "Reused sections info=${sections.exerciseInfos} schedules=${sections.schedules} records=${sections.records}")
                                             val payloadHasWorkoutStore = appBackup.IncludeWorkoutStore != false
                                             val previousFence = targetWorkoutHistoryDao.getIncomingSyncFence()
                                             val phoneHistoryIds = appBackup.PhoneCompletedHistoryIds?.toSet()
@@ -2504,20 +2515,12 @@ class DataLayerListenerService : WearableListenerService() {
                                                     Log.d("DataLayerSync", "applyTiming $name ${now - applyLap}ms")
                                                     applyLap = now
                                                 }
-                                                val allSchedules =
-                                                    targetWorkoutScheduleDao.getAllSchedules()
-
-                                                val scheduler = WorkoutAlarmScheduler(context)
-                                                for (schedule in allSchedules) {
-                                                    scheduler.cancelSchedule(schedule)
-                                                }
-                                                lap("cancelSchedules")
-
                                                 // Single DB transaction: parallel scope jobs could leave readers
                                                 // (e.g. deleteOrphanedRecords) not seeing workout_history rows yet, which
                                                 // wiped all workout_record rows and hid Resume on Wear.
                                                 withContext(NonCancellable) {
                                                     targetDatabase.withTransaction {
+                                                        sections?.verify(targetDatabase, wireBackup)
                                                         val snapshot = if (body.references != null) {
                                                             HistorySyncSnapshot.forMerge(targetDatabase, appBackup)
                                                         } else HistorySyncSnapshot.load(targetDatabase)
@@ -2556,13 +2559,19 @@ class DataLayerListenerService : WearableListenerService() {
                                                         }
                                                         lap("histories+sets+progressions")
 
-                                                        targetExerciseInfoDao.insertAllWithVersionCheck(
-                                                            *appBackup.ExerciseInfos.toTypedArray()
-                                                        )
+                                                        if (sections?.exerciseInfos != true) {
+                                                            targetExerciseInfoDao.insertAllWithVersionCheck(
+                                                                *appBackup.ExerciseInfos.toTypedArray()
+                                                            )
+                                                        }
                                                         lap("exerciseInfos")
 
-                                                        targetWorkoutScheduleDao.deleteAll()
-                                                        targetWorkoutScheduleDao.insertAll(*appBackup.WorkoutSchedules.toTypedArray())
+                                                        if (sections?.schedules != true) {
+                                                            applySchedules(
+                                                                targetDatabase, appBackup.WorkoutSchedules,
+                                                                targetProfileId == Profiles.activeProfileId(applicationContext),
+                                                            )
+                                                        }
                                                         lap("schedules")
                                                         // A phone backup is not proof that watch-only histories
                                                         // reached the phone. Keep local history until an explicit,
@@ -2632,10 +2641,8 @@ class DataLayerListenerService : WearableListenerService() {
                                                     HistoricalHistoryRecoveryWorker.enqueue(this@DataLayerListenerService)
                                                 }
 
-                                                // Re-register alarms here so sync completes reliably when MainActivity
-                                                // is not running (dynamic WearDataLayerReceiver would not receive APP_BACKUP_END).
-                                                WorkoutAlarmScheduler(applicationContext).rescheduleAllWorkouts()
-                                                lap("rescheduleAlarms")
+                                                WorkoutAlarmScheduler(applicationContext).reconcilePending(targetDatabase)
+                                                lap("reconcileAlarms")
 
                                                 val moreTransactionsFollow =
                                                     followUpTransactions.hasFollowUp(transactionId)
@@ -3135,10 +3142,13 @@ class DataLayerListenerService : WearableListenerService() {
             incomingHistoriesById = incomingHistoriesById
         )
 
-        workoutRecordDao.deleteAll()
-        if (mergedRecords.isNotEmpty()) {
-            workoutRecordDao.insertAll(*mergedRecords.toTypedArray())
-        }
+        require(mergedRecords.distinctBy { it.workoutId }.size == mergedRecords.size)
+        val changes = rowChanges(existingRecords, mergedRecords) { it.id }
+        // Release all reassigned unique workout keys before inserting either side of a swap.
+        changes.removed.forEach { workoutRecordDao.deleteById(it) }
+        val existingIds = existingRecords.mapTo(hashSetOf()) { it.id }
+        changes.changed.filter { it.id in existingIds }.forEach { workoutRecordDao.deleteById(it.id) }
+        if (changes.changed.isNotEmpty()) workoutRecordDao.insertAll(*changes.changed.toTypedArray())
     }
 
     private suspend fun reconcileActiveRecordsWithHistories(

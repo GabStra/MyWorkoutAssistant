@@ -15,6 +15,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import java.util.Calendar
+import java.util.UUID
 
 class WorkoutAlarmScheduler(private val context: Context) {
     private val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
@@ -22,10 +23,13 @@ class WorkoutAlarmScheduler(private val context: Context) {
     private val scope = CoroutineScope(Dispatchers.IO + appCeh)
 
 
-    fun getWorkoutSchedulePendingIntent(schedule: WorkoutSchedule, flags : Int) : PendingIntent? {
+    private fun getWorkoutSchedulePendingIntent(schedule: WorkoutSchedule, flags: Int) =
+        alarmIntent(schedule.id, flags)
+
+    private fun alarmIntent(id: UUID, flags: Int): PendingIntent? {
         val intent = Intent(context, WorkoutAlarmReceiver::class.java).apply {
-            data = "myworkout://alarm/${schedule.id}".toUri()
-            putExtra("SCHEDULE_ID", schedule.id.toString())
+            data = "myworkout://alarm/$id".toUri()
+            putExtra("SCHEDULE_ID", id.toString())
         }
         return PendingIntent.getBroadcast(
             context,
@@ -98,11 +102,28 @@ class WorkoutAlarmScheduler(private val context: Context) {
         alarmManager.cancel(pendingIntent)
     }
     
+    suspend fun reconcilePending(database: AppDatabase) {
+        if (database !== AppDatabase.getDatabase(context)) return
+        val sql = database.openHelper.writableDatabase
+        val pending = sql.query("SELECT id,token FROM sync_alarm_pending").use { rows ->
+            buildMap { while (rows.moveToNext()) put(UUID.fromString(rows.getString(0)), rows.getString(1)) }
+        }
+        if (pending.isEmpty()) return
+        val active = database.workoutScheduleDao().getActiveSchedules().associateBy { it.id }
+        for ((id, token) in pending) {
+            if (database !== AppDatabase.getDatabase(context)) return
+            alarmIntent(id, PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE)?.let { alarmManager.cancel(it) }
+            if (alarmManager.canScheduleExactAlarms()) active[id]?.let(::scheduleWorkout)
+            sql.execSQL("DELETE FROM sync_alarm_pending WHERE id=? AND token=?", arrayOf(id.toString(), token))
+        }
+    }
+
     fun rescheduleAllWorkouts() {
         if(!alarmManager.canScheduleExactAlarms()) return
 
         scope.launch {
             val database = AppDatabase.getDatabase(context)
+            reconcilePending(database)
             val schedules = database.workoutScheduleDao().getActiveSchedules()
             
             schedules.forEach { schedule ->

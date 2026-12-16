@@ -24,6 +24,7 @@ import java.util.zip.GZIPInputStream
  */
 object SharedStoreTransfer {
     const val ACK_KEY = "sharedStoreSha256V1"
+    private val sectionMagic = "MWAD2".toByteArray()
     private val deltaMagic = "MWAD1".toByteArray()
     private val magic = "MWAS1".toByteArray()
     private fun sha(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes)
@@ -63,12 +64,13 @@ object SharedStoreTransfer {
         val personal = personalPayload(payload, original, frozen.WorkoutStore, advertised)
         val delta = IncrementalTransfer.reduce(personal ?: payload, frozen, offer, replayHint != null) ?: return null
         val bytes = ByteArrayOutputStream()
-        bytes.write(deltaMagic)
+        bytes.write(if (delta.sections == null) deltaMagic else sectionMagic)
         // Keep the references under the same gzip checksum as the remaining data.
         DataOutputStream(GZIPOutputStream(bytes)).use { out ->
             out.writeBoolean(personal != null)
             if (personal != null) out.write(hash(frozen.WorkoutStore))
             delta.references.write(out)
+            delta.sections?.write(out)
             out.write(delta.json.toByteArray(Charsets.UTF_8))
         }
         val packet = bytes.toByteArray()
@@ -85,6 +87,7 @@ object SharedStoreTransfer {
         val references: IncrementalTransfer.References? = null,
         private val generation: Long? = null,
         private val profile: String? = null,
+        val sections: SectionReferences? = null,
     ) {
         val referencesSharedStore: Boolean get() = expected != null
 
@@ -121,13 +124,15 @@ object SharedStoreTransfer {
             generation = current
             stream = DataInputStream(packet.inputStream())
             stream.readFully(prefix)
-            require(prefix.contentEquals(deltaMagic))
+            require(prefix.contentEquals(deltaMagic) || prefix.contentEquals(sectionMagic))
         }
-        if (prefix.contentEquals(deltaMagic)) {
+        if (prefix.contentEquals(deltaMagic) || prefix.contentEquals(sectionMagic)) {
             val gzip = GZIPInputStream(stream)
             val metadata = DataInputStream(gzip)
             val hash = if (metadata.readBoolean()) ByteArray(32).also(metadata::readFully) else null
-            return Body(gzip, hash, IncrementalTransfer.readReferences(metadata), generation, profile)
+            val references = IncrementalTransfer.readReferences(metadata)
+            val sections = if (prefix.contentEquals(sectionMagic)) SectionReferences.read(metadata) else null
+            return Body(gzip, hash, references, generation, profile, sections)
         }
         val expected = if (prefix.contentEquals(magic)) {
             ByteArray(32).also(stream::readFully)

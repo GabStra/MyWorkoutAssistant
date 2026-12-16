@@ -34,11 +34,12 @@ object SyncProof {
 
     internal fun install(db: SupportSQLiteDatabase) {
         db.execSQL("CREATE TABLE IF NOT EXISTS $TABLE (id INTEGER PRIMARY KEY, value TEXT NOT NULL)")
+        db.execSQL("CREATE TABLE IF NOT EXISTS sync_alarm_pending (id TEXT PRIMARY KEY NOT NULL, token TEXT NOT NULL)")
         val tables = db.query("SELECT name FROM sqlite_master WHERE type='table'").use { rows ->
             buildList {
                 while (rows.moveToNext()) {
                     val name = rows.getString(0)
-                    if (name !in setOf(TABLE, "sync_history_proof", "room_master_table", "android_metadata") &&
+                    if (name !in setOf(TABLE, "sync_alarm_pending", "sync_history_proof", "room_master_table", "android_metadata") &&
                         !name.startsWith("sqlite_")
                     ) add(name)
                 }
@@ -102,7 +103,8 @@ object SyncProof {
         db.query("PRAGMA schema_version").use { check(it.moveToFirst()); it.getString(0) }
 
     private fun clean(db: SupportSQLiteDatabase) =
-        db.query("SELECT 1 FROM completion_sync_journal UNION ALL SELECT 1 FROM completion_recovery LIMIT 1")
+        db.query("SELECT 1 FROM completion_sync_journal UNION ALL SELECT 1 FROM completion_recovery " +
+            "UNION ALL SELECT 1 FROM sync_alarm_pending LIMIT 1")
             .use { !it.moveToFirst() }
 
     private fun database(context: Context, profile: String) =

@@ -38,6 +38,41 @@ import android.app.ActivityManager
 class HistorySyncSnapshotTest {
     @After fun close() = AppDatabase.closeInstance()
 
+    @Test fun sectionReferencesRejectScheduleDriftAndKeepChangedLists() = runBlocking {
+        val app = RuntimeEnvironment.getApplication()
+        val profile = UUID.randomUUID().toString()
+        val db = AppDatabase.getDatabase(app, profile)
+        val row = com.gabstra.myworkoutassistant.shared.WorkoutSchedule(
+            workoutId = UUID.randomUUID(), hour = 9, minute = 10,
+        )
+        db.workoutScheduleDao().insertAll(row)
+        val offer = IncrementalTransfer.offer(app, db, sections = true)
+        val store = WorkoutStore(birthDateYear = 1990, weightKg = 72.0, progressionPercentageAmount = 2.0)
+        fun send(minute: Int): SharedStoreTransfer.Body {
+            val backup = AppBackup(
+                store, emptyList(), emptyList(), emptyList(), listOf(row.copy(minute = minute)),
+                emptyList(), emptyList(), ProfileId = profile, SyncSenderId = "phone", SyncGeneration = 2,
+                OmitCompletedHeartRateSamples = true,
+            )
+            val json = fromAppBackupToJSON(backup)
+            val packet = requireNotNull(SharedStoreTransfer.incremental(
+                json, store, fromJSONtoAppBackup(json), byteArrayOf(), offer, byteArrayOf(),
+            ))
+            return SharedStoreTransfer.open(packet.bytes.inputStream(), profile)
+        }
+        val unchanged = send(10)
+        val delta = unchanged.readBackup()
+        val refs = requireNotNull(unchanged.sections)
+        assertTrue(refs.schedules && delta.WorkoutSchedules.isEmpty())
+        db.withTransaction { refs.verify(db, delta) }
+        val changed = send(11)
+        assertTrue(!requireNotNull(changed.sections).schedules)
+        assertEquals(11, changed.readBackup().WorkoutSchedules.single().minute)
+        db.workoutScheduleDao().deleteAll()
+        val failure = runCatching { db.withTransaction { refs.verify(db, delta) } }.exceptionOrNull()
+        assertTrue(failure is IllegalStateException)
+    }
+
     @Test fun mixedDeltaRetainsSamplesAndRejectsSameVersionChildChange() = runBlocking {
         val application = RuntimeEnvironment.getApplication()
         shadowOf(application.getSystemService(ActivityManager::class.java)).setIsLowRamDevice(true)

@@ -114,6 +114,7 @@ import com.google.android.gms.wearable.PutDataRequest
 import com.google.android.gms.wearable.Wearable
 import com.gabstra.myworkoutassistant.shared.sync.SharedStoreTransfer
 import com.gabstra.myworkoutassistant.shared.sync.IncrementalTransfer
+import com.gabstra.myworkoutassistant.shared.sync.SectionReferences
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -399,6 +400,7 @@ suspend fun sendSyncRequest(
                 if (profileId != null) {
                     dataMap.putBoolean(SharedStoreTransfer.ACK_KEY, true)
                     dataMap.putBoolean(IncrementalTransfer.KEY, true)
+                    dataMap.putBoolean(SectionReferences.KEY, true)
                     dataMap.putByteArray(DeltaReplay.KEY, DeltaReplay.request(profileId))
                 }
                 dataMap.putBoolean(

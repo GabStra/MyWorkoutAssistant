@@ -25,12 +25,15 @@ object IncrementalTransfer {
     private const val MAX_MOVEMENTS = 400
     private const val HASH_SIZE = 64
 
-    suspend fun offer(context: Context, db: AppDatabase): ByteArray {
-        val sessions = db.withTransaction {
-            if (db.workoutHistoryDao().getCompletionSyncJournal().isNotEmpty()) emptyMap()
-            else localSessions(db)
+    suspend fun offer(context: Context, db: AppDatabase, sections: Boolean = false): ByteArray {
+        val assets = ExerciseMovementStorage.cachedContentHashes(context)
+        return db.withTransaction {
+            if (db.workoutHistoryDao().getCompletionSyncJournal().isNotEmpty()) {
+                return@withTransaction encodeOffer(emptyMap(), assets)
+            }
+            val inventory = encodeOffer(localSessions(db), assets)
+            if (sections) inventory + SectionReferences.offer(db) else inventory
         }
-        return encodeOffer(sessions, ExerciseMovementStorage.cachedContentHashes(context))
     }
 
     // Health export status is deliberately absent from the conflict hash, but is written by
@@ -107,7 +110,9 @@ object IncrementalTransfer {
         return References(sessions)
     }
 
-    class Delta(val json: String, val references: References, val skippedAssets: Int)
+    class Delta(
+        val json: String, val references: References, val skippedAssets: Int, val sections: SectionReferences?,
+    )
 
     /** Keep the frozen JSON of retained rows, including unknown fields and numeric precision. */
     fun reduce(json: String, backup: AppBackup, offer: ByteArray, separateGeneration: Boolean = false): Delta? {
@@ -121,6 +126,7 @@ object IncrementalTransfer {
             require(offered.put(id, input.hash() to health) == null)
         }
         val assets = List(input.count(MAX_MOVEMENTS)) { input.hash() }.toSet()
+        val sections = SectionReferences.select(input, backup)
         require(input.read() == -1)
         val active = backup.WorkoutRecords.mapTo(hashSetOf()) { it.workoutHistoryId }
         val omitted = mutableMapOf<UUID, Boolean>()
@@ -134,7 +140,7 @@ object IncrementalTransfer {
             asset.movementRef in refs && asset.movementRef.contentHash in assets &&
                 asset.json == null && asset.resolveMovementJson() != null
         }.mapTo(hashSetOf()) { it.movementRef }
-        if (omitted.isEmpty() && skipAssets.isEmpty()) return null
+        if (omitted.isEmpty() && skipAssets.isEmpty() && sections == null) return null
         val root = JsonParser.parseString(json).asJsonObject
         if (separateGeneration) require(root.remove("SyncGeneration").asLong == backup.SyncGeneration)
         fun <T> filter(key: String, rows: List<T>, skip: (T) -> Boolean) {
@@ -150,6 +156,7 @@ object IncrementalTransfer {
         filter("RestHistories", backup.RestHistories.orEmpty()) { it.workoutHistoryId in omitted }
         filter("ExerciseSessionProgressions", backup.ExerciseSessionProgressions) { it.workoutHistoryId in omitted }
         filter("ExerciseMovements", backup.ExerciseMovements.orEmpty()) { it.movementRef in skipAssets }
-        return Delta(root.toString(), References(omitted), skipAssets.size)
+        sections?.fields?.forEach { root.add(it, JsonArray()) }
+        return Delta(root.toString(), References(omitted), skipAssets.size, sections)
     }
 }
