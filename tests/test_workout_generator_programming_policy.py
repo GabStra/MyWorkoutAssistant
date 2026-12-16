@@ -22,25 +22,25 @@ def initial_requirements():
     return json.loads(Path('docs/workout_generator_initial_requirements.json').read_text(encoding='utf-8'))
 
 
-def test_approved_policy_jointly_ranks_quality_before_workload_without_weakening_hard_limits():
+def test_approved_policy_separates_dose_from_arrangement_without_weakening_hard_limits():
     from workout_generator_pkg.programming_policy import (
-        INTERFERENCE_METRICS, expand_goal_tiers, selection_precedes_execution,
+        expand_goal_tiers, selection_precedes_execution,
         settled_dose_goal_stages,
     )
 
     requirements = initial_requirements()
     validate(requirements, _REQUIREMENTS)
     assert not programming_policy_errors(requirements)
-    assert len(requirements['objectiveTiers']) == 1
-    goals = {goal['metric']: goal for goal in requirements['objectiveTiers'][0]}
-    assert {goal['group'] for goal in goals.values()} == {
-        'muscle_volume', 'movement_development', 'selection', 'interference', 'session_balance',
-        'setup', 'exposure_distribution'}
+    tiers = requirements['objectiveTiers']
+    assert [{goal['group'] for goal in tier} for tier in tiers] == [
+        {'muscle_volume', 'movement_development'}, {'exposure_distribution'},
+        {'grouping'}, {'selection', 'interference', 'session_balance'}]
+    goals = {goal['metric']: goal for tier in tiers for goal in tier}
     expected_scales = {'movement_overlap': 2, 'exercise_count': 5,
-        'setup_economy': 40, 'execution_blocks': 40,
+        'execution_blocks': 40,
         'session_exercise_balance': 1, 'relative_distribution': 1, 'relative_distribution_worst': 1,
         'superset_lower_body_overlap': 3,
-        **{'ordering_' + metric: 64 for metric in INTERFERENCE_METRICS}}
+        'ordering_adjacent_direct': 64, 'ordering_adjacent_support': 64}
     assert all(goals[metric]['target'] == 0 and goals[metric]['scale'] == scale
         for metric, scale in expected_scales.items())
     assert requirements['goalAggregation'] == 'total_then_worst'
@@ -55,9 +55,11 @@ def test_approved_policy_jointly_ranks_quality_before_workload_without_weakening
     assert expanded.index('workload_economy') < expanded.index('session_set_balance')
     assert order.index('workload_economy') < order.index('setup_economy')
     assert 'relative_distribution' not in expanded
-    assert not settled_dose_goal_stages(requirements)
+    assert settled_dose_goal_stages(requirements) == {
+        f'goal_tier_{i}_{kind}' for i in (1, 2, 3) for kind in ('total', 'worst')}
+    assert expanded[3] == 'source_balance'
     assert not selection_precedes_execution(requirements)
-    assert not {'volume_target', 'source_balance', 'demand_distribution',
+    assert not {'volume_target', 'demand_distribution',
         'execution_complementarity', 'balance_control'} & set(order)
     assert requirements['exerciseSelection']['preferredMinimum'] == 0
     assert requirements['exerciseSelection']['requiredNames'] == ['Cable Crunch']

@@ -551,10 +551,21 @@ def compare_reviewed_joint_candidate(source, candidate, *, requirements, require
     return comparison
 
 
-def programming_decision_choices(result, comparison=None):
+WEEKLY_OPTIONS = {'balanced': 'Smaller combined muscle shortfall', 'compact': 'Fewer working sets',
+    'practical': 'Movement dose and practical placement',
+    'protected': 'Preserve previously met muscle targets',
+    'recovery': 'Reduce unfamiliar doses and between-day overlap',
+    'joint': 'Compare recovery and estimated session time',
+    'shorter': 'Reduce estimated time while protecting coverage and rest',
+    'ordered': 'Improve exercise order within the original sessions',
+    'heavy': 'Balance heavy sets while retaining progression and weekly doses',
+    'profiled': 'Compare reviewed exercise substitutions within daily budgets',
+    'resilient': 'Reduce overlapping support work within daily budgets'}
+
+
+def _pair_choices(result, comparison):
     """Offer artifact choices only for a code-proven, natively feasible preference conflict."""
     from .planning_decisions import candidate_acceptance_scope
-    comparison = comparison or result.get('jointPromotionGate') or result.get('jointCandidateComparison')
     if not isinstance(comparison, dict):
         return {}
     tradeoff = comparison.get('programmingTradeoff')
@@ -584,6 +595,138 @@ def programming_decision_choices(result, comparison=None):
         'CONCERN_programming_use_candidate': {'label': 'Use the candidate and accept its displayed preference tradeoffs and evidence limits.',
             'selection': 'candidate', 'acceptedCandidateScope': copy.deepcopy(scope)},
     }
+
+
+def programming_decision_choices(result, comparison=None):
+    """Bind the whole displayed set, including each option's own audited tradeoff."""
+    from .planning_decisions import candidate_acceptance_scope
+    comparison = comparison or result.get('jointPromotionGate') or result.get('jointCandidateComparison')
+    if not isinstance(comparison, dict) or not comparison.get('weeklyComparisons'):
+        return _pair_choices(result, comparison)
+    artifacts = comparison.get('programmingArtifacts', {})
+    extras = comparison['weeklyComparisons']
+    selected = (result.get('programmingDecision') or {}).get('selection', 'candidate')
+    if (not isinstance(extras, dict) or not extras.keys() <= WEEKLY_OPTIONS.keys()
+            or set(artifacts) != {'baseline', 'candidate', *extras}
+            or selected not in artifacts
+            or any(error.get('code') != 'joint_candidate_not_proven_improvement' for error in result.get('errors', []))
+            or candidate_acceptance_scope(artifacts['baseline']) != comparison.get('baselineAcceptanceScope')
+            or candidate_acceptance_scope(result) != candidate_acceptance_scope(artifacts[selected])):
+        return {}
+    choices = _pair_choices(artifacts['candidate'], comparison)
+    if not choices:
+        return {}
+    scopes = {}
+    for name in WEEKLY_OPTIONS:
+        if name not in extras:
+            continue
+        pair = _pair_choices(artifacts[name], extras[name])
+        if not pair or extras[name]['baselineAcceptanceScope'] != comparison['baselineAcceptanceScope']:
+            return {}
+        scopes[name] = pair['CONCERN_programming_use_candidate']['acceptedCandidateScope']
+        choices['CONCERN_programming_use_' + name] = {
+            'label': WEEKLY_OPTIONS[name] + ': accept the displayed tradeoffs.',
+            'selection': name,
+            'acceptedCandidateScope': copy.deepcopy(choices['CONCERN_programming_use_candidate']['acceptedCandidateScope'])}
+    for choice in choices.values():
+        choice['acceptedCandidateScope']['weeklyOptions'] = copy.deepcopy(scopes)
+    return choices
+
+
+def _session_comparison(quality):
+    selected = quality.get('selected', {})
+    current = selected.get('review', {}).get('sessionEstimates')
+    if not current or not all(current['timing']):
+        return []
+    source = next((p.get('sessionEstimates') for p in quality.get('probes', [])
+                   if p.get('strategy') == 'source_0'), None)
+    lines = ['Estimated minutes (not measured): ' + ', '.join(
+        f"{t['lowSeconds']/60:.1f}–{t['highSeconds']/60:.1f}" for t in current['timing']),
+        'Current performance confidence (sets): ' + ', '.join(
+            f"{key} {count}" for key, count in current['confidenceSets'].items())]
+    if selected.get('strategy') == 'session_budget_joint_relief':
+        lines.append('Smaller, earlier unfamiliar work; daily reps may shift within weekly totals. '
+                     'Check development targets and frequency.')
+    if source:
+        lines.append('Fatigue proxies (lower preferred): ' + ', '.join(
+            f"{label} {source[key]} -> {current[key]}" for key, label in
+            [('adjacent', 'adjacent overlap'), ('late', 'late demand'), ('carryover', 'between days')]))
+    return lines
+
+
+def attach_weekly_options(result, options):
+    """Extend an unresolved pair only with independently gated, native-audited alternatives."""
+    from .weekly_refinement import weekly_timers
+    from .week_quality import HEAVY_BALANCE_PROBES
+    comparison = result['jointCandidateComparison']
+    artifacts = dict(comparison['programmingArtifacts'])
+    extras = {}
+    for name, option in options.items():
+        pair = option['jointCandidateComparison']
+        artifact = pair['programmingArtifacts']['candidate']
+        if any(artifact['submittedDraft'] == other['submittedDraft'] for other in artifacts.values()):
+            continue
+        artifacts[name] = artifact
+        extras[name] = {key: value for key, value in pair.items() if key != 'programmingArtifacts'}
+    if not extras:
+        return result
+    comparison = {**comparison, 'programmingArtifacts': artifacts, 'weeklyComparisons': extras}
+    choices = programming_decision_choices(result, comparison)
+    if not choices:
+        return result
+    lines = ['Audited weekly options. Changes are relative to the baseline. Recovery excludes exercise time and setup.']
+    for index, choice in enumerate(choices.values(), 1):
+        name = choice['selection']
+        artifact = artifacts[name]
+        timers = weekly_timers(artifact['submittedDraft']['workouts'])
+        label = WEEKLY_OPTIONS.get(name, name.title())
+        recovery = (f"recovery {timers[1] / 60:g} min/week, longest {timers[0] / 60:g} min"
+            if timers else 'recovery duration unknown')
+        lines.append(f"{index}. {label}: {artifact['audit']['weeklyWorkingSets']} sets; {recovery}.")
+        quality = artifact.get('weekQuality', {})
+        review = quality.get('selected', {}).get('review', {})
+        if artifact.get('blockEstimates'):
+            lines.append(extras.get(name, comparison)['reason'])
+        source = next((p for p in quality.get('probes', []) if p.get('strategy') == 'source_0'), {})
+        if quality.get('selected', {}).get('strategy') == 'session_budget_order':
+            for index, row in enumerate(review.get('orderReview', []), 1):
+                if row.get('improved'):
+                    positions = ', '.join(str(i + 1) for i in row['order'])
+                    lines.append(f"Session {index}: original positions in new order: {positions}.")
+        if quality.get('selected', {}).get('strategy') in HEAVY_BALANCE_PROBES:
+            lines.append('Heavy sets by session: ' + ' → '.join(
+                '/'.join(map(str, row['heavySets'])) for row in (source, review)))
+        lines.extend(_session_comparison(quality))
+        if review.get('runwaySets'):
+            counts = review['runwaySets']
+            lines.append('Planned sets by historical load runway: ' + ', '.join(
+                f"{key} {counts.get(key, 0)}" for key in ('available', 'limited', 'unknown')))
+        if review.get('supportOverlap') is not None:
+            lines.append('Recorded support overlap by day: ' + ', '.join(map(str, review['supportOverlap'])))
+        stress = review.get('stimulusStressTest') or {}
+        previous = source.get('stimulusStressTest') or {}
+        losses = [f"{k} {previous[k]['conservative']:g}→{v['conservative']:g}"
+                  for k, v in stress.items() if k in previous and v['shortfall'] > previous[k]['shortfall']]
+        if losses:
+            lines.append('Stress test only (half shared, no indirect credit): ' + ', '.join(losses))
+        if name != 'baseline':
+            tradeoff = extras.get(name, comparison)['programmingTradeoff']
+            volume = ', '.join(f"{row['muscle']} {row['baselineEffectiveSets']:g}→{row['candidateEffectiveSets']:g}"
+                for row in tradeoff.get('volumeChanges', []))
+            roles = ', '.join(f"{row['role'].replace('_', ' ')} {row['baselineWorkingSets']}→{row['candidateWorkingSets']}"
+                for row in tradeoff.get('developmentChanges', []))
+            if volume:
+                lines.append('Effective sets: ' + volume)
+            if roles:
+                lines.append('Movement sets: ' + roles)
+    lines.append('Which plan should continue to review? This does not authorize export.')
+    question = '\n'.join(lines)
+    if len(question) > 2000:
+        return result
+    return {**result, 'jointCandidateComparison': comparison, 'jointPromotionGate': comparison,
+        'programmingDecisionChoices': choices,
+        'userQuestion': {'question': question, 'options': [choice['label'] for choice in choices.values()]},
+        'instruction': 'Compare the audited plans and record an explicit choice. Preserve requirements, review and export confirmation.'}
 
 
 def resolved_programming_selection(messages, result, comparison=None):
@@ -648,6 +791,10 @@ def apply_repair_promotion_gate(result, comparison, *, messages=None):
             'record the user choice before continuing normal final review. This choice does not authorize export.')
         tradeoff = comparison['programmingTradeoff']
         lines = ['Both artifacts pass native validation. Baseline -> candidate:']
+        candidate = comparison.get('programmingArtifacts', {}).get('candidate', {})
+        if candidate.get('blockEstimates'):
+            lines.append(comparison['reason'])
+        lines.extend(_session_comparison(candidate.get('weekQuality', {})))
         lines.extend(f"Weekly {row['muscle']}: {row['baselineEffectiveSets']} -> {row['candidateEffectiveSets']} effective sets; preferred {row['preferredMinimum']} to {row['preferredMaximum']}"
             for row in tradeoff.get('volumeChanges', []))
         for category in ('improved', 'worsened'):

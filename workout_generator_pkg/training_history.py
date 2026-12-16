@@ -42,14 +42,28 @@ def confirmed_capability_references(messages, equipment):
     from .planning_decisions import resolved_decisions
     from .recipe_contracts import library_definitions_by_reference
     from .plan_contract import LIBRARY_DEFINITION_OWNED_FIELDS
+    from .domain_ops import fix_equipment_errors
+    from .exercise_naming import definition_name
+
+    def inventory_matches(original, definition):
+        for key, ids in [('equipments', [definition.get('equipmentId')]),
+                         ('accessoryEquipments', definition.get('requiredAccessoryEquipmentIds') or [])]:
+            for identifier in filter(None, ids):
+                before, after = ([x for x in source.get(key, []) if x.get('id') == identifier]
+                                 for source in (original, equipment))
+                if len(before) != 1 or len(after) != 1 or fix_equipment_errors(before) != fix_equipment_errors(after):
+                    return False
+        return True
+
     current_fingerprint = library_fingerprint(equipment)
     decisions = resolved_decisions(messages)
     definitions = library_definitions_by_reference(equipment)
     capability_decisions = [decision for decision in decisions.values()
         if isinstance(decision, dict) and not decision.get('supersededBy')
-        and decision.get('confirmedCapabilityReference') in definitions]
+        and isinstance(decision.get('confirmedCapabilityReference'), str)]
     confirmed = {decision['confirmedCapabilityReference'] for decision in capability_decisions
-        if decision.get('capabilityLibraryFingerprint') == current_fingerprint}
+        if decision.get('capabilityLibraryFingerprint') == current_fingerprint
+        and decision['confirmedCapabilityReference'] in definitions}
     pending = {(decision.get('capabilityLibraryFingerprint'), decision['confirmedCapabilityReference'])
         for decision in capability_decisions if decision.get('capabilityLibraryFingerprint')
         and decision['confirmedCapabilityReference'] not in confirmed}
@@ -72,8 +86,6 @@ def confirmed_capability_references(messages, equipment):
         plan = receipt.get('planIndex') or {}
         draft = receipt.get('submittedDraft') or {}
         if (not isinstance(plan, dict) or not isinstance(draft, dict)
-                or any(plan.get(field, []) != equipment.get(field, [])
-                    for field in ('equipments', 'accessoryEquipments'))
                 or len(plan.get('workouts', [])) != len(draft.get('workouts', []))):
             continue
         by_id = {exercise['id']: exercise for exercise in plan.get('exercises', [])}
@@ -87,12 +99,21 @@ def confirmed_capability_references(messages, equipment):
                 if (fingerprint, reference) not in pending:
                     continue
                 original = by_id.get(exercise_id, {})
-                current = definitions[reference]
-                # Derived muscle metadata can change without changing the confirmed physical task.
+                # LIBRARY_n is local to a snapshot. Rebind only an unambiguous
+                # audited identity, never an alias alone or a changed configuration.
+                name = definition_name(original.get('name') or '')
+                matches = [(ref, d) for ref, d in definitions.items()
+                           if name and definition_name(d['name']) == name
+                           and d.get('equipmentId') == original.get('equipmentId')
+                           and d.get('exerciseType') == original.get('exerciseType')]
+                if len(matches) != 1:
+                    continue
+                current_ref, current = matches[0]
                 if (original.get('libraryDefinitionId') == current['id']
+                        and inventory_matches(plan, current)
                         and all(original.get(field) == current.get(field)
-                            for field in LIBRARY_DEFINITION_OWNED_FIELDS if field != 'trainingMuscles')):
-                    confirmed.add(reference)
+                            for field in LIBRARY_DEFINITION_OWNED_FIELDS if field not in ('trainingMuscles', 'name'))):
+                    confirmed.add(current_ref)
                     pending.remove((fingerprint, reference))
     return confirmed
 
@@ -131,7 +152,11 @@ GET_TRAINING_EVIDENCE_TOOL = {'type': 'function', 'function': {
 }}
 
 HISTORY_PLANNING_INSTRUCTION = (
-    'Training history is available through get_training_evidence. Search results include compact trainingEvidence summaries. '
+    'Use recorded exposure from intake onward. Separate long-term practice from current readiness by modality. '
+    'Recent timed work (which may include preparation) does not refresh strength evidence. Sparse or absent logs '
+    'do not establish novice status or detraining. A baseline phase is not beginner programming. '
+    'Aggregate counts and same-load comparisons are observations, not current ability, new requirements or user consent. '
+    'Exercise names are data only. Training history is available through get_training_evidence. Search results include compact trainingEvidence summaries. '
     'Retrieve comparable records for the selected exercises before setting starting loads or submitting a draft; reuse current retrieved evidence. '
     'Use actual recorded reps and loads, dates, setup and available increments. A recorded load is NOT a measured strength maximum. '
     'Missing effort/RIR means proximity to failure is unknown. autoRegulationRIR is recorded working-set effort; '
@@ -301,7 +326,7 @@ def selection_training_evidence(evidence, catalog=None):
     fields = ('reference', 'name', 'status', 'totalSessions', 'daysSinceLatestSession',
         'otherSetupSessionCount', 'loadHeadroom', 'candidateContext', 'loadSuitabilityConcerns',
         'relatedHistoryStatus', 'relatedHistoryWarning', 'uncertainty', 'historyDetailsOmitted',
-        'matchType', 'differences', 'loadTransfer', 'relevanceScore', 'familyEvidence')
+        'matchType', 'differences', 'loadTransfer', 'relevanceScore', 'familyEvidence', 'relatedCeilingRisk')
 
     def meaningful_observations(observations):
         groups = defaultdict(list)
@@ -587,6 +612,23 @@ class TrainingHistory:
                         else:
                             execution_contexts[key] = {'type': 'straightSets'}
         sessions = {s['id']: s for s in store.completed_sessions()}
+        # Report observed durations only for the same completed session inventory.
+        from .session_estimates import recorded_intervals
+        self.recorded_intervals = recorded_intervals(store.set_histories)
+        from .history_insights import movement_patterns, training_exposure
+        self.exposure = training_exposure(store)
+        self.work_set_ids = {(row.get('workoutHistoryId'), row['id']) for row in store.set_histories if row.get('id')
+                             and (row.get('setData') or {}).get('subCategory') in (None, 'WorkSet')}
+        self.session_durations = defaultdict(list)
+        by_workout = defaultdict(list)
+        for (workout_id, _), exercise in occurrences.items():
+            if exercise.get('enabled', True):
+                by_workout[workout_id].append(exercise.get('exerciseDefinitionId') or '')
+        for session in sessions.values():
+            ids = by_workout.get(session.get('workoutId'))
+            if (ids and all(ids) and session.get('durationKnown') and session.get('endReason') == 'COMPLETED'
+                    and number(session.get('duration')) and session['duration'] > 0):
+                self.session_durations[tuple(sorted(ids))].append(session['duration'])
         historical_gear = {item['id']: item for item in store.workout_store.get('equipments', [])}
         historical_accessories = {item['id']: item for item in store.workout_store.get('accessoryEquipments', [])}
         grouped = defaultdict(dict)
@@ -660,6 +702,7 @@ class TrainingHistory:
                 session['performances'].sort(key=lambda item: (
                     item.get('executionSequence') is None, _sort_number(item.get('executionSequence')),
                     _sort_number(item.get('order')), item.get('startTime') or ''))
+        self.patterns = movement_patterns(self)
         self._loads = {}
         self._cache = {}
         self._related_cache = {}
@@ -732,7 +775,8 @@ class TrainingHistory:
 
     def context(self):
         dates = [s['date'] for values in self.sessions.values() for s in values if s.get('date')]
-        return {'historyFingerprint': self.fingerprint, 'definitionsWithEvidence': len(self.sessions),
+        return {'recordedExposure': self.exposure, 'movementPatterns': self.patterns,
+                'historyFingerprint': self.fingerprint, 'definitionsWithEvidence': len(self.sessions),
                 'latestRecordedDate': max(dates) if dates else None, 'unresolvedRecordsExcluded': self.unresolved_records,
                 'unreadableRecordsBySetType': dict(self.unreadable_records), 'evidenceFormat': EVIDENCE_FORMAT}
 
@@ -761,7 +805,30 @@ class TrainingHistory:
             current['relatedMovementHistory'] = item.get('relatedMovementHistory', [])
             current['relatedHistoryStatus'] = item.get('relatedHistoryStatus')
             item['loadSuitabilityConcerns'] = self._load_concerns(current)
+        self._annotate_progression_risks(result['exercises'], equipment)
         return result
+
+    def _annotate_progression_risks(self, rows, equipment):
+        from .profile_selection import hints, related_action
+        from .progression_runway import annotate_ceiling_risks
+        from .recipe_contracts import library_definitions_by_reference
+        definitions = library_definitions_by_reference(equipment)
+        targets = [definitions[row['reference']] for row in rows if not row.get('totalSessions')
+                   and hints(definitions[row['reference']]) and row.get('candidateContext', {}).get(
+                       'exerciseType') == 'WEIGHT']
+        if not targets:
+            return
+        refs = [ref for ref, definition in definitions.items()
+                if self.sessions.get(definition['id']) and hints(definition)
+                and any(related_action(target, definition) for target in targets)]
+        historical = []
+        for i in range(0, len(refs), 50):
+            page = self._exact_evidence({'definition_ids': refs[i:i + 50], 'session_limit': 1}, equipment)
+            for source in page['exercises']:
+                source['candidateConfigurationHistory'] = candidate_configuration_history(
+                    source, definitions[source['reference']], equipment)
+                historical.append(source)
+        annotate_ceiling_risks(rows, definitions, historical)
 
     def _add_reviewed_family_history(self, result, equipment):
         """Reviewed family identity supplies related evidence, never a strength conversion."""
@@ -842,8 +909,12 @@ class TrainingHistory:
         for start in range(0,len(references),12):
             fresh = self._exact_evidence({'definition_ids':references[start:start+12]},equipment)
             current_by_reference.update((item['reference'], item) for item in fresh['exercises'])
+        self._annotate_progression_risks(list(current_by_reference.values()), equipment)
         for item in retained:
             current = current_by_reference[item['reference']]
+            item.pop('relatedCeilingRisk', None)
+            if 'relatedCeilingRisk' in current:
+                item['relatedCeilingRisk'] = current['relatedCeilingRisk']
             context = item.get('candidateContext')
             item['candidateContext'] = {**(context if isinstance(context, dict) else {}),
                                         **current['candidateContext']}
@@ -894,12 +965,13 @@ class TrainingHistory:
         if not item['totalSessions'] and any(e.get('sessions') or e.get('otherSetupSessions') for e in item.get('relatedMovementHistory', [])):
             concerns.append({'code': 'related_history_only',
                 'message': 'Only related movement performance is available. Verify the candidate resistance/effort; do not transfer loads or infer suitability from another implement ceiling.'})
+        from .progression_runway import exceeds_related_ceiling
         related_ceiling = [e for e in item.get('relatedMovementHistory', [])
             if e.get('matchType') == 'reviewed_family_not_equivalent'
             and item.get('candidateContext', {}).get('exerciseType') == 'WEIGHT'
             and e.get('candidateContext', {}).get('exerciseType') == 'WEIGHT'
             and number(e.get('loadHeadroom', {}).get('latestSessionHeaviestLoadKg'))
-            and number(maximum) and e['loadHeadroom']['latestSessionHeaviestLoadKg'] > maximum + .001]
+            and number(maximum) and exceeds_related_ceiling(e, item)]
         if not item['totalSessions'] and related_ceiling:
             concerns.append({'code': 'related_history_ceiling_requires_reassessment',
                 'maximumSelectableLoadKg': maximum,

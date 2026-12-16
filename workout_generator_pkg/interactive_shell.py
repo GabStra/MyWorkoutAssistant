@@ -899,8 +899,8 @@ def _build_initial_messages(
 
 
 def _load_exercise_library_payload(filepath: str) -> Dict[str, Any]:
-    with open(filepath, "r", encoding="utf-8") as source:
-        root = json.load(source)
+    from workout_history_mcp.loader import load_backup
+    root = load_backup(filepath)
     payload = root
     if isinstance(root, dict) and isinstance(root.get("WorkoutStore"), dict):
         payload = root["WorkoutStore"]
@@ -2455,7 +2455,8 @@ def handle_function_call(
     }
 
 
-def main(deps=None):
+def main(deps=None, *, turn_reader=None, resume_id=None, session_root=None, confirmed_capabilities=None,
+         prescribed_options=None, session_library=None):
     from .cli import _default_script_dir, load_equipment_from_file
     from .constants import BASE_SYSTEM_PROMPT, GENERATE_WORKOUT_TOOL
     from .conversation_store import (load_conversation_record, list_conversations,
@@ -2559,6 +2560,8 @@ def main(deps=None):
         script_dir = _default_script_dir()
     except (NameError, AttributeError):
         script_dir = os.getcwd()
+    if session_root:
+        script_dir = session_root
     from .plan_editing import select_plan_for_edit, editing_messages
     selected_edit = None
     if args.edit_plan:
@@ -2619,6 +2622,8 @@ def main(deps=None):
         try:
             library_payload = _load_exercise_library_payload(args.exercise_library_file)
             exercise_definitions = library_payload["exerciseDefinitions"]
+            if turn_reader and not exercise_definitions:
+                raise ValueError("Provide a nonempty exercise library to use reviewed generation")
             print(f"Loaded {len(exercise_definitions)} exercise definition(s) from: {args.exercise_library_file}")
         except Exception as e:
             print(f"Error loading exercise library file: {e}", file=sys.stderr)
@@ -2635,6 +2640,10 @@ def main(deps=None):
         provided_equipment["exerciseDefinitions"] = exercise_definitions
         provided_equipment["exerciseMovements"] = library_payload["exerciseMovements"]
 
+    if session_library and provided_equipment and exercise_definitions is not None:
+        session_library.bind(provided_equipment, training_history)
+        if not exercise_definitions and not args.prescribed_plan_file:
+            raise ValueError('No exercises remain for this equipment. Check the inventory or provide a broader library.')
     if args.prescribed_plan_file:
         if not provided_equipment:
             parser.error('--prescribed-plan-file requires --equipment-file and/or --exercise-library-file/--history-backup-file')
@@ -2646,10 +2655,14 @@ def main(deps=None):
             training_history=training_history,
             allow_educated_load_guesses=args.allow_educated_load_guesses,
             state_dir=args.prescribed_state_dir,
+            source_options=prescribed_options,
+            session_library=session_library,
             output_dir=script_dir,
             output_file=args.output_file,
             logger=None,
         )
+        if prescribed_options is not None:
+            return result
         if result.get('success'):
             print(f"Prescribed workout package saved to: {result.get('filepath')}")
             return result
@@ -2713,6 +2726,8 @@ def main(deps=None):
     }
 
     def persist_current(metadata_update: Optional[Dict[str, Any]] = None) -> None:
+        if turn_reader and metadata_update and 'last_generation_result' in metadata_update:
+            state['turn_result'] = metadata_update['last_generation_result']
         exported_incumbent = None
         if (metadata_update or {}).get('last_generation_result', {}).get('success'):
             _, reviewed = _latest_result(state['messages'], 'audit_workout_plan')
@@ -2906,7 +2921,8 @@ def main(deps=None):
             logger.log_print(f'Cannot resume conversation: {error}')
             return False
         set_active_conversation(resolved_id, script_dir)
-        _render_turns(state["messages"], state["logger"])
+        if not turn_reader:
+            _render_turns(state["messages"], state["logger"])
         return True
 
     def start_plan_edit(target):
@@ -2950,12 +2966,20 @@ def main(deps=None):
             return True
         return False
 
+    if resume_id and not resume_conversation_by_id(resume_id):
+        raise ValueError("Cannot resume the requested conversation")
+
     while True:
         try:
             question = pending_question(state['messages']) if not state['pending_images'] else None
             if question:
                 print_question(question, state['logger'])
-            user_input = input("You> ").strip()
+            if turn_reader:
+                user_input = turn_reader(
+                    state['conversation_id'], state['messages'], question, state.pop('turn_result', None)
+                ).strip()
+            else:
+                user_input = input("You> ").strip()
         except KeyboardInterrupt:
             state["logger"].log_print("\nCancelled. Use /exit to quit.")
             continue
@@ -3111,6 +3135,9 @@ def main(deps=None):
             user_interaction = {'question': question, 'input': user_input}
             user_input = answer
             command = user_input.lower()
+
+        if turn_reader and user_input.startswith('/') and user_input != '/continue':
+            raise ValueError("CLI commands are not supported in remote answers")
 
         if user_input.startswith("/generate"):
             logger.log("You> " + user_input)
@@ -3323,6 +3350,11 @@ def main(deps=None):
             if training_history:
                 training_history.begin_turn()
             requirements_tool = workout_requirements_tool(provided_equipment, state['messages'])
+            if session_library and exercise_definitions:
+                requirements_tool['function']['description'] += (
+                    ' For explicitly required movements absent from the library, keep the exact user wording '
+                    'in exerciseSelection.requiredNames. MCP generates and reviews missing definitions '
+                    'before resolution. Do not invent variants or substitute other exercises.')
             search_tool = exercise_library_search_tool(provided_equipment)
             tools = [GENERATE_WORKOUT_TOOL]
             if exercise_definitions:
@@ -3339,12 +3371,19 @@ def main(deps=None):
             requires_plan_revision = False
             failed_draft_signatures = set()
             failed_tool_signatures = set()
+            if user_input == '/continue':
+                _, previous_audit = _latest_result(state['messages'], 'audit_workout_plan')
+                if (previous_audit.get('submittedDraft') and previous_audit.get('errors')
+                        and not previous_audit.get('executionFailure')):
+                    failed_draft_signatures.add(planning_failure_signature(
+                        'audit_workout_plan', {}, previous_audit, state['messages']))
             planning_pause = None
             tool_round = 0
             metadata_failures = 0
             execution_preparation_retry = None
             execution_preparation_id = None
             execution_preparation_source = None
+            pending_user_draft = None
             repair_attempt_start_index = (args.repair_attempt_start_index if args.repair_attempt_start_index is not None
                                           else len(state['messages']))
             start_planning_budget()
@@ -3379,6 +3418,15 @@ def main(deps=None):
                 saved_reaudit = (planning_state.get('acceptedAlternativeSubmission') or planning_state.get('conflictCandidateSubmission')
                                  or (planning_state.get('unresolvedJointCandidate') or {}).get('submission')
                                  or pending_reaudit(planning_state, user_input))
+                if (tool_round == 0 and planning_state.get('requirementsApproved')
+                        and (new_instruction_pending or user_input == '/continue')
+                        and not planning_state.get('acceptedAlternativeSubmission')
+                        and not planning_state.get('conflictCandidateSubmission')):
+                    from .user_revision import direct_submission
+                    pending_user_draft = direct_submission(state['messages'], provided_equipment)
+                user_directed_audit = pending_user_draft is not None
+                if user_directed_audit:
+                    saved_reaudit = pending_user_draft
                 if planning_state.get('structuralRepairUnresolved') and not saved_reaudit:
                     planning_pause = planning_state['structuralRepairUnresolved'].get('reason',
                         'Exercise selection remains unresolved; the approved requirements are unchanged.')
@@ -3388,6 +3436,8 @@ def main(deps=None):
                 menu_expansion_task = planning_state.get('candidateMenuExpansionTask')
                 parallel_submission = planning_state.get('parallelSubmission')
                 if planning_state.get('parallelSubmissionHistoryFingerprint') != (training_history.fingerprint if training_history else None):
+                    parallel_submission = None
+                if saved_reaudit:
                     parallel_submission = None
                 if not saved_reaudit and not candidate_conflict_diagnosis:
                     planning_pause = _repair_budget_pause(planning_state, state['messages'],
@@ -3412,6 +3462,10 @@ def main(deps=None):
                             for error in (planning_state.get('lastAudit') or {}).get('errors', [])
                             if isinstance(error, dict)):
                         evidence_needed = []
+                if pending_user_draft:
+                    from .user_revision import missing_evidence
+                    evidence_needed = (missing_evidence(pending_user_draft, provided_equipment, training_history,
+                        state['messages']) if training_history and tool_round == 0 else [])
                 current_menu_tradeoff = (conflict_diagnosis or {}).get('allocationConflictFingerprint')
                 if planning_state.get('menuExpansionUnresolved') and not current_menu_tradeoff and not saved_reaudit:
                     unresolved = planning_state['menuExpansionUnresolved']
@@ -3614,7 +3668,14 @@ def main(deps=None):
                 alternative_approval = (next((tool for tool in request_tools
                     if tool.get('function', {}).get('name') == 'accept_workout_alternative'), None)
                     if tool_round == 0 and user_input.startswith('APPROVE ALTERNATIVE ') else None)
-                if execution_decision is not None:
+                if confirmed_capabilities and tool_round == 0 and turn_reader and planning_state.get('requirementsApproved'):
+                    from .planning_decisions import capability_proposal
+                    proposal = capability_proposal(confirmed_capabilities, state['messages'], provided_equipment)
+                    logger.log_print('Reviewing the supplied capability statement before exercise selection...')
+                    content, reasoning_content = None, None
+                    tool_calls = [SimpleNamespace(id='capability_' + uuid.uuid4().hex[:12], type='function',
+                        function=SimpleNamespace(name='record_planning_decisions', arguments=json.dumps(proposal)))]
+                elif execution_decision is not None:
                     logger.log_print('Recording your selected execution counting convention for independent review...')
                     content, reasoning_content = None, None
                     tool_calls = [SimpleNamespace(id='execution_choice_' + uuid.uuid4().hex[:12], type='function',
@@ -3670,6 +3731,7 @@ def main(deps=None):
                         name='get_training_evidence', arguments=json.dumps({'definition_ids': evidence_needed[start:start + 12]})))
                         for start in range(0, len(evidence_needed), 12)]
                 elif saved_reaudit:
+                    pending_user_draft = None
                     logger.log_print(f"Re-auditing saved draft {saved_reaudit.get('baseDraftId', 'proposal')} against the current requirements, decisions and validators.")
                     content, reasoning_content = None, None
                     saved_reaudit_action = (saved_reaudit.get('_internalAuditAction') or
@@ -3945,6 +4007,8 @@ def main(deps=None):
                             if function_name == 'set_workout_requirements' and not requirements_review_retry_call:
                                 validate(function_args, workout_requirements_tool(
                                     provided_equipment or {}, state['messages'])['function']['parameters'])
+                                if session_library and exercise_definitions:
+                                    session_library.complete_required(function_args, state['messages'], client)
                             if construction_task and function_name == 'audit_workout_plan' and not saved_reaudit and not parallel_submission and not read_only_revalidation:
                                 from .planning_tools import validate_construction_submission
                                 validate_construction_submission(function_args, construction_task)
@@ -4069,6 +4133,10 @@ def main(deps=None):
                                 record_submission_rejection(tool_error, logger=logger,
                                     stage=function_name, submission_id=tool_call.id)
                             failure = planning_tool_failure(function_name, tool_error, function_args)
+                            from .equipment_choices import EquipmentReview
+                            if isinstance(tool_error, EquipmentReview):
+                                failure['userQuestion'] = {k: tool_error.issue[k] for k in ('question', 'options')}
+                                failure['equipmentReview'] = tool_error.issue
                             if (function_name == 'propose_workout_alternatives'
                                     and isinstance(function_args, dict)
                                     and function_args.get('repairCandidateId')):
@@ -4318,7 +4386,10 @@ def main(deps=None):
                             preview_ready = True
                         if function_name == "audit_workout_plan":
                             pending_preview = function_result if function_result.get("draft_preview") else None
-                            if pending_preview and saved_reaudit and planning_state.get('pendingPreviewFollowup'):
+                            # Direct revisions already implement the follow-up. Only a
+                            # background refresh needs another planning turn.
+                            if (pending_preview and saved_reaudit and not user_directed_audit
+                                    and planning_state.get('pendingPreviewFollowup')):
                                 deferred_preview = pending_preview
                                 pending_preview = None
                                 logger.log_print('Review refreshed; returning to your pending request before showing a new preview.')
@@ -4330,7 +4401,9 @@ def main(deps=None):
                             if feedback.get('passed') is False and not lookup_needed:
                                 signature = planning_failure_signature(function_name, function_args, feedback, state['messages'])
                                 if signature in failed_draft_signatures:
-                                    planning_pause = 'The same unchanged draft failed again.'
+                                    finding = errors[0] if errors else {}
+                                    planning_pause = ('Repeated unchanged draft: ' + finding.get('code', 'audit failed')
+                                                      + '. ' + finding.get('repair', 'Revise the affected slot.'))
                                 failed_draft_signatures.add(signature)
                                 if requirements_approved(state['messages']) and search_tool not in tools:
                                     tools.append(search_tool)
@@ -4400,6 +4473,8 @@ def main(deps=None):
             continue
         except Exception as e:
             logger.log_print(f"Error: {e}")
+            if turn_reader:
+                state['turn_result'] = {'success': False, 'error': str(e)}
             state["messages"] = normalize_conversation_messages(state["messages"])
             persist_current()
             report_usage(logger)

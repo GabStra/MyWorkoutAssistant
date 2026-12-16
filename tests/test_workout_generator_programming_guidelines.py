@@ -520,7 +520,7 @@ def test_canonical_export_preserves_reviewed_artifact_without_model_repairs(
     saved_workout = json.loads(Path(exported['filepath']).read_text(encoding='utf-8'))
     assert 'programGuidance' not in saved_workout
     assert 'placementNotes' not in json.dumps(saved_workout)
-    assert 'Working-set acceptance' in json.dumps(saved_workout)
+    assert 'Working-set acceptance' not in json.dumps(saved_workout)
     assert exported['guidance_filepath'] == str(Path(exported['filepath']).with_suffix('.guidance.md'))
     guidance = Path(exported['guidance_filepath']).read_text(encoding='utf-8')
     assert 'Code-computed credit sources:' in guidance

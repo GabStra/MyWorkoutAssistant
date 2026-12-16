@@ -128,11 +128,19 @@ def resolve_restrictions(restrictions, equipment, client=None, progress=None, *,
                                  '/exerciseRestrictions', 'Ask the user to clarify the intended library movements/equipment. Do not silently ignore the restriction or substitute exercises.')
     excluded = {key for item in matches if item['kind'] == 'exclude' for key in item['definitionIds']}
     names = {d['id']: d['name'] for d in definitions}
+    explicit_names = {term.strip().casefold() for term in restrictions.get('exceptNameTerms', [])}
     for item in matches:
         if item['kind'] != 'exception':
             continue
         # Exceptions only lift exclusions; unrelated substring matches grant nothing.
         item['definitionIds'] = [key for key in item['definitionIds'] if key in excluded]
+        # A single spelling cannot settle an alias collision. Only separate the
+        # matches when every candidate is independently named by the source.
+        candidates = item['definitionIds']
+        if len(candidates) > 1 and all(names[key].strip().casefold() in explicit_names for key in candidates):
+            exact = [key for key in candidates if names[key].strip().casefold() == item['term'].strip().casefold()]
+            if len(exact) == 1:
+                item['definitionIds'] = exact
         if len(item['definitionIds']) != 1:
             candidates = ', '.join(names[key] for key in item['definitionIds']) or 'none among excluded exercises'
             raise PlanningInputError('ambiguous_restriction_exception',

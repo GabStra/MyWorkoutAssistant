@@ -183,8 +183,9 @@ def execute_workout_generation(
         accessory_items = {item['id']: item for item in provided_equipment['accessoryEquipments']}
         exercise_definitions = {}
         for entry in plan_index['exercises']:
+            progressive = entry.get('progressionMode') in ('DOUBLE_PROGRESSION', 'AUTO_REGULATION')
             exercise = _materialize_exercise_definition(entry,
-                should_reapply_history_to_set=False if not enforce_review else None)
+                should_reapply_history_to_set=None if enforce_review or progressive else False)
             exercise_definitions[entry['id']] = finalize_and_validate_exercise_definition(
                 exercise, plan_entry=entry,
                 equipment_subset=[equipment_items[entry['equipmentId']]] if entry.get('equipmentId') in equipment_items else [],
@@ -215,6 +216,16 @@ def execute_workout_generation(
         Draft7Validator(JSON_SCHEMA).validate(data)
         selected_exercise_definitions = [definition for definition in supplied_exercise_definitions
             if definition.get('id') in selected_ids]
+        # The placeholder schema omits library motion metadata. Restore it by
+        # occurrence identity before schema-v2 linking, never by display name.
+        from .domain_ops import _iter_exercise_components
+        motions = {definition['id']: definition['movementRef'] for definition in selected_exercise_definitions
+                   if definition.get('movementRef')}
+        motion_by_id = {id_manager.placeholder_to_uuid[entry['id']]: motions[entry['libraryDefinitionId']]
+                        for entry in plan_index['exercises'] if entry.get('libraryDefinitionId') in motions}
+        for component in _iter_exercise_components(data):
+            if component['id'] in motion_by_id:
+                component['movementRef'] = copy.deepcopy(motion_by_id[component['id']])
         data = apply_exercise_library_schema_v2(data, selected_exercise_definitions, supplied_exercise_movements)
         checkpoint(7, step_7_final_workout_store=data)
         _gen_print("Step 8: Auditing actual generated volume...")

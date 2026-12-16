@@ -8,6 +8,7 @@ from pathlib import Path
 
 import httpx
 
+from exercise_library_generator_pkg.planning_profiles import enrich_library
 from exercise_library_generator_pkg.generator import (
     _save_library_atomic,
     review_library_deterministic_validation,
@@ -56,11 +57,15 @@ def main() -> None:
         action="store_true",
         help="Discard definitions requiring unavailable mandatory capabilities",
     )
+    parser.add_argument("--planning-only", action="store_true",
+        help="Add independently reviewed planning profiles, leaving the input unchanged")
+    parser.add_argument("--evidence-only", action="store_true",
+        help="Refresh sourced and computed planning facts offline without new model inferences")
     args = parser.parse_args()
     selected_modes = sum(
         bool(value)
         for value in (
-            args.global_consistency_only,
+            args.planning_only, args.evidence_only, args.global_consistency_only,
             args.deterministic_validation_only,
             args.muscle_semantics_only,
             args.feasibility_only,
@@ -81,6 +86,38 @@ def main() -> None:
     except Exception as error:
         print(f"Error: {error}", file=sys.stderr)
         raise SystemExit(1) from error
+
+    if args.planning_only or args.evidence_only:
+        destination = Path(args.output_file).expanduser().resolve() if args.output_file else _default_output_path()
+        if destination.resolve() == checkpoint_path:
+            parser.error("Choose a separate output file to preserve the input library")
+        if not checkpoint.get('exerciseDefinitions'):
+            parser.error("Expected a flat exercise library, not a backup or an empty catalog")
+        progress = destination.with_suffix('.planning-progress.json')
+        if progress == checkpoint_path:
+            parser.error("Output progress path must not overwrite the source library")
+        try:
+            if args.evidence_only:
+                enriched = enrich_library(checkpoint)
+            else:
+                if progress.exists():
+                    saved = json.loads(progress.read_text(encoding='utf-8'))
+                    def original(data):
+                        return [dict((k, v) for k, v in d.items() if k != 'planningProfile')
+                                for d in data['exerciseDefinitions']]
+                    if original(saved) != original(checkpoint):
+                        raise ValueError('Planning progress belongs to another library')
+                    checkpoint['exerciseDefinitions'] = saved['exerciseDefinitions']
+                with httpx.Client(timeout=httpx.Timeout(args.request_timeout_seconds, connect=60.0)) as http:
+                    client = build_llm_client(http_client=http)
+                    enriched = enrich_library(checkpoint, client=client, batch_size=args.batch_size,
+                        calls=(json_call_chat_max_with_loading, json_call_reasoner_only_with_loading),
+                        progress=lambda snapshot: _save_library_atomic(snapshot, progress))
+            _save_library_atomic(enriched, destination)
+            print(f"Saved {len(enriched['exerciseDefinitions'])} planning profiles to: {destination}")
+        except (ValueError, KeyError, RuntimeError) as error:
+            raise SystemExit(f"Planning review failed: {error}") from error
+        return
 
     if args.deterministic_validation_only or args.muscle_semantics_only or args.feasibility_only:
         selected_definitions = checkpoint.get("exerciseDefinitions", [])
@@ -170,7 +207,6 @@ def main() -> None:
                             payload, checkpoint_path
                         ),
                         max_workers=args.max_workers,
-                        instruction_entailment_call=None,
                     )
                     completed = True
                 else:
@@ -180,10 +216,13 @@ def main() -> None:
                         max_workers=args.max_workers,
                         semantic_review_call=json_call_chat_max_with_loading,
                         global_consistency_call=json_call_reasoner_only_with_loading,
-                        instruction_entailment_call=None,
                         progress_callback=lambda payload: _save_library_atomic(payload, checkpoint_path),
                         batch_size=args.batch_size,
                     )
+                    if completed:
+                        result = enrich_library(result, client=client, batch_size=args.batch_size,
+                            calls=(json_call_chat_max_with_loading, json_call_reasoner_only_with_loading),
+                            progress=lambda snapshot: _save_library_atomic(snapshot, checkpoint_path))
             except Exception as error:
                 print(f"Review failed: {error}", file=sys.stderr)
                 raise SystemExit(1) from error

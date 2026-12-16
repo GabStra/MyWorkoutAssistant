@@ -19,10 +19,26 @@ def backup_path_from_env() -> Path:
     return Path(configured).expanduser()
 
 
+def unpack_planning_export(data):
+    """Unwrap only the phone's generator format. It is not a restore backup."""
+    if not isinstance(data, dict) or not str(data.get('format', '')).startswith('workout-planning-'):
+        return data
+    if data['format'] != 'workout-planning-v1':
+        raise ValueError('Unsupported workout planning export version')
+    payload = data.get('trainingData')
+    if (not isinstance(payload, dict) or not isinstance(data.get('profileId'), str) or not data['profileId']
+            or not isinstance(payload.get('WorkoutStore'), dict)
+            or not all(isinstance(payload.get(key), list) for key in ('WorkoutHistories', 'SetHistories'))
+            or not all(isinstance(payload['WorkoutStore'].get(key), list)
+                       for key in ('workouts', 'exerciseDefinitions', 'equipments', 'accessoryEquipments'))):
+        raise ValueError('Incomplete workout planning export')
+    return {**payload, 'ProfileId': data['profileId'], 'ProfileName': data.get('profileName')}
+
+
 def load_backup(path: str | os.PathLike[str] | None = None) -> dict[str, Any]:
     backup_path = Path(path).expanduser() if path else backup_path_from_env()
     with backup_path.open("r", encoding="utf-8") as handle:
-        return json.load(handle)
+        return unpack_planning_export(json.load(handle))
 
 
 def _as_list(value: Any) -> list[dict[str, Any]]:

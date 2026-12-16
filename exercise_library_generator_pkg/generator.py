@@ -18,6 +18,7 @@ from jsonschema import ValidationError as JsonSchemaValidationError
 from jsonschema import validate as validate_json_schema
 from openai import OpenAI
 
+from workout_generator_pkg.exercise_naming import contains_programming, definition_name
 from workout_generator_pkg.api_client import (
     json_call_chat_max_with_loading,
     json_call_reasoner_only_with_loading,
@@ -1369,7 +1370,7 @@ def _normalize_candidate_semantics(
     equipment: dict[str, Any],
 ) -> dict[str, Any]:
     normalized = copy.deepcopy(candidate)
-    normalized["name"] = _strip_redundant_name_qualifiers(str(normalized.get("name") or ""))
+    normalized["name"] = definition_name(_strip_redundant_name_qualifiers(str(normalized.get("name") or "")))
     execution_mode = candidate.get("executionMode")
     resistance_mode = candidate.get("resistanceMode")
     if execution_mode is None:
@@ -1426,23 +1427,27 @@ def _normalize_and_filter_candidates(
         retained_by_fingerprint[fingerprint] = normalized
 
     retained = list(retained_by_fingerprint.values())
-    name_counts = Counter(item["name"].strip().casefold() for item in retained)
+    by_label = {}
+    for item in retained:
+        by_label.setdefault(item["name"].strip().casefold(), []).append(item)
     equipment_items = _equipment_by_id(equipment)
     accessory_items = _all_equipment_items(equipment)
-    for candidate in retained:
-        if name_counts[candidate["name"].strip().casefold()] > 1:
-            equipment_item = equipment_items.get(candidate.get("equipmentId"), {})
-            equipment_name = _canonical_equipment_name(equipment_item) if equipment_item else None
-            accessory_names = [
-                accessory_items[item_id].get("name", item_id)
-                for item_id in sorted(candidate.get("requiredAccessoryEquipmentIds", []))
-                if item_id in accessory_items
-            ]
-            descriptor = ", ".join(
-                ([equipment_name] if equipment_name else []) + accessory_names
-            )
-            if descriptor:
-                candidate["name"] = f"{candidate['name']} ({descriptor})"
+    for peers in by_label.values():
+        if len(peers) == 1:
+            continue
+        # Describe differences, never the setup shared by every variant.
+        implement_counts = Counter(item.get("equipmentId") for item in peers)
+        shared = set.intersection(*(set(item.get("requiredAccessoryEquipmentIds", [])) for item in peers))
+        for candidate in peers:
+            primary = candidate.get("equipmentId")
+            if len(implement_counts) > 1 and primary in equipment_items:
+                implement = _canonical_equipment_name(equipment_items[primary])
+                candidate["name"] = definition_name(f"{candidate['name']} ({implement})")
+            if implement_counts[primary] > 1:
+                extra = set(candidate.get("requiredAccessoryEquipmentIds", [])) - shared
+                labels = [accessory_items[key].get("name", key) for key in sorted(extra) if key in accessory_items]
+                if labels:
+                    candidate["name"] += f" ({', '.join(labels)})"
     return (
         sorted(retained, key=lambda item: item["name"].casefold()),
         filtered_reasons,
@@ -1614,6 +1619,8 @@ def _validate_candidate(
     if not isinstance(name, str) or not name.strip():
         add("/name", "INVALID_NAME", "Exercise candidate is missing a name")
         name = name if isinstance(name, str) else "Unknown"
+    elif contains_programming(name):
+        add("/name", "INVALID_NAME", "Keep sets, loads, tempo and effort in the prescription, not the exercise name")
     if exercise_type not in EXERCISE_TYPES:
         add(
             "/exerciseType",
@@ -3247,6 +3254,9 @@ def generate_exercise_library(
     global_consistency_call: Callable[..., str | None] | None = None,
     review_checkpoint_callback: Callable[[dict[str, Any]], None] | None = None,
     max_definitions: int = 0,
+    requested_candidates: list[dict[str, Any]] | None = None,
+    planning_calls: tuple[Callable, Callable] | None = None,
+    existing_definitions: tuple = (),
 ) -> dict[str, Any]:
     inventory_client = inventory_client or client
     if definition_batch_size < 1:
@@ -3339,7 +3349,16 @@ def generate_exercise_library(
         return scoped_by_key, scope_failures
 
     inventory_worker_count = min(max(1, max_workers), len(inventory_scopes))
-    if inventory_worker_count == 1:
+    if requested_candidates is not None:
+        # A prescription already identifies the movements. Skip catalog discovery,
+        # not candidate validation, definition emission, or publication checks.
+        scope_results = []
+        for item in requested_candidates:
+            candidate = _validate_candidate(item, equipment)
+            candidate_by_key[_candidate_key(candidate)] = candidate
+        if len(candidate_by_key) != len(requested_candidates):
+            raise ValueError("Duplicate requested exercise identities")
+    elif inventory_worker_count == 1:
         scope_results = []
         for scope_index, scope in enumerate(inventory_scopes, start=1):
             print(
@@ -3678,7 +3697,7 @@ def generate_exercise_library(
                 f"{int(MAX_SEMANTIC_DISCARD_FRACTION * 100)}% safety limit. The complete "
                 "unreviewed definitions and diagnostic reasons were saved to the review checkpoint."
             )
-    if semantic_review_call is not None:
+    if semantic_review_call is not None or requested_candidates is not None or planning_calls:
         def save_generated_deterministic_progress(
             completed_count: int,
             kept_definitions: list[dict[str, Any]],
@@ -3716,21 +3735,24 @@ def generate_exercise_library(
             save_review_state,
         )
         _validate_final_definition_semantics(definitions, equipment)
-        if review_checkpoint_callback is not None:
-            completed_snapshot = _library_payload(
-                definitions,
-                equipment,
-                generation_failures,
-                semantic_discards,
-                review_status="COMPLETE",
-            )
-            completed_snapshot["contentAuthorityVersion"] = CONTENT_AUTHORITY_VERSION
-            save_review_state(completed_snapshot)
     definition_ids = [definition["id"] for definition in definitions]
     if len(definition_ids) != len(set(definition_ids)):
         raise ValueError("Generated exercise definitions contain duplicate IDs")
     _validate_final_definition_semantics(definitions, equipment)
-    return _library_payload(definitions, equipment, generation_failures, semantic_discards)
+    library = _library_payload(definitions, equipment, generation_failures, semantic_discards)
+    if planning_calls:
+        from .planning_profiles import enrich_library
+
+        def save_planning_progress(snapshot):
+            save_review_state(dict(snapshot, reviewStatus="PENDING", contentAuthorityVersion=CONTENT_AUTHORITY_VERSION))
+
+        if review_checkpoint_callback:
+            save_planning_progress(library)
+        library = enrich_library(library, client=client, calls=planning_calls, existing=existing_definitions, generated=True,
+            progress=save_planning_progress if review_checkpoint_callback else None)
+    if review_checkpoint_callback and (semantic_review_call is not None or requested_candidates is not None or planning_calls):
+        save_review_state(dict(library, reviewStatus="COMPLETE", contentAuthorityVersion=CONTENT_AUTHORITY_VERSION))
+    return library
 
 
 def review_library_checkpoint(
@@ -5234,6 +5256,7 @@ def main() -> None:
                 global_consistency_call=json_call_reasoner_only_with_loading,
                 review_checkpoint_callback=save_review_checkpoint,
                 max_definitions=args.max_definitions,
+                planning_calls=(json_call_chat_max_with_loading, json_call_reasoner_only_with_loading),
             )
         except Exception as error:
             print(f"Generation failed: {error}", file=sys.stderr)

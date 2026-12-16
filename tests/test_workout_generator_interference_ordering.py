@@ -770,3 +770,33 @@ def test_primary_anatomy_does_not_establish_complete_execution_support():
     assert summary['status'] == 'partial_execution_support_evidence'
     assert summary['blocks'][0]['libraryMuscleEvidence'] == 'primary_tags_available'
     assert summary['blocks'][0]['executionSupportEvidence'][0]['supportingMuscles'] is None
+
+
+def test_exact_order_escapes_accessory_swap_local_minimum_and_respects_terminal_budget():
+    from itertools import combinations
+    policy = {'objectiveOrder': ['execution_order'], 'executionRules': [],
+              'orderingPreferences': {'phaseOrder': [['ISOLATION']], 'protectionOrder': ['adjacent_direct']}}
+    groups = ['FRONT_CHEST', 'FRONT_CHEST', 'FRONT_BICEPS', 'FRONT_CHEST', 'FRONT_BICEPS']
+    definitions = [dict(id=str(i), exerciseCategory='ISOLATION', muscleGroups=[m])
+                   for i, m in enumerate(groups)]
+    roles = [set() for _ in definitions]
+    keys = [rules.execution_block_order_key([d], [2]) for d in definitions]
+    profiles = [rules.execution_interference_profile([d], [2], [], policy) for d in definitions]
+
+    def score(order):
+        return rules.execution_interference_score(order, profiles, policy)
+
+    original = list(range(len(groups)))
+    for i, j in combinations(original, 2):
+        swap = original.copy()
+        swap[i], swap[j] = swap[j], swap[i]
+        assert score(swap) >= score(original)
+    review = {}
+    best = rules.execution_order_indices(roles, keys, policy, interference_profiles=profiles, review=review)
+    assert score(best) == (0,) and review['improved']
+    # If only the last biceps exercise has a long enough outgoing rest to
+    # omit, the unconstrained optimum isn't a feasible session.
+    bounded = rules.execution_order_indices(roles, keys, policy, interference_profiles=profiles,
+                                            allowed_last={4}, review=review)
+    assert bounded[-1] == 4 and score(bounded) == score(original)
+    assert review['admissible'] == 120 and review['feasible'] == 24

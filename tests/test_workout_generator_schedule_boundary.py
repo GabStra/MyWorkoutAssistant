@@ -41,6 +41,9 @@ def test_approved_weekdays_survive_code_scheduling_and_native_audit():
     result[0]['trainingDays'] = [0]
     audit_training_schedule([*fixed, *result], requirements, report)
     assert any(error['code'] == 'schedule_approved_days_mismatch' for error in report['errors'])
+    errors = session_drafting._preparation_schedule_errors(result, requirements, fixed)
+    mismatch = next(error for error in errors if error['code'] == 'schedule_approved_days_mismatch')
+    assert mismatch['permittedPaths']['exact'] == ['/sessions/0/trainingDays', '/sessions/1/trainingDays']
 
 
 def test_explicit_weekdays_must_match_approved_frequency_without_changing_defaults():

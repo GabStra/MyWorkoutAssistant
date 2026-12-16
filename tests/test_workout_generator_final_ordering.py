@@ -77,10 +77,15 @@ def test_final_execution_balances_weekly_work_before_freezing_session_counts(pre
         assert sorted(day['workingSets'] for day in result['audit']['workouts']) == [4, 4]
 
 
-def test_final_ordering_runs_on_fixed_work_when_quality_remains_unproven(monkeypatch):
+def _fixed_order_case():
+    """Exercise ordering with current workload and coverage goals, not duration estimates."""
     from test_workout_generator_complete_candidate_refinement import _case
+    return _case(economy_objectives=['workload_economy'],
+                 companion_goal={'metric': 'coverage:first', 'target': -5, 'scale': 2, 'group': 'economy'})
 
-    equipment, requirements, sessions, context, seed = _case()
+
+def test_final_ordering_runs_on_fixed_work_when_quality_remains_unproven(monkeypatch):
+    equipment, requirements, sessions, context, seed = _fixed_order_case()
     requirements['orderingPreferences'] = {'protectionOrder': ['adjacent_direct'],
         'phaseOrder': [['HEAVY_COMPOUND'], ['MODERATE_COMPOUND'], ['ISOLATION'], ['CORE']]}
     seed['objectiveProgress'][0]['status'] = 'feasible'
@@ -107,9 +112,7 @@ def test_final_ordering_runs_on_fixed_work_when_quality_remains_unproven(monkeyp
 
 
 def test_final_ordering_timeout_retains_audited_artifact_without_claiming_completion(monkeypatch):
-    from test_workout_generator_complete_candidate_refinement import _case
-
-    equipment, requirements, sessions, context, seed = _case()
+    equipment, requirements, sessions, context, seed = _fixed_order_case()
     requirements['orderingPreferences'] = {'protectionOrder': ['adjacent_direct']}
     monkeypatch.setattr(joint, '_solve_prescribed_week', lambda *args, **kwargs: {
         'feasible': False, 'status': 'unproven', 'objectiveProgress': [],
@@ -124,9 +127,7 @@ def test_final_ordering_timeout_retains_audited_artifact_without_claiming_comple
 
 
 def test_final_ordering_preserves_a_known_zero_overlap_goal_after_selection_removes_pairs():
-    from test_workout_generator_complete_candidate_refinement import _case
-
-    equipment, requirements, sessions, context, seed = _case()
+    equipment, requirements, sessions, context, seed = _fixed_order_case()
     requirements['objectiveOrder'].insert(0, 'movement_overlap')
     requirements['objectiveTiers'][0].append({'metric': 'movement_overlap', 'target': 0, 'scale': 2})
     requirements['orderingPreferences'] = {'phaseOrder': [], 'protectionOrder': ['adjacent_direct']}

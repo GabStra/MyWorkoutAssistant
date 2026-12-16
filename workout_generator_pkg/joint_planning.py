@@ -888,18 +888,9 @@ def _joint_candidate_objective_costs(candidate, requirements, context):
             counts = [session_balance_count(day['exercises'], context.get('setupDefinitions') or {}, metric)
                 for day in workouts]
             costs[metric] = None if None in counts else max(counts, default=0) - min(counts, default=0)
-    coverage_rules = [rule for rule in requirements.get('executionRules', [])
-        if rule.get('kind') == 'coverageBalance']
-    if coverage_rules:
-        balance_score = 0
-        for rule in coverage_rules:
-            scopes = [report.get('weeklyCoverageSets', {})] if rule.get('scope') == 'weekly' else [
-                day.get('coverageSets', {}) for day in audited_days]
-            for counts in scopes:
-                first, second = counts.get(rule['first'], 0), counts.get(rule['second'], 0)
-                balance_score += (max(0, second - first)
-                    if rule.get('relationship') == 'first_not_less_than_second'
-                    else abs(first - second))
+    from .programming_policy import coverage_balance_cost
+    balance_score = coverage_balance_cost(requirements, report)
+    if balance_score is not None:
         costs['source_balance'] = balance_score
 
     concentration_roles = _role_concentration_keys(requirements)
@@ -4693,7 +4684,7 @@ def _solve_prescribed_week(sessions, requirements, equipment, restriction_policy
                 exercise_preference_costs[active] = exercise_preference_costs.get(active, 0) + 1
     exercise_count_costs = {}
     exercise_count_evidence = {}
-    if 'exercise_count' in (requirements.get('objectiveOrder') or []) and requirements.get('exerciseSelection'):
+    if 'exercise_count' in (requirements.get('objectiveOrder') or []) and (requirements.get('exerciseSelection') or {}).get('muscles'):
         from .programming_policy import qualified_exercise_ids_by_muscle, exercise_count_preference_facts
         preference = requirements['exerciseSelection']
         domain_references = selectable_references | {item['definition_id']

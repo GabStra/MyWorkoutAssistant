@@ -281,3 +281,14 @@ def test_explicit_general_warmup_requires_available_library_binding(failure):
     with pytest.raises(PlanningInputError) as error:
         build_draft_plan(draft, equipment, requirements)
     assert error.value.code == 'general_warmup_definition_required'
+
+
+def test_sparse_weight_definition_preserves_reviewed_null_on_export():
+    from workout_generator_pkg.domain_ops import apply_exercise_library_schema_v2
+
+    definition = dict(id='press', name='Machine Press', exerciseType='WEIGHT', equipmentId='machine')
+    exercise = dict(definition, type='Exercise', id='slot', bodyWeightPercentage=None)
+    package = dict(workouts=[dict(workoutComponents=[exercise])])
+    exported = apply_exercise_library_schema_v2(package, [definition])
+    assert exported['workouts'][0]['workoutComponents'][0]['bodyWeightPercentage'] is None
+    assert 'bodyWeightPercentage' not in definition

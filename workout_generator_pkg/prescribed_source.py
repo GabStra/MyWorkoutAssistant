@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from .api_client import chat_call
+from .exercise_naming import alias_matches, prescription_fields
 from .plan_contract import validate_plan_index_contract
 from .prescribed_recurrence import (
     LOAD_HISTORY_POLICY,
@@ -20,6 +21,7 @@ from .prescribed_recurrence import (
     RECURRING_PROGRAM_KEY,
     RECURRING_SESSION_KEY,
     normalize_recurring_prescription_fields,
+    scope_generated_program,
 )
 
 
@@ -66,7 +68,18 @@ def extract_prescribed_facts(path: str | Path, *, extract: Callable[..., dict[st
     raw = path.read_bytes()
     text, kind = _read(path)
     spans = _spans(text)
+    if extract is None and kind == 'pdf-text':
+        from .prescribed_tables import weekly_tables
+        tables = weekly_tables(text)
+        if tables is not None:
+            return {'facts': {'weeklyTables': tables}, 'source': {
+                'path': str(path), 'sha256': hashlib.sha256(raw).hexdigest(), 'format': kind, 'spans': spans}}
     if extract is None:
+        if client is None:
+            import httpx
+            from .llm_config import build_llm_client
+            client = build_llm_client(http_client=httpx.Client(timeout=httpx.Timeout(None, connect=60.0)),
+                                      max_retries=0)
         messages = [
             {"role": "system", "content": (
                 "Extract source facts only; do not choose library exercises, invent IDs, compute quantities, "
@@ -170,8 +183,21 @@ def _source_exercise_name(line: str) -> str | None:
     return name or None
 
 
+def _coaching_notes(lines):
+    """Omit exact rest already encoded in the sets, but retain rest windows."""
+    cues = []
+    for line in lines:
+        line = re.sub(
+            r"\brest\s*\d+(?:\.\d+)?\s*(?:min(?:ute)?s?|sec(?:ond)?s?|s|['’″\"]{1,2})"
+            r"(?:\s+after both exercises)?", "", line, flags=re.I)
+        cue = line.strip(" \t@,;:·-")
+        if cue and cue not in cues:
+            cues.append(cue)
+    return "\n".join(cues)
+
+
 def _parse_exercise(member: dict[str, Any], lines: list[str], definition: dict[str, Any], rounds: int | None,
-                    rest: int | None, ids: dict[str, str], *, pair_load: bool) -> tuple[dict[str, Any] | None, list[dict[str, Any]]]:
+                    rest: int | None, ids: dict[str, str], *, pair_load: bool, recalibrate=False) -> tuple[dict[str, Any] | None, list[dict[str, Any]]]:
     unresolved: list[dict[str, Any]] = []
     # Prescription quantities belong to the primary cited line only. Other
     # cited lines are retained as notes but cannot donate numbers.
@@ -202,7 +228,9 @@ def _parse_exercise(member: dict[str, Any], lines: list[str], definition: dict[s
     intra = 0 if per_side else None
     load_match = re.search(r"(?<![A-Za-z0-9.,+\-])\+?(\d+(?:\.\d+)?)(?![\d.,])\s*(kg|lb|lbs)(?![A-Za-z])(?:\s*(per\s*hand|each\s*hand|/\s*hand))?", raw, re.I)
     load = None
-    if load_match:
+    if recalibrate:
+        load = None
+    elif load_match:
         load = float(load_match.group(1))
         if load_match.group(2).lower().startswith("lb"):
             load = round(load * 0.45359237, 4)
@@ -217,15 +245,22 @@ def _parse_exercise(member: dict[str, Any], lines: list[str], definition: dict[s
         unresolved.append({"sourceKey": member.get("sourceKey"), "reason": "exact_load_missing_from_source"})
         return None, unresolved
     rpe = re.search(r"\bRPE\s*([0-9]+(?:\s*[-–]\s*[0-9]+)?)", raw, re.I)
-    rest_note = f" Rest {rest}s (selected from the cited prescription)." if rest is not None else ""
-    note_parts = [*lines]
+    # Keep coaching cues, not a second copy of the parsed prescription.
+    # Source evidence and operator mappings remain in the extraction record.
+    tail = raw[(mx or lead).end():]
+    if not mx:
+        tail = tail.removeprefix(member.get("rawName", ""))
+    if load_match:
+        tail = tail.replace(load_match[0], "", 1)
     if rpe:
-        note_parts.append(f"Source effort: RPE {rpe.group(1)}.")
-    if rest_note:
-        note_parts.append(rest_note.strip())
+        tail = tail.replace(rpe[0], "", 1)
+    note_parts = [f"RPE {rpe[1]}"] if rpe else []
+    if not recalibrate:
+        tail = re.sub(r"/\s*(?:side|lato)\b|\bper\s+side\b", "", tail, flags=re.I)
+        note_parts.extend([tail, *lines[1:]])
     exercise = {
         "id": ids["exercise"], "libraryDefinitionId": definition["id"],
-        "name": definition["name"], "nameOverride": member.get("rawName"),
+        "name": definition["name"], **prescription_fields(definition, definition['name'] if recalibrate else member.get("rawName")),
         "equipmentId": definition.get("equipmentId"),
         "exerciseType": definition.get("exerciseType"),
         "bodyWeightPercentage": definition.get("bodyWeightPercentage"),
@@ -238,6 +273,8 @@ def _parse_exercise(member: dict[str, Any], lines: list[str], definition: dict[s
         "minReps": low, "maxReps": high, "restBetweenSetsSeconds": rest or 0,
         "placementNotes": "\n".join(note_parts),
     }
+    if recalibrate and exercise['exerciseType'] == 'WEIGHT':
+        exercise['requiresLoadCalibration'] = True
     if per_side:
         exercise["reviewedExecution"] = {"setMode": "paired_sides"}
     if load is not None:
@@ -247,10 +284,16 @@ def _parse_exercise(member: dict[str, Any], lines: list[str], definition: dict[s
     return exercise, unresolved
 
 
-def map_prescribed_facts(extracted: dict[str, Any], library: dict[str, Any]) -> dict[str, Any]:
+def map_prescribed_facts(extracted: dict[str, Any], library: dict[str, Any], *, options=None) -> dict[str, Any]:
     """Map cached source facts through the current library; no model or numeric guess is used here."""
     facts = extracted.get("facts", extracted)
     source = extracted.get("source", {})
+    options = options or {}
+    if 'weeklyTables' in facts:
+        from .prescribed_tables import map_weekly_tables
+        return map_weekly_tables(facts['weeklyTables'], source, library, options)
+    if options.get('units'):
+        raise PrescribedSourceError('Unit corrections require a structured weekly table.')
     spans = source.get("spans", {})
     unresolved = list(facts.get("unresolved", []))
     if not isinstance(spans, dict) or not isinstance(facts.get("exercises"), list) or not isinstance(facts.get("workouts"), list):
@@ -301,7 +344,10 @@ def map_prescribed_facts(extracted: dict[str, Any], library: dict[str, Any]) -> 
                 continue
             selected[source_key] = definition
             continue
-        hits = by_name.get(_norm_name(member.get("rawName", "")), [])
+        raw_name = member.get("rawName", "")
+        target = options.get('mappings', {}).get(raw_name, raw_name)
+        hits = by_name.get(_norm_name(target)) or alias_matches(
+            target, definitions, library.get('equipments', []), source=raw_name)
         if len(hits) != 1:
             close_names = difflib.get_close_matches(_norm_name(member.get("rawName", "")), list(by_name), n=4, cutoff=0.35)
             candidates = [definition for name in close_names for definition in by_name[name]]
@@ -422,23 +468,23 @@ def map_prescribed_facts(extracted: dict[str, Any], library: dict[str, Any]) -> 
             unresolved.append({"sourceKey": key, "reason": "prescribed_rest_missing_or_unsupported"})
             continue
         equipment_record = equipment_by_id.get(definition.get("equipmentId"), {})
+        approved = options.get('approved', {}).get(member.get('rawName'))
+        if approved and approved != definition['id']:
+            raise ValueError('Selected equipment alternative changed')
         exercise, issues = _parse_exercise(member, lines, definition, rounds, rest,
-            {"exercise": exercise_id}, pair_load=equipment_record.get("type") == "DUMBBELLS")
+            {"exercise": exercise_id}, pair_load=equipment_record.get("type") == "DUMBBELLS",
+            recalibrate=bool(approved))
         unresolved.extend(issues)
         if exercise:
-            block_notes = []
-            for block in (item[2] for item in related_blocks):
-                for field in ("evidenceKeys", "roundsKey", "restKey"):
-                    values = block.get(field, []) if field == "evidenceKeys" else [block.get(field)]
-                    for evidence_key in values:
-                        if evidence_key in spans and spans[evidence_key] not in block_notes:
-                            block_notes.append(spans[evidence_key])
-            if block_notes:
-                exercise["placementNotes"] = "\n".join([exercise["placementNotes"], *block_notes])
-            if _norm_name(member.get("rawName", "")) != _norm_name(definition.get("name", "")):
-                exercise["placementNotes"] += (
-                    f"\nOperator library mapping: source name {member.get('rawName')!r} mapped to "
-                    f"{definition.get('name')!r} (definitionId {definition['id']}).")
+            notes = exercise["placementNotes"].splitlines()
+            if not approved:
+                for _, _, block in related_blocks:
+                    if key != block["exerciseKeys"][-1]:
+                        continue
+                    for evidence_key in [*block.get("evidenceKeys", []), block.get("restKey")]:
+                        if evidence_key in spans and evidence_key not in facts_by_key and evidence_key != block.get("roundsKey"):
+                            notes.append(spans[evidence_key])
+            exercise["placementNotes"] = _coaching_notes(notes)
             if exercise.get("equipmentId") is not None:
                 exercise["equipmentId"] = emap[exercise["equipmentId"]]
             exercise["requiredAccessoryEquipmentIds"] = [amap[x] for x in exercise.get("requiredAccessoryEquipmentIds", [])]
@@ -475,7 +521,7 @@ def map_prescribed_facts(extracted: dict[str, Any], library: dict[str, Any]) -> 
             # restBetweenSetsSeconds. Neither block type creates an automatic
             # transition rest after the completed block.
         plan_workout = {"id": workout_id, "name": workout.get("name", f"Workout {i+1}"),
-            "description": "Prescribed source; citations in exercise notes.",
+            "description": "",
             "exerciseIds": [exercise_ids[k] for k in ordered_keys],
             "hasSupersets": bool(groups), "supersetGroups": groups,
             "hasRestComponents": any(rest_to_next),
@@ -495,6 +541,8 @@ def map_prescribed_facts(extracted: dict[str, Any], library: dict[str, Any]) -> 
         "exercises": plan_exercises, "workouts": workouts}
     if facts.get(RECURRING_PROGRAM_KEY) is not None:
         plan[RECURRING_PROGRAM_KEY] = facts[RECURRING_PROGRAM_KEY]
+        if options.get('programInstance'):
+            scope_generated_program(plan, options['programInstance'])
     recurring_issues = normalize_recurring_prescription_fields(plan)
     if recurring_issues:
         return {"planIndex": None, "source": source, "unresolved": [

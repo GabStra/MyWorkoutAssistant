@@ -135,6 +135,7 @@ def test_confirmed_recipe_exports_native_schema_and_audit_without_provider_calls
     assert package['exerciseDefinitions'][0]['id'] == package['workouts'][0]['workoutComponents'][0]['exerciseDefinitionId']
     assert package['schemaVersion'] == 2
     exercise = package['workouts'][0]['workoutComponents'][0]
+    assert exercise['progressionMode'] == 'DOUBLE_PROGRESSION'
     assert [s['reps'] for s in exercise['sets'] if s['type'] == 'BodyWeightSet'] == [8] * 5
     assert not exercise['requiresLoadCalibration']
     report = json.loads(Path(outcome['filepath']).with_suffix('.audit.json').read_text(encoding='utf-8'))
@@ -176,5 +177,9 @@ def test_reviewed_execution_choice_survives_compiler_hydration_and_native_export
     assert exercise['intraSetRestInSeconds'] == 15
     assert [item['reps'] for item in exercise['sets'] if item['type'] == 'BodyWeightSet'] == [8] * 5
     report = json.loads(Path(outcome['filepath']).with_suffix('.audit.json').read_text(encoding='utf-8'))
-    assert report['workouts'][0]['timing']['workSeconds'] == 5 * 10 * 3 * 2
+    # Paired sides use one logged set, not twice the volume or an assumed cadence.
+    assert report['workouts'][0]['workingSets'] == 5
+    assert report['weeklyVolume']['chest']['effective'] == 5
+    assert 'both sides' in exercise['notes']
+    assert (exercise['minReps'], exercise['maxReps']) == (8, 10)
     assert equipment == source_equipment

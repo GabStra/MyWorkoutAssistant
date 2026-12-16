@@ -187,6 +187,26 @@ def test_bad_semantic_resolution_never_produces_an_approved_policy(monkeypatch, 
         set_workout_requirements(requirements, [], equipment, client=object())
 
 
+def test_exact_exceptions_distinguish_singular_and_plural_library_names():
+    equipment, _, _ = restriction_case()
+    base = equipment['exerciseDefinitions'][0]
+    equipment['exerciseDefinitions'] = [
+        {**base, 'id': 'a', 'name': 'Cable Tricep Pushdown'},
+        {**base, 'id': 'b', 'name': 'Cable Triceps Pushdown'},
+        {**base, 'id': 'c', 'name': 'Cable Curl'},
+    ]
+    terms = {'excludeNameTerms': ['cable'], 'exceptNameTerms': ['cable tricep pushdown']}
+    with pytest.raises(PlanningInputError, match='Cable Tricep Pushdown, Cable Triceps Pushdown'):
+        policy.resolve_restrictions(terms, equipment)
+    terms['exceptNameTerms'].append('cable triceps pushdown')
+    resolved = policy.resolve_restrictions(terms, equipment)
+    assert resolved['exceptDefinitionIds'] == ['a', 'b']
+    assert resolved['excludedDefinitionIds'] == ['c']
+    equipment['exerciseDefinitions'].append({**base, 'id': 'd', 'name': 'Cable Triceps Pushdown'})
+    with pytest.raises(PlanningInputError, match='does not identify one excluded movement'):
+        policy.resolve_restrictions(terms, equipment)
+
+
 def test_exception_only_lifts_matching_exclusions():
     equipment, requirements, _ = restriction_case()
     equipment['exerciseDefinitions'].append({**equipment['exerciseDefinitions'][0], 'id': 'g', 'name': 'Weighted Dumbbell Crunch'})

@@ -47,13 +47,13 @@ def test_selected_review_definitions_preserve_sourced_execution_and_range_caveat
 def test_approved_rir_and_technical_criteria_coexist_and_render(kind):
     exercise = {'effortAcceptance': {'kind': kind, **CRITERIA}}
     raw_rendered = effort_acceptance_guidance(exercise['effortAcceptance'], {'minimum': 1, 'maximum': 2})
-    assert '1–2 RIR (approved target)' in raw_rendered and all(value in raw_rendered for value in CRITERIA.values())
+    assert '1–2 RIR' in raw_rendered and all(value in raw_rendered for value in CRITERIA.values())
     draft = {'workouts': [{'exercises': [exercise]}]}
     _bind_effort_acceptance(draft, {'minimum': 1, 'maximum': 2})
     acceptance = exercise['effortAcceptance']
     assert acceptance == {'kind': 'rir_range', 'minimumRIR': 1, 'maximumRIR': 2, **CRITERIA}
     rendered = effort_acceptance_guidance(acceptance, {'minimum': 1, 'maximum': 2})
-    assert '1–2 RIR (approved target)' in rendered
+    assert '1–2 RIR' in rendered
     assert all(value in rendered for value in CRITERIA.values())
 
 

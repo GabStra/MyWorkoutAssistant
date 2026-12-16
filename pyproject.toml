@@ -5,6 +5,8 @@ description = "Python tooling for MyWorkoutAssistant workout history exports and
 requires-python = ">=3.10"
 dependencies = [
     "mcp[cli]>=1.0.0",
+    "filelock>=3.13",
+    "pypdf>=4",
     "openai>=1.0.0",
     "httpx>=0.27.0",
     "jsonschema>=4.0.0",
@@ -39,7 +41,7 @@ motion = [
 exercise-motion = "exercise_motion_pkg.cli:main"
 
 [tool.setuptools]
-packages = ["exercise_motion_pkg", "workout_history_mcp", "workout_generator_pkg", "motion_annotation_pkg"]
+packages = ["exercise_motion_pkg", "exercise_library_generator_pkg", "workout_history_mcp", "workout_generator_pkg", "motion_annotation_pkg"]
 
 [tool.setuptools.package-data]
 workout_generator_pkg = ["exercise_family_annotations.json"]

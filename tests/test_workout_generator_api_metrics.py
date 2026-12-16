@@ -125,6 +125,26 @@ def test_chat_call_retries_one_transient_provider_connection_error(monkeypatch):
     assert outcomes == ['failure', 'success']
 
 
+def test_opencode_deepseek_nonreasoning_requests_explicitly_disable_thinking(monkeypatch):
+    monkeypatch.setenv('LLM_BASE_URL', 'https://opencode.ai/zen/go/v1')
+    monkeypatch.setenv('LLM_MODEL', 'deepseek-v4.1-flash')
+    requests = []
+
+    def create(**kwargs):
+        requests.append(kwargs)
+        return SimpleNamespace(usage=None, choices=[SimpleNamespace(
+            finish_reason='stop', message=SimpleNamespace(content='ok', tool_calls=None))])
+
+    client = SimpleNamespace(with_options=lambda **_: SimpleNamespace(
+        chat=SimpleNamespace(completions=SimpleNamespace(create=create))))
+    messages = [{'role': 'user', 'content': 'Select a movement.'}]
+    api_client.chat_call(client, messages, reasoning_effort=None)
+    assert requests[0]['extra_body']['thinking']['type'] == 'disabled'
+    monkeypatch.setenv('LLM_MODEL', 'other-model')
+    api_client.chat_call(client, messages, reasoning_effort=None)
+    assert 'extra_body' not in requests[1]
+
+
 @pytest.mark.parametrize('effort', [None, 'low'])
 def test_chat_thinking_mode_matches_request_and_metrics_without_mutating_history(effort):
     rows, requests = [], []

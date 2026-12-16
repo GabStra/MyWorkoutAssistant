@@ -6,6 +6,7 @@ import re
 from collections import Counter
 from fractions import Fraction
 
+from .exercise_naming import alias_matches
 from .cp_solver import _rational
 
 
@@ -67,6 +68,9 @@ def resolve_exercise_choices(requirements, equipment):
 
     def resolve(name):
         matches = names.get(' '.join(name.casefold().split()), set())
+        if not matches:
+            matches = {item['id'] for item in alias_matches(
+                name, equipment.get('exerciseDefinitions', []), equipment.get('equipments', []))}
         if len(matches) != 1:
             raise PlanningInputError('exercise_choice_unresolved',
                 f"Exercise choice '{name}' must identify exactly one available library definition.",
@@ -404,6 +408,22 @@ def execution_interference_metric_names(requirements):
         for component in ((name, name + '_total') if name.startswith(('heavy_', 'main_')) else (name,)))
 
 
+def coverage_balance_cost(requirements, report):
+    coverage_rules = [rule for rule in requirements.get('executionRules', [])
+        if rule.get('kind') == 'coverageBalance']
+    if coverage_rules:
+        balance_score = 0
+        for rule in coverage_rules:
+            scopes = [report.get('weeklyCoverageSets', {})] if rule.get('scope') == 'weekly' else [
+                day.get('coverageSets', {}) for day in report['workouts']]
+            for counts in scopes:
+                first, second = counts.get(rule['first'], 0), counts.get(rule['second'], 0)
+                balance_score += (max(0, second - first)
+                    if rule.get('relationship') == 'first_not_less_than_second'
+                    else abs(first - second))
+        return balance_score
+
+
 def source_balance_dose_components(requirements):
     """Balance settled exposure within connected roles without pinning each role."""
     if requirements.get('objectiveTiers'):
@@ -604,7 +624,7 @@ def qualified_exercise_ids_by_muscle(definitions):
 def exercise_count_preference_facts(definitions, requirements):
     from .generation_audit import muscle_credits_per_set, REGIONAL_MUSCLE_PARENT
     preference = requirements.get('exerciseSelection')
-    if not preference:
+    if not preference or not preference.get('muscles'):
         return {}
     primary, secondary, unknown = {}, {}, {}
     for definition in definitions:
@@ -667,7 +687,7 @@ def programming_policy_errors(requirements):
             and len(requirements['trainingDays']) != requirements['sessionsPerWeek']):
         errors.append(('trainingDays', 'Explicit weekdays must provide one day per approved weekly session.'))
     selection = requirements.get('exerciseSelection')
-    if selection and selection['preferredMinimum'] > selection['preferredMaximum']:
+    if selection and selection.get('muscles') and selection['preferredMinimum'] > selection['preferredMaximum']:
         errors.append(('exerciseSelection', 'The preferred exercise-count minimum exceeds its maximum.'))
     if selection and selection.get('preferredByCoverage'):
         if 'exercise_preference' not in order:

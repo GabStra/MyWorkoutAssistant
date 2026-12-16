@@ -9,6 +9,7 @@ from itertools import chain
 from jsonschema import validate, Draft7Validator, ValidationError
 
 from .api_client import chat_call
+from .weekly_refinement import session_recovery_seconds, weekly_shortlist, select_weekly_tradeoff
 from .api_metrics import api_metrics_scope, record_submission_rejection
 from .exercise_library_tools import get_exercise_candidates
 from .generation_audit import audit_policy, available_muscle_targets
@@ -28,7 +29,7 @@ from .programming_guidelines import (GUIDELINE_POLICY, audit_execution_rules, au
 
 
 _SESSION = _DRAFT_SCHEMA['properties']['workouts']['items']
-DRAFTING_VERSION = 29
+DRAFTING_VERSION = 32
 _GROUP_REPAIR_FIELDS = {'superset', 'restBetweenSetsSeconds', 'restAfterExerciseSeconds',
                         'restAfterSupersetExerciseSeconds'}
 _RETAINED_WORK_FIELDS = ('workerResults', 'workerFailures', 'workerInputHashes',
@@ -980,7 +981,11 @@ def preparation_repair_task(messages, equipment=None):
         index = worker_index
     if result.get('recipeSessions'):
         _, requirements = _latest_result(messages, 'set_workout_requirements')
-        fixed, _ = latest_draft_submission(messages)
+        fixed, revision = latest_draft_submission(messages)
+        # A materialized draft already includes the prepared sessions.
+        # Never append them to a newer revision when processing a user edit.
+        if result.get('baseDraftId') != revision:
+            return None
         calendar_errors = _preparation_schedule_errors(result['recipeSessions'],
             requirements['requirements'], (fixed or {}).get('workouts', []))
         if calendar_errors:
@@ -1225,6 +1230,17 @@ def prepare_workout_sessions(arguments, messages, equipment, history_fingerprint
         if alternative_ids is not None and set(alternative_ids) == set(arguments['definition_ids']):
             raise PlanningInputError('duplicate_menu_alternative', 'The alternative must change exercise membership.',
                 '/alternative_definition_ids', 'Omit an equivalent alternative or select a meaningfully different menu.')
+        from .week_resilience import probe_stages
+        automatic = False
+        policy = receipt.get('requirements', {})
+        if (weekly_shortlist and arguments.get('selectionMode') == 'selected_menu'
+                and alternative_ids is None and not preserve_prior_menu
+                and not arguments.get('baseDraftId') and policy.get('preferenceResolution') == 'explicit_tradeoffs'
+                and (probe_stages(policy) or (policy.get('objectiveOrder') or [])[:2] == ['goal_tier_0', 'workload_economy'])):
+            from .week_quality import alternative_menu
+            eligible = preparation_selection_options(messages, equipment, training_history)['admissibleDefinitionIds']
+            alternative_ids = alternative_menu(arguments['definition_ids'], eligible, equipment, policy, training_history)
+            automatic = alternative_ids is not None
         primary_arguments = copy.deepcopy(arguments)
         arguments = (_expand_weekly_shortlist(arguments, messages, equipment) if weekly_shortlist
                      else _expand_preparation_blocks(arguments))
@@ -1233,7 +1249,7 @@ def prepare_workout_sessions(arguments, messages, equipment, history_fingerprint
             result = _prepare_week(arguments, messages, equipment, history_fingerprint, preserve_prior_menu,
                 training_history=training_history)
         except PlanningInputError as error:
-            if alternative_ids is None or error.code != 'infeasible_set_allocation':
+            if automatic or alternative_ids is None or error.code != 'infeasible_set_allocation':
                 raise
             primary_failure = error
             result = None
@@ -1245,7 +1261,7 @@ def prepare_workout_sessions(arguments, messages, equipment, history_fingerprint
                     messages, equipment, history_fingerprint, training_history=training_history)
                 alternative['preparationArguments'] = alternative_arguments
             except PlanningInputError as error:
-                if result is None or error.code != 'infeasible_set_allocation':
+                if result is None or (not automatic and error.code != 'infeasible_set_allocation'):
                     raise
                 result['menuPreparationErrors'] = {'candidate': planning_tool_failure(
                     'prepare_workout_sessions', error, alternative_arguments)}
@@ -1256,6 +1272,8 @@ def prepare_workout_sessions(arguments, messages, equipment, history_fingerprint
                         'prepare_workout_sessions', primary_failure, primary_arguments)}
                 else:
                     result['alternativePreparation'] = alternative
+                    if automatic:
+                        result['automaticMenuProbe'] = True
             result['preparationId'] = hashlib.sha256(json.dumps(result, sort_keys=True).encode()).hexdigest()
         if shortlist_arguments is not None:
             result['preparationArguments'] = shortlist_arguments
@@ -1537,6 +1555,15 @@ def current_semantic_selection(messages, equipment, requirements_id=None, histor
                 'The repaired semantic menu does not match current approved inputs.', '/semanticSelection',
                 'Refresh semantic exercise selection; preserve the last committed menu until its replacement is admitted.')
         selection = copy.deepcopy(audit['semanticSelection'])
+    from .user_revision import revision
+    from .recipe_contracts import library_definitions_by_reference
+    change = revision(messages, equipment, receipt)
+    if change:
+        definitions = library_definitions_by_reference(equipment)
+        variable = list(change[1].values())[len(selection.get('fixedWorkouts', [])):]
+        if variable:
+            selection['definitionIds'] = sorted({definitions[x['definition_id']]['id']
+                                                 for rows in variable for x in rows})
     semantic_selection_ids(selection, equipment)
     return selection
 
@@ -1954,6 +1981,10 @@ def _preparation_schedule_errors(sessions, requirements, fixed_workouts):
     report = {'issues': [], 'errors': []}
     audit_training_schedule([*fixed_workouts, *sessions], requirements, report)
     for error in report['errors']:
+        if error['path'] == '/workouts':
+            paths = [f'/sessions/{i}/trainingDays' for i in range(len(sessions))]
+            error.update(path='/sessions', permittedPaths={'exact': paths, 'descendants': []})
+            continue
         index = int(error['path'].split('/')[2]) - len(fixed_workouts)
         if index >= 0:
             path = f'/sessions/{index}/trainingDays'
@@ -2583,7 +2614,8 @@ def selected_fresh_programming_artifact(messages, equipment, history_fingerprint
             continue
         menu_results = workers.get('menuResults') or {}
         valid_menus = [value for value in menu_results.values() if candidate_acceptance_scope(value) is not None]
-        if (len(valid_menus) == 1 and workers.get('submittedDraft') == valid_menus[0]['submittedDraft']
+        if (not workers.get('jointCandidateComparison') and len(valid_menus) == 1
+                and workers.get('submittedDraft') == valid_menus[0]['submittedDraft']
                 and candidate_acceptance_scope(workers) == candidate_acceptance_scope(valid_menus[0])
                 and workers.get('requirementsId') == requirements.get('requirementsId')
                 and workers.get('libraryFingerprint') == current_library
@@ -2591,7 +2623,7 @@ def selected_fresh_programming_artifact(messages, equipment, history_fingerprint
             return copy.deepcopy(valid_menus[0])
         comparison = workers.get('jointCandidateComparison') or {}
         artifacts = comparison.get('programmingArtifacts') or {}
-        if set(artifacts) != {'baseline', 'candidate'}:
+        if not {'baseline', 'candidate'} <= artifacts.keys():
             continue
         baseline_scope = candidate_acceptance_scope(artifacts['baseline'])
         candidate_scope = candidate_acceptance_scope(artifacts['candidate'])
@@ -2653,7 +2685,7 @@ def _resume_fresh_programming_choice(previous, preparation, requirements_record,
             or any(previous.get(key) != preparation.get(key) for key in
                 ('preparationId', 'requirementsId', 'baseDraftId', 'libraryFingerprint',
                  'historyFingerprint', 'draftingVersion'))
-            or set(artifacts) != {'baseline', 'candidate'}
+            or not {'baseline', 'candidate'} <= artifacts.keys()
             or candidate_acceptance_scope(previous) is None
             or candidate_acceptance_scope(artifacts['baseline']) is None
             or candidate_acceptance_scope(artifacts['baseline']) != comparison.get('baselineAcceptanceScope')
@@ -2672,7 +2704,7 @@ def _resume_fresh_programming_choice(previous, preparation, requirements_record,
             result[field] = copy.deepcopy(chosen[field])
     for field in ('userQuestion', 'passed', 'programmingDecisionChoices', 'errors', 'jointPromotionGate'):
         result.pop(field, None)
-    if selected['selection'] == 'candidate' and 'jointPlanning' not in chosen:
+    if selected['selection'] != 'baseline' and 'jointPlanning' not in chosen:
         baseline = result['jointCandidateComparison']['programmingArtifacts']['baseline']
         if result.get('jointPlanning'):
             baseline['jointPlanning'] = result.pop('jointPlanning')
@@ -2765,53 +2797,325 @@ def _audit_fresh_menu(result, prepared, requirements, equipment, messages, train
 
 
 def _compare_fresh_menus(baseline, candidate, prepared, requirements, equipment, messages,
-                         training_history, qualification):
+                         training_history, qualification, *, reason=None, context=None):
     from .allocation import _joint_candidate_comparison_context
     from .joint_planning import compare_audited_joint_candidates
     from .planning_decisions import candidate_acceptance_scope
     from .repair_execution import apply_repair_promotion_gate
 
-    context = _joint_candidate_comparison_context(baseline['submittedDraft']['workouts'],
-        candidate['submittedDraft']['workouts'], requirements['requirements'], equipment, messages,
-        training_history, requirements.get('restrictionPolicy'), prepared.get('sourceWorkingSetBudget'),
-        qualification=qualification)
+    if context is None:
+        context = _joint_candidate_comparison_context(baseline['submittedDraft']['workouts'],
+            candidate['submittedDraft']['workouts'], requirements['requirements'], equipment, messages,
+            training_history, requirements.get('restrictionPolicy'), prepared.get('sourceWorkingSetBudget'),
+            qualification=qualification)
     if context is None:
         return {**baseline, 'passed': False,
             'instruction': 'Both menus are saved. Current comparison authority is incomplete; preserve both artifacts without rerunning workers.',
             'userQuestion': {'question': 'The two menus cannot yet be compared under one current evidence authority.', 'options': []}}
-    context['fixedWorkouts'] = copy.deepcopy(baseline['semanticSelection']['fixedWorkouts'])
+    context = {**context, 'fixedWorkouts': baseline['semanticSelection']['fixedWorkouts']}
     comparison = compare_audited_joint_candidates(
         {'workouts': baseline['submittedDraft']['workouts'], 'audit': baseline['audit'], 'searchStatus': 'feasible'},
         {'workouts': candidate['submittedDraft']['workouts'], 'audit': candidate['audit'], 'searchStatus': 'feasible'},
         requirements=requirements['requirements'], context=context)
     comparison['baselineAcceptanceScope'] = candidate_acceptance_scope(baseline)
+    comparison['numericDecision'] = comparison.get('decision')
+    comparison['numericReason'] = comparison.get('reason')
     comparison['decision'] = 'requires_programming_decision'
-    comparison['reason'] = 'Distinct exercise menus require semantic selection; numerical objectives do not establish equivalent suitability or stimulus.'
+    comparison['reason'] = reason or 'Distinct exercise menus require semantic selection; numerical objectives do not establish equivalent suitability or stimulus.'
     comparison.setdefault('programmingTradeoff', {}).update(status='requires_programming_decision')
+    from .recipe_contracts import library_definitions_by_reference
+    definitions = library_definitions_by_reference(equipment)
+    def with_names(artifact):
+        names = {x['definition_id']: definitions[x['definition_id']]['name']
+                 for day in artifact['submittedDraft']['workouts'] for x in day['exercises']}
+        return {**artifact, 'comparisonNames': names}
+
+    baseline, candidate = with_names(baseline), with_names(candidate)
     comparison['programmingArtifacts'] = {'baseline': baseline, 'candidate': candidate}
     gated = apply_repair_promotion_gate(candidate, comparison, messages=messages)
     return {**gated, 'jointCandidateComparison': comparison}
 
 
+def _improves_targeted_work(before, after):
+    def gaps(report):
+        return {entry['muscle']: entry for entry in report.get('volumePreferenceEvidence', {}).get('weekly', [])}
+
+    old, new = gaps(before), gaps(after)
+    if old.keys() != new.keys():
+        return False
+    improved = False
+    for muscle, entry in old.items():
+        revised = new[muscle]
+        if ('unknown' in (entry['status'], revised['status']) or revised['excess'] > entry['excess']
+                or revised['shortfall'] > entry['shortfall']):
+            return False
+        if (revised['shortfall'] < entry['shortfall']
+                and after['weeklyVolume'][muscle]['direct'] > before['weeklyVolume'][muscle]['direct']):
+            improved = True
+    return improved
+
+
+def _block_comparison_enabled(prepared):
+    from .block_policy import current, efficient
+    return bool((efficient() or (current.get() or {}).get('external_sessions'))
+                and prepared.get('semanticSelection') and not prepared.get('baseDraftId')
+                and not prepared['semanticSelection'].get('fixedWorkouts'))
+
+
+def _weekly_comparison_enabled(prepared, requirements):
+    policy = requirements['requirements']
+    targets = policy.get('auditTargets', {}).get('weeklyEffectiveSets', {})
+    return bool(targets and policy.get('preferenceResolution') == 'explicit_tradeoffs'
+        and 'workload_economy' in (policy.get('objectiveOrder') or [])
+        and prepared.get('semanticSelection') and not prepared.get('baseDraftId')
+        and not prepared['semanticSelection'].get('fixedWorkouts'))
+
+
+def _practical_menu_choice(baseline, paired, prepared, requirements, equipment, messages,
+                           training_history, qualification, allow_educated_load_guesses, *, preserve_met=False,
+                           keep_session_budget=False, extra_choices=None):
+    """Mix only already audited recipes; changing membership still requires a decision."""
+    from .planning_decisions import candidate_acceptance_scope
+    from .weekly_frontier import practical_week
+
+    from .week_resilience import probe_stages
+    from .block_policy import current, efficient
+    simple = not probe_stages(requirements['requirements'])
+    if simple and not (efficient() or (current.get() or {}).get('external_sessions')):
+        return None
+    other = paired['jointCandidateComparison']['programmingArtifacts']['candidate'] if paired else None
+    alternatives = [other] if other else []
+    refs = sorted({item['definition_id'] for menu in [baseline, *alternatives]
+        for day in menu['submittedDraft']['workouts'] for item in day['exercises']})
+    history = []
+    if training_history is not None:
+        for i in range(0, len(refs), 100):
+            history.extend(training_history.evidence({'definition_ids': refs[i:i+100], 'session_limit': 10},
+                equipment)['exercises'])
+    if getattr(training_history, 'recorded_intervals', None):
+        from .session_estimates import timing_samples
+        for row in history:
+            row['timingEvidence'] = timing_samples(row, training_history.recorded_intervals)
+    policy = requirements['requirements']
+    from .recipe_contracts import library_definitions_by_reference
+    from .week_quality import HEAVY_BALANCE_PROBES, search_weeks
+    definitions = library_definitions_by_reference(equipment)
+
+    def audit_candidate(draft, rules):
+        ids = sorted({definitions[item['definition_id']]['id']
+            for day in draft['workouts'] for item in day['exercises']})
+        selection = {**prepared['semanticSelection'], 'definitionIds': ids}
+        try:
+            candidate = _audit_fresh_menu({'proposedSubmission': draft}, {**prepared, 'semanticSelection': selection},
+                {**requirements, 'requirements': rules}, equipment, messages, training_history,
+                allow_educated_load_guesses)
+        except (PlanningInputError, ValidationError):
+            return None
+        return candidate if candidate_acceptance_scope(candidate) is not None else None
+
+    if simple:
+        from .block_policy import compare_sessions
+        candidate, reason = compare_sessions(baseline, policy, definitions, history, audit_candidate)
+        if candidate:
+            choice = _compare_fresh_menus(baseline, candidate, prepared, requirements, equipment, messages,
+                training_history, qualification, reason=reason)
+            if choice.get('programmingDecisionChoices'):
+                return choice
+        return None
+    if preserve_met:
+        draft = practical_week(baseline, policy, equipment, alternatives=alternatives, history=history,
+            preserve_met=True)
+        candidate = audit_candidate(draft, policy) if draft else None
+        options = [({}, candidate)] if candidate else []
+        receipts = []
+    else:
+        options, receipts = search_weeks(baseline, policy, equipment, alternatives, history, audit_candidate,
+            durations=getattr(training_history, 'session_durations', None), keep_session_budget=keep_session_budget)
+    primary = None
+    seen_variants = set()
+    for receipt, candidate in options:
+        relief = receipt.get('strategy', '').startswith('session_budget_support_relief')
+        profiled = receipt.get('strategy', '').startswith('session_budget_profile_swap')
+        heavy = receipt.get('strategy') in HEAVY_BALANCE_PROBES
+        shorter = receipt.get('strategy') == 'session_budget_short'
+        order_only = receipt.get('strategy') == 'session_budget_order'
+        joint = receipt.get('strategy') == 'session_budget_joint'
+        dose_relief = receipt.get('strategy') == 'session_budget_joint_relief'
+        variant = next((name for name, enabled in (('shorter', shorter), ('recovery', dose_relief), ('joint', joint), ('ordered', order_only),
+                        ('heavy', heavy), ('profiled', profiled), ('resilient', relief)) if enabled), None)
+        if primary and (not variant or variant in seen_variants):
+            continue
+        if any(candidate['submittedDraft'] == menu['submittedDraft'] for menu in [baseline, *alternatives]):
+            continue
+        if receipts:
+            candidate['weekQuality'] = {'selected': receipt, 'probes': [
+                {key: value for key, value in probe.items() if key != 'review'} |
+                {key: probe['review'][key] for key in ('muscleGaps', 'movementGaps', 'recoverySeconds',
+                    'stimulusStressTest', 'supportOverlap', 'directionalSets', 'priorityPrefix', 'runwaySets', 'runwayCost', 'heavySets', 'sessionEstimates')}
+                for probe in receipts]}
+        reason = ('Different opening lifts, distributed isolation work and lower peak demand within '
+            'the original daily set, rep, paired-side, ramp-up and recovery budgets. Review muscle-volume '
+            'tradeoffs; elapsed duration is not known.' if receipt.get('distributionRepair') else
+            'Compare movement dose, progression runway, recorded support overlap, setup and recovery. '
+            'No change of limits is implied.')
+        if shorter:
+            reason = ('Shorter estimated sessions without cutting rest intervals or worsening modeled '
+                      'movement and muscle shortfalls. Review the reduced dose and frequency.')
+        elif dose_relief:
+            reason = ('Earlier, smaller unfamiliar support-intensive work with less modeled between-day overlap. '
+                      'Daily rep counts may shift within weekly totals; compare development shortfalls and '
+                      'exercise frequency. Daily elapsed estimates and recovery timers do not increase.')
+        elif joint:
+            reason = ('Joint schedule within daily work, recovery and estimated elapsed-time budgets. '
+                      'Compare historical confidence, overlapping demands and the approved order tradeoffs. '
+                      'These are estimates, not measured fatigue or current capacity.')
+        elif relief:
+            reason = ('Less overlapping support work within the original daily budgets. Compare movement '
+                      'shortfalls, unfamiliar doses and shared muscle credit before choosing.')
+        elif order_only:
+            reason = ('Compare the final exercise order using the same exercises, doses and daily budgets. '
+                      'Interference estimates are not measured fatigue; check equipment changes.')
+        elif heavy:
+            reason = ('Distribute heavy sets more evenly within the original daily budgets. Compare '
+                      'accessory rep ranges and day placement; weekly doses and frequencies are preserved.')
+        elif profiled:
+            reason = ('Compare reviewed movement variants within the original daily budgets. Support and '
+                      'fatigue tags are estimates; calibrate unfamiliar loads separately.')
+        elif receipt.get('balancedRepair'):
+            reason = ('Matched directional working sets and weekly targets within each original daily budget. '
+                      'Review direct versus shared muscle credit. Elapsed duration is not known.')
+        choice = _compare_fresh_menus(baseline, candidate, prepared, requirements, equipment, messages,
+            training_history, qualification, reason=reason)
+        if choice.get('programmingDecisionChoices'):
+            if primary is None:
+                primary = choice
+                if extra_choices is None:
+                    break
+            else:
+                extra_choices[variant] = choice
+            seen_variants.add(variant)
+    return primary
+
+
+def _weekly_menu_tradeoffs(baseline, prepared, requirements, equipment, messages, training_history,
+                           qualification, allow_educated_load_guesses, *, paired=None):
+    """Preserve a second valid menu. Otherwise compare local changes as well as coordinated weeks."""
+    from .allocation import _joint_candidate_comparison_context
+    from .planning_decisions import candidate_acceptance_scope
+    from .repair_execution import attach_weekly_options
+    from .weekly_frontier import coordinated_weeks, frontier_options, volume_tradeoff
+
+    policy = requirements['requirements']
+    submission = baseline['submittedDraft']
+    stats, choices, coordinated, context = Counter(), [], [], None
+    local = weekly_shortlist(baseline, policy, equipment, stats) if paired is None else ()
+    for kind, draft in chain(local, coordinated_weeks(baseline, policy, equipment, stats)):
+        try:
+            candidate = _audit_fresh_menu({'proposedSubmission': draft}, prepared, requirements,
+                equipment, messages, training_history, allow_educated_load_guesses)
+        except (PlanningInputError, ValidationError):
+            # A prescription may be valid only in its original session.
+            continue
+        if candidate_acceptance_scope(candidate) is None:
+            continue
+        if kind == 'coordinated':
+            facts = volume_tradeoff(baseline['audit'], candidate['audit'])
+            if not facts:
+                continue
+            reason = ('Several weekly muscle shortfalls improve together. Review all lost sets, '
+                'movement exposure and remaining shortfalls before selecting this alternative.')
+        elif kind == 'exchange':
+            if any(baseline['audit'][key] != candidate['audit'][key]
+                    for key in ('weeklyVolume', 'weeklyWorkingSets', 'weeklyCoverageSets')):
+                continue
+            reason = 'Same weekly work with better programmed recovery timers or repeat spacing.'
+        elif _improves_targeted_work(baseline['audit'], candidate['audit']):
+            reason = 'Improved direct work without increasing weekly work sets or peak and weekly recovery timers.'
+        else:
+            continue
+        # Every proposal retains the exact menu. Resolve its history, equipment and
+        # qualification authority once; still compare each audited week independently.
+        if context is None:
+            context = _joint_candidate_comparison_context(submission['workouts'], draft['workouts'],
+                policy, equipment, messages, training_history, requirements.get('restrictionPolicy'),
+                prepared.get('sourceWorkingSetBudget'), qualification=qualification)
+            if context is None:
+                break
+        choice = _compare_fresh_menus(baseline, candidate, prepared, requirements, equipment,
+            messages, training_history, qualification, context=context,
+            reason=reason + ' Compare movement dose, spacing, progression and setup before changing the solver selection.')
+        if (kind == 'exchange'
+                and choice['jointCandidateComparison']['numericDecision'] == 'retain_baseline'):
+            # Do not displace a direct-work option merely to reshuffle the same
+            # weekly dose when the approved arrangement comparison prefers the source.
+            continue
+        if choice.get('programmingDecisionChoices'):
+            if kind == 'coordinated':
+                coordinated.append({**choice, 'weeklyTradeoff': facts})
+            else:
+                choices.append((kind, choice))
+    additional = {}
+    practical = _practical_menu_choice(baseline, paired, prepared, requirements, equipment,
+        messages, training_history, qualification, allow_educated_load_guesses, extra_choices=additional)
+    if choices or coordinated or practical:
+        options = {**frontier_options(coordinated), **additional}
+        if practical:
+            options['practical'] = practical
+            met = {row['muscle'] for row in baseline['audit']['volumePreferenceEvidence']['weekly']
+                   if row['status'] == 'within_preferred'}
+            if any(row['muscle'] in met and row['shortfall']
+                   for row in practical['audit']['volumePreferenceEvidence']['weekly']):
+                protected = _practical_menu_choice(baseline, paired, prepared, requirements, equipment,
+                    messages, training_history, qualification, allow_educated_load_guesses, preserve_met=True)
+                if protected:
+                    options['protected'] = protected
+        if paired is not None:
+            return attach_weekly_options(paired, options)
+        if not choices:
+            choices.append(('coordinated', options.pop('balanced' if coordinated else 'practical')))
+        result = select_weekly_tradeoff(choices, policy, stats)
+        if options:
+            result = attach_weekly_options(result, options)
+        return result
+    return paired
+
+
 def _fresh_semantic_menu_tradeoff(submission, joint, prepared, requirements, equipment, messages,
                                  training_history, qualification, allow_educated_load_guesses):
-    """Native-audit the solver's hypothetical omission and return it to semantic selection."""
+    """Offer one audited practical tradeoff; never silently replace the approved-order solve."""
     from .planning_decisions import candidate_acceptance_scope
 
     alternative = joint.get('completeCandidateRefinement', {}).get('semanticMenuAlternative')
-    if not alternative:
+    compare_economy = _weekly_comparison_enabled(prepared, requirements)
+    block_probe = (_block_comparison_enabled(prepared)
+                   and requirements['requirements'].get('preferenceResolution') == 'explicit_tradeoffs')
+    if not alternative and not compare_economy and not block_probe:
         return None
     proof = copy.deepcopy({key: value for key, value in joint.items() if key not in ('sessions', 'audit')})
-    proof['completeCandidateRefinement'].pop('semanticMenuAlternative', None)
+    proof.get('completeCandidateRefinement', {}).pop('semanticMenuAlternative', None)
     baseline = _audit_fresh_menu({'proposedSubmission': submission, 'jointPlanning': proof},
         prepared, requirements, equipment, messages, training_history, allow_educated_load_guesses)
+    if candidate_acceptance_scope(baseline) is None:
+        return None
+    if compare_economy:
+        result = _weekly_menu_tradeoffs(baseline, prepared, requirements, equipment, messages,
+            training_history, qualification, allow_educated_load_guesses)
+        if result is not None:
+            return result
+    elif block_probe:
+        result = _practical_menu_choice(baseline, None, prepared, requirements, equipment, messages,
+            training_history, qualification, allow_educated_load_guesses)
+        if result is not None:
+            return result
+    if not alternative:
+        return None
     revised = {**prepared, 'semanticSelection': alternative['semanticSelection']}
     candidate = _audit_fresh_menu({
         'proposedSubmission': {**submission, 'workouts':
             copy.deepcopy(alternative['semanticSelection']['fixedWorkouts'] + alternative['sessions'])},
         'jointPlanning': alternative['jointPlanning']}, revised,
         requirements, equipment, messages, training_history, allow_educated_load_guesses)
-    if candidate_acceptance_scope(baseline) is None or candidate_acceptance_scope(candidate) is None:
+    if candidate_acceptance_scope(candidate) is None:
         return None
     return _compare_fresh_menus(baseline, candidate, prepared, requirements, equipment,
         messages, training_history, qualification)
@@ -2889,16 +3193,31 @@ def draft_workout_sessions(client, arguments, messages, equipment, planning_stat
         return {**envelope, 'passed': False, 'errors': [{'code': 'menu_qualification_conflict',
             'details': shared_qualification['qualificationConflicts']}],
             'instruction': 'The two menus have conflicting qualification evidence. Preserve both saved branches and resolve the evidence before selection.'}
-    if len(valid) < 2:
-        # One executable menu can proceed while the other branch retains its precise failure evidence.
-        if len(valid) == 1:
-            chosen = next(iter(valid.values()))
-            return {**chosen, **envelope, 'instruction': 'Only this menu has a clean native audit. Continue normal semantic review and confirmation; the other menu remains unverified.'}
+    if not valid:
         failed = next((item for item in results.values() if item.get('userQuestion')), results['baseline'])
         return {**failed, **envelope, 'passed': False}
-    baseline, candidate = valid['baseline'], valid['candidate']
-    result = {**_compare_fresh_menus(baseline, candidate, prepared, requirements, equipment,
-        messages, training_history, shared_qualification), **envelope}
+    if len(valid) == 1:
+        # Branches defer comparisons while a second menu is being qualified. If it
+        # fails, don't discard the surviving solve's already-computed alternative.
+        name, chosen = next(iter(valid.items()))
+        comparison = _fresh_semantic_menu_tradeoff(chosen['submittedDraft'], chosen['jointPlanning'],
+            preparations[name], requirements, equipment, messages, training_history,
+            shared_qualification, allow_educated_load_guesses)
+        if comparison is None:
+            return {**chosen, **envelope, 'instruction': 'Only this menu has a clean native audit. Continue normal semantic review and confirmation; the other menu remains unverified.'}
+    else:
+        comparison = _compare_fresh_menus(valid['baseline'], valid['candidate'], prepared, requirements,
+            equipment, messages, training_history, shared_qualification)
+        if comparison.get('programmingDecisionChoices') and _weekly_comparison_enabled(prepared, requirements):
+            comparison = _weekly_menu_tradeoffs(valid['baseline'], prepared, requirements, equipment,
+                messages, training_history, shared_qualification, allow_educated_load_guesses, paired=comparison)
+        elif comparison.get('programmingDecisionChoices') and _block_comparison_enabled(prepared):
+            from .repair_execution import attach_weekly_options
+            option = _practical_menu_choice(valid['baseline'], None, prepared, requirements, equipment,
+                messages, training_history, shared_qualification, allow_educated_load_guesses)
+            if option:
+                comparison = attach_weekly_options(comparison, {'practical': option})
+    result = {**comparison, **envelope}
     resumed = _resume_fresh_programming_choice(result, prepared, requirements, messages)
     return resumed if resumed is not None else result
 

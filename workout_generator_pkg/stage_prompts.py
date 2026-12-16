@@ -316,7 +316,7 @@ EXERCISE_SYSTEM_PROMPT = (
     "- If the conversation or plan explicitly says an exercise should or should not have warm-up sets, follow that instruction exactly.\n"
     "- A dedicated warm-up entry is handled by the plan/workout structure; do not invent one inside an unrelated exercise definition.\n"
     "- Unilateral intent must be encoded explicitly via intraSetRestInSeconds. This field means the rest in whole seconds between the two sides of one logical unilateral set, for example Left side, then rest, then Right side. Use a positive integer only for that unilateral side-to-side rest; otherwise set intraSetRestInSeconds=null.\n"
-    "- progressionMode must be either OFF or AUTO_REGULATION. Do not use DOUBLE_PROGRESSION for now.\n"
+    "- Preserve the planned progressionMode: DOUBLE_PROGRESSION, AUTO_REGULATION or OFF.\n"
     "- AUTO_REGULATION means double progression plus per-set RIR (or auto RIR) on every work set except the last.\n"
     "- Use AUTO_REGULATION for load-based exercises that should keep progressing once the work-set loads are known.\n"
     "- Use OFF for timed/cardio work and exercises that should not auto-progress.\n"

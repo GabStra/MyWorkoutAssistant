@@ -35,6 +35,17 @@ LIBRARY_DEFINITION_OWNED_FIELDS = (
 )
 
 
+def library_exercise_fields(definition):
+    """Project library-owned fields with the plan compiler's nullable and empty defaults."""
+    fields = {key: copy.deepcopy(definition[key]) for key in LIBRARY_DEFINITION_OWNED_FIELDS
+              if key in definition}
+    for key in ('equipmentId', 'bodyWeightPercentage', 'exerciseCategory'):
+        fields.setdefault(key, None)
+    for key in ('requiredAccessoryEquipmentIds', 'secondaryMuscleGroups'):
+        fields.setdefault(key, [])
+    return fields
+
+
 def hydrate_plan_index_from_exercise_library(
     plan_index: Dict[str, Any],
     exercise_definitions: List[Dict[str, Any]],
@@ -56,18 +67,8 @@ def hydrate_plan_index_from_exercise_library(
         if definition is None:
             continue  # Contract validation reports the precise selection error.
         for field in LIBRARY_DEFINITION_OWNED_FIELDS:
-            if field in definition:
-                exercise[field] = copy.deepcopy(definition[field])
-            elif field in {"equipmentId", "bodyWeightPercentage"}:
-                # These nullable fields are consumed by deterministic
-                # materialization even when a library definition omits them.
-                exercise[field] = None
-            elif field in {"requiredAccessoryEquipmentIds", "secondaryMuscleGroups"}:
-                # An omitted optional collection means no items, not a missing
-                # compiler input.
-                exercise[field] = []
-            else:
-                exercise.pop(field, None)
+            exercise.pop(field, None)
+        exercise.update(library_exercise_fields(definition))
     for day in plan_index.get('workouts', []):
         selected = day.get('generalWarmupDefinition')
         if isinstance(selected, dict) and selected.get('id') in definitions_by_id:
@@ -580,6 +581,9 @@ def _collect_contract_issues_plan_index(
 
         ex_id = ex.get("id")
         ex_name = ex.get("name", "Unknown")
+        if ex.get("nameOverride") is not None and not isinstance(ex["nameOverride"], str):
+            issues.append(ContractIssue("invalid_exercise_name_override",
+                f"Exercise '{ex_name}' nameOverride must be a string or null."))
         if "shortCue" in ex and ex["shortCue"] is not None and not isinstance(ex["shortCue"], str):
             issues.append(ContractIssue("invalid_exercise_short_cue",
                 f"Exercise '{ex_name}' shortCue must be a string or null."))
@@ -1139,11 +1143,11 @@ def _collect_contract_issues_for_exercise(plan_ex: Dict[str, Any], actual: Dict[
         )
 
     progression_mode = actual.get("progressionMode")
-    if progression_mode not in ("OFF", "AUTO_REGULATION"):
+    if progression_mode not in ("OFF", "AUTO_REGULATION", "DOUBLE_PROGRESSION"):
         issues.append(
             ContractIssue(
                 "invalid_progression_mode",
-                f"Exercise '{ex_id}' progressionMode must be OFF or AUTO_REGULATION, got '{progression_mode}' (name: '{actual_name}').",
+                f"Exercise '{ex_id}' progressionMode must be OFF, AUTO_REGULATION or DOUBLE_PROGRESSION, got '{progression_mode}' (name: '{actual_name}').",
             )
         )
 
@@ -1263,7 +1267,7 @@ def _collect_contract_issues_for_exercise(plan_ex: Dict[str, Any], actual: Dict[
             )
 
     plan_equipment_id = plan_ex.get("equipmentId")
-    for field in ("notes", "generateWarmUpSets", "progressionMode", "requiresLoadCalibration", "shortCue"):
+    for field in ("nameOverride", "notes", "generateWarmUpSets", "progressionMode", "requiresLoadCalibration", "shortCue"):
         if field in plan_ex and actual.get(field) != plan_ex[field]:
             issues.append(ContractIssue(
                 "exercise_guidance_mismatch",

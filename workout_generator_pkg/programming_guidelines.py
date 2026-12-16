@@ -1,7 +1,7 @@
 """Source-backed execution rules; training recommendations are not universal prohibitions."""
 
 import copy
-from itertools import combinations, permutations
+from itertools import combinations, permutations, product
 from collections import Counter
 
 from .programming_policy import (INTERFERENCE_METRICS, execution_order_phase,
@@ -352,11 +352,14 @@ def execution_interference_profile(definitions, counts, roles, requirements):
             heavy_supporting.update(secondary)
     return {'primary': dict(primary), 'supporting': dict(supporting), 'primaryKnown': primary_known,
             'executionSupportEvidence': support_evidence,
+            'movementFamilies': sorted(set(roles) & {'upper_push', 'upper_pull', 'posterior_chain', 'knee_dominant'}),
             'supportingCountsMeaning': 'Library secondary tags plus documented execution support only; '
                 'counts are lower bounds on recorded overlap. Unlisted support is unknown, not absent. '
                 'Positive annotations are not exhaustive or physiological fatigue estimates.',
             'priority': execution_priority_rank(roles, requirements) == 0,
             'heavy_primary': sorted(heavy_primary), 'heavy_supporting': sorted(heavy_supporting),
+            'heavySets': sum(count for definition, count in zip(definitions, counts, strict=True)
+                             if definition.get('exerciseCategory') == 'HEAVY_COMPOUND'),
             'main_primary': sorted(main_primary), 'main_supporting': sorted(main_supporting),
             'main_compound': any(definition.get('exerciseCategory') in {'HEAVY_COMPOUND', 'MODERATE_COMPOUND'}
                                  for definition in definitions)}
@@ -411,12 +414,31 @@ def _setup_resource_groups(requirements):
         for group in rule.get('sharedResourceGroups', [])]
 
 
-def execution_order_indices(block_roles, order_keys, requirements, setup_resources=None, interference_profiles=None, setup_profiles=None, setup_rounds=None):
+EXACT_ORDER_BLOCK_LIMIT = 6
+
+
+def _phase_orders(seed, keys, roles, requirements, keep_opener):
+    """Enumerate all legal block permutations, retaining legacy opener semantics."""
+    phases = {}
+    for index in seed[int(keep_opener):]:
+        phase = execution_order_phase(keys[index][0], requirements)
+        phases.setdefault(phase, []).append(index)
+    for groups in product(*(permutations(indices) for indices in phases.values())):
+        order = seed[:int(keep_opener)] + [index for group in groups for index in group]
+        if execution_order_is_admissible(order, roles, keys, requirements):
+            yield order
+
+
+def execution_order_indices(block_roles, order_keys, requirements, setup_resources=None, interference_profiles=None,
+                            setup_profiles=None, setup_rounds=None, *, allowed_last=None, review=None):
     dependencies = execution_order_predecessors(block_roles, requirements)
     ordered = []
     preferences = requirements.get('objectiveOrder') or []
     overlap = 'movement_overlap' in preferences
-    score_interference = ('execution_order' in preferences and interference_profiles
+    # Older movement-overlap requests have no separate execution policy. Use
+    # recorded exposure there, but never replace an explicit protection order.
+    legacy_overlap = overlap and 'execution_order' not in preferences and 'orderingPreferences' not in requirements
+    score_interference = (('execution_order' in preferences or legacy_overlap) and interference_profiles
                           and all(profile['primaryKnown'] for profile in interference_profiles))
     score_setup = 'setup_economy' in preferences and setup_profiles is not None
     setup_first = (any(goal['metric'] == 'setup_economy'
@@ -474,18 +496,56 @@ def execution_order_indices(block_roles, order_keys, requirements, setup_resourc
             setup = (evidence['physicalPreparationCount'], evidence['physicalRequiredChanges'])
             if evidence['physicalPrimaryInventorySwitchCount'] is not None:
                 switches = (evidence['physicalPrimaryInventorySwitchCount'],)
-        interference = execution_interference_score(order, interference_profiles, requirements) if score_interference else ()
+        interference = (execution_interference_score(order, interference_profiles,
+            None if legacy_overlap else requirements) if score_interference else ())
         if setup_first and selection_precedes_execution(requirements) and setup:
             scores[key] = (setup[0], *interference, setup[1], *switches)
         else:
             scores[key] = ((*setup, *interference, *switches) if setup_first
                 else (*interference, *setup, *switches))
+        if score_interference and not legacy_overlap:
+            # Only break otherwise equal orders. Keep explicit priorities first, then
+            # give the larger heavy prescription the fresher slot instead of sorting by ID.
+            if order and 'freshness' in interference_profiles[order[0]]:
+                if 'exposure' in interference_profiles[order[0]]:
+                    from .session_estimates import sequence_cost
+                    adjacent, late = sequence_cost([interference_profiles[i] for i in order])
+                    scores[key] += (adjacent + late,)
+                scores[key] += (interference_profiles[order[0]]['openings'],
+                    sum(pos * interference_profiles[i]['freshness'] for pos, i in enumerate(order)))
+            # Separate repeated movement families when setup and interference agree.
+            families = [set(interference_profiles[i].get('movementFamilies', ())) for i in order]
+            scores[key] += (sum(bool(a & b) for a, b in zip(families, families[1:])),)
+            scores[key] += (tuple((priority[i], -interference_profiles[i].get('heavySets', 0))
+                                  for i in order),)
         return scores[key]
 
-    # Precedence and phases constrain the opener; its stable identity does not.
+    if 1 < len(ordered) <= EXACT_ORDER_BLOCK_LIMIT:
+        original = list(range(len(ordered)))
+        best, best_score = None, None
+        admissible = feasible = 0
+        for candidate in _phase_orders(ordered, order_keys, block_roles, requirements, legacy_overlap):
+            admissible += 1
+            if allowed_last is not None and candidate[-1] not in allowed_last:
+                continue
+            feasible += 1
+            value = score(candidate)
+            if best is None or value < best_score:
+                best, best_score = candidate, value
+        if best is None:
+            raise ValueError('No admissible ordering fits the recovery budget.')
+        if review is not None:
+            valid = execution_order_is_admissible(original, block_roles, order_keys, requirements)
+            review.update(admissible=admissible, feasible=feasible,
+                          improved=not valid or best_score < score(original), order=best)
+        return best
+
+    # Legacy overlap refinement retains the setup opener. Explicit execution
+    # search can also change the opener within approved phases and precedence.
+    movable = range(int(legacy_overlap), len(ordered))
     while True:
         best, best_score = ordered, score(ordered)
-        for first, second in combinations(range(len(ordered)), 2):
+        for first, second in combinations(movable, 2):
             first_phase, second_phase = (order_keys[ordered[index]][0] for index in (first, second))
             if execution_order_phase(first_phase, requirements) != execution_order_phase(second_phase, requirements):
                 continue
@@ -497,7 +557,7 @@ def execution_order_indices(block_roles, order_keys, requirements, setup_resourc
             if value < best_score:
                 best, best_score = candidate, value
         if best is ordered and score_interference:
-            main_positions = [position for position in range(len(ordered))
+            main_positions = [position for position in movable
                               if order_keys[ordered[position]][0] < 2]
             # shortcut: above seven movable main blocks keep local search; widen only with a measured search budget.
             if 1 < len(main_positions) <= 7:
@@ -516,14 +576,18 @@ def execution_order_indices(block_roles, order_keys, requirements, setup_resourc
         ordered = best
 
 
-def canonical_execution_order_draft(draft, requirements, equipment):
+def canonical_execution_order_draft(draft, requirements, equipment, *, history=(), order_review=None,
+                                    recovery_budgets=None):
     """Apply the audited block/member order without changing exercise prescriptions."""
     ordered_draft = copy.deepcopy(draft)
     definitions = {f'LIBRARY_{index}': definition for index, definition in enumerate(
         sorted(equipment.get('exerciseDefinitions', []), key=lambda item: item['id']))}
     shared_groups = _setup_resource_groups(requirements)
     equipment_by_id = {gear['id']: gear for gear in equipment.get('equipments', [])}
-    for day in ordered_draft.get('workouts', []):
+    from .week_quality import progression_evidence, demands
+    evidence = {row['reference']: row for row in history}
+    openers = Counter()
+    for day_index, day in enumerate(ordered_draft.get('workouts', [])):
         source_exercises = day.get('exercises', [])
         blocks = []
         for index, item in enumerate(source_exercises):
@@ -559,6 +623,28 @@ def canonical_execution_order_draft(draft, requirements, equipment):
             profiles.append(execution_interference_profile(member_definitions,
                 [item['numWorkSets'] for item in members], block_roles[-1], requirements))
 
+            if history:
+                freshness = 0
+                for member, definition in zip(members, member_definitions):
+                    profile = progression_evidence(evidence.get(member['definition_id'], {}), member)
+                    # Break ties after approved interference/setup priorities.
+                    # Protect both uncalibrated efforts and progressive main lifts.
+                    freshness += int(member.get('generateWarmUpSets', False)) * (
+                        1 + len(demands(definition)) + int(not profile['comparableDates'])
+                        + int(profile['runway'] == 'available'))
+                from .session_estimates import priority_load, tissue_weights
+                exposure = Counter()
+                priority = 0
+                for member, definition in zip(members, member_definitions):
+                    exposure.update(tissue_weights(definition))
+                    priority += priority_load(definition, evidence.get(member['definition_id'], {}), member)
+                profiles[-1].update(freshness=freshness, exposure=exposure, delayWeight=priority)
+                profiles[-1]['openings'] = sum(openers[m['definition_id']] for m in members)
+        review = {}
+        allowed_last = None
+        if recovery_budgets is not None and 1 < len(blocks) <= EXACT_ORDER_BLOCK_LIMIT:
+            from .session_budget import feasible_last_blocks
+            allowed_last = feasible_last_blocks(day, requirements, definitions, recovery_budgets[day_index])
         try:
             block_order = execution_order_indices(block_roles, order_keys, requirements,
                 [equipment_setup_resources([definitions.get(item.get('definition_id'), {})
@@ -566,10 +652,15 @@ def canonical_execution_order_draft(draft, requirements, equipment):
                 [[setup_resource_profile(definitions.get(item.get("definition_id"), {}), item,
                     shared_groups, equipment_by_id)
                     for item in members] for members in reordered_blocks],
-                [min(item['numWorkSets'] for item in members) for members in reordered_blocks])
+                [min(item['numWorkSets'] for item in members) for members in reordered_blocks],
+                allowed_last=allowed_last, review=review)
         except ValueError:
             return None
+        if order_review is not None:
+            order_review.append(review)
         day['exercises'] = [item for block_index in block_order for item in reordered_blocks[block_index]]
+        if day['exercises']:
+            openers[day['exercises'][0]['definition_id']] += 1
         prescribe_block_recovery(day, requirements, definitions)
     return ordered_draft
 

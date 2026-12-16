@@ -41,13 +41,13 @@ def test_compiled_direction_choice_controls_counting_and_rendered_guidance():
     assert selected['satisfiesCoverage'] == ['rotational_core']
     assert selected['intraSetRestInSeconds'] > 0
     assert 'both sides' in selected['notes']
-    assert 'Paired-side/direction work' in selected['notes']
+    assert selected['notes'].count('both sides') == 1
     assert equipment == original
 
     definition['reviewedExecution']['setMode'] = 'single_sequence'
     plan = build_draft_plan(draft, equipment, requirements, execution_definitions=overrides)
     selected = plan['exercises'][0]
     assert selected['intraSetRestInSeconds'] is None
-    assert 'total for one complete execution sequence' in selected['notes']
+    assert 'Count the full sequence' in selected['notes']
     assert 'both sides' not in selected['notes']
     assert equipment == original

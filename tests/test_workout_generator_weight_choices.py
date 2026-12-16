@@ -1427,7 +1427,7 @@ def test_placeholder_id_manager_converts_rest_seconds_by_exercise_map_keys_to_uu
 
 
 
-def test_exercise_definition_rejects_double_progression_mode():
+def test_exercise_definition_accepts_double_progression_but_rejects_unknown_mode():
     plan_index = {
         "planName": "Test Plan",
         "equipments": [{"id": "EQUIPMENT_0"}],
@@ -1452,6 +1452,12 @@ def test_exercise_definition_rejects_double_progression_mode():
             "minReps": 6,
             "maxReps": 8,
             "progressionMode": "DOUBLE_PROGRESSION",
+            "type": "Exercise", "enabled": True, "notes": "",
+            "equipmentId": "EQUIPMENT_0", "bodyWeightPercentage": None,
+            "generateWarmUpSets": False, "keepScreenOn": False,
+            "showCountDownTimer": False, "intraSetRestInSeconds": None,
+            "muscleGroups": ["FRONT_CHEST"], "secondaryMuscleGroups": [],
+            "exerciseCategory": "HEAVY_COMPOUND",
             "requiresLoadCalibration": False,
             "requiredAccessoryEquipmentIds": [],
             "sets": [
@@ -1462,10 +1468,10 @@ def test_exercise_definition_rejects_double_progression_mode():
         }
     }
 
-    with pytest.raises(ContractValidationError) as exc_info:
+    validate_exercise_definitions_contract(plan_index, exercise_definitions)
+    exercise_definitions["EXERCISE_0"]["progressionMode"] = "UNKNOWN"
+    with pytest.raises(ContractValidationError, match="progressionMode must be"):
         validate_exercise_definitions_contract(plan_index, exercise_definitions)
-
-    assert "progressionMode must be OFF or AUTO_REGULATION, got 'DOUBLE_PROGRESSION'" in str(exc_info.value)
 
 
 def test_exercise_definition_rejects_missing_required_full_shape_fields():

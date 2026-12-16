@@ -18,14 +18,15 @@ def test_configured_search_budget_is_positive_and_finite(monkeypatch, seconds):
             joint.solver_search_seconds()
 
 
-def _case():
+def _case(*, economy_objectives=None, companion_goal=None):
     from test_workout_generator_joint_prescriptions import two_recipe_order_case
 
     equipment, requirements, sessions = two_recipe_order_case()
-    requirements.update(objectiveOrder=['workload_economy', 'duration_economy', 'execution_order'],
+    economy_objectives = economy_objectives or ['workload_economy', 'duration_economy']
+    requirements.update(objectiveOrder=[*economy_objectives, 'execution_order'],
         requiredCoverage=[{'key': 'first', 'scope': 'eachSession', 'description': 'Required fixture movement.'}],
         objectiveTiers=[[{'metric': 'workload_economy', 'target': 0, 'scale': 10, 'group': 'economy'},
-            {'metric': 'duration_economy', 'target': 0, 'scale': 3000, 'group': 'economy'}]])
+            companion_goal or {'metric': 'duration_economy', 'target': 0, 'scale': 3000, 'group': 'economy'}]])
     requirements['auditTargets']['weeklyEffectiveSets']['chest'] = {'minimum': 5, 'maximum': 6}
     requirements['auditTargets']['perSessionEffectiveSets'] = {}
     for index, item in enumerate(sessions[0]['exercises']):

@@ -252,15 +252,15 @@ _SOURCE_INSTRUCTIONS = (
     'account those other instructions as semantic checks, clarification or unsupported capabilities without inventing numerical thresholds. Do not request notes or a rewritten recap. '
 )
 _OUTPUT_INSTRUCTIONS = (
-    'Return review DATA as exactly one JSON object with a single key "findings", an array of actual findings (at most 30). '
+    'The review payload has one key "findings", an array of actual findings (at most 30). '
     'Each finding requires: basis ("established_violation" or "uncertainty"), severity ("blocking" or "warning"), path (a supplied _reviewRef), message (nonempty string, at most 1200 characters), '
     'evidencePaths (1-8 supplied _reviewRef strings), and repair (nonempty string, at most 1200 characters). '
     'Base review schemas may include action ("repair" or "clarify"). Plan findings require action ("repair", "clarify", or "advisory"); '
     'blocking findings cannot be advisory. Also supported are decisionId (DECISION_n or null) and newConflictEvidencePaths (0-8 supplied _reviewRef references). '
     'For path, evidencePaths and newConflictEvidencePaths, cite only an exact reference shown as _reviewRef on a supplied object. '
     'A missing field is cited by its containing object reference and described in the message. Never construct JSON pointers, array indexes or IDs. '
-    'If there are no findings, return {"findings":[]}. Never return a JSON Schema, type/properties/required definitions, '
-    'multiple objects, or text outside the result object.'
+    'Use an empty findings array when nothing is wrong. Submit the payload through emit_result when that tool '
+    'is provided; only use a JSON message when no tool is provided. Do not submit a schema or commentary.'
 )
 _FACT_REFERENCE = re.compile(r'^FACT_([0-9]+)$')
 
@@ -1186,18 +1186,24 @@ def _context(result, messages, equipment, history, boundary):
                         if key not in ('portableNotes', 'progressionMethod', 'progressionPlan')}
     acceptance_scope = candidate_acceptance_scope(result)
     accepted_programming_choices = {}
+    from .repair_execution import WEEKLY_OPTIONS
+    selections = {'CONCERN_programming_use_candidate': 'candidate',
+        'CONCERN_programming_retain_baseline': 'baseline',
+        **{'CONCERN_programming_use_' + name: name for name in WEEKLY_OPTIONS}}
     for identifier, decision in resolved_decisions(messages).items():
         concern = decision.get('acceptedConcernGroupId')
-        if concern not in ('CONCERN_programming_use_candidate', 'CONCERN_programming_retain_baseline'):
+        if concern not in selections:
             continue
         scope = decision.get('acceptedCandidateScope') or {}
-        selected_scope = (scope if concern == 'CONCERN_programming_use_candidate'
-            else scope.get('baselineAcceptanceScope', {}))
+        selection = selections[concern]
+        if selection in WEEKLY_OPTIONS:
+            scope = scope.get('weeklyOptions', {}).get(selection, {})
+        selected_scope = scope.get('baselineAcceptanceScope', {}) if selection == 'baseline' else scope
         if (acceptance_scope and all(selected_scope.get(key) == value
                 for key, value in acceptance_scope.items())
                 and isinstance(scope.get('programmingTradeoff'), dict)):
             accepted_programming_choices[identifier] = {
-                'selection': 'candidate' if concern == 'CONCERN_programming_use_candidate' else 'baseline',
+                'selection': selection,
                 'tradeoff': copy.deepcopy(scope['programmingTradeoff']),
                 'sourceReferences': copy.deepcopy(decision.get('sourceReferences', [])),
                 'scope': 'Exact displayed preference choice only; unknown facts remain unknown and new semantic concerns remain reviewable.'}
@@ -2139,18 +2145,29 @@ def review_requirements(client, candidate, messages, logger=None, progress=None,
     identity = _hash(context)
     boundary = next((i for i in range(len(messages)-1, -1, -1) if messages[i].get('role') == 'user'), -1)
     review = None
+    review_budget = 8192
     calls = {c['id'] for m in messages for c in m.get('tool_calls', []) if c['function']['name'] == 'set_workout_requirements'}
     for message in reversed(messages):
         if message.get('tool_call_id') not in calls:
             continue
         try:
-            saved = json.loads(message.get('content', '')).get('sourceReview', {})
+            previous = json.loads(message.get('content', ''))
+            saved = previous.get('sourceReview', {})
         except (ValueError, TypeError, AttributeError):
             continue
         if (saved.get('version') == REQUIREMENTS_REVIEW_VERSION and saved.get('inputHash') == identity
                 and (not saved.get('failure') or saved.get('instructionBoundary') == boundary)):
             review = copy.deepcopy(saved)
             break
+        # The displayed failure question changes the context hash on /continue.
+        # Bind the retry to the recompiled base and its unchanged policy instead.
+        if (saved.get('version') == REQUIREMENTS_REVIEW_VERSION
+                and previous.get('requirementsId') and previous['requirementsId'] == candidate.get('baseRequirementsId')
+                and previous.get('requirements') == candidate['requirements']
+                and (str(saved.get('failure', '')).startswith('TruncatedResponseError:')
+                     or saved.get('retryAfterTruncation'))
+                and boundary >= 0 and messages[boundary]['content'].strip() == '/continue'):
+            review_budget = 24576
     if (complete_structured_requirements(authority, _REQUIREMENTS, candidate['requirements'])
             and authority['sourceMessageIndex'] == max(
                 source['messageIndex'] for source in candidate['sourceMessages'] if source.get('role') == 'user')
@@ -2192,7 +2209,7 @@ def review_requirements(client, candidate, messages, logger=None, progress=None,
             with api_metrics_scope(logger, 'requirements_source_review'):
                 content, _, _ = _review_call(client, request,
                     reasoning_effort=None if context.get('structuredAuthority') else 'low',
-                    max_tokens=8192, retry=True,
+                    max_tokens=review_budget, retry=True,
                     output_schema=_requirements_review_schema(review_context, facts, response_schema))
             if logger:
                 logger.log_response('requirements_source_review', content, truncate_at=0)
@@ -2230,6 +2247,8 @@ def review_requirements(client, candidate, messages, logger=None, progress=None,
         except Exception as error:
             review = {'version': REQUIREMENTS_REVIEW_VERSION, 'inputHash': identity, 'passed': False,
                       'findings': getattr(error, 'findings', findings), 'failure': _review_failure(error, logger, 'requirements_source_review')}
+            if review_budget > 8192:
+                review['retryAfterTruncation'] = True
     result = copy.deepcopy(candidate)
     if context.get('structuredAuthority'):
         result['structuredAuthority'] = copy.deepcopy(context['structuredAuthority'])

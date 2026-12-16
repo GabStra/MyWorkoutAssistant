@@ -9,9 +9,10 @@ import re
 
 from jsonschema import validate, ValidationError, Draft7Validator
 
+from .exercise_naming import prescription_fields
 from .constants import EXACT_GENERATION_CONFIRMATION, JSON_SCHEMA
 from .generation_audit import MUSCLES, ASSUMPTIONS, audit_workout_package, plan_audit_package, add_audit_issue, available_muscle_targets
-from .plan_contract import (LIBRARY_DEFINITION_OWNED_FIELDS, validate_plan_index_contract,
+from .plan_contract import (LIBRARY_DEFINITION_OWNED_FIELDS, library_exercise_fields, validate_plan_index_contract,
     hydrate_plan_index_from_exercise_library, ContractValidationError, _exercise_requires_unilateral_rest)
 from .json_patching import apply_json_patch, validate_patch_operations_scope
 from .muscle_roles import MUSCLE_LABELS, REGIONAL_MUSCLE_LABELS, MOVEMENT_COVERAGE_ROLES, coverage_role_descriptions
@@ -33,7 +34,7 @@ from .repair_capabilities import (has_unresolved_capabilities,
     repair_group_dimensions)
 
 REQUIREMENTS_CONFIRMATION = "CONFIRM REQUIREMENTS"
-AUDIT_VERSION = 43
+AUDIT_VERSION = 44
 REQUIREMENTS_VERSION = 10
 # Bound model-written cues; deterministic guidance is not squeezed into this allowance.
 _NOTES_SCHEMA = {'type': 'string', 'maxLength': 500}
@@ -60,19 +61,26 @@ def effort_acceptance_guidance(effort_acceptance, working_set_rir=None):
         if working_set_rir else effort_acceptance)
     if not acceptance:
         return ''
-    target_label = 'Working-set acceptance'
+    parts = []
     if acceptance['kind'] == 'rir_range':
-        source = 'approved' if working_set_rir else 'plan-selected'
-        text = (f"{target_label}: complete prescribed reps/time at {acceptance['minimumRIR']:g}–"
-            f"{acceptance['maximumRIR']:g} RIR ({source} target). Stop for pain or loss of control. ")
-    else:
-        source = 'approved' if working_set_rir else 'plan-selected'
-        text = (f"{target_label} ({source} technical criteria): accept only when {acceptance['acceptanceCriterion']} Stop when "
-            f"{acceptance['terminationCriterion']}. Do not force reps past that limit; stop for pain or loss of control. ")
-    if acceptance['kind'] == 'rir_range' and acceptance.get('acceptanceCriterion'):
-        text += (f"Technical acceptance: {acceptance['acceptanceCriterion']} Stop when "
-                 f"{acceptance['terminationCriterion']}. ")
-    return text
+        low, high = acceptance['minimumRIR'], acceptance['maximumRIR']
+        parts.append(f"{low:g} RIR" if low == high else f"{low:g}–{high:g} RIR")
+    for key in ('acceptanceCriterion', 'terminationCriterion'):
+        criterion = (acceptance.get(key) or '').strip()
+        if criterion and criterion not in parts:
+            parts.append(criterion)
+    return ' '.join(parts)
+
+
+def exercise_coaching_notes(item, definition, working_set_rir=None):
+    """Render only effort and counting cues not conveyed by the app's set fields."""
+    effort = effort_acceptance_guidance(item.get('effortAcceptance'), working_set_rir)
+    parts = [effort] if effort else []
+    if item.get('intraSetRestInSeconds') is not None:
+        parts.append('Log both sides as one set.')
+    elif definition.get('reviewedExecution', {}).get('setMode') == 'single_sequence':
+        parts.append('Count the full sequence, not each side separately.')
+    return ' · '.join(dict.fromkeys(parts))
 
 
 _WORKOUT_DESCRIPTION_SCHEMA = JSON_SCHEMA['$defs']['Workout']['properties']['description']
@@ -430,7 +438,9 @@ _REQUIREMENTS = {"type": "object", "properties": {
         'preferredMaximum': {'type': 'integer', 'minimum': 0},
         'muscles': {'type': 'array', 'minItems': 1, 'uniqueItems': True,
             'items': {'enum': list(MUSCLES)}}},
-        'required': ['preferredMinimum', 'preferredMaximum', 'muscles'], 'additionalProperties': False,
+        'if': {'anyOf': [{'required': [key]} for key in ('preferredMinimum', 'preferredMaximum', 'muscles')]},
+        'then': {'required': ['preferredMinimum', 'preferredMaximum', 'muscles']},
+        'additionalProperties': False,
         'description': 'Soft distinct weekly exercise-definition count for each named muscle, optimized only by exercise_count. Direct or substantial secondary credit qualifies; incidental work does not. Repeated sessions/occurrences count once. Complementarity requires separate execution evidence.'},
     'preferenceResolution': {'enum': ['strict_lexicographic', 'explicit_tradeoffs'],
         'description': 'Resolve feasible alternatives by strict objectiveOrder, or present opposing soft-preference changes through the existing programming-decision gate. Omission preserves strict lexicographic behavior. This never waives hard requirements or verifies unknown facts.'},
@@ -507,6 +517,10 @@ def _coverage_role_schema(supported_muscles):
 
 def _exercise_selection_schema(supported_muscles):
     schema = copy.deepcopy(_REQUIREMENTS['properties']['exerciseSelection'])
+    # Provider schemas cannot express if/then. Enforce the atomic count group on
+    # the complete, merged _REQUIREMENTS record, never on a sparse wire update.
+    for constraint in ('if', 'then'):
+        schema.pop(constraint)
     preferences = schema['properties']['preferredByCoverage']
     choice = preferences['additionalProperties']
     roles = _coverage_role_schema(supported_muscles)['items']['properties']['key']['enum']
@@ -3328,6 +3342,19 @@ def effort_prescription_groups(draft):
 
 
 def _validate_draft_schema(draft, working_set_rir=None):
+    # Reject malformed containers before normalization iterates nested records.
+    workouts = draft.get('workouts') if isinstance(draft, dict) else None
+    if isinstance(workouts, str):
+        try:
+            workouts = json.loads(workouts)
+        except ValueError:
+            workouts = None
+        if isinstance(workouts, list):
+            draft['workouts'] = workouts
+    if not isinstance(workouts, list) or any(
+            not isinstance(day, dict) or not isinstance(day.get('exercises'), list)
+            or any(not isinstance(item, dict) for item in day['exercises']) for day in workouts):
+        validate(draft, _DRAFT_SCHEMA)
     _strip_legacy_calibration_fields(draft)
     _bind_effort_acceptance(draft, working_set_rir)
     if isinstance(draft, dict) and 'programGuidance' in draft:
@@ -3516,7 +3543,7 @@ def render_requirements(requirements, restriction_policy=None, confirmation=Fals
             if phases else 'no category phase restriction') + '.')
         lines.append('Exposure protection order: ' + (' then '.join(ordering['protectionOrder'])
             if ordering['protectionOrder'] else 'no exposure ranking') + '.')
-    if requirements.get('exerciseSelection'):
+    if (requirements.get('exerciseSelection') or {}).get('muscles'):
         selection = requirements['exerciseSelection']
         lines.append(f"Preferred distinct exercises per muscle across the week: {selection['preferredMinimum']}–{selection['preferredMaximum']} for "
             + ', '.join(selection['muscles']) + '. Direct or substantial secondary credit qualifies; repeated definitions count once. '
@@ -3747,7 +3774,13 @@ def set_workout_requirements(arguments, messages, equipment=None, client=None, p
         arguments = {**copy.deepcopy(base['requirements']), 'requirementAccounting': arguments['requirementAccounting'],
                      **({'objectiveOrder': arguments['objectiveOrder']} if 'objectiveOrder' in arguments else {})}
     elif not accounting_refresh:
+        from .block_policy import current, efficient
         intake_defaults = _normalize_requirement_omissions(arguments)
+        if (not authority and 'preferenceResolution' not in arguments
+                and (efficient() or (current.get() or {}).get('external_sessions'))):
+            # Offer comparisons only under a policy the user sees and approves.
+            arguments['preferenceResolution'] = 'explicit_tradeoffs'
+            intake_defaults.append(dict(path='/preferenceResolution', value='explicit_tradeoffs'))
         previous_rules = len(arguments.get('executionRules', [])) if isinstance(arguments.get('executionRules', []), list) else 0
         _ensure_application_execution_rules(arguments)
         if isinstance(arguments.get('executionRules'), list):
@@ -4152,9 +4185,16 @@ def build_draft_plan(arguments, equipment, requirements, restriction_policy=None
                 raise PlanningInputError('excluded_exercise', f"Exercise '{definition['name']}' violates approved restrictions or lacks equipment.", path,
                                          'Choose a permitted exercise. Do not remove restrictions to make the draft pass.')
             kind = definition["exerciseType"]
-            exercise = {key: copy.deepcopy(definition[key]) for key in LIBRARY_DEFINITION_OWNED_FIELDS if key in definition}
+            exercise = library_exercise_fields(definition)
+            exercise.update(prescription_fields(definition))
             exercise.update({key: copy.deepcopy(item[key]) for key in ("numWorkSets", "minReps", "maxReps", "restBetweenSetsSeconds", "intraSetRestInSeconds", "generateWarmUpSets")})
             exercise.update(id=f"EXERCISE_{len(plan['exercises'])}", libraryDefinitionId=definition["id"])
+            # Persist the same app-owned progression for interactive and direct exports.
+            # Prescribed programs use their own compiler, not this draft builder.
+            if kind in ('WEIGHT', 'BODY_WEIGHT') and item.get('minReps') and item.get('maxReps'):
+                exercise['progressionMode'] = ('DOUBLE_PROGRESSION'
+                    if item['minReps'] < item['maxReps'] and item.get('targetWeight') is None
+                    else 'OFF')
             for goal_field in ("targetDistanceMeters", "targetCalories", "targetWeight"):
                 if item.get(goal_field) is not None:
                     exercise[goal_field] = item[goal_field]
@@ -4163,23 +4203,7 @@ def build_draft_plan(arguments, equipment, requirements, restriction_policy=None
                 exercise['allocationBounds'] = copy.deepcopy(item['allocationBounds'])
             if 'shortCue' in item:
                 exercise['shortCue'] = copy.deepcopy(item['shortCue'])
-            # User-facing notes stay concise and actionable. Counts, loads and
-            # rest are already structured in the emitted sets; repeating them
-            # here makes the athlete instructions long and stale-prone.
-            note_parts = [exercise.get('notes', '').strip(),
-                effort_acceptance_guidance(item.get('effortAcceptance'),
-                    requirements.get('workingSetRIR')).strip()]
-            if item['generateWarmUpSets']:
-                note_parts.append('Use app-generated ramp-up sets when available.')
-            if item.get('intraSetRestInSeconds') is not None:
-                note_parts.append('Paired-side/direction work: complete both sides within each set '
-                    'and log the set once.')
-            elif definition.get('reviewedExecution', {}).get('setMode') == 'single_sequence':
-                note_parts.append('Counting: the prescribed reps/time are the total for one complete '
-                    'execution sequence, not a separate prescription for each side or direction.')
-            if item['superset'] is not None:
-                note_parts.append('Superset: alternate members in displayed order; rest after the round.')
-            exercise['notes'] = ' '.join(part for part in note_parts if part)
+            exercise['notes'] = exercise_coaching_notes(item, definition, requirements.get('workingSetRIR'))
             if item.get("targetSetPrescriptions"):
                 exercise["targetSetPrescriptions"] = copy.deepcopy(item["targetSetPrescriptions"])
             if 'workSetTemplate' in item:
@@ -4302,7 +4326,7 @@ def render_draft(plan, requirements, report, restriction_policy=None, source_dra
         groups = {reference: (i + 1, group) for i, group in enumerate(day["supersetGroups"]) for reference in group["exerciseIds"]}
         if day.get('generalWarmupSeconds'):
             warmup = day['generalWarmupDefinition']
-            lines.append(f"| Warm-up | {cell(warmup['name'])} | 1 preparation timer | {day['generalWarmupSeconds']}s | — | No working-set credit | — | — | 0s | — | Use the selected library equipment; begin the first exercise without a prescribed rest. Station preparation time is unverified. |")
+            lines.append(f"| Warm-up | {cell(warmup['name'])} | 1 preparation timer | {day['generalWarmupSeconds']}s | — | No working-set credit | — | — | 0s | — | — |")
         for i, reference in enumerate(day["exerciseIds"]):
             e = by_id[reference]
             if e.get("targetDistanceMeters") is not None:
@@ -4331,7 +4355,15 @@ def render_draft(plan, requirements, report, restriction_policy=None, source_dra
                 effort_text = 'Technical criteria (plan choice)'
             else:
                 effort_text = 'Unspecified'
-            notes = ('Straight sets. ' if not pair else f'Superset {pair[0]}. ') + e.get("notes", "")
+            coaching = e.get("notes", "")
+            if acceptance and acceptance.get('kind') == 'rir_range':
+                # The table already has an effort column; the app does not.
+                target = effort_acceptance_guidance({'kind': 'rir_range',
+                    'minimumRIR': acceptance['minimumRIR'], 'maximumRIR': acceptance['maximumRIR']})
+                coaching = coaching.removeprefix(target).lstrip(' ·')
+            notes = ('Straight sets. ' if not pair else f'Superset {pair[0]}. ') + coaching
+            if e.get('progressionMode'):
+                notes += " Progression: " + e['progressionMode'].replace('_', ' ').lower() + "."
             if e["generateWarmUpSets"]:
                 notes += " Native ramp-up path enabled; actual sets depend on runtime resistance."
             if reference in templates:
@@ -4340,7 +4372,7 @@ def render_draft(plan, requirements, report, restriction_policy=None, source_dra
                 notes += " Exact work-set targets: " + json.dumps(e["targetSetPrescriptions"], separators=(",", ":"))
             primary, secondary = [', '.join(MUSCLE_LABELS.get(muscle, muscle.capitalize())
                 for muscle, values in credits[reference].items() if values.get(role, 0)) or '—' for role in ('direct', 'indirect')]
-            lines.append(f"| {i+1} | {cell(e['name'])} | {e['numWorkSets']} | {cell(reps)} | {cell(effort_text)} | {cell(primary)} | {cell(secondary)} | {between} | {day['restToNextSeconds'][i]}s | {round_rest} | {cell(notes)} |")
+            lines.append(f"| {i+1} | {cell(e.get('nameOverride') or e['name'])} | {e['numWorkSets']} | {cell(reps)} | {cell(effort_text)} | {cell(primary)} | {cell(secondary)} | {between} | {day['restToNextSeconds'][i]}s | {round_rest} | {cell(notes)} |")
     indirect_credit = ASSUMPTIONS['secondarySetCredit']
     exposure = report.get('weeklyExerciseExposure', {})
     if exposure:
@@ -4386,6 +4418,10 @@ def render_draft(plan, requirements, report, restriction_policy=None, source_dra
 
 
 def draft_coverage_assignments(plan, source_draft):
+    if source_draft is None:
+        # Direct compilation carries the assignments on each PlanIndex occurrence.
+        return {item['id']: list(item['satisfiesCoverage']) for item in plan['exercises']
+                if item.get('satisfiesCoverage')}
     return {identifier: list(item.get('satisfiesCoverage', []))
             for day, source_day in zip(plan['workouts'], (source_draft or {}).get('workouts', []))
             for identifier, item in zip(day['exerciseIds'], source_day['exercises'])}
@@ -4460,7 +4496,10 @@ def audit_workout_plan(arguments, equipment, messages, allow_educated_load_guess
     if semantic_selection is None:
         semantic_selection = current_semantic_selection(messages, equipment, stored['requirementsId'],
             getattr(training_history, 'fingerprint', None))
-    draft_id = "DRAFT_" + _fingerprint({"auditVersion": AUDIT_VERSION, "draft": arguments, "library": fingerprint,
+    from .user_revision import matches, revision
+    change = revision(messages, equipment, stored)
+    draft_id = "DRAFT_" + _fingerprint({**({'userWeek': change[1]} if change else {}),
+        "auditVersion": AUDIT_VERSION, "draft": arguments, "library": fingerprint,
         "history": training_history.fingerprint if training_history else None,
         "calibration": allow_educated_load_guesses, "assumptions": ASSUMPTIONS, 'resolvedDecisions': decisions,
         "muscles": {key: sorted(tags) for key, tags in MUSCLES.items()},
@@ -4497,6 +4536,10 @@ def audit_workout_plan(arguments, equipment, messages, allow_educated_load_guess
     audit_required_exercises(report, plan, requirements, equipment)
     from .generation_audit import audit_semantic_selection
     audit_semantic_selection(report, arguments, semantic_selection, equipment)
+    if change and not matches(arguments, change[1]):
+        add_audit_issue(report, 'user_week_changed', 'Draft differs from the explicit user revision.',
+                        'Restore the requested days, order, exercises, sets, reps and specified rests.',
+                        path='/workouts')
     if overrides:
         report['requirementOverrides'] = overrides
     _audit_coverage(arguments, requirements, report)

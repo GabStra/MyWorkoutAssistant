@@ -1,0 +1,467 @@
+{
+  "relaxationPermissions": [],
+  "objectiveOrder": [
+    "goal_tier_0",
+    "workload_economy",
+    "source_balance",
+    "goal_tier_1",
+    "goal_tier_2",
+    "goal_tier_3",
+    "movement_overlap",
+    "exercise_count",
+    "session_exercise_balance",
+    "session_heavy_set_balance",
+    "relative_distribution",
+    "session_heavy_exercise_balance",
+    "session_set_balance",
+    "setup_economy",
+    "exercise_distribution",
+    "execution_order"
+  ],
+  "executionRules": [
+    {
+      "kind": "sessionStructure",
+      "maximumExercises": 6,
+      "maximumSupersetSize": 3,
+      "maximumSupersets": 3
+    },
+    {
+      "kind": "workSets",
+      "coverageKey": null,
+      "minimumSets": 2,
+      "maximumSets": 3
+    },
+    {
+      "kind": "rest",
+      "coverageKey": null,
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "context": "straightSets",
+      "minimumSeconds": 120,
+      "maximumSeconds": 180
+    },
+    {
+      "kind": "rest",
+      "coverageKey": null,
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "context": "straightSets",
+      "minimumSeconds": 90,
+      "maximumSeconds": 150
+    },
+    {
+      "kind": "rest",
+      "coverageKey": null,
+      "context": "supersetTransition",
+      "minimumSeconds": 0,
+      "maximumSeconds": 0
+    },
+    {
+      "kind": "rest",
+      "coverageKey": null,
+      "context": "supersetRound",
+      "minimumSeconds": 60,
+      "maximumSeconds": 120
+    },
+    {
+      "kind": "supersetNoReconfiguration",
+      "confirmedIndependentPairs": [],
+      "coverageKey": null
+    },
+    {
+      "kind": "coverageBalance",
+      "first": "horizontal_push",
+      "second": "horizontal_pull",
+      "scope": "weekly",
+      "relationship": "balanced"
+    },
+    {
+      "kind": "coverageBalance",
+      "first": "vertical_push",
+      "second": "vertical_pull",
+      "scope": "weekly",
+      "relationship": "balanced"
+    },
+    {
+      "kind": "coverageBalance",
+      "first": "horizontal_pull",
+      "second": "vertical_pull",
+      "scope": "weekly",
+      "relationship": "balanced"
+    },
+    {
+      "kind": "rest",
+      "coverageKey": null,
+      "exerciseCategory": "ISOLATION",
+      "context": "straightSets",
+      "minimumSeconds": 60,
+      "maximumSeconds": 120
+    },
+    {
+      "kind": "rest",
+      "coverageKey": null,
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "context": "exerciseTransition",
+      "minimumSeconds": 120,
+      "maximumSeconds": 180
+    },
+    {
+      "kind": "rest",
+      "coverageKey": null,
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "context": "exerciseTransition",
+      "minimumSeconds": 90,
+      "maximumSeconds": 150
+    },
+    {
+      "kind": "rest",
+      "coverageKey": null,
+      "exerciseCategory": "ISOLATION",
+      "context": "exerciseTransition",
+      "minimumSeconds": 60,
+      "maximumSeconds": 120
+    },
+    {
+      "kind": "warmup",
+      "coverageKey": null,
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "whenSupported": true
+    },
+    {
+      "kind": "warmup",
+      "coverageKey": null,
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "whenSupported": true
+    }
+  ],
+  "requiredCoverage": [
+    {
+      "key": "knee_dominant",
+      "scope": "eachSession",
+      "intent": "inclusion"
+    },
+    {
+      "key": "posterior_chain",
+      "scope": "eachSession",
+      "intent": "inclusion"
+    },
+    {
+      "key": "upper_push",
+      "scope": "eachSession",
+      "intent": "inclusion"
+    },
+    {
+      "key": "upper_pull",
+      "scope": "eachSession",
+      "intent": "inclusion"
+    },
+    {
+      "key": "hip_dominant",
+      "scope": "weekly",
+      "intent": "development"
+    },
+    {
+      "key": "knee_flexion_hamstring",
+      "scope": "weekly",
+      "intent": "inclusion"
+    },
+    {
+      "key": "horizontal_push",
+      "scope": "weekly",
+      "intent": "development"
+    },
+    {
+      "key": "horizontal_pull",
+      "scope": "weekly",
+      "intent": "development"
+    },
+    {
+      "key": "vertical_push",
+      "scope": "weekly",
+      "intent": "development"
+    },
+    {
+      "key": "vertical_pull",
+      "scope": "weekly",
+      "intent": "development"
+    },
+    {
+      "key": "unilateral",
+      "scope": "weekly",
+      "intent": "inclusion"
+    },
+    {
+      "key": "lateral_movement",
+      "scope": "weekly",
+      "intent": "inclusion"
+    },
+    {
+      "key": "rotational_core",
+      "scope": "weekly",
+      "intent": "inclusion"
+    },
+    {
+      "key": "sagittal_plane",
+      "scope": "weekly",
+      "intent": "inclusion"
+    },
+    {
+      "key": "frontal_plane",
+      "scope": "weekly",
+      "intent": "inclusion"
+    },
+    {
+      "key": "transverse_plane",
+      "scope": "weekly",
+      "intent": "inclusion"
+    },
+    {
+      "key": "lateral_delt",
+      "scope": "weekly",
+      "intent": "development"
+    },
+    {
+      "key": "calves",
+      "scope": "weekly",
+      "intent": "inclusion"
+    },
+    {
+      "key": "core",
+      "scope": "weekly",
+      "intent": "inclusion"
+    },
+    {
+      "key": "abs",
+      "scope": "weekly",
+      "intent": "development"
+    }
+  ],
+  "exerciseRestrictions": {
+    "excludeNameTerms": [
+      "deadlift",
+      "cable",
+      "pulley",
+      "lat pulldown",
+      "pushdown machine",
+      "Dumbbell Squat",
+      "Weighted Dumbbell Crunch"
+    ],
+    "exceptNameTerms": [
+      "cable crunch",
+      "cable triceps pushdown",
+      "cable tricep pushdown"
+    ]
+  },
+  "auditTargets": {
+    "weeklyEffectiveSets": {
+      "chest": {
+        "minimum": 0,
+        "maximum": null,
+        "preferredMinimum": 10,
+        "preferredMaximum": 15
+      },
+      "back": {
+        "minimum": 0,
+        "maximum": null,
+        "preferredMinimum": 10,
+        "preferredMaximum": 15
+      },
+      "quads": {
+        "minimum": 0,
+        "maximum": null,
+        "preferredMinimum": 10,
+        "preferredMaximum": 15
+      },
+      "hamstrings": {
+        "minimum": 0,
+        "maximum": null,
+        "preferredMinimum": 10,
+        "preferredMaximum": 15
+      },
+      "glutes": {
+        "minimum": 0,
+        "maximum": null,
+        "preferredMinimum": 10,
+        "preferredMaximum": 15
+      },
+      "abs": {
+        "minimum": 0,
+        "maximum": null,
+        "preferredMinimum": 9,
+        "preferredMaximum": null
+      }
+    },
+    "perSessionEffectiveSets": {}
+  },
+  "sessionsPerWeek": 3,
+  "minimumRestDaysBetweenSessions": 1,
+  "workingSetRIR": {
+    "minimum": 1,
+    "maximum": 2
+  },
+  "preferenceResolution": "explicit_tradeoffs",
+  "exerciseSelection": {
+    "requiredNames": [
+      "Cable Crunch"
+    ],
+    "preferredMinimum": 0,
+    "preferredMaximum": 3,
+    "muscles": [
+      "chest",
+      "back",
+      "quads",
+      "hamstrings",
+      "glutes"
+    ]
+  },
+  "orderingPreferences": {
+    "explosiveDefinitionIds": [],
+    "phaseOrder": [
+      [
+        "HEAVY_COMPOUND"
+      ],
+      [
+        "MODERATE_COMPOUND"
+      ],
+      [
+        "ISOLATION",
+        "CORE"
+      ]
+    ],
+    "protectionOrder": [
+      "priority_direct",
+      "priority_support",
+      "heavy_direct",
+      "heavy_support",
+      "main_direct",
+      "main_support",
+      "adjacent_direct",
+      "adjacent_support"
+    ]
+  },
+  "objectiveTiers": [
+    [
+      {
+        "metric": "weekly_volume:chest",
+        "target": 0,
+        "scale": 10,
+        "group": "muscle_volume"
+      },
+      {
+        "metric": "weekly_volume:back",
+        "target": 0,
+        "scale": 10,
+        "group": "muscle_volume"
+      },
+      {
+        "metric": "weekly_volume:quads",
+        "target": 0,
+        "scale": 10,
+        "group": "muscle_volume"
+      },
+      {
+        "metric": "weekly_volume:hamstrings",
+        "target": 0,
+        "scale": 10,
+        "group": "muscle_volume"
+      },
+      {
+        "metric": "weekly_volume:glutes",
+        "target": 0,
+        "scale": 10,
+        "group": "muscle_volume"
+      },
+      {
+        "metric": "coverage:lateral_delt",
+        "target": -4,
+        "scale": 4,
+        "group": "movement_development"
+      },
+      {
+        "metric": "coverage:vertical_pull",
+        "target": -4,
+        "scale": 4,
+        "group": "movement_development"
+      },
+      {
+        "metric": "weekly_volume:abs",
+        "target": 0,
+        "scale": 9,
+        "group": "muscle_volume"
+      },
+      {
+        "metric": "coverage:hip_dominant",
+        "target": -4,
+        "scale": 4,
+        "group": "movement_development"
+      }
+    ],
+    [
+      {
+        "metric": "relative_distribution",
+        "target": 0,
+        "scale": 1,
+        "group": "exposure_distribution"
+      },
+      {
+        "metric": "relative_distribution_worst",
+        "target": 0,
+        "scale": 1,
+        "group": "exposure_distribution"
+      }
+    ],
+    [
+      {
+        "metric": "execution_blocks",
+        "target": 0,
+        "scale": 40,
+        "group": "grouping"
+      }
+    ],
+    [
+      {
+        "metric": "movement_overlap",
+        "target": 0,
+        "scale": 2,
+        "group": "selection"
+      },
+      {
+        "metric": "exercise_count",
+        "target": 0,
+        "scale": 5,
+        "group": "selection"
+      },
+      {
+        "metric": "session_exercise_balance",
+        "target": 0,
+        "scale": 1,
+        "group": "session_balance"
+      },
+      {
+        "metric": "superset_lower_body_overlap",
+        "target": 0,
+        "scale": 3,
+        "group": "interference"
+      },
+      {
+        "metric": "ordering_adjacent_direct",
+        "target": 0,
+        "scale": 64,
+        "group": "interference"
+      },
+      {
+        "metric": "ordering_adjacent_support",
+        "target": 0,
+        "scale": 64,
+        "group": "interference"
+      },
+      {
+        "metric": "session_heavy_set_balance",
+        "target": 1,
+        "scale": 3,
+        "group": "session_balance"
+      }
+    ]
+  ],
+  "goalAggregation": "total_then_worst",
+  "generalWarmupSeconds": 300,
+  "generalWarmupDefinitionId": "79a06851-1887-58c1-9c72-763af936d4fb"
+}

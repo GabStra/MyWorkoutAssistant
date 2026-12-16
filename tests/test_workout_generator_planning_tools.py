@@ -253,14 +253,14 @@ def test_requirements_tool_uses_structured_initial_extraction_and_sparse_updates
 
     messages = source_checked_unconfirmed_messages(stored)
     update_schema = workout_requirements_tool(equipment, messages)['function']['parameters']
-    assert update_schema['required'] == ['baseRequirementsId', 'updates']
-    assert update_schema['properties']['baseRequirementsId']['enum'] == [stored['requirementsId']]
+    # The backend binds an ordinary edit to the latest candidate, not an ID copied by the model.
+    assert update_schema['required'] == ['updates']
+    assert 'baseRequirementsId' not in update_schema['properties']
     assert 'requirementAccounting' not in update_schema['properties']['updates']['properties']
     update_permission_paths = update_schema['properties']['updates']['properties']['relaxationPermissions']['items']['properties']['path']['enum']
     assert update_permission_paths == initial_permission_paths
 
     updated = set_workout_requirements({
-        'baseRequirementsId': stored['requirementsId'],
         'updates': {'auditTargets': {'weeklyEffectiveSets': {'chest': {'maximum': 8}}},
                     'workingSetRIR': None,
                     'requiredCoverage': []},
@@ -347,6 +347,23 @@ def test_fresh_requirements_report_when_rule_capacity_cannot_hold_the_floor():
         'minimumSets': '1', 'maximumSets': 20}]
     with pytest.raises(ValidationError):
         set_workout_requirements(requirements, [{'role': 'user', 'content': 'Create a plan.'}], equipment)
+
+
+def test_removing_count_preference_preserves_required_names_without_a_zero_target():
+    from jsonschema import ValidationError
+    from workout_generator_pkg.programming_policy import exercise_count_preference_facts
+
+    equipment, _, stored, _ = planning_case()
+    counts = {'preferredMinimum': 0, 'preferredMaximum': 0, 'muscles': ['chest']}
+    stored['requirements']['exerciseSelection'] = {'requiredNames': ['Push-Up'], **counts}
+    messages = source_checked_unconfirmed_messages(stored, 'Keep Push-Up but remove the count target.')
+    with pytest.raises(ValidationError):
+        set_workout_requirements({'updates': {'exerciseSelection': {'muscles': None}}}, messages, equipment)
+    updated = set_workout_requirements(
+        {'updates': {'exerciseSelection': dict.fromkeys(counts)}}, messages, equipment)
+    assert updated['requirements']['exerciseSelection'] == {'requiredNames': ['Push-Up']}
+    assert 'Preferred distinct exercises per muscle' not in updated['requirementsPreview']
+    assert not exercise_count_preference_facts(equipment['exerciseDefinitions'], updated['requirements'])
 
 
 def test_sparse_update_materializes_policy_without_mutating_preexisting_candidate():
@@ -506,7 +523,7 @@ def test_single_draft_audits_real_reps_rests_and_roles_then_renders():
     assert result["passed"]
     assert result["audit"]["weeklyVolume"]["triceps"]["effective"] == 2.5
     assert "| 1 | Push-Up | 5 | 8–10 | Technical criteria (plan choice) | Chest | Triceps | 90s |" in result["preview"]
-    assert 'Working-set acceptance (plan-selected technical criteria)' in result['planIndex']['exercises'][0]['notes']
+    assert 'Each repetition reaches' in result['planIndex']['exercises'][0]['notes']
     approved_input = approved_messages(stored, result)
     approved_input[len(requirement_messages(stored)):len(requirement_messages(stored))] = (
         capability_requirement_messages(stored, equipment)[len(requirement_messages(stored)):])
@@ -599,6 +616,17 @@ def test_plan_validation_skips_motion_payload_copy_and_keeps_definition_checks()
     plan['exercises'][0]['libraryDefinitionId'] = 'unknown'
     with pytest.raises(ContractValidationError):
         _validate_draft_plan(plan, equipment)
+
+
+def test_reviewable_draft_materializes_omitted_nullable_library_fields():
+    from workout_generator_pkg.domain_ops import reviewable_workout_artifact
+
+    equipment, _, stored, draft = planning_case()
+    definition = equipment['exerciseDefinitions'][0]
+    del definition['equipmentId']
+    plan = audit_workout_plan(draft, equipment, capability_requirement_messages(stored, equipment))['planIndex']
+    assert reviewable_workout_artifact(plan, '')['workouts']
+    assert 'equipmentId' not in definition
 
 
 def test_timed_draft_uses_real_interval_duration():
@@ -1017,13 +1045,13 @@ def test_legacy_calibration_fields_are_stripped_and_native_mode_is_history_drive
     assert not {'requiresEffortCalibration', 'calibrationAttempts'} & set(_EXERCISE['properties'])
     result = audit_workout_plan(draft, equipment, requirement_messages(stored))
     assert result['passed']
-    assert 'requiresEffortCalibration' not in draft['workouts'][0]['exercises'][0]
-    assert 'calibrationAttempts' not in draft['workouts'][0]['exercises'][0]
+    assert 'requiresEffortCalibration' not in result['submittedDraft']['workouts'][0]['exercises'][0]
+    assert 'calibrationAttempts' not in result['submittedDraft']['workouts'][0]['exercises'][0]
     exercises = result['planIndex']['exercises']
     assert exercises[0]['requiresLoadCalibration'] is True
     assert all('requiresEffortCalibration' not in exercise and 'calibrationAttempts' not in exercise
-        and 'trial budget' not in exercise['placementNotes'].lower()
-        and 'Working-set acceptance' in exercise['placementNotes']
+        and 'trial budget' not in exercise['notes'].lower()
+        and 'Each repetition reaches' in exercise['notes']
         for exercise in exercises)
 
 
@@ -1048,8 +1076,8 @@ def test_effort_acceptance_is_required_or_bound_from_approved_global_target():
     equipment, _, stored, draft = planning_case()
     item = draft['workouts'][0]['exercises'][0]
     plan = build_draft_plan(draft, equipment, stored['requirements'])
-    assert 'Working-set acceptance (plan-selected technical criteria)' in plan['exercises'][0]['placementNotes']
-    assert 'accept only when Each repetition reaches' in plan['exercises'][0]['placementNotes']
+    assert 'Each repetition reaches' in plan['exercises'][0]['notes']
+    assert plan['exercises'][0]['notes'].count('Stop when') == 1
 
     missing = copy.deepcopy(draft)
     for workout in missing['workouts']:
@@ -1069,7 +1097,7 @@ def test_effort_acceptance_is_required_or_bound_from_approved_global_target():
     globally_bound = build_draft_plan(draft_without_local, equipment,
         {**stored['requirements'], 'workingSetRIR': global_rir})
     assert globally_bound['workingSetRIR'] == global_rir
-    assert '2–3 RIR (approved target)' in globally_bound['exercises'][0]['placementNotes']
+    assert globally_bound['exercises'][0]['notes'] == '2–3 RIR'
 
 
 def test_effort_acceptance_accepts_minimal_kind_specific_shapes():
@@ -1087,7 +1115,7 @@ def test_rep_timing_is_rendered_and_only_rep_based_exercises_accept_it():
     equipment, _, stored, draft = planning_case()
     item = draft['workouts'][0]['exercises'][0]
     item['repDurationSeconds'] = 6
-    result = audit_workout_plan(draft, equipment, requirement_messages(stored))
+    result = audit_workout_plan(draft, equipment, capability_requirement_messages(stored, equipment))
     assert result['passed']
     assert result['planIndex']['exercises'][0]['repDurationSeconds'] == 6
     assert '6s/rep' in result['preview'] and 'complete calibration trial budgets' not in result['preview']

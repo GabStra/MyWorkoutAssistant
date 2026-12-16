@@ -64,7 +64,7 @@ def test_text_fact_extraction_is_once_and_numbers_are_parsed_from_cited_spans(tm
     assert (exercise["numWorkSets"], exercise["minReps"], exercise["maxReps"]) == (3, 8, 10)
     assert exercise["restBetweenSetsSeconds"] == 120
     assert [item["weight"] for item in exercise["targetSetPrescriptions"]] == [40.0] * 3
-    assert "RPE 7" in exercise["placementNotes"]
+    assert exercise["placementNotes"] == "RPE 7"
 
 
 def test_provider_extraction_uses_exactly_one_source_only_call(tmp_path, monkeypatch):
@@ -174,7 +174,7 @@ def test_superset_round_rest_does_not_create_an_extra_transition_between_blocks(
     assert workout["supersetGroups"][0]["restSecondsByExercise"][workout["exerciseIds"][1]] == 120
     assert workout["restToNextSeconds"] == [0, 0, 0]
     assert workout["hasRestComponents"] is False
-    assert "REST 2 min after both exercises" in mapped["planIndex"]["exercises"][0]["placementNotes"]
+    assert all("REST" not in entry["placementNotes"] for entry in mapped["planIndex"]["exercises"])
 
     structure = build_workout_structure(workout)["workoutComponents"]
     assert [component["componentType"] for component in structure] == ["Superset", "Exercise"]
@@ -327,8 +327,10 @@ def test_operator_cached_definition_mapping_repairs_a_grounded_source_alias():
     assert mapped["unresolved"] == []
     exercise = mapped["planIndex"]["exercises"][0]
     assert exercise["libraryDefinitionId"] == "def-1"
-    assert exercise["nameOverride"] == "Back Squat"
-    assert "source name 'Back Squat' mapped to 'Barbell Back Squat'" in exercise["placementNotes"]
+    assert exercise["name"] == "Barbell Back Squat"
+    assert "nameOverride" not in exercise  # The shorter source alias drops the implement.
+    assert mapped["source"]["operatorDefinitionMappings"][key] == "def-1"
+    assert "mapped to" not in exercise["placementNotes"]
 
 
 def test_invalid_operator_definition_mapping_is_rejected():
@@ -359,3 +361,78 @@ def test_unsupported_comma_decimal_and_scientific_loads_are_not_partially_parsed
         result = map_prescribed_facts({"facts": _facts(text), "source": {"spans": _spans(text)}}, _library())
         assert result["planIndex"] is None
         assert any(item["reason"] == "exact_load_missing_from_source" for item in result["unresolved"])
+
+
+def test_weekly_superset_keeps_member_specific_progression_and_rejects_reordered_rows():
+    import pytest
+    from workout_generator_pkg.prescribed_tables import weekly_tables
+    from workout_generator_pkg.prescribed_source import PrescribedSourceError
+
+    source = """SETTIMANA 1 - ALLENAMENTO A
+A) SUPERSERIE – 2 ROUNDS:
+12 DUAL DB PRESS @RPE 7 carico iniziale 2x 4 kg
+10/lato SINGLE ARM ROW @RPE 6-7
+REST 60-75” DOPO ENTRAMBI
+ESERCIZIO SETT 2 SETT 3
+PRESS 2 x 13 @RPE 7 2 x 12 @RPE 8
+ROW 2 x 11/lato @RPE 6-7 2 x 10-12/lato @RPE 7"""
+    block = weekly_tables(source)['sessions']['A'][0]
+    assert block['rest'] == 75
+    press, row = block['members']
+    assert [dose['low'] for dose in press['doses']] == [12, 13, 12]
+    assert all(dose['side'] and dose['sets'] == 2 for dose in row['doses'])
+    assert row['doses'][-1]['high'] == 12
+    lines = source.splitlines()
+    with pytest.raises(PrescribedSourceError, match='ambiguous progression'):
+        weekly_tables('\n'.join(lines[:-2] + lines[-2:][::-1]))
+    with pytest.raises(PrescribedSourceError, match='missing or extra'):
+        weekly_tables('\n'.join(lines[:-1]))
+
+
+def test_mapped_source_variant_reaches_review_without_rewriting_the_definition():
+    from workout_generator_pkg.domain_ops import reviewable_workout_artifact
+
+    heading = "ALTERNATING DB SUPINATED CURL"
+    text = f"{heading} 3 x 8, 8 kg per hand\nREST 60s"
+    extracted = {"facts": _facts(text, name=heading), "source": {"spans": _spans(text)}}
+    library = _library("DUMBBELLS", "Dumbbell Biceps Curl")
+    result = map_prescribed_facts(extracted, library, options={"mappings": {heading: "Dumbbell Bicep Curl"}})
+    assert not result["unresolved"]
+    plan = result["planIndex"]
+    entry = plan["exercises"][0]
+    assert entry["libraryDefinitionId"] == "def-1"
+    assert entry["name"] == library["exerciseDefinitions"][0]["name"] == "Dumbbell Biceps Curl"
+    assert entry["nameOverride"] == "Alternating Supinated Dumbbell Curl"
+    reviewed = reviewable_workout_artifact(plan, "Guidance")
+    entry["nameOverride"] = "Dumbbell Curl"
+    assert reviewed != reviewable_workout_artifact(plan, "Guidance")
+
+
+def test_weekly_loads_use_available_pair_totals_and_keep_substitutions_unloaded():
+    import pytest
+    from workout_generator_pkg.prescribed_tables import _entry, PrescribedSourceError
+
+    library = _library("DUMBBELLS")
+    definition = library["exerciseDefinitions"][0]
+    equipment = library["equipments"][0]
+
+    def entry(cue, week=2, **kwargs):
+        dose = dict(low=8, high=10, sets=2, side=False, timed=False, rpe="7")
+        return _entry(dict(name="Press", doses=[dose], cue=cue), definition,
+                      dict(restText="REST 60s", rest=60), week, "ex", "slot", {}, "", equipment, **kwargs)
+
+    prescribed = entry("Carico iniziale 2×7,5–8 kg")
+    assert prescribed["placementNotes"] == "RPE 7"
+    assert entry("2x8 kg", week=1)["placementNotes"] == "RPE 7"
+    assert entry("2x7-8 kg", week=1)["placementNotes"] == "RPE 7\n2x7-8 kg"
+    assert entry("Pause at the top")["placementNotes"] == "RPE 7\nPause at the top"
+    assert not prescribed["requiresLoadCalibration"]
+    assert prescribed["loadHistoryPolicy"] == "LAST_WORKING_LOAD"
+    assert prescribed["targetSetPrescriptions"] == [
+        dict(workSetIndex=i, reps=8, weight=16) for i in range(2)]
+    assert entry("")["requiresLoadCalibration"]
+    assert entry("2x8 kg", approved=definition["id"])["requiresLoadCalibration"]
+    with pytest.raises(PrescribedSourceError, match="no selectable"):
+        entry("2x9 kg")
+    with pytest.raises(PrescribedSourceError, match="confirm starting load"):
+        entry("Carico iniziale 2x8 lb")

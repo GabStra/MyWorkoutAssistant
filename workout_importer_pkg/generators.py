@@ -480,6 +480,7 @@ def scoped_library_generation(client, equipment_file: Path, request: str, max_de
         inventory_call=json_call_reasoner_only_with_loading,
         reasoner_call=json_call_reasoner_only_with_loading,
         chat_call=json_call_chat_max_with_loading,
+        planning_calls=(json_call_chat_max_with_loading, json_call_reasoner_only_with_loading),
     )
     failures = library.pop("generationFailures", None)
     discards = library.pop("semanticDiscards", None)

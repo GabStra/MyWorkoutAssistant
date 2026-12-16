@@ -197,6 +197,9 @@ def _resolve_recurring_fields(plan_index: dict[str, Any], *, apply: bool) -> lis
             exercise = exercises_by_id.get(exercise_id)
             if not isinstance(exercise, dict):
                 continue
+            if apply and (session_key or session_id):
+                # The sequence owns progression, even for an untracked slot.
+                exercise['progressionMode'] = 'OFF'
             supplied_track_id = exercise.get(RECURRING_EXERCISE_ID)
             raw_track_key = exercise.get(RECURRING_EXERCISE_KEY)
             track_key = canonical_recurring_key(raw_track_key)
@@ -288,6 +291,17 @@ def _resolve_recurring_fields(plan_index: dict[str, Any], *, apply: bool) -> lis
             else:
                 track_owners[supplied_track_id] = (session_id, identity)
     return issues
+
+
+def scope_generated_program(plan, instance):
+    """Namespace generated tracks by instance and resolved prescription, not just the PDF."""
+    key = _canonical_token(plan.get(RECURRING_PROGRAM_KEY))
+    if not key:
+        return
+    assignments = [(e.get(RECURRING_EXERCISE_KEY), e.get('libraryDefinitionId'))
+                   for e in plan['exercises']]
+    identity = json.dumps([key, instance, assignments], separators=(',', ':'))
+    plan[RECURRING_PROGRAM_KEY] = str(uuid.uuid5(uuid.NAMESPACE_URL, 'mwa-program:' + identity))
 
 
 def normalize_recurring_prescription_fields(plan_index: dict[str, Any]) -> list[RecurringPrescriptionIssue]:

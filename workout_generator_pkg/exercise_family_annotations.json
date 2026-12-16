@@ -29,6 +29,16 @@
     },
     "f81fe880-37cb-59bd-ad8e-42130833e0a4": {
       "execution": {
+        "setupConfiguration": [
+          {
+            "resourceId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+            "state": {
+              "preparationSupport": "rack"
+            },
+            "source": "https://www.menshealth.com/uk/how-tos/a63528044/good-morning-exercise/",
+            "basis": "The barbell good morning instructions describe stepping away from a rack with the bar across the shoulders. This definition requires a rack. Only preparation support is recorded, not rack height, load, changeover time or compatibility with a previous setup."
+          }
+        ],
         "supportingMuscles": [
           "lowerBack"
         ],

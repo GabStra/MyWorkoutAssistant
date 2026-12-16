@@ -479,15 +479,18 @@ def test_source_review_preserves_the_code_rendered_scoped_change_preview(monkeyp
 
 
 def test_requirements_source_review_uses_one_low_effort_attempt(monkeypatch):
+    from workout_generator_pkg import api_client
+
     equipment, arguments, _, _ = planning_case()
     messages = [{'role': 'user', 'content': 'Plan 5-6 chest sets.'}]
     options_seen = []
 
-    def respond(_client, _request, **options):
+    def respond(_client, _request, tools=None, **options):
         options_seen.append(options)
         return '{"findings":[]}', None, None
 
-    monkeypatch.setattr(review, 'chat_call', respond)
+    # Count actual provider attempts; allowing recovery isn't itself a retry.
+    monkeypatch.setattr(api_client, '_chat_call_once', respond)
     result = review.review_requirements(None,
         set_workout_requirements(arguments, messages, equipment), messages)
 
@@ -495,7 +498,38 @@ def test_requirements_source_review_uses_one_low_effort_attempt(monkeypatch):
     assert len(options_seen) == 1
     assert options_seen[0]['reasoning_effort'] == 'low'
     assert options_seen[0]['max_tokens'] == 8192
-    assert options_seen[0]['retry'] is False
+
+
+def test_explicit_retry_after_reasoning_truncation_increases_budget_without_approving_failure(monkeypatch):
+    from types import SimpleNamespace
+    from workout_generator_pkg.interactive_shell import _recompile_requirements_review_candidate
+    from workout_generator_pkg.api_client import TruncatedResponseError
+
+    equipment, arguments, _, _ = planning_case()
+    messages = [{'role': 'user', 'content': 'Plan 5-6 chest sets.'}]
+    budgets = []
+
+    def respond(_client, _request, **options):
+        budgets.append(options['max_tokens'])
+        if len(budgets) == 1:
+            response = SimpleNamespace(choices=[SimpleNamespace(message=None)], usage=None)
+            raise TruncatedResponseError(response, budgets[0], None)
+        return '{"findings":[]}', None, None
+
+    monkeypatch.setattr(review, '_review_call', respond)
+    failed = review.review_requirements(None, set_workout_requirements(arguments, messages, equipment), messages)
+    assert not failed['passed'] and len(budgets) == 1
+    messages.extend([
+        {'role': 'assistant', 'tool_calls': [{'id': 'first', 'function': {
+            'name': 'set_workout_requirements', 'arguments': json.dumps(arguments)}}]},
+        {'role': 'tool', 'tool_call_id': 'first', 'content': json.dumps(failed)},
+        {'role': 'assistant', 'content': 'Review failed. Type /continue to retry.'},
+        {'role': 'user', 'content': '/continue'},
+    ])
+    rebuilt = _recompile_requirements_review_candidate(messages, equipment)
+    result = review.review_requirements(None, rebuilt, messages)
+    assert result['passed'] and result['requirements'] == failed['requirements']
+    assert len(budgets) == 2 and budgets[1] > budgets[0]
 
 
 def test_requirements_source_review_configures_bounded_wrapper_recovery(monkeypatch):

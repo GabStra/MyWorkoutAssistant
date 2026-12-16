@@ -108,6 +108,17 @@ def _strict_parameters_compatible(schema):
     return isinstance(schema, dict) and schema.get('type') == 'object' and _strict_schema_compatible(schema)
 
 
+def _thinking_options(endpoint, model, effort):
+    # OpenCode Go's DeepSeek route defaults to reasoning even when effort is omitted.
+    # This is a model option, not a reason to use DeepSeek's native beta transport.
+    if endpoint.is_deepseek:
+        return {'thinking': {'type': 'enabled' if effort is not None else 'disabled'}}
+    if (effort is None and urlparse(endpoint.base_url).hostname == 'opencode.ai'
+            and model.startswith('deepseek-v4')):
+        return {'thinking': {'type': 'disabled'}}
+    return {}
+
+
 def _strict_provider(endpoint):
     parsed = urlparse(endpoint.base_url)
     if parsed.scheme != 'https':
@@ -473,13 +484,13 @@ def call_model(client, messages, tools=None, *, json_mode=False, model=None, rea
                 output_schema=output_schema, tool_choice=tool_choice,
                 require_strict_tool_delivery=require_strict_tool_delivery)
         configured = client.with_options(max_retries=0) if hasattr(client, 'with_options') else client
+        thinking_options = _thinking_options(endpoint, model or endpoint.model, effort)
         return _measured_stream_request(configured.chat.completions.create,
             model=model or endpoint.model, reasoning_effort=effort,
             thinking='enabled' if effort is not None else 'disabled', max_tokens=max_tokens,
             timeout=timeout, messages=messages, response_format=response_format or {'type': 'json_object'},
             stream=True,
-            **({'extra_body': {'thinking': {'type': 'enabled' if effort is not None else 'disabled'}}}
-               if endpoint.is_deepseek else {}))
+            **({'extra_body': thinking_options} if thinking_options else {}))
 
     return _retry_model_call(call, reasoning_effort=reasoning_effort, max_attempts=2 if retry else 1)
 
@@ -545,8 +556,9 @@ def _chat_call_once(client, messages, tools=None, *, reasoning_effort, max_token
     }
     if reasoning_effort is not None:
         kwargs['reasoning_effort'] = reasoning_effort
-    if endpoint.is_deepseek:
-        kwargs['extra_body'] = {"thinking": {"type": "enabled" if reasoning_effort is not None else "disabled"}}
+    thinking_options = _thinking_options(endpoint, endpoint.model, reasoning_effort)
+    if thinking_options:
+        kwargs['extra_body'] = thinking_options
     if strict_application_tools is not None:
         kwargs['tools'] = strict_application_tools
     elif tools:

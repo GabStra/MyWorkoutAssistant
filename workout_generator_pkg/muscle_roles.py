@@ -40,6 +40,11 @@ def muscle_credits_per_set(exercise):
     """Combine legacy aggregate roles and positive reviewed evidence, once per parent."""
     if exercise.get('exerciseType') is not None and exercise['exerciseType'] not in {'WEIGHT', 'BODY_WEIGHT'}:
         return {}
+    return anatomical_muscle_roles(exercise)
+
+
+def anatomical_muscle_roles(exercise):
+    """Which muscles participate, independent of whether sets can be credited."""
     primary = set(exercise.get('muscleGroups') or ())
     secondary = set(exercise.get('secondaryMuscleGroups') or ())
     credits = {}

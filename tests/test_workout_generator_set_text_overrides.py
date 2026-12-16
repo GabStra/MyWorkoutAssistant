@@ -15,7 +15,7 @@ def test_work_set_text_overrides_survive_plan_materialization_without_changing_d
     plan = build_draft_plan(draft, equipment, requirements)
     exercise = plan["exercises"][0]
     assert exercise["shortCue"] == "Brace"
-    assert exercise["notes"].startswith("Working-set acceptance")
+    assert exercise["notes"].startswith("Each repetition reaches")
     assert exercise["setTextOverrides"] == draft_exercise["setTextOverrides"]
 
     materialized = _materialize_exercise_definition(exercise, should_reapply_history_to_set=False)

@@ -154,7 +154,7 @@ def general_warmup_exercise(exercise_id, seconds, definition, should_reapply_his
         warmup_set['shouldReapplyHistoryToSet'] = should_reapply_history_to_set
     return {**{key: copy.deepcopy(definition[key]) for key in DEFINITION_OWNED_FIELDS if key in definition},
         'id': exercise_id, 'type': 'Exercise', 'enabled': True, 'nameOverride': 'Warm-up',
-        'notes': 'General warm-up preparation, excluded from working-set volume. Begin the first exercise without a prescribed rest. Station preparation time is unverified.',
+        'notes': '',
         'generateWarmUpSets': False, 'progressionMode': 'OFF', 'keepScreenOn': False,
         'showCountDownTimer': True, 'requiresLoadCalibration': False,
         'intraSetRestInSeconds': None, 'sets': [warmup_set]}
@@ -198,7 +198,7 @@ def reviewable_workout_artifact(plan, guidance, workout_store=None, id_map=None)
             return [normalize(v) for v in value]
         return reverse_ids.get(value, value) if isinstance(value, str) else value
     def exercise_view(item):
-        fields = ('name', 'enabled', 'exerciseType', 'equipmentId', 'requiredAccessoryEquipmentIds', 'bodyWeightPercentage', 'exerciseCategory',
+        fields = ('name', 'nameOverride', 'enabled', 'exerciseType', 'equipmentId', 'requiredAccessoryEquipmentIds', 'bodyWeightPercentage', 'exerciseCategory',
             'notes', 'minReps', 'maxReps', 'generateWarmUpSets', 'requiresLoadCalibration',
             'progressionMode', 'intraSetRestInSeconds', 'runningPrescription', 'muscleGroups', 'secondaryMuscleGroups')
         view = {'type': 'Exercise', 'id': reverse_ids.get(item['id'], item['id']),
@@ -1770,6 +1770,10 @@ def apply_exercise_library_schema_v2(
         definition = canonical_by_identity.get(key)
         if definition is None:
             definition = copy.deepcopy(supplied_by_identity.get(key) or generated_definition(exercise))
+            # Weighted prescriptions materialize this non-applicable field as
+            # null. A sparse library definition must not strip it on relinking.
+            if definition.get("exerciseType") == "WEIGHT":
+                definition.setdefault("bodyWeightPercentage", None)
             canonical_by_identity[key] = definition
 
         exercise["exerciseDefinitionId"] = definition["id"]
@@ -3619,6 +3623,8 @@ def _materialize_exercise_definition(exercise_entry, *, should_reapply_history_t
         ),
         "exerciseCategory": exercise_entry["exerciseCategory"],
     }
+    if "nameOverride" in exercise_entry:
+        item["nameOverride"] = exercise_entry["nameOverride"]
     if "shortCue" in exercise_entry:
         item["shortCue"] = copy.deepcopy(exercise_entry["shortCue"])
     # Keep the exercise's authored full notes untouched; shortCue is an

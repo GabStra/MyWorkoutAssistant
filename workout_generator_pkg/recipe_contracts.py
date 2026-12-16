@@ -187,8 +187,12 @@ def apply_reviewed_exercise_annotations(payload):
     definitions = result.get('exerciseDefinitions') if isinstance(result, dict) else None
     if not isinstance(definitions, list):
         raise ValueError('Exercise library payload requires an exerciseDefinitions list.')
+    from .library_profiles import validate_profile
+    inventory = {row['id']: row for key in ('equipments', 'accessoryEquipments') for row in result.get(key, [])}
     annotations = _reviewed_exercise_annotations_by_definition()
     for definition in definitions:
+        if 'planningProfile' in definition:
+            validate_profile(definition['planningProfile'], definition, inventory)
         annotation = annotations.get(definition.get('id'))
         if annotation is None:
             continue
@@ -305,15 +309,20 @@ def regional_muscle_facts(definition, working_sets=1):
 
 def reviewed_exercise_family_evidence(equipment, references=None):
     """Resolve only sourced family annotations; unannotated definitions stay unknown."""
-    reviewed = reviewed_exercise_annotations(equipment, references)
-    family_by_reference, sources_by_reference = {}, {}
-    for reference, annotation in reviewed['annotationsByReference'].items():
+    # A family lookup accepts identity-only projections. Setup validation
+    # remains mandatory when loading actual definitions or execution evidence.
+    by_reference, references = _library_reference_map(equipment, references)
+    annotations = _reviewed_exercise_annotations_by_definition()
+    family_by_reference, sources_by_reference, unclassified = {}, {}, []
+    for reference in references:
+        annotation = annotations.get(by_reference[reference]['id'], {})
         if 'exerciseFamilyId' not in annotation:
+            unclassified.append(reference)
             continue
         family_by_reference[reference] = annotation['exerciseFamilyId']
         sources_by_reference[reference] = {'source': annotation['source'], 'basis': annotation['basis']}
     return {'familyByReference': family_by_reference, 'sourcesByReference': sources_by_reference,
-            'unclassifiedReferences': reviewed['unclassifiedReferences']}
+            'unclassifiedReferences': unclassified}
 
 
 def recorded_evidence(messages, library_fingerprint, history_fingerprint, *, equipment=None):

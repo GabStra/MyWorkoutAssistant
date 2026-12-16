@@ -50,7 +50,7 @@ def run_prescribed_plan(
     source_path, library, equipment, *, training_history=None,
     allow_educated_load_guesses=True, state_dir=None, output_dir=None,
     output_file=None, source_loader=None, compiler=None, extract=None, client=None,
-    audit_requirements=None, model_settings=None, logger=None,
+    audit_requirements=None, model_settings=None, logger=None, source_options=None, session_library=None,
 ):
     """Load explicit source facts, refresh compatibility, and compile a PlanIndex.
 
@@ -99,8 +99,8 @@ def run_prescribed_plan(
                 effective_model_settings = {}
         else:
             effective_model_settings = model_settings
-        # Version 2 adds explicit recurring-session/track facts.
-        extractor_identity = _hash({'version': 2, 'model': effective_model_settings})
+        # Version 3 recognizes weekly table layouts before freeform extraction.
+        extractor_identity = _hash({'version': 3, 'model': effective_model_settings})
         settings = {
             "model": effective_model_settings,
             "allowEducatedLoadGuesses": bool(allow_educated_load_guesses),
@@ -154,11 +154,6 @@ def run_prescribed_plan(
                     _write_json(facts_path, cached)
             else:
                 from .api_metrics import api_metrics_scope
-                if extract is None:
-                    import httpx
-                    from .llm_config import build_llm_client
-                    client = client or build_llm_client(
-                        http_client=httpx.Client(timeout=httpx.Timeout(None, connect=60.0)), max_retries=0)
                 with api_metrics_scope(collector, 'prescribed_source_interpretation'):
                     extracted = extract_prescribed_facts(source_path, extract=extract, client=client)
                 _write_json(facts_path, {'sourceHash': raw_hash,
@@ -166,7 +161,22 @@ def run_prescribed_plan(
                     'factsDigest': _hash(extracted)})
                 cached = {'sourceHash': raw_hash, 'extractorIdentity': extractor_identity,
                           'extracted': extracted, 'factsDigest': _hash(extracted)}
-            loaded = map_prescribed_facts(extracted, library)
+            if session_library:
+                session_library.check_prescribed(extracted, source_options or {}, raw_hash)
+            # A source hash identifies the document, not a particular program import.
+            # Keep the instance stable through clarification, retries and resumptions.
+            options = dict(source_options or {})
+            facts = extracted.get('facts') or {}
+            if isinstance(facts, dict) and ('weeklyTables' in facts or 'recurringProgramKey' in facts):
+                identities['programInstance'] = previous_identity.get('programInstance') or uuid.uuid4().hex
+                options['programInstance'] = identities['programInstance']
+            mapping_options = {'options': options} if options else {}
+            loaded = map_prescribed_facts(extracted, library, **mapping_options)
+            if session_library and session_library.complete_prescribed(
+                    extracted, source_options or {}, loaded.get('unresolved')):
+                identities['library'] = library_fingerprint(library)
+                session_library.check_prescribed(extracted, source_options or {}, raw_hash)
+                loaded = map_prescribed_facts(extracted, library, **mapping_options)
         if not isinstance(loaded, dict):
             raise ValueError("Prescribed source adapter must return a PlanIndex dictionary.")
         if not isinstance(loaded.get("planIndex"), dict) and not user_edited_plan:
@@ -196,6 +206,11 @@ def run_prescribed_plan(
             # Preserve explicit operator repairs. The deterministic compiler
             # reruns all current library/history and app-package gates below.
             plan_index = existing_plan
+        # This entry point imports a prescribed plan, including single-session
+        # files and operator edits. Do not layer native progression on top.
+        if isinstance(plan_index, dict):
+            for exercise in plan_index.get('exercises', []):
+                exercise['progressionMode'] = 'OFF'
         _write_json(plan_path, plan_index)
         unresolved = [] if user_edited_plan else (loaded.get("unresolved") or [])
         if unresolved:

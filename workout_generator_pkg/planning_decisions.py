@@ -171,6 +171,28 @@ def _selection_ids_by_name(items):
         if isinstance(item.get('name'), str) and item['name'].strip() and counts[item['name']] == 1}
 
 
+def capability_proposal(names, messages, equipment):
+    """Bind the latest explicit answer to unique configurations for independent review."""
+    from .planning_tools import requirement_sources
+    from .recipe_contracts import library_definitions_by_reference
+
+    sources = requirement_sources(messages)
+    if not sources or sources[-1]['role'] != 'user' or sources[-1]['messageIndex'] != len(messages) - 1:
+        raise ValueError('Capability requires a new user statement')
+    definitions = library_definitions_by_reference(equipment)
+    unique = _selection_ids_by_name(definitions.values())
+    refs = {item['id']: ref for ref, item in definitions.items() if item.get('exerciseType') == 'BODY_WEIGHT'}
+    decisions = []
+    for name in dict.fromkeys(names):
+        if unique.get(name) not in refs:
+            raise ValueError(f'Expected a unique bodyweight exercise configuration: {name}')
+        decisions.append({'topic': f'Current capability: {name}',
+                          'choice': f'Can currently perform {name}. No specific load is confirmed.',
+                          'confirmedCapabilityReference': refs[unique[name]],
+                          'sourceReferences': [f'SOURCE_{len(sources) - 1}']})
+    return {'decisions': decisions}
+
+
 def record_planning_decisions_tool(messages, equipment=None):
     """Offer only code-indexed concern identities from the latest reviewed plan."""
     tool = copy.deepcopy(RECORD_PLANNING_DECISIONS_TOOL)

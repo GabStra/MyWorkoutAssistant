@@ -208,6 +208,13 @@ def test_program_namespace_and_source_order_ordinals_are_stable():
     facts = _facts_for(text, ["Bench Press", "Bench Press"], track_keys=("same-slot", "same-slot"))
     facts["workouts"][0].pop("prescriptionOrdinal")
     facts["workouts"][1].pop("prescriptionOrdinal")
+    def scoped(instance):
+        mapped = map_prescribed_facts({"facts": facts, "source": {"spans": _spans(text)}},
+                                      library, options={"programInstance": instance})["planIndex"]
+        return (mapped["workouts"][0]["recurringSessionId"], mapped["exercises"][0]["recurringExerciseId"])
+
+    assert scoped("first") == scoped("first")
+    assert all(a != b for a, b in zip(scoped("first"), scoped("second")))
     first = map_prescribed_facts({"facts": facts, "source": {"spans": _spans(text)}}, library)
     assert first["unresolved"] == []
     assert [workout["prescriptionOrdinal"] for workout in first["planIndex"]["workouts"]] == [1, 2]

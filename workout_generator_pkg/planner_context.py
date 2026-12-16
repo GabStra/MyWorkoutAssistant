@@ -302,6 +302,51 @@ def submitted_unretrieved_replacement_references(arguments, planning_state, equi
     return sorted(reference for reference in proposed if reference in known and reference not in retrieved)
 
 
+def _menu_training_summary(artifact, execution=None):
+    from .weekly_refinement import prescribed_time_bounds, repeat_gaps, session_recovery_seconds, session_work
+    audit = artifact['audit']
+    days = artifact['submittedDraft']['workouts']
+    muscles = {}
+    for entry in audit.get('volumePreferenceEvidence', {}).get('weekly', []):
+        muscle = entry['muscle']
+        muscles[muscle] = {
+            'directSetsBySession': [day['volume'][muscle]['direct'] for day in audit['workouts']],
+            'belowPreferredBy': entry['shortfall'], 'abovePreferredBy': entry['excess'],
+            'status': entry['status'],
+        }
+    sessions = (execution or {}).get('sessions', [])
+    return {'programmedRecoverySecondsBySession': [session_recovery_seconds(day) for day in days],
+        'prescribedWorkAndRecoverySecondsBySession': prescribed_time_bounds(days),
+        'workBySession': [session_work(day) for day in days],
+        'shortestRepeatGapCalendarDays': repeat_gaps(days),
+        'executionBySession': [{
+            'supersetCount': session.get('supersetCount'),
+            'physicalPreparationTasks': session.get('setup', {}).get('physicalPreparationTaskCount'),
+            'unknownTransitions': session.get('setup', {}).get('unknownTransitions'),
+            'movementPairs': [{key: pair[key] for key in ('definitionReferences', 'status', 'roleKeys')}
+                for pair in session.get('movementPairEvidence', [])]} for session in sessions],
+        'targetMuscles': muscles}
+
+
+def _add_menu_progression(menus, references, original, equipment, fingerprint, history_fingerprint):
+    from .recipe_contracts import (library_definitions_by_reference, progression_capability,
+        progression_margin, recorded_evidence)
+
+    definitions = library_definitions_by_reference(equipment)
+    recorded = recorded_evidence(original, fingerprint, history_fingerprint, equipment=equipment)
+    capabilities = {ref: progression_capability(definitions[ref], equipment,
+        recorded.get(definitions[ref]['id'])) for ref in references}
+
+    def headroom(item):
+        ref = item['definition_id']
+        margin = progression_margin(item, capabilities[ref])
+        return {'definition_id': ref, 'status': margin['status'], 'remainingLoadSteps': margin['remainingLoadSteps']}
+
+    for menu in menus.values():
+        menu['trainingSummary']['progressionBySession'] = [
+            [headroom(item) for item in day['exercises']] for day in menu['workouts']]
+
+
 def _compact_programming_selection_facts(summary):
     """Keep only solved allocation facts that help compare movement choices."""
     if not isinstance(summary, dict):
@@ -3890,10 +3935,29 @@ def focus_planner_context(messages, original, equipment=None, history_enabled=Fa
             'comparison': copy.deepcopy(choice_source['jointCandidateComparison']['programmingTradeoff']),
             'selected': selection,
         }
+        comparison = choice_source['jointCandidateComparison']
+        if comparison.get('numericDecision'):
+            state['programmingChoice']['numericAssessment'] = {
+                'decision': comparison['numericDecision'], 'reason': comparison.get('numericReason'),
+                'tradeoff': comparison.get('reason')}
         artifacts = choice_source['jointCandidateComparison'].get('programmingArtifacts') or {}
-        if set(artifacts) == {'baseline', 'candidate'}:
+        if {'baseline', 'candidate'} <= artifacts.keys():
+            execution = choice_source['jointCandidateComparison'].get('executionEvaluation', {})
+            if comparison.get('weeklyComparisons'):
+                execution = dict(execution)
+                state['programmingChoice']['weeklyComparisons'] = {}
+                for name, pair in comparison['weeklyComparisons'].items():
+                    execution[name] = pair['executionEvaluation']['candidate']
+                    state['programmingChoice']['weeklyComparisons'][name] = {
+                        'comparison': copy.deepcopy(pair['programmingTradeoff']),
+                        'numericDecision': pair.get('numericDecision'), 'numericReason': pair.get('numericReason')}
+            refinement = choice_source.get('weeklyRefinement')
+            if refinement:
+                state['programmingChoice']['weeklyRefinement'] = {key: refinement[key] for key in
+                    ('auditsAttempted', 'eligibleCount', 'selectedMove', 'objectiveOrder', 'scope')}
             state['programmingChoice']['menus'] = {
                 name: {'workouts': copy.deepcopy(artifact['submittedDraft']['workouts']),
+                    'trainingSummary': _menu_training_summary(artifact, execution.get(name)),
                     'audit': {key: copy.deepcopy(artifact['audit'][key]) for key in (
                         'workouts', 'weeklyWorkingSets', 'weeklyVolume', 'weeklyCoverageSets')
                         if key in artifact['audit']}}
@@ -3907,6 +3971,8 @@ def focus_planner_context(messages, original, equipment=None, history_enabled=Fa
                     equipment, original)['exercises'])
             if training_history is not None:
                 training_history.annotate_search({'results': [{'exercises': entries}]}, equipment)
+            _add_menu_progression(state['programmingChoice']['menus'], references, original,
+                equipment, fingerprint, history_fingerprint)
             state['exerciseCandidates'] = {entry['id']: entry for entry in entries}
             _movement_selection_context(state, selected_menu_definition_ids=references)
         if not selection:
@@ -3953,7 +4019,10 @@ def focus_planner_context(messages, original, equipment=None, history_enabled=Fa
     elif state.get('programmingChoice') and not state['programmingChoice']['selected']:
         work_order = ('Use the displayed code-computed programming comparison. Record the authorized choice through '
             'record_planning_decisions, or await a genuine user choice. When menus are supplied, judge their actual exercises '
-            'and prescriptions using source preferences, setup and training evidence. Numerical metrics inform that semantic choice. '
+            'and prescriptions using source preferences, setup and training evidence. Compare direct work distribution, '
+            'movement dose, preferred volume gaps, calendar spacing, paired work, setup and load headroom. '
+            'Calendar gaps are not measured recovery. Recovery timers exclude exercise, setup and warm-ups; '
+            'soft preferences are not mandatory floors. Numerical metrics inform that semantic choice. '
             'Do not redraft or audit either artifact before selection.')
     elif state.get('newInstructionPending') and state.get('editTask'):
         work_order = ('Follow editTask for the latest user instruction before any older candidate diagnosis. '

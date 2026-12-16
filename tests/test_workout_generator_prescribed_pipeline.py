@@ -26,6 +26,9 @@ def test_compile_plan_index_uses_native_gates_without_review_or_provider_calls(t
     monkeypatch.setattr(api_client, "chat_call", forbidden)
     monkeypatch.setattr(plan_review, "_review_call", forbidden)
     plan_index = copy.deepcopy(snapshot["planIndex"])
+    # This fixture starts as a generated workout. Model a fixed source by
+    # omitting its app progression policy, just like the prescribed compiler.
+    plan_index["exercises"][0].pop("progressionMode", None)
     plan_index["exercises"][0]["placementNotes"] = "RPE 8; use the listed tempo."
     outcome = generation_pipeline.compile_plan_index(
         plan_index, equipment, output_dir=str(tmp_path),
@@ -76,7 +79,8 @@ def test_prescribed_compile_marks_generated_general_warmup_history_policy_false(
     assert outcome["success"], outcome.get("error")
     package = json.loads(Path(outcome["filepath"]).read_text(encoding="utf-8"))
     warmup = next(component for component in package["workouts"][0]["workoutComponents"]
-        if component.get("notes", "").startswith("General warm-up preparation"))
+        if component.get("nameOverride") == "Warm-up")
+    assert not warmup.get("notes")
     timed_sets = [item for item in warmup["sets"] if item["type"] == "TimedDurationSet"]
     assert len(timed_sets) == 1
     assert timed_sets[0]["shouldReapplyHistoryToSet"] is False
@@ -147,6 +151,7 @@ def test_structured_plan_mode_needs_no_api_key(tmp_path, monkeypatch):
 
     equipment, messages = confirmed_recipe(monkeypatch)
     plan_index = confirmed_draft(messages, equipment, True, require_confirmation=True)["planIndex"]
+    plan_index["exercises"][0]["progressionMode"] = "DOUBLE_PROGRESSION"
     source_file = tmp_path / "plan.json"
     source_file.write_text(json.dumps(plan_index), encoding="utf-8")
     monkeypatch.setattr(llm_config, "require_api_key", lambda *_: (_ for _ in ()).throw(AssertionError("API key requested")))
@@ -156,6 +161,7 @@ def test_structured_plan_mode_needs_no_api_key(tmp_path, monkeypatch):
         compiler=lambda plan, _equipment, **_kwargs: compiled.append(plan) or {"success": True, "filepath": "out.json"})
     assert result["success"], result.get("error")
     assert compiled[0]["planName"] == plan_index["planName"]
+    assert compiled[0]["exercises"][0]["progressionMode"] == "OFF"
 
 
 def test_cli_prescribed_failure_exits_nonzero_without_opening_interactive_client(tmp_path, monkeypatch):

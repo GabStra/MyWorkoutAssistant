@@ -47,6 +47,18 @@ def test_patch_repairs_volume_and_keeps_untouched_prescriptions_across_resume():
     assert draft['workouts'][0]['exercises'][0]['placementNotes'] == 'Controlled reps.'
 
 
+def test_encoded_workout_list_still_runs_native_audit():
+    equipment, _, stored, draft = planning_case()
+    messages = requirement_messages(stored)
+    expected = audit_workout_plan(draft, equipment, messages)
+    encoded = dict(draft, workouts=json.dumps(draft['workouts']))
+    result = audit_workout_plan(encoded, equipment, messages)
+    assert result['submittedDraft'] == expected['submittedDraft']
+    assert result['errors'] == expected['errors']
+    with pytest.raises(ValidationError):
+        audit_workout_plan(dict(draft, workouts='not a list'), equipment, messages)
+
+
 def test_structurally_invalid_draft_remains_patchable_without_changing_other_sets():
     equipment, _, stored, draft = planning_case()
     exercise = draft['workouts'][0]['exercises'][0]

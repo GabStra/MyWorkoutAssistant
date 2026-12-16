@@ -77,7 +77,7 @@ def test_capability_proposal_cannot_assert_unoffered_movement_or_set_backend_pro
 @pytest.mark.parametrize('change,expected', [
     ('derived_metadata', {'LIBRARY_0'}), ('bodyweight', set()),
     ('equipment', set()), ('movement', set()), ('execution', set()),
-    ('reference_order', set()), ('missing_snapshot', set()), ('wrong_fingerprint', set()),
+    ('unrelated_insertion', {'LIBRARY_1'}), ('reference_order', set()), ('missing_snapshot', set()), ('wrong_fingerprint', set()),
 ])
 def test_capability_reuse_proves_original_audited_configuration_after_metadata_change(change, expected):
     from workout_generator_pkg.planning_tools import audit_workout_plan
@@ -115,6 +115,9 @@ def test_capability_reuse_proves_original_audited_configuration_after_metadata_c
         current['exerciseDefinitions'][0]['movementRef'] = {'id': 'changed'}
     elif change == 'execution':
         current['exerciseDefinitions'][0]['reviewedExecution'] = {'setMode': 'paired_sides'}
+    elif change == 'unrelated_insertion':
+        current['exerciseDefinitions'].insert(0, {**copy.deepcopy(equipment['exerciseDefinitions'][0]),
+            'name': 'Different exercise', 'id': 'aaa'})
     elif change == 'reference_order':
         current['exerciseDefinitions'].insert(0, {**copy.deepcopy(equipment['exerciseDefinitions'][0]), 'id': 'aaa'})
     elif change == 'missing_snapshot':
