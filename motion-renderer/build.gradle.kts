@@ -13,7 +13,9 @@ kotlin {
 
 android {
     namespace = "com.gabstra.myworkoutassistant.motionrenderer"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     defaultConfig {
         minSdk = 34
@@ -41,6 +43,6 @@ dependencies {
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-tooling-preview")
-    implementation("com.google.android.filament:filament-android:1.80.1")
+    implementation("com.google.android.filament:filament-android:1.81.2")
     implementation("com.google.code.gson:gson:2.15.0")
 }
