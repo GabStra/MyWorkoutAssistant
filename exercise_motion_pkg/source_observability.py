@@ -212,7 +212,11 @@ def source_foot_endpoint_readiness(evidence):
         'sourceFootEndpointObservation', evidence.get('bodySupportObservation'))
     observation = observation if isinstance(observation, dict) else {}
     statuses = {side: foot_endpoint_evidence_status(observation, side) for side in required}
-    if observation.get('sourceVideoSha256') != patch.get('sourceVideoSha256'):
+    if not observation.get('sourceVideoSha256'):
+        # No review exists at all: not a contradiction of the patch's video.
+        statuses = {side: {'sufficient': False, 'reason': 'source_endpoint_observation_missing'}
+                    for side in required}
+    elif observation.get('sourceVideoSha256') != patch.get('sourceVideoSha256'):
         statuses = {side: {'sufficient': False, 'reason': 'source_video_mismatch'}
                     for side in required}
     return {'required': bool(required), 'passed': all(
@@ -258,3 +262,146 @@ def source_observability_review_failure(payload):
         }
     except (TypeError, ValueError, AttributeError):
         return invalid
+
+
+# --- Contract-aware support observability (ranking evidence, never a rejection) -------------
+FOOT_VISIBILITY_THRESHOLD = .5  # MediaPipe's own "likely visible" convention
+SUPPORT_OBSERVABILITY_POLICY_VERSION = 1
+UNOBSERVED_SUPPORT_RANKING_PENALTY = .15
+
+
+def contract_required_foot_support_sides(contract):
+    """Sides whose planted-foot evidence the contract needs, from the contract alone.
+
+    Returns ``{'sides': [...], 'anyOf': bool}``. A contract without ground support needs none.
+    Mirrors the readiness gate's explicit-definition derivation; coarse legacy contracts fall
+    back to the ground-contact mode (continuous: both feet, intermittent: either foot).
+    """
+    contract = contract if isinstance(contract, dict) else {}
+    if contract.get('groundContactMode') not in ('continuous', 'intermittent'):
+        return {'sides': [], 'anyOf': False}
+    from .support_geometry import _validated_structured_definition_support
+    explicit = _validated_structured_definition_support(contract)
+    if explicit is None:
+        both = ['left', 'right']
+        return {'sides': both, 'anyOf': contract.get('groundContactMode') == 'intermittent'}
+    sides, any_of = set(), False
+    for requirement in explicit['required']:
+        if requirement.get('region') != 'foot' or requirement.get('contactMode', 'stationary') != 'stationary':
+            continue
+        side = requirement.get('side')
+        if side in ('left', 'right'):
+            sides.add(side)
+        elif side == 'both':
+            sides.update(('left', 'right'))
+        elif side == 'either':
+            sides.update(('left', 'right'))
+            any_of = True
+    if explicit['bilateralExecution'].get('stance') == 'stationary_bilateral':
+        sides.update(('left', 'right'))
+        any_of = False
+    return {'sides': sorted(sides), 'anyOf': any_of and len(sides) > 1}
+
+
+def foot_landmark_visibility_measurement(landmarks):
+    """Contract-independent facts about how visible each foot is in a cut's landmark frames."""
+    frames = landmarks.get('frames') if isinstance(landmarks, dict) else None
+    if not frames:
+        return None
+    sides = {}
+    for side in ('left', 'right'):
+        per_frame = []
+        for frame in frames:
+            joints = frame.get('joints') or {}
+            values = [(joints.get(f'{side}_{part}') or {}).get('confidence') for part in ('heel', 'toe')]
+            values = [v for v in values if isinstance(v, (int, float)) and math.isfinite(v)]
+            if values:
+                per_frame.append(sum(values)/len(values))
+        sides[side] = {
+            'frames': len(per_frame),
+            'meanVisibility': round(sum(per_frame)/len(per_frame), 4) if per_frame else None,
+            'visibleFraction': round(sum(v >= FOOT_VISIBILITY_THRESHOLD for v in per_frame)/len(per_frame), 4)
+            if per_frame else None,
+        }
+    return {'policyVersion': SUPPORT_OBSERVABILITY_POLICY_VERSION, 'source': 'foot_landmark_visibility',
+            'landmarkPolicyVersion': landmarks.get('policyVersion'),
+            'modelSha256': landmarks.get('modelSha256'), 'frameCount': len(frames), 'sides': sides}
+
+
+def support_observability_assessment(measurement, contract):
+    """Missing-observation assessment of a measurement against what this contract needs.
+
+    Only absent evidence is reported here. Contradictory evidence (observed states that
+    disagree with the contract) is owned by the support conflict checks and never ranked.
+    """
+    need = contract_required_foot_support_sides(contract)
+    base = {'policyVersion': SUPPORT_OBSERVABILITY_POLICY_VERSION, 'evidenceKind': 'missing_observation',
+            'requiredSides': need['sides'], 'anyOf': need['anyOf']}
+    if not need['sides']:
+        return {**base, 'status': 'not_required', 'unobservedSides': [], 'score': 1.}
+    if (not isinstance(measurement, dict)
+            or measurement.get('policyVersion') != SUPPORT_OBSERVABILITY_POLICY_VERSION):
+        return {**base, 'status': 'unknown', 'unobservedSides': [], 'score': None}
+    fractions = {}
+    for side in need['sides']:
+        value = ((measurement.get('sides') or {}).get(side) or {}).get('visibleFraction')
+        fractions[side] = value if isinstance(value, (int, float)) else None
+    if any(value is None for value in fractions.values()):
+        return {**base, 'status': 'unknown', 'unobservedSides': [], 'score': None}
+    score = max(fractions.values()) if need['anyOf'] else min(fractions.values())
+    unobserved = sorted(side for side, value in fractions.items() if value < .5)
+    status = ('observed' if score >= .5 else 'unobserved')
+    return {**base, 'status': status, 'unobservedSides': unobserved if status == 'unobserved' else [],
+            'score': round(score, 4), 'sideVisibleFractions': fractions}
+
+
+def support_observability_ranking_adjustment(assessment):
+    """Lower the priority of a source known to hide a required support foot; never reject it."""
+    if not isinstance(assessment, dict) or assessment.get('status') != 'unobserved':
+        return 0.
+    return -UNOBSERVED_SUPPORT_RANKING_PENALTY * (1. - float(assessment.get('score') or 0.))
+
+
+def support_observability_root(source_outcome_index=None, workspace=None):
+    from pathlib import Path
+    if source_outcome_index is not None:
+        return Path(source_outcome_index).parent / 'source_support_observability'
+    return None if workspace is None else Path(workspace).parent / 'source_support_observability'
+
+
+def _ledger_path(root, video_id):
+    from pathlib import Path
+    safe = re.sub(r'[^A-Za-z0-9_-]', '_', str(video_id))[:80]
+    return Path(root) / f'{safe}.json'
+
+
+def record_support_observability(root, video_id, cut_sha256, measurement):
+    """Persist measured facts per video (latest measurement per cut); atomic and best-effort."""
+    from pathlib import Path
+    if root is None or not video_id or not isinstance(measurement, dict):
+        return False
+    path = _ledger_path(root, video_id)
+    try:
+        existing = json.loads(path.read_text(encoding='utf-8')) if path.is_file() else {}
+        cuts = existing.get('cuts') if isinstance(existing.get('cuts'), dict) else {}
+        cuts[str(cut_sha256)] = measurement
+        path.parent.mkdir(parents=True, exist_ok=True)
+        temporary = path.with_suffix('.tmp')
+        temporary.write_text(json.dumps({'videoId': str(video_id), 'cuts': cuts}, sort_keys=True), encoding='utf-8')
+        temporary.replace(path)
+        return True
+    except (OSError, ValueError):
+        return False
+
+
+def load_support_observability(root, video_id):
+    """The best-evidenced current measurement for a video (most frames), or None."""
+    if root is None or not video_id:
+        return None
+    try:
+        cuts = json.loads(_ledger_path(root, video_id).read_text(encoding='utf-8')).get('cuts') or {}
+    except (OSError, ValueError, AttributeError):
+        return None
+    current = [m for m in cuts.values()
+               if isinstance(m, dict) and m.get('policyVersion') == SUPPORT_OBSERVABILITY_POLICY_VERSION]
+    return max(current, key=lambda m: m.get('frameCount') or 0, default=None)

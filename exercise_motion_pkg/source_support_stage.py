@@ -17,6 +17,7 @@ evidence instead of mislabelling them as geometry failures.
 from __future__ import annotations
 
 import hashlib
+import shutil
 import json
 import re
 import time
@@ -214,13 +215,22 @@ def reclassify_source_foot_contacts_from_timeline(
     # validated point timeline directly to the classifier without rewriting it.
     original_observation = support_evidence.get("bodySupportObservation")
     classifier_input = dict(support_evidence)
-    classifier_input["bodySupportObservation"] = timeline
+    # A bounded endpoint review is not an exhaustive review of both feet.
+    # Retain exact-cut discovery context for the unreviewed region; only
+    # the new point timeline can supply new observed contact there.
+    preserve_review_context = (support_evidence.get('sourcePoseDistalAnklePolicyVersion') == 1
+                               and isinstance(original_observation, dict)
+                               and original_observation.get('sourceVideoSha256') == digest
+                               and bso.validated_body_support_answer(original_observation) is not None)
+    updated_observation = ({**original_observation, 'contactTimeline': timeline}
+                           if preserve_review_context else original_observation)
+    classifier_input["bodySupportObservation"] = updated_observation if preserve_review_context else timeline
     refreshed = fco.add_observed_foot_contacts(
         classifier_input, fco.observe_foot_landmarks(source_video), source_pose,
         source_video_path=source_video,
     )
-    if original_observation is not None:
-        refreshed["bodySupportObservation"] = original_observation
+    if updated_observation is not None:
+        refreshed["bodySupportObservation"] = updated_observation
     return refreshed
 
 
@@ -1393,12 +1403,175 @@ def pending_unobserved_foot_evidence(evidence: dict[str, Any]) -> dict[str, Any]
     return {**evidence, **{key: [] for key in ("contacts", "supportContacts") if key in evidence}}
 
 
+SUPPORT_REVIEW_STATS: dict[str, int] = {}
+
+
+def _count(name: str) -> None:
+    SUPPORT_REVIEW_STATS[name] = SUPPORT_REVIEW_STATS.get(name, 0) + 1
+
+
+def finalize_foot_landmarks(selected_video: Path, *, contract: dict[str, Any], steps: list[str]) -> bool:
+    """Restore or extract the selected cut's bound foot landmarks before any review mode is chosen.
+
+    The observer picks a labeled review only when the cut's landmarks are already cached, so
+    reviewing first silently downgraded sibling attempts to unlabeled images. Extraction is
+    cached by exact video and model bytes. Returns False when landmarks are required but
+    unavailable; callers must then treat them as a named missing dependency, not downgrade.
+    """
+    from . import foot_contact_observation as fco
+
+    if (contract or {}).get("groundContactMode") not in {"continuous", "intermittent"}:
+        return True
+    if fco.load_cached_foot_landmarks(Path(selected_video)) is not None:
+        _count("landmarks_restored")
+        return True
+    try:
+        landmarks = fco.observe_foot_landmarks(Path(selected_video))
+    except (OSError, RuntimeError, ValueError):
+        landmarks = None
+    available = isinstance(landmarks, dict) and bool(landmarks.get("available", True))
+    steps.append("foot_landmarks_extracted" if available else "foot_landmarks_unavailable")
+    _count("landmarks_extracted" if available else "landmarks_unavailable")
+    return available
+
+
+def _reviewer_identity(bso: Any, caption_images: Callable[..., str] | None) -> Any:
+    """The reviewer part of a request key; the observer re-validates its own review identity."""
+    if caption_images is None:
+        return None
+    try:
+        return bso._review_model_identity(caption_images)
+    except (TypeError, AttributeError, ValueError):
+        return repr(getattr(caption_images, "settings", None))
+
+
+def observe_support_once(
+    candidate_workspace: Path, selected_video: Path, caption_images: Callable[..., str] | None,
+    *, contract: dict[str, Any] | None = None, **observer_kwargs: Any,
+) -> dict[str, Any]:
+    """One body-support review per distinct evidence request, shared by every attempt.
+
+    The request key covers the exact cut, its bound landmarks, label mode, sampled-field
+    request, contract, reviewer/model and policy; attempt keys are provenance only. The
+    observer still validates every cached receipt against its own identity checks. A claim
+    is held only around the model call, so waiting aliases hold no GPU capacity and then
+    find the owner's receipt. Attempt-local receipts are seeded in and mirrored back.
+    """
+    from . import body_support_observation as bso
+    from .source_work_receipts import digest_json, stage_claim
+
+    selected_video = Path(selected_video)
+    attempt_dir = Path(candidate_workspace) / "segment_detection" / "body_support"
+    try:
+        digest = hashlib.sha256(selected_video.read_bytes()).hexdigest()
+    except OSError:  # no readable cut: the observer owns that failure unchanged
+        return bso.observe_body_support(selected_video, caption_images, attempt_dir, **observer_kwargs)
+    landmarks = bso._support_identity_landmarks(selected_video, digest)
+    request = {
+        "cut": digest,
+        "landmarks": digest_json(landmarks) if landmarks is not None else None,
+        "labeled": bool(observer_kwargs.get("require_labeled_identity")),
+        "knee": bool(observer_kwargs.get("require_knee_observation")),
+        "fields": sorted(observer_kwargs.get("required_observation_fields") or ()),
+        "request": observer_kwargs.get("request_identity"),
+        "contract": digest_json(contract or {}),
+        "reviewer": _reviewer_identity(bso, caption_images),
+        "policy": bso.POLICY_VERSION,
+    }
+    key = digest_json(request)
+    root = Path(candidate_workspace).parent / "source-review-cache"
+    shared = root / "body-support" / key[:40]
+    shared.mkdir(parents=True, exist_ok=True)
+    if attempt_dir.is_dir():
+        for path in attempt_dir.glob(f"body-support-{digest}*.json"):
+            if not (shared / path.name).exists():
+                shutil.copy2(path, shared / path.name)
+
+    def run() -> dict[str, Any]:
+        return bso.observe_body_support(selected_video, caption_images, shared, **observer_kwargs)
+
+    if caption_images is None:
+        result = run()
+    else:
+        with stage_claim(root / "stage-claims", f"support-{key[:40]}"):
+            before = {p.name for p in shared.glob("*.json")}
+            result = run()
+            _count("review_requests_cache_hit" if before == {p.name for p in shared.glob("*.json")}
+                   else "review_requests_model_call")
+    attempt_dir.mkdir(parents=True, exist_ok=True)
+    for path in shared.glob(f"body-support-{digest}*.json"):
+        target = attempt_dir / path.name
+        if not target.exists() or target.read_bytes() != path.read_bytes():
+            shutil.copy2(path, target)
+    return result
+
+
+def _answer_supplies_missing_stance_calibration(evidence: dict[str, Any], answer: dict[str, Any]) -> bool:
+    """True when a newly validated answer names a stance the foot patch lacked to calibrate.
+
+    Only an observed stationary ground/raised-surface label counts; an ``unknown`` side stays
+    unknown and is never promoted by this check.
+    """
+    feet = (evidence.get("footPatchEvidence") or {}).get("feet") or {}
+    return any(
+        (feet.get(side) or {}).get("reason") == "no_observed_stance_calibration"
+        and answer.get(f"{side}Foot") in {"stationary_full_sole", "stationary_forefoot"}
+        and answer.get(f"{side}FootSurface") in {"ground", "raised_surface"}
+        for side in ("left", "right"))
+
+
+def ensure_foot_endpoint_review(
+    candidate_workspace: Path, selected_video: Path, *, contract: dict[str, Any],
+    caption_images: Callable[..., str] | None, evidence: dict[str, Any], source_digest: str,
+    steps: list[str], landmarks_ready: bool = True,
+) -> dict[str, Any]:
+    """Obtain the endpoint-visibility review the foot patch requires, once per exact cut.
+
+    The patch producer demands a reviewed ``footEndpointEvidence`` (policy v1) before ray
+    constraints may be used, but a ``not_required`` contract never reached an observer, so
+    the review was absent and later reported as a video mismatch. Valid cached reviews are
+    reused by the observer; otherwise one exact-cut, labeled-identity review is requested.
+    The result is kept under ``sourceFootEndpointObservation`` so no contact claim is
+    imported into body-support gates; an inconclusive review stays insufficient and the
+    existing readiness/pending routes decide. Unavailable evidence is never contact.
+    """
+    from . import body_support_observation as bso
+    from .source_observability import source_foot_endpoint_readiness
+
+    if contract.get("groundContactMode") not in {"continuous", "intermittent"}:
+        return evidence
+    readiness = source_foot_endpoint_readiness(evidence)
+    if not readiness.get("required") or readiness.get("passed"):
+        return evidence
+    current = evidence.get("sourceFootEndpointObservation", evidence.get("bodySupportObservation"))
+    if (isinstance(current, dict) and current.get("footEndpointEvidence")
+            and str(current.get("sourceVideoSha256") or "").casefold() == source_digest.casefold()
+            and bso.support_review_presentation_is_current(current, selected_video)):
+        return evidence  # a review of this exact cut exists; it is simply inconclusive
+    if not landmarks_ready:
+        steps.append("foot_endpoint_review_blocked_missing_landmarks")
+        return evidence  # a named dependency: never downgrade to an unlabeled review
+    observation = observe_support_once(
+        candidate_workspace, selected_video, caption_images, contract=contract,
+        existing_observation=evidence.get("bodySupportObservation"),
+        require_labeled_identity=True,
+    )
+    if (not isinstance(observation, dict)
+            or str(observation.get("sourceVideoSha256") or "").casefold() != source_digest.casefold()):
+        steps.append("foot_endpoint_review_unavailable")
+        return evidence
+    steps.append("foot_endpoint_review")
+    return {**evidence, "sourceFootEndpointObservation": observation}
+
+
 def produce_pending_foot_reconstruction_stage(
     workspace: Path, video: Path, contract: dict[str, Any], evidence: dict[str, Any],
     source_pose: dict[str, Any] | None, *, source_pose_reference: dict[str, Any] | None,
-    contract_status: dict[str, Any], steps: list[str],
+    contract_status: dict[str, Any], steps: list[str], refreshed: bool = False,
+    persisted: bool = False, timeline_status: str | None = None,
+    stationary_sole_review_attempted: bool = False,
 ) -> dict[str, Any] | None:
-    """Derive a transient plan from retained evidence; never consult an observer."""
+    """Derive a transient plan from reconciled evidence; never consult an observer itself."""
     from . import support_geometry
 
     ground_contact_mode = contract.get("groundContactMode")
@@ -1430,7 +1603,8 @@ def produce_pending_foot_reconstruction_stage(
     return {
         **_stage_result(
             evidence=evidence, readiness=readiness, contract_status=contract_status,
-            refreshed=False, persisted=False,
+            refreshed=refreshed, persisted=persisted, timeline_status=timeline_status,
+            stationary_sole_review_attempted=stationary_sole_review_attempted,
             steps=[*steps, "foot_movement_hypotheses_reconstruction_only"],
             reconstruction_only_pending_inference=True,
         ),
@@ -1438,7 +1612,121 @@ def produce_pending_foot_reconstruction_stage(
     }
 
 
-def observe_source_support_stage(
+_DISPOSITION_CODE_MODULES = (
+    "source_support_stage.py", "source_observability.py", "support_geometry.py",
+    "body_support_observation.py", "foot_contact_observation.py", "source_support_tracking.py",
+    "inferred_foot_support.py", "sole_transition.py",
+)
+_TRANSIENT_STEPS = frozenset({
+    "foot_landmarks_unavailable", "foot_endpoint_review_unavailable",
+    "foot_endpoint_review_blocked_missing_landmarks",
+})
+_TRANSIENT_REASONS = frozenset({
+    "source_support_observation_invalid", "source_support_evidence_persistence_unavailable",
+})
+
+
+def support_dependency_fingerprint(
+    candidate_workspace: Path, selected_video: Path, contract: dict[str, Any] | None,
+) -> tuple[str, str]:
+    """``(cut key, fingerprint)``: the cut's bytes and every dependency its support judgement uses.
+
+    New evidence (a reviewed receipt, landmarks), a new capability (stage or observer code),
+    policy or contract changes alter the fingerprint and reopen the cut. Aliases, timestamps
+    and retry counters are not part of it.
+    """
+    from .source_work_receipts import digest_json, sha256_file
+
+    selected_video = Path(selected_video)
+    cut = sha256_file(selected_video)
+    root = Path(candidate_workspace).parent / "source-review-cache" / "body-support"
+    receipts = sorted(
+        (path.name, sha256_file(path))
+        for path in root.glob(f"*/body-support-{cut}*.json")) if root.is_dir() else []
+    landmark_dir = selected_video.parent / "foot_landmarks"
+    landmarks = sorted(
+        (path.name, sha256_file(path))
+        for path in landmark_dir.glob(f"{cut}*.json")) if landmark_dir.is_dir() else []
+    package = Path(__file__).resolve().parent
+    code = {}
+    for name in _DISPOSITION_CODE_MODULES:
+        try:
+            code[name] = sha256_file(package / name)
+        except OSError:
+            code[name] = None
+    return cut, digest_json({
+        "cut": cut, "contract": digest_json(contract or {}), "receipts": receipts,
+        "landmarks": landmarks, "code": code, "stagePolicy": SOURCE_SUPPORT_STAGE_POLICY_VERSION,
+    })
+
+
+def _stage_is_exhausted(result: dict[str, Any]) -> tuple[bool, list[str]]:
+    """Whether unresolved support is a stable outcome of this evidence, and its reasons."""
+    if result.get("contradiction") or result.get("timelineError") is not None:
+        return False, []
+    if _TRANSIENT_STEPS.intersection(result.get("steps") or ()):
+        return False, []
+    readiness = result.get("readiness") or {}
+    reasons = [str(item) for item in (readiness.get("rejectionReasons") or ())]
+    if _TRANSIENT_REASONS.intersection(reasons):
+        return False, []
+    unresolved = bool(result.get("contractInsufficient")) or (
+        bool(readiness) and not readiness.get("passed"))
+    if not unresolved or result.get("reconstructionOnlyPendingInference"):
+        return False, []
+    return True, reasons or [
+        str(item) for item in ((result.get("contractStatus") or {}).get("failures") or ())]
+
+
+def observe_source_support_stage(*args: Any, **kwargs: Any) -> dict[str, Any]:
+    """Run the support chain once, recording stable unresolved outcomes as cut dispositions.
+
+    The chain itself reuses every completed review/landmark receipt, so a repeated call is
+    cheap; the disposition tells schedulers that this exact evidence is exhausted so they
+    advance to distinct cuts instead of re-queueing aliases. ``cutDisposition.reused`` is
+    true only when an identical, previously recorded disposition still matches before the
+    chain ran. Transient failures are never recorded; changed evidence reopens the cut.
+    """
+    from .source_work_receipts import read_disposition, write_disposition
+
+    parameters = ("candidate_workspace", "selected_video")
+    bound = {name: value for name, value in zip(parameters, args)}
+    bound.update({name: kwargs[name] for name in parameters if name in kwargs})
+    workspace, video = Path(bound["candidate_workspace"]), Path(bound["selected_video"])
+    contract = kwargs.get("contract")
+    root = workspace.parent / "source-review-cache" / "cut-dispositions"
+    try:
+        cut, before = support_dependency_fingerprint(workspace, video, contract)
+        prior = read_disposition(root, cut, fingerprint=before)
+    except OSError:
+        return _observe_source_support_stage_impl(*args, **kwargs)
+    result = _observe_source_support_stage_impl(*args, **kwargs)
+    if result.get("reconstructionOnlyPendingInference") and prior is not None \
+            and prior.get("status") == "pending_inference_terminal":
+        # This exact cut and every dependency (evidence, policies, inference code) already ended
+        # pending without a publishable path; reconstructing it again cannot change that.
+        _count("dispositions_reused")
+        return {**result, "cutDisposition": {
+            "status": "pending_inference_terminal", "reused": True, "cutKey": cut,
+            "reasons": list((prior.get("detail") or {}).get("reasons") or [])}}
+    exhausted, reasons = _stage_is_exhausted(result)
+    if not exhausted:
+        return result
+    try:
+        _, after = support_dependency_fingerprint(workspace, video, contract)
+        if prior is None or after != before:
+            write_disposition(
+                root, cut, status="evidence_exhausted", reason=",".join(reasons) or "unresolved",
+                fingerprint=after, detail={"reasons": reasons})
+    except OSError:
+        return result
+    reused = prior is not None and prior.get("status") == "evidence_exhausted" and after == before
+    _count("dispositions_reused" if reused else "dispositions_recorded")
+    return {**result, "cutDisposition": {
+        "status": "evidence_exhausted", "reasons": reasons, "reused": reused, "cutKey": cut}}
+
+
+def _observe_source_support_stage_impl(
     candidate_workspace: Path,
     selected_video: Path,
     *,
@@ -1573,13 +1861,17 @@ def observe_source_support_stage(
         contract, evidence, source_pose=source_pose,
         selected_video_path=selected_video,
     )
-    pending_foot_stage = produce_pending_foot_reconstruction_stage(
-        candidate_workspace, selected_video, contract, evidence, source_pose,
-        source_pose_reference=source_pose_reference, contract_status=contract_status, steps=steps,
+    landmarks_ready = finalize_foot_landmarks(selected_video, contract=contract, steps=steps)
+    evidence = ensure_foot_endpoint_review(
+        candidate_workspace, selected_video, contract=contract, caption_images=caption_images,
+        evidence=evidence, source_digest=source_digest, steps=steps,
+        landmarks_ready=landmarks_ready,
     )
-    if pending_foot_stage is not None:
-        return pending_foot_stage
+    contract_status = contract_status_fn(
+        contract, evidence, source_pose=source_pose, selected_video_path=selected_video,
+    )
     existing_observation = evidence.get("bodySupportObservation")
+    prior_answer = bso.validated_body_support_answer(existing_observation)
     if (contract_status.get("status") != "contradicted"
             and (bso.source_support_observation_needed(
                 source_pose, evidence, contract)
@@ -1595,10 +1887,9 @@ def observe_source_support_stage(
             # must not cause a second coarse review of unchanged, complete
             # source evidence; the provider is still used below for any new
             # timeline observations.
-            cached_observation = bso.observe_body_support(
-                selected_video,
-                None,
-                body_support_dir,
+            cached_observation = observe_support_once(
+                candidate_workspace, selected_video, None,
+                contract=contract,
                 existing_observation=existing_observation,
                 require_knee_observation=True,
                 required_observation_fields=required_observation_fields,
@@ -1630,10 +1921,9 @@ def observe_source_support_stage(
         if not reused_reviewed_coarse and caption_images is not None:
             # Invalid/missing cache uses the current provider and its actual
             # identity through the normal owner.
-            existing_observation = bso.observe_body_support(
-                selected_video,
-                caption_images,
-                body_support_dir,
+            existing_observation = observe_support_once(
+                candidate_workspace, selected_video, caption_images,
+                contract=contract,
                 existing_observation=existing_observation,
                 require_knee_observation=True,
                 required_observation_fields=required_observation_fields,
@@ -1647,6 +1937,21 @@ def observe_source_support_stage(
         if not reused_reviewed_coarse:
             steps.append("coarse_support_observation")
         evidence["bodySupportObservation"] = existing_observation
+
+    new_answer = bso.validated_body_support_answer(existing_observation)
+    if (source_pose is not None and prior_answer is None and new_answer is not None
+            and (evidence.get('sourcePoseDistalAnklePolicyVersion') == 1
+                 or _answer_supplies_missing_stance_calibration(evidence, new_answer))):
+        # Pose requalification can split the ankle support before the visual
+        # review exists. Reclassify from the same raw landmarks once that
+        # independent review is available; do not restore the rejected ankle
+        # lock merely to keep the forefoot's contact candidate alive.
+        landmarks = fco.load_cached_foot_landmarks(selected_video)
+        if landmarks is not None:
+            evidence = fco.add_observed_foot_contacts(evidence, landmarks, source_pose,
+                                                      source_video_path=selected_video)
+            refreshed = True
+            steps.append('distal_ankle_review_patch_refresh')
 
     # A previously persisted dense review must also refresh its derived
     # contacts/material proof before this attempt's first readiness check.
@@ -1691,10 +1996,9 @@ def observe_source_support_stage(
     if (not readiness.get("passed")
             and (answer is None
                  or any(f"{side}Knee" not in answer for side in ("left", "right")))):
-        existing_observation = bso.observe_body_support(
-            selected_video,
-            caption_images,
-            body_support_dir,
+        existing_observation = observe_support_once(
+            candidate_workspace, selected_video, caption_images,
+            contract=contract,
             existing_observation=existing_observation,
             require_knee_observation=True,
             required_observation_fields=bso.body_support_discovery_observation_fields(
@@ -1764,6 +2068,18 @@ def observe_source_support_stage(
                     }
                 existing_observation = dict(existing_observation)
                 existing_observation["contactTimeline"] = timeline
+                if (caption_images is not None
+                        and bso.timeline_needs_nonfoot_visibility_review(timeline)):
+                    existing_observation["nonfootVisibilityReview"] = (
+                        bso.observe_nonfoot_contact_visibility(
+                            selected_video,
+                            source_pose_reference,
+                            {**evidence, "bodySupportObservation": existing_observation},
+                            caption_images,
+                            body_support_dir,
+                            contact_timeline=timeline,
+                        )
+                    )
                 evidence["bodySupportObservation"] = existing_observation
                 refreshed = True
                 timeline_status = str(timeline.get("status") or "unknown")
@@ -2049,9 +2365,10 @@ def observe_source_support_stage(
         )
         if interval_review is not None:
             evidence["stationarySoleIntervalReview"] = interval_review
-            dense_refresh = refresh_source_foot_contacts_from_dense_sole_review(
-                evidence, selected_video, source_pose,
-            )
+            from .sole_transition import reconcile
+            dense_refresh = reconcile(
+                evidence, lambda candidate: refresh_source_foot_contacts_from_dense_sole_review(
+                    candidate, selected_video, source_pose))
             if dense_refresh is not None:
                 evidence = dense_refresh
                 refreshed = True
@@ -2138,6 +2455,21 @@ def observe_source_support_stage(
                  or review_step == "selected_negative_support_review_attached")
             and refreshed and not persisted and persist_evidence):
         persisted = persist_fn(candidate_workspace, source_digest, evidence)
+
+    # Pending inference is decided last: only what the applicable observation, reclassification
+    # and stance review above could not resolve is allowed to fall back to a reconstruction-only
+    # hypothesis. It reads the reconciled evidence and never promotes unknown contact.
+    pending_foot_stage = produce_pending_foot_reconstruction_stage(
+        candidate_workspace, selected_video, contract, evidence, source_pose,
+        source_pose_reference=source_pose_reference, contract_status=contract_status, steps=steps,
+        refreshed=refreshed,
+        persisted=persisted or (bool(refreshed and persist_evidence)
+                                and persist_fn(candidate_workspace, source_digest, evidence)),
+        timeline_status=timeline_status,
+        stationary_sole_review_attempted=interval_review is not None,
+    )
+    if pending_foot_stage is not None:
+        return pending_foot_stage
 
     return _stage_result(
         evidence=evidence, readiness=readiness,

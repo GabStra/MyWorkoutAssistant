@@ -613,7 +613,23 @@ function Get-SourceTurnResumeSignature {
     $entries = foreach ($directory in Get-ChildItem -LiteralPath $resolvedWorkspaceRoot -Directory) {
         $cursorPath = Join-Path $directory.FullName 'bake/source_turn_resume.json'
         if (Test-Path -LiteralPath $cursorPath) {
-            "$($directory.Name):$((Get-FileHash -LiteralPath $cursorPath -Algorithm SHA256).Hash)"
+            # Only cursor content that marks real progress. The file also carries
+            # elapsed seconds and attempt counters that change on every round even
+            # when nothing new was reviewed, which hid a no-progress loop.
+            try {
+                $cursor = Get-Content -LiteralPath $cursorPath -Raw | ConvertFrom-Json
+                $stable = [ordered]@{
+                    next = $cursor.nextCandidateKey
+                    attempted = @($cursor.attemptedCandidateKeys)
+                    videos = @($cursor.attemptedVideoIds)
+                    acknowledged = @($cursor.acknowledgedSourceReviewEvidenceByCandidateKey.PSObject.Properties.Name)
+                } | ConvertTo-Json -Compress -Depth 5
+                $bytes = [System.Text.Encoding]::UTF8.GetBytes($stable)
+                $hash = [System.BitConverter]::ToString([System.Security.Cryptography.SHA256]::HashData($bytes))
+                "$($directory.Name):$hash"
+            } catch {
+                "$($directory.Name):$((Get-FileHash -LiteralPath $cursorPath -Algorithm SHA256).Hash)"
+            }
         }
     }
     return (($entries | Sort-Object) -join '|')

@@ -29,6 +29,7 @@ function docker {
     $script:CapturedDockerArgumentSets += ,@($args)
     $script:WorkerStarted = $true
     $global:LASTEXITCODE = 0
+    if ($args[0] -eq 'image') { return 'sha256:fixture-image' }
     return 'container-id'
 }
 function Test-Path {
@@ -82,8 +83,8 @@ if (
     throw 'Stage split must place preprocessing on physical GPU 1 and prediction on physical GPU 0.'
 }
 if (
-    [Array]::IndexOf($preprocessArgs, 'GVHMR_IMAGE_IDENTITY=container-id') -lt 0 -or
-    [Array]::IndexOf($predictionArgs, 'GVHMR_IMAGE_IDENTITY=container-id') -lt 0
+    [Array]::IndexOf($preprocessArgs, 'GVHMR_IMAGE_IDENTITY=sha256:fixture-image') -lt 0 -or
+    [Array]::IndexOf($predictionArgs, 'GVHMR_IMAGE_IDENTITY=sha256:fixture-image') -lt 0
 ) {
     throw 'Both GVHMR roles must receive the immutable Docker image identity they were started from.'
 }
@@ -98,5 +99,14 @@ $null = Start-GvhmrWarmWorker -SessionDir $SessionDir -MountRoot $MountRoot -Wor
 $gpuArgumentIndex = [Array]::IndexOf($script:CapturedDockerArguments, '--gpus')
 if ($gpuArgumentIndex -lt 0 -or $script:CapturedDockerArguments[$gpuArgumentIndex + 1] -ne 'all') {
     throw 'Legacy single-lane warm worker GPU selection must remain unchanged.'
+}
+
+foreach ($launch in $script:CapturedDockerArgumentSets) {
+    if ($launch[0] -ne 'run') { continue }
+    $pythonIndex = [Array]::IndexOf($launch, 'python')
+    if ($pythonIndex -lt 1 -or $launch[$pythonIndex - 1] -ne 'sha256:fixture-image' -or
+        $launch -notcontains 'GVHMR_IMAGE_IDENTITY=sha256:fixture-image') {
+        throw 'Every worker must launch the same immutable image that its receipt declares.'
+    }
 }
 Write-Host 'Warm GVHMR GPU placement checks passed.'

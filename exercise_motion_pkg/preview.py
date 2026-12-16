@@ -9720,7 +9720,7 @@ def _build_html(
       return new Promise((resolve) => requestAnimationFrame(resolve));
     }}
 
-    async function renderDeterministicFrame(frameIndex) {{
+    async function renderDeterministicFrame(frameIndex, settledBatch = false) {{
       const frames = playbackState.frames ?? [];
       const requested = Number(frameIndex) || 0;
       const boundedIndex = playbackState.loopable && frames.length > 0
@@ -9729,8 +9729,12 @@ def _build_html(
       paused = true;
       refreshPauseLabel();
       frameCursor = boundedIndex;
-      draw();
-      await nextAnimationFrame();
+      // A paused batch has a fixed layout after its first frame. draw()
+      // updates the full pose and camera; PNG readback synchronizes WebGL.
+      if (!settledBatch) {{
+        draw();
+        await nextAnimationFrame();
+      }}
       draw();
       return renderer.domElement.toDataURL("image/png");
     }}
@@ -10211,7 +10215,7 @@ def _build_html(
         configureBakedWearPayloadForReview(exportPayload, options);
         const renderedFrames = [];
         for (const frameIndex of frameIndices) {{
-          renderedFrames.push(await renderDeterministicFrame(frameIndex));
+          renderedFrames.push(await renderDeterministicFrame(frameIndex, renderedFrames.length > 0));
         }}
         return renderedFrames;
       }},

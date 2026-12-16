@@ -64,6 +64,9 @@ class _SourceTurnBudget:
             self.attempts_before = max(0, int(resume.get("sourceTurnAttemptsUsed") or 0))
         except (TypeError, ValueError):
             self.attempts_before = 0
+        self.refunded_keys = {
+            str(key) for key in (resume.get("sourceTurnRefundedAttemptKeys") or []) if str(key).strip()
+        } if isinstance(resume.get("sourceTurnRefundedAttemptKeys") or [], list) else set()
         try:
             self.recoverable_failures = max(
                 0, int(resume.get("sourceTurnRecoverableFailures") or 0)
@@ -120,6 +123,18 @@ class _SourceTurnBudget:
     def begin_attempt(self) -> None:
         self.attempts_used += 1
 
+    def refund_attempt(self, candidate_key: str | None = None) -> None:
+        """Return an attempt that made no new decision (an alias of an already-exhausted cut).
+
+        The attempt budget bounds distinct source decisions, so an alias whose evidence is
+        already known to be exhausted for unchanged dependencies must not consume it.
+        """
+        self.attempts_used = max(self.attempts_before, self.attempts_used - 1)
+        if candidate_key:
+            # Persisted so the next turn's reconciliation against attempted keys does not
+            # charge the refunded aliases again.
+            self.refunded_keys.add(str(candidate_key))
+
     def record_recoverable_failure(self) -> bool:
         self.recoverable_failures += 1
         return self.recoverable_failures < MAX_RECOVERABLE_SOURCE_REVIEW_FAILURES_PER_TURN
@@ -173,6 +188,7 @@ class _SourceTurnBudget:
             "sourceTurnWaitTimeoutSeconds": self.wait_timeout_seconds,
             "sourceTurnActivePlusWaitSeconds": round(elapsed + excluded_wait, 3),
             "sourceTurnAttemptsUsed": self.attempts_used,
+            "sourceTurnRefundedAttemptKeys": sorted(self.refunded_keys),
             "sourceTurnRecoverableFailures": self.recoverable_failures,
             "sourceTurnTimeoutSeconds": self.timeout_seconds,
             "sourceTurnAttemptLimit": self.attempt_limit,

@@ -8,6 +8,7 @@ from exercise_motion_pkg.acceptance import (
     selected_artifact_identity,
     selected_fit_receipt_problem,
 )
+from exercise_motion_pkg.source_frame_clock import reuse_verified_clock_decodes
 from exercise_motion_pkg.artifact_state import (
     BOUNDED_MOVEMENT_REBAKE,
     BOUNDED_MOVEMENT_SELECTION,
@@ -58,6 +59,7 @@ import json
 import math
 import os
 import re
+import collections
 import shutil
 import statistics
 import subprocess
@@ -86,6 +88,7 @@ from exercise_motion_pkg.contact_constraints import is_observed_ground_contact, 
 from exercise_motion_pkg.foot_contact_observation import (
     POLICY_VERSION as FOOT_CONTACT_POLICY_VERSION,
     add_observed_foot_contacts,
+    foot_patch_freshness,
     copy_foot_landmark_cache,
     load_cached_foot_landmarks,
     observe_foot_landmarks,
@@ -192,6 +195,7 @@ from exercise_motion_pkg.segment_detection import (
     build_frame_contact_sheets,
     classify_support_dominance_from_frames,
     detect_exercise_segment,
+    probe_detection_cache,
     draw_contact_sheet_tile_label,
     extract_json_object,
     extract_window_frames,
@@ -283,6 +287,7 @@ from exercise_motion_pkg.youtube import (
     truncate_text,
     youtube_preview_cache_stem,
 )
+from exercise_motion_pkg.source_work_receipts import digest_json
 from exercise_motion_pkg.chunking import (
     estimate_chunking,
     frames_for_chunk_seconds,
@@ -359,6 +364,10 @@ ARTIFACT_RETENTION_PRUNE_FILE_PATTERNS = (
     "*.npz",
 )
 ARTIFACT_RETENTION_SAMPLE_LIMIT = 40
+# Cache-owned trees shared across candidates and attempts. Whole bundles here are
+# claimed by receipts; stripping individual files corrupts them, so generic
+# candidate-artifact pruning never enters them.
+ARTIFACT_RETENTION_SHARED_CACHE_DIR_NAMES = frozenset(("source-review-cache", "source-question-cache"))
 
 FULL_CLIP_PAYLOAD_RETENTION_DIRECTORY = "wear"
 FULL_CLIP_PAYLOAD_RETENTION_FILENAME_PREFIX = "full-clip-bake-payload"
@@ -1203,6 +1212,8 @@ class RankedCandidate:
     exercise_slug: str
     candidate: dict[str, Any]
 
+    retained_workspace: tuple[str, str] | None = field(default=None, compare=False, repr=False)
+
     @property
     def url(self) -> str | None:
         value = self.candidate.get("url") or self.candidate.get("videoUrl") or self.candidate.get("webpageUrl")
@@ -1225,6 +1236,8 @@ class RankedCandidate:
 
     @property
     def workspace_slug(self) -> str:
+        if self.retained_workspace and self.retained_workspace[0] == ranked_candidate_attempt_key(self):
+            return self.retained_workspace[1]
         identity = self.video_id or self.title or str(self.candidate_rank + 1)
         base_slug = f"{self.exercise_slug}-{self.candidate_rank + 1:03d}-{identity}"
         source_window_attempt = parse_optional_int(self.candidate.get("sourceWindowAttemptIndex"))
@@ -1459,6 +1472,11 @@ _TERMINAL_BOOKKEEPING_KEYS = {
     "executionSeconds", "manifestUpdatedAt", "waveId", "runId", "attemptId",
     "traceId", "candidateJsonPath", "selectedCandidateJsonPath", "candidateWorkspace",
     "workspacePath",
+    # Wall-clock measurements and budget-derived request limits are re-measured on
+    # every attempt; they describe the run, not the evidence being judged.
+    "generationTimings", "generationElapsedSeconds", "analysisElapsedSeconds",
+    "sourceCutRenderSeconds", "sourceCutVlmSeconds",
+    "sourceCutDeterministicConfirmationSeconds", "sourceCutVlmRequestTimeoutSeconds",
 }
 
 
@@ -1472,6 +1490,83 @@ def _without_terminal_bookkeeping(item: Any) -> Any:
     if isinstance(item, list):
         return [_without_terminal_bookkeeping(nested) for nested in item]
     return item
+
+
+def _without_path_fields(item: Any) -> Any:
+    if isinstance(item, dict):
+        return {key: _without_path_fields(value) for key, value in item.items()
+                if not str(key).casefold().endswith(("path", "paths"))}
+    if isinstance(item, list):
+        return [_without_path_fields(value) for value in item]
+    return item
+
+
+@dataclass(frozen=True)
+class InferenceInterval:
+    source_path: Path
+    selected_start: float
+    selected_end: float
+    start: float
+    end: float
+
+
+def reconstruction_inference_padding_seconds(selection: Any) -> float:
+    """Connected exact cuts are reconstructed from the selected cut itself, unpadded."""
+    exact = isinstance(selection, dict) and "connectedExactCutReview" in selection
+    return 0.0 if exact else RECONSTRUCTION_INFERENCE_CONTEXT_PADDING_SECONDS
+
+
+def resolve_reconstruction_inference_interval(selection: Any, padding_seconds: float) -> InferenceInterval | None:
+    """The parent-source interval RECONSTRUCTION is cut from, or None when it uses the selected cut.
+
+    Shared by preparation and by the effective-input identity so they cannot diverge.
+    """
+    if padding_seconds <= 0.0 or not isinstance(selection, dict):
+        return None
+    selected_span = selection.get("selectedSpan")
+    source_path_value = selection.get("detectionSourceVideoPath")
+    if not isinstance(selected_span, dict) or not source_path_value:
+        selected_span = selection.get("selectedSpanInOriginalSource")
+        source_path_value = selection.get("sourceVideoPath")
+    if not isinstance(selected_span, dict) or not source_path_value:
+        return None
+    selected_start = parse_optional_float(selected_span.get("startSeconds"))
+    selected_end = parse_optional_float(selected_span.get("endSeconds"))
+    source_path = Path(str(source_path_value)).expanduser().resolve()
+    if (selected_start is None or selected_end is None or selected_end <= selected_start
+            or not source_path.exists()):
+        return None
+    try:
+        source_duration = read_basic_video_metadata(source_path).duration_seconds
+    except Exception:
+        return None
+    inference_start = max(0.0, selected_start - padding_seconds)
+    inference_end = min(source_duration, selected_end + padding_seconds)
+    if inference_end <= inference_start:
+        return None
+    return InferenceInterval(source_path, selected_start, selected_end, inference_start, inference_end)
+
+
+def reconstruction_input_plan(selection: Any) -> tuple[dict[str, Any], Path | None]:
+    """What determines the video RECONSTRUCTION will see, without preparing it.
+
+    Equal selected-cut bytes do not imply equal inputs: ordinary cuts are re-cut from
+    the parent source with context padding, connected exact cuts use the selected cut
+    unpadded and skip stabilization. The plan keeps the cut kind, the resolved
+    interval and the parent source identity.
+    """
+    exact = isinstance(selection, dict) and "connectedExactCutReview" in selection
+    padding = reconstruction_inference_padding_seconds(selection)
+    plan: dict[str, Any] = {"paddingSeconds": padding, "exactConnectedCut": exact, "mode": "selected_cut_only"}
+    if exact:
+        plan["connectedExactCutReview"] = _without_terminal_bookkeeping(
+            _without_path_fields(selection["connectedExactCutReview"]))
+    interval = resolve_reconstruction_inference_interval(selection, padding)
+    if interval is None:
+        return plan, None
+    plan.update(mode="padded_source_interval", inferenceStartSeconds=round(interval.start, 6),
+                inferenceEndSeconds=round(interval.end, 6))
+    return plan, interval.source_path
 
 
 def _terminal_decision_json_identity(path: Path) -> str | None:
@@ -1488,8 +1583,15 @@ def candidate_decision_identity(
     candidate: RankedCandidate | dict[str, Any],
     request: BakeAndRankRequest,
     prepared_video_path: Path | None = None,
+    *,
+    effective_input: bool = False,
 ) -> str | None:
     """Fingerprint the evidence and active policy behind a candidate quality decision.
+
+    ``effective_input`` drops alias bookkeeping (attempt key, requested window, parent
+    source path, per-alias support/clock paths) and keeps only what determines the
+    raw reconstruction verdict: cut media bytes, source pose reference, clock content,
+    contract, runtime identity, settings and decision code.
 
     A terminal decision can be reused only while the exact source bytes, interval,
     exercise contract, evidence, runtime quality settings, and decision code match.
@@ -1521,7 +1623,12 @@ def candidate_decision_identity(
         retained_selected_video if retained_selected_video.is_file() else ranked.video_path
     )
     if source_path is None or not source_path.is_file():
-        return None
+        # A candidate rejected before reconstruction never gets a selected cut; the
+        # retained parent source is the exact content that was judged.
+        retained_parent_source = candidate_workspace / "source" / "source.mp4"
+        if not retained_parent_source.is_file():
+            return None
+        source_path = retained_parent_source
     source_path = source_path.expanduser().resolve()
     if prepared_video_path is not None and source_path.parent.name == "input":
         candidate_workspace = source_path.parent.parent
@@ -1532,6 +1639,17 @@ def candidate_decision_identity(
         candidate_workspace / "segment_detection" / "exact_source_phase_validation.json",
         source_path.with_suffix(".source_frame_clock.json"),
     ]
+    effective_clock = None
+    if effective_input:
+        evidence_paths = [candidate_workspace / "segment_detection" / "exact_source_pose_reference.json"]
+        try:
+            effective_clock = _without_terminal_bookkeeping({
+                key: value for key, value in loads_reconstruction_metadata(
+                    source_path.with_suffix(".source_frame_clock.json").read_text(encoding="utf-8")).items()
+                if key not in {"sourceVideoPath", "outputVideoPath", "parentOutputVideoPath"}
+            })
+        except (OSError, ValueError, TypeError, AttributeError):
+            return None
     # Bind a parent-source clock receipt as well as the selected-cut receipt.
     # The selected pose can be cut-relative while reconstruction is already on
     # the parent clock, so either receipt changing must reopen the decision.
@@ -1545,6 +1663,8 @@ def candidate_decision_identity(
     cleaned_path = candidate_workspace / "cleaned" / "motion.cleaned.json"
     semantic_cleaned_evidence = None
     try:
+        if effective_input:
+            raise OSError("effective input identity ignores prior outputs")
         cleaned = loads_reconstruction_metadata(cleaned_path.read_text(encoding="utf-8"))
         reconstruction = cleaned.get("metadata", {}).get("reconstruction", {})
         clock_identity = reconstruction.get("sourceFrameClock", {}) if isinstance(reconstruction, dict) else {}
@@ -1563,7 +1683,7 @@ def candidate_decision_identity(
     except (OSError, ValueError, TypeError, AttributeError):
         pass
     evidence_root = candidate_workspace / "segment_detection"
-    if evidence_root.is_dir():
+    if evidence_root.is_dir() and not effective_input:
         evidence_paths.extend(evidence_root.glob("body_support/*.json"))
         evidence_paths.extend(evidence_root.glob("pre_reconstruction_source_candidates/source_candidate_*/contact_sheet_evidence.json"))
         evidence_paths.extend(evidence_root.glob("pre_reconstruction_source_candidates/source_candidate_*/boundary_review.json"))
@@ -1591,7 +1711,12 @@ def candidate_decision_identity(
             return
 
     add_media_identity("selectedVideo", source_path)
-    add_media_identity("parentSourceVideo", parent_source_path)
+    input_plan: dict[str, Any] | None = None
+    if effective_input:
+        input_plan, plan_source = reconstruction_input_plan(selection)
+        add_media_identity("reconstructionSourceVideo", plan_source)
+    if not effective_input:
+        add_media_identity("parentSourceVideo", parent_source_path)
     for label, value in (
         ("bodyModel", request.body_model_root),
         ("llamaModel", request.llama_cpp_model),
@@ -1661,11 +1786,13 @@ def candidate_decision_identity(
         "decisionCodeContentIdentities": code_content_identities,
         "jsonEvidenceIdentities": json_evidence_identities,
         "cleanedSemanticEvidence": semantic_cleaned_evidence,
-        "attemptKey": ranked_candidate_attempt_key(ranked),
-        "candidateWindow": source_chunk_hint_manifest(ranked.source_chunk_hint),
+        "effectiveInputClock": effective_clock,
+        **({"reconstructionInputPlan": input_plan} if effective_input else {}),
+        "attemptKey": None if effective_input else ranked_candidate_attempt_key(ranked),
+        "candidateWindow": None if effective_input else source_chunk_hint_manifest(ranked.source_chunk_hint),
         "candidateContract": candidate_contract,
         "authoritativeExerciseContext": request.authoritative_exercise_motion_context,
-        "sourceEvidence": {
+        "sourceEvidence": {} if effective_input else {
             key: payload.get(key)
             for key in (
                 "sourceIntervalAuthority", "preReconstructionSourceIntervalAuthority",
@@ -1696,6 +1823,163 @@ def candidate_decision_identity(
         },
     }
     return cache_key(_without_terminal_bookkeeping(settings), inputs)
+
+
+def _effective_input_rejection_path(candidate_workspace: Path, effective_identity: str) -> Path:
+    # One receipt per effective input, beside the aliases that share it.
+    return candidate_workspace.parent / "effective-input-rejections" / f"{effective_identity}.json"
+
+
+def load_effective_input_rejection(candidate_workspace: Path, effective_identity: str) -> dict[str, Any] | None:
+    """Return a stored raw-validation rejection for byte-equivalent inputs, else None.
+
+    Only a rejection is ever reused, never an acceptance, and only for an exact
+    effective-input identity (cut media, pose reference, clock, contract, runtime,
+    settings, decision code): any change misses and the candidate is reprocessed.
+    """
+    path = _effective_input_rejection_path(candidate_workspace, effective_identity)
+    try:
+        receipt = loads_reconstruction_metadata(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, TypeError):
+        return None
+    gate = receipt.get("gate") if isinstance(receipt, dict) else None
+    if not _gate_is_genuine_rejection(gate) or receipt.get("effectiveInputIdentity") != effective_identity:
+        return None
+    return receipt
+
+
+_EXECUTION_FAILURE_MARKERS = ("execution_failed", "exception", "traceback", "unavailable", "timed_out", "error")
+
+
+def _gate_is_genuine_rejection(gate: Any) -> bool:
+    """A reusable rejection names real validation reasons, never a crashed or unavailable check."""
+    if not isinstance(gate, dict) or gate.get("passed") is not False:
+        return False
+    reasons = gate.get("rejectionReasons")
+    if not isinstance(reasons, list) or not reasons:
+        return False
+    text = " ".join(str(item).casefold() for item in (*reasons, gate.get("failureClass") or "", gate.get("error") or ""))
+    return not any(marker in text for marker in _EXECUTION_FAILURE_MARKERS)
+
+
+def store_effective_input_rejection(
+    candidate_workspace: Path, effective_identity: str, gate: dict[str, Any],
+) -> None:
+    if not _gate_is_genuine_rejection(gate):
+        return
+    path = _effective_input_rejection_path(candidate_workspace, effective_identity)
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        temporary = path.with_name(f"{path.name}.{os.getpid()}.tmp")
+        temporary.write_text(json.dumps({
+            "schemaVersion": 1, "effectiveInputIdentity": effective_identity, "gate": gate,
+            "sourceWorkspace": str(candidate_workspace),
+            "recordedAt": datetime.now(timezone.utc).isoformat(),
+        }), encoding="utf-8")
+        temporary.replace(path)
+    except OSError:
+        pass  # reuse is an optimization; failing to record it must not fail the candidate
+
+
+def pending_inference_dependency_token(evidence: Any, preflight: Any) -> str:
+    """What a pending-inference outcome depends on besides the effective input.
+
+    Endpoint review content, the reconstruction hypotheses and the active evidence policies;
+    the independent-validator availability is part of the decision code in the identity.
+    """
+    from .source_observability import evidence_digest
+    from .source_support_tracking import FOOT_MATERIAL_POLICY_VERSION
+
+    evidence = evidence if isinstance(evidence, dict) else {}
+    review = evidence.get("sourceFootEndpointObservation", evidence.get("bodySupportObservation"))
+    payload = {
+        "endpointReview": (review or {}).get("footEndpointEvidence") if isinstance(review, dict) else None,
+        "reviewIdentity": (review or {}).get("reviewIdentity") if isinstance(review, dict) else None,
+        # Alias bookkeeping hashes (clock/receipt/manifest bytes embed per-alias paths) are
+        # already covered by the effective identity's path-free clock content.
+        "hypotheses": {
+            key: value for key, value in ((preflight or {}).get("footReconstructionHypotheses") or {}).items()
+            if key not in {"clockSha256", "selectedClockReceiptSha256", "sourceManifestSha256"}
+        } if isinstance(preflight, dict) else None,
+        "requirements": (preflight or {}).get("pendingInferenceRequirements") if isinstance(preflight, dict) else None,
+        "policies": [SOURCE_POSE_SUPPORT_EVIDENCE_POLICY_VERSION, FOOT_MATERIAL_POLICY_VERSION,
+                     "independent_support_validation_unavailable"],
+        "code": {name: file_sha256(Path(__file__).resolve().parent / name)
+                 for name in ("inferred_foot_support.py", "source_support_stage.py")},
+    }
+    return evidence_digest(_without_path_fields(payload))
+
+
+def _pending_inference_receipt_path(candidate_workspace: Path, identity: str, token: str) -> Path:
+    digest = hashlib.sha256(f"{identity}|{token}".encode("utf-8")).hexdigest()
+    return candidate_workspace.parent / "effective-input-pending" / f"{digest}.json"
+
+
+def record_pending_inference_terminal_disposition(
+    candidate_workspace: Path, selected_video: Path, contract: dict[str, Any] | None, pending: Any,
+) -> None:
+    """Let the source stage skip reconstruction of this exact cut until a dependency changes."""
+    if not pending_inference_is_terminal(pending):
+        return
+    from .source_support_stage import support_dependency_fingerprint
+    from .source_work_receipts import write_disposition
+
+    try:
+        cut, fingerprint = support_dependency_fingerprint(candidate_workspace, selected_video, contract)
+        write_disposition(
+            candidate_workspace.parent / "source-review-cache" / "cut-dispositions", cut,
+            status="pending_inference_terminal", fingerprint=fingerprint,
+            reason=str((pending.get("materialInference") or {}).get("reason") or "diagnostic_complete"),
+            detail={"reasons": [str((pending.get("materialInference") or {}).get("reason")
+                                    or "diagnostic_complete")]})
+    except OSError:
+        pass  # reuse is an optimization; failing to record it must not fail the candidate
+
+
+def pending_inference_is_terminal(pending: Any) -> bool:
+    """Whether a pending outcome cannot change without new evidence, policy or code.
+
+    Either the diagnostic fit completed with artifacts, or material inference itself reported a
+    definitive ``unavailable`` result (a deterministic function of the same inputs and code).
+    """
+    if not isinstance(pending, dict):
+        return False
+    if pending.get("diagnosticBakeStarted") is True and pending.get("diagnosticArtifactCount"):
+        return True
+    return (pending.get("materialInference") or {}).get("status") == "unavailable"
+
+
+def load_pending_inference_receipt(candidate_workspace: Path, identity: str, token: str) -> dict[str, Any] | None:
+    path = _pending_inference_receipt_path(candidate_workspace, identity, token)
+    try:
+        receipt = loads_reconstruction_metadata(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, TypeError):
+        return None
+    pending = receipt.get("pendingSupportInference") if isinstance(receipt, dict) else None
+    if (not isinstance(pending, dict) or receipt.get("effectiveInputIdentity") != identity
+            or receipt.get("dependencyToken") != token or not pending_inference_is_terminal(pending)):
+        return None
+    return receipt
+
+
+def store_pending_inference_receipt(
+    candidate_workspace: Path, identity: str, token: str, pending: dict[str, Any],
+) -> None:
+    """Record a terminal pending outcome; a crashed or partial diagnostic fit is never reusable."""
+    if not pending_inference_is_terminal(pending):
+        return
+    path = _pending_inference_receipt_path(candidate_workspace, identity, token)
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        temporary = path.with_name(f"{path.name}.{os.getpid()}.tmp")
+        temporary.write_text(json.dumps({
+            "schemaVersion": 1, "effectiveInputIdentity": identity, "dependencyToken": token,
+            "pendingSupportInference": pending, "sourceWorkspace": str(candidate_workspace),
+            "recordedAt": datetime.now(timezone.utc).isoformat(),
+        }, default=str), encoding="utf-8")
+        temporary.replace(path)
+    except OSError:
+        pass
 
 
 def load_previous_terminal_candidate_results(workspace: Path) -> dict[str, dict[str, Any]]:
@@ -2021,6 +2305,50 @@ def source_window_video_duration_seconds(ranked_candidate: RankedCandidate) -> f
     return None
 
 
+_DETECTION_IDENTITY_NON_SEMANTIC_VLM_SETTINGS = frozenset({
+    "llama_cpp_base_url", "llama_cpp_parallel", "llama_cpp_threads_http",
+    "llama_cpp_request_timeout_seconds", "llama_cpp_server_startup_timeout_seconds",
+    "llama_cpp_auto_start_server", "llama_cpp_shared_server", "llama_cpp_fit", "llama_cpp_fit_ctx",
+    "llama_cpp_fit_target", "llama_cpp_mmap", "llama_cpp_mlock", "llama_cpp_cont_batching",
+    "llama_cpp_ctx_size", "llama_cpp_cache_reuse",
+})
+
+
+def detection_executor_identity(
+    request: BakeAndRankRequest, *, segment_model: str, shared_session: bool,
+) -> dict[str, Any] | None:
+    """Identity of what executes segment-detection windows, or None if unverifiable.
+
+    Model and projector files are identified by content (hashed once per
+    process), together with the sampling policy and the code outside
+    segment_detection.py that prepares frames and builds requests.
+    """
+    try:
+        settings = build_llama_cpp_vision_settings(request)
+        if not shared_session:
+            settings = replace(settings, llama_cpp_model=segment_model)
+        # Endpoint, slot count, memory placement and timeouts change throughput
+        # or capacity, never what a completed deterministic request says.
+        model = {key: value for key, value in (source_review_model_identity(settings) or {}).items()
+                 if key not in _DETECTION_IDENTITY_NON_SEMANTIC_VLM_SETTINGS}
+        code = [
+            inspect.getsource(LazyLlamaCppVisionSession),
+            inspect.getsource(LlamaCppVisionRanker),
+            inspect.getsource(_static_challenge_crop_provider),
+        ]
+    except (OSError, TypeError, RuntimeError):
+        return None
+    model_files = [model.get(name) for name in ("llama_cpp_model", "llama_cpp_mmproj")]
+    if not model or not all(isinstance(item, dict) for item in model_files):
+        return None
+    return {
+        "model": model,
+        "sampling": [SEGMENT_DETECTION_VLM_MAX_TOKENS, SEGMENT_DETECTION_VLM_TEMPERATURE,
+                     SEGMENT_DETECTION_VLM_TOP_P, SEGMENT_DETECTION_VLM_DISABLE_REASONING],
+        "code": hashlib.sha256("\n".join(code).encode("utf-8")).hexdigest(),
+    }
+
+
 def resolved_segment_max_seconds(
     request: BakeAndRankRequest,
     *,
@@ -2309,12 +2637,11 @@ def source_window_pose_measurement_cache_dir(
     workspace = getattr(request, "workspace", None)
     if workspace is None:
         return None
-    return (
-        Path(workspace)
-        / "source-review-cache"
-        / "exact-source-phase"
-        / "exact_source_pose_measurements"
-    )
+    return _exact_measurement_dir(Path(workspace))
+
+
+def _exact_measurement_dir(bake_workspace: Path) -> Path:
+    return bake_workspace / "source-review-cache" / "exact-source-phase" / "exact_source_pose_measurements"
 
 
 def source_pose_prefilter_payload_from_pose_measurement(
@@ -3005,6 +3332,71 @@ def ranked_candidate_with_parent_source_window_fallback(
     return updated
 
 
+def _reuse_ranked_workspaces(candidates, request):
+    """Resolve legacy ranked directories, not decisions, for the same source request.
+
+    Bind only a complete retained source selection to known source bytes. Its
+    normal stage checkpoints still decide whether the work can actually be used.
+    """
+    workspace = getattr(request, 'workspace', None)
+    if not workspace or not Path(workspace).is_dir():
+        return candidates
+    root = Path(workspace).resolve()
+    entries = [path for path in root.iterdir() if path.is_dir() and not path.is_symlink()
+               and not path.is_junction()]
+    resolved = []
+    reserved = {c.workspace_slug for c in candidates}
+    digests = {}
+    for c in candidates:
+        hint = c.source_chunk_hint
+        if not c.video_id or hint is None or c.candidate.get('sourceWindowParentFallback'):
+            resolved.append(c)
+            continue
+        # The numeric rank is the only slug component allowed to vary. Check
+        # the full unrounded window too: the slug itself can be truncated.
+        prefix = slugify(c.exercise_slug) + '-'
+        matches = []
+        for path in entries:
+            if path.name in reserved and path.name != c.workspace_slug:
+                continue
+            if not path.name.startswith(prefix):
+                continue
+            rank = path.name[len(prefix):].split('-', 1)[0]
+            if not rank.isdigit() or not 1 <= int(rank) <= 999999:
+                continue
+            if replace(c, candidate_rank=int(rank)-1).workspace_slug != path.name:
+                continue
+            selection = path / 'segment_detection' / 'segment_selection.json'
+            if not selection.is_file() or not (path / 'generation_checkpoint.json').is_file():
+                continue
+            try:
+                meta = json.loads(selection.read_bytes())
+                window = meta['sourceChunkHint']
+                if (meta['exerciseName'] != c.exercise_name
+                        or window['startSeconds'] != hint.start_seconds
+                        or window['endSeconds'] != hint.end_seconds):
+                    continue
+                source = c.video_path
+                cache = getattr(request, 'youtube_source_cache_dir', None)
+                if source is None and cache:
+                    source = find_cached_youtube_source(Path(cache), youtube_source_cache_stem(c))
+                if source is None or not source.is_file():
+                    continue
+                if source not in digests:
+                    digests[source] = file_sha256(source)
+                if digests[source] != meta['sourceVideoSha256']:
+                    continue
+            except (OSError, KeyError, TypeError, ValueError):
+                continue
+            matches.append(path.name)
+        if matches:
+            alias = min(matches)
+            reserved.add(alias)
+            c = replace(c, retained_workspace=(ranked_candidate_attempt_key(c), alias))
+        resolved.append(c)
+    return resolved
+
+
 def expand_ranked_candidates_for_source_windows(
     candidates: list[RankedCandidate],
     *,
@@ -3050,7 +3442,7 @@ def expand_ranked_candidates_for_source_windows(
                 expanded.append(group[variant_index])
     if max_source_window_attempts > 0:
         expanded = expanded[:max_source_window_attempts]
-    return expanded
+    return _reuse_ranked_workspaces(expanded, request)
 
 
 def reconstruction_priority_score(ranked_candidate: RankedCandidate) -> float | None:
@@ -3093,8 +3485,17 @@ def reconstruction_priority_score(ranked_candidate: RankedCandidate) -> float | 
     # reconstruction queue. Keep it as a bounded ordering signal so repeated
     # low-yield sources do not consume the first expensive reconstruction slot.
     outcome_adjustment = 0.15 * max(-1.0, min(1.0, prior_score or 0.0))
+    from .source_observability import (
+        support_observability_assessment, support_observability_ranking_adjustment,
+    )
+    # Measured, contract-scoped: a source known to hide a required support foot ranks lower.
+    # Unmeasured sources stay neutral, so different footage is tried first without a rejection.
+    support_adjustment = support_observability_ranking_adjustment(support_observability_assessment(
+        (ranked_candidate.candidate.get("visionPayload") or {}).get("supportObservability"),
+        source_window_motion_contract_from_candidate(ranked_candidate.candidate)))
     return max(0., min(1., score + observability_ranking_adjustment(
-        pose.get("reconstructionObservability")) - view_penalty + outcome_adjustment))
+        pose.get("reconstructionObservability")) - view_penalty + outcome_adjustment
+        + support_adjustment))
 
 
 def candidate_requires_depth_observable_lying_support(
@@ -3364,8 +3765,11 @@ def review_item_attempt_key(item: ReviewItem) -> str:
 
 class RawMotionRejected(RuntimeError):
     """Non-repairable raw reconstruction, before expensive preview processing."""
-    def __init__(self, gate: dict[str, Any]) -> None:
+    def __init__(self, gate: dict[str, Any], *, effective_input_identity: str | None = None,
+                 reused_from: str | None = None) -> None:
         self.gate = gate
+        self.effective_input_identity = effective_input_identity
+        self.reused_from = reused_from
         super().__init__("Raw motion rejected: " + ", ".join(gate.get("rejectionReasons", [])))
 
 
@@ -4113,6 +4517,20 @@ def _cancel_and_drain_executor(executor: Any, futures: Iterable[Any]) -> None:
     executor.shutdown(wait=True, cancel_futures=True)
 
 
+def remaining_budget_cannot_complete_request(
+    remaining_seconds: float, fastest_observed_success_seconds: float | None,
+) -> bool:
+    """True when the turn budget left is shorter than any request has ever taken.
+
+    The bound is measured from this session's own successful requests; with no
+    observation there is no basis to refuse a request.
+    """
+    return (
+        fastest_observed_success_seconds is not None
+        and remaining_seconds < fastest_observed_success_seconds
+    )
+
+
 class CandidateWallTimeBudgetExpired(TimeoutError):
     """A candidate deadline, rather than the VLM service, ended a request."""
 
@@ -4268,6 +4686,7 @@ class LazyLlamaCppVisionSession:
         self.co_resident_declined_count = 0
         self.co_resident_oom_fallback_count = 0
         self._exclusive_batch_open = False
+        self._fastest_successful_request_seconds: float | None = None
         self._candidate_deadlines: ContextVar[float | None] = ContextVar(
             f"vision_candidate_deadline_{id(self)}",
             default=None,
@@ -4495,6 +4914,15 @@ class LazyLlamaCppVisionSession:
                 raise CandidateWallTimeBudgetExpired(
                     "Candidate wall-time budget expired before the next VLM request."
                 )
+            if remaining_budget_cannot_complete_request(remaining_seconds, self._fastest_successful_request_seconds):
+                with self._condition:
+                    self._active_calls = max(0, self._active_calls - 1)
+                    self._shared_request_released_locked()
+                    if self._active_calls == 0:
+                        self._condition.notify_all()
+                raise CandidateWallTimeBudgetExpired(
+                    "Remaining candidate budget is shorter than any completed VLM request; not submitting."
+                )
             requested_timeout = float(kwargs.get("request_timeout_seconds") or 0.0)
             candidate_budget_limited_request = requested_timeout <= 0.0 or remaining_seconds < requested_timeout
             kwargs["request_timeout_seconds"] = (
@@ -4509,7 +4937,12 @@ class LazyLlamaCppVisionSession:
             # helpers above): one admitted request, one in-flight counter.
             with suspend_shared_llama_request_publisher():
                 try:
-                    return ranker.client.caption_images(*args, **kwargs)
+                    result = ranker.client.caption_images(*args, **kwargs)
+                    elapsed = time.perf_counter() - request_started
+                    with self._condition:
+                        fastest = self._fastest_successful_request_seconds
+                        self._fastest_successful_request_seconds = elapsed if fastest is None else min(fastest, elapsed)
+                    return result
                 except Exception as exc:
                     if candidate_budget_limited_request and is_critical_vlm_interaction_error(exc):
                         raise CandidateWallTimeBudgetExpired(
@@ -4966,6 +5399,7 @@ def load_ranked_candidates_manifest(
             candidates,
             source_outcome_index=source_outcome_index,
         )
+        attach_measured_support_observability(candidates, source_outcome_index=source_outcome_index)
     reviewed_candidates = [
         candidate
         for candidate in candidates
@@ -4974,6 +5408,22 @@ def load_ranked_candidates_manifest(
     if reviewed_candidates and not include_fallback_candidates:
         return reviewed_candidates
     return candidates
+
+
+def attach_measured_support_observability(
+    candidates: list[RankedCandidate], *, source_outcome_index: Path | None,
+) -> None:
+    """Attach measured per-video foot visibility; interpretation stays contract-scoped."""
+    from .source_observability import load_support_observability, support_observability_root
+    root = support_observability_root(source_outcome_index)
+    if root is None:
+        return
+    for candidate in candidates:
+        measurement = load_support_observability(root, candidate.video_id)
+        payload = candidate.candidate.get("visionPayload")
+        if measurement is None or not isinstance(payload, dict):
+            continue
+        candidate.candidate["visionPayload"] = {**payload, "supportObservability": measurement}
 
 
 def refresh_ranked_candidates_source_outcome_prior(
@@ -8217,6 +8667,7 @@ def source_selection_clearance_for_workspace(
     }
 
 
+@reuse_verified_clock_decodes
 def apply_materialized_output_acceptance_gate(
     selected: SelectedArtifact,
     *,
@@ -11023,6 +11474,10 @@ def two_scale_topology_verification_passed(
 def source_review_model_identity(settings: Any) -> dict[str, Any] | None:
     identity = ({key: value for key, value in vars(settings).items()
                  if key.startswith("llama_cpp_")} if settings is not None else {})
+    if identity.get("llama_cpp_ngram_draft") is None:
+        identity.pop("llama_cpp_ngram_draft", None)  # Keep existing ordinary receipts usable.
+    else:
+        identity["llama_cpp_ngram_draft"] = list(identity["llama_cpp_ngram_draft"])
     return vlm_settings_with_file_identities(identity)
 
 
@@ -14470,6 +14925,7 @@ def source_pose_reference_for_materialized_review(
     return trimmed
 
 
+@reuse_verified_clock_decodes
 def materialized_output_acceptance_metrics(
     item: ReviewItem,
     ranking: LoopRanking,
@@ -14500,14 +14956,26 @@ def materialized_output_acceptance_metrics(
     )
     if used_legacy_pose_inferred_reconstruction_input_rotation(item.candidate_workspace):
         rejection_reasons.append("materialized_legacy_pose_inferred_reconstruction_input_rotation")
+    # All six read-only metrics refer to the same serialized movement.
+    # Never substitute the in-memory proposal for the file being reviewed.
     try:
-        motion_metrics = compute_motion_strength_metrics(item.skeleton_path)
+        snapshot = loads_reconstruction_metadata(item.skeleton_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        snapshot = None
+
+    def metric_input():
+        if not isinstance(snapshot, dict):
+            raise ValueError("Materialized skeleton unavailable")
+        return snapshot
+
+    try:
+        motion_metrics = compute_motion_strength_metrics_from_payload(metric_input())
     except Exception:
         motion_metrics = empty_motion_strength_metrics()
         skipped_reasons.append("materialized_motion_metrics_unavailable")
     try:
-        readability_metrics = compute_preview_readability_metrics(
-            item.skeleton_path,
+        readability_metrics = compute_preview_readability_metrics_from_payload(
+            metric_input(),
             camera_yaw_degrees=optional_float_or_default(
                 item.settings_options.get("cameraYawDegrees"),
                 FIXED_PREVIEW_CAMERA_YAW_DEGREES,
@@ -14517,23 +14985,23 @@ def materialized_output_acceptance_metrics(
         readability_metrics = {"previewReadabilityScore": None}
         skipped_reasons.append("materialized_preview_readability_metrics_unavailable")
     try:
-        kinematic_metrics = compute_kinematic_plausibility_metrics(item.skeleton_path)
+        kinematic_metrics = compute_kinematic_plausibility_metrics_from_payload(metric_input())
     except Exception:
         kinematic_metrics = {"kinematicPlausibilityScore": None, "severeArtifact": False,
                              "required": True, "available": False, "passed": None}
         skipped_reasons.append("materialized_kinematic_metrics_unavailable")
     try:
-        hand_lock_arm_metrics = compute_hand_lock_arm_distortion_metrics(item.skeleton_path)
+        hand_lock_arm_metrics = compute_hand_lock_arm_distortion_metrics_from_payload(metric_input())
     except Exception:
         hand_lock_arm_metrics = {"severeArmDistortion": False}
         skipped_reasons.append("materialized_hand_lock_arm_metrics_unavailable")
     try:
-        paired_hands_metrics = compute_paired_hands_preservation_metrics(item.skeleton_path)
+        paired_hands_metrics = compute_paired_hands_preservation_metrics_from_payload(metric_input())
     except Exception:
         paired_hands_metrics = {"severePairedHandsDistortion": False}
         skipped_reasons.append("materialized_paired_hands_metrics_unavailable")
     try:
-        loop_bridge_metrics = compute_loop_bridge_quality_metrics(item.skeleton_path)
+        loop_bridge_metrics = compute_loop_bridge_quality_metrics_from_payload(metric_input())
     except Exception:
         loop_bridge_metrics = {"loopBridgeQualityScore": None, "severeLoopMismatch": False}
         skipped_reasons.append("materialized_loop_bridge_metrics_unavailable")
@@ -14544,7 +15012,7 @@ def materialized_output_acceptance_metrics(
     }
     leg_articulation: dict[str, Any] = {"available": False}
     try:
-        export_payload = loads_reconstruction_metadata(item.skeleton_path.read_text(encoding="utf-8"))
+        export_payload = metric_input()
         if not materialized_camera_is_canonical(export_payload):
             rejection_reasons.append("materialized_noncanonical_camera")
         leg_articulation = baked_leg_articulation_preservation_metrics(export_payload)
@@ -15287,13 +15755,13 @@ def materialized_source_video_phase_completeness_metrics(
     source_video_path = selected_source_section_video_path_for_review_item(item, create=True)
     if source_video_path is None or not source_video_path.exists():
         return None
+    source_workspace = Path(item.candidate.get("sourceCandidateWorkspace") or item.candidate_workspace)
     if require_exact_cut_binding:
         _, cache_key = exact_source_phase_validation_cache_key(
             source_video_path=source_video_path,
             exercise_name=item.exercise_name,
             exercise_motion_contract=exercise_motion_contract_for_review_item(item, ranking),
         )
-        source_workspace = Path(item.candidate.get("sourceCandidateWorkspace") or item.candidate_workspace)
         exact_metrics = load_cached_exact_source_phase_validation(
             cache_path=source_workspace / "segment_detection" / "exact_source_phase_validation.json",
             cache_key=cache_key,
@@ -15301,12 +15769,21 @@ def materialized_source_video_phase_completeness_metrics(
         )
         if exact_metrics is not None:
             return exact_metrics
+    # A new contract or final crop can invalidate the phase verdict without
+    # invalidating the measured pixels. Never transplant contacts or a verdict.
+    from .foot_contact_observation import copy_foot_landmark_cache
+    original = source_workspace / "input" / "selected_segment.mp4"
+    if source_video_path.resolve() != original.resolve():
+        copy_foot_landmark_cache(original, source_video_path)
+    measurement_dir = _exact_measurement_dir(source_workspace.parent)
     ranking_payload = ranking.payload if isinstance(ranking.payload, dict) else {}
     return source_video_phase_completeness_metrics(
         source_video_path=source_video_path,
         exercise_name=item.exercise_name,
         ranking_payload=ranking_payload,
         include_pose_reference=True,
+        pose_measurement_cache_dir=measurement_dir if measurement_dir.is_dir() else None,
+        read_only_measurements=True,
     )
 
 
@@ -15714,6 +16191,7 @@ def pre_reconstruction_source_foot_support_evidence(
     candidate_workspace: Path,
     *,
     exercise_motion_contract: dict[str, Any] | None = None,
+    preflight_observation: dict[str, Any] | None = None,
 ) -> dict[str, Any] | None:
     metrics = load_pre_reconstruction_exact_source_phase_metrics(candidate_workspace)
     evidence = metrics.get("sourceFootSupportEvidence") if isinstance(metrics, dict) else None
@@ -15758,10 +16236,19 @@ def pre_reconstruction_source_foot_support_evidence(
             evidence = {key: value for key, value in evidence.items()
                         if key != "bodySupportObservation"}
 
+    if isinstance(preflight_observation, dict):
+        from .body_support_observation import validated_body_support_answer
+        if (str(preflight_observation.get("sourceVideoSha256") or "").casefold() == matching_source_hash
+                and validated_body_support_answer(preflight_observation) is not None):
+            # Attach before the freshness decision so a classification computed
+            # without this observation is recognised as stale, not re-used.
+            evidence = {**evidence, "bodySupportObservation": preflight_observation}
+
     patch_evidence = evidence.get("footPatchEvidence")
     support_refreshed = False
     if (evidence.get("sourcePoseSupportEvidencePolicyVersion")
             != SOURCE_POSE_SUPPORT_EVIDENCE_POLICY_VERSION
+            or not _source_pose_distal_ankle_policy_current(evidence, exercise_motion_contract)
             or evidence.get("sourceVideoSha256") != matching_source_hash
             or evidence.get("sourcePoseSupportContractFingerprint")
             != expected_contract_fingerprint):
@@ -15782,51 +16269,89 @@ def pre_reconstruction_source_foot_support_evidence(
                 refreshed["bodySupportObservation"] = old_body_support
         if "reviewedNegativeSupport" in evidence:
             refreshed["reviewedNegativeSupport"] = evidence["reviewedNegativeSupport"]
+        if _distal_ankle_motion_policy_applies(exercise_motion_contract):
+            refreshed = _attach_matching_cached_body_support_observation(
+                refreshed, source_video, candidate_workspace / "segment_detection" / "body_support")
         evidence = refreshed
         patch_evidence = None
         support_refreshed = True
 
+    observations = load_cached_foot_landmarks(source_video)
+    alignment = None
+    raw_path = candidate_workspace / "raw" / "motion.raw.json"
+    if raw_path.is_file():
+        raw = loads_reconstruction_metadata(raw_path.read_text(encoding="utf-8"))
+        raw_metadata = raw.get("metadata") if isinstance(raw, dict) else None
+        raw_alignment = (raw_metadata.get("videoWorldAlignment")
+                         if isinstance(raw_metadata, dict) else None)
+        alignment_hash = (
+            raw_alignment.get("sourceVideoSha256")
+            if isinstance(raw_alignment, dict)
+            else None
+        ) or (raw_metadata.get("sourceVideoSha256")
+              if isinstance(raw_metadata, dict) else None)
+        if (isinstance(raw_alignment, dict)
+                and str(alignment_hash or "").casefold() == matching_source_hash):
+            alignment = raw_alignment
     if (not isinstance(patch_evidence, dict)
             or patch_evidence.get("policyVersion") != FOOT_CONTACT_POLICY_VERSION
             or evidence.get("sourceMaterialStationarityPolicyVersion")
-            != FOOT_MATERIAL_POLICY_VERSION):
-        observations = load_cached_foot_landmarks(source_video)
+            != FOOT_MATERIAL_POLICY_VERSION
+            # Versions alone do not make a classification current: it must
+            # also match the validated evidence it is derived from. Without
+            # cached landmarks it cannot be recomputed, so it is left as is.
+            or foot_patch_freshness(
+                evidence, observations, alignment, pose,
+                (alignment or {}).get("cameraGroundPlane", {}).get("normal")) == "stale"):
         if observations is not None:
-            raw_path = candidate_workspace / "raw" / "motion.raw.json"
-            if raw_path.is_file():
-                raw = loads_reconstruction_metadata(raw_path.read_text(encoding="utf-8"))
-                raw_metadata = raw.get("metadata") if isinstance(raw, dict) else None
-                alignment = (raw_metadata.get("videoWorldAlignment")
-                             if isinstance(raw_metadata, dict) else None)
-                video_hash = matching_source_hash
-                alignment_hash = (
-                    alignment.get("sourceVideoSha256")
-                    if isinstance(alignment, dict)
-                    else None
-                ) or (raw_metadata.get("sourceVideoSha256")
-                      if isinstance(raw_metadata, dict) else None)
-                if (isinstance(alignment, dict)
-                        and str(alignment_hash or "").casefold() == video_hash):
-                    evidence = add_observed_foot_contacts(
-                        evidence, observations, pose,
-                        alignment.get("cameraGroundPlane", {}).get("normal"), alignment,
-                        source_video_path=source_video,
-                    )
-                else:
-                    evidence = add_observed_foot_contacts(
-                        evidence, observations, pose, source_video_path=source_video,
-                    )
+            if alignment is not None:
+                evidence = add_observed_foot_contacts(
+                    evidence, observations, pose,
+                    alignment.get("cameraGroundPlane", {}).get("normal"), alignment,
+                    source_video_path=source_video,
+                )
             else:
                 evidence = add_observed_foot_contacts(
                     evidence, observations, pose, source_video_path=source_video,
                 )
         elif not support_refreshed:
+            stale_patch = evidence.get("footPatchEvidence")
             evidence = clear_stale_foot_patch_claims(evidence)
+            if isinstance(stale_patch, dict):
+                # Kept for diagnostics only; it carries no authority.
+                evidence["staleFootPatchEvidence"] = stale_patch
         else:
             for foot in (evidence.get("feet") or {}).values():
                 if isinstance(foot, dict):
                     foot["continuousSupport"] = False
     return dict(evidence) if isinstance(evidence, dict) else None
+
+
+GENERATION_SUPPORT_PREFLIGHT_STATUSES = frozenset({"passed", "not_required", "pending_inference"})
+
+
+def generation_support_evidence_for_cut(
+    candidate_workspace: Path,
+    contract: dict[str, Any] | None,
+    caption_images: Callable[..., str] | None,
+    *,
+    selected_video_path: Path,
+) -> dict[str, Any] | None:
+    """Support evidence the bake hands generation for this exact cut, or None when it would not.
+
+    Generation's processed-stage cache keys on this evidence, so every caller of
+    generate_candidate_motion for one cut must pass the same value; a staged wave that passes
+    none makes the later bake miss that cache and repeat all post-neural processing. The
+    evidence is only ever read from retained receipts here: a caller whose reviewer cannot
+    answer simply gets None, exactly as before.
+    """
+    try:
+        evidence, preflight = preflight_candidate_body_support(
+            candidate_workspace, contract, caption_images, selected_source_video_path=selected_video_path)
+    except Exception:  # noqa: BLE001 - the bake repeats this preflight and owns the rejection
+        return None
+    return evidence if (evidence is not None
+                        and preflight.get("status") in GENERATION_SUPPORT_PREFLIGHT_STATUSES) else None
 
 
 def preflight_candidate_body_support(
@@ -15920,13 +16445,26 @@ def preflight_candidate_body_support(
         selected_video_path=source_video,
     )
     if caption_images is not None and status["status"] == "insufficient_evidence":
-        from .body_support_observation import observe_foot_contact_timeline
+        from .body_support_observation import (
+            observe_foot_contact_timeline,
+            observe_nonfoot_contact_visibility,
+            timeline_needs_nonfoot_visibility_review,
+        )
         if pose is not None:
             observation = dict(evidence["bodySupportObservation"])
-            observation["contactTimeline"] = observe_foot_contact_timeline(
+            timeline = observe_foot_contact_timeline(
                 source_video, pose, evidence, caption_images,
                 candidate_workspace / "segment_detection" / "body_support",
             )
+            observation["contactTimeline"] = timeline
+            if timeline_needs_nonfoot_visibility_review(timeline):
+                observation["nonfootVisibilityReview"] = observe_nonfoot_contact_visibility(
+                    source_video, pose,
+                    {**evidence, "bodySupportObservation": observation},
+                    caption_images,
+                    candidate_workspace / "segment_detection" / "body_support",
+                    contact_timeline=timeline,
+                )
             evidence["bodySupportObservation"] = observation
             status = body_support_contract_evidence_status(
                 exercise_motion_contract, evidence, source_pose=pose,
@@ -16143,7 +16681,16 @@ def authoritative_source_foot_support_evidence(
                     or fresh_evidence.get("sourcePoseSupportContractFingerprint")
                     != source_pose_support_contract_fingerprint(support_contract)):
                 fresh_evidence = None
+        if (isinstance(fresh_evidence, dict)
+                and not _source_pose_distal_ankle_policy_current(fresh_evidence, support_contract)):
+            fresh_evidence = None
         if isinstance(fresh_evidence, dict):
+            # Attach the cached observation first: the classification below
+            # consumes it, and one attached afterwards would never be used.
+            fresh_evidence = _attach_matching_cached_body_support_observation(
+                fresh_evidence, video_path,
+                item.candidate_workspace / "segment_detection" / "body_support",
+            )
             # Fresh pixel analysis runs independently of reconstruction, so it
             # initially lacks the measured camera ground plane. Apply that
             # plane before fresh evidence supersedes the grounded cached path.
@@ -16188,7 +16735,8 @@ def authoritative_source_foot_support_evidence(
         if isinstance(item.settings_options, dict)
         else None
     )
-    if isinstance(settings_evidence, dict):
+    if (isinstance(settings_evidence, dict)
+            and _source_pose_distal_ankle_policy_current(settings_evidence, support_contract)):
         return dict(settings_evidence), "retained_preview_settings"
     return None, None
 
@@ -18301,6 +18849,7 @@ def source_video_phase_completeness_metrics(
     ranking_payload: dict[str, Any],
     include_pose_reference: bool = False,
     pose_measurement_cache_dir: Path | None = None,
+    read_only_measurements: bool = False,
 ) -> dict[str, Any] | None:
     """Measure a full repetition directly from an exact video artifact.
 
@@ -18372,7 +18921,8 @@ def source_video_phase_completeness_metrics(
                 reason="source_video_pose_samples_unavailable",
             )
         if (
-            measurement_path is not None
+            not read_only_measurements
+            and measurement_path is not None
             and identity is not None
             and identity["posePrefilter"].get("modelArtifactSha256") is not None
         ):
@@ -28176,6 +28726,10 @@ def apply_artifact_retention_policy(
         summary["errors"].append(f"workspace_not_found:{workspace}")
         return summary
     workspace_resolved = workspace.resolve()
+    timings: dict[str, float] = {}
+    phase_started = time.perf_counter()
+    summary["timings"] = timings
+    summary["sharedCacheExcludedCount"] = 0
     protected_paths = collect_artifact_retention_protected_paths(workspace, manifest)
     # The shared reconstruction cache is cache-owned content, not this
     # candidate's disposable debug artifacts.
@@ -28194,7 +28748,10 @@ def apply_artifact_retention_policy(
                         protected_paths.add(output)
             except (OSError, ValueError, KeyError, TypeError):
                 continue
-
+    protection = ArtifactRetentionProtection(protected_paths)
+    timings["protectionSeconds"] = round(time.perf_counter() - phase_started, 3)
+    timings["protectedPathCount"] = len(protected_paths)
+    phase_started = time.perf_counter()
 
     def add_sample(key: str, path: Path) -> None:
         samples = summary[key]
@@ -28211,18 +28768,21 @@ def apply_artifact_retention_policy(
         for path in workspace.rglob("*")
         if path.is_dir() and path.name in ARTIFACT_RETENTION_PRUNE_DIR_NAMES
     ]
+    timings["directoryInventorySeconds"] = round(time.perf_counter() - phase_started, 3)
+    phase_started = time.perf_counter()
     directories.sort(key=lambda path: len(path.parts), reverse=True)
     for directory in directories:
         if not directory.exists():
+            continue
+        if path_is_in_shared_artifact_cache(directory, workspace):
+            summary["sharedCacheExcludedCount"] += 1
             continue
         try:
             directory_resolved = directory.resolve()
             if not path_is_relative_to(directory_resolved, workspace_resolved):
                 add_error(f"skip_outside_workspace:{directory}")
                 continue
-            if path_is_artifact_retention_protected(directory_resolved, protected_paths) or any(
-                path_is_relative_to(protected, directory_resolved) for protected in protected_paths
-            ):
+            if protection.keeps_directory(directory_resolved):
                 add_sample("skippedProtectedPathSamples", directory)
                 continue
             removed_bytes = directory_size_bytes(directory)
@@ -28233,16 +28793,21 @@ def apply_artifact_retention_policy(
         except Exception as exc:  # pragma: no cover - deletion failures are environment-specific.
             add_error(f"{relative_path_for_manifest(directory, workspace)}:{type(exc).__name__}:{exc}")
 
+    timings["directoryDeletionSeconds"] = round(time.perf_counter() - phase_started, 3)
+    phase_started = time.perf_counter()
     for pattern in ARTIFACT_RETENTION_PRUNE_FILE_PATTERNS:
         for file_path in workspace.rglob(pattern):
             if not file_path.is_file():
+                continue
+            if path_is_in_shared_artifact_cache(file_path, workspace):
+                summary["sharedCacheExcludedCount"] += 1
                 continue
             try:
                 file_resolved = file_path.resolve()
                 if not path_is_relative_to(file_resolved, workspace_resolved):
                     add_error(f"skip_outside_workspace:{file_path}")
                     continue
-                if path_is_artifact_retention_protected(file_resolved, protected_paths):
+                if protection.covers(file_resolved):
                     add_sample("skippedProtectedPathSamples", file_path)
                     continue
                 removed_bytes = file_path.stat().st_size
@@ -28252,6 +28817,7 @@ def apply_artifact_retention_policy(
                 add_sample("removedPathSamples", file_path)
             except Exception as exc:  # pragma: no cover - deletion failures are environment-specific.
                 add_error(f"{relative_path_for_manifest(file_path, workspace)}:{type(exc).__name__}:{exc}")
+    timings["fileDeletionSeconds"] = round(time.perf_counter() - phase_started, 3)
 
     return summary
 
@@ -28316,6 +28882,7 @@ def selected_output_manifest_paths(workspace: Path, *, exercise_slug: str | None
     return sorted(unique)
 
 
+@reuse_verified_clock_decodes
 def audit_selected_output_manifest(selection_manifest_path: Path) -> dict[str, Any]:
     try:
         manifest = loads_reconstruction_metadata(selection_manifest_path.read_text(encoding="utf-8"))
@@ -28980,6 +29547,32 @@ def path_is_artifact_retention_protected(path: Path, protected_paths: set[Path])
     )
 
 
+class ArtifactRetentionProtection:
+    """Indexed form of the protected-path predicates (same Path equality, no string prefixes).
+
+    A path is covered when it or any ancestor is protected; a directory must also be kept when
+    it contains a protected item. Both are set lookups instead of a scan of every protected path.
+    """
+
+    def __init__(self, protected_paths: set[Path]) -> None:
+        self.paths = frozenset(protected_paths)
+        self.ancestors = frozenset(parent for item in self.paths for parent in item.parents)
+
+    def covers(self, path: Path) -> bool:
+        return path in self.paths or any(parent in self.paths for parent in path.parents)
+
+    def keeps_directory(self, directory: Path) -> bool:
+        return self.covers(directory) or directory in self.ancestors
+
+
+def path_is_in_shared_artifact_cache(path: Path, workspace: Path) -> bool:
+    try:
+        parts = path.relative_to(workspace).parts
+    except ValueError:
+        return False
+    return any(part.casefold() in ARTIFACT_RETENTION_SHARED_CACHE_DIR_NAMES for part in parts)
+
+
 def directory_size_bytes(path: Path) -> int:
     total = 0
     for file_path in path.rglob("*"):
@@ -29293,8 +29886,97 @@ def process_ranked_candidates_until_final_selection(
         )
         if candidate_deadline is not None:
             process_kwargs["deadline"] = candidate_deadline
+        def evaluate_interval(local_review_items):
+            if effective_ranker is None:
+                local_rankings = [
+                    LoopRanking(score=1.0, reasons=["ranking_skipped"])
+                    for _ in local_review_items
+                ]
+            else:
+                stage_started = time.perf_counter()
+                with caption_candidate_deadline_scope(
+                    (*deadline_callbacks, effective_ranker),
+                    candidate_deadline,
+                ):
+                    local_rankings = effective_ranker(local_review_items, request)
+                timings["reviewRankingSeconds"] = round(
+                    float(timings["reviewRankingSeconds"]) + elapsed_seconds(stage_started),
+                    3,
+                )
+
+            # final_review_timeout_seconds is applied to each VLM request by
+            # validate_materialized_final_output.  Do not also turn it into one
+            # shared deadline for every materialized settings variant: a slow
+            # baseline review would otherwise leave only a few seconds for the
+            # adaptive retry that is intended to recover it.  Explicit candidate
+            # and exercise wall-time limits still cap all requests through the
+            # candidate deadline computed above.
+            stage_started = time.perf_counter()
+            with caption_candidate_deadline_scope(
+                (final_output_caption_images,),
+                candidate_deadline,
+            ):
+                if max_selected_results > 1:
+                    remaining_result_slots = max(1, max_selected_results - len(accepted_results))
+                    choose_kwargs: dict[str, Any] = {
+                        "request": request,
+                        "max_results": remaining_result_slots,
+                    }
+                    if final_output_caption_images is not None:
+                        choose_kwargs["final_output_caption_images"] = final_output_caption_images
+                    local_selected_results, local_rejected_best = choose_top_materialized_review_items(
+                        local_review_items,
+                        local_rankings,
+                        **choose_kwargs,
+                    )
+                    selected = local_selected_results[0] if local_selected_results else None
+                else:
+                    choose_kwargs = {"request": request}
+                    if final_output_caption_images is not None:
+                        choose_kwargs["final_output_caption_images"] = final_output_caption_images
+                    selected, local_rejected_best = choose_best_materialized_review_item(
+                        local_review_items,
+                        local_rankings,
+                        **choose_kwargs,
+                    )
+                    local_selected_results = [selected] if selected is not None else []
+            timings["selectionMaterializationSeconds"] = round(
+                float(timings["selectionMaterializationSeconds"]) + elapsed_seconds(stage_started),
+                3,
+            )
+            return local_rankings, local_selected_results, local_rejected_best
+
+        cycle_first = (os.environ.get("EXERCISE_MOTION_CYCLE_FIRST") == "1"
+                       and max_selected_results == 1 and request.final_output_validation
+                       and request.pre_reconstruction_source_validation
+                       and process_kwargs.get("prepared_video_path") is not None)
+        if cycle_first:
+            process_kwargs["interval_pass"] = "primary"
         with caption_candidate_deadline_scope(deadline_callbacks, candidate_deadline):
             result = process_ranked_candidate(ranked_candidate, **process_kwargs)
+        primary_selection = None
+        if result.get("deferredFullInterval") and result.get("status") not in (
+                "failed", "needs_definition_review", "incomplete_processing"):
+            if local_review_items:
+                primary_selection = evaluate_interval(local_review_items)
+            if (not primary_selection or not primary_selection[1]) and (
+                    candidate_deadline is None or time.perf_counter() < candidate_deadline):
+                # Same prepared candidate, fit ledger and absolute deadline. An
+                # interval rejection is not a new source or reconstruction attempt.
+                first_result = result
+                local_review_items, local_review_item_entries = [], []
+                process_kwargs.update(interval_pass="parent", review_items=local_review_items,
+                                      review_item_entries=local_review_item_entries)
+                with caption_candidate_deadline_scope(deadline_callbacks, candidate_deadline):
+                    result = process_ranked_candidate(ranked_candidate, **process_kwargs)
+                result["intervalFallback"] = {
+                    "primaryStatus": first_result.get("status"),
+                    "primaryTimings": first_result.get("timings"),
+                    "primaryFailures": first_result.get("failures"),
+                    "primaryRejections": (materialized_rejection_reason_tags(primary_selection[2])
+                                          if primary_selection and primary_selection[2] else []),
+                }
+                primary_selection = None
         if result.get("reconstructionAttempted") is True:
             reconstruction_candidate_attempt_count += 1
             timings["reconstructionCandidateAttemptCount"] = (
@@ -29417,69 +30099,10 @@ def process_ranked_candidates_until_final_selection(
                 ) + 1
             continue
 
-        if effective_ranker is None:
-            local_rankings = [
-                LoopRanking(score=1.0, reasons=["ranking_skipped"])
-                for _ in local_review_items
-            ]
-        else:
-            stage_started = time.perf_counter()
-            with caption_candidate_deadline_scope(
-                (*deadline_callbacks, effective_ranker),
-                candidate_deadline,
-            ):
-                local_rankings = effective_ranker(local_review_items, request)
-            timings["reviewRankingSeconds"] = round(
-                float(timings["reviewRankingSeconds"]) + elapsed_seconds(stage_started),
-                3,
-            )
+        if primary_selection is None:
+            primary_selection = evaluate_interval(local_review_items)
+        local_rankings, local_selected_results, local_rejected_best = primary_selection
         rankings.extend(local_rankings)
-
-        # final_review_timeout_seconds is applied to each VLM request by
-        # validate_materialized_final_output.  Do not also turn it into one
-        # shared deadline for every materialized settings variant: a slow
-        # baseline review would otherwise leave only a few seconds for the
-        # adaptive retry that is intended to recover it.  Explicit candidate
-        # and exercise wall-time limits still cap all requests through the
-        # candidate deadline computed above.
-        stage_started = time.perf_counter()
-        with caption_candidate_deadline_scope(
-            (final_output_caption_images,),
-            candidate_deadline,
-        ):
-            if max_selected_results > 1:
-                remaining_result_slots = max(1, max_selected_results - len(accepted_results))
-                choose_kwargs: dict[str, Any] = {
-                    "request": request,
-                    "max_results": remaining_result_slots,
-                }
-                if final_output_caption_images is not None:
-                    choose_kwargs["final_output_caption_images"] = final_output_caption_images
-                local_selected_results, local_rejected_best = choose_top_materialized_review_items(
-                    local_review_items,
-                    local_rankings,
-                    **choose_kwargs,
-                )
-                selected = local_selected_results[0] if local_selected_results else None
-            else:
-                choose_kwargs = {"request": request}
-                if final_output_caption_images is not None:
-                    choose_kwargs["final_output_caption_images"] = final_output_caption_images
-                selected, local_rejected_best = choose_best_materialized_review_item(
-                    local_review_items,
-                    local_rankings,
-                    **choose_kwargs,
-                )
-                local_selected_results = [selected] if selected is not None else []
-        if local_rankings:
-            # The per-candidate chooser records materialized acceptance data
-            # back into its list; mirror those replacements into the ordered
-            # ranking list that is serialized into rankedReviewItems.
-            rankings[-len(local_rankings) :] = local_rankings
-        timings["selectionMaterializationSeconds"] = round(
-            float(timings["selectionMaterializationSeconds"]) + elapsed_seconds(stage_started),
-            3,
-        )
         if local_selected_results:
             attempt_payload["accepted"] = True
             attempt_payload["selectionScore"] = selected_artifact_score(local_selected_results[0])
@@ -30131,6 +30754,7 @@ def process_ranked_candidate(
     exercise_motion_contract_resolver: ExerciseMotionContractResolver | None = None,
     run_reconstruction_exclusive: ReconstructionExclusiveRunner | None = None,
     prepared_video_path: Path | None = None,
+    interval_pass: str | None = None,
     deadline: float | None = None,
 ) -> dict[str, Any]:
     candidate_started = time.perf_counter()
@@ -30230,7 +30854,7 @@ def process_ranked_candidate(
                 )
             )
         pending_support_inference = source_support_preflight.get("status") == "pending_inference"
-        if source_support_preflight["status"] not in {"passed", "not_required", "pending_inference"}:
+        if source_support_preflight["status"] not in GENERATION_SUPPORT_PREFLIGHT_STATUSES:
             result_payload["sourceFootSupportEvidence"] = source_support_preflight_evidence
             result_payload["sourceSupportContractEvidence"] = source_support_preflight
             result_payload["status"] = "rejected_source_support_contract"
@@ -30327,6 +30951,27 @@ def process_ranked_candidate(
                     candidate_workspace, selected, preview_exercise_motion_contract,
                     source_support_preflight_evidence, fit_only=True,
                 )
+            pending_identity = candidate_decision_identity(
+                ranked_candidate, request, selected, effective_input=True)
+            pending_token = pending_inference_dependency_token(
+                source_support_preflight_evidence, source_support_preflight)
+            reused_pending = (load_pending_inference_receipt(
+                candidate_workspace, pending_identity, pending_token)
+                if pending_identity is not None else None)
+            if reused_pending is not None:
+                # An identical effective input with unchanged evidence and policies already
+                # ended in this terminal state: do not repeat the diagnostic fit.
+                result_payload["status"] = "pending_support_inference"
+                result_payload["failureOwner"] = "required_support_inference"
+                result_payload["pendingSupportInference"] = reused_pending["pendingSupportInference"]
+                result_payload["effectiveInputReuse"] = {
+                    "schemaVersion": 1, "kind": "pending_support_inference",
+                    "reusedReceiptFrom": reused_pending.get("sourceWorkspace"),
+                }
+                result_payload["sourceSupportContractEvidence"] = source_support_preflight
+                record_timing_seconds(result_payload, "totalSeconds", candidate_started)
+                write_candidate_bake_manifest(candidate_workspace, result_payload)
+                return result_payload
             inference = infer_foot_material_support(
                 candidate_workspace, selected, preview_exercise_motion_contract,
                 source_support_preflight_evidence, plan, generate_result.raw_motion_json_path,
@@ -30381,6 +31026,13 @@ def process_ranked_candidate(
                     for item in artifacts
                 )
                 pending["previewRendered"] = any(item.review_video_path.is_file() for item in artifacts)
+            if pending_identity is not None:
+                store_pending_inference_receipt(
+                    candidate_workspace, pending_identity, pending_token,
+                    result_payload["pendingSupportInference"])
+            record_pending_inference_terminal_disposition(
+                candidate_workspace, selected, preview_exercise_motion_contract,
+                result_payload["pendingSupportInference"])
             result_payload["sourceSupportContractEvidence"] = source_support_preflight
             record_timing_seconds(result_payload, "totalSeconds", candidate_started)
             write_candidate_bake_manifest(candidate_workspace, result_payload)
@@ -30408,6 +31060,10 @@ def process_ranked_candidate(
         source_foot_support_evidence = pre_reconstruction_source_foot_support_evidence(
             candidate_workspace,
             exercise_motion_contract=preview_exercise_motion_contract,
+            preflight_observation=(
+                source_support_preflight_evidence.get("bodySupportObservation")
+                if isinstance(source_support_preflight_evidence, dict) else None
+            ),
         )
         selected_source_video = candidate_workspace / "input" / "selected_segment.mp4"
         source_pose_reference = load_verified_source_pose_reference(
@@ -30491,6 +31147,10 @@ def process_ranked_candidate(
             cleaned_clip,
             source_interval_authority=source_interval_authority,
         )
+        if interval_pass is not None:
+            eligible, deferred = _single_cycle_pass(eligible, source_interval_authority, interval_pass)
+            if deferred:
+                result_payload["deferredFullInterval"] = True
         rejected: list[RejectedLoop] = []
         result_payload["reviewSourceClips"] = [eligible_loop_to_manifest(item) for item in eligible]
         result_payload["rejectedSourceClips"] = [rejected_loop_to_manifest(item) for item in rejected]
@@ -30881,6 +31541,10 @@ def process_ranked_candidate(
         result_payload["status"] = "rejected_raw_reconstruction_validation"
         result_payload["failureStage"] = "raw_reconstruction_validation"
         result_payload["rawReconstructionMotionGate"] = exc.gate
+        if exc.effective_input_identity:
+            result_payload["effectiveInputIdentity"] = exc.effective_input_identity
+        if exc.reused_from:
+            result_payload["effectiveInputReuse"] = {"schemaVersion": 1, "reusedReceiptFrom": exc.reused_from}
         result_payload["failures"].append({"reason": "raw_reconstruction_motion_validation_failed",
                                            "rejectionReasons": exc.gate.get("rejectionReasons", [])})
         record_timing_seconds(result_payload, "totalSeconds", candidate_started)
@@ -31217,10 +31881,17 @@ def generate_candidate_motion(
             ):
                 raise ValueError("Connected pending support failed reconstruction-only entry validation")
             source_foot_support_evidence = pending["evidence"]
+    effective_identity = candidate_decision_identity(ranked_candidate, request, video_path, effective_input=True)
+    if effective_identity is not None:
+        prior_rejection = load_effective_input_rejection(candidate_workspace, effective_identity)
+        if prior_rejection is not None:
+            raise RawMotionRejected(
+                prior_rejection["gate"], effective_input_identity=effective_identity,
+                reused_from=str(prior_rejection.get("sourceWorkspace") or ""))
     reconstruction_video_path, output_crop_start_seconds, output_crop_end_seconds = prepare_reconstruction_inference_video(
         candidate_workspace=request.workspace / ranked_candidate.workspace_slug,
         selected_video_path=video_path,
-        **({"padding_seconds": 0.0} if exact_connected_cut else {}),
+        padding_seconds=reconstruction_inference_padding_seconds(selection),
     )
     unstabilized_reconstruction_video_path = reconstruction_video_path
     reconstruction_video_path = reconstruction_video_path if exact_connected_cut else stabilize_reconstruction_inference_video_to_yolo_track(
@@ -31331,7 +32002,9 @@ def generate_candidate_motion(
             exercise_name=ranked_candidate.exercise_name,
         )
         if not gate.get("passed") and not raw_reconstruction_motion_gate_allows_cleaned_recovery(gate):
-            raise RawMotionRejected(gate)
+            if effective_identity is not None:
+                store_effective_input_rejection(candidate_workspace, effective_identity, gate)
+            raise RawMotionRejected(gate, effective_input_identity=effective_identity)
 
     def run_generation(active_request: GenerateRequest) -> GenerateResult:
         kwargs: dict[str, Any] = {}
@@ -31607,55 +32280,15 @@ def prepare_reconstruction_inference_video(
         selected_video_path=selected_video_path,
         selection=selection if isinstance(selection, dict) else None,
     )
-    if padding_seconds <= 0.0:
+    interval = resolve_reconstruction_inference_interval(selection, padding_seconds)
+    if interval is None:
         return normalize_reconstruction_input_frame_rate(
             candidate_workspace=candidate_workspace,
             selected_video_path=selected_video_path,
         ), None, None
-    if not isinstance(selection, dict):
-        return normalize_reconstruction_input_frame_rate(
-            candidate_workspace=candidate_workspace,
-            selected_video_path=selected_video_path,
-        ), None, None
-
-    selected_span = selection.get("selectedSpan")
-    source_path_value = selection.get("detectionSourceVideoPath")
-    if not isinstance(selected_span, dict) or not source_path_value:
-        selected_span = selection.get("selectedSpanInOriginalSource")
-        source_path_value = selection.get("sourceVideoPath")
-    if not isinstance(selected_span, dict) or not source_path_value:
-        return normalize_reconstruction_input_frame_rate(
-            candidate_workspace=candidate_workspace,
-            selected_video_path=selected_video_path,
-        ), None, None
-    selected_start = parse_optional_float(selected_span.get("startSeconds"))
-    selected_end = parse_optional_float(selected_span.get("endSeconds"))
-    source_path = Path(str(source_path_value)).expanduser().resolve()
-    if (
-        selected_start is None
-        or selected_end is None
-        or selected_end <= selected_start
-        or not source_path.exists()
-    ):
-        return normalize_reconstruction_input_frame_rate(
-            candidate_workspace=candidate_workspace,
-            selected_video_path=selected_video_path,
-        ), None, None
-
-    try:
-        source_duration = read_basic_video_metadata(source_path).duration_seconds
-    except Exception:
-        return normalize_reconstruction_input_frame_rate(
-            candidate_workspace=candidate_workspace,
-            selected_video_path=selected_video_path,
-        ), None, None
-    inference_start = max(0.0, selected_start - padding_seconds)
-    inference_end = min(source_duration, selected_end + padding_seconds)
-    if inference_end <= inference_start:
-        return normalize_reconstruction_input_frame_rate(
-            candidate_workspace=candidate_workspace,
-            selected_video_path=selected_video_path,
-        ), None, None
+    source_path = interval.source_path
+    selected_start, selected_end = interval.selected_start, interval.selected_end
+    inference_start, inference_end = interval.start, interval.end
     output_path = candidate_workspace / "input" / "reconstruction_inference_segment.mp4"
     prepare_cached_reconstruction_video(source_path=source_path, output_path=output_path,
                               start_seconds=inference_start, end_seconds=inference_end)
@@ -31893,6 +32526,12 @@ def rebind_reconstruction_source_frame_clock(
     rebound = rebind_source_frame_clock(receipt, output_video_path=output_video_path, transform=transform)
     output_clock_path = source_frame_clock_path_for_video(output_video_path)
     write_source_frame_clock(rebound, output_path=output_clock_path)
+    try:
+        # Fail at the producer: an unverifiable receipt must never be left beside the video.
+        load_verified_source_frame_clock(output_clock_path, expected_video_path=output_video_path)
+    except Exception:
+        output_clock_path.unlink(missing_ok=True)
+        raise
     return output_clock_path
 
 
@@ -32366,6 +33005,68 @@ def _retained_source_pose_reference(
     pose = copy.deepcopy(pose)
     pose["sourceVideoSha256"] = video_sha or mapping.get("selectedSegmentSha256")
     return pose, None
+
+
+def verified_full_cut_source_phase(payload, source_pose, contract):
+    """Revalidate the selected-cut phase without altering the camera-bound pose.
+
+    The validated scalar phase can depend on live association authority which
+    cannot be serialized with the pose. Reuse it only for the identical full
+    exposure interval, never for a crop or as semantic/source clearance.
+    """
+    from .pose_fidelity import _canonical_source_pose_timeline
+
+    if not isinstance(contract, dict) or contract != payload.get("exerciseMotionContract"):
+        return None
+    mapping, _ = _retained_source_mapping(payload)
+    if mapping is None:
+        return None
+    authority = payload.get("preReconstructionSourceIntervalAuthority") or {}
+    if (authority.get("authoritative") is True
+            and authority.get("selectedSegmentSha256") != mapping["selectedSegmentSha256"]):
+        return None
+    _, clock, _ = _retained_source_clock(mapping)
+    if clock is None:
+        return None
+    try:
+        for frame, lineage, row in zip(
+                payload["frames"], mapping["selectedFrameLineage"], clock["frames"], strict=True):
+            time = parse_optional_float(frame.get("sourceTimeSec"))
+            if (frame.get("syntheticLoopBridge") or time is None or not math.isfinite(time)
+                    or frame.get("sourceFrameIndex") != row["sourceFrameIndex"]
+                    or lineage["parentSourceFrameIndex"] != row["sourceFrameIndex"]
+                    or abs(time - row["sourceTimeSec"]) > 1e-6
+                    or abs(lineage["parentSourceTimeSec"] - row["sourceTimeSec"]) > 1e-6):
+                return None
+        selection_bytes = Path(mapping["selectionReceiptPath"]).read_bytes()
+        if hashlib.sha256(selection_bytes).hexdigest() != mapping["selectionReceiptSha256"]:
+            return None
+        selection = loads_reconstruction_metadata(selection_bytes)
+        metrics = selection["exactSourcePhaseValidation"]
+        video_sha = mapping["selectedSegmentSha256"]
+        if (selection.get("selectedSegmentSha256") != video_sha
+                or not exercise_motion_contract_prompt_identity_matches(
+                    selection.get("exerciseMotionContract"), contract)
+                or metrics.get("sourceVideoSha256") != video_sha
+                or file_sha256(Path(selection["selectedSegmentPath"])) != video_sha
+                or metrics.get("validationPolicyVersion") != EXACT_SOURCE_PHASE_VALIDATION_POLICY_VERSION
+                or source_pose_endpoint_evidence_policy_version(metrics)
+                    != SOURCE_POSE_ENDPOINT_EVIDENCE_POLICY_VERSION
+                or any(metrics.get(key) is not True for key in
+                       ("required", "passed", "hasSingleMajorCycle", "hasCompleteMajorCycle", "hasReturnPhase"))
+                or not exact_source_validation_effectively_passed(metrics)):
+            return None
+        validated_pose_digest = metrics.get("sourcePoseReferenceSha256")
+        if (not validated_pose_digest
+                or validated_pose_digest != mapping.get("sourcePoseReferenceSha256")
+                or file_sha256(Path(mapping["sourcePoseReferencePath"])) != validated_pose_digest):
+            return None
+        _, error = _canonical_source_pose_timeline(source_pose, payload)
+        if error is not None:
+            return None
+    except (OSError, KeyError, TypeError, ValueError):
+        return None
+    return metrics
 
 
 def source_pose_endpoint_evidence_policy_version(metrics: dict[str, Any] | None) -> int | None:
@@ -32912,6 +33613,27 @@ def annotate_exact_source_pose_movement_instance(
     else:
         pose.pop("authoritativeMovementInstance", None)
     write_json_atomic(path, payload)
+
+
+def _single_cycle_pass(loops, authority, mode):
+    """Only defer an untrimmed parent whose boundaries are owned by 3D selection.
+
+    The raw full-clip bake remains the lineage parent. A detected cycle still
+    needs the normal source phase, physical, playback and final review gates.
+    """
+    movement = authority.get("movementInstance") or {}
+    if (len(loops) != 2 or not authority.get("authoritative")
+            or authority.get("reason") != "exact_pre_reconstruction_return_cycle_validated"
+            or authority.get("reviewedFullCut") or authority.get("sourcePairExecutionUnit")
+            or movement.get("trimmed") is not False
+            or movement.get("reason") != "cyclic_boundaries_owned_by_observed_3d_cycle_selection"):
+        return loops, False
+    cycles = [item for item in loops if item.artifact_class == CYCLE_SELECTION
+              and item.loop.get("type") == "detected_cycle"]
+    parents = [item for item in loops if item.artifact_class == FULL_CLIP_BAKE]
+    if len(cycles) != 1 or len(parents) != 1:
+        return loops, False
+    return (cycles, True) if mode == "primary" else (parents, False)
 
 
 def build_candidate_review_eligible_loops(
@@ -33501,8 +34223,62 @@ def prepare_candidate_input_video(
         candidate_caption_images = getattr(exclusive_owner, "caption_images", None)
         if callable(candidate_caption_images):
             segment_caption_images = candidate_caption_images
-    if segment_caption_images is not None:
-        segment_client: object | None = CaptionImagesDetectionClient(
+    detection_settings = DetectionSettings(
+        base_url=segment_base_url,
+        model=segment_model,
+        visual_decision_backend=request.visual_decision_backend,
+        clef_systemone_base_url=request.clef_systemone_base_url,
+        clef_systemone_model=request.clef_systemone_model,
+        clef_gpu_exclusive_runner=clef_exclusive_runner,
+        comparative_selection_enabled=request.comparative_segment_selection_enabled,
+        window_seconds=segment_window_seconds,
+        overlap_seconds=segment_overlap_seconds,
+        frames_per_window=segment_frames_per_window,
+        llama_cpp_n_predict=SEGMENT_DETECTION_VLM_MAX_TOKENS,
+        llama_cpp_temperature=SEGMENT_DETECTION_VLM_TEMPERATURE,
+        llama_cpp_top_p=SEGMENT_DETECTION_VLM_TOP_P,
+        llama_cpp_top_k=request.llama_cpp_top_k,
+        llama_cpp_disable_reasoning=SEGMENT_DETECTION_VLM_DISABLE_REASONING,
+        llama_cpp_image_min_tokens=request.llama_cpp_image_min_tokens,
+        llama_cpp_image_max_tokens=request.llama_cpp_image_max_tokens,
+        confidence_threshold=request.segment_confidence_threshold,
+        min_segment_seconds=request.segment_min_seconds,
+        max_segment_seconds=resolved_segment_max_seconds(
+            request,
+            ranked_candidate=ranked_candidate,
+            source_hint=ranked_candidate.source_chunk_hint,
+            exercise_motion_contract=estimate_contract,
+        ),
+        refinement_window_seconds=request.segment_refinement_window_seconds,
+        refinement_overlap_seconds=request.segment_refinement_overlap_seconds,
+        refinement_frames_per_window=segment_refinement_frames_per_window,
+        refinement_padding_seconds=request.segment_refinement_padding_seconds,
+        classification_workers=request.segment_classification_workers,
+        static_challenge_focus_regions=_static_challenge_focus_regions(
+            estimate_contract,
+        ),
+        static_challenge_crop_provider=_static_challenge_crop_provider(
+            caption_images=segment_caption_images,
+        ),
+        request_timeout_seconds=resolve_source_review_request_timeout_seconds(request),
+    )
+    detection_cache_dir = candidate_workspace.parent / "source-review-cache" / "detection"
+    detection_client_identity = (
+        "caption_images" if segment_caption_images is not None else "llama_cpp_server")
+    detection_cache_identity = detection_executor_identity(
+        request, segment_model=segment_model, shared_session=segment_caption_images is not None)
+    detection_cache_probe = probe_detection_cache(
+        video_path=detection_source_video_path, settings=detection_settings,
+        exercise_name=ranked_candidate.exercise_name, cache_dir=detection_cache_dir,
+        client_identity=detection_client_identity, cache_identity=detection_cache_identity,
+    )
+    segment_client: object | None = None
+    if detection_cache_probe["status"] == "hit":
+        # A retained identical detection exists: neither a dedicated detection
+        # server nor any window classification is needed.
+        pass
+    elif segment_caption_images is not None:
+        segment_client = CaptionImagesDetectionClient(
             segment_caption_images,
             max_tokens=SEGMENT_DETECTION_VLM_MAX_TOKENS,
             temperature=SEGMENT_DETECTION_VLM_TEMPERATURE,
@@ -33532,45 +34308,11 @@ def prepare_candidate_input_video(
                 output_dir=segment_dir / "frames",
                 exercise_name=ranked_candidate.exercise_name,
                 client=segment_client,
-                settings=DetectionSettings(
-                    base_url=segment_base_url,
-                    model=segment_model,
-                    visual_decision_backend=request.visual_decision_backend,
-                    clef_systemone_base_url=request.clef_systemone_base_url,
-                    clef_systemone_model=request.clef_systemone_model,
-                    clef_gpu_exclusive_runner=clef_exclusive_runner,
-                    comparative_selection_enabled=request.comparative_segment_selection_enabled,
-                    window_seconds=segment_window_seconds,
-                    overlap_seconds=segment_overlap_seconds,
-                    frames_per_window=segment_frames_per_window,
-                    llama_cpp_n_predict=SEGMENT_DETECTION_VLM_MAX_TOKENS,
-                    llama_cpp_temperature=SEGMENT_DETECTION_VLM_TEMPERATURE,
-                    llama_cpp_top_p=SEGMENT_DETECTION_VLM_TOP_P,
-                    llama_cpp_top_k=request.llama_cpp_top_k,
-                    llama_cpp_disable_reasoning=SEGMENT_DETECTION_VLM_DISABLE_REASONING,
-                    llama_cpp_image_min_tokens=request.llama_cpp_image_min_tokens,
-                    llama_cpp_image_max_tokens=request.llama_cpp_image_max_tokens,
-                    confidence_threshold=request.segment_confidence_threshold,
-                    min_segment_seconds=request.segment_min_seconds,
-                    max_segment_seconds=resolved_segment_max_seconds(
-                        request,
-                        ranked_candidate=ranked_candidate,
-                        source_hint=ranked_candidate.source_chunk_hint,
-                        exercise_motion_contract=estimate_contract,
-                    ),
-                    refinement_window_seconds=request.segment_refinement_window_seconds,
-                    refinement_overlap_seconds=request.segment_refinement_overlap_seconds,
-                    refinement_frames_per_window=segment_refinement_frames_per_window,
-                    refinement_padding_seconds=request.segment_refinement_padding_seconds,
-                    classification_workers=request.segment_classification_workers,
-                    static_challenge_focus_regions=_static_challenge_focus_regions(
-                        estimate_contract,
-                    ),
-                    static_challenge_crop_provider=_static_challenge_crop_provider(
-                        caption_images=segment_caption_images,
-                    ),
-                    request_timeout_seconds=resolve_source_review_request_timeout_seconds(request),
-                ),
+                settings=detection_settings,
+                cache_dir=detection_cache_dir,
+                cache_client_identity=detection_client_identity,
+                cache_identity=detection_cache_identity,
+
             )
         except Exception as exc:
             critical = wrap_vlm_infrastructure_error(
@@ -35094,9 +35836,12 @@ def source_pose_audit_uncertainty_is_verified_and_masked(
     frames = pose.get("frames")
     if not isinstance(frames, list) or not frames:
         return False
-    expected_count = parse_optional_int(
-        validation.get("sampleCount", validation.get("sourcePoseSampleCount", validation.get("frameCount")))
-    )
+    # Sampling can request more exposures than produced usable pose rows.
+    expected_count = parse_optional_int(validation.get("poseSampleCount"))
+    if expected_count is None:
+        expected_count = parse_optional_int(validation.get(
+            "sampleCount", validation.get("sourcePoseSampleCount", validation.get("frameCount")),
+        ))
     if expected_count is not None and expected_count != len(frames):
         return False
     saw_unknown = False
@@ -36940,11 +37685,12 @@ def select_exact_pose_confirmed_source_cut(
                 )
             )
             fallback_semantic_approval = None
+            # Read below even when earlier rejections skip the fresh review.
+            review = None
             if (
                 candidate.get("parentWindowFallback")
                 and not rejection_reasons
             ):
-                review = None
                 if (
                     child_semantic_review is not None
                     and not parent_fallback_semantic_review_attempted
@@ -37733,7 +38479,422 @@ def prepare_pre_reconstruction_equipment_observation_frames(
     return prepared or selected_paths
 
 
-def choose_pre_reconstruction_source_cut_or_reject(
+# Rejections that describe missing or inconsistent measurements, not the content.
+_NON_REUSABLE_SOURCE_REJECTION_TAGS = frozenset({"source_person_count_evidence_invalid"})
+
+
+def source_rejection_contains_execution_failure(evidence: Any) -> bool:
+    """True when any confirmation attempt crashed instead of reaching a verdict.
+
+    A crashed validation says nothing about the footage, so a rejection that
+    contains one must never be replayed for later attempts.
+    """
+    attempts = evidence.get("deterministicConfirmationAttempts") if isinstance(evidence, dict) else None
+    return any(
+        isinstance(attempt, dict)
+        and (attempt.get("failureClass") == "validation_execution_failed" or attempt.get("error"))
+        for attempt in attempts or []
+    )
+
+
+def effective_source_window_verdict_path(
+    *,
+    candidate_workspace: Path,
+    source_video_path: Path,
+    source_window: DetectionWindow,
+    detection_source_offset_seconds: float,
+    source_chunk_hint: SourceChunkHint | None,
+    exercise_motion_contract: dict[str, Any] | None,
+    visual_decision_backend: str,
+    clef_systemone_model: str,
+) -> Path:
+    """Identity of one materialized source interval and the validation that judges it.
+
+    Different discovery hints can resolve to the same detected interval; the
+    verdict is keyed on the resolved interval, the exact source bytes, the
+    exercise contract and the policy, never on the requested hint alias.
+    """
+    identity = {
+        "sourceVideoSha256": source_video_bytes_sha256(source_video_path),
+        "startMs": round((detection_source_offset_seconds + source_window.start_seconds) * 1000),
+        "endMs": round((detection_source_offset_seconds + source_window.end_seconds) * 1000),
+        "paddedChunkValidation": validating_padded_ranked_source_chunk(source_window, source_chunk_hint),
+        "contractSha256": hashlib.sha256(
+            json.dumps(exercise_motion_contract or {}, sort_keys=True, default=str).encode("utf-8")
+        ).hexdigest(),
+        "sourceSelectionPolicyVersion": SOURCE_SELECTION_POLICY_VERSION,
+        "sourceDiscoveryContextVersion": SOURCE_DISCOVERY_CONTEXT_VERSION,
+        "visualDecisionBackend": visual_decision_backend,
+        "clefModel": clef_systemone_model if visual_decision_backend != "qwen-chat" else None,
+    }
+    digest = hashlib.sha256(json.dumps(identity, sort_keys=True).encode("utf-8")).hexdigest()
+    return candidate_workspace.parent / "source-review-cache" / "effective-window-verdicts" / f"{digest}.json"
+
+
+_SELECTION_CODE_MODULES = (
+    "bake_and_rank.py", "chunking.py", "pose_prefilter.py", "source_frame_clock.py",
+    "source_evidence.py", "segment_detection.py", "source_work_receipts.py",
+)
+_SELECTION_BUNDLE_MAX_REFERENCED_FILES = 2048
+_SELECTION_BUNDLE_MAX_REFERENCED_BYTES = 256 * 1024 * 1024
+
+
+def _selection_code_identity() -> dict[str, str]:
+    root = Path(__file__).resolve().parent
+    identity: dict[str, str] = {}
+    for name in _SELECTION_CODE_MODULES:
+        try:
+            stat = (root / name).stat()
+            identity[name] = _cached_terminal_media_sha256(
+                str(root / name), stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns)
+        except OSError:
+            identity[name] = "missing"
+    return identity
+
+
+def _jsonable_plan_value(value: Any) -> Any:
+    import dataclasses
+    return dataclasses.asdict(value) if dataclasses.is_dataclass(value) else value
+
+
+def source_selection_plan_components(**kwargs: Any) -> dict[str, Any] | None:
+    """Components of the identity of everything that determines one selection result.
+
+    Discovery aliases (attempt keys, hints that do not change the padded-chunk decision)
+    are provenance only. Anything that can change the rendered cuts, prompts, review
+    answers or confirmation is in the key, so an equal key means an equal plan.
+    """
+    from .source_evidence import (
+        source_reference_review_context, source_reference_review_context_sha256,
+    )
+    ranked = kwargs["ranked_candidate"]
+    contract = kwargs.get("exercise_motion_contract") or {}
+    mapping = kwargs.get("source_reference_mapping")
+    review_name = ranked.exercise_name
+    context = None
+    try:
+        if mapping is not None:
+            review_name = str(contract.get("exerciseName") or "").strip() or ranked.exercise_name
+            context = source_reference_review_context(
+                mapping, target_exercise_name=review_name, target_contract=contract)
+        window = kwargs["source_window"]
+        offset = float(kwargs["detection_source_offset_seconds"])
+        estimate = kwargs.get("source_chunk_estimate") or estimate_chunking(
+            exercise_name=ranked.exercise_name, use_llm=False,
+            exercise_motion_contract=kwargs.get("exercise_motion_contract"))
+        vision = ranked.candidate.get("visionPayload")
+        pose = vision.get("posePrefilter") if isinstance(vision, dict) else None
+        backend = kwargs.get("visual_decision_backend", "qwen-chat")
+        identity = {
+            "schemaVersion": 1,
+            "sourceVideoSha256": source_video_bytes_sha256(kwargs["source_video_path"]),
+            "detectionSourceSha256": source_video_bytes_sha256(kwargs["detection_source_video_path"]),
+            "windowSeconds": [round(window.start_seconds, 6), round(window.end_seconds, 6)],
+            "detectionOffsetSeconds": round(offset, 6),
+            "paddedChunkValidation": validating_padded_ranked_source_chunk(
+                window, kwargs.get("source_chunk_hint")),
+            "chunkEstimate": _jsonable_plan_value(estimate),
+            "minSegmentSeconds": kwargs.get("min_segment_seconds"),
+            "segmentSettings": kwargs.get("segment_settings") or {},
+            "reviewExerciseName": review_name,
+            "candidateTitle": ranked.title,
+            "contractSha256": digest_json(contract),
+            "referenceContextSha256": source_reference_review_context_sha256(context),
+            "visualSpec": source_reference_visual_review_cache_identity(contract, context),
+            "posePrefilterSha256": digest_json(pose),
+            "backend": backend,
+            "model": kwargs.get("clef_systemone_model", "") if backend != "qwen-chat" else None,
+            "sourceSelectionPolicyVersion": SOURCE_SELECTION_POLICY_VERSION,
+            "sourceDiscoveryContextVersion": SOURCE_DISCOVERY_CONTEXT_VERSION,
+            "code": _selection_code_identity(),
+        }
+    except (OSError, KeyError, TypeError, ValueError, AttributeError):
+        return None
+    return identity
+
+
+def source_selection_plan_key(**kwargs: Any) -> str | None:
+    components = source_selection_plan_components(**kwargs)
+    return None if components is None else digest_json(components)
+
+
+def _selection_receipt_dirs(candidate_workspace: Path) -> tuple[Path, Path]:
+    root = candidate_workspace.parent / "source-review-cache"
+    return root / "selection-bundles", root / "stage-claims"
+
+
+def _selection_bundle_files(candidate_workspace: Path) -> dict[str, Path] | None:
+    """Selected media, clock, selection manifest, exact-phase artifacts and referenced inputs."""
+    files: dict[str, Path] = {}
+    required = (
+        "input/selected_segment.mp4", "input/selected_segment.source_frame_clock.json",
+        "segment_detection/segment_selection.json",
+    )
+    optional = (
+        "segment_detection/exact_source_phase_validation.json",
+        "segment_detection/exact_source_pose_reference.json",
+    )
+    for name in (*required, *optional):
+        path = candidate_workspace / name
+        if path.is_file():
+            files[name] = path
+        elif name in required:
+            return None
+    landmarks = candidate_workspace / "input" / "foot_landmarks"
+    if landmarks.is_dir():
+        for path in sorted(landmarks.glob("*.json")):
+            if ".v" in path.name and not path.name.startswith("foot-material-"):
+                files[f"input/foot_landmarks/{path.name}"] = path
+    try:
+        manifest = json.loads(files["segment_detection/segment_selection.json"].read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    workspace = candidate_workspace.resolve()
+    budget = _SELECTION_BUNDLE_MAX_REFERENCED_BYTES
+    referenced = 0
+
+    def visit(value: Any) -> bool:
+        nonlocal budget, referenced
+        if isinstance(value, dict):
+            return all(visit(item) for item in value.values())
+        if isinstance(value, list):
+            return all(visit(item) for item in value)
+        if isinstance(value, str) and len(value) < 600:
+            try:
+                path = Path(value)
+                resolved = path.resolve() if path.is_absolute() and path.is_file() else None
+                relative = resolved.relative_to(workspace).as_posix() if resolved else None
+            except (OSError, ValueError):
+                return True
+            if relative and relative not in files and relative.startswith(
+                    "segment_detection/pre_reconstruction_source_candidates/"):
+                budget -= resolved.stat().st_size
+                referenced += 1
+                if referenced > _SELECTION_BUNDLE_MAX_REFERENCED_FILES or budget < 0:
+                    return False
+                files[f"referenced/{relative}"] = resolved
+        return True
+
+    return files if visit(manifest) else None
+
+
+def _record_selection_plan(candidate_workspace: Path, plan_key: str, components: dict[str, Any]) -> None:
+    """Keep the plan identity beside the selection so a live miss can be explained by diffing it."""
+    path = candidate_workspace / "segment_detection" / "segment_selection.json"
+    try:
+        manifest = json.loads(path.read_text(encoding="utf-8"))
+        manifest["selectionPlan"] = {"planKey": plan_key, "components": components}
+        write_json_atomic(path, manifest)
+    except (OSError, ValueError):
+        pass
+
+
+def _publish_selection_bundle(
+    *, plan_key: str, candidate_workspace: Path, ranked_candidate: Any,
+    components: dict[str, Any] | None = None,
+) -> None:
+    from .source_work_receipts import publish_bundle
+    if components is not None:
+        _record_selection_plan(candidate_workspace, plan_key, components)
+    files = _selection_bundle_files(candidate_workspace)
+    if files is None:
+        return
+    try:
+        manifest = json.loads(files["segment_detection/segment_selection.json"].read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return
+    bundles, _ = _selection_receipt_dirs(candidate_workspace)
+    publish_bundle(bundles, plan_key, files, {
+        "candidateWorkspace": str(candidate_workspace.resolve()),
+        "originalAttemptKey": ranked_candidate_attempt_key(ranked_candidate),
+        "originalRenderSeconds": manifest.get("sourceCutRenderSeconds"),
+        "originalVlmSeconds": manifest.get("sourceCutVlmSeconds"),
+    })
+
+
+def _restore_failed(reason: str) -> None:
+    SOURCE_WORK_RECEIPT_STATS[f"selection_restore_failed:{reason}"] += 1
+    return None
+
+
+def _restore_selection_bundle(
+    bundle: tuple[Path, dict[str, Any]], *, candidate_workspace: Path, kwargs: dict[str, Any],
+) -> Path | None:
+    """Rebuild a selected cut in this workspace through the production writers and loaders.
+
+    Originals stay untouched; path fields are rebased, clock and landmarks are rebound by
+    their existing writers, and the stored exact-phase validation is re-promoted and
+    re-required exactly as a fresh selection would. Any failure means "no hit".
+    """
+    from .foot_contact_observation import copy_foot_landmark_cache
+    from .source_frame_clock import (
+        load_verified_source_frame_clock, source_frame_clock_path_for_video,
+    )
+    directory, manifest = bundle
+    meta = manifest.get("meta") or {}
+    selected = candidate_workspace / "input" / "selected_segment.mp4"
+    bundle_video = directory / "input" / "selected_segment.mp4"
+    try:
+        selected.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(bundle_video, selected)
+        if file_sha256(selected) != manifest["files"]["input/selected_segment.mp4"]["sha256"]:
+            return _restore_failed("selected_media_hash")
+        # A frame clock is bound to the exact path of the video it describes, so a byte copy
+        # inherits it only through the producer's own rebind from the preserved original.
+        original_video = Path(str(meta.get("candidateWorkspace", ""))) / "input" / "selected_segment.mp4"
+        if not original_video.is_file() or file_sha256(original_video) != file_sha256(selected):
+            return _restore_failed("original_selected_media_unavailable")
+        if rebind_existing_source_frame_clock_for_video_copy(
+            source_video_path=original_video, output_video_path=selected,
+            transform="selection_receipt_copy",
+        ) is None:
+            return _restore_failed("clock_rebind")
+        load_verified_source_frame_clock(
+            source_frame_clock_path_for_video(selected), expected_video_path=selected)
+        copy_foot_landmark_cache(bundle_video, selected)
+        original = str(meta.get("candidateWorkspace", ""))
+        current = str(candidate_workspace.resolve())
+        def rebase(text: str) -> str:
+            if not original or original == current:
+                return text
+            return text.replace(json.dumps(original)[1:-1], json.dumps(current)[1:-1]).replace(original, current)
+        for name in manifest["files"]:
+            if name in ("segment_detection/segment_selection.json",) or name.startswith("input/"):
+                continue  # rebuilt below through the production writers
+            if name.startswith(("referenced/", "segment_detection/")):
+                target = candidate_workspace / (
+                    name[len("referenced/"):] if name.startswith("referenced/") else name)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                if target.suffix.casefold() == ".json":
+                    target.write_text(rebase((directory / name).read_text(encoding="utf-8")), encoding="utf-8")
+                else:
+                    shutil.copy2(directory / name, target)
+        selection = json.loads(rebase(
+            (directory / "segment_detection" / "segment_selection.json").read_text(encoding="utf-8")))
+        selection["sourceChunkHint"] = source_chunk_hint_manifest(kwargs.get("source_chunk_hint"))
+        selection["selectionReuse"] = {
+            "kind": "selection_bundle", "planKey": manifest["key"],
+            "originalAttemptKey": meta.get("originalAttemptKey"),
+            "originalWorkspace": original,
+            "originalRenderSeconds": meta.get("originalRenderSeconds"),
+            "originalVlmSeconds": meta.get("originalVlmSeconds"),
+            "acceptedSource": False,
+        }
+        write_json_atomic(candidate_workspace / "segment_detection" / "segment_selection.json", selection)
+        validation = selection.get("exactSourcePhaseValidation")
+        if not isinstance(validation, dict):
+            return _restore_failed("exact_validation_missing")
+        promote_and_require_exact_source_phase_validation(
+            candidate_workspace=candidate_workspace,
+            exercise_name=kwargs["ranked_candidate"].exercise_name,
+            validation={**validation, "sourceVideoPath": str(selected.resolve())},
+            exercise_motion_contract=kwargs.get("exercise_motion_contract"),
+            rejection_context="Pre-RECONSTRUCTION exact trimmed-source validation rejected the movement cut",
+        )
+    except (OSError, ValueError, KeyError, TypeError, SourceCandidateRejected) as exc:
+        return _restore_failed(f"{type(exc).__name__}: {str(exc)[:160]}")
+    return selected
+
+
+SOURCE_WORK_RECEIPT_STATS: collections.Counter = collections.Counter()
+
+
+def choose_pre_reconstruction_source_cut_or_reject(**kwargs: Any) -> Path:
+    """Resolve one effective selection plan once, for every alias, resume and caller.
+
+    A hash-checked selection bundle for an equal plan restores the selected cut through the
+    production writers and loaders; a deterministic rejection of the interval is replayed
+    without cut rendering or VLM review. A restored cut is a selection, never an accepted
+    source: all later gates run unchanged. The plan is claimed before expensive work and
+    both receipts are rechecked after ownership. Infrastructure failures are never recorded.
+    """
+    from .source_work_receipts import load_bundle, stage_claim
+    source_video_path = kwargs["source_video_path"]
+    workspace = kwargs["candidate_workspace"]
+    try:
+        verdict_path = effective_source_window_verdict_path(
+            candidate_workspace=workspace,
+            source_video_path=source_video_path,
+            source_window=kwargs["source_window"],
+            detection_source_offset_seconds=kwargs["detection_source_offset_seconds"],
+            source_chunk_hint=kwargs.get("source_chunk_hint"),
+            exercise_motion_contract=kwargs.get("exercise_motion_contract"),
+            visual_decision_backend=kwargs.get("visual_decision_backend", "qwen-chat"),
+            clef_systemone_model=kwargs.get("clef_systemone_model", ""),
+        )
+    except OSError:
+        return _choose_pre_reconstruction_source_cut_or_reject_uncached(**kwargs)
+
+    def replay_rejection() -> None:
+        try:
+            verdict = json.loads(verdict_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return
+        # Negative reuse is held to the same identity as positive reuse: a verdict written
+        # under another plan (settings, reference context, pose, code) or under the legacy
+        # rounded-interval key alone is never replayed.
+        if (isinstance(verdict, dict) and verdict.get("schemaVersion") == 1 and verdict.get("message")
+                and plan_key is not None and verdict.get("planKey") == plan_key):
+            SOURCE_WORK_RECEIPT_STATS["selection_rejection_replays"] += 1
+            raise SourceCandidateRejected(
+                str(verdict["message"]),
+                reason_tags=[*verdict.get("reasonTags", []), "duplicate_effective_source_window"],
+                evidence={
+                    "duplicateOfAttemptKey": verdict.get("attemptKey"),
+                    "originalEvidenceKeys": verdict.get("evidenceKeys", []),
+                },
+            )
+
+    plan_components = source_selection_plan_components(**kwargs)
+    plan_key = None if plan_components is None else digest_json(plan_components)
+    bundles, claims = _selection_receipt_dirs(workspace)
+
+    def restored() -> Path | None:
+        bundle = load_bundle(bundles, plan_key) if plan_key else None
+        if bundle is None:
+            return None
+        path = _restore_selection_bundle(bundle, candidate_workspace=workspace, kwargs=kwargs)
+        SOURCE_WORK_RECEIPT_STATS["selection_bundle_hits" if path else "selection_bundle_restore_failures"] += 1
+        return path
+
+    replay_rejection()
+    hit = restored()
+    if hit is not None:
+        return hit
+
+    def run_fresh() -> Path:
+        SOURCE_WORK_RECEIPT_STATS["selection_fresh_runs"] += 1
+        try:
+            path = _choose_pre_reconstruction_source_cut_or_reject_uncached(**kwargs)
+        except SourceCandidateRejected as exc:
+            if (not _NON_REUSABLE_SOURCE_REJECTION_TAGS.intersection(exc.reason_tags)
+                    and not source_rejection_contains_execution_failure(exc.evidence)):
+                write_json_atomic(verdict_path, {
+                    "schemaVersion": 1,
+                    "message": str(exc),
+                    "reasonTags": list(exc.reason_tags),
+                    "evidenceKeys": sorted(exc.evidence),
+                    "attemptKey": ranked_candidate_attempt_key(kwargs["ranked_candidate"]),
+                    "planKey": plan_key,
+                })
+            raise
+        if plan_key:
+            _publish_selection_bundle(
+                plan_key=plan_key, candidate_workspace=workspace,
+                ranked_candidate=kwargs["ranked_candidate"], components=plan_components)
+        return path
+
+    if plan_key is None:
+        return run_fresh()
+    with stage_claim(claims, f"selection-{plan_key}"):
+        replay_rejection()
+        hit = restored()
+        if hit is not None:
+            return hit
+        return run_fresh()
+
+
+def _choose_pre_reconstruction_source_cut_or_reject_uncached(
     *,
     ranked_candidate: RankedCandidate,
     candidate_workspace: Path,
@@ -40359,6 +41520,11 @@ def controlled_motion_execution_policy(payload, contract):
             and observation.get('upperBack') == 'stationary_support'
             and observation.get('pelvisAndUpperBackSameSurface') is True):
         execution['torso'] = 'support_aligned'
+    if ('torso' not in execution
+            and any(execution.get(group) == 'mirrored' for group in ('arms', 'legs'))):
+        # Mirrored limbs hang from a symmetric torso; only an explicit
+        # 'unconstrained' torso (kept above) opts out of sagittal symmetry.
+        execution['torso'] = 'sagittal'
     return execution
 
 
@@ -41621,7 +42787,10 @@ def bake_preview_loops_with_playwright(
     independent_pending_support: bool = False,
 ) -> list[BakedLoopArtifact]:
     from dataclasses import asdict
-    from exercise_motion_pkg.stage_cache import cache_key, load_stage, save_stage, stage_lock, render_with_cpu_slot, PROCESSING_ATTEMPT_ID
+    from exercise_motion_pkg.stage_cache import (
+        cache_key_with_components, load_stage, save_stage, stage_lock, render_with_cpu_slot,
+        PROCESSING_ATTEMPT_ID, diagnose_stage_miss, record_key_components,
+    )
 
     checkpoint = candidate_workspace / "baked_stage_checkpoint.json"
     from .body_support_observation import (
@@ -41714,7 +42883,7 @@ def bake_preview_loops_with_playwright(
         ),
         "bakePathCodeDigest": _bake_path_code_digest(),
     }
-    key = cache_key(settings, [preview_html_path,
+    key, bake_key_components = cache_key_with_components(settings, [preview_html_path,
                               Path(__file__).with_name("browser_workers.py"),
                               Path(__file__).with_name("preview.py"),
                               Path(__file__).with_name("wear_exact_mesh.js"),
@@ -41759,6 +42928,17 @@ def bake_preview_loops_with_playwright(
                               Path(__file__).with_name("source_frame_clock.py"),
                               Path(__file__).with_name("pose_fidelity.py"),
                               Path(__file__).with_name("artifact_state.py")])
+    bake_lookup: dict[str, str] = {"outcome": "hit"}
+
+    def record_bake_lookup() -> None:
+        """Log the real lookup result with the key components that differ from the last lookup."""
+        changed = record_key_components(
+            candidate_workspace / "baked_stage_key_components.jsonl", key, bake_key_components,
+            hit=bake_lookup["outcome"] == "hit", outcome=bake_lookup["outcome"])
+        if bake_lookup["outcome"] != "hit":
+            detail = f"; changed: {', '.join(changed[:12])}" if changed else ""
+            print(f"[bake] checkpoint lookup {bake_lookup['outcome']}{detail}", flush=True)
+
     def cached_eligible_inventory(
         cached: dict[str, Any],
     ) -> list[EligibleLoop] | None:
@@ -41853,16 +43033,20 @@ def bake_preview_loops_with_playwright(
 
     def load_cached_artifacts() -> list[BakedLoopArtifact] | None:
         cached = load_stage(checkpoint, key)
-        if cached is not None and cached.get("processingAttemptId", PROCESSING_ATTEMPT_ID) != PROCESSING_ATTEMPT_ID:
-            cached = None
         if cached is None:
+            bake_lookup["outcome"] = diagnose_stage_miss(checkpoint, key)
+            return None
+        if cached.get("processingAttemptId", PROCESSING_ATTEMPT_ID) != PROCESSING_ATTEMPT_ID:
+            bake_lookup["outcome"] = "attempt_scope_invalidated"
             return None
         restored_inventory = cached_eligible_inventory(cached)
         if restored_inventory is None:
+            bake_lookup["outcome"] = "inventory_incompatible"
             return None
         try:
             artifacts = artifacts_from_cached(cached)
         except (TypeError, ValueError, KeyError):
+            bake_lookup["outcome"] = "cached_artifact_restore_failed"
             return None
         eligible_loops[:] = restored_inventory
         if isinstance(review_source_clips, list):
@@ -41873,6 +43057,7 @@ def bake_preview_loops_with_playwright(
 
     with stage_lock(checkpoint):
         cached_artifacts = load_cached_artifacts()
+        record_bake_lookup()
         if cached_artifacts is not None:
             return cached_artifacts
 
@@ -42838,9 +44023,12 @@ def _bake_preview_loops_with_playwright_uncached(
                         artifact_class=str(artifact_state["artifactClass"]),
                     )
                 )
+                # Mesh/pose correction cannot supply missing source evidence.
                 support_repair_possible = (
                     variant_id == "adaptive-baseline"
                     and isinstance(artifact_source_support_evidence, dict)
+                    and (export_payload.get("controlledMotionFit") or {}).get("reason")
+                    != "source_contact_transition_unresolved"
                 )
                 if unusable_fit:
                     # Incomplete or geometrically doomed fits cannot produce a
@@ -43278,7 +44466,90 @@ def candidate_parent_execution_phase_track(frames, candidate_signal):
     }
 
 
-def source_phase_reference_intervals(source_pose, contract, parent_phase, *, candidate_signal=None):
+def _dense_phase_window(parent, observed, motion=None):
+    """Bound a phase comparison only when every parent exposure has its exact pose.
+
+    The clock is immutable and in cut time. The observed poses can be in parent
+    time. Check both against the same ordinal; never derive a shorter clock from
+    the surviving poses of a sparse reference.
+    """
+    clock = parent.get("sourceFrameClockEvidence") or {}
+    grid = clock.get("exposures")
+    frames = parent.get("frames") or []
+    crop = observed.get("frames") or []
+    if (clock.get("verified") is not True or not isinstance(grid, list)
+            or len(grid) != len(frames) or not 0 < len(crop) < len(grid)
+            or observed.get("sourceFrameClockEvidence") != clock):
+        return None
+    digest = clock.get("sourceVideoSha256")
+    receipt = clock.get("clockSha256")
+    if (not all(isinstance(value, str) and len(value) == 64 for value in (digest, receipt))
+            or parent.get("sourceVideoSha256") != digest
+            or observed.get("sourceVideoSha256") != digest):
+        return None
+    mapping = ((motion or {}).get("sourcePoseCameraReference") or {}).get("sourceTimelineMapping")
+    lineage = None
+    if mapping is not None:
+        # source_pose_reference_for_motion already authenticated the mapping.
+        if (not isinstance(mapping, dict) or mapping.get("verified") is not True
+                or not observed.get("_sourceTimelineMappingApplied")):
+            return None
+        lineage = mapping.get("selectedFrameLineage")
+        if not isinstance(lineage, list) or len(lineage) != len(grid):
+            return None
+    if not isinstance(crop[0], dict):
+        return None
+    start = crop[0].get("sourceFrameOrdinal")
+    if type(start) is not int or not 0 <= start <= len(grid) - len(crop):
+        return None
+    try:
+        previous = -math.inf
+        previous_tick = None
+        time_base = float(clock["timeBaseSec"])
+        origin = float(clock["ptsOriginSec"]) - float(clock["poseTimeOriginSec"])
+        if not math.isfinite(time_base) or time_base <= 0:
+            return None
+        for index, (row, frame) in enumerate(zip(grid, frames)):
+            local = float(row["sourceTimeSec"])
+            if (not math.isfinite(local) or local <= previous or row["ordinal"] != index
+                    or type(row["ptsTicks"]) is not int or type(row["sourceParentFrameIndex"]) is not int
+                    or (previous_tick is not None and row["ptsTicks"] <= previous_tick)
+                    or not math.isclose(local, row["ptsTicks"] * time_base - origin, rel_tol=0, abs_tol=1e-6)):
+                return None
+            previous_tick = row["ptsTicks"]
+            previous = local
+            expected = local
+            if lineage is not None:
+                link = lineage[index]
+                if (link["selectedFrameIndex"] != index
+                        or link["parentSourceFrameIndex"] != row["sourceParentFrameIndex"]
+                        or not math.isclose(float(link["selectedFrameTimeSec"]), local, rel_tol=0, abs_tol=1e-6)):
+                    return None
+                expected = float(link["parentSourceTimeSec"])
+            samples = [(frame, expected if parent.get("_sourceTimelineMappingApplied") else local)]
+            if start <= index < start + len(crop):
+                samples.append((crop[index - start], expected))
+            for sample, time in samples:
+                if (sample["sourceFrameOrdinal"] != index or sample["sourcePtsTicks"] != row["ptsTicks"]
+                        or sample["sourceParentFrameIndex"] != row["sourceParentFrameIndex"]
+                        or sample["sourceVideoSha256"] != digest or sample["sourceFrameClockSha256"] != receipt
+                        or not math.isclose(float(sample["sourceTimeSec"]), time, rel_tol=0, abs_tol=1e-6)):
+                    return None
+    except (TypeError, ValueError, KeyError, OverflowError):
+        return None
+    return range(start, start + len(crop))
+
+
+def _phase_turn_index(values, run):
+    """Use one parent-observed turn, not both outer edges of a long hold."""
+    kind, start, end = run
+    indices = range(start, end + 1)
+    extreme = (max if kind == "high" else min)(values[start:end + 1])
+    return min((i for i in indices if values[i] == extreme),
+               key=lambda i: abs(2 * i - start - end))
+
+
+def source_phase_reference_intervals(source_pose, contract, parent_phase, *, candidate_signal=None, parent_motion=None):
     """Return validated source intervals that each contain one observed execution.
 
     Without ``candidate_signal`` the parent is observed through its own
@@ -43327,12 +44598,14 @@ def source_phase_reference_intervals(source_pose, contract, parent_phase, *, can
         first, middle, last = runs[index:index + 3]
         if first[0] != last[0] or middle[0] == first[0]:
             continue
-        start, stop = int(first[1]), int(last[2]) + 1
+        start = _phase_turn_index(evidence["smoothedValues"], first)
+        stop = _phase_turn_index(evidence["smoothedValues"], last) + 1
         if stop - start < SOURCE_CUT_POSE_PHASE_COMPLETENESS_MIN_FRAMES:
             continue
         scoped = {**source_pose, "frames": frames[start:stop]}
         metrics = full_repetition_phase_completeness_metrics_from_source_pose_payload(
-            scoped, exercise_name="", ranking_payload=ranking)
+            scoped, exercise_name="", ranking_payload=ranking,
+            phase_parent=source_pose, phase_motion=parent_motion)
         if (metrics.get("required") is True and metrics.get("passed") is True
                 and metrics.get("hasSingleMajorCycle") is True):
             if candidate_signal is None:
@@ -43459,32 +44732,40 @@ def source_validated_cycle_proposals(payload, source_pose, contract):
         == str(reference.get('sourceVideoSha256') or '').casefold()
         and str(mapping.get('selectedSegmentSha256') or '').casefold()
         == str((source_pose or {}).get('sourceVideoSha256') or '').casefold()
-        and str(authority.get('selectedSegmentSha256') or '').casefold()
-        == str(mapping.get('selectedSegmentSha256') or '').casefold()
     )
     contract_matches = (
         isinstance(contract, dict)
         and payload.get('exerciseMotionContract') == contract
     )
     movement_instance = authority.get('movementInstance') or {}
-    if (
+    workspace_authorized = (
         authority.get('authoritative') is True
         and authority.get('reason') == 'exact_pre_reconstruction_return_cycle_validated'
         and authority.get('exactValidationSource') in {'standalone_file', 'segment_selection_embedded'}
         and isinstance(authority.get('selectedSegmentPath'), str)
+        and authority.get('selectedSegmentSha256') == mapping.get('selectedSegmentSha256')
         and movement_instance.get('available') is True
         and movement_instance.get('trimmed') is False
-        and mapping_is_bound
-        and contract_matches
-    ):
+    )
+    if mapping_is_bound and contract_matches:
         source_preflight = selected_interval_source_phase_preflight(payload, source_pose, contract)
         source_phase = source_preflight.get('sourcePhase') or {}
-        if (
-            source_preflight.get('passed') is True
+        retained_phase = None
+        workspace_phase_valid = (
+            workspace_authorized and source_preflight.get('passed') is True
             and source_phase.get('required') is True
             and source_phase.get('passed') is True
             and source_phase.get('hasSingleMajorCycle') is True
-        ):
+        )
+        if not workspace_phase_valid:
+            retained_phase = verified_full_cut_source_phase(payload, source_pose, contract)
+            if retained_phase is not None:
+                # This is proposal evidence, not clearance or a new camera pose.
+                source_phase = {key: retained_phase[key] for key in (
+                    'required', 'passed', 'hasSingleMajorCycle', 'hasCompleteMajorCycle',
+                    'hasReturnPhase', 'reason', 'dominantJoint',
+                ) if key in retained_phase}
+        if workspace_phase_valid or retained_phase is not None:
             contract_sha = hashlib.sha256(json.dumps(
                 contract, sort_keys=True, separators=(',', ':'), ensure_ascii=False,
             ).encode('utf-8')).hexdigest()
@@ -43492,12 +44773,14 @@ def source_validated_cycle_proposals(payload, source_pose, contract):
                 'schemaVersion': 1,
                 'kind': 'verified_pre_reconstruction_source_cycle',
                 **{key: mapping[key] for key in identity_keys},
-                'authoritySelectedSegmentSha256': authority['selectedSegmentSha256'],
+                'authoritySelectedSegmentSha256': mapping['selectedSegmentSha256'],
                 'contractSha256': contract_sha,
                 'selectedFrameCount': frame_count,
                 'phaseValidationSource': authority.get('exactValidationSource'),
                 'authorityReason': authority.get('reason'),
             }
+            if retained_phase is not None:
+                proof['retainedPhaseSha256'] = exact_phase_authority_sha256(retained_phase)
             full_interval = {
                 'startFrame': 0,
                 'stopFrameExclusive': frame_count,
@@ -43554,7 +44837,7 @@ def source_validated_cycle_proposals(payload, source_pose, contract):
         and parent_phase.get("passed") is True
         and parent_phase.get("hasSingleMajorCycle") is True
     )
-    source_references = source_phase_reference_intervals(parent_source, contract, parent_phase)
+    source_references = source_phase_reference_intervals(parent_source, contract, parent_phase, parent_motion=payload)
     candidate_local_reference_cache: dict[tuple, list] = {}
     full_interval = None
     full_interval_metrics = None
@@ -43577,7 +44860,8 @@ def source_validated_cycle_proposals(payload, source_pose, contract):
             observed = source_pose_reference_for_motion(
                 source_pose, candidate, include_adjacent_boundary_evidence=True)
             source_phase = full_repetition_phase_completeness_metrics_from_source_pose_payload(
-                observed, exercise_name="", ranking_payload=ranking)
+                observed, exercise_name="", ranking_payload=ranking,
+                phase_parent=source_pose, phase_motion=candidate)
             output_phase = full_repetition_phase_completeness_metrics_from_payload(
                 candidate, exercise_name="", ranking_payload=ranking)
             phase_complete = bool(
@@ -43645,7 +44929,8 @@ def source_validated_cycle_proposals(payload, source_pose, contract):
         observed = source_pose_reference_for_motion(
             source_pose, candidate, include_adjacent_boundary_evidence=True)
         source_phase = full_repetition_phase_completeness_metrics_from_source_pose_payload(
-            observed, exercise_name="", ranking_payload=ranking)
+            observed, exercise_name="", ranking_payload=ranking,
+            phase_parent=source_pose, phase_motion=candidate)
         output_phase = full_repetition_phase_completeness_metrics_from_payload(
             candidate, exercise_name="", ranking_payload=ranking)
         reference_details = None
@@ -43680,7 +44965,7 @@ def source_validated_cycle_proposals(payload, source_pose, contract):
                     candidate_local_reference_cache[signal_key] = (
                         source_phase_reference_intervals(
                             parent_source, contract, parent_phase,
-                            candidate_signal=source_phase)
+                            candidate_signal=source_phase, parent_motion=payload)
                     )
                 local_references = candidate_local_reference_cache[signal_key]
                 if local_references:
@@ -43759,7 +45044,16 @@ def selected_interval_source_phase_preflight(payload, source_pose, contract):
     )
     source_phase = full_repetition_phase_completeness_metrics_from_source_pose_payload(
         observed_source, exercise_name="", ranking_payload=ranking,
+        phase_parent=source_pose, phase_motion=payload,
         foot_orientation_tracks=foot_orientation_tracks)
+    if source_phase.get("required") is True and source_phase.get("passed") is not True:
+        retained_phase = verified_full_cut_source_phase(payload, source_pose, contract)
+        if retained_phase is not None:
+            source_phase = {key: retained_phase[key] for key in (
+                "required", "passed", "hasSingleMajorCycle", "hasCompleteMajorCycle",
+                "hasReturnPhase", "reason", "dominantJoint",
+            ) if key in retained_phase}
+            source_phase["retainedPhaseSha256"] = exact_phase_authority_sha256(retained_phase)
     output_phase = full_repetition_phase_completeness_metrics_from_payload(
         payload, exercise_name="", ranking_payload=ranking)
     source_phase_required = source_phase.get("required") is True
@@ -43942,6 +45236,7 @@ def _selected_interval_source_foot_orientation_tracks(source_pose, observed_sour
     return tracks
 
 
+@reuse_verified_clock_decodes
 def pre_render_deterministic_gate(
     payload: dict[str, Any],
     source_pose: dict[str, Any] | None,
@@ -50105,7 +51400,8 @@ def render_baked_wear_frames_with_playwright(
     if not frame_indices:
         return []
     rendered = page.evaluate(
-        """async ({ exportPayload, frameIndices, options, allowFrameBatch }) => {
+        """async ({ exportJson, frameIndices, options, allowFrameBatch }) => {
+            const exportPayload = JSON.parse(exportJson);
             async function renderedPixelRatio(dataUrl) {
                 const image = new Image();
                 await new Promise((resolve, reject) => {
@@ -50166,7 +51462,9 @@ def render_baked_wear_frames_with_playwright(
             return renderedFrames;
         }""",
         {
-            "exportPayload": export_payload,
+            # Playwright otherwise encodes a typed object for every scalar
+            # in the rig and proof graph. Transfer the complete JSON once.
+            "exportJson": json.dumps(export_payload, separators=(",", ":"), allow_nan=False),
             "frameIndices": frame_indices,
             "options": options,
             "allowFrameBatch": os.environ.get("EXERCISE_MOTION_BROWSER_FRAME_BATCH", "on").strip().casefold() == "on",
@@ -54700,6 +55998,7 @@ def source_pose_temporal_foot_contacts(
     joint_name: str,
     body_span: float,
     shared_ground_y: float,
+    moving_ankle_samples: frozenset[int] = frozenset(),
 ) -> list[dict[str, Any]]:
     """Detect stance intervals without treating the whole clip as one contact.
 
@@ -54740,14 +56039,15 @@ def source_pose_temporal_foot_contacts(
         local_range_ratio = math.hypot(x_range, y_range) / body_span
         near_ground = point[1] >= shared_ground_y - body_span * SOURCE_POSE_CONTACT_GROUND_HEIGHT_RATIO_THRESHOLD
         stationary.append(
-            near_ground
+            index not in moving_ankle_samples and near_ground
             and local_range_ratio <= SOURCE_POSE_CONTACT_LOCAL_RANGE_RATIO_THRESHOLD
         )
         local_ranges.append(local_range_ratio)
 
     # Bridge one missed detector sample inside an otherwise stable stance.
     for index in range(1, len(stationary) - 1):
-        if not stationary[index] and stationary[index - 1] and stationary[index + 1] and points[index] is not None:
+        if (index not in moving_ankle_samples and not stationary[index] and stationary[index - 1]
+                and stationary[index + 1] and points[index] is not None):
             stationary[index] = True
 
     intervals: list[dict[str, Any]] = []
@@ -54796,6 +56096,50 @@ def source_pose_temporal_foot_contacts(
             )
         start = None
     return intervals
+
+
+def _distal_ankle_motion_policy_applies(contract):
+    spec = observable_motion_spec_for_contract(contract) if isinstance(contract, dict) else None
+    return bool(spec and spec.get('motionPattern') == 'distal_limb_vertical'
+                and observable_motion_spec_requires_return(contract))
+
+
+def _source_pose_distal_ankle_policy_current(evidence, contract):
+    return (not _distal_ankle_motion_policy_applies(contract)
+            or evidence.get('sourcePoseDistalAnklePolicyVersion') == 1)
+
+
+def _returning_ankle_lift_samples(frames, joint_name, body_span, image_height):
+    """Qualify sustained lift separately from short-window ankle stationarity."""
+    if not isinstance(image_height, (int, float)) or not math.isfinite(image_height) or image_height <= 0.:
+        return frozenset()
+    values = []
+    for frame in frames:
+        if not isinstance(frame, dict):
+            return frozenset()
+        point = (frame.get('joints') or {}).get(joint_name)
+        confidence = parse_optional_float((frame.get('jointConfidence') or {}).get(joint_name))
+        if (not is_point3(point) or not 0. <= float(point[1]) <= 1.
+                or confidence is None or not math.isfinite(confidence) or confidence < .5):
+            return frozenset()
+        values.append(float(point[1]))
+    signal = phase_track_signal_evidence(values)
+    if not signal.get('resolved') or not signal.get('returnAdmissionResolved'):
+        return frozenset()
+    smoothed = signal['smoothedValues']
+    from .repetition_phase import complete_repetition
+    if not complete_repetition(smoothed)[0]:
+        return frozenset()
+    # Image y points down. Only a lift relative to both stance endpoints
+    # contradicts this ankle plant. Require clearance above both the measured
+    # noise envelope and a few pixels of detector ambiguity.
+    endpoint = signal['endpointSampleCount']
+    base = min(statistics.median(smoothed[:endpoint]), statistics.median(smoothed[-endpoint:]))
+    uncertainty = max(3. / image_height, .01 * body_span, 3. * signal['noiseEnvelope'])
+    lift = [index for index, value in enumerate(smoothed) if base - value > uncertainty]
+    if len(lift) < SOURCE_POSE_CONTACT_MIN_SAMPLE_COUNT:
+        return frozenset()
+    return frozenset(range(lift[0], lift[-1] + 1))
 
 
 def source_pose_temporal_forefoot_contacts(
@@ -55077,6 +56421,8 @@ def source_pose_stationary_support_evidence(
 
     foot_evidence: dict[str, Any] = {}
     temporal_contacts: list[dict[str, Any]] = []
+    distal_ankle_policy = _distal_ankle_motion_policy_applies(exercise_motion_contract)
+    continuous_ground = (exercise_motion_contract or {}).get('groundContactMode') == 'continuous'
     for side in ("left", "right"):
         joint_name = f"{side}_ankle"
         points = []
@@ -55109,19 +56455,25 @@ def source_pose_stationary_support_evidence(
         else:
             chunk_center_range_ratio = None
             endpoint_displacement_ratio = None
+        moving_ankle_samples = (_returning_ankle_lift_samples(
+            frames, joint_name, body_span, source_pose_payload.get('imageHeight'))
+            if distal_ankle_policy and temporal_resolution_sufficient
+            and source_pose_payload.get('coordinateSpace') == 'normalized_image_xy' else frozenset())
         contact_intervals = (
             source_pose_temporal_foot_contacts(
                 frames,
                 joint_name=joint_name,
                 body_span=body_span,
                 shared_ground_y=shared_ground_y,
+                moving_ankle_samples=moving_ankle_samples,
             )
             if temporal_resolution_sufficient
             else []
         )
         temporal_contacts.extend(contact_intervals)
-        if temporal_resolution_sufficient and endpoint_support_modes.intersection(
-            {"standing", "floor", "ground"}
+        if temporal_resolution_sufficient and (
+            endpoint_support_modes.intersection({"standing", "floor", "ground"})
+            or (continuous_ground and moving_ankle_samples)
         ):
             ankle_contact_indexes = {
                 index
@@ -55174,7 +56526,7 @@ def source_pose_stationary_support_evidence(
             )
         )
         continuous_support = bool(
-            coverage_ratio >= 0.60
+            not moving_ankle_samples and coverage_ratio >= 0.60
             and chunk_center_range_ratio is not None
             and endpoint_displacement_ratio is not None
             and chunk_center_range_ratio
@@ -55204,6 +56556,8 @@ def source_pose_stationary_support_evidence(
                 else 0.0
             ),
             "contactIntervals": contact_intervals,
+            **({'returningAnkleLiftSampleRange': [min(moving_ankle_samples), max(moving_ankle_samples)]}
+               if moving_ankle_samples else {}),
         }
     support_contacts: list[dict[str, Any]] = []
     contract_text = " ".join(
@@ -55373,6 +56727,7 @@ def source_pose_stationary_support_evidence(
         "contacts": temporal_contacts,
         "supportContacts": support_contacts,
         "feet": foot_evidence,
+        **({'sourcePoseDistalAnklePolicyVersion': 1} if distal_ankle_policy else {}),
     }
 
 
@@ -55671,6 +57026,8 @@ def full_repetition_phase_completeness_metrics_from_source_pose_payload(
     payload: dict[str, Any],
     *,
     exercise_name: str,
+    phase_parent: dict[str, Any] | None = None,
+    phase_motion: dict[str, Any] | None = None,
     ranking_payload: dict[str, Any] | None = None,
     chunk_estimate: Any | None = None,
     foot_orientation_tracks: dict[str, dict[str, Any]] | None = None,
@@ -55847,7 +57204,9 @@ def full_repetition_phase_completeness_metrics_from_source_pose_payload(
     coverage = source_phase_track_evidence_coverage(frames, dominant)
     phase_frame_map = None
     verified_grid = (payload.get("sourceFrameClockEvidence") or {}).get("exposures")
-    sparse_exposure_grid = isinstance(verified_grid, list) and len(verified_grid) != len(frames)
+    sparse_exposure_grid = (isinstance(verified_grid, list)
+                            and len(verified_grid) != len(frames)
+                            and _dense_phase_window(phase_parent or {}, payload, phase_motion) is None)
     if not coverage["resolved"] or sparse_exposure_grid:
         inferred = _bounded_phase_track_on_verified_exposures(payload, frames, dominant)
         if inferred is None and (payload.get("sourceFrameClockEvidence") or {}).get("verified") is True:

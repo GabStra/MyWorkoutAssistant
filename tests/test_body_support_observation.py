@@ -156,6 +156,31 @@ def test_ankle_restraint_needs_same_source_stationary_track_and_never_declares_s
     assert 'left_ankle' not in (evidence.get('bodySupport') or {}).get('stationaryJoints', [])
 
 
+def test_ankle_restraint_spans_the_run_bracketed_by_verified_samples(tmp_path):
+    from exercise_motion_pkg.body_support_observation import materialize_ankle_support
+    from exercise_motion_pkg.contact_constraints import (
+        _fit_local_timed_support_evidence, is_observed_nonfoot_support_contact,
+    )
+    from exercise_motion_pkg.sequence_stabilization import contact_mask
+    from nonfoot_support_fixture import build_nonfoot_support_fixture
+    names = ['left_ankle', 'right_ankle', 'left_foot', 'right_foot', 'nose']
+    video, _reference_path, reference, payload = build_nonfoot_support_fixture(
+        tmp_path, frame_count=10, sample_frames=(0, 9), sides=('left',), joint_names=names,
+        observation_overrides={'leftFoot': 'unknown', 'leftFootSurface': 'unknown'})
+    evidence = payload['sourceFootSupportEvidence']
+    materialize_ankle_support(payload, reference, source_video_path=video)
+    contacts = evidence['supportContacts']
+    assert [(row['sourcePoseStartTimeSec'], row['sourcePoseEndTimeSec'])
+            for row in contacts] == [(0., .9)] * 2
+    assert all(is_observed_nonfoot_support_contact(row, evidence) for row in contacts)
+    mask = contact_mask(payload, names, 10,
+                        support_evidence=_fit_local_timed_support_evidence(payload, evidence))
+    assert mask[:, 0].all()
+    # Coverage beyond or short of the verified bracket is never authorized.
+    contacts[0]['sourcePoseEndTimeSec'] = .5
+    assert not is_observed_nonfoot_support_contact(contacts[0], evidence)
+
+
 @pytest.mark.parametrize('moving_ankle', [False, True])
 @pytest.mark.parametrize('frame_count', [6, 14, 32])
 def test_dense_stance_review_adds_only_fully_reviewed_video_bound_contacts(
@@ -672,12 +697,27 @@ def test_observed_knee_support_requires_timed_visible_contact_and_stationarity()
         'sourceVideoSha256': 'fixture', 'sourceClock': 'video_frame_zero_seconds',
         'status': 'observed', 'samples': timeline_samples,
     }
+    payload['sourceFootSupportEvidence']['bodySupportObservation']['nonfootVisibilityReview'] = {
+        'schemaVersion': 1, 'policyVersion': 1,
+        'source': 'exact_source_visual_nonfoot_visibility_review',
+        'sourceVideoSha256': 'fixture', 'sourceClock': 'video_frame_zero_seconds',
+        'status': 'observed', 'requestSha256': 'fixture', 'responseSha256': 'fixture',
+        'reviewIdentity': {'fixture': True},
+        'samples': [{**{key: row[key] for key in (
+            'sampleId', 'side', 'landmark', 'jointName', 'sourceFrameIndex',
+            'sourcePoseFrameIndex', 'sourceFps', 'sourceTimeSec')}, 'visibility': 'visible'}
+            for row in timeline_samples],
+    }
     materialize_knee_support(payload, reference)
     support = payload['sourceFootSupportEvidence']['bodySupport']
     assert support['stationaryJoints'] == ['left_knee']
     pins, _ = support_contact_masks(support, payload['jointNames'], len(payload['frames']))
     assert pins[:, payload['jointNames'].index('left_knee')].all()
     assert not pins[:, payload['jointNames'].index('right_knee')].any()
+    # The bake passes an already nested {digest, pose} reference as the pose.
+    payload['sourceFootSupportEvidence'].pop('bodySupport')
+    materialize_knee_support(payload, {'sourceVideoSha256': 'fixture', 'pose': reference})
+    assert payload['sourceFootSupportEvidence']['bodySupport']['stationaryJoints'] == ['left_knee']
     # Positive timed evidence retains the existing knee-anchor capability.
     for index in range(6, len(pose['frames'])):
         payload['frames'][index]['joints']['left_knee'][0] += .4
@@ -3181,3 +3221,27 @@ def test_reobservation_refuses_incompatible_or_partial_timeline_identity(tmp_pat
                                        require_knee_observation=True)
         assert result['observation']['leftKnee'] == 'stationary_support', name
         assert 'contactTimeline' not in result, name
+
+
+def _foot_sample(frame, pitch_degrees, *, review_only=False):
+    import math
+    rise = -math.tan(math.radians(pitch_degrees)) * .1
+    return {'side': 'left', 'poseFrameIndex': frame, 'heel': [.5, .5], 'toe': [.6, .5 - rise],
+            'reviewOnly': review_only}
+
+
+def test_review_frames_must_match_the_support_pose_when_a_heel_is_raised():
+    from exercise_motion_pkg import body_support_observation as body
+    pose = {"imageWidth": 1000., "imageHeight": 1000.}
+    flat, raised = -20., -50.
+    span = [_foot_sample(0, flat), _foot_sample(48, raised), _foot_sample(95, flat)]
+    kept = body._stationary_interval_samples_matching_the_support_pose(span, pose)
+    assert [sample['poseFrameIndex'] for sample in kept] == [0, 95]
+    # A foot that ends the span in a different pose is moving, not returning.
+    moving = [_foot_sample(0, flat), _foot_sample(48, raised), _foot_sample(95, -80.)]
+    assert body._stationary_interval_samples_matching_the_support_pose(moving, pose) == moving
+    singles = [_foot_sample(0, flat), _foot_sample(48, raised, review_only=True)]
+    assert [sample['poseFrameIndex'] for sample in
+            body._review_only_samples_matching_the_stationary_support_pose(singles, pose)] == [0]
+    no_reference = [_foot_sample(48, raised, review_only=True)]
+    assert body._review_only_samples_matching_the_stationary_support_pose(no_reference, pose) == no_reference
