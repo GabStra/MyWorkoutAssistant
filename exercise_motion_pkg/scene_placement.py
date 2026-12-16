@@ -10,6 +10,21 @@ from .temporal_quality import refresh_motion_bounds
 
 
 def normalize_scene_placement(payload, *, placement_override=None):
+    """Publish a rigid placement only when the placed rig passes playback."""
+    result = _transform_scene(payload, placement_override=placement_override)
+    if result is payload:
+        return payload
+    from .rig_playback import validate_rig_playback
+    playback = validate_rig_playback(result)
+    if not playback['passed']:
+        return payload
+    if result.get('controlledMotionFit'):
+        result['controlledMotionFit']['playback'] = playback
+        result['controlledMotionFit']['outputPoseDigest'] = pose_digest(result)
+    return result
+
+
+def _transform_scene(payload, *, placement_override=None):
     """Center once; infer a modest upright offset only from quiet extended stances.
 
     A standing reference is a presentation convention, not a gravity estimate.
@@ -206,11 +221,54 @@ def normalize_scene_placement(payload, *, placement_override=None):
             'originAfterRotation': origin.tolist(),
             'floorInferred': inferred_floor,
         })
-    from .rig_playback import validate_rig_playback
-    playback = validate_rig_playback(result)
-    if not playback['passed']:
-        return payload
-    if result.get('controlledMotionFit'):
-        result['controlledMotionFit']['playback'] = playback
-        result['controlledMotionFit']['outputPoseDigest'] = pose_digest(result)
     return result
+
+
+WORLD_AXIS_SNAP_TOLERANCE_DEGREES = 10.0
+
+
+def align_heading_to_world_axis(payload):
+    """Rigidly yaw a finished clip so its torso lateral lies on a world axis.
+
+    Heading is presentation, not articulation: a rotation about vertical with
+    no recentering or floor inference changes no pose, contact or timing
+    relation, and the placement record lets every fit-gauge consumer undo it.
+    The torso lateral is the pooled hip/collar/shoulder consensus; it snaps to
+    the nearest signed X or Z axis only within the tolerance. Anything else,
+    including an existing placement, is returned unchanged.
+    """
+    if payload.get('scenePlacement', {}).get('version') == 1:
+        return payload
+    if not payload.get('fixedRig') or not payload.get('frames'):
+        return payload
+    names = payload['jointNames']
+    lateral = []
+    for part in ('hip', 'collar', 'shoulder'):
+        left, right = f'left_{part}', f'right_{part}'
+        if left not in names or right not in names:
+            continue
+        vectors = np.array([np.subtract(f['joints'][right], f['joints'][left])
+                            for f in payload['frames']], dtype=float)
+        vectors[:, 1] = 0.0
+        lengths = np.linalg.norm(vectors, axis=1)
+        vectors = vectors[lengths > 1e-9] / lengths[lengths > 1e-9, None]
+        if len(vectors):
+            lateral.append(vectors)
+    if not lateral:
+        return payload
+    reference = np.median(lateral[0], axis=0)
+    pooled = np.vstack([v * np.where(v @ reference < 0.0, -1.0, 1.0)[:, None] for v in lateral])
+    consensus = np.median(pooled, axis=0)
+    if np.linalg.norm(consensus) <= 1e-9:
+        return payload
+    consensus /= np.linalg.norm(consensus)
+    axes = np.array([[1., 0., 0.], [-1., 0., 0.], [0., 0., 1.], [0., 0., -1.]])
+    target = axes[int(np.argmax(axes @ consensus))]
+    offset = np.degrees(np.arccos(np.clip(target @ consensus, -1.0, 1.0)))
+    if not 1e-3 < offset <= WORLD_AXIS_SNAP_TOLERANCE_DEGREES:
+        return payload
+    yaw = np.arctan2(*(np.cross(consensus, target)[1], consensus @ target))
+    return normalize_scene_placement(payload, placement_override={
+        'version': 1, 'rotationVector': [0.0, float(yaw), 0.0],
+        'originAfterRotation': [0.0, 0.0, 0.0], 'referenceFrames': len(payload['frames']),
+        'orientationReason': 'torso_lateral_snapped_to_world_axis', 'floorInferred': False})

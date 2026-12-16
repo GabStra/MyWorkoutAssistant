@@ -2023,6 +2023,12 @@ def pre_reconstruction_source_support_readiness(
                 status='incomplete', required_sides=(), reason=veto['reason']),
             'reviewedNegativeSupportVeto': veto,
         }
+    from .sole_transition import conflicts as sole_transition_conflicts
+    disputed = sole_transition_conflicts(evidence)
+    if disputed:
+        return _support_readiness_result(
+            status='incomplete', required_sides={item['side'] for item in disputed},
+            reason='source_contact_transition_unresolved', conflicts=disputed)
     payload = {'sourceFootSupportEvidence': evidence, 'groundContactMode': ground_contact_mode}
     if exercise_motion_contract is not None:
         payload['exerciseMotionContract'] = exercise_motion_contract
@@ -3170,13 +3176,16 @@ def support_contact_masks(evidence, names, count, *, frame_positions=None):
         masks = contact_mask({}, names, count, support_evidence=support)
         positions = None
         source_count = count
+        seam_bridges = []
     else:
-        from .contact_constraints import is_stationary_contact
+        from .contact_constraints import contact_frame_bounds, is_stationary_contact
         positions = np.asarray(frame_positions, dtype=float)
         if positions.shape != (count,) or not np.isfinite(positions).all():
             raise ValueError('Support frame positions must match sampled points')
         source_count = _support_source_frame_count(support, count, positions)
         masks = np.zeros((count, len(names)), dtype=bool)
+        boundary_hits = {}
+        seam_bridges = []
         for contact in motion_support_contacts(support):
             state = contact.get('contactState')
             if (state == 'heel_only' or contact.get('verticalOnly') is True
@@ -3187,13 +3196,38 @@ def support_contact_masks(evidence, names, count, *, frame_positions=None):
             if name not in names:
                 continue
             active = _mapped_contact_mask(contact, positions, source_count)
-            masks[active, names.index(name)] = True
+            start, end = contact_frame_bounds(contact, source_count)
+            anchor_id = str(contact.get('anchorGroupId') or '')
+            target_joints = [name]
             if state == 'full_sole' and name.endswith(('_ankle', '_foot')):
                 side = name.split('_', 1)[0]
-                for part in ('ankle', 'foot'):
-                    sibling = f'{side}_{part}'
-                    if sibling in names:
-                        masks[active, names.index(sibling)] = True
+                target_joints = [f'{side}_{part}' for part in ('ankle', 'foot') if f'{side}_{part}' in names]
+            for target_name in target_joints:
+                j_idx = names.index(target_name)
+                masks[active, j_idx] = True
+                if anchor_id and start <= end:
+                    hits = boundary_hits.setdefault((j_idx, anchor_id), [False, False])
+                    if start <= 0 <= end:
+                        hits[0] = True
+                    if start <= source_count - 1 <= end:
+                        hits[1] = True
+        cyclic_seam_queries = (
+            source_count > 1
+            and (
+                support.get('_materialLoopable') is True
+                or (
+                    support.get('_materialLoopable') is not False
+                    and np.any((positions > source_count - 1) & (positions < source_count))
+                )
+            )
+        )
+        if cyclic_seam_queries:
+            seam = (positions >= source_count - 1) & (positions < source_count)
+            if np.any(seam):
+                for (j_idx, anchor_id), (at_start, at_end) in boundary_hits.items():
+                    if at_start and at_end:
+                        masks[seam, j_idx] = True
+                        seam_bridges.append((j_idx, anchor_id, seam))
     if count == 1 and support.get('_fitFrameCount') not in (None, 1):
         # Support calibration evaluates one selected stance pose, not an
         # exported one-frame sequence; the caller owns choosing that pose.
@@ -3214,6 +3248,8 @@ def support_contact_masks(evidence, names, count, *, frame_positions=None):
     if positions is not None:
         nearest = np.clip(np.rint(positions).astype(int), 0, source_count - 1)
         anchor_ids = anchor_ids[nearest]
+        for j_idx, anchor_id, seam in seam_bridges:
+            anchor_ids[seam, j_idx] = anchor_id
     return masks, anchor_ids
 
 

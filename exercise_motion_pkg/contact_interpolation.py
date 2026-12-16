@@ -921,6 +921,12 @@ def build_native_foot_contact_tracks(rig, keypoints, pinned_mask, side_axes, evi
         contact_spans = {}
         rolling_interval_ids = _native_visible_rolling_interval_ids(evidence, side, count)
         ordered_contacts = _priority_ordered_native_contacts(contacts, foot_name, count)
+        qualified_runs, _ = qualified_stationary_support_runs(evidence, side, count)
+        ankle_lift = ((evidence.get('feet') or {}).get(side) or {}).get('returningAnkleLiftSampleRange')
+        material_forefoot = [run for run in qualified_runs
+                             if ankle_lift and run['regionRole'] == 'forefoot'
+                             and (run.get('supportInterval') or {}).get('sourceBasis')
+                             == 'registered_source_material_texture']
         rolling = (inferred_rolling or {}).get(side)
         if (rolling and foot_name not in planes
                 and not (evidence.get('elevatedSupportSurfaces') or [])
@@ -979,6 +985,13 @@ def build_native_foot_contact_tracks(rig, keypoints, pinned_mask, side_axes, evi
                         and any(str(patch_states[frame]).casefold() == 'airborne'
                                 for frame in range(interval_start, interval_end + 1))):
                     continue
+                if any(run['startFrame'] <= interval_end and interval_start <= run['endFrame']
+                       for run in material_forefoot):
+                    # The verified region can own the material point even if
+                    # the ankle is still at rest here. Don't let an inferred
+                    # full-sole extension take that space or claim the heel.
+                    # Any directly observed full sole remains an ordinary row.
+                    continue
                 if inside and _inferred_mesh_sole_ground_eligible(evidence, side, foot_name):
                     merge_override[inside[0][0]] = (interval_start, interval_end)
                     merge_skip.update(item[0] for item in inside[1:])
@@ -1023,9 +1036,14 @@ def build_native_foot_contact_tracks(rig, keypoints, pinned_mask, side_axes, evi
         # preserved because only the named contact endpoint is fixed while the
         # heel/ankle may rotate or lift. Any overlap with an observed or
         # mesh-inferred episode is left to that stronger owner.
-        qualified_runs, _ = qualified_stationary_support_runs(evidence, side, count)
         run_groups = {}
         for run in qualified_runs:
+            if run in material_forefoot and any(
+                    contact.get('contactState') == 'full_sole'
+                    and start <= run['endFrame'] and run['startFrame'] <= end
+                    for _, contact, start, end in ordered_contacts):
+                # Don't use a region inference to overwrite a stronger sole row.
+                continue
             key = (int(run['ankleInterval']['startFrame']),
                    int(run['ankleInterval']['endFrame']),
                    str(run['regionRole']))
@@ -1038,9 +1056,49 @@ def build_native_foot_contact_tracks(rig, keypoints, pinned_mask, side_axes, evi
                 continue
             if floor is None or not np.isfinite(float(floor)):
                 continue
-            active_frames = np.unique(np.concatenate([
-                np.arange(int(run['startFrame']), int(run['endFrame']) + 1, dtype=int)
-                for run in group_runs]))
+            active_set = {
+                int(frame)
+                for run in group_runs
+                for frame in range(int(run['startFrame']), int(run['endFrame']) + 1)
+            }
+            absorbed_indices = set()
+            if group_role in {'forefoot', 'heel'}:
+                merge_candidates = []
+                for contact_index, contact, c_start, c_end in ordered_contacts:
+                    if contact_index in merge_skip or source_contact_is_ankle_height_only(contact):
+                        continue
+                    ground_contact = is_observed_ground_contact(contact, evidence)
+                    if not ground_contact and foot_name not in planes:
+                        continue
+                    if _inferred_support_state_role(contact.get('contactState')) != group_role:
+                        continue
+                    c_vert_only = (contact.get('verticalOnly') is True or
+                                   (contact.get('contactState') == 'toe_only'
+                                    and contact.get('verticalOnly') is not False))
+                    if c_vert_only or np.any(owned[c_start:c_end + 1, foot_i]):
+                        continue
+                    merge_candidates.append((contact_index, c_start, c_end))
+                changed = True
+                while changed:
+                    changed = False
+                    for contact_index, c_start, c_end in merge_candidates:
+                        if contact_index in absorbed_indices:
+                            continue
+                        contiguous = (
+                            (c_end + 1) in active_set
+                            or (c_start - 1) in active_set
+                            or (cyclic and c_start == 0 and (count - 1) in active_set)
+                            or (cyclic and c_end == count - 1 and 0 in active_set)
+                        )
+                        if contiguous:
+                            active_set.update(range(c_start, c_end + 1))
+                            absorbed_indices.add(contact_index)
+                            changed = True
+            active_frames = np.asarray(sorted(active_set), dtype=int)
+            merged_runs = [
+                {'startFrame': int(seg[0]), 'endFrame': int(seg[-1])}
+                for seg in np.split(active_frames, np.flatnonzero(np.diff(active_frames) > 1) + 1)
+            ]
             # A separately supplied support plane remains authoritative. Otherwise
             # ground-qualified stationarity is placed on the established scene
             # floor as an inference, not an observed world-height measurement.
@@ -1076,8 +1134,9 @@ def build_native_foot_contact_tracks(rig, keypoints, pinned_mask, side_axes, evi
             # Keep the existing inferred anchor identity; do not add observed
             # plane/pitch evidence or change the strict native episode schema.
             anchor_id = (f'inferred-qualified-stationary:{side}:'
-                         f'{group_start}:{group_end}')
-            for run in group_runs:
+                         f'{int(active_frames[0])}:{int(active_frames[-1])}')
+            merge_skip.update(absorbed_indices)
+            for run in merged_runs:
                 run_start, run_end = int(run['startFrame']), int(run['endFrame'])
                 episode = {
                     **binding,
@@ -1457,7 +1516,10 @@ def reconcile_inferred_track_frames(tracks, points, names, *, side_axes):
         if not active_anchors:
             report['bySide'][side] = {'status': 'no_active_anchor'}
             continue
-        if any(not anchor.startswith('inferred-') for anchor in active_anchors):
+        derived_anchors = {str(episode.get('anchorId')) for episode in track.get('episodes') or []
+                           if is_unobserved_stationary_material_anchor(episode)}
+        if any(not anchor.startswith('inferred-') and anchor not in derived_anchors
+               for anchor in active_anchors):
             report['bySide'][side] = {'status': 'observed_anchor_preserved'}
             continue
         ankle_name, foot_name = f'{side}_ankle', f'{side}_foot'
@@ -1694,9 +1756,41 @@ def refresh_contact_foot_tracks(rig, keypoints, tracks, *, side_axes=None):
 _NATIVE_MATERIAL_PATCH_TOLERANCE_METERS = 1e-3
 
 
+def is_unobserved_stationary_material_anchor(episode):
+    """Whether an episode's world position is derived, not measured, and re-expressible.
+
+    Eligibility is explicit provenance, not an anchor-name prefix: the episode
+    declares ``worldXyzObserved is False``, claims stationary contact, and carries
+    the complete immutable mesh binding (triangle, barycentric, material offset,
+    plane) that identifies the one physical shoe point. ``inferred-`` anchors
+    keep their existing eligibility. Observed anchors (``worldXyzObserved`` true
+    or absent) are never eligible.
+    """
+    if (not isinstance(episode, dict) or str(episode.get('mode')) != 'stationary'
+            or 'targetWorld' not in episode):
+        return False
+    if str(episode.get('anchorId') or '').startswith('inferred-'):
+        return True
+    if episode.get('worldXyzObserved') is not False:
+        return False
+    try:
+        triangle = episode['triangleIndex']
+        bary = np.asarray(episode['barycentric'], dtype=float)
+        offset = np.asarray(episode['materialOffsetLocalMeters'], dtype=float)
+        normal = np.asarray(episode['surfaceNormal'], dtype=float)
+        plane = float(episode['planeOffsetMeters'])
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return False
+    return (type(triangle) is int and triangle >= 0 and bary.shape == (3,)
+            and offset.shape == (3,) and normal.shape == (3,)
+            and bool(np.isfinite(bary).all() and np.isfinite(offset).all()
+                     and np.isfinite(normal).all() and np.isfinite(plane)))
+
+
 def resign_inferred_material_targets(tracks, points, names, *, side_axes,
                                      native_geometry, foot_scale,
-                                     horizontal_limit=None, sole_plane_mask=None):
+                                     horizontal_limit=None, sole_plane_mask=None,
+                                     coupled_floor=None):
     """Re-express an inferred stationary material anchor from the baked pose.
 
     An inferred horizontal support authority proves that one physical shoe
@@ -1708,8 +1802,8 @@ def resign_inferred_material_targets(tracks, points, names, *, side_axes,
     reconstruction median. The re-expression is refused unless the baked
     material point is actually stationary within the shared contact limit, so a
     moving pose can never be published as a stationary full-XYZ target.
-    Observed anchor ids (anything not prefixed ``inferred-``) and their support
-    planes are left untouched.
+    Observed anchors (see ``is_unobserved_stationary_material_anchor``) and their
+    support planes are left untouched.
     """
     from .rig_playback import PLAYBACK_CONTACT_LIMIT_METERS
     if not isinstance(tracks, dict) or tracks.get('version') != 2:
@@ -1754,10 +1848,7 @@ def resign_inferred_material_targets(tracks, points, names, *, side_axes,
         ankle_i, foot_i = names.index(ankle_name), names.index(foot_name)
         rows = []
         episodes = [episode for episode in track.get('episodes') or []
-                    if isinstance(episode, dict)
-                    and str(episode.get('anchorId') or '').startswith('inferred-')
-                    and str(episode.get('mode')) == 'stationary'
-                    and 'targetWorld' in episode]
+                    if is_unobserved_stationary_material_anchor(episode)]
         groups = {}
         for episode in episodes:
             groups.setdefault(str(episode['anchorId']), []).append(episode)
@@ -1794,7 +1885,17 @@ def resign_inferred_material_targets(tracks, points, names, *, side_axes,
                 continue
             material = np.asarray(material, dtype=float)
             target = np.mean(material, axis=0)
-            if np.all(plane_mask[frames_union, foot_i]):
+            # A coupled surface solve parameterizes existing full-sole floor
+            # anchors in the tangent plane only. Even micrometres of seed FK
+            # error must not move that plane and drop its two solver DOFs.
+            # Do not infer a floor for a new contact or change observed XYZ.
+            on_coupled_floor = coupled_floor is not None and all(
+                e.get('regionRole') == 'full_sole'
+                and e.get('worldXyzObserved') is False
+                and np.isclose(e['planeOffsetMeters'], coupled_floor, atol=1e-10, rtol=0.)
+                and np.isclose(e['targetWorld'][1], coupled_floor, atol=1e-10, rtol=0.)
+                for e in group)
+            if on_coupled_floor or np.all(plane_mask[frames_union, foot_i]):
                 planes = [float(episode['planeOffsetMeters']) for episode in group]
                 if (not all(np.allclose(episode['surfaceNormal'], [0., 1., 0.],
                                         atol=1e-10, rtol=0.) for episode in group)
@@ -2642,10 +2743,12 @@ def validate_native_contact_track_geometry(points, names, side_axes, tracks,
         if axes.shape != (len(points), 3) or not np.isfinite(axes).all():
             raise ValueError(f'{side} native contact pose-side axes are unavailable')
         side_geometry = geometry['sides'][side]
-        shoes = np.asarray([shoe_vertices(
-            points[i, ankle_i], points[i, foot_i], axes[i], None,
-            float(foot_scale), native_geometry=side_geometry)
-            for i in range(len(points))])
+        # The native shoe builder accepts a frame batch. Evaluate exactly
+        # the same mesh at every key, including inactive keys, once per side.
+        ankles, feet = points[:, ankle_i], points[:, foot_i]
+        shoes = shoe_vertices(ankles, feet, axes, None, float(foot_scale),
+                              native_geometry=side_geometry)
+        forward, lateral, up, lengths = native_foot_bone_frame(ankles, feet, axes)
         reference_length = float(side_geometry['ankleToFootJointLengthMeters'])
         for episode in track['episodes']:
             triangle_index = episode['triangleIndex']
@@ -2653,15 +2756,13 @@ def validate_native_contact_track_geometry(points, names, side_axes, tracks,
                 raise ValueError(f'{side} native contact triangle index is outside shoe topology')
             bary = np.asarray(episode['barycentric'], dtype=float)
             local = np.asarray(episode['materialOffsetLocalMeters'], dtype=float)
-            for frame in range(episode['startFrame'], episode['endFrame'] + 1):
-                forward, lateral, up, length = native_foot_bone_frame(
-                    points[frame, ankle_i], points[frame, foot_i], axes[frame])
-                actual = np.einsum('v,vc->c', bary, shoes[frame, triangles[triangle_index]])
-                offset = ((forward * local[0] + lateral * local[1] + up * local[2])
-                          * (float(length[0]) / reference_length))
-                expected = points[frame, ankle_i] + offset
-                if not np.allclose(actual, expected, atol=1e-8, rtol=0.):
-                    raise ValueError(f'{side} native contact cache differs from its mesh binding')
+            frames = slice(episode['startFrame'], episode['endFrame'] + 1)
+            actual = np.einsum('v,fvc->fc', bary, shoes[frames][:, triangles[triangle_index]])
+            offset = ((forward[frames] * local[0] + lateral[frames] * local[1] + up[frames] * local[2])
+                      * (lengths[frames] / reference_length))
+            expected = ankles[frames] + offset
+            if not np.allclose(actual, expected, atol=1e-8, rtol=0.):
+                raise ValueError(f'{side} native contact cache differs from its mesh binding')
     return True
 
 
@@ -3016,6 +3117,14 @@ def project_supported_material_contact(support_point, intermediate_joint, bone_e
     return new_intermediate, new_distal, new_axis, rotations
 
 
+def validate_native_track_options(tracks):
+    """The fitter and renderer must decode the same v2 projection contract."""
+    if set(tracks) - {'version', 'left', 'right', 'projectionMode'}:
+        raise ValueError('contactFootTracks has unsupported fields')
+    if tracks.get('projectionMode', 'key_preserving') not in ('key_preserving', 'continuous'):
+        raise ValueError('contactFootTracks has unsupported projectionMode')
+
+
 def sample_contact_foot_tracks(rig, cursors, points, *, wrap=False, preserve_keys=True,
                                native_foot_geometry=None, foot_scale=None,
                                return_side_axes=False, sampled_coordinates=None,
@@ -3048,10 +3157,7 @@ def sample_contact_foot_tracks(rig, cursors, points, *, wrap=False, preserve_key
     if tracks.get('version') == 2 and type(tracks.get('version')) is not int:
         raise ValueError('contactFootTracks has an unsupported or malformed version')
     if tracks['version'] == 2:
-        if set(tracks) - {'version', 'left', 'right', 'projectionMode'}:
-            raise ValueError('contactFootTracks has unsupported fields')
-        if tracks.get('projectionMode', 'key_preserving') not in ('key_preserving', 'continuous'):
-            raise ValueError('contactFootTracks has unsupported projectionMode')
+        validate_native_track_options(tracks)
         return _sample_native_material_contact_tracks(
             rig, cursors, points, wrap=wrap, preserve_keys=preserve_keys,
             native_foot_geometry=native_foot_geometry, foot_scale=foot_scale,

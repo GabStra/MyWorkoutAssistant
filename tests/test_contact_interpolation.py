@@ -2308,3 +2308,53 @@ def test_native_lowest_admissible_batch_a_b_a_is_stateless():
     np.testing.assert_array_equal(again_a, first_a)
     np.testing.assert_array_equal(again_b, first_b)
     assert not np.array_equal(first_a, first_b)
+
+
+def _reviewed_stance_fixture(world_xyz_observed):
+    """A derived-position anchor with no ``inferred-`` name prefix."""
+    rig, key_points, names, fixture, foot_scale, raw_side, episode, target = (
+        _inferred_track_frame_fixture(anchor_id='left:reviewed-stance:toe'))
+    if world_xyz_observed is not None:
+        episode['worldXyzObserved'] = world_xyz_observed
+    return rig, key_points, names, fixture, foot_scale, raw_side, target
+
+
+def test_unobserved_stationary_anchor_is_resigned_by_provenance_not_name():
+    from exercise_motion_pkg.contact_interpolation import resign_inferred_material_targets
+
+    rig, key_points, names, fixture, foot_scale, raw_side, target = _reviewed_stance_fixture(False)
+    resigned, report = resign_inferred_material_targets(
+        rig['contactFootTracks'], key_points, names,
+        side_axes={'left': np.repeat(raw_side[None], 4, axis=0)},
+        native_geometry=fixture, foot_scale=foot_scale)
+    assert report['bySide']['left'][0]['status'] == 'resigned'
+    np.testing.assert_allclose(
+        resigned['left']['episodes'][0]['targetWorld'], target, atol=1e-9)
+
+
+@pytest.mark.parametrize('observed', [True, None])
+def test_observed_or_unlabelled_anchor_is_never_resigned(observed):
+    from exercise_motion_pkg.contact_interpolation import (
+        is_unobserved_stationary_material_anchor, resign_inferred_material_targets)
+
+    rig, key_points, names, fixture, foot_scale, raw_side, _ = _reviewed_stance_fixture(observed)
+    assert not is_unobserved_stationary_material_anchor(
+        rig['contactFootTracks']['left']['episodes'][0])
+    resigned, report = resign_inferred_material_targets(
+        rig['contactFootTracks'], key_points, names,
+        side_axes={'left': np.repeat(raw_side[None], 4, axis=0)},
+        native_geometry=fixture, foot_scale=foot_scale)
+    assert resigned is rig['contactFootTracks'] and report['changed'] is False
+
+
+def test_unobserved_anchor_needs_a_complete_immutable_mesh_binding():
+    from exercise_motion_pkg.contact_interpolation import is_unobserved_stationary_material_anchor
+
+    rig, *_ = _reviewed_stance_fixture(False)
+    episode = rig['contactFootTracks']['left']['episodes'][0]
+    assert is_unobserved_stationary_material_anchor(episode)
+    for key in ('triangleIndex', 'barycentric', 'materialOffsetLocalMeters',
+                'surfaceNormal', 'planeOffsetMeters'):
+        broken = {k: v for k, v in episode.items() if k != key}
+        assert not is_unobserved_stationary_material_anchor(broken), key
+    assert not is_unobserved_stationary_material_anchor({**episode, 'mode': 'rolling'})

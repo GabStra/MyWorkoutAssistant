@@ -86,6 +86,13 @@ def test_percentile_probe_reconstruction_preserves_ties_and_activation(monkeypat
     fast = motion._source_physical_foot_jacobian(constraint, rig, q)
     fast_calls = len(probe_calls)
     probe_calls.clear()
+    # The pooled path evaluates the same per-group probes through the batch hook, with each
+    # probe round-tripped through the flat float encoding the worker transport uses.
+    batched = motion._source_physical_foot_jacobian(
+        constraint, rig, q,
+        probe_batch=lambda sets, function: [function(*arguments) for arguments in sets])
+    assert (batched != fast).nnz == 0
+    probe_calls.clear()
     reference = _full_color_reference(monkeypatch, constraint, rig, q)
     assert fast_calls < len(probe_calls)
     np.testing.assert_allclose(fast.toarray(), reference.toarray(), atol=1e-8, rtol=1e-7)
@@ -201,3 +208,53 @@ def test_retained_lunge_objective_jacobian_audit(monkeypatch):
                          localDerivativeMaxDifference=full_max,
                          residualMaxDifference=0., shape=combined.shape,
                          scipyNjev=solved.njev), indent=2))
+
+
+def test_vectorized_ankle_height_assembly_matches_the_dictionary_loop_exactly():
+    """Fixed and unfixed episodes, repeated rows, mean-only/sample-only/overlapping columns,
+    a zero step and tiny tiles: the vectorized assembly is element-for-element the old loop."""
+    from scipy.sparse import csr_matrix
+    from exercise_motion_pkg.coupled_trajectory_initialization import _assemble_ankle_height_derivatives
+
+    rng = np.random.default_rng(7)
+    n_cols, n_active = 40, 23
+    episodes = [dict(jointIndex=2, heightMeters=.031), dict(jointIndex=5, heightMeters=.047),
+                dict(jointIndex=2, heightMeters=.052)]
+    episode_of = rng.integers(0, 3, n_active)
+    row_ids = rng.integers(0, 12, n_active)                      # repeats on purpose
+    active_rows = [(int(r), 0, 0., int(e)) for r, e in zip(row_ids, episode_of)]
+    base_sampled = rng.normal(.04, .01, (n_active, 8, 3))
+    base_margins = rng.normal(0., 1e-3, 12)
+    actual_dx = np.where(rng.random(n_cols) < .1, 0., 1e-8 * (1. + rng.random(n_cols)))
+    pattern = csr_matrix(rng.random((n_active, n_cols)) < .25)
+    pattern.sort_indices()
+    pattern.data[:] = True
+    colors = [np.arange(c, n_cols, 4) for c in range(4)]
+    slabs = rng.normal(.04, .01, (4, n_active))
+    color_of = np.empty(n_cols, dtype=int)
+    for i, cols in enumerate(colors):
+        color_of[cols] = i
+    mean_maps = {0: {3: .0312, 7: .0299, 11: .0305}, 1: {}, 2: {5: .051, 7: .0521, 30: .053}}
+
+    expected = []
+    for a_idx, (row_idx, _, _, ep_idx) in enumerate(active_rows):
+        ep = episodes[ep_idx]
+        base_s = float(base_sampled[a_idx, ep["jointIndex"], 1])
+        s_map = {int(c): float(slabs[color_of[c], a_idx])
+                 for c in pattern.indices[pattern.indptr[a_idx]:pattern.indptr[a_idx + 1]]}
+        m_map = mean_maps[ep_idx]
+        for col in sorted(set(s_map) | set(m_map)):
+            dx = actual_dx[col]
+            if dx == 0.:
+                continue
+            pert = (1e-5 - abs(s_map.get(col, base_s) - m_map.get(col, float(ep["heightMeters"])))) / .1
+            deriv = (pert - base_margins[row_idx]) / dx
+            if deriv != 0.:
+                expected.append((row_idx, col, deriv))
+    for tile in (4_000_000, 7):
+        rows, cols, data = _assemble_ankle_height_derivatives(
+            active_rows, episodes, base_sampled, pattern, colors, slabs, mean_maps, actual_dx,
+            base_margins, tile_entries=tile)
+        assert expected, "degenerate fixture"
+        assert [(int(r), int(c)) for r, c, _ in expected] == list(zip(rows.tolist(), cols.tolist()))
+        np.testing.assert_array_equal(np.asarray([d for _, _, d in expected]), data)

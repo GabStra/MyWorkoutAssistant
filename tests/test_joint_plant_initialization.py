@@ -133,6 +133,9 @@ def test_initializer_capture_does_not_require_fullsole_ownership():
     baseline = rig.initial.copy()
     targets = rig.decode(baseline)
     pins = np.zeros(targets.shape[:2], dtype=bool)
+    # The initializer needs a foot constraint to build a solver spec, but it
+    # must not require full-sole ownership specifically.
+    pins[0, names.index('left_ankle')] = True
     captures = {}
 
     def capture(stage, coordinates, report):
@@ -457,7 +460,7 @@ def test_source_direction_transport_needs_clock_only_for_measured_trajectory():
         'right': {'trajectoryFrameCount': 0, 'transportedFrameCount': 0},
     }
     masks['left'][0] = True
-    with pytest.raises(ValueError, match='clock must be finite and strictly increasing'):
+    with pytest.raises(ValueError, match='clock must be finite and nondecreasing'):
         source_conditioned_foot_direction_reference(
             source, pins, names, directions, masks,
             source_reference=source, frame_times=[None] * len(source),
@@ -644,11 +647,14 @@ def test_selected_cut_support_maps_parent_clock_once_and_fails_closed_on_hash_mi
 
 def test_fit_clock_rematerializes_exact_contact_and_only_resolves_unknown_patch_state():
     from exercise_motion_pkg.contact_constraints import _fit_local_timed_support_evidence
+    from exercise_motion_pkg.body_support_observation import (
+        CONTACT_TIMELINE_POLICY_VERSION, materialize_timed_visual_contact_points,
+    )
     from exercise_motion_pkg.sequence_stabilization import contact_mask
 
     digest = '7' * 64
     timeline = {
-        'schemaVersion': 1, 'policyVersion': 1,
+        'schemaVersion': 1, 'policyVersion': CONTACT_TIMELINE_POLICY_VERSION,
         'source': 'exact_source_visual_contact_timeline',
         'sourceVideoSha256': digest, 'sourceClock': 'video_frame_zero_seconds',
         'status': 'observed', 'requestSha256': 'request', 'responseSha256': 'response',
@@ -692,6 +698,10 @@ def test_fit_clock_rematerializes_exact_contact_and_only_resolves_unknown_patch_
         'jointNames': names,
     }
 
+    # Exact timeline contacts are materialized by their producer; the fit-clock
+    # adapter only remaps already-materialized evidence to the current fit.
+    materialize_timed_visual_contact_points(
+        evidence, payload['frames'], ['left_foot'])
     timed = _fit_local_timed_support_evidence(payload, evidence)
     exact = [contact for contact in timed['supportContacts']
              if contact.get('supportKind') == 'exact_timed_visual_contact']
@@ -1411,3 +1421,38 @@ def test_contact_transport_separates_anchor_translation_and_preserves_hinge_plan
     unreachable, knees = joint_plant_initialization._frame_state(specs, 0, np.zeros(3))
     assert knees is None
     assert unreachable.shape == guarded.shape  # SLSQP's constraint dimension is fixed.
+
+
+def _flat_shoe_geometry_fixture():
+    from exercise_motion_pkg.native_foot_geometry import validated_native_foot_geometry
+    from tests.test_contact_interpolation import _inferred_track_frame_fixture
+    _, _, _, fixture, foot_scale, *_ = _inferred_track_frame_fixture()
+    return validated_native_foot_geometry(fixture)['sides']['left'], foot_scale
+
+
+def test_rigid_stationary_foot_is_one_flat_placement_and_spares_moving_rows():
+    from exercise_motion_pkg.joint_plant_initialization import (
+        _rigid_stationary_foot_vectors, _flat_sole_foot_pitch)
+    geometry, scale = _flat_shoe_geometry_fixture()
+    rng = np.random.default_rng(3)
+    heading = np.radians(80.) + rng.normal(0., np.radians(2.), 40)
+    pitch = np.radians(-17.) + rng.normal(0., np.radians(5.), 40)
+    vectors = .134 * np.stack([np.cos(pitch) * np.sin(heading), np.sin(pitch),
+                               np.cos(pitch) * np.cos(heading)], axis=1)
+    axes = np.tile([-.9848, 0., .1736], (40, 1))
+    ankle = np.zeros((40, 3))
+    rows = np.zeros(40, dtype=bool)
+    rows[:30] = True
+    rigid, mask = _rigid_stationary_foot_vectors(vectors, rows, ankle, axes, scale, geometry)
+    assert mask[:30].all() and not mask[30:].any()
+    np.testing.assert_allclose(rigid[:30], np.tile(rigid[0], (30, 1)), atol=1e-12)
+    np.testing.assert_array_equal(rigid[30:], vectors[30:])
+    np.testing.assert_allclose(np.linalg.norm(rigid[0]), np.median(np.linalg.norm(vectors[:30], axis=1)))
+    assert _flat_sole_foot_pitch(np.radians(80.), .134, axes[0], scale, geometry) is not None
+
+    # A horizontally travelling ankle is not a held shoe: nothing is replaced.
+    moving = ankle.copy()
+    moving[:, 0] = np.linspace(0., .01, 40)
+    kept, mask = _rigid_stationary_foot_vectors(vectors, rows, moving, axes, scale, geometry)
+    assert not mask.any()
+    np.testing.assert_array_equal(kept, vectors)

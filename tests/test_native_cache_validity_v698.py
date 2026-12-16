@@ -89,6 +89,13 @@ def test_valid_stationary_track_requires_and_accepts_exact_key_proof():
                           rendered=_complete_rendered_metrics(tracks)))
     ) is True
 
+    # Continuous contact projection is serialized by the planted-loop
+    # producer. It needs the same proof as the key-preserving renderer.
+    for mode, valid in (('continuous', True), ('key_preserving', True), ('unknown', False)):
+        proof = _evidence_for(_valid_stationary_metrics(), rendered=_complete_rendered_metrics(tracks))
+        assert native_typed_material_reuse_proof(
+            _stationary_payload(dict(tracks, projectionMode=mode), proof)) is valid
+
     violating = dict(_valid_stationary_metrics(),
                      keyframeStationaryMaximumErrorMeters=6.5e-4)
     assert native_typed_material_reuse_proof(

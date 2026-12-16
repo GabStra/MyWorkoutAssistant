@@ -17,24 +17,31 @@ from __future__ import annotations
 from time import monotonic
 
 import numpy as np
+from scipy.ndimage import gaussian_filter1d
 from scipy.optimize import least_squares
 from scipy.spatial.transform import Rotation
 
+from .batched_least_squares import (
+    ground_pool_enabled, least_squares_pooled_fd, single_thread_numerics, smooth_probe_pool)
 
 _CENTERLINE_SAGITTAL_JOINTS = ('spine1', 'spine2', 'spine3', 'neck', 'head')
 _BILATERAL_LEG_PREFIXES = ('knee', 'ankle', 'foot')
 _BILATERAL_ARM_PREFIXES = ('shoulder', 'elbow', 'wrist', 'hand')
 
 
-def _rig_offsets_mirror_symmetric(rig, tolerance=1e-3):
+def _rig_offsets_mirror_symmetric(rig, tolerance=1e-3, prefixes=None):
     """True when left/right FixedRig bone offsets mirror across local X = 0."""
     offsets = np.asarray(rig.offsets, dtype=float)
     names = list(rig.names)
+    allowed = None if prefixes is None else tuple(prefixes)
     checked = 0
     for name in names:
         if not name.startswith('left_'):
             continue
-        other = 'right_' + name[5:]
+        suffix = name[5:]
+        if allowed is not None and suffix not in allowed:
+            continue
+        other = 'right_' + suffix
         if other not in names:
             return False
         left_vec = offsets[names.index(name)]
@@ -99,7 +106,7 @@ class CoupledSmoothBasis:
     """Smooth temporal + symmetry-aware coordinate parameterization for FixedRig."""
 
     def __init__(self, rig, initial_coordinates, *, cyclic, execution=None,
-                 mirror_arms=False, harmonics=5):
+                 mirror_arms=False, harmonics=5, sagittal_frame=None, allow_foot_roll=True):
         self.rig = rig
         self.names = list(rig.names)
         self.width = int(rig.width)
@@ -108,23 +115,32 @@ class CoupledSmoothBasis:
         self.cyclic = bool(cyclic)
         self.execution = dict(execution or {})
 
-        symmetric_rig = _rig_offsets_mirror_symmetric(rig)
+        legs_symmetric = _rig_offsets_mirror_symmetric(
+            rig, prefixes=('hip', 'knee', 'ankle', 'foot'),
+        )
+        arms_symmetric = _rig_offsets_mirror_symmetric(
+            rig, prefixes=('collar', 'shoulder', 'elbow', 'wrist', 'hand'),
+        )
         self.sagittal_torso = bool(
-            symmetric_rig
+            legs_symmetric
             and self.execution.get('torso') in {'sagittal', 'support_aligned'}
             and rig.root in rig.slots
         )
         self.mirrored_legs = bool(
-            symmetric_rig and self.execution.get('legs') == 'mirrored'
+            legs_symmetric and self.execution.get('legs') == 'mirrored'
         )
         self.mirrored_arms = bool(
-            symmetric_rig and (self.execution.get('arms') == 'mirrored' or mirror_arms)
+            arms_symmetric and (self.execution.get('arms') == 'mirrored' or mirror_arms)
         )
 
         # Build world sagittal reference frame R_sag = [lat0, up0, fwd0] (det = +1).
         self.R_sag = np.eye(3, dtype=float)
         self.lat_offset = 0.0
-        if self.sagittal_torso:
+        if sagittal_frame is not None:
+            r_sag_in, lat_off_in = sagittal_frame
+            self.R_sag = np.asarray(r_sag_in, dtype=float).reshape(3, 3)
+            self.lat_offset = float(lat_off_in)
+        elif self.sagittal_torso:
             root_slot = rig.slots[rig.root]
             pel_rot = Rotation.from_rotvec(
                 self.initial_coordinates[:, root_slot:root_slot + 3]
@@ -214,7 +230,7 @@ class CoupledSmoothBasis:
         # the floor even when referenceBoneSides carried asymmetric source roll,
         # while keeping left/right foot joint positions 100% mirror-symmetric.
         self.foot_roll_slots = []
-        if self.mirrored_legs and 'left_foot' in slot_by_name and 'right_foot' in slot_by_name:
+        if allow_foot_roll and self.mirrored_legs and 'left_foot' in slot_by_name and 'right_foot' in slot_by_name:
             for side in ('left', 'right'):
                 fi = self.names.index(side + '_foot')
                 bone_dir = np.asarray(rig.offsets[fi], dtype=float)
@@ -507,6 +523,7 @@ def solve_coupled_smooth_proposal(
                         and ep.get('regionRole') == 'full_sole'
                         and 'triangleIndex' in ep and 'barycentric' in ep):
                     side_material_episodes[side] = {
+                        'wholeClip': ep.get('startFrame') == 0 and ep.get('endFrame') == count - 1,
                         'anchorId': ep.get('anchorId'),
                         'primitiveId': ep['primitiveId'],
                         'triangleIndex': int(ep['triangleIndex']),
@@ -651,6 +668,12 @@ def solve_coupled_smooth_proposal(
                         {'primitiveId': prim, 'points': [{'triangleIndex': ep['triangleIndex'], 'barycentric': ep['barycentric'].tolist()}]},
                     )[:, 0]
                     f_parts.append(((mat_pt - np.mean(mat_pt, axis=0, keepdims=True)) * 3500.0).ravel())
+                    # Canonical playback measures pivot drift from the first
+                    # sample, not the episode centroid. Keep both objectives:
+                    # opposite deviations from the mean can double the drift.
+                    if (execution.get('stance') == 'stationary_bilateral'
+                            and len(frames_idx) == count and ep['wholeClip']):
+                        f_parts.append(((mat_pt - mat_pt[0]) * 5500.0).ravel())
                 else:
                     heel, toe = native_foot_marker_world(ank, ft, side_ax, side_g)
                     if floor_y is not None:
@@ -724,9 +747,8 @@ def solve_coupled_smooth_proposal(
             v_settle = (np.diff(rel, axis=0) * float(fps) * settling_hw).ravel() / settling_denom
             spd = float(np.linalg.norm(v_settle))
             s_lim = float(settling_limit)
-            w_settle = 50.0 + 18000.0 * max(0.0, spd / s_lim - 0.88)
+            w_settle = 50.0 + 3500.0 * max(0.0, spd / s_lim - 0.88)
             parts.append(v_settle * w_settle)
-            parts.append(np.array([max(0.0, spd / s_lim - 0.94) * 6000.0]))
 
         # 8. Mild jerk regularization.
         parts.append(np.diff(pts, n=3, axis=0).ravel() * 30.0)
@@ -1192,10 +1214,10 @@ def solve_coupled_ground_smooth_proposal(
     best = {'cost': np.inf, 'x': x0.copy()}
     r_len = [None]
 
-    def eval_residual(x):
+    def eval_pure(x):
+        """Side-effect-free residual: ``(residual, tracked)``; the bookkeeping lives in ``record``."""
         if deadline is not None and monotonic() >= deadline:
             raise TimeoutError('coupled ground smooth proposal deadline exceeded')
-        eval_count[0] += 1
         coeffs = basis.base_coeffs.copy()
         coeffs[:, active_spatial] = x.reshape(basis.mode_count, len(active_spatial))
         q = basis.decode(coeffs)
@@ -1210,7 +1232,7 @@ def solve_coupled_ground_smooth_proposal(
         except ContactFootIKUnreachable:
             if r_len[0] is None:
                 raise
-            return np.full(r_len[0], 1e4, dtype=float)
+            return np.full(r_len[0], 1e4, dtype=float), False   # unreachable: never a ranked candidate
 
         parts = []
         if reach_out.get('active') is not None and np.any(reach_out['active']):
@@ -1263,8 +1285,14 @@ def solve_coupled_ground_smooth_proposal(
             cross = ray_target_rays[:, 0] * fitted_rays[:, 1] - ray_target_rays[:, 1] * fitted_rays[:, 0]
             dot = np.sum(ray_target_rays * fitted_rays, axis=-1)
             ray_angles = np.abs(np.arctan2(cross, dot))
-            parts.append(ray_conf * (cross / safe_lens) * 8.0)
-            parts.append(np.maximum(0.0, ray_angles - np.deg2rad(14.0)) * 25.0)
+            # Constrain each side independently: pooled rays can hide a sparse stance.
+            parts.append(ray_conf * (cross / safe_lens) * 25.0)
+            parts.append(np.maximum(0.0, ray_angles - np.deg2rad(12.0)) * 250.0)
+            for mask in ray_side_masks.values():
+                s_angs = ray_angles[mask]
+                if len(s_angs) >= 3:
+                    p95 = float(np.percentile(s_angs, 95))
+                    parts.append(np.array([max(0.0, p95 - np.deg2rad(13.5)) * 1200.0]))
 
         if target_pts is not None:
             diff = (pts - target_pts).ravel()
@@ -1316,11 +1344,20 @@ def solve_coupled_ground_smooth_proposal(
             )
             parts.append(dense_root_d2.ravel() * 200.0)
 
-        res = np.concatenate(parts)
+        return np.concatenate(parts), True
+
+    def record(x, res, tracked):
+        eval_count[0] += 1
+        if not tracked:
+            return
         cost = 0.5 * float(np.dot(res, res))
         if cost < best['cost']:
             best['cost'] = cost
-            best['x'] = x.copy()
+            best['x'] = np.array(x, copy=True)
+
+    def eval_residual(x):
+        res, tracked = eval_pure(x)
+        record(x, res, tracked)
         return res
 
     r0 = eval_residual(x0)
@@ -1328,11 +1365,15 @@ def solve_coupled_ground_smooth_proposal(
     init_cost = 0.5 * float(np.dot(r0, r0))
     nfev_used = 0
     try:
-        sol = least_squares(
-            eval_residual, x0, bounds=(x0 - 0.6, x0 + 0.6),
-            max_nfev=int(max_nfev), diff_step=1e-4, ftol=1e-4, xtol=1e-4,
-            tr_options={'initial_trust_radius': 0.1},
-        )
+        # Opt-in: evaluate the finite-difference probes in the shared pool (one owner of parallelism).
+        pooled = ground_pool_enabled()
+        with single_thread_numerics(pooled):
+            sol = least_squares_pooled_fd(
+                eval_residual, eval_pure, record, x0, bounds=(x0 - 0.6, x0 + 0.6),
+                diff_step=1e-4, pool=smooth_probe_pool(len(x0)) if pooled else None,
+                max_nfev=int(max_nfev), ftol=1e-4, xtol=1e-4,
+                tr_options={'initial_trust_radius': 0.1},
+            )
         nfev_used = int(sol.nfev)
         x_best = best['x'] if best['cost'] < sol.cost else sol.x
     except TimeoutError:
@@ -1532,56 +1573,9 @@ def detect_forefoot_pivot_motion(
     return {'detected': bool(sides), 'sides': sides, 'bySide': by_side}
 
 
-def solve_coupled_forefoot_pivot_proposal(
-    *,
-    initial_coordinates,
-    rig,
-    payload,
-    floor_y,
-    source_joints=None,
-    cyclic=False,
-    harmonics=8,
-    max_nfev=18,
-    foot_scale=None,
-    trajectory_fit_target=None,
-    trajectory_fit_limit=None,
-    source_projection_constraint=None,
-    production_sampling_rig=None,
-    deadline=None,
-):
-    """Fit coherent closed-chain forefoot-pivot leg motion inside CoupledSmoothBasis.
-
-    Uses a single geometrically consistent foot elevation curve against the rigid
-    shoe forefoot-to-ankle lever arm so ankle height and foot pitch never fight
-    each other. Preserves ``sourceApproval=False`` for all inferred pivots.
-    """
-    from time import monotonic
-    from scipy.optimize import least_squares
-    from scipy.ndimage import gaussian_filter1d
-    from .anatomical_repair import repair_residuals
-    from .foot_geometry import foot_scale_from_pose, shoe_vertices
-    from .native_foot_geometry import validated_native_foot_geometry
-    from .rig_playback import _native_sampling_rig, sample_rig
-
-    started = monotonic()
-    q0 = np.asarray(initial_coordinates, dtype=float).reshape(-1, rig.width)
-    count = len(q0)
+def _select_leg_pelvis_spatial_columns(basis, rig):
+    """Partition CoupledSmoothBasis columns into pelvis/legs vs upper-body controls."""
     names = list(rig.names)
-    pts0 = rig.decode(q0)
-
-    geom = validated_native_foot_geometry(payload.get('nativeFootGeometry'))
-    if geom is None:
-        return q0.copy(), {'status': 'unavailable', 'reason': 'native_foot_geometry_missing', 'sourceApproval': False}
-    geom_sides = geom.get('sides') or {}
-    sides = [s for s in ('left', 'right') if s in geom_sides and f'{s}_ankle' in names and f'{s}_foot' in names]
-    if not sides:
-        return q0.copy(), {'status': 'unavailable', 'reason': 'foot_joints_missing', 'sourceApproval': False}
-
-    execution = payload.get('canonicalExecution') or {}
-    basis = CoupledSmoothBasis(
-        rig, q0, cyclic=bool(cyclic), execution=execution,
-        mirror_arms=False, harmonics=harmonics,
-    )
     leg_and_pelvis = {
         'pelvis', 'left_hip', 'left_knee', 'left_ankle', 'left_foot',
         'right_hip', 'right_knee', 'right_ankle', 'right_foot',
@@ -1608,29 +1602,242 @@ def solve_coupled_forefoot_pivot_proposal(
             if s == 0 or slot_owner.get(s) in leg_and_pelvis:
                 active_spatial.extend(range(col, col + sz))
             col += sz
-    if not active_spatial:
-        return q0.copy(), {'status': 'no_active_spatial_channels', 'sourceApproval': False}
+    active_set = set(active_spatial)
+    non_active_cols = [i for i in range(basis.spatial_count) if i not in active_set]
+    return active_spatial, non_active_cols, leg_and_pelvis
+
+
+def _build_ray_sampler_context(
+    payload, q0, production_sampling_rig, source_projection_constraint, cyclic,
+    *, native_foot_tracks=None,
+):
+    """Initialize SourceFootMarkerSampler and target camera rays when available."""
+    from .controlled_motion import _source_foot_pose_constraint
+    from .native_foot_observations import SourceFootMarkerSampler
+
+    base_sampling = (dict(production_sampling_rig(q0))
+                     if production_sampling_rig is not None else {})
+    if isinstance(native_foot_tracks, dict) and native_foot_tracks.get('version') == 2:
+        base_sampling['contactFootTracks'] = native_foot_tracks
+    if base_sampling:
+        base_sampling['_observationWrap'] = bool(cyclic)
+    ray_sampler = ray_target_rays = ray_conf = proj = None
+    ray_side_masks = {}
+    if source_projection_constraint is not None and production_sampling_rig is not None:
+        bound_spc = _source_foot_pose_constraint(source_projection_constraint, sampling_rig=base_sampling)
+        ray_obs = bound_spc.get('sourceFootRayObservations') or []
+        if ray_obs and bound_spc.get('available') and base_sampling.get('materialFrames') is not None:
+            proj = np.asarray(bound_spc['projection'], dtype=float)
+            ray_sampler = SourceFootMarkerSampler(
+                base_sampling, ray_obs, payload.get('nativeFootGeometry'),
+                wrap=bool(cyclic), build_pattern=False,
+            )
+            ray_target_rays = np.asarray([obs['targetRay'] for obs in ray_obs], dtype=float)
+            ray_conf = np.asarray([obs['confidenceWeight'] for obs in ray_obs], dtype=float)
+            ray_side_masks = {
+                side: np.asarray([obs.get('sourceSide') == side for obs in ray_obs], dtype=bool)
+                for side in ('left', 'right')
+            }
+    return base_sampling, ray_sampler, ray_target_rays, ray_conf, ray_side_masks, proj
+
+
+def _upper_body_smooth_polish(
+    *, basis, coeffs_opt, non_active_cols, leg_and_pelvis, rig, names,
+    target_pts, anatomy_reference, anatomy_margin, cyclic, count,
+    deadline=None, max_nfev=10, fps=30.0, hold_weights=None,
+    settling_limit=None, joint_range_targets=None,
+    articulation_excursion_targets=None,
+):
+    """Run fast Stage-2 upper-body smoothing while holding pelvis/leg coeffs fixed."""
+    from .anatomical_repair import repair_residuals
+    from .controlled_motion import angles, weighted_settling_speed
+    from .positional_range import positional_spans
+
+    if not non_active_cols:
+        return coeffs_opt
+    upper_indices = [j for j, jname in enumerate(names) if jname not in leg_and_pelvis]
+    if not upper_indices:
+        return coeffs_opt
+    hw_arr = None if hold_weights is None else np.asarray(hold_weights, dtype=float)
+    has_hold_settling = bool(
+        hw_arr is not None and settling_limit is not None and np.any(hw_arr > 0.)
+    )
+    tgt_spans_all = None if target_pts is None else positional_spans(target_pts, rig.root)
+    u0 = coeffs_opt[:, non_active_cols].ravel().copy()
+    best_u = {'cost': np.inf, 'x': u0.copy()}
+
+    def res_fn(u):
+        if deadline is not None and monotonic() >= deadline:
+            raise TimeoutError('upper body smooth polish deadline')
+        c_try = coeffs_opt.copy()
+        c_try[:, non_active_cols] = u.reshape(basis.mode_count, len(non_active_cols))
+        pts_try = rig.decode(basis.decode(c_try))
+        u_parts = []
+        if target_pts is not None:
+            u_parts.append(((pts_try[:, upper_indices] - target_pts[:, upper_indices]) * 18.0).ravel())
+        if anatomy_reference is not None:
+            u_anat, _ = repair_residuals(pts_try, names, reference=anatomy_reference, margin=anatomy_margin)
+            u_parts.append(u_anat.ravel() * 3000.0)
+        if has_hold_settling:
+            settle_u = float(weighted_settling_speed(pts_try, names, float(fps), hw_arr))
+            u_parts.append(np.array([max(0.0, settle_u - float(settling_limit) * 0.92) * 40000.0]))
+        if joint_range_targets and tgt_spans_all is not None:
+            cur_spans_all = positional_spans(pts_try, rig.root)
+            for ji, tgt_r in joint_range_targets:
+                u_parts.append(np.array([max(0.0, 0.93 * tgt_r - float(cur_spans_all[ji])) * 3000.0]))
+        if articulation_excursion_targets:
+            for ia, ib, ic, tgt_ptp in articulation_excursion_targets:
+                cur_ptp = float(np.ptp(angles(pts_try[:, ia], pts_try[:, ib], pts_try[:, ic])))
+                u_parts.append(np.array([max(0.0, 0.90 * tgt_ptp - cur_ptp) * 800.0]))
+        if cyclic and count >= 4:
+            u_d3 = np.diff(
+                np.concatenate([pts_try[-2:, upper_indices], pts_try[:, upper_indices], pts_try[:2, upper_indices]], axis=0),
+                n=3, axis=0,
+            )
+        else:
+            u_d3 = np.diff(pts_try[:, upper_indices], n=3, axis=0)
+        u_parts.append(u_d3.ravel() * 15.0)
+        res_u = np.concatenate(u_parts)
+        cost_u = 0.5 * float(np.dot(res_u, res_u))
+        if cost_u < best_u['cost']:
+            best_u['cost'] = cost_u
+            best_u['x'] = u.copy()
+        return res_u
+
+    try:
+        u_sol = least_squares(
+            res_fn, u0, bounds=(u0 - 0.5, u0 + 0.5),
+            max_nfev=int(max_nfev), diff_step=1e-4, ftol=1e-4, xtol=1e-4,
+        )
+        u_best = best_u['x'] if best_u['cost'] < u_sol.cost else u_sol.x
+        out = coeffs_opt.copy()
+        out[:, non_active_cols] = u_best.reshape(basis.mode_count, len(non_active_cols))
+        return out
+    except (TimeoutError, ValueError, np.linalg.LinAlgError):
+        if np.isfinite(best_u['cost']):
+            out = coeffs_opt.copy()
+            out[:, non_active_cols] = best_u['x'].reshape(basis.mode_count, len(non_active_cols))
+            return out
+        return coeffs_opt
+
+
+def solve_coupled_forefoot_pivot_proposal(
+    *,
+    initial_coordinates,
+    rig,
+    payload,
+    floor_y,
+    source_joints=None,
+    cyclic=False,
+    harmonics=8,
+    max_nfev=18,
+    foot_scale=None,
+    trajectory_fit_target=None,
+    trajectory_fit_limit=None,
+    source_projection_constraint=None,
+    production_sampling_rig=None,
+    deadline=None,
+    gate_articulation_reference=None,
+    native_foot_tracks=None,
+    fps=30.0,
+    anatomy_reference=None,
+    source_approval=False,
+    hold_weights=None,
+    settling_limit=None,
+    contact_stiffness_schedule=(0.1, 1.0),
+):
+    """Fit coherent closed-chain forefoot-pivot leg motion inside CoupledSmoothBasis.
+
+    Uses a single geometrically consistent foot elevation curve against the rigid
+    shoe forefoot-to-ankle lever arm so ankle height and foot pitch never fight
+    each other. Preserves explicit source-approval provenance.
+    """
+    from .anatomical_repair import repair_residuals
+    from .contact_interpolation import (
+        ContactFootIKUnreachable,
+        native_material_playback_residuals,
+        refresh_contact_foot_tracks,
+    )
+    from .controlled_motion import ARTICULATIONS, ANATOMY_FIT_MARGIN, angles, weighted_settling_speed
+    from .foot_geometry import foot_scale_from_pose, shoe_vertices
+    from .native_foot_geometry import validated_native_foot_geometry
+    from .native_foot_observations import projected_foot_vectors
+    from .positional_range import positional_spans
+    from .rig_playback import (
+        PLAYBACK_CONTACT_LIMIT_METERS,
+        PLAYBACK_FLOOR_LIMIT_METERS,
+        _native_sampling_rig,
+        sample_rig,
+    )
+
+    started = monotonic()
+    q0 = np.asarray(initial_coordinates, dtype=float).reshape(-1, rig.width)
+    count = len(q0)
+    names = list(rig.names)
+    pts0 = rig.decode(q0)
+
+    geom = validated_native_foot_geometry(payload.get('nativeFootGeometry'))
+    if geom is None:
+        return q0.copy(), {'status': 'unavailable', 'reason': 'native_foot_geometry_missing', 'sourceApproval': bool(source_approval)}
+    geom_sides = geom.get('sides') or {}
+    sides = [s for s in ('left', 'right') if s in geom_sides and f'{s}_ankle' in names and f'{s}_foot' in names]
+    if not sides:
+        return q0.copy(), {'status': 'unavailable', 'reason': 'foot_joints_missing', 'sourceApproval': bool(source_approval)}
+
+    execution = payload.get('canonicalExecution') or {}
+    mirror_arms = execution.get('arms') == 'mirrored'
 
     resolved_scale = (
         float(foot_scale) if foot_scale is not None and np.isfinite(float(foot_scale)) and float(foot_scale) > 0.
         else float(foot_scale_from_pose(pts0[0], names))
     )
     keys = np.arange(count, dtype=float)
-    raw_fixed = dict(payload.get('fixedRig') or {})
-    full_fixed = {
-        'jointNames': list(names),
-        'rootJoint': names[rig.root],
-        'parents': [int(p) for p in rig.parents],
-        'order': [int(i) for i in rig.order],
-        'rotationJointNames': [names[j] for j in rig.active],
-        'offsets': rig.offsets.tolist(),
-        'referenceBoneSides': dict(raw_fixed.get('referenceBoneSides') or {}),
-        **raw_fixed,
-        'coordinates': q0.tolist(),
-    }
-    base_sampling = _native_sampling_rig({**payload, 'fixedRig': full_fixed})
+    span = count if cyclic else count - 1
+    dense_cursors = np.arange(span * 4 + int(not cyclic), dtype=float) / 4.0
+    if count >= 32:
+        stride = max(2, count // 36)
+        eval_keys = keys[::stride]
+        eval_cursors = np.sort(np.r_[eval_keys, np.clip(eval_keys + 0.5, 0.0, float(span) - 1e-6)])
+    else:
+        eval_cursors = dense_cursors
+
+    if production_sampling_rig is not None:
+        base_sampling = dict(production_sampling_rig(q0))
+    else:
+        raw_fixed = dict(payload.get('fixedRig') or {})
+        full_fixed = {
+            'jointNames': list(names),
+            'rootJoint': names[rig.root],
+            'parents': [int(p) for p in rig.parents],
+            'order': [int(i) for i in rig.order],
+            'rotationJointNames': [names[j] for j in rig.active],
+            'offsets': rig.offsets.tolist(),
+            'referenceBoneSides': dict(raw_fixed.get('referenceBoneSides') or {}),
+            **raw_fixed,
+            'coordinates': q0.tolist(),
+        }
+        base_sampling = _native_sampling_rig({**payload, 'fixedRig': full_fixed})
+    if isinstance(native_foot_tracks, dict) and native_foot_tracks.get('version') == 2:
+        base_sampling['contactFootTracks'] = native_foot_tracks
+    base_sampling['_observationWrap'] = bool(cyclic)
+    raw_sampling_template = {**base_sampling, 'contactFootTracks': None}
+
+    def _refreshed_sampling(q_cur, pts_cur=None):
+        pts_eval = rig.decode(q_cur) if pts_cur is None else pts_cur
+        _, k_axes = sample_rig(
+            {**raw_sampling_template, 'coordinates': q_cur},
+            keys, wrap=bool(cyclic), return_side_axes=True,
+        )
+        tr = refresh_contact_foot_tracks(rig, pts_eval, native_foot_tracks, side_axes=k_axes)
+        return {**base_sampling, 'coordinates': q_cur, 'contactFootTracks': tr}, tr, k_axes
+
     _, axes0 = sample_rig({**base_sampling, 'coordinates': q0}, keys, wrap=bool(cyclic), return_side_axes=True)
 
+    has_native_tracks = bool(
+        isinstance(native_foot_tracks, dict)
+        and native_foot_tracks.get('version') == 2
+        and any((native_foot_tracks.get(s) or {}).get('episodes') for s in sides)
+    )
     front_idx = [21, 22]
     src_pts = None if source_joints is None else gaussian_filter1d(np.asarray(source_joints, dtype=float), 1.5, axis=0, mode='nearest')
     pelvis_i = names.index('pelvis')
@@ -1680,7 +1887,6 @@ def solve_coupled_forefoot_pivot_proposal(
             'ceilingRiseMm': ceiling_mm,
         }
 
-    # Precompute lateral pelvis excursion target relative to low-phase stance.
     if src_pts is not None:
         lat0 = pts0[0, rhip_i] - pts0[0, lhip_i]
         lat0[1] = 0.0
@@ -1692,105 +1898,388 @@ def solve_coupled_forefoot_pivot_proposal(
     else:
         lat0, lat_target = None, None
 
-    ray_sampler = None
-    ray_target_rays = None
-    ray_conf = None
-    ray_side_masks = {}
-    proj = None
-    if source_projection_constraint is not None and production_sampling_rig is not None:
-        from .controlled_motion import _source_foot_pose_constraint
-        from .native_foot_observations import SourceFootMarkerSampler, projected_foot_vectors
+    _, ray_sampler, ray_target_rays, ray_conf, ray_side_masks, proj = _build_ray_sampler_context(
+        payload, q0, production_sampling_rig, source_projection_constraint, cyclic,
+        native_foot_tracks=native_foot_tracks,
+    )
 
-        ray_sampling = dict(production_sampling_rig(q0))
-        ray_sampling['_observationWrap'] = bool(cyclic)
-        bound_spc = _source_foot_pose_constraint(source_projection_constraint, sampling_rig=ray_sampling)
-        ray_obs = bound_spc.get('sourceFootRayObservations') or []
-        if ray_obs and bound_spc.get('available') and ray_sampling.get('materialFrames') is not None:
-            proj = np.asarray(bound_spc['projection'], dtype=float)
-            ray_sampler = SourceFootMarkerSampler(
-                ray_sampling, ray_obs, payload.get('nativeFootGeometry'),
-                wrap=bool(cyclic), build_pattern=False,
-            )
-            ray_target_rays = np.asarray([obs['targetRay'] for obs in ray_obs], dtype=float)
-            ray_conf = np.asarray([obs['confidenceWeight'] for obs in ray_obs], dtype=float)
-            ray_side_masks = {
-                side: np.asarray([obs.get('sourceSide') == side for obs in ray_obs], dtype=bool)
-                for side in ('left', 'right')
-            }
+    knee_refs = []
+    ankle_refs = []
+    if gate_articulation_reference is not None:
+        ref_pts = np.asarray(gate_articulation_reference, dtype=float)
+        for label, a, b, c, lim_deg in ARTICULATIONS:
+            if label.endswith('_knee') and {a, b, c}.issubset(names):
+                ia, ib, ic = names.index(a), names.index(b), names.index(c)
+                ref_ang = angles(ref_pts[:, ia], ref_pts[:, ib], ref_pts[:, ic])
+                knee_refs.append((ia, ib, ic, float(np.min(ref_ang)), float(np.max(ref_ang))))
+            elif label.endswith('_ankle') and {a, b, c}.issubset(names):
+                ia, ib, ic = names.index(a), names.index(b), names.index(c)
+                ref_ang = angles(ref_pts[:, ia], ref_pts[:, ib], ref_pts[:, ic])
+                ankle_refs.append((ia, ib, ic, ref_ang, float(np.deg2rad(max(1.0, float(lim_deg) - 0.8)))))
 
     target_pts = None if trajectory_fit_target is None else np.asarray(trajectory_fit_target, dtype=float)
     target_lim = float(trajectory_fit_limit) if trajectory_fit_limit and float(trajectory_fit_limit) > 0. else 0.02
+    tgt_root_range = (
+        float(np.max(np.linalg.norm(target_pts[:, None, rig.root] - target_pts[None, :, rig.root], axis=-1)))
+        if target_pts is not None else 0.0
+    )
+    from .physical_validation import body_scale
+    tgt_pos_spans = (
+        positional_spans(target_pts, rig.root)
+        if target_pts is not None else np.zeros(len(names), dtype=float)
+    )
+    tgt_moving_mask = (
+        tgt_pos_spans > 0.08 * max(float(body_scale(target_pts, names)), 1e-3)
+        if target_pts is not None else np.zeros(len(names), dtype=bool)
+    )
+    anat_ref = pts0 if anatomy_reference is None else np.asarray(anatomy_reference, dtype=float)
+    anat_margin = max(float(ANATOMY_FIT_MARGIN) * 10.0, 0.002) if anatomy_reference is not None else 0.002
+    hw_arr = None if hold_weights is None else np.asarray(hold_weights, dtype=float)
+    has_hold_settling = bool(
+        hw_arr is not None and settling_limit is not None and np.any(hw_arr > 0.)
+    )
 
-    x0 = basis.base_coeffs[:, active_spatial].copy().ravel()
+    # Geometric forefoot-pivot warm-start when initial trajectory under-lifts pelvis relative to observed target excursion.
+    q_warm = q0
+    feet_midpoint = np.mean(pts0[:, [names.index(f'{s}_foot') for s in sides]], axis=(0, 1))
+    if (
+        has_native_tracks
+        and ray_sampler is not None
+        and len(sides) == 2
+        and tgt_root_range > 0.04
+        and float(np.ptp(pts0[:, pelvis_i, 1])) < 0.5 * tgt_root_range
+    ):
+        ep_tws = []
+        for s in sides:
+            eps = (native_foot_tracks.get(s) or {}).get('episodes') or []
+            stat_tw = next((ep.get('targetWorld') for ep in eps if ep.get('targetWorld') is not None), None)
+            if stat_tw is not None:
+                ep_tws.append(np.asarray(stat_tw, dtype=float))
+        if len(ep_tws) == 2:
+            feet_midpoint = 0.5 * (ep_tws[0] + ep_tws[1])
+            try:
+                excursions = []
+                for s in sides:
+                    mask = ray_side_masks.get(s)
+                    if mask is not None and np.count_nonzero(mask) >= 4:
+                        ang = np.unwrap(np.arctan2(ray_target_rays[mask, 1], ray_target_rays[mask, 0]))
+                        edge = max(1, min(4, len(ang) // 8))
+                        rest_ang = float(np.median(np.r_[ang[:edge], ang[-edge:]]))
+                        ex = np.abs(ang - rest_ang)
+                        ex_res = np.interp(np.arange(count, dtype=float), np.linspace(0.0, float(count - 1), len(ex)), ex)
+                        excursions.append(ex_res / max(float(ex_res.max()), 1e-6))
+                if excursions:
+                    phase = np.mean(excursions, axis=0)
+                    mat_levers = [
+                        float(np.linalg.norm(pts0[0, names.index(f'{s}_ankle')] - tw))
+                        for s, tw in zip(sides, ep_tws)
+                    ]
+                    lever_m = 0.5 * sum(mat_levers)
+                    ank_h0 = 0.5 * sum(float(pts0[0, names.index(f'{s}_ankle'), 1]) for s in sides) - float(floor_y)
+                    th0 = float(np.arcsin(np.clip(ank_h0 / max(lever_m, 1e-6), 0.05, 0.90)))
+                    target_rise = min(
+                        0.96 * tgt_root_range,
+                        lever_m * (np.sin(min(th0 + np.deg2rad(35.0), np.deg2rad(70.0))) - np.sin(th0)),
+                    )
+                    amp_rad = float(np.arcsin(np.clip(np.sin(th0) + target_rise / max(lever_m, 1e-6), -0.95, 0.95)) - th0)
+                    if amp_rad > np.deg2rad(3.0):
+                        q_try = q0.copy()
+                        dth = amp_rad * phase
+                        g0 = rig.global_rotations(q0)
+                        for s in sides:
+                            ai, fi = names.index(f'{s}_ankle'), names.index(f'{s}_foot')
+                            sl = rig.slots[fi]
+                            fv = pts0[0, fi] - pts0[0, ai]
+                            fv[1] = 0.0
+                            fv_n = float(np.linalg.norm(fv))
+                            if fv_n > 1e-9:
+                                lat = np.cross(np.array([0., 1., 0.], dtype=float), fv / fv_n)
+                                lat /= max(float(np.linalg.norm(lat)), 1e-9)
+                                p_rot = g0[rig.parents[fi]]
+                                cur_local = Rotation.from_rotvec(q_try[:, sl:sl + 3]).as_matrix()
+                                R_w = Rotation.from_rotvec(dth[:, None] * lat[None, :]).as_matrix()
+                                new_local = np.swapaxes(p_rot, -1, -2) @ R_w @ p_rot @ cur_local
+                                q_try[:, sl:sl + 3] = Rotation.from_matrix(new_local).as_rotvec()
+                        k0_pts, k0_axes = sample_rig(
+                            {**raw_sampling_template, 'coordinates': q_try},
+                            keys, wrap=bool(cyclic), return_side_axes=True,
+                        )
+                        tr0 = refresh_contact_foot_tracks(rig, k0_pts, native_foot_tracks, side_axes=k0_axes)
+                        mat0 = native_material_playback_residuals(
+                            k0_pts, names, rig.offsets, tr0, keys, wrap=bool(cyclic),
+                            key_side_axes=k0_axes, fractional_side_axes=k0_axes,
+                            native_geometry=geom, foot_scale=resolved_scale,
+                        ).reshape(count, -1, 3)
+                        if mat0.size:
+                            q_try[:, :3] -= np.mean(mat0, axis=1)
+                        basis_try = CoupledSmoothBasis(
+                            rig, q_try, cyclic=bool(cyclic), execution=execution,
+                            mirror_arms=mirror_arms, harmonics=harmonics, allow_foot_roll=True,
+                        )
+                        qp_try = basis_try.decode(basis_try.base_coeffs)
+                        sr_try, _, _ = _refreshed_sampling(qp_try)
+                        sample_rig(sr_try, eval_cursors, wrap=bool(cyclic))
+                        q_warm = q_try
+            except (ContactFootIKUnreachable, ValueError, KeyError, TypeError, IndexError):
+                q_warm = q0
+
+    basis = CoupledSmoothBasis(
+        rig, q_warm, cyclic=bool(cyclic), execution=execution,
+        mirror_arms=mirror_arms, harmonics=harmonics, allow_foot_roll=True,
+    )
+    active_spatial, non_active_cols, leg_and_pelvis = _select_leg_pelvis_spatial_columns(basis, rig)
+    if not active_spatial:
+        return q0.copy(), {'status': 'no_active_spatial_channels', 'sourceApproval': bool(source_approval)}
+
+    x0_spatial = basis.base_coeffs[:, active_spatial].copy().ravel()
+    has_delta_lat = bool(basis.sagittal_torso and has_native_tracks)
+    pelvis_slot = rig.slots[pelvis_i]
+    x0 = np.r_[x0_spatial, 0.0, 0.0] if has_delta_lat else x0_spatial
+    lo_b = np.r_[x0_spatial - 0.8, -0.10, -0.35] if has_delta_lat else (x0_spatial - 0.8)
+    hi_b = np.r_[x0_spatial + 0.8, 0.10, 0.35] if has_delta_lat else (x0_spatial + 0.8)
     best = {'cost': np.inf, 'x': x0.copy()}
     eval_count = [0]
+    r_len = [None]
+    stage1_deadline = None if deadline is None else started + max(2.0, (deadline - started) * 0.78)
 
-    def eval_res(x):
-        if deadline is not None and monotonic() >= deadline:
-            raise TimeoutError('forefoot pivot smooth proposal deadline exceeded')
-        eval_count[0] += 1
+    def _decode_pivot_x(x_vec):
         coeffs = basis.base_coeffs.copy()
-        coeffs[:, active_spatial] = x.reshape(basis.mode_count, len(active_spatial))
+        spatial_part = x_vec[:-2] if has_delta_lat else x_vec
+        coeffs[:, active_spatial] = spatial_part.reshape(basis.mode_count, len(active_spatial))
         q = basis.decode(coeffs)
+        if has_delta_lat:
+            q[:, :3] += float(x_vec[-2]) * basis.R_sag[:, 0][None, :]
+            dyaw = float(x_vec[-1])
+            if abs(dyaw) > 1e-12:
+                R_y = Rotation.from_rotvec(np.array([0., dyaw, 0.], dtype=float))
+                q[:, :3] = feet_midpoint[None, :] + R_y.apply(q[:, :3] - feet_midpoint[None, :])
+                q[:, pelvis_slot:pelvis_slot + 3] = (
+                    R_y * Rotation.from_rotvec(q[:, pelvis_slot:pelvis_slot + 3])
+                ).as_rotvec()
+        return q
+
+    stiffness = [1.0]
+
+    def eval_res_pure(x):
+        q = _decode_pivot_x(x)
         pts = rig.decode(q)
-        _, axes = sample_rig({**base_sampling, 'coordinates': q}, keys, wrap=bool(cyclic), return_side_axes=True)
         parts = []
-        for side in sides:
-            ref = side_refs[side]
-            sh = shoe_vertices(
-                pts[:, ref['ai']], pts[:, ref['fi']], _side_axis(side, pts, ref['ai'], ref['fi'], axes), None,
-                resolved_scale, native_geometry=geom_sides[side],
+        if has_native_tracks:
+            reach_out = {}
+            sr, tr, _ = _refreshed_sampling(q, pts)
+            try:
+                k_pts, k_axes = sample_rig(
+                    sr, eval_cursors, wrap=bool(cyclic),
+                    return_side_axes=True, _contact_reach_out=reach_out,
+                )
+            except ContactFootIKUnreachable:
+                if r_len[0] is None:
+                    raise
+                return np.full(r_len[0], 1e4, dtype=float), False
+            if reach_out.get('active') is not None and np.any(reach_out['active']):
+                rm = reach_out['margins'][reach_out['active']]
+                parts.append(np.maximum(0.0, 0.002 - rm).ravel() * 12000.0)
+            mat_res = native_material_playback_residuals(
+                k_pts, names, rig.offsets, tr, eval_cursors,
+                wrap=bool(cyclic), key_side_axes=k_axes, fractional_side_axes=k_axes,
+                native_geometry=geom, foot_scale=resolved_scale,
             )
-            front = sh[:, front_idx].mean(axis=1)
-            parts.append(((front - ref['frontAnchor'][None]) * 60.0).ravel())
-            parts.append((np.maximum(0.0, (float(floor_y) + 0.0015) - np.min(sh[:, :, 1], axis=1)) * 1200.0).ravel())
-            ank = pts[:, ref['ai']]
-            parts.append(((ank[:, 1] - ref['ankleYTarget']) * 30.0).ravel())
-            theta_cur = np.arcsin(np.clip((ank[:, 1] - float(floor_y)) / max(ref['lever'], 1e-6), -0.99, 0.99))
-            parts.append(((theta_cur - ref['thetaTarget']) * 15.0).ravel())
-        if lat0 is not None:
+            if mat_res.size:
+                parts.append(mat_res.ravel() * 4000.0 * stiffness[0])
+                mat_err = np.linalg.norm(mat_res.reshape(len(eval_cursors), -1, 3), axis=-1)
+                parts.append(np.maximum(0.0, mat_err - 0.00032).ravel() * 15000.0 * stiffness[0])
+            side_verts = {}
+            for side in sides:
+                ref = side_refs[side]
+                sh = shoe_vertices(
+                    k_pts[:, ref['ai']], k_pts[:, ref['fi']],
+                    _side_axis(side, k_pts, ref['ai'], ref['fi'], k_axes), None,
+                    resolved_scale, native_geometry=geom_sides[side],
+                )
+                side_verts[side] = sh
+                parts.append((np.maximum(0.0, (float(floor_y) + 0.0002) - np.min(sh[:, :, 1], axis=1)) * 8000.0).ravel())
+            if len(side_verts) == 2 and 'left' in side_verts and 'right' in side_verts:
+                l_hip, r_hip = names.index('left_hip'), names.index('right_hip')
+                mid = 0.5 * (k_pts[:, l_hip] + k_pts[:, r_hip])
+                lat = k_pts[:, r_hip] - k_pts[:, l_hip]
+                lat = lat / np.maximum(np.linalg.norm(lat, axis=1, keepdims=True), 1e-9)
+                off = side_verts['right'] - mid[:, None, :]
+                refl = side_verts['right'] - 2.0 * np.sum(off * lat[:, None, :], axis=-1, keepdims=True) * lat[:, None, :]
+                dmat = np.linalg.norm(side_verts['left'][:, :, None, :] - refl[:, None, :, :], axis=-1)
+                shoe_err = np.maximum(np.min(dmat, axis=2).max(axis=1), np.min(dmat, axis=1).max(axis=1))
+                parts.append(np.maximum(0.0, shoe_err - 0.0020) * 4000.0 * stiffness[0])
+                for j_part in ('knee', 'ankle', 'foot'):
+                    l_j, r_j = names.index(f'left_{j_part}'), names.index(f'right_{j_part}')
+                    rj_off = k_pts[:, r_j] - mid
+                    rj_refl = k_pts[:, r_j] - 2.0 * np.sum(rj_off * lat, axis=-1, keepdims=True) * lat
+                    pair_mir_err = np.linalg.norm(k_pts[:, l_j] - rj_refl, axis=-1)
+                    parts.append(np.maximum(0.0, pair_mir_err - 0.00032) * 12000.0 * stiffness[0])
+        else:
+            _, axes = sample_rig({**base_sampling, 'coordinates': q}, keys, wrap=bool(cyclic), return_side_axes=True)
+            for side in sides:
+                ref = side_refs[side]
+                sh = shoe_vertices(
+                    pts[:, ref['ai']], pts[:, ref['fi']], _side_axis(side, pts, ref['ai'], ref['fi'], axes), None,
+                    resolved_scale, native_geometry=geom_sides[side],
+                )
+                front = sh[:, front_idx].mean(axis=1)
+                parts.append(((front - ref['frontAnchor'][None]) * 60.0).ravel())
+                parts.append((np.maximum(0.0, (float(floor_y) + 0.0015) - np.min(sh[:, :, 1], axis=1)) * 1200.0).ravel())
+                ank = pts[:, ref['ai']]
+                parts.append(((ank[:, 1] - ref['ankleYTarget']) * 30.0).ravel())
+                theta_cur = np.arcsin(np.clip((ank[:, 1] - float(floor_y)) / max(ref['lever'], 1e-6), -0.99, 0.99))
+                parts.append(((theta_cur - ref['thetaTarget']) * 15.0).ravel())
+        if ray_sampler is not None:
+            markers = ray_sampler.sample(q)
+            fitted_rays = projected_foot_vectors(markers, proj)[:, 0]
+            ray_lens = np.linalg.norm(fitted_rays, axis=-1)
+            safe_lens = np.maximum(ray_lens, 1e-9)
+            cross = ray_target_rays[:, 0] * fitted_rays[:, 1] - ray_target_rays[:, 1] * fitted_rays[:, 0]
+            dot = np.sum(ray_target_rays * fitted_rays, axis=-1)
+            ray_angles = np.abs(np.arctan2(cross, dot))
+            parts.append(ray_conf * (cross / safe_lens) * 2.5)
+            parts.append(np.maximum(0.0, ray_angles - np.deg2rad(12.5)) * np.sqrt(ray_conf) * 250.0)
+        if target_pts is not None:
+            diff = (pts - target_pts).ravel()
+            rms_ratio = float(np.linalg.norm(diff)) / (target_lim * np.sqrt(pts.size))
+            base_w = 4.0 if has_native_tracks else 10.0
+            w_rms = base_w + 300.0 * max(0.0, rms_ratio - 0.85)
+            parts.append(diff / (target_lim * np.sqrt(pts.size)) * w_rms)
+            if not has_native_tracks:
+                p_cur = pts[:, pelvis_i, 1] - pts[:, pelvis_i, 1].mean()
+                p_tgt = target_pts[:, pelvis_i, 1] - target_pts[:, pelvis_i, 1].mean()
+                parts.append((p_cur - p_tgt) * 120.0)
+            if tgt_root_range > 0.04:
+                cur_root_range = float(np.max(np.linalg.norm(pts[:, None, rig.root] - pts[None, :, rig.root], axis=-1)))
+                parts.append(np.array([max(0.0, 0.94 * tgt_root_range - cur_root_range) * 2000.0]))
+            if np.any(tgt_moving_mask):
+                cur_pos_spans = positional_spans(pts, rig.root)
+                parts.append(np.maximum(0.0, 0.90 * tgt_pos_spans[tgt_moving_mask] - cur_pos_spans[tgt_moving_mask]) * 8000.0)
+        if has_hold_settling:
+            settle_val = float(weighted_settling_speed(pts, names, float(fps), hw_arr))
+            parts.append(np.array([max(0.0, settle_val - float(settling_limit) * 0.92) * 40000.0]))
+        tol_k = np.deg2rad(0.9)
+        for ia, ib, ic, ref_min, ref_max in knee_refs:
+            cand_ang = angles(pts[:, ia], pts[:, ib], pts[:, ic])
+            parts.append(np.maximum(0.0, (ref_min - tol_k) - cand_ang) * 150.0)
+            parts.append(np.maximum(0.0, cand_ang - (ref_max + tol_k)) * 150.0)
+            ref_span = ref_max - ref_min
+            if ref_span > 1e-4:
+                cand_span = float(np.max(cand_ang)) - float(np.min(cand_ang))
+                parts.append(np.array([max(0.0, 0.70 * ref_span - cand_span) * 600.0]))
+        for ia, ib, ic, ref_ang, lim_rad in ankle_refs:
+            cand_ang = angles(pts[:, ia], pts[:, ib], pts[:, ic])
+            parts.append(np.maximum(0.0, np.abs(cand_ang - ref_ang) - lim_rad) * 800.0)
+        if lat0 is not None and not has_native_tracks:
             parts.append(((pts[:, pelvis_i] @ lat0 - lat_target) * 8.0).ravel())
-        anat_err, _ = repair_residuals(pts, names, reference=pts0, margin=0.002)
-        parts.append(anat_err.ravel() * 200.0)
+        anat_err, _ = repair_residuals(pts, names, reference=anat_ref, margin=anat_margin)
+        parts.append(anat_err.ravel() * 400.0)
         if cyclic and count >= 4:
             d3 = np.diff(np.concatenate([pts[-2:], pts, pts[:2]], axis=0), n=3, axis=0)
         else:
             d3 = np.diff(pts, n=3, axis=0)
-        parts.append(d3.ravel() * 120.0)
-        res = np.concatenate(parts)
-        cost = 0.5 * float(np.dot(res, res))
-        if cost < best['cost']:
-            best['cost'] = cost
-            best['x'] = x.copy()
+        parts.append(d3.ravel() * 30.0)
+        return np.concatenate(parts), True
+
+    def record_res(x, res, tracked):
+        eval_count[0] += 1
+        if tracked:
+            cost = 0.5 * float(np.dot(res, res))
+            if cost < best['cost']:
+                best['cost'] = cost
+                best['x'] = np.array(x, copy=True)
+
+    def eval_res(x):
+        if stage1_deadline is not None and monotonic() >= stage1_deadline:
+            raise TimeoutError('forefoot pivot smooth proposal deadline exceeded')
+        res, tracked = eval_res_pure(x)
+        record_res(x, res, tracked)
         return res
 
+    r0 = eval_res(x0)
+    r_len[0] = len(r0)
     nfev_used = 0
+    termination = {'solverMessage': 'deadline'}
     try:
-        sol = least_squares(
-            eval_res, x0, bounds=(x0 - 0.6, x0 + 0.6),
-            max_nfev=int(max_nfev), diff_step=1e-4, ftol=1e-4, xtol=1e-4,
-        )
-        nfev_used = int(sol.nfev)
-        x_best = best['x'] if best['cost'] < sol.cost else sol.x
+        x_best = x0
+        nfev_used = 0
+        for stage_stiffness in contact_stiffness_schedule:
+            stiffness[0] = float(stage_stiffness)
+            best['cost'] = float('inf')
+            sol = least_squares_pooled_fd(
+                eval_res, eval_res_pure, record_res, x_best, bounds=(lo_b, hi_b),
+                diff_step=1e-4, pool=smooth_probe_pool(len(x_best)),
+                max_nfev=int(max_nfev), ftol=1e-4, xtol=1e-4,
+            )
+            nfev_used += int(sol.nfev)
+            x_best = best['x'] if best['cost'] < sol.cost else sol.x
+        termination = {'solverStatus': int(sol.status), 'solverMessage': str(sol.message),
+                       'solverOptimality': float(sol.optimality)}
     except TimeoutError:
         nfev_used = int(eval_count[0])
         x_best = best['x']
 
     coeffs_opt = basis.base_coeffs.copy()
-    coeffs_opt[:, active_spatial] = x_best.reshape(basis.mode_count, len(active_spatial))
+    spatial_best = x_best[:-2] if has_delta_lat else x_best
+    coeffs_opt[:, active_spatial] = spatial_best.reshape(basis.mode_count, len(active_spatial))
+    upper_joint_ranges = []
+    if target_pts is not None:
+        tgt_spans_u = positional_spans(target_pts, rig.root)
+        scale_u = float(foot_scale_from_pose(pts0[0], names)) * 7.0
+        for ji, jname in enumerate(names):
+            if jname not in leg_and_pelvis and float(tgt_spans_u[ji]) > 0.1 * scale_u:
+                upper_joint_ranges.append((ji, float(tgt_spans_u[ji])))
+    if non_active_cols and (mirror_arms or execution.get('torso') == 'sagittal'):
+        coeffs_opt = _upper_body_smooth_polish(
+            basis=basis, coeffs_opt=coeffs_opt, non_active_cols=non_active_cols,
+            leg_and_pelvis=leg_and_pelvis, rig=rig, names=names,
+            target_pts=target_pts, anatomy_reference=anat_ref, anatomy_margin=anat_margin,
+            cyclic=bool(cyclic), count=count, deadline=deadline, max_nfev=10,
+            fps=fps, hold_weights=hw_arr, settling_limit=settling_limit,
+            joint_range_targets=upper_joint_ranges,
+        )
     q_opt = basis.decode(coeffs_opt)
+    if has_delta_lat:
+        q_opt[:, :3] += float(x_best[-2]) * basis.R_sag[:, 0][None, :]
+        dyaw = float(x_best[-1])
+        if abs(dyaw) > 1e-12:
+            R_y = Rotation.from_rotvec(np.array([0., dyaw, 0.], dtype=float))
+            q_opt[:, :3] = feet_midpoint[None, :] + R_y.apply(q_opt[:, :3] - feet_midpoint[None, :])
+            q_opt[:, pelvis_slot:pelvis_slot + 3] = (
+                R_y * Rotation.from_rotvec(q_opt[:, pelvis_slot:pelvis_slot + 3])
+            ).as_rotvec()
     pts_opt = rig.decode(q_opt)
-    _, axes_opt = sample_rig({**base_sampling, 'coordinates': q_opt}, keys, wrap=bool(cyclic), return_side_axes=True)
-
     side_metrics = {}
+    if has_native_tracks:
+        try:
+            sr_opt, tr_opt, _ = _refreshed_sampling(q_opt, pts_opt)
+            dense_opt, dense_axes_opt = sample_rig(
+                sr_opt, dense_cursors, wrap=bool(cyclic), return_side_axes=True,
+            )
+            mat_opt = native_material_playback_residuals(
+                dense_opt, names, rig.offsets, tr_opt, dense_cursors,
+                wrap=bool(cyclic), key_side_axes=dense_axes_opt, fractional_side_axes=dense_axes_opt,
+                native_geometry=geom, foot_scale=resolved_scale,
+            )
+            dense_pts_for_metrics, dense_axes_for_metrics = dense_opt, dense_axes_opt
+        except (ContactFootIKUnreachable, ValueError, KeyError, TypeError):
+            mat_opt = np.array([1.0], dtype=float)
+            dense_pts_for_metrics = pts_opt
+            _, dense_axes_for_metrics = sample_rig({**base_sampling, 'coordinates': q_opt}, keys, wrap=bool(cyclic), return_side_axes=True)
+    else:
+        mat_opt = np.empty(0, dtype=float)
+        _, dense_axes_for_metrics = sample_rig({**base_sampling, 'coordinates': q_opt}, keys, wrap=bool(cyclic), return_side_axes=True)
+        dense_pts_for_metrics = pts_opt
+
     for side in sides:
         ref = side_refs[side]
         sh = shoe_vertices(
-            pts_opt[:, ref['ai']], pts_opt[:, ref['fi']], _side_axis(side, pts_opt, ref['ai'], ref['fi'], axes_opt), None,
+            dense_pts_for_metrics[:, ref['ai']], dense_pts_for_metrics[:, ref['fi']],
+            _side_axis(side, dense_pts_for_metrics, ref['ai'], ref['fi'], dense_axes_for_metrics), None,
             resolved_scale, native_geometry=geom_sides[side],
         )
         front = sh[:, front_idx].mean(axis=1)
-        ank = pts_opt[:, ref['ai']]
+        ank = dense_pts_for_metrics[:, ref['ai']]
         side_metrics[side] = {
             'forefootToAnkleLeverMm': round(ref['lever'] * 1000.0, 2),
             'sourcePitchCeilingRiseMm': round(ref['ceilingRiseMm'], 2),
@@ -1802,19 +2291,370 @@ def solve_coupled_forefoot_pivot_proposal(
     all_clear = bool(
         side_metrics
         and all(
-            m['minimumShoeClearanceMm'] >= -0.5 and m['forefootLateralSpanMm'] <= 5.0
+            m['minimumShoeClearanceMm'] >= -0.45
+            and (has_native_tracks or m['forefootLateralSpanMm'] <= 5.0)
             for m in side_metrics.values()
         )
     )
+    if all_clear and has_native_tracks:
+        if mat_opt.size and float(np.max(np.linalg.norm(mat_opt.reshape(len(dense_cursors), -1, 3), axis=-1))) > PLAYBACK_CONTACT_LIMIT_METERS - 0.00005:
+            all_clear = False
+    if all_clear and ray_sampler is not None:
+        markers_opt = ray_sampler.sample(q_opt)
+        fitted_opt = projected_foot_vectors(markers_opt, proj)[:, 0]
+        cross_opt = ray_target_rays[:, 0] * fitted_opt[:, 1] - ray_target_rays[:, 1] * fitted_opt[:, 0]
+        dot_opt = np.sum(ray_target_rays * fitted_opt, axis=-1)
+        ang_opt = np.abs(np.arctan2(cross_opt, dot_opt))
+        for mask in ray_side_masks.values():
+            s_angs = ang_opt[mask]
+            if len(s_angs) >= 3 and float(np.percentile(s_angs, 95)) > np.deg2rad(14.8):
+                all_clear = False
+    for ia, ib, ic, ref_min, ref_max in knee_refs:
+        cand_ang = angles(pts_opt[:, ia], pts_opt[:, ib], pts_opt[:, ic])
+        if float(np.min(cand_ang)) < ref_min - np.deg2rad(1.0) or float(np.max(cand_ang)) > ref_max + np.deg2rad(1.0):
+            all_clear = False
+    if all_clear and target_pts is not None and tgt_root_range > 0.04:
+        cur_root_range = float(np.max(np.linalg.norm(pts_opt[:, None, rig.root] - pts_opt[None, :, rig.root], axis=-1)))
+        if cur_root_range < 0.905 * tgt_root_range:
+            all_clear = False
+    if all_clear and has_hold_settling:
+        if float(weighted_settling_speed(pts_opt, names, float(fps), hw_arr)) > float(settling_limit):
+            all_clear = False
     return q_opt, {
         'status': 'completed',
         'elapsedSeconds': round(monotonic() - started, 3),
         'nfev': int(nfev_used),
         'finalCost': round(float(best['cost']), 4),
+        'initialCost': round(0.5 * float(np.dot(r0, r0)), 4),
+        **termination,
         'allMarginsClear': all_clear,
         'cyclic': bool(cyclic),
-        'sourceApproval': False,
+        'sourceApproval': bool(source_approval),
         'pelvisVerticalRangeMm': round(float(np.ptp(pts_opt[:, pelvis_i, 1]) * 1000.0), 2),
         'endpointMaxJointDistanceMm': round(float(np.linalg.norm(pts_opt[0] - pts_opt[-1], axis=-1).max() * 1000.0), 2),
         'bySide': side_metrics,
+    }
+
+
+def solve_coupled_nonfoot_smooth_proposal(
+    *,
+    initial_coordinates,
+    rig,
+    payload,
+    pinned,
+    contact_targets,
+    cyclic=True,
+    harmonics=10,
+    max_nfev=18,
+    source_projection_constraint=None,
+    production_sampling_rig=None,
+    trajectory_fit_target=None,
+    trajectory_fit_limit=None,
+    gate_articulation_reference=None,
+    anatomy_reference=None,
+    fps=30.0,
+    hold_weights=None,
+    settling_limit=None,
+    support_articulation_tracks=None,
+    deadline=None,
+):
+    """Smooth symmetric cyclic proposal for pinned non-foot support (e.g. knee/ankle)."""
+    from .anatomical_repair import repair_residuals
+    from .controlled_motion import (
+        ARTICULATIONS,
+        ANATOMY_FIT_MARGIN,
+        SUPPORT_ARTICULATION_MINIMUM_PRESERVED_RATIO,
+        angles,
+        body_scale,
+        weighted_settling_speed,
+    )
+    from .native_foot_observations import projected_foot_vectors
+    from .positional_range import positional_spans
+    from .quarter_frame_playback import seam_velocity_excess
+    from .rig_playback import PLAYBACK_CONTACT_LIMIT_METERS, sample_rig
+
+    started = monotonic()
+    q0 = np.asarray(initial_coordinates, dtype=float).reshape(-1, rig.width)
+    count = len(q0)
+    names = list(rig.names)
+    pts0 = rig.decode(q0)
+    execution = payload.get('canonicalExecution') or {}
+    mirror_arms = execution.get('arms') == 'mirrored'
+    basis = CoupledSmoothBasis(
+        rig, q0, cyclic=bool(cyclic), execution=execution,
+        mirror_arms=mirror_arms, harmonics=harmonics, allow_foot_roll=False,
+    )
+    active_spatial, non_active_cols, leg_and_pelvis = _select_leg_pelvis_spatial_columns(basis, rig)
+    if not active_spatial:
+        return q0.copy(), {'status': 'no_active_spatial_channels', 'nfev': 0, 'allMarginsClear': False}
+
+    base_sampling, ray_sampler, ray_target_rays, ray_conf, ray_side_masks, proj = _build_ray_sampler_context(
+        payload, q0, production_sampling_rig, source_projection_constraint, cyclic,
+    )
+
+    pinned_arr = np.asarray(pinned, dtype=bool)
+    targets_arr = np.asarray(contact_targets, dtype=float)
+    span = count if cyclic else count - 1
+    dense_cursors = np.arange(span * 4 + int(not cyclic), dtype=float) / 4.0
+    pin_entries = []
+    for ji in range(len(names)):
+        frames_j = np.flatnonzero(pinned_arr[:, ji])
+        if not len(frames_j):
+            continue
+        tgt_frames = targets_arr[frames_j, ji]
+        tgt_mean = np.mean(tgt_frames, axis=0)
+        if len(frames_j) == count:
+            dense_idx = np.arange(len(dense_cursors), dtype=int)
+        else:
+            dense_idx = np.unique(np.concatenate([
+                np.flatnonzero((dense_cursors >= max(0., f - 1e-9)) & (dense_cursors <= min(float(span), f + 1.) + 1e-9))
+                for f in frames_j
+            ]))
+        pin_entries.append((ji, frames_j, tgt_frames, tgt_mean, dense_idx))
+
+    pin_dense_union = (
+        np.unique(np.concatenate([e[4] for e in pin_entries if len(e[4])]))
+        if any(len(e[4]) for e in pin_entries) else np.empty(0, dtype=int)
+    )
+    pin_cursors = dense_cursors[pin_dense_union]
+    pin_entries = [
+        (ji, frames_j, tgt_frames, tgt_mean, np.searchsorted(pin_dense_union, dense_idx))
+        for ji, frames_j, tgt_frames, tgt_mean, dense_idx in pin_entries
+    ]
+
+    knee_refs = []
+    ankle_refs = []
+    if gate_articulation_reference is not None:
+        ref_pts = np.asarray(gate_articulation_reference, dtype=float)
+        for label, a, b, c, lim_deg in ARTICULATIONS:
+            if label.endswith('_knee') and {a, b, c}.issubset(names):
+                ia, ib, ic = names.index(a), names.index(b), names.index(c)
+                ref_ang = angles(ref_pts[:, ia], ref_pts[:, ib], ref_pts[:, ic])
+                knee_refs.append((ia, ib, ic, float(np.min(ref_ang)), float(np.max(ref_ang))))
+            elif label.endswith('_ankle') and {a, b, c}.issubset(names):
+                ia, ib, ic = names.index(a), names.index(b), names.index(c)
+                ref_ang = angles(ref_pts[:, ia], ref_pts[:, ib], ref_pts[:, ic])
+                ankle_refs.append((ia, ib, ic, ref_ang, float(np.deg2rad(max(1.0, float(lim_deg) - 0.8)))))
+
+    target_pts = None if trajectory_fit_target is None else np.asarray(trajectory_fit_target, dtype=float)
+    target_lim = float(trajectory_fit_limit) if trajectory_fit_limit and float(trajectory_fit_limit) > 0. else 0.02
+    tgt_root_range = (
+        float(np.max(np.linalg.norm(target_pts[:, None, rig.root] - target_pts[None, :, rig.root], axis=-1)))
+        if target_pts is not None else 0.0
+    )
+    from .physical_validation import body_scale
+    tgt_pos_spans = (
+        positional_spans(target_pts, rig.root)
+        if target_pts is not None else np.zeros(len(names), dtype=float)
+    )
+    tgt_moving_mask = (
+        tgt_pos_spans > 0.08 * max(float(body_scale(target_pts, names)), 1e-3)
+        if target_pts is not None else np.zeros(len(names), dtype=bool)
+    )
+    anat_ref = pts0 if anatomy_reference is None else np.asarray(anatomy_reference, dtype=float)
+    anat_margin = max(float(ANATOMY_FIT_MARGIN) * 10.0, 0.001)
+    hw_arr = None if hold_weights is None else np.asarray(hold_weights, dtype=float)
+    has_hold_settling = bool(
+        hw_arr is not None and settling_limit is not None and np.any(hw_arr > 0.)
+    )
+    lower_joint_ranges = []
+    upper_joint_ranges = []
+    if target_pts is not None:
+        tgt_spans = positional_spans(target_pts, rig.root)
+        scale_est = float(body_scale(target_pts, names))
+        for ji, jname in enumerate(names):
+            tgt_r = float(tgt_spans[ji])
+            if tgt_r > 0.1 * scale_est:
+                if jname in leg_and_pelvis:
+                    lower_joint_ranges.append((ji, tgt_r))
+                else:
+                    upper_joint_ranges.append((ji, tgt_r))
+
+    lower_art_targets = []
+    upper_art_targets = []
+    if support_articulation_tracks:
+        for _label, (ia, ib, ic), track_ang in support_articulation_tracks:
+            tgt_ptp = float(np.ptp(track_ang))
+            if tgt_ptp > 1e-6:
+                entry = (int(ia), int(ib), int(ic), tgt_ptp)
+                if names[int(ib)] in leg_and_pelvis:
+                    lower_art_targets.append(entry)
+                else:
+                    upper_art_targets.append(entry)
+
+    x0 = basis.base_coeffs[:, active_spatial].copy().ravel()
+    best = {'cost': np.inf, 'x': x0.copy()}
+    eval_count = [0]
+    stage1_deadline = None if deadline is None else started + max(2.0, (deadline - started) * 0.78)
+
+    def eval_res_pure(x):
+        coeffs = basis.base_coeffs.copy()
+        coeffs[:, active_spatial] = x.reshape(basis.mode_count, len(active_spatial))
+        q = basis.decode(coeffs)
+        pts = rig.decode(q)
+        pin_dense_pts = (
+            sample_rig({**base_sampling, 'coordinates': q}, pin_cursors, wrap=bool(cyclic))
+            if len(pin_cursors) else np.empty((0, len(names), 3), dtype=float)
+        )
+        parts = []
+        for ji, frames_j, tgt_frames, tgt_mean, dense_idx in pin_entries:
+            err_k = pts[frames_j, ji] - tgt_frames
+            parts.append((err_k * 8000.0).ravel())
+            if len(dense_idx):
+                err_d = pin_dense_pts[dense_idx, ji] - tgt_mean[None]
+                mag_d = np.linalg.norm(err_d, axis=-1)
+                parts.append((err_d * 8000.0).ravel())
+                parts.append((np.maximum(0.0, mag_d - 0.00035) * 20000.0).ravel())
+        if ray_sampler is not None:
+            markers = ray_sampler.sample(q)
+            fitted_rays = projected_foot_vectors(markers, proj)[:, 0]
+            ray_lens = np.linalg.norm(fitted_rays, axis=-1)
+            safe_lens = np.maximum(ray_lens, 1e-9)
+            cross = ray_target_rays[:, 0] * fitted_rays[:, 1] - ray_target_rays[:, 1] * fitted_rays[:, 0]
+            dot = np.sum(ray_target_rays * fitted_rays, axis=-1)
+            ray_angles = np.abs(np.arctan2(cross, dot))
+            parts.append(ray_conf * (cross / safe_lens) * 0.5)
+            parts.append(np.maximum(0.0, ray_angles - np.deg2rad(13.5)) * np.sqrt(ray_conf) * 50.0)
+        if target_pts is not None:
+            diff = (pts - target_pts).ravel()
+            rms_ratio = float(np.linalg.norm(diff)) / (target_lim * np.sqrt(pts.size))
+            w_rms = 15.0 + 300.0 * max(0.0, rms_ratio - 0.85)
+            parts.append(diff / (target_lim * np.sqrt(pts.size)) * w_rms)
+            if tgt_root_range > 0.04:
+                cur_root_range = float(np.max(np.linalg.norm(pts[:, None, rig.root] - pts[None, :, rig.root], axis=-1)))
+                parts.append(np.array([max(0.0, 0.94 * tgt_root_range - cur_root_range) * 2000.0]))
+            if np.any(tgt_moving_mask):
+                cur_pos_spans = positional_spans(pts, rig.root)
+                parts.append(np.maximum(0.0, 0.90 * tgt_pos_spans[tgt_moving_mask] - cur_pos_spans[tgt_moving_mask]) * 8000.0)
+            if lower_joint_ranges:
+                cur_spans = positional_spans(pts, rig.root)
+                for ji, tgt_r in lower_joint_ranges:
+                    parts.append(np.array([max(0.0, 0.93 * tgt_r - float(cur_spans[ji])) * 3000.0]))
+        if has_hold_settling:
+            settle_val = float(weighted_settling_speed(pts, names, float(fps), hw_arr))
+            parts.append(np.array([max(0.0, settle_val - float(settling_limit) * 0.92) * 40000.0]))
+        tol_k = np.deg2rad(0.8)
+        for ia, ib, ic, ref_min, ref_max in knee_refs:
+            cand_ang = angles(pts[:, ia], pts[:, ib], pts[:, ic])
+            parts.append(np.maximum(0.0, (ref_min - tol_k) - cand_ang) * 60.0)
+            parts.append(np.maximum(0.0, cand_ang - (ref_max + tol_k)) * 60.0)
+        for ia, ib, ic, tgt_ptp in lower_art_targets:
+            cur_ptp = float(np.ptp(angles(pts[:, ia], pts[:, ib], pts[:, ic])))
+            parts.append(np.array([max(0.0, 0.90 * tgt_ptp - cur_ptp) * 800.0]))
+        anat_err, _ = repair_residuals(pts, names, reference=anat_ref, margin=anat_margin)
+        parts.append(anat_err.ravel() * 2000.0)
+        if cyclic and count >= 4:
+            pts_d3 = np.diff(np.concatenate([pts[-2:], pts, pts[:2]], axis=0), n=3, axis=0)
+        else:
+            pts_d3 = np.diff(pts, n=3, axis=0)
+        parts.append(pts_d3.ravel() * 15.0)
+        if cyclic and count >= 4:
+            pts_root_d2 = np.diff(
+                np.concatenate([pts[-1:, rig.root], pts[:, rig.root], pts[:1, rig.root]], axis=0),
+                n=2, axis=0,
+            )
+            parts.append(pts_root_d2.ravel() * 30.0)
+        return np.concatenate(parts), True
+
+    def record_res(x, res, tracked):
+        eval_count[0] += 1
+        cost = 0.5 * float(np.dot(res, res))
+        if cost < best['cost']:
+            best['cost'] = cost
+            best['x'] = np.array(x, copy=True)
+
+    def eval_res(x):
+        if stage1_deadline is not None and monotonic() >= stage1_deadline:
+            raise TimeoutError('coupled nonfoot smooth proposal deadline exceeded')
+        res, tracked = eval_res_pure(x)
+        record_res(x, res, tracked)
+        return res
+
+    r0 = eval_res(x0)
+    init_cost = 0.5 * float(np.dot(r0, r0))
+    nfev_used = 0
+    try:
+        sol = least_squares_pooled_fd(
+            eval_res, eval_res_pure, record_res, x0, bounds=(x0 - 0.6, x0 + 0.6),
+            diff_step=1e-4, pool=smooth_probe_pool(len(x0)),
+            max_nfev=int(max_nfev), ftol=1e-4, xtol=1e-4,
+            tr_options={'initial_trust_radius': 0.1},
+        )
+        nfev_used = int(sol.nfev)
+        x_best = best['x'] if best['cost'] < sol.cost else sol.x
+    except TimeoutError:
+        nfev_used = int(eval_count[0])
+        x_best = best['x']
+
+    coeffs_opt = basis.base_coeffs.copy()
+    coeffs_opt[:, active_spatial] = x_best.reshape(basis.mode_count, len(active_spatial))
+    if non_active_cols:
+        coeffs_opt = _upper_body_smooth_polish(
+            basis=basis, coeffs_opt=coeffs_opt, non_active_cols=non_active_cols,
+            leg_and_pelvis=leg_and_pelvis, rig=rig, names=names,
+            target_pts=target_pts, anatomy_reference=anat_ref, anatomy_margin=anat_margin,
+            cyclic=bool(cyclic), count=count, deadline=deadline, max_nfev=14,
+            fps=fps, hold_weights=hw_arr, settling_limit=settling_limit,
+            joint_range_targets=upper_joint_ranges,
+            articulation_excursion_targets=upper_art_targets,
+        )
+    q_opt = basis.decode(coeffs_opt)
+    pts_opt = rig.decode(q_opt)
+    pin_dense_opt = (
+        sample_rig({**base_sampling, 'coordinates': q_opt}, pin_cursors, wrap=bool(cyclic))
+        if len(pin_cursors) else np.empty((0, len(names), 3), dtype=float)
+    )
+    max_pin_err = 0.0
+    for ji, frames_j, tgt_frames, tgt_mean, dense_idx in pin_entries:
+        max_pin_err = max(max_pin_err, float(np.max(np.linalg.norm(pts_opt[frames_j, ji] - tgt_frames, axis=-1))))
+        if len(dense_idx):
+            max_pin_err = max(max_pin_err, float(np.max(np.linalg.norm(pin_dense_opt[dense_idx, ji] - tgt_mean[None], axis=-1))))
+    all_clear = max_pin_err <= PLAYBACK_CONTACT_LIMIT_METERS - 0.00005
+    if all_clear and cyclic and count >= 4:
+        sc = float(body_scale(pts_opt, names))
+        if seam_velocity_excess(pts_opt, fps=float(fps), scale=sc) > 0.:
+            all_clear = False
+    if all_clear and ray_sampler is not None:
+        markers_opt = ray_sampler.sample(q_opt)
+        fitted_opt = projected_foot_vectors(markers_opt, proj)[:, 0]
+        cross_opt = ray_target_rays[:, 0] * fitted_opt[:, 1] - ray_target_rays[:, 1] * fitted_opt[:, 0]
+        dot_opt = np.sum(ray_target_rays * fitted_opt, axis=-1)
+        ang_opt = np.abs(np.arctan2(cross_opt, dot_opt))
+        for mask in ray_side_masks.values():
+            s_angs = ang_opt[mask]
+            if len(s_angs) >= 3 and float(np.percentile(s_angs, 95)) > np.deg2rad(14.8):
+                all_clear = False
+    if all_clear and target_pts is not None and tgt_root_range > 0.04:
+        cur_root_range = float(np.max(np.linalg.norm(pts_opt[:, None, rig.root] - pts_opt[None, :, rig.root], axis=-1)))
+        if cur_root_range < 0.905 * tgt_root_range:
+            all_clear = False
+    if all_clear and has_hold_settling:
+        if float(weighted_settling_speed(pts_opt, names, float(fps), hw_arr)) > float(settling_limit):
+            all_clear = False
+    if all_clear and (lower_joint_ranges or upper_joint_ranges):
+        opt_spans = positional_spans(pts_opt, rig.root)
+        for ji, tgt_r in lower_joint_ranges + upper_joint_ranges:
+            if float(opt_spans[ji]) < 0.905 * tgt_r:
+                all_clear = False
+    if all_clear and (lower_art_targets or upper_art_targets):
+        min_art_ratio = float(SUPPORT_ARTICULATION_MINIMUM_PRESERVED_RATIO) + 0.01
+        for ia, ib, ic, tgt_ptp in lower_art_targets + upper_art_targets:
+            cur_ptp = float(np.ptp(angles(pts_opt[:, ia], pts_opt[:, ib], pts_opt[:, ic])))
+            if cur_ptp / tgt_ptp < min_art_ratio:
+                all_clear = False
+    if all_clear and has_hold_settling:
+        if float(weighted_settling_speed(pts_opt, names, float(fps), hw_arr)) > float(settling_limit):
+            all_clear = False
+    return q_opt, {
+        'status': 'completed',
+        'elapsedSeconds': round(monotonic() - started, 3),
+        'nfev': int(nfev_used),
+        'evalCount': int(eval_count[0]),
+        'initialCost': float(init_cost),
+        'finalCost': float(best['cost']),
+        'maxPinContactErrorMeters': float(max_pin_err),
+        'allMarginsClear': bool(all_clear),
+        'sagittalTorso': basis.sagittal_torso,
+        'mirroredLegs': basis.mirrored_legs,
+        'mirroredArms': basis.mirrored_arms,
     }

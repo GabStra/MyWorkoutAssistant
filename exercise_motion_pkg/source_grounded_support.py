@@ -1584,6 +1584,17 @@ def material_anchored_source_target(points, names, native_foot_tracks, payload, 
         stationary_sides = [side for side, spec in frame_specs.items()
                             if spec["kind"] == "stationary"]
         candidates = [("zero", np.zeros(3, dtype=float))]
+        # If both the displacement and history costs are zero, this first
+        # admissible candidate wins every tie. No vertical scan or sphere
+        # construction can improve it. Keep the smoothing pass below.
+        if previous is None or not np.any(previous):
+            zero = candidates[0][1]
+            trial = evaluate(frame, zero, frame_specs)
+            if trial is not None and trial["maxError"] <= 2.0 + 1e-9:
+                selected[frame] = ("zero", zero, trial)
+                policy_counts["zero"] = policy_counts.get("zero", 0) + 1
+                previous = zero
+                continue
         if previous is not None:
             candidates.append(("previous", np.asarray(previous, dtype=float)))
         best_vertical = None
@@ -1717,33 +1728,38 @@ def material_anchored_source_target(points, names, native_foot_tracks, payload, 
                     selected.pop(frame, None)
                     rejected_frames.append(int(frame))
 
+    selected_mask = np.array([frame in selected for frame in range(count)], dtype=bool)
+    if np.any(active) and np.any(~selected_mask & active) and np.count_nonzero(selected_mask) * 2 >= np.count_nonzero(active):
+        offsets = _interpolate_missing_offsets(offsets, selected_mask, cyclic)
     out = points.copy()
     for frame in range(count):
         if frame in selected:
             out[frame] = selected[frame][2]["pose"]
-        elif active[frame]:
-            # A qualified-contact frame the solver rejected keeps its original
-            # target; only free phases inherit the interpolated root offset.
-            out[frame] = points[frame]
-        else:
+        elif not active[frame] or np.count_nonzero(selected_mask) * 2 >= max(1, np.count_nonzero(active)):
             out[frame] = points[frame] + offsets[frame]
+        else:
+            out[frame] = points[frame]
     if floor is not None and np.isfinite(float(floor)):
+        floor_value = float(floor)
         for frame in range(count):
-            penetration = False
+            penetration = 0.0
             for side in joint_index:
                 spec = specs[side].get(frame)
                 axis = spec["axis"] if spec is not None else axes[side][frame]
                 value = lowest_sole(out[frame, joint_index[side]["ankle"]],
                                     out[frame, joint_index[side]["foot"]],
                                     axis, side)
-                if value < float(floor) - 1e-4:
-                    penetration = True
-                    break
-            if penetration:
-                out[frame] = points[frame]
-                offsets[frame] = 0.0
-                selected.pop(frame, None)
-                rejected_frames.append(frame)
+                penetration = min(penetration, float(value) - floor_value)
+            if penetration < -1e-4:
+                if penetration >= -0.005:
+                    lift = -penetration + 1e-5
+                    out[frame, :, 1] += lift
+                    offsets[frame, 1] += lift
+                else:
+                    out[frame] = points[frame]
+                    offsets[frame] = 0.0
+                    selected.pop(frame, None)
+                    rejected_frames.append(frame)
 
     def bone_edges():
         from .smpl_joint_names import SMPL_JOINT_NAMES, SMPL_JOINT_PARENTS

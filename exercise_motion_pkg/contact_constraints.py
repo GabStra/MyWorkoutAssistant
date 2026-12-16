@@ -567,36 +567,44 @@ def _foot_patch_end_exclusive_in_parent_clock(
 
 def _body_timeline_parent_exposure_time(row, source_timeline_mapping, evidence_sha):
     """Resolve a timed observer row by its selected output frame identity."""
+    return _body_exposure_resolver(source_timeline_mapping, evidence_sha)(row)
+
+
+def _body_exposure_resolver(source_timeline_mapping, evidence_sha):
+    """Validate the immutable exposure lineage once for this materialization."""
     if source_timeline_mapping is None:
-        return float(row['sourceTimeSec'])
+        return lambda row: float(row['sourceTimeSec'])
     mapping = source_timeline_mapping
     selected_sha = str(mapping.get('selectedSegmentSha256') or '').casefold() \
         if isinstance(mapping, dict) else ''
     parent_sha = str(mapping.get('parentSourceSha256') or '').casefold() \
         if isinstance(mapping, dict) else ''
     if evidence_sha == parent_sha:
-        return float(row['sourceTimeSec'])
+        return lambda row: float(row['sourceTimeSec'])
     if evidence_sha != selected_sha:
-        return None
+        return lambda row: None
     lineage = _validated_selected_frame_lineage(mapping)
     if lineage is None:
-        return None
-    selected_index = row.get('sourceFrameIndex')
-    try:
-        selected_fps = float(row.get('sourceFps'))
-        selected_time = float(row.get('sourceTimeSec'))
-    except (TypeError, ValueError, OverflowError):
-        return None
-    if (type(selected_index) is not int or selected_index < 0
-            or selected_index >= len(lineage)
-            or not np.isfinite(selected_fps) or selected_fps <= 0.
-            or abs(selected_time - selected_index / selected_fps) > 1e-6):
-        return None
-    lineage_index, lineage_time, _, parent_time = lineage[selected_index]
-    if (lineage_index != selected_index
-            or abs(lineage_time - selected_time) > 1e-6):
-        return None
-    return parent_time
+        return lambda row: None
+
+    def resolve(row):
+        selected_index = row.get('sourceFrameIndex')
+        try:
+            selected_fps = float(row.get('sourceFps'))
+            selected_time = float(row.get('sourceTimeSec'))
+        except (TypeError, ValueError, OverflowError):
+            return None
+        if (type(selected_index) is not int or selected_index < 0
+                or selected_index >= len(lineage)
+                or not np.isfinite(selected_fps) or selected_fps <= 0.
+                or abs(selected_time - selected_index / selected_fps) > 1e-6):
+            return None
+        lineage_index, lineage_time, _, parent_time = lineage[selected_index]
+        if (lineage_index != selected_index
+                or abs(lineage_time - selected_time) > 1e-6):
+            return None
+        return parent_time
+    return resolve
 
 
 def mapped_foot_patch_state_indices(
@@ -1751,45 +1759,40 @@ def qualified_stationary_support_runs(evidence, side, count):
     # runs can qualify even when no stationary ankle interval exists.
     material_runs, material_diagnostic = _material_region_support_runs(
         evidence, side, frame_count)
+
+    def without_ankle_evidence(reason):
+        diagnostic.update(available=bool(material_runs), reason=None if material_runs else reason,
+                          runs=material_runs, ankleEvidenceReason=reason)
+        if material_runs:
+            diagnostic['materialRegionDiagnostic'] = material_diagnostic
+        return material_runs, diagnostic
+
     record = (evidence.get('feet') or {}).get(side)
     if not isinstance(record, dict):
-        diagnostic['reason'] = 'ankle_support_record_unavailable'
-        if material_runs:
-            diagnostic.update(available=True, reason=None, runs=material_runs,
-                              materialRegionDiagnostic=material_diagnostic)
-            return material_runs, diagnostic
-        return [], diagnostic
+        return without_ankle_evidence('ankle_support_record_unavailable')
     intervals = [item for item in (record.get('contactIntervals') or [])
                  if isinstance(item, dict)
                  and item.get('contactMotion') == 'stationary'
                  and item.get('startFrame') is not None
                  and item.get('endFrame') is not None]
     if not intervals:
-        if material_runs:
-            diagnostic.update(available=True, reason=None, runs=material_runs,
-                              materialRegionDiagnostic=material_diagnostic)
-            return material_runs, diagnostic
-        diagnostic['reason'] = 'no_stationary_ankle_interval'
-        return [], diagnostic
+        return without_ankle_evidence('no_stationary_ankle_interval')
     coverage = record.get('temporalContactCoverageRatio')
     try:
         coverage = float(coverage)
     except (TypeError, ValueError, OverflowError):
         coverage = 0.
     if not np.isfinite(coverage) or coverage < INFERRED_SUPPORT_MIN_ANKLE_COVERAGE:
-        diagnostic['reason'] = 'ankle_stationarity_coverage_insufficient'
         diagnostic['temporalContactCoverageRatio'] = float(coverage)
-        return [], diagnostic
+        return without_ankle_evidence('ankle_stationarity_coverage_insufficient')
     states = fit_frame_foot_patch_states_by_side(evidence, frame_count).get(side)
     if not isinstance(states, (list, tuple)) or len(states) != frame_count:
-        diagnostic['reason'] = 'dense_foot_patch_states_unavailable'
-        return [], diagnostic
+        return without_ankle_evidence('dense_foot_patch_states_unavailable')
     patch_side = (((evidence.get('footPatchEvidence') or {}).get('feet') or {})
                   .get(side) or {})
     observations = patch_side.get('heelImageObservations')
     if not isinstance(observations, list) or len(observations) != frame_count:
-        diagnostic['reason'] = 'dense_endpoint_observations_unavailable'
-        return [], diagnostic
+        return without_ankle_evidence('dense_endpoint_observations_unavailable')
 
     # A visible observed ground row that explicitly is not stationary is a
     # motion boundary, not an occlusion gap. Stationary rows additionally name
@@ -2181,7 +2184,37 @@ def _same_source_time(left, right):
     return np.isfinite(left) and np.isfinite(right) and abs(left - right) <= 1e-6
 
 
+class _PatchTimeIndex:
+    """One local clock snapshot. Keep all matches, including duplicate exposures."""
+
+    def __init__(self, evidence):
+        self.times = (evidence.get('footPatchEvidence') or {}).get('sourceTimesSec')
+        self.values = None
+
+    def matching(self, times, source_time):
+        if times is not self.times:
+            return [i for i, t in enumerate(times) if _same_source_time(t, source_time)]
+        if self.values is None:
+            self.values = np.fromiter((self._number(t) for t in times), dtype=float)
+        t = self._number(source_time)
+        if not np.isfinite(t):
+            return []
+        with np.errstate(over='ignore', invalid='ignore'):
+            return np.flatnonzero(np.abs(self.values - t) <= 1e-6).tolist()
+
+    @staticmethod
+    def _number(t):
+        try:
+            return float(t)
+        except (TypeError, ValueError, OverflowError):
+            return np.nan
+
+
 def observed_full_sole_patch_support_at_time(evidence, side, source_time):
+    return _observed_full_sole_patch_support_at_time(evidence, side, source_time)
+
+
+def _observed_full_sole_patch_support_at_time(evidence, side, source_time, *, clock=None):
     """Per-frame foot-patch support for an exact full-sole visual review row.
 
     A sparse visual contact review can label a chunk ``full_sole`` even when the
@@ -2207,8 +2240,7 @@ def observed_full_sole_patch_support_at_time(evidence, side, source_time):
             or not isinstance(states, list) or not times
             or len(times) != len(states)):
         return 'unverified'
-    matching = [index for index, timestamp in enumerate(times)
-                if _same_source_time(timestamp, source_time)]
+    matching = (clock or _PatchTimeIndex(evidence)).matching(times, source_time)
     if len(matching) != 1:
         return 'unverified'
     index = matching[0]
@@ -2233,7 +2265,7 @@ def observed_full_sole_patch_support_at_time(evidence, side, source_time):
     return 'unverified'
 
 
-def _indistinguishable_forefoot_patch_at_time(evidence, side, source_time):
+def _indistinguishable_forefoot_patch_at_time(evidence, side, source_time, *, clock=None):
     """Whether a bound patch row supports only forefoot at this exact time.
 
     A neutral-calibration conflict is narrower than general classifier
@@ -2265,8 +2297,7 @@ def _indistinguishable_forefoot_patch_at_time(evidence, side, source_time):
             or patch.get('sourceFrameCount') != len(times)
             or patch.get('sourcePoseFrameCount') != len(times)):
         return False
-    matching = [i for i, timestamp in enumerate(times)
-                if _same_source_time(timestamp, source_time)]
+    matching = (clock or _PatchTimeIndex(evidence)).matching(times, source_time)
     if len(matching) != 1:
         return False
     frame_index = matching[0]
@@ -2294,7 +2325,7 @@ def _indistinguishable_forefoot_patch_at_time(evidence, side, source_time):
     return False
 
 
-def _neutral_pitch_forefoot_patch_at_time(evidence, side, source_time):
+def _neutral_pitch_forefoot_patch_at_time(evidence, side, source_time, *, clock=None):
     """Whether a bound patch row explicitly leaves heel state unknown.
 
     This is narrower than accepting ``toe_only`` generally. The producer marks
@@ -2330,8 +2361,7 @@ def _neutral_pitch_forefoot_patch_at_time(evidence, side, source_time):
             or patch.get('sourcePoseFrameCount') != frame_count
             or frame_count <= 0):
         return False
-    matching = [index for index, timestamp in enumerate(times)
-                if _same_source_time(timestamp, source_time)]
+    matching = (clock or _PatchTimeIndex(evidence)).matching(times, source_time)
     if len(matching) != 1:
         return False
     frame_index = matching[0]
@@ -2428,7 +2458,8 @@ def is_observed_nonfoot_support_contact(contact, evidence):
     A bare ``supportKind`` or trust flag never authorizes support. The contact
     must re-join every retained sample to the validated observation timeline,
     match the top-level evidence identity, and declare exactly the observed
-    coverage interval (never a whole-clip default).
+    coverage: its own sample instant, or the run bracketed by all verified
+    samples of the joint (never a whole-clip default).
     """
     if not isinstance(contact, dict):
         return False
@@ -2515,10 +2546,24 @@ def is_observed_nonfoot_support_contact(contact, evidence):
         end_time = float(contact.get('sourcePoseEndTimeSec'))
     except (TypeError, ValueError, OverflowError):
         return False
-    return (np.isfinite(start_time) and np.isfinite(end_time)
-            and start_time <= end_time
-            and _same_source_time(start_time, row.get('sourceTimeSec'))
-            and _same_source_time(end_time, row.get('sourceTimeSec')))
+    if not (np.isfinite(start_time) and np.isfinite(end_time) and start_time <= end_time):
+        return False
+    if (_same_source_time(start_time, row.get('sourceTimeSec'))
+            and _same_source_time(end_time, row.get('sourceTimeSec'))):
+        return True
+    # A whole-clock stationary track proof lets the verified samples bound one
+    # stationary run; every observed sample of this joint must then agree.
+    if any(other.get('reviewOnly') is True
+           or other.get('contactState') != 'direct_contact'
+           or other.get('surface') != surface
+           or other.get('visible') is not True
+           or other.get('sourceTrackStationary') is not True
+           for other in observed_rows):
+        return False
+    times = [float(other['sourceTimeSec']) for other in observed_rows]
+    return (len(set(times)) >= 2
+            and _same_source_time(start_time, min(times))
+            and _same_source_time(end_time, max(times)))
 
 
 def validated_support_contact_timeline_row(contact, evidence):

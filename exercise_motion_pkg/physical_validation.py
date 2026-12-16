@@ -468,8 +468,15 @@ class PreparedHingeContext:
             self.source_frames = None
 
 
+def _hinge_body_frame(frame, label):
+    """Knees are read in the pelvis frame; the chest twisting relative to the
+    pelvis (which a symmetric torso removes) is not a knee bend-plane change."""
+    from .structural_refinement import _body_local_frame
+    return _body_local_frame(frame, pelvis_lateral=label.endswith('_knee'))
+
+
 def hinge_direction_events(points, names, reference, *, fps=30., direction_authority=None,
-                           constraint_out=None, prepared=None):
+                           constraint_out=None, prepared=None, sample_indices=None):
     """Preserve reliable observed knee bend planes as well as hinge branches."""
     index = {name: i for i, name in enumerate(names)}
     events = []
@@ -491,6 +498,46 @@ def hinge_direction_events(points, names, reference, *, fps=30., direction_autho
     # triple-local reuse for that branch.
     if any(body is None for body in source_body):
         prepared = None
+    if sample_indices is not None:
+        sample_indices = np.asarray(sample_indices, dtype=int)
+        hinge_specs = [
+            spec for spec in ARTICULATIONS
+            if spec[0].endswith(('_knee', '_elbow')) and all(n in index for n in spec[1:4])
+        ]
+        if (prepared is None or prepared.source_frames is None
+                or not all(spec[0] in prepared.blocks for spec in hinge_specs)):
+            raise ValueError("sample_indices requires a bound, populated PreparedHingeContext")
+        target_frames = {}
+        sub_ref = reference[sample_indices]
+        sub_auth = None if direction_authority is None else np.asarray(direction_authority)[sample_indices]
+        for label, a, h, b, tolerance in hinge_specs:
+            block = prepared.blocks[label]
+            source_track = block["source"]
+            reliable = (np.sin(angles(*(sub_ref[:, index[n]] for n in (a, h, b)))) > np.sin(np.deg2rad(15.))) & (
+                np.sin(angles(*(points[:, index[n]] for n in (a, h, b)))) > np.sin(np.deg2rad(15.)))
+            if sub_auth is not None:
+                reliable &= np.all(sub_auth[:, [index[n] for n in (a, h, b)]], axis=1)
+            out_margins = np.full(len(sample_indices), np.pi)
+            for pos, frame in enumerate(sample_indices):
+                frame = int(frame)
+                if not reliable[pos] or source_track[frame] is None or not block["support"][frame]:
+                    continue
+                if frame not in target_frames:
+                    target_frames[frame] = MotionFrame(
+                        frame / fps, dict(zip(names, map(tuple, points[pos]))))
+                proposed_bend = _local_hinge_bend(
+                    target_frames[frame], a, h, b,
+                    body=_hinge_body_frame(target_frames[frame], label))
+                source_bend = source_track[frame]
+                if proposed_bend is None:
+                    continue
+                transported = _transport_hinge_bend(source_bend[1], source_bend[0], proposed_bend[0])
+                cosine = float(np.clip(np.dot(transported, proposed_bend[1]), -1., 1.))
+                out_margins[pos] = (np.deg2rad(tolerance) if label.endswith('_knee')
+                                    else np.pi / 2.) - np.arccos(cosine)
+            if constraint_out is not None:
+                constraint_out['repair_hinge_direction:' + label] = out_margins
+        return events
     # Construct only frames whose candidate bend is actually consumed. A color
     # probe often changes few triples; unreliable/source-unsupported rows use
     # the sentinel and need no candidate geometry. Keep the complete frame for
@@ -505,8 +552,8 @@ def hinge_direction_events(points, names, reference, *, fps=30., direction_autho
             continue
         block = None if prepared is None else prepared.blocks.get(label)
         if block is None:
-            source_track=[_local_hinge_bend(f,a,h,b,body=source_body[i])
-                          for i,f in enumerate(source_frames)]
+            source_track=[_local_hinge_bend(f,a,h,b,body=_hinge_body_frame(f,label))
+                          for f in source_frames]
             support = np.array([
                 value is not None and _source_branch_is_temporally_supported(
                     source_track, i, max(1, round(fps*.1)))
@@ -537,8 +584,11 @@ def hinge_direction_events(points, names, reference, *, fps=30., direction_autho
             if frame not in target_frames:
                 target_frames[frame] = MotionFrame(
                     frame/fps, dict(zip(names, map(tuple, points[frame]))))
+            # Each pose is read in its own frame: a legitimate torso
+            # re-alignment (e.g. the world-axis canonicalization) rotates the
+            # legs with it and must not register as a knee bend-plane change.
             proposed_track[frame] = _local_hinge_bend(
-                target_frames[frame], a, h, b, body=source_body[frame])
+                target_frames[frame], a, h, b, body=_hinge_body_frame(target_frames[frame], label))
             source_bend,proposed_bend=source_track[frame],proposed_track[frame]
             if source_bend is None or proposed_bend is None or not block["support"][frame]:
                 continue

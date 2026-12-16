@@ -3119,7 +3119,8 @@ def _align_inferred_material_anchors(rig, encoded, tracks, native_foot_geometry,
     only for inferred stationary episodes (observed anchors are never touched).
     """
     from scipy.spatial.transform import Rotation
-    from .contact_interpolation import _native_material_point
+    from .contact_interpolation import (_native_material_point,
+                                        is_unobserved_stationary_material_anchor)
     from .foot_geometry import _sample_material_foot_geometry
     from .native_foot_geometry import validated_native_foot_geometry
 
@@ -3146,10 +3147,7 @@ def _align_inferred_material_anchors(rig, encoded, tracks, native_foot_geometry,
             continue
         episodes = [
             episode for episode in track.get('episodes') or []
-            if isinstance(episode, dict)
-            and str(episode.get('anchorId') or '').startswith('inferred-')
-            and str(episode.get('mode')) == 'stationary'
-            and 'targetWorld' in episode
+            if is_unobserved_stationary_material_anchor(episode)
             and side in (geometry.get('sides') or {})]
         if episodes:
             episodes_by_side[side] = episodes
@@ -3682,6 +3680,165 @@ def _encode_native_fullsole_material_twists(rig, coordinates, orientations):
     return encoded
 
 
+_RIGID_FOOT_ANKLE_HORIZONTAL_STATIONARY_METERS = 1e-3
+_RIGID_FOOT_FLAT_SOLE_SPREAD_METERS = 2e-3
+
+
+def _flat_sole_foot_pitch(heading, length, side_axis, foot_scale, native_geometry):
+    """Ankle-to-toe pitch at which the calibrated native sole ring is flat.
+
+    Returns ``None`` when no pitch flattens the sole within tolerance, so a shoe
+    that cannot lie flat is never forced to.
+    """
+    from .foot_geometry import shoe_vertices
+    from .support_geometry import _NATIVE_SHOE_SOLE_RING_VERTICES
+
+    def spread(pitches):
+        count = len(pitches)
+        toe = length * np.stack([np.cos(pitches) * np.sin(heading), np.sin(pitches),
+                                 np.cos(pitches) * np.cos(heading)], axis=1)
+        ring = shoe_vertices(np.zeros((count, 3)), toe, np.tile(side_axis, (count, 1)),
+                             None, foot_scale, native_geometry=native_geometry
+                             )[:, _NATIVE_SHOE_SOLE_RING_VERTICES, 1]
+        return ring.max(axis=1) - ring.min(axis=1)
+
+    coarse = np.radians(np.linspace(-60., 30., 361))
+    center = coarse[int(np.argmin(spread(coarse)))]
+    fine = center + np.radians(np.linspace(-.5, .5, 101))
+    values = spread(fine)
+    best = int(np.argmin(values))
+    return float(fine[best]) if values[best] <= _RIGID_FOOT_FLAT_SOLE_SPREAD_METERS else None
+
+
+def _rigid_stationary_foot_vectors(source_vector, rows, ankle_targets, side_axes,
+                                   foot_scale, native_geometry):
+    """One rigid ankle-to-toe vector per held, flat-sole run.
+
+    A verified stationary full-sole contact is one planted shoe: its heading
+    and pitch cannot vary within the run, so per-frame source variation is
+    reconstruction noise, not articulation. The run takes the circular median
+    heading of the observed vector and the pitch that lays the calibrated
+    native sole flat, at the median observed length. Runs whose ankle target
+    is not itself held still in the floor plane, shoes that cannot lie flat,
+    and every frame outside the flat-sole mask (heel lifts, toe pivots,
+    releases) keep the observed vector. Returns (vectors, replaced_mask).
+    """
+    vectors = np.array(source_vector, dtype=float, copy=True)
+    replaced = np.zeros(len(vectors), dtype=bool)
+    if native_geometry is None or foot_scale is None or side_axes is None:
+        return vectors, replaced
+    rows = np.asarray(rows, dtype=bool)
+    edges = np.diff(np.r_[False, rows, False].astype(int))
+    for first, stop in zip(np.flatnonzero(edges == 1), np.flatnonzero(edges == -1)):
+        run = slice(first, stop)
+        # Height may carry a rigid per-frame floor/body gauge; held means fixed in
+        # the floor plane, which is what makes the shoe one rigid placement.
+        if np.ptp(ankle_targets[run][:, (0, 2)], axis=0).max() > _RIGID_FOOT_ANKLE_HORIZONTAL_STATIONARY_METERS:
+            continue
+        observed = vectors[run]
+        horizontal = np.hypot(observed[:, 0], observed[:, 2])
+        length = np.linalg.norm(observed, axis=1)
+        if not (np.all(np.isfinite(observed)) and np.all(horizontal > _EPS)
+                and np.all(length > _EPS)):
+            continue
+        headings = np.arctan2(observed[:, 0], observed[:, 2])
+        center = np.arctan2(np.mean(np.sin(headings)), np.mean(np.cos(headings)))
+        heading = center + np.median(np.angle(np.exp(1j * (headings - center))))
+        # A flat sole has no roll: its lateral axis is the horizontal
+        # perpendicular of the run's heading, signed like the observed axis.
+        axis = np.array([-np.cos(heading), 0., np.sin(heading)])
+        if np.dot(np.mean(side_axes[run], axis=0), axis) < 0.:
+            axis = -axis
+        pitch = _flat_sole_foot_pitch(heading, float(np.median(length)), axis,
+                                      foot_scale, native_geometry)
+        if pitch is None:
+            continue
+        direction = np.array([np.cos(pitch) * np.sin(heading), np.sin(pitch),
+                              np.cos(pitch) * np.cos(heading)])
+        vectors[run] = direction * np.median(length)
+        replaced[run] = True
+    return vectors, replaced
+
+
+
+def _camera_stationary_pair(rig, points, directions, axes, full_rows, pins, targets,
+                            tracks, mirror, constraint, geometry, scale):
+    """Choose one mirrored pair in the planted plane, not two independent yaws."""
+    from .controlled_motion import (_material_foot_ray_observations,
+                                    _source_foot_ray_heading_tolerance_radians)
+    from .native_foot_geometry import native_foot_marker_world
+
+    if directions is None or axes is None or not (constraint or {}).get('available'):
+        return None
+    pair = _native_fullsole_track_mirror_pair(tracks, len(points), mirror)
+    if pair is None or len(pair['frames']) != len(points):
+        return None
+    camera = np.asarray(constraint.get('projection'))
+    observations = _material_foot_ray_observations(
+        constraint.get('sourceFootRayObservations') or ())
+    if camera.shape != (2, 3) or not np.isfinite(camera).all():
+        return None
+    # Reflect the two forward vectors about the same vertical sagittal plane
+    # used by native support geometry. Search only forward-facing solutions.
+    hip = points[:, rig.names.index('right_hip')] - points[:, rig.names.index('left_hip')]
+    normal = np.median(hip, axis=0)
+    if np.hypot(*normal[::2]) < _EPS:
+        return None
+    center = np.arctan2(normal[0], normal[2]) + np.pi / 2
+    spread = np.linspace(-np.pi / 2, np.pi / 2, 721)
+    scores, choices = [], []
+    for i, side in enumerate(('left', 'right')):
+        ankle, foot = (rig.names.index(side + suffix) for suffix in ('_ankle', '_foot'))
+        episode = pair[side]['episode']
+        if (episode.get('worldXyzObserved') is not False
+                or not np.all(pins[:, ankle] & ~pins[:, foot])
+                or not np.all(full_rows.get(side, False))):
+            return None
+        rays = np.asarray([o['targetRay'] for o in observations if o.get('motionSide') == side])
+        native = (geometry or {}).get('sides', {}).get(side)
+        if (native is None or rays.ndim != 2 or rays.shape[1] != 2
+                or not np.isfinite(rays).all() or np.any(np.linalg.norm(rays, axis=1) < _EPS)):
+            return None
+        length = np.linalg.norm(rig.offsets[foot])
+        raw = np.asarray(directions)[:, i]
+        norms = np.linalg.norm(raw, axis=1)
+        if np.any(norms < _EPS):
+            return None
+        axis = np.asarray(axes)[:, i]
+        held, mask = _rigid_stationary_foot_vectors(
+            raw * (length / norms[:, None]), full_rows[side], targets[:, ankle], axis, scale, native)
+        if not np.all(mask):
+            return None
+        original = np.arctan2(held[0, 0], held[0, 2])
+        headings = np.r_[original, center + (1 - 2*i) * spread]
+        radius = np.hypot(*held[0, ::2])
+        vectors = np.column_stack((radius*np.sin(headings), np.full(len(headings), held[0, 1]),
+                                   radius*np.cos(headings)))
+        lateral = _flat_foot_lateral_axes(vectors, np.mean(axis, axis=0))
+        _, toe = native_foot_marker_world(np.zeros_like(vectors), vectors, lateral, native)
+        image = toe @ camera.T
+        errors = (np.arctan2(image[:, 1], image[:, 0])[:, None]
+                  - np.arctan2(rays[:, 1], rays[:, 0]))
+        score = np.percentile(np.abs(np.arctan2(np.sin(errors), np.cos(errors))), 95, axis=1)
+        score[np.linalg.norm(image, axis=1) < _EPS] = np.inf
+        scores.append(score)
+        choices.append(vectors / length)
+    worst = np.maximum(*scores)
+    limit = _source_foot_ray_heading_tolerance_radians()
+    best = 1 + np.argmin(worst[1:])
+    if worst[0] <= limit or not worst[best] <= limit:
+        return None
+    return np.broadcast_to(np.array(choices)[:, best], np.shape(directions)).copy()
+
+
+def _flat_foot_lateral_axes(vectors, observed_axes):
+    """Horizontal lateral axis of a roll-free foot, signed like the observed axis."""
+    lateral = np.cross(vectors, np.array([0., 1., 0.]))
+    lateral /= np.maximum(np.linalg.norm(lateral, axis=1, keepdims=True), _EPS)
+    sign = np.where(np.sum(lateral * observed_axes, axis=1) < 0., -1., 1.)
+    return lateral * sign[:, None]
+
+
 def _make_specs(names, points, pinned, targets, reference, *,
                 desired_world_foot_directions=None, pitch_authority_mask_by_side=None,
                 pitch_trajectory_mask_by_side=None, cyclic=False, floor_y=None,
@@ -3689,7 +3846,7 @@ def _make_specs(names, points, pinned, targets, reference, *,
                 direction_authority=None, native_projection_targets=None,
                 fixed_foot_lengths=None, native_foot_geometry=None,
                 inferred_ground_support=None, ankle_height_episodes=None,
-                observed_sole_plane=None):
+                observed_sole_plane=None, rigid_stationary_foot_rows=None, stationary_pair=None):
     index = {name: i for i, name in enumerate(names)}
     native_sides = ((native_foot_geometry or {}).get('sides')
                     if isinstance(native_foot_geometry, dict) else None) or {}
@@ -3781,6 +3938,17 @@ def _make_specs(names, points, pinned, targets, reference, *,
             direction = directions[:, side_index] / np.maximum(lengths[:, None], _EPS)
             source_vector[direction_rows] = direction[direction_rows] * np.linalg.norm(
                 source_vector[0])
+        rigid_frames = 0
+        rigid_rows = (rigid_stationary_foot_rows or {}).get(side)
+        if rigid_rows is not None:
+            source_vector, rigid_mask = _rigid_stationary_foot_vectors(
+                source_vector, np.asarray(rigid_rows, dtype=bool) & ankle_pin & ~toe_pin,
+                targets[:, ankle_i],
+                None if side_axes is None else side_axes[:, side_index],
+                foot_scale, native_sides.get(side))
+            if stationary_pair is not None and np.all(rigid_mask):
+                source_vector = stationary_pair[:, side_index] * np.linalg.norm(source_vector, axis=1)[:, None]
+            rigid_frames = int(rigid_mask.sum())
         target_ankle = points[:, ankle_i].copy()
         target_toe = points[:, toe_i].copy()
         both = ankle_pin & toe_pin
@@ -3939,6 +4107,7 @@ def _make_specs(names, points, pinned, targets, reference, *,
         preflight[side] = {
             'activeFrames': int(owned.sum()), 'bothEndpointsPinnedFrames': int(both.sum()),
             'observedSolePlaneTargetFrames': int(sole_rows.sum()),
+            'rigidStationaryFootFrames': int(rigid_frames),
             'sourceDirectionFrameCount': int(qualified.sum()),
             'fixedRigFootLengthMeters': fixed_foot_length,
             'maxPinnedPairLengthErrorMeters': pair_error,
@@ -4389,7 +4558,7 @@ def _smooth_plant_knees(specs, offsets, *, cyclic, deadline):
 def native_floor_body_height_gauge(rig, points, reference, pinned, contact_targets, *,
                                    native_foot_geometry=None, side_axis_by_side=None,
                                    foot_scale=None, floor_y=None, rest_pitch_radians=None,
-                                   cyclic=False):
+                                   cyclic=False, rigid_stationary_foot_rows=None, stationary_pair=None):
     """Per-frame vertical gauge that clears the calibrated native shoe from the floor.
 
     The floor gate samples the calibrated native shoe, so the producer must use
@@ -4441,6 +4610,22 @@ def native_floor_body_height_gauge(rig, points, reference, pinned, contact_targe
         source_vector = (source_vector
                          / np.maximum(np.linalg.norm(source_vector, axis=1, keepdims=True), _EPS)
                          * fixed_length)
+        rigid_rows = (rigid_stationary_foot_rows or {}).get(side)
+        if rigid_rows is not None:
+            # Same single shoe placement the root solve targets (see _make_specs).
+            source_vector, rigid_mask = _rigid_stationary_foot_vectors(
+                source_vector, np.asarray(rigid_rows, dtype=bool) & ankle_pin & ~toe_pin,
+                far[:, ankle_i], axes[:, side_index], scale, side_geometry)
+        else:
+            rigid_mask = np.zeros(count, dtype=bool)
+        if stationary_pair is not None and np.all(rigid_mask):
+            source_vector = stationary_pair[:, side_index] * np.linalg.norm(source_vector, axis=1)[:, None]
+        side_axis_rows = axes[:, side_index].copy()
+        if np.any(rigid_mask):
+            # Clearance of the rigid placement is measured on that placement's own
+            # roll-free lateral axis, not the stale per-frame source axis.
+            side_axis_rows[rigid_mask] = _flat_foot_lateral_axes(
+                source_vector[rigid_mask], side_axis_rows[rigid_mask])
         source_ankle = np.asarray(points[:, ankle_i], dtype=float)
         source_toe = source_ankle + source_vector
         target_ankle = np.where(ankle_pin[:, None], far[:, ankle_i], source_ankle)
@@ -4453,7 +4638,7 @@ def native_floor_body_height_gauge(rig, points, reference, pinned, contact_targe
             ankle_owned=ankle_pin, cyclic=cyclic)
         pitch = (rest_pitch_radians or {}).get(side)
         surface = shoe_vertices(
-            target_ankle, target_toe, axes[:, side_index], pitch, scale,
+            target_ankle, target_toe, side_axis_rows, pitch, scale,
             native_geometry=side_geometry)
         lowest = np.min(surface[:, _NATIVE_SHOE_SOLE_RING_VERTICES, 1], axis=1)
         requirement = np.maximum(0., floor - lowest)
@@ -4497,17 +4682,17 @@ def native_floor_body_height_gauge(rig, points, reference, pinned, contact_targe
 
 
 
-def _ankle_height_episodes(evidence, names, count):
+def _ankle_height_episodes(evidence, names, points):
     """Measured stationary ankle-height episodes from shared source evidence.
 
     One record per original episode, preserving the source side, joint and
     frame clock.  These are normal-axis obligations only: no world height and
     no tangential stationarity are asserted here.
     """
-    from .contact_constraints import ankle_height_only_stationary_episodes
+    from .contact_constraints import height_only_contact_contract
+    count = len(points)
     try:
-        episodes, _unmatched = ankle_height_only_stationary_episodes(
-            evidence, names, count)
+        episodes = height_only_contact_contract(points, evidence, names)['episodes']
     except (TypeError, ValueError, KeyError, AttributeError):
         return []
     result = []
@@ -4578,6 +4763,7 @@ def _ankle_height_episode_report(points, episodes):
 
 
 def initialize_joint_plant_coordinates(rig, coordinates, pinned, contact_targets, *,
+                                       coupled_floor=None,
                                        articulation_reference, fps, cyclic=False, deadline,
                                        desired_world_foot_directions=None,
                                        pitch_authority_mask_by_side=None,
@@ -4619,9 +4805,14 @@ def initialize_joint_plant_coordinates(rig, coordinates, pinned, contact_targets
     # visible plane mask below.
     observed_sole_ground = observed_sole_ground_mask(
         sole_evidence, rig.names, len(points))
+    from .contact_constraints import fit_frame_full_sole_masks
+    # The observed foot patch owns flat-sole state; only these frames may share
+    # one rigid shoe placement per held run (see _rigid_stationary_foot_vectors).
+    full_sole_rows = fit_frame_full_sole_masks(
+        sole_evidence if isinstance(sole_evidence, dict) else {}, None, len(points))
     if ankle_height_episodes is None and height_evidence is not None:
         ankle_height_episodes = _ankle_height_episodes(
-            height_evidence, rig.names, len(points))
+            height_evidence, rig.names, points)
 
     if inferred_ground_support is None and isinstance(native_foot_tracks, dict):
         # Identify mesh-derived stance coverage from its labelled episode
@@ -4688,11 +4879,16 @@ def initialize_joint_plant_coordinates(rig, coordinates, pinned, contact_targets
             baseline = seeded
             points = rig.decode(baseline)
 
+    stationary_pair = _camera_stationary_pair(
+        rig, points, desired_world_foot_directions, side_axis_by_side, full_sole_rows,
+        pins, targets, native_foot_tracks, native_foot_mirror_required,
+        source_projection_constraint, native_foot_geometry, foot_scale)
     native_floor_gauge = native_floor_body_height_gauge(
         rig, points, reference, pins, targets,
         native_foot_geometry=native_foot_geometry,
         side_axis_by_side=side_axis_by_side, foot_scale=foot_scale,
-        floor_y=floor_y, rest_pitch_radians=rest_pitch_radians, cyclic=cyclic)
+        floor_y=floor_y, rest_pitch_radians=rest_pitch_radians, cyclic=cyclic,
+        rigid_stationary_foot_rows=full_sole_rows, stationary_pair=stationary_pair)
     if native_floor_gauge is not None and native_floor_gauge.get('admissible'):
         lift = np.asarray(native_floor_gauge['gauge'], dtype=float)
         # Rigid per-frame vertical gauge: every joint, the articulation
@@ -4797,6 +4993,7 @@ def initialize_joint_plant_coordinates(rig, coordinates, pinned, contact_targets
             native_projection_targets=native_projection_targets,
             ankle_height_episodes=ankle_height_episodes,
             observed_sole_plane=observed_sole_ground,
+            rigid_stationary_foot_rows=full_sole_rows, stationary_pair=stationary_pair,
             fixed_foot_lengths={
                 side: float(np.linalg.norm(rig.offsets[rig.names.index(f'{side}_foot')]))
                 for side in ('left', 'right')
@@ -5343,7 +5540,7 @@ def initialize_joint_plant_coordinates(rig, coordinates, pinned, contact_targets
                     side_axes=emitted_axes,
                     native_geometry=native_foot_geometry,
                     foot_scale=resign_scale,
-                    sole_plane_mask=observed_sole_plane))
+                    sole_plane_mask=observed_sole_plane, coupled_floor=coupled_floor))
             aligned_coordinates = _align_inferred_material_anchors(
                 rig, encoded, native_material_tracks, native_foot_geometry,
                 resign_scale, rest_pitch_radians, cyclic)

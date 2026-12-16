@@ -7181,13 +7181,17 @@ class BodyFrame:
         self.forward = forward
 
 
-def _body_local_frame(frame: MotionFrame) -> BodyFrame | None:
+def _body_local_frame(frame: MotionFrame, *, pelvis_lateral: bool = False) -> BodyFrame | None:
+    """Torso frame; ``pelvis_lateral`` takes the lateral axis from the hips so
+    lower-limb directions are read relative to the pelvis they hang from."""
     joints = frame.joints
     origin = joints.get("pelvis")
     if origin is None:
         return None
     right_axis = None
-    if "left_shoulder" in joints and "right_shoulder" in joints:
+    if pelvis_lateral and "left_hip" in joints and "right_hip" in joints:
+        right_axis = _normalize(_subtract(joints["right_hip"], joints["left_hip"]))
+    if right_axis is None and "left_shoulder" in joints and "right_shoulder" in joints:
         right_axis = _normalize(_subtract(joints["right_shoulder"], joints["left_shoulder"]))
     if right_axis is None and "left_hip" in joints and "right_hip" in joints:
         right_axis = _normalize(_subtract(joints["right_hip"], joints["left_hip"]))

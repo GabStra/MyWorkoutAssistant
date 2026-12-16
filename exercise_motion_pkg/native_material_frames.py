@@ -275,34 +275,51 @@ def freeze_material_frames(rig, tracks, source_axes):
     return binding
 
 
-def _mirrored_model_side(tracks):
+def _mirrored_model_side(tracks, support_evidence=None):
     """Return the model-only/observed side pair for a canonical mirror, or None.
 
-    Exactly one side must own native material contact authority. The other side
-    then has no source-measured basis of its own, which is the only case where
-    its material side axis may be derived from the observed side.
+    When one side owns native material contact authority and the other does not,
+    derive the unobserved side from the observed side. When neither side owns
+    ground material tracks (e.g. non-foot support such as Nordic Curl), use
+    observed camera ray authority asymmetry (if only one side has rays, mirror
+    it onto the occluded side; if neither has rays or ground tracks, default to
+    mirroring left onto right).
     """
-    if not isinstance(tracks, dict) or tracks.get('version') != 2:
-        return None
-    owned = {}
-    for side in ('left', 'right'):
-        track = tracks.get(side)
-        if not isinstance(track, dict):
+    owned = {'left': False, 'right': False}
+    if isinstance(tracks, dict) and tracks.get('version') == 2:
+        for side in ('left', 'right'):
+            track = tracks.get(side)
+            if not isinstance(track, dict):
+                return None
+            active = np.asarray(track.get('active', ()), dtype=bool)
+            if active.ndim != 1:
+                return None
+            owned[side] = bool(active.any() or (track.get('episodes') or ()))
+        if owned['left'] != owned['right']:
+            observed = 'left' if owned['left'] else 'right'
+            model = 'right' if observed == 'left' else 'left'
+            observed_track = tracks[observed]
+            observed_count = int(np.count_nonzero(
+                np.asarray(observed_track.get('active', ()), dtype=bool)))
+            if observed_count < 3 or not observed_track.get('episodes'):
+                return None
+            return model, observed
+        if owned['left'] and owned['right']:
             return None
-        active = np.asarray(track.get('active', ()), dtype=bool)
-        if active.ndim != 1:
-            return None
-        owned[side] = bool(active.any() or (track.get('episodes') or ()))
-    if owned['left'] == owned['right']:
+    if not isinstance(support_evidence, dict):
         return None
-    observed = 'left' if owned['left'] else 'right'
-    model = 'right' if observed == 'left' else 'left'
-    observed_track = tracks[observed]
-    observed_count = int(np.count_nonzero(
-        np.asarray(observed_track.get('active', ()), dtype=bool)))
-    if observed_count < 3 or not observed_track.get('episodes'):
-        return None
-    return model, observed
+    feet = (support_evidence.get('footPatchEvidence') or {}).get('feet') or {}
+    ray_counts = {
+        side: len((feet.get(side) or {}).get('rayObservations') or ())
+        for side in ('left', 'right')
+    }
+    if ray_counts['left'] > 0 and ray_counts['right'] == 0:
+        return 'right', 'left'
+    if ray_counts['right'] > 0 and ray_counts['left'] == 0:
+        return 'left', 'right'
+    if ray_counts['left'] == 0 and ray_counts['right'] == 0:
+        return 'right', 'left'
+    return None
 
 
 def _reference_points(rig, coordinates):
@@ -341,7 +358,8 @@ def _legs_are_exact_mirror(points, names, tolerance=5e-4):
     return True
 
 
-def apply_canonical_material_reference_mirror(rig, tracks, canonical_execution):
+def apply_canonical_material_reference_mirror(rig, tracks, canonical_execution, *,
+                                            support_evidence=None):
     """Derive the model-only foot side from the observed side's material axis.
 
     Under the canonical mirrored-leg policy a pair with one source-observed
@@ -357,7 +375,7 @@ def apply_canonical_material_reference_mirror(rig, tracks, canonical_execution):
     binding = rig.get('materialFrames')
     if not isinstance(binding, dict):
         return False
-    sides = _mirrored_model_side(tracks)
+    sides = _mirrored_model_side(tracks, support_evidence=support_evidence)
     if sides is None:
         return False
     model, observed = sides
@@ -397,6 +415,8 @@ def apply_canonical_material_reference_mirror(rig, tracks, canonical_execution):
     local = np.einsum('fji,fj->fi', current_rotations[model_foot], target)
     stored = np.einsum('fij,fj->fi', reference_rotations[model_foot], local)
     binding['referenceBoneSides'][model_key] = stored.tolist()
+    for cache_key in [k for k in _CACHED_REFERENCE_LOCAL_SIDES if k[0] == id(binding)]:
+        _CACHED_REFERENCE_LOCAL_SIDES.pop(cache_key, None)
     return True
 
 
@@ -411,7 +431,8 @@ def publish_material_frames(payload, *, canonicalize_reference=True):
     rig = payload['fixedRig']
     if canonicalize_reference:
         apply_canonical_material_reference_mirror(
-            rig, rig.get('contactFootTracks') or {}, payload.get('canonicalExecution'))
+            rig, rig.get('contactFootTracks') or {}, payload.get('canonicalExecution'),
+            support_evidence=payload.get('sourceFootSupportEvidence'))
     # Publishing discrete keys does not interpolate a phase. In particular,
     # a cyclic phase cannot be queried with the key writer's non-cyclic clock.
     coordinates = np.asarray(rig['coordinates'], dtype=float)

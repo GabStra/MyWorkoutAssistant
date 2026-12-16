@@ -98,18 +98,37 @@ def _episode_targets(episode, material):
 
 def _shortest_rotations(source, target):
     """Per-row shortest proper rotations mapping target directions to source."""
+    source = np.asarray(source, dtype=float)
+    target = np.asarray(target, dtype=float)
     count = len(source)
+    if count == 0:
+        return np.empty((0, 3, 3), dtype=float)
+    source_length = np.linalg.norm(source, axis=1)
+    target_length = np.linalg.norm(target, axis=1)
+    if np.any(source_length <= _EPS) or np.any(target_length <= _EPS):
+        raise ValueError('supported contact shin direction is undefined')
+    w = source / source_length[:, None]
+    u = target / target_length[:, None]
+    v = np.cross(u, w)
+    c = np.einsum('ij,ij->i', u, w)
+    skew = np.zeros((count, 3, 3), dtype=float)
+    skew[:, 0, 1] = -v[:, 2]
+    skew[:, 0, 2] = v[:, 1]
+    skew[:, 1, 0] = v[:, 2]
+    skew[:, 1, 2] = -v[:, 0]
+    skew[:, 2, 0] = -v[:, 1]
+    skew[:, 2, 1] = v[:, 0]
+    regular = c > -1.0 + 1e-12
     result = np.empty((count, 3, 3), dtype=float)
-    for index in range(count):
-        source_vector = source[index]
-        target_vector = target[index]
-        source_length = np.linalg.norm(source_vector)
-        target_length = np.linalg.norm(target_vector)
-        if source_length <= _EPS or target_length <= _EPS:
-            raise ValueError('supported contact shin direction is undefined')
-        result[index] = Rotation.align_vectors(
-            (source_vector / source_length)[None, :],
-            (target_vector / target_length)[None, :])[0].as_matrix()
+    if np.any(regular):
+        eye = np.eye(3, dtype=float)[None, :, :]
+        skew_reg = skew[regular]
+        denom = (1.0 + c[regular])[:, None, None]
+        result[regular] = eye + skew_reg + (skew_reg @ skew_reg) / denom
+    if not np.all(regular):
+        for index in np.flatnonzero(~regular):
+            result[index] = Rotation.align_vectors(
+                w[index:index + 1], u[index:index + 1])[0].as_matrix()
     return result
 
 

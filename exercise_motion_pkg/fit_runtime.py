@@ -293,6 +293,7 @@ class CandidateFitSession:
         self.results = {}
         self.fit_calls = 0
         self.reused_fits = 0
+        self.articulation_rejections = {}
         self.reused_frames = 0
         self.cache_namespace = fit_cache_source_namespace()
         self.budget_key = None
@@ -372,6 +373,7 @@ FIT_CACHE_SOURCE_MODULES = (
     'anatomical_repair.py',
     'articulation_trajectory.py',
     'body_support_observation.py',
+    'sole_transition.py',
     'body_surface_contacts.py',
     'body_surface_evidence.py',
     'body_surface_geometry.py',

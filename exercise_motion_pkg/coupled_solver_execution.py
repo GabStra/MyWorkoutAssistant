@@ -256,13 +256,24 @@ class InitialFeasibilityRequired(ValueError):
     """The seed needs restoration; this is not an infeasibility certificate."""
 
 
-def _colored_csr_difference(probe, x, base, bounds, pattern, groups, rows):
+PARALLEL_PROBE_WINDOW = 256
+# A window holds one trial vector per color; bound the resident bytes.
+PARALLEL_PROBE_WINDOW_BYTES = 128 * 2**20
+
+
+def _colored_csr_difference(probe, x, base, bounds, pattern, groups, rows,
+                            *, precomputed_stencil=None, selective_probe=None,
+                            batch_probe=None):
     """Write nonzero differences into CSR storage without a dense/COO assembly."""
     import numpy as np
     from scipy.optimize._numdiff import _adjust_scheme_to_bounds, _compute_absolute_step
     from scipy.sparse import csr_matrix
 
-    stencil = pattern[rows].tocsr()
+    rows = np.asarray(rows, dtype=int)
+    if rows.size > 1 and np.any(np.diff(rows) <= 0):
+        rows = np.unique(rows)
+        precomputed_stencil = None
+    stencil = pattern[rows].tocsr() if precomputed_stencil is None else precomputed_stencil
     columns = stencil.indices
     samples = np.repeat(rows, np.diff(stencil.indptr))
     colors = groups[columns]
@@ -271,19 +282,50 @@ def _colored_csr_difference(probe, x, base, bounds, pattern, groups, rows):
     steps = _compute_absolute_step(None, x, base, "2-point")
     steps, _ = _adjust_scheme_to_bounds(x, steps, 1, "1-sided", *bounds)
     data = np.empty(len(columns), dtype=float)
-    for color, (start, end) in enumerate(zip(partitions[:-1], partitions[1:])):
-        if start == end:
-            continue
+    colors = [(start, end) for start, end in zip(partitions[:-1], partitions[1:])
+              if start != end]
+
+    def trial_for(start, end):
         indices = order[start:end]
         # Columns outside every sampled row's stencil have no modeled
         # influence on those rows and need not invalidate playback intervals.
         changed = np.unique(columns[indices])
         trial = x.copy()
         trial[changed] += steps[changed]
-        values = probe(trial)
-        sample = samples[indices]
+        return indices, trial, samples[indices]
+
+    def store(indices, trial, sample, values):
         column = columns[indices]
         data[indices] = (values[sample]-base[sample])/(trial[column]-x[column])
+
+    def store_compact(indices, trial, sample, subset, inverse, compact):
+        # ``compact`` holds values only at ``subset``; ``inverse`` maps every
+        # sampled row of this color to its compact position (no full-length
+        # zero buffer per color).
+        column = columns[indices]
+        data[indices] = (np.asarray(compact)[inverse]-base[sample])/(trial[column]-x[column])
+
+    window = 1
+    if batch_probe is not None and selective_probe is not None:
+        window = int(max(8, min(PARALLEL_PROBE_WINDOW,
+                                PARALLEL_PROBE_WINDOW_BYTES // max(8*len(x), 1))))
+    for first in range(0, len(colors), window):
+        work = [trial_for(start, end) for start, end in colors[first:first + window]]
+        batch = None
+        if window > 1:
+            uniques = [np.unique(sample, return_inverse=True) for _, _, sample in work]
+            batch = batch_probe(x, [(trial, unique[0])
+                                    for (_, trial, _), unique in zip(work, uniques)])
+        for number, (indices, trial, sample) in enumerate(work):
+            if batch is not None:
+                subset, inverse = uniques[number]
+                store_compact(indices, trial, sample, subset, inverse, batch[number])
+                continue
+            if selective_probe is not None:
+                values = selective_probe(trial, np.unique(sample))
+            else:
+                values = probe(trial)
+            store(indices, trial, sample, values)
     counts = np.zeros(len(base), dtype=stencil.indptr.dtype)
     counts[rows] = np.diff(stencil.indptr)
     indptr = np.r_[0, np.cumsum(counts, dtype=counts.dtype)]
@@ -292,11 +334,127 @@ def _colored_csr_difference(probe, x, base, bounds, pattern, groups, rows):
     return result
 
 
+# Frozen dense wave latency: widths 2-4 cost 0.49-0.51 s, 5 costs 0.60 s, 6+ 0.9 s+. Across
+# the 18 retained backtrack prefixes fixed width 4 needs 24 waves; 2-4-2 needs 32.
+TRIAL_WAVE_WIDTHS = (4,)
+# Near-feasible scalar restoration aims every unprotected selected row, not only
+# the failing ones, this far inside its bound so one microscopic negative does not
+# become the next iteration's deficit. Applied only while every deficit is within
+# NEAR_FEASIBLE_DEFICIT (100x the margin); any failure retries the original LP.
+INTERIOR_TARGET_MARGIN = 1e-8
+NEAR_FEASIBLE_DEFICIT = 1e-6
+LOCAL_DIRECTION_ENV_VAR = "EXERCISE_MOTION_RESTORATION_DIRECTION"
+LOCAL_DIRECTION_ELASTIC_TOLERANCE = 1e-12
+
+
+def local_direction_enabled():
+    """Opt-in: a restoration step first tries only coordinates that touch violated rows."""
+    return os.environ.get(LOCAL_DIRECTION_ENV_VAR, "").strip() == "local"
+
+
+def lifted_lp_enabled():
+    """Opt-in: factor each unfixed episode's shared mean-height derivative out of the LP rows."""
+    return os.environ.get(LP_LIFT_ENV_VAR, "").strip() == "shared_height"
+
+
+def lifted_shared_height_lp(matrix, rhs, cost, bounds, options, n_step, row_groups):
+    """The direction LP with each episode's shared derivative row factored out, or ``(None, report)``.
+
+    Rows of one episode share ``A_r = R_r + u_r g^T`` (one mean of keyframe heights enters every
+    sample row through the same signed coefficient row ``g``). ``z = g^T d`` is one free variable;
+    the rows keep ``R_r d + u_r z`` with their slack, bounds, penalty and right-hand side untouched,
+    ``R = A - u g^T`` exactly. The step is rebuilt on the ORIGINAL matrix and rejected unless every
+    original constraint holds; any failure returns None so the caller solves the original LP.
+    """
+    import time as _time
+    import numpy as np
+    from scipy.optimize import linprog, OptimizeResult
+    from scipy.sparse import csr_matrix, hstack, vstack
+    from scipy.stats import mode
+
+    report = {}
+    started = _time.perf_counter()
+    row_groups = np.asarray(row_groups)
+    A = matrix.tocsr()
+    u_entries, g_rows, lifted_rows = [], [], []
+    for group in np.unique(row_groups[row_groups >= 0]):
+        rows = np.flatnonzero(row_groups == group)
+        if rows.size < LIFT_MINIMUM_ROWS:
+            continue
+        block = A[rows][:, :n_step].toarray()
+        counts = np.count_nonzero(block, axis=0)
+        if not counts.any():
+            continue
+        sign = np.sign(block[:, int(np.argmax(counts))])
+        sign[sign == 0] = 1.
+        for _ in range(2):
+            g = np.asarray(mode(block*sign[:, None], axis=0, keepdims=False).mode, dtype=float)
+            sign = np.where(np.sum(block == g, axis=1) >= np.sum(block == -g, axis=1), 1., -1.)
+        support = int(np.count_nonzero(g))
+        if support < LIFT_MINIMUM_SUPPORT:
+            continue
+        agree = np.sum((block == sign[:, None]*g) & (g != 0), axis=1)
+        member = agree >= support/2
+        if member.sum() < LIFT_MINIMUM_ROWS:
+            continue
+        u = np.zeros(A.shape[0])
+        u[rows[member]] = sign[member]
+        u_entries.append(u)
+        g_rows.append(g)
+        lifted_rows.append(int(member.sum()))
+    if not g_rows:
+        return None, dict(reason="no shared derivative row")
+    U = csr_matrix(np.stack(u_entries, axis=1))                      # [rows, groups]
+    G = csr_matrix(np.pad(np.stack(g_rows), ((0, 0), (0, A.shape[1] - n_step))))   # [groups, columns]
+    R = (A - U @ G).tocsr()
+    R.eliminate_zeros()
+    count = len(g_rows)
+    lifted = hstack((R, U), format="csr")
+    equality = hstack((-G, csr_matrix(np.eye(count))), format="csr")
+    nnz_before, nnz_after = int(A.nnz), int(lifted.nnz + equality.nnz)
+    report.update(groups=count, liftedRows=lifted_rows, nnzBefore=nnz_before, nnzAfter=nnz_after,
+                  prepSeconds=_time.perf_counter() - started)
+    if nnz_after > LIFT_MINIMUM_REDUCTION*nnz_before:
+        report["reason"] = "no meaningful reduction"
+        return None, report
+    solve_started = _time.perf_counter()
+    result = linprog(np.r_[cost, np.zeros(count)], A_ub=lifted, b_ub=rhs, A_eq=equality,
+                     b_eq=np.zeros(count), bounds=list(bounds) + [(None, None)]*count,
+                     method="highs", options=dict(options))
+    report["solveSeconds"] = _time.perf_counter() - solve_started
+    if not result.success:
+        report["reason"] = f"lifted LP status {result.status}"
+        return None, report
+    x = np.asarray(result.x[:len(cost)], dtype=float)
+    violation = float(np.max(A @ x - rhs)) if A.shape[0] else 0.
+    lower = np.array([-np.inf if b[0] is None else b[0] for b in bounds])
+    upper = np.array([np.inf if b[1] is None else b[1] for b in bounds])
+    outside = float(max(np.max(lower - x), np.max(x - upper), 0.))
+    report.update(maximumViolation=violation, boundViolation=outside)
+    if not np.isfinite(x).all() or violation > LIFT_FEASIBILITY_TOLERANCE or outside > LIFT_FEASIBILITY_TOLERANCE:
+        report["reason"] = "reconstruction violates the original constraints"
+        return None, report
+    return OptimizeResult(x=x, fun=float(cost @ x), success=True, status=0,
+                          message="lifted shared-height LP", nit=result.nit), report
+
+
+LP_LIFT_ENV_VAR = "EXERCISE_MOTION_LP_LIFT"
+LIFT_MINIMUM_ROWS = 8
+LIFT_MINIMUM_SUPPORT = 32
+LIFT_MINIMUM_REDUCTION = 0.8      # use the lifted model only when it holds <= 80% of the nonzeros
+LIFT_FEASIBILITY_TOLERANCE = 1e-7
+TRIAL_SPECULATION_HEADROOM_SECONDS = 3.0
+
+
 def restore_feasibility(margins, initial, bounds, sparse, deadline, evidence,
                         *, checkpoint_value=lambda x: x, max_nfev=60,
                         trial_guard=None, row_layout=None, norm_constraints=None,
                         difference_replay=None, coloring_stencil=None, linearization_feedback=None,
-                        phase_local_direction=None, family_width=None):
+                        phase_local_direction=None, family_width=None,
+                        selective_margins=None, dense_row_jacobian=None,
+                        family_protected=False, parallel_probe=None,
+                        trial_batch=None,
+                        shared_row_groups=None):
     """Restore deficits without trading away any initially satisfied hard row.
 
     Restoration iterates are diagnostic, not feasible checkpoints. The caller
@@ -324,8 +482,14 @@ def restore_feasibility(margins, initial, bounds, sparse, deadline, evidence,
     seed = checked(initial)
     if np.all(seed >= 0.):
         return initial.copy() if trial_guard is None or trial_guard(initial) else None
-    protected = seed >= 0.
-    evidence.event("restoration_required", violatedRows=int((~protected).sum()),
+    if family_protected and family_width is not None:
+        protected = np.broadcast_to(
+            (seed.reshape(-1, family_width) >= 0.).all(axis=0),
+            (len(seed) // family_width, family_width),
+        ).ravel().copy()
+    else:
+        protected = seed >= 0.
+    evidence.event("restoration_required", violatedRows=int((seed < 0.).sum()),
                    minimumMargin=float(seed.min()))
     restoration = SolverEvidence(evidence.directory, checkpoint_name="restoration.pkl")
     restoration.totals = evidence.totals
@@ -347,7 +511,10 @@ def restore_feasibility(margins, initial, bounds, sparse, deadline, evidence,
             trial_guard=trial_guard, row_layout=row_layout,
             norm_constraints=norm_constraints, difference_replay=difference_replay,
             coloring_stencil=coloring_stencil, linearization_feedback=linearization_feedback,
-            phase_local_direction=phase_local_direction, family_width=family_width)
+            phase_local_direction=phase_local_direction, family_width=family_width,
+            selective_margins=selective_margins, dense_row_jacobian=dense_row_jacobian,
+            parallel_probe=parallel_probe, trial_batch=trial_batch,
+            shared_row_groups=shared_row_groups)
     except TimeoutError:
         evidence.event("restoration_stopped", reason="deadline", feasible=False)
         raise
@@ -1238,7 +1405,9 @@ def _constrained_restoration(margins, initial, bounds, sparse, deadline, evidenc
                             *, trial_guard=None, row_layout=None, norm_constraints=None,
                             difference_replay=None, coloring_stencil=None,
                             linearization_feedback=None, phase_local_direction=None,
-                            family_width=None):
+                            family_width=None, selective_margins=None,
+                            dense_row_jacobian=None, parallel_probe=None,
+                            trial_batch=None, shared_row_groups=None):
     """Separated convex vector-norm models with an exact nonlinear barrier.
 
     Elastic variables belong only to currently violated, unprotected rows.
@@ -1313,6 +1482,13 @@ def _constrained_restoration(margins, initial, bounds, sparse, deadline, evidenc
     jacobian_center = None
     jacobian_base = None
     jacobian_reuses = 0
+    sparse_jac_cache = None
+    special_handled_rows = None
+    # Center at which every sparse row of ``sparse_jac_cache`` was measured, and
+    # how many special-only refreshes have reused it since.
+    sparse_cache_center = None
+    dense_refresh_count = 0
+    dense_refresh_only = False
     phase_fallback_attempted = False
     active = np.zeros(len(current), dtype=bool)
     dense_witnesses = np.zeros(len(current), dtype=bool)
@@ -1323,24 +1499,37 @@ def _constrained_restoration(margins, initial, bounds, sparse, deadline, evidenc
     probe_cache = {}
     probe_cache_bytes = 0
 
-    def adaptive_probe(center, base, rows):
-        nonlocal probe_cache_bytes
+    def adaptive_probe(center, base, rows, *, extend=False):
+        nonlocal probe_cache_bytes, sparse_jac_cache, special_handled_rows
         replay_seeded = False
 
+        def ensure_replay_seeded():
+            nonlocal replay_seeded, base
+            if difference_replay is not None and not replay_seeded:
+                with evidence.phase("difference_residual"):
+                    replayed = margins(center)
+                if not np.array_equal(replayed, base):
+                    # The scoped replay may reduce in a different order than the
+                    # dense evaluation that produced ``base``; last-bit drift is
+                    # numerical noise, not a different state. Differences are taken
+                    # against the replayed values so probes and base share one path.
+                    if (replayed.shape != base.shape
+                            or not np.allclose(replayed, base, rtol=1e-9, atol=1e-12)):
+                        raise ValueError("restoration derivative base differs from dense replay")
+                    evidence.event("derivative_base_replay_drift",
+                                   maximumAbsoluteDifference=float(np.max(np.abs(replayed - base))))
+                    base = replayed.copy()
+                replay_seeded = True
+
         def evaluate(value):
-            nonlocal replay_seeded, probe_cache_bytes
+            nonlocal probe_cache_bytes, sparse_jac_cache, special_handled_rows
             # Witness extension may use a smaller stencil for a color. Reuse
             # only identical perturbations at the same linearization center.
             key = value.tobytes()
             cached = probe_cache.get(key)
             if cached is not None:
                 return cached
-            if difference_replay is not None and not replay_seeded:
-                with evidence.phase("difference_residual"):
-                    replayed = margins(center)
-                if not np.array_equal(replayed, base):
-                    raise ValueError("restoration derivative base differs from dense replay")
-                replay_seeded = True
+            ensure_replay_seeded()
             with evidence.phase("difference_residual"):
                 result = margins(value)
             size = len(key) + result.nbytes
@@ -1349,8 +1538,80 @@ def _constrained_restoration(margins, initial, bounds, sparse, deadline, evidenc
                 probe_cache_bytes += size
             return result
 
+        def evaluate_selective(value, row_subset):
+            if monotonic() >= deadline:
+                raise TimeoutError("coupled restoration deadline")
+            ensure_replay_seeded()
+            with evidence.phase("difference_residual"):
+                result = np.asarray(selective_margins(value, row_subset), dtype=float).ravel()
+            if not np.isfinite(result).all():
+                raise ValueError("nonfinite hard constraint margins")
+            return result
+
         with (nullcontext() if difference_replay is None else difference_replay()):
-            return _colored_csr_difference(evaluate, center, base, bounds, sparse, groups, rows)
+            ensure_replay_seeded()
+            special_jac = None
+            sparse_rows = np.asarray(rows, dtype=int)
+            if dense_row_jacobian is not None and sparse_rows.size:
+                special_started = monotonic()
+                if os.environ.get("EXERCISE_MOTION_PROFILE_SPECIAL") == "1":
+                    import cProfile, pstats, io
+                    profiler = cProfile.Profile()
+                    handled_rows, special_jac = profiler.runcall(
+                        dense_row_jacobian, center, base, sparse_rows, bounds)
+                    buffer = io.StringIO()
+                    pstats.Stats(profiler, stream=buffer).sort_stats("cumulative").print_stats(28)
+                    (evidence.directory / f"special-profile-{int(special_started)}.txt").write_text(buffer.getvalue())
+                else:
+                    handled_rows, special_jac = dense_row_jacobian(
+                        center, base, sparse_rows, bounds)
+                evidence.event("special_rows_jacobian", rows=int(sparse_rows.size),
+                               handled=int(0 if handled_rows is None else len(handled_rows)),
+                               specialSeconds=monotonic() - special_started)
+                if handled_rows is not None and len(handled_rows):
+                    sparse_rows = np.setdiff1d(sparse_rows, handled_rows)
+                else:
+                    sparse_rows = np.unique(sparse_rows)
+            def remember(sparse_part, handled):
+                nonlocal sparse_jac_cache, special_handled_rows
+                # An extension adds rows to the full model's cache; replacing it
+                # would drop every earlier row, which a later special-only
+                # refresh would then read as zero derivatives.
+                handled = (np.asarray(handled, dtype=int)
+                           if dense_row_jacobian is not None and handled is not None and len(handled)
+                           else None)
+                if extend and sparse_jac_cache is not None:
+                    sparse_jac_cache = sparse_jac_cache + sparse_part
+                    if handled is not None:
+                        special_handled_rows = (
+                            handled if special_handled_rows is None
+                            else np.union1d(special_handled_rows, handled))
+                else:
+                    sparse_jac_cache, special_handled_rows = sparse_part, handled
+
+            if not sparse_rows.size:
+                remember(csr_matrix((len(base), len(center))),
+                         handled_rows if dense_row_jacobian is not None else None)
+                return special_jac if special_jac is not None else csr_matrix((len(base), len(center)))
+            sub_stencil = sparse[sparse_rows].tocsr()
+            local_groups = group_columns(sub_stencil)
+            probe_colors = int(np.unique(local_groups[sub_stencil.indices]).size) if sub_stencil.nnz else 0
+            evidence.event("adaptive_probe_colors", colors=probe_colors, requestedRows=int(sparse_rows.size),
+                           stencilColumns=int(np.unique(sub_stencil.indices).size))
+            def batch_probe(center_value, items):
+                if monotonic() >= deadline:
+                    raise TimeoutError("coupled restoration deadline")
+                ensure_replay_seeded()
+                with evidence.phase("difference_residual"):
+                    return parallel_probe(center_value, items)
+
+            sparse_jac = _colored_csr_difference(
+                evaluate, center, base, bounds, sparse, local_groups, sparse_rows,
+                precomputed_stencil=sub_stencil,
+                selective_probe=evaluate_selective if selective_margins is not None else None,
+                batch_probe=batch_probe if parallel_probe is not None else None)
+            remember(sparse_jac, handled_rows if dense_row_jacobian is not None else None)
+            return sparse_jac if special_jac is None else (sparse_jac + special_jac)
 
     def norm_snapshot(values):
         nonlocal norm_ids
@@ -1371,6 +1632,7 @@ def _constrained_restoration(margins, initial, bounds, sparse, deadline, evidenc
             raise ValueError("norm constraints do not match production margins")
         return data.copy()
 
+    interior_disabled, interior_applied = False, False
     for iteration in range(max_nfev):
         if np.all(current >= 0.):
             message = "hard feasible"
@@ -1382,10 +1644,25 @@ def _constrained_restoration(margins, initial, bounds, sparse, deadline, evidenc
             probe_cache_bytes = 0
             active = restoration_active_rows(current, protected, row_layout) | dense_witnesses
             if adaptive:
-                # Sample each family's weakest exposure and exact witnesses.
+                # Sample each family's weakest exposure, tight protected knots, and exact witnesses.
                 by_sample = current.reshape(-1, family_width)
                 weak = np.argmin(by_sample, axis=0)*family_width + np.arange(family_width)
                 active[weak] = True
+                protected_2d = protected.reshape(-1, family_width)
+                tight_mask = protected_2d & (by_sample >= 0.) & (by_sample <= 0.01)
+                if np.any(tight_mask):
+                    row_nnz = np.diff(sparse.indptr) if hasattr(sparse, "indptr") else None
+                    for fam in np.flatnonzero(tight_mask.any(axis=0)):
+                        tight_s = np.flatnonzero(tight_mask[:, fam])
+                        if tight_s.size > 72:
+                            tight_s = tight_s[np.argsort(by_sample[tight_s, fam])[:72]]
+                        flat_ids = tight_s * family_width + fam
+                        if row_nnz is not None:
+                            flat_ids = flat_ids[row_nnz[flat_ids] > 0]
+                        else:
+                            flat_ids = flat_ids[sparse[flat_ids].getnnz(axis=1) > 0]
+                        if flat_ids.size:
+                            active[flat_ids] = True
                 sampled_derivatives = active.copy()
                 derivative_rows = np.flatnonzero(active)
                 evidence.event("adaptive_derivative_rows", sampledRows=len(derivative_rows),
@@ -1402,8 +1679,22 @@ def _constrained_restoration(margins, initial, bounds, sparse, deadline, evidenc
                             np.r_[values, norm_snapshot(values).ravel()])
             with evidence.phase("jacobian"):
                 try:
-                    if adaptive:
+                    if (adaptive and dense_refresh_only and sparse_jac_cache is not None
+                            and special_handled_rows is not None and dense_row_jacobian is not None):
+                        _, new_special = dense_row_jacobian(
+                            x, current, special_handled_rows, bounds)
+                        jac = (sparse_jac_cache if new_special is None
+                               else (sparse_jac_cache + new_special))
+                        dense_refresh_only = False
+                        dense_refresh_count += 1
+                    elif adaptive:
+                        probe_started = monotonic()
                         jac = adaptive_probe(x, current, derivative_rows)
+                        evidence.event("restoration_jacobian_model",
+                                       rows=int(len(derivative_rows)),
+                                       modelSeconds=monotonic() - probe_started)
+                        sparse_cache_center = x.copy()
+                        dense_refresh_count = 0
                     else:
                         with (nullcontext() if difference_replay is None else difference_replay()):
                             if difference_replay is not None:
@@ -1454,7 +1745,7 @@ def _constrained_restoration(margins, initial, bounds, sparse, deadline, evidenc
             additional = np.flatnonzero(active & ~sampled_derivatives)
             with evidence.phase("jacobian_witness_extension"):
                 try:
-                    added_jac = adaptive_probe(jacobian_center, jacobian_base, additional)
+                    added_jac = adaptive_probe(jacobian_center, jacobian_base, additional, extend=True)
                 except (ValueError, FloatingPointError, ArithmeticError) as error:
                     evidence.event("derivative_domain_error", detail=str(error))
                     message = "signed witness derivative unavailable"
@@ -1491,6 +1782,13 @@ def _constrained_restoration(margins, initial, bounds, sparse, deadline, evidenc
         rhs -= curvature[selected]*radius**2
         # Interior target only for deficits; never relax any hard bound.
         rhs[violated] -= 1e-8
+        interior_applied = False
+        if (not interior_disabled and norm_constraints is None and family_width is not None
+                and violated.any()
+                and float(-current[selected][violated].min()) <= NEAR_FEASIBLE_DEFICIT):
+            interior = ~violated & ~protected[selected]
+            rhs[interior] -= INTERIOR_TARGET_MARGIN
+            interior_applied = bool(interior.any())
         if norm_constraints is not None:
             # Replace scalar norm tangents rather than accidentally intersecting
             # the convex vector model with an abs/norm branch linearization.
@@ -1544,17 +1842,73 @@ def _constrained_restoration(margins, initial, bounds, sparse, deadline, evidenc
         if remaining <= 0.:
             raise TimeoutError("coupled restoration deadline")
         with evidence.phase("constrained_linear_direction"):
-            result = linprog(
-                np.r_[np.zeros(n), np.ones(len(slack_rows)), np.full(n, 1e-6)],
-                A_ub=matrix, b_ub=full_rhs,
-                bounds=list(zip(lo, hi)) + [(0., None)]*(len(slack_rows)+n),
-                method="highs",
-                options={"time_limit": min(30., remaining),
-                         "primal_feasibility_tolerance": 1e-9,
-                         "dual_feasibility_tolerance": 1e-9})
+            lp_cost = np.r_[np.zeros(n), np.ones(len(slack_rows)), np.full(n, 1e-6)]
+            lp_bounds = list(zip(lo, hi)) + [(0., None)]*(len(slack_rows)+n)
+            lp_options = {"time_limit": min(30., remaining),
+                          "primal_feasibility_tolerance": 1e-9,
+                          "dual_feasibility_tolerance": 1e-9}
+            lp_deadline = monotonic() + lp_options["time_limit"]   # one budget for attempt and retry
+            result = None
+            row_groups = None
+            if (lifted_lp_enabled() and shared_row_groups is not None
+                    and norm_constraints is None):
+                row_groups = np.full(matrix.shape[0], -1, dtype=int)
+                row_groups[:len(selected)] = shared_row_groups(selected)
+
+            def solve_direction(bounds_, options_):
+                if row_groups is not None and (row_groups >= 0).any():
+                    lifted, report = lifted_shared_height_lp(
+                        matrix, full_rhs, lp_cost, bounds_, options_, n, row_groups)
+                    evidence.event("lifted_lp", accepted=lifted is not None, **report)
+                    if lifted is not None:
+                        return lifted
+                    remaining_lp = lp_deadline - monotonic()
+                    if remaining_lp <= 0.:
+                        return OptimizeResult(x=None, fun=None, success=False, status=1,
+                                              message="LP time budget exhausted after the lifted attempt")
+                    options_ = {**options_, "time_limit": remaining_lp}
+                return linprog(lp_cost, A_ub=matrix, b_ub=full_rhs, bounds=bounds_,
+                               method="highs", options=dict(options_))
+            if (norm_constraints is None and slack_rows.size
+                    and local_direction_enabled()):
+                # Local-direction proposal: let only the coordinates that influence a violated
+                # row move. Accept it only when it removes every violation (zero elastic);
+                # otherwise solve the unrestricted LP below within the same budget.
+                violated_rows = csr_matrix(jac)[selected[slack_rows]]
+                support = np.unique(violated_rows.indices)
+                support_mask = np.zeros(n, dtype=bool)
+                support_mask[support] = True
+                if 0 < support.size < n:
+                    local_bounds = list(lp_bounds)
+                    for column in np.setdiff1d(np.arange(n), support, assume_unique=True):
+                        local_bounds[column] = (0., 0.)
+                    local_started = monotonic()
+                    local_result = solve_direction(local_bounds, lp_options)
+                    accepted = bool(
+                        local_result.success
+                        and float(local_result.x[n:n+len(slack_rows)].sum()) <= LOCAL_DIRECTION_ELASTIC_TOLERANCE)
+                    evidence.event("local_direction_lp", accepted=accepted,
+                                   freeColumns=int(support.size), columns=int(n),
+                                   lpSeconds=monotonic() - local_started)
+                    if accepted:
+                        result = local_result
+                    else:
+                        remaining_lp = lp_deadline - monotonic()
+                        if remaining_lp <= 0.:
+                            result = OptimizeResult(
+                                x=None, fun=None, success=False, status=1,
+                                message="LP time budget exhausted before the unrestricted retry")
+                        else:
+                            lp_options["time_limit"] = remaining_lp
+            if result is None:
+                result = solve_direction(lp_bounds, lp_options)
         evidence.event("linear_direction", status=int(result.status),
                        constrainedRows=len(selected), elasticRows=len(slack_rows),
                        radius=radius)
+        if not result.success and interior_applied:
+            interior_disabled = True
+            evidence.event("interior_target_fallback", reason="linear_direction_failed")
+            continue
         if not result.success:
             message = "bounded linear direction failed: " + result.message
             radius *= .25
@@ -1601,6 +1955,8 @@ def _constrained_restoration(margins, initial, bounds, sparse, deadline, evidenc
         # survives this model-only check; no Jacobian entries are omitted.
         missing = protected & (predicted < 0.) & ~active
         candidate = None
+        # The unreplayed full-step path accepts the whole LP step.
+        accepted_fraction = 1.0
         if np.any(missing) or (adaptive and difference_replay is not None):
             active |= missing
             evidence.event("linear_separation", addedRows=int(missing.sum()),
@@ -1620,19 +1976,81 @@ def _constrained_restoration(margins, initial, bounds, sparse, deadline, evidenc
                             for fraction in (.25, .0625):
                                 yield "source_phase", fraction, local_step, projected
                     fractions = (.25, .125, .0625, .03125) if np.any(missing) else (
-                        1., .25, .0625, .03125)
+                        1., .5, .25, .125, .0625, .03125)
                     if adaptive:
                         fractions += (.015625, .0078125)
                     for fraction in fractions:
                         yield "whole_body", fraction, step, predicted-current
 
                 nearest_rejected = None
-                for kind, fraction, direction, predicted_change in variants():
+                clean_family_witnesses = np.zeros(len(current), dtype=bool)
+                accepted_fraction = 1.0
+                rejected_curvature = np.zeros(len(current))
+                if adaptive:
+                    if family_width is not None:
+                        clean_family_protected = np.broadcast_to(
+                            (current.reshape(-1, family_width) >= 0.).all(axis=0),
+                            (len(current) // family_width, family_width),
+                        ).ravel()
+                    else:
+                        clean_family_protected = protected
+                # Ordered speculation: workers evaluate later fractions while the
+                # parent evaluates the first of each wave. The single reducer below
+                # still consumes results in serial order, so acceptance, witnesses
+                # and counters are unchanged; unconsumed suffix results are dropped.
+                speculate = (trial_batch is not None and phase_local_direction is None
+                             and trial_guard is None)
+                variant_source = list(variants()) if speculate else variants()
+                trial_futures, wave_end, wave_index = {}, 0, 0
+
+                def trial_rows(ordinal, proposed):
+                    future = trial_futures.pop(ordinal, None)
+                    if future is None:
+                        return margins(proposed)
+                    if monotonic() >= deadline:
+                        raise TimeoutError("coupled restoration deadline")
+                    try:
+                        status, payload = future.result()
+                    except Exception as error:  # broken pool: serial reference decides
+                        trial_batch.disable(f"trial worker {error!r}")
+                        return margins(proposed)
+                    if status != "ok":
+                        raise ValueError(payload)
+                    rows = np.asarray(payload, dtype=float).ravel()
+                    if not np.isfinite(rows).all():
+                        raise ValueError("nonfinite hard constraint margins")
+                    return rows
+
+                for ordinal, (kind, fraction, direction, predicted_change) in enumerate(variant_source):
                     if nfev + 1 >= max_nfev or monotonic() >= deadline:
                         break
                     proposed = x + fraction*direction
+                    if speculate and ordinal >= wave_end:
+                        width = TRIAL_WAVE_WIDTHS[min(wave_index, len(TRIAL_WAVE_WIDTHS) - 1)]
+                        wave_index += 1
+                        width = max(1, min(width, len(variant_source) - ordinal,
+                                           max_nfev - nfev - 1))
+                        wave_end = ordinal + width
+                        if (width >= 2 and trial_batch.enabled
+                                and deadline - monotonic() > TRIAL_SPECULATION_HEADROOM_SECONDS):
+                            # The first wave also sends the parent's own trial so the
+                            # worker's result can be compared once per pool.
+                            first = ordinal if trial_batch.parity_pending else ordinal + 1
+                            futures = trial_batch.submit(
+                                [x + variant_source[i][1]*variant_source[i][2]
+                                 for i in range(first, wave_end)])
+                            if futures is not None:
+                                trial_futures.update(zip(range(first, wave_end), futures))
                     try:
-                        rows = margins(proposed)
+                        if ordinal in trial_futures and trial_batch.parity_pending:
+                            rows = margins(proposed)
+                            trial_batch.check_parity(trial_futures.pop(ordinal), rows)
+                            if not trial_batch.enabled:
+                                for pending in trial_futures.values():
+                                    pending.cancel()
+                                trial_futures.clear()
+                        else:
+                            rows = trial_rows(ordinal, proposed)
                     except (ValueError, FloatingPointError, ArithmeticError):
                         nfev += 1
                         continue
@@ -1647,18 +2065,68 @@ def _constrained_restoration(margins, initial, bounds, sparse, deadline, evidenc
                     if safe and deficit < prior_deficit:
                         trial, candidate = proposed, rows
                         predicted = current + fraction*predicted_change
+                        accepted_fraction = float(fraction)
                         break
+                    if np.any(witnessed & protected):
+                        predicted_f = current + fraction * predicted_change
+                        err = np.maximum(predicted_f - rows, 0.)
+                        step_norm = max(float(np.max(np.abs(fraction * direction))), 1e-12)
+                        mask = witnessed & protected & (err > 0.)
+                        if np.any(mask):
+                            rejected_curvature[mask] = np.maximum(
+                                rejected_curvature[mask], 1.5 * err[mask] / step_norm**2
+                            )
                     # Preserve the actual boundary witness of the contracted
-                    # search, not every distant violation from its full step.
+                    # search, plus the worst sample per newly failing clean
+                    # family so unsampled families enter the LP immediately.
+                    if adaptive and np.any(witnessed & clean_family_protected):
+                        if family_width is not None:
+                            failing_fams = np.flatnonzero(
+                                (witnessed & clean_family_protected)
+                                .reshape(-1, family_width)
+                                .any(axis=0)
+                            )
+                            for fam in failing_fams:
+                                fam_rows = rows[fam::family_width]
+                                bad_s = np.flatnonzero(fam_rows < 0.)
+                                if bad_s.size > 4:
+                                    bad_s = bad_s[np.argsort(fam_rows[bad_s])[:4]]
+                                clean_family_witnesses[bad_s * family_width + fam] = True
+                        else:
+                            masked = np.where(witnessed & clean_family_protected, rows, np.inf)
+                            clean_family_witnesses[int(np.argmin(masked))] = True
                     if adaptive and np.any(witnessed & protected):
                         nearest_rejected = witnessed & protected
                     nfev += 1
+                for pending in trial_futures.values():
+                    pending.cancel()
+                if clean_family_witnesses.any():
+                    dense_witnesses |= clean_family_witnesses
+                    active |= clean_family_witnesses
                 if nearest_rejected is not None:
                     dense_witnesses |= nearest_rejected
                     active |= nearest_rejected
             if candidate is None:
-                if adaptive:
-                    radius *= .25
+                if nfev + 1 >= max_nfev:
+                    message = "evaluation budget"
+                    break
+                if interior_applied:
+                    interior_disabled = True
+                    evidence.event("interior_target_fallback", reason="no_safe_trial")
+                    continue
+                if jacobian_reuses > 0:
+                    jac = None
+                    jacobian_reuses = 0
+                    sparse_jac_cache = None
+                    special_handled_rows = None
+                    dense_refresh_only = False
+                else:
+                    if 'rejected_curvature' in locals() and rejected_curvature.any():
+                        curvature[protected] = np.maximum(
+                            curvature[protected], rejected_curvature[protected]
+                        )
+                    if adaptive:
+                        radius *= .25
                 continue
         try:
             if candidate is None:
@@ -1708,6 +2176,7 @@ def _constrained_restoration(margins, initial, bounds, sparse, deadline, evidenc
                        maximumModelError=float(error.max()))
         if safe and new_merit < old_merit and ratio > .05:
             x, current = trial, candidate
+            interior_disabled = False
             retain_family_ranked(x, current, iteration+1)
             evidence.checkpoint(checkpoint_value(x), "iteration", iteration=iteration+1,
                                 admitted=False, retainedDenseWitnessRows=int(dense_witnesses.sum()),
@@ -1717,17 +2186,37 @@ def _constrained_restoration(margins, initial, bounds, sparse, deadline, evidenc
             # still executes the complete nonlinear witness and acceptance
             # checks. Limit both distance from the linearization and reuse count.
             displacement = float(np.max(np.abs(x - jacobian_center)))
-            if (difference_replay is not None and norm_constraints is None
+            if (adaptive and dense_row_jacobian is not None
+                    and accepted_fraction >= 0.25
+                    and sparse_jac_cache is not None and special_handled_rows is not None
+                    and special_handled_rows.size and displacement <= .015
+                    and sparse_cache_center is not None
+                    and float(np.max(np.abs(x - sparse_cache_center))) <= .015
+                    and dense_refresh_count < 25
+                    and jacobian_reuses < 25
+                    and np.all(np.isin(np.flatnonzero(current < 0.), special_handled_rows))):
+                jac = None
+                dense_refresh_only = True
+                jacobian_reuses += 1
+            elif (difference_replay is not None and norm_constraints is None
+                    and accepted_fraction >= 0.25
                     and ratio > .75 and displacement <= .005 and jacobian_reuses < 2):
                 jacobian_reuses += 1
                 evidence.event("retained_local_linearization", reuse=jacobian_reuses,
                                maximumDisplacement=displacement, observedRatio=ratio)
             else:
                 jac = None
-            radius = min(.1, radius*(2. if ratio > .75 else 1.))
+                sparse_jac_cache = None
+                special_handled_rows = None
+                dense_refresh_only = False
+            radius = min(.1, radius*(2. if ratio > .75 else (1.5 if ratio > .25 and accepted_fraction >= 1.0 else 1.)))
         else:
             evidence.event("trial_rejected", reason="hard_contract_or_no_progress")
-            radius *= .25
+            if interior_applied:
+                interior_disabled = True
+                evidence.event("interior_target_fallback", reason="trial_rejected")
+            else:
+                radius *= .25
         if adaptive and np.any(active & ~sampled_derivatives):
             # A zero-filled unsampled derivative is not a measured zero.
             # Materialize its derivative before it enters the next LP.
@@ -1738,9 +2227,62 @@ def _constrained_restoration(margins, initial, bounds, sparse, deadline, evidenc
     return OptimizeResult(x=x, message=message, nfev=nfev)
 
 
+PARALLEL_JACOBIAN_WINDOW_GROUPS = 96
+
+
+def _parallel_colored_jacobian(evaluate_rows, expand, x, f0, bounds, pattern, groups,
+                               check_deadline):
+    """Colored two-point Jacobian with the column groups probed in a worker pool.
+
+    Matches ``approx_derivative(method="2-point", sparsity=(pattern, groups))``:
+    each group perturbs all of its columns by their one-sided steps, and a
+    column's entries are the group's residual change on that column's rows
+    divided by the realized step. ``evaluate_rows`` receives (full value, rows)
+    tasks and yields the residual restricted to those rows.
+    """
+    import numpy as np
+    from scipy.optimize._numdiff import _adjust_scheme_to_bounds, _compute_absolute_step
+    from scipy.sparse import csc_matrix
+
+    steps = _compute_absolute_step(None, x, f0, "2-point")
+    steps, _ = _adjust_scheme_to_bounds(x, steps, 1, "1-sided", *bounds)
+    order = np.argsort(groups, kind="stable")
+    partitions = np.searchsorted(groups[order], np.arange(groups.max()+2))
+    data = np.empty(len(pattern.indices), dtype=float)
+    spans = [(int(start), int(end)) for start, end in zip(partitions[:-1], partitions[1:])
+             if start != end]
+    for first in range(0, len(spans), PARALLEL_JACOBIAN_WINDOW_GROUPS):
+        check_deadline()
+        window, tasks = [], []
+        for start, end in spans[first:first+PARALLEL_JACOBIAN_WINDOW_GROUPS]:
+            columns = order[start:end]
+            trial = x.copy()
+            trial[columns] += steps[columns]
+            realized = trial[columns] - x[columns]
+            rows = np.concatenate([pattern.indices[pattern.indptr[c]:pattern.indptr[c+1]]
+                                   for c in columns])
+            window.append((columns, realized, rows))
+            tasks.append((expand(trial), rows))
+        for (columns, realized, _), values in zip(window, evaluate_rows(tasks)):
+            check_deadline()
+            cursor = 0
+            for column, step in zip(columns, realized):
+                begin, finish = pattern.indptr[column], pattern.indptr[column+1]
+                length = finish - begin
+                rows = pattern.indices[begin:finish]
+                data[begin:finish] = (values[cursor:cursor+length] - f0[rows]) / step
+                cursor += length
+    return csc_matrix((data, pattern.indices, pattern.indptr), shape=pattern.shape).tocsr()
+
+
+class SoftSolveUnaffordable(TimeoutError):
+    """The remaining budget cannot pay for the minimum useful number of Jacobians."""
+
+
 def measured_least_squares(fun, initial, bounds, sparse, deadline, evidence,
                            *, checkpoint_value=lambda x: x, max_nfev=60,
-                           profile_only=False, trial_feasible=None):
+                           profile_only=False, trial_feasible=None,
+                           parallel_residual_rows=None, minimum_jacobians=0):
     """Measure the installed SciPy path without selecting differentiation probes.
 
     SciPy calls a callable jacobian as jac(x), not jac(x, f). Its callback uses
@@ -1769,6 +2311,21 @@ def measured_least_squares(fun, initial, bounds, sparse, deadline, evidence,
         groups = group_columns(sparse)
     evidence.event("sparsity", rows=sparse.shape[0], columns=sparse.shape[1],
                    nonzeros=int(sparse.nnz), groups=int(groups.max()+1))
+    if minimum_jacobians:
+        # A trust-region step needs a Jacobian (one residual evaluation per
+        # color group) and then a trial. A solve whose remaining time cannot
+        # pay for a few Jacobians only spends it on the first one and returns
+        # the initial point, so stop now and keep that already-checked point.
+        probe_start = monotonic()
+        fun(initial)
+        estimated_jacobian = (monotonic() - probe_start) * int(groups.max() + 1)
+        remaining = deadline - monotonic()
+        evidence.event("soft_solve_affordability", estimatedJacobianSeconds=estimated_jacobian,
+                       remainingSeconds=remaining, requiredJacobians=minimum_jacobians)
+        if remaining < minimum_jacobians * estimated_jacobian:
+            raise SoftSolveUnaffordable(
+                f"{remaining:.0f}s left, {minimum_jacobians} Jacobians need "
+                f"{minimum_jacobians * estimated_jacobian:.0f}s")
     cached = None
     differentiating = False
     checkpointed = np.asarray(initial).copy()
@@ -1800,6 +2357,13 @@ def measured_least_squares(fun, initial, bounds, sparse, deadline, evidence,
             cached = x.copy(), result.copy()
         return result
 
+    column_pattern = []
+
+    def sparse_by_column():
+        if not column_pattern:
+            column_pattern.append(sparse.tocsc())
+        return column_pattern[0]
+
     def jacobian(x):
         nonlocal differentiating
         check_deadline()
@@ -1809,9 +2373,14 @@ def measured_least_squares(fun, initial, bounds, sparse, deadline, evidence,
         with evidence.phase("jacobian"):
             differentiating = True
             try:
-                result = approx_derivative(
-                    residual, x, method="2-point", f0=f0, bounds=bounds,
-                    sparsity=(sparse, groups))
+                if parallel_residual_rows is None:
+                    result = approx_derivative(
+                        residual, x, method="2-point", f0=f0, bounds=bounds,
+                        sparsity=(sparse, groups))
+                else:
+                    result = _parallel_colored_jacobian(
+                        parallel_residual_rows, checkpoint_value, x, f0, bounds,
+                        sparse_by_column(), groups, check_deadline)
                 # Conservative dependencies remain intact for every future
                 # differentiation. Only omit explicitly stored exact zeros in
                 # this evaluated matrix; never threshold small derivatives.
@@ -2018,6 +2587,14 @@ def supervise_observed_solve(problem, initial, bounds, deadline, subdivisions,
     if any(directory.iterdir()):
         raise ValueError("coupled checkpoint directory must be empty")
     worker_problem = snapshot_observed_problem(problem)
+    from .solver_result_cache import SolverResultCache, request_key
+    cache = SolverResultCache() if SolverResultCache.enabled() else None
+    budget_seconds = deadline - monotonic()
+    cache_key = (request_key(worker_problem, initial, bounds, subdivisions, coarse_seed)
+                 if cache else None)
+    cached = cache.lookup(cache_key, budget_seconds) if cache else None
+    if cached is not None:
+        return cached
     request = (worker_problem, initial, bounds, deadline, subdivisions)
     if coarse_seed:
         request += (True,)
@@ -2071,6 +2648,8 @@ def supervise_observed_solve(problem, initial, bounds, deadline, subdivisions,
                     saved = pickle.load(stream)
                 report[f"{name}Kind"] = saved["kind"]
     report.update(checkpointDirectory=str(directory.resolve()), inputSha256=identity)
+    if cache:
+        cache.store(cache_key, budget_seconds, (q, offsets, report))
     return q, offsets, report
 
 
@@ -2105,6 +2684,9 @@ def _main():
             result = _solve_observed_trajectory_in_process(
                 problem, initial, bounds, deadline, subdivisions=subdivisions,
                 evidence=evidence, **({"coarse_seed": True} if options else {}))
+            from .solver_result_cache import loaded_module_hashes
+            result = (result[0], result[1],
+                      dict(result[2], solverModuleHashes=loaded_module_hashes()))
             atomic_pickle(directory / "result.pkl", result)
         finally:
             if watchdog:

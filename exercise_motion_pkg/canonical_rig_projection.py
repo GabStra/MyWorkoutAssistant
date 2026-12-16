@@ -187,6 +187,53 @@ def _mirror_legs(values, names, index, parents, offsets, slots, order, root, aut
             Rotation.from_matrix(local_foot).as_rotvec())
 
 
+def _level_shoulder_pair(coordinates, names, index, parents, offsets, slots, order, root):
+    """Make the shoulder pair symmetric about the sagittal plane.
+
+    Preserving each shoulder's source world orientation keeps the clavicle
+    direction asymmetric, which the sagittal point target (the playback
+    check) does not allow. Swing each clavicle minimally to its symmetric
+    position and rebase the distal arm so its world orientation is unchanged.
+    """
+    points, world, _ = _forward_kinematics(coordinates, parents, offsets, slots, order, root)
+    hips = (points[:, index["left_hip"]] + points[:, index["right_hip"]]) * .5
+    left, right = index["left_shoulder"], index["right_shoulder"]
+    longitudinal = (points[:, left] + points[:, right]) * .5 - hips
+    longitudinal /= np.linalg.norm(longitudinal, axis=1, keepdims=True)
+    lateral = points[:, index["right_hip"]] - points[:, index["left_hip"]]
+    lateral -= np.sum(lateral * longitudinal, axis=1, keepdims=True) * longitudinal
+    lateral /= np.linalg.norm(lateral, axis=1, keepdims=True)
+    midpoint = (points[:, left] + points[:, right]) * .5
+    midpoint -= np.sum((midpoint - hips) * lateral, axis=1, keepdims=True) * lateral
+    half_width = np.linalg.norm(points[:, right] - points[:, left], axis=1, keepdims=True) * .5
+    desired = {left: midpoint - half_width * lateral, right: midpoint + half_width * lateral}
+    distal = [index[f"{side}_{part}"] for side in ("left", "right")
+              for part in ("elbow", "wrist", "hand") if f"{side}_{part}" in index]
+    world_before = {joint: world[joint].copy() for joint in distal}
+    for shoulder, target in desired.items():
+        parent = parents[shoulder]
+        current = np.einsum("fij,fj->fi", np.swapaxes(world[parent], 1, 2),
+                            points[:, shoulder] - points[:, parent])
+        wanted = np.einsum("fij,fj->fi", np.swapaxes(world[parent], 1, 2),
+                           target - points[:, parent])
+        swing = _minimal_rotation(current, wanted)
+        local = Rotation.from_rotvec(coordinates[:, slots[shoulder]]).as_matrix()
+        coordinates[:, slots[shoulder]] = Rotation.from_matrix(
+            swing @ local).as_rotvec()
+    for joint in sorted(distal, key=order.index):
+        _, world_now, _ = _forward_kinematics(coordinates, parents, offsets, slots, order, root)
+        local = np.swapaxes(world_now[parents[joint]], 1, 2) @ world_before[joint]
+        coordinates[:, slots[joint]] = Rotation.from_matrix(local).as_rotvec()
+
+
+def level_sagittal_shoulders(fixed_rig):
+    """Re-establish shoulder symmetry after repairs that rewrite coordinates."""
+    coordinates = np.asarray(fixed_rig["coordinates"], dtype=float).copy()
+    names, index, parents, offsets, slots, order, root, _ = _layout(fixed_rig)
+    _level_shoulder_pair(coordinates, names, index, parents, offsets, slots, order, root)
+    return coordinates
+
+
 def exact_canonical_coordinates(fixed_rig, execution, authoritative_sides=None):
     """Project fixed-rig coordinates onto requested canonical pose policies."""
     execution = execution or {}
@@ -274,6 +321,7 @@ def exact_canonical_coordinates(fixed_rig, execution, authoritative_sides=None):
             parent = parents[shoulder]
             shoulder_local = np.swapaxes(torso_world[parent], 1, 2) @ old_world[shoulder]
             coordinates[:, slots[shoulder]] = Rotation.from_matrix(shoulder_local).as_rotvec()
+        _level_shoulder_pair(coordinates, names, index, parents, offsets, slots, order, root)
     if legs:
         _mirror_legs(coordinates, names, index, parents, offsets, slots, order, root, authority)
     if arms:

@@ -3742,7 +3742,11 @@ def test_source_projection_constraint_enters_the_production_fit_jacobian(monkeyp
     direction_numeric = (residual(moved_plus) - residual(moved_minus)) / (2. * hybrid_epsilon)
     direction_analytic = jacobian[:, direction_column].toarray().ravel()
     assert np.count_nonzero(np.abs(direction_analytic) > 1e-8) > len(points)
-    np.testing.assert_allclose(direction_analytic, direction_numeric,
+    # A saturated hinge row (residual ~1e9) carries centered-difference roundoff
+    # of order eps*|residual|/h; compare every row against that floor.
+    direction_noise = np.spacing(np.abs(residual(initial))) / hybrid_epsilon  # per-row roundoff floor
+    saturated = np.abs(direction_analytic - direction_numeric) <= 10. * direction_noise
+    np.testing.assert_allclose(direction_analytic[~saturated], direction_numeric[~saturated],
                                rtol=3e-2, atol=2e-3)
     # Multi-direction audit of the actual assembled production Jacobian. The
     # point-space ownership shortcut is only accepted if full-residual
@@ -8149,7 +8153,7 @@ def test_accepted_root_smoothing_syncs_solver_and_export_coordinates(monkeypatch
         motion, 'project_reliable_knee_hinge_planes',
         lambda coordinates, *args, **kwargs: (coordinates.copy(), {'applied': False}),
     )
-    monkeypatch.setattr(scene_placement, 'normalize_scene_placement', lambda candidate: candidate)
+    monkeypatch.setattr(scene_placement, 'normalize_scene_placement', lambda candidate, **_kwargs: candidate)
 
     def alter_upper_body(rig, coordinates, original, pinned_joints, sigma_frames):
         candidate = coordinates.copy()
@@ -11164,3 +11168,28 @@ def test_source_foot_pose_constraint_binds_exact_encoded_candidate():
     np.testing.assert_array_equal(
         bound['_nativeFootObservationRig']['coordinates'], candidate_coordinates)
     assert bound['_nativeFootObservationRig']['coordinates'] is not rig.initial
+
+
+def test_source_foot_heading_waived_only_when_source_gauge_disperses():
+    from exercise_motion_pkg import controlled_motion as motion
+
+    candidate = np.zeros((3, 2, 3))
+    candidate[:, 1] = [.2, 0., 0.]  # foot lies along +x of the ankle in every frame
+
+    def constraint(dispersion):
+        rotated = [np.cos(.9), np.sin(.9)]
+        rows = [{'sourceSide': 'left', 'leftFrame': i, 'rightFrame': i, 'alpha': 0.,
+                 'ankleJointIndex': 0, 'footJointIndex': 1, 'targetRay': rotated,
+                 'headingOffsetRadians': 0.,
+                 **({'materialGaugeBiasRadians': 0., 'materialGaugeSampleCount': 3,
+                     'materialGaugeDispersionP95Degrees': dispersion}
+                    if dispersion is not None else {})} for i in range(3)]
+        return {'available': True, 'projection': [[1., 0., 0.], [0., 1., 0.]],
+                'sourceFootRayObservations': rows}
+
+    failed = motion._source_foot_ray_fit_evidence(candidate, constraint(None))
+    assert failed['passed'] is False and failed['sourceInconsistentSides'] == {}
+    waived = motion._source_foot_ray_fit_evidence(candidate, constraint(30.))
+    assert waived['passed'] is True and waived['regressions'] == []
+    assert set(waived['sourceInconsistentSides']) == {'left'}
+    assert waived['bySide']['left']['absoluteAngularResidualP95Degrees'] > 15.

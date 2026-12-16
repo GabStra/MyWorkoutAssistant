@@ -501,3 +501,21 @@ def test_isolated_unknown_frame_inside_toe_run_is_not_full_sole():
     assert observed_full_sole_patch_support_at_time(evidence, 'right', 3 / 30) == 'full_sole'
     assert observed_full_sole_patch_support_at_time(evidence, 'left', 1 / 30) == 'unverified'
     assert observed_full_sole_patch_support_at_time({}, 'right', 1 / 30) == 'unverified'
+
+
+def test_rigid_segment_pin_targets_agree_with_bone_length_only_for_isolated_pairs():
+    from exercise_motion_pkg.controlled_motion import reconcile_rigid_segment_pin_targets
+    names = ['hip', 'knee', 'ankle', 'toe']
+    parents = [-1, 0, 1, 2]
+    offsets = np.array([[0., 0., 0.], [0., -.4, 0.], [.4, 0., 0.], [.1, 0., 0.]])
+    targets = np.zeros((2, 4, 3))
+    targets[:, 1] = [0., 0., 0.]
+    targets[:, 2] = [.4048, 0., 0.]          # 4.8 mm longer than the 0.4 m shin
+    pinned = np.zeros((2, 4), dtype=bool)
+    pinned[:, 1:3] = True
+    fixed = reconcile_rigid_segment_pin_targets(targets, names, pinned, parents, offsets)
+    assert np.allclose(np.linalg.norm(fixed[:, 2] - fixed[:, 1], axis=-1), .4)
+    assert np.allclose(fixed[:, 1] + fixed[:, 2], targets[:, 1] + targets[:, 2])
+    pinned[1, 3] = True                      # a third anchor on the chain: leave frame 1 alone
+    kept = reconcile_rigid_segment_pin_targets(targets, names, pinned, parents, offsets)
+    assert np.allclose(kept[1], targets[1])
