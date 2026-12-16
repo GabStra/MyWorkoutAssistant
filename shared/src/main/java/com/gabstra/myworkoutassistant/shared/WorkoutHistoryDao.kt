@@ -46,7 +46,7 @@ data class WorkoutHistoryWithoutSamples(
     val recordedPrescriptionOrdinal: Int?,
 )
 
-private fun WorkoutHistory.withoutSamplesForUpdate() = WorkoutHistoryWithoutSamples(
+fun WorkoutHistory.withoutSamplesForUpdate() = WorkoutHistoryWithoutSamples(
     id, workoutId, date, time, startTime, duration, restRmssdMs, restSdnnMs,
     sweatLossMl, skinTempStartC, skinTempMaxC, heartRateSource, isDone,
     hasBeenSentToHealth, globalId, version, endReason, runningResults,

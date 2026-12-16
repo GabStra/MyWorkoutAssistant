@@ -10,6 +10,9 @@ import java.util.UUID
 
 @Dao
 interface ExerciseSessionProgressionDao {
+    @Query("SELECT * FROM exercise_session_progression WHERE id IN (:ids)")
+    suspend fun getByIds(ids: List<UUID>): List<ExerciseSessionProgression>
+
     @Update
     suspend fun update(row: ExerciseSessionProgression)
     @Query("SELECT * FROM exercise_session_progression WHERE id = :id")

@@ -5,7 +5,7 @@ import android.content.pm.PackageManager
 import android.util.Log
 import androidx.compose.ui.graphics.Color
 import com.gabstra.myworkoutassistant.shared.adapters.AccessoryEquipmentAdapter
-import com.gabstra.myworkoutassistant.shared.adapters.AppBackupAdapter
+import com.gabstra.myworkoutassistant.shared.adapters.AppBackupStreamingAdapterFactory
 import com.gabstra.myworkoutassistant.shared.adapters.EquipmentAdapter
 import com.gabstra.myworkoutassistant.shared.adapters.ExerciseSessionSnapshotAdapter
 import com.gabstra.myworkoutassistant.shared.adapters.ExerciseLibraryPackageAdapter
@@ -55,6 +55,7 @@ import com.gabstra.myworkoutassistant.shared.workoutcomponents.WorkoutComponent
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
 import com.google.gson.JsonParser
+import java.io.Reader
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.security.MessageDigest
@@ -77,8 +78,8 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-fun fromWorkoutStoreToJSON(workoutStore: WorkoutStore): String {
-    val gson = GsonBuilder()
+private val storeWriter: Gson by lazy {
+    GsonBuilder()
         .registerTypeAdapter(Exercise::class.java, WorkoutComponentAdapter())
         .registerTypeAdapter(Rest::class.java, WorkoutComponentAdapter())
         .registerTypeAdapter(Superset::class.java, WorkoutComponentAdapter())
@@ -100,8 +101,9 @@ fun fromWorkoutStoreToJSON(workoutStore: WorkoutStore): String {
         .registerTypeAdapter(ExternalHeartRateConfig::class.java, ExternalHeartRateConfigAdapter())
         .registerTypeAdapter(WorkoutRecord::class.java, WorkoutRecordAdapter())
         .create()
-    return gson.toJson(workoutStore)
 }
+
+fun fromWorkoutStoreToJSON(workoutStore: WorkoutStore): String = storeWriter.toJson(workoutStore)
 
 
 fun fromJSONToWorkoutStore(json: String): WorkoutStore {
@@ -187,8 +189,8 @@ fun logLargeString(tag: String, content: String, chunkSize: Int  = 200) {
     }
 }
 
-fun fromAppBackupToJSON(appBackup: AppBackup) : String {
-    val gson = GsonBuilder()
+private val backupWriter: Gson by lazy {
+    GsonBuilder()
         .registerTypeAdapter(Exercise::class.java, WorkoutComponentAdapter())
         .registerTypeAdapter(Rest::class.java, WorkoutComponentAdapter())
         .registerTypeAdapter(Superset::class.java, WorkoutComponentAdapter())
@@ -215,9 +217,11 @@ fun fromAppBackupToJSON(appBackup: AppBackup) : String {
         .registerTypeAdapter(ExternalHeartRateConfig::class.java, ExternalHeartRateConfigAdapter())
         .registerTypeAdapter(UInt::class.java, UIntAdapter())
         .create()
-
-    return gson.toJson(appBackup)
 }
+
+fun fromAppBackupToJSON(appBackup: AppBackup): String = backupWriter.toJson(appBackup)
+
+internal fun storeJsonForBackup(store: WorkoutStore): String = backupWriter.toJson(store)
 
 fun fromAppBackupToJSONPrettyPrint(appBackup: AppBackup) : String {
     val gson = GsonBuilder()
@@ -325,8 +329,9 @@ fun detectBackupFileType(json: String): BackupFileType {
 }
 
 /** Gson configured for AppBackup trees; shared with [FullBackup] JSON. */
-internal fun backupGson(): Gson = GsonBuilder()
-        .registerTypeAdapter(AppBackup::class.java, AppBackupAdapter())
+private val sharedBackupGson: Gson by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+    GsonBuilder()
+        .registerTypeAdapterFactory(AppBackupStreamingAdapterFactory())
         .registerTypeAdapter(WorkoutStore::class.java, WorkoutStoreAdapter())
         .registerTypeAdapter(WorkoutComponent::class.java, WorkoutComponentAdapter())
         .registerTypeAdapter(Exercise::class.java, WorkoutComponentAdapter())
@@ -346,8 +351,13 @@ internal fun backupGson(): Gson = GsonBuilder()
         .registerTypeAdapter(WorkoutHistory::class.java, WorkoutHistoryAdapter())
         .registerTypeAdapter(UInt::class.java, UIntAdapter())
         .create()
+}
+
+internal fun backupGson(): Gson = sharedBackupGson
 
 fun fromJSONtoAppBackup(json: String): AppBackup = backupGson().fromJson(json, AppBackup::class.java)
+
+fun fromJSONtoAppBackup(reader: Reader): AppBackup = backupGson().fromJson(reader, AppBackup::class.java)
 
 fun fromBackupJsonToAppBackup(json: String): AppBackup {
     return when (detectBackupFileType(json)) {

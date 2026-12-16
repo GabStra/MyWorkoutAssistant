@@ -411,6 +411,7 @@ abstract class AppDatabase : RoomDatabase() {
                 .addCallback(object : RoomDatabase.Callback() {
                     override fun onOpen(db: SupportSQLiteDatabase) {
                         super.onOpen(db)
+                        com.gabstra.myworkoutassistant.shared.sync.HistoryProofCache.install(db)
                         db.execSQL(
                             "DELETE FROM workout_record WHERE workoutHistoryId NOT IN " +
                                 "(SELECT id FROM workout_history)"

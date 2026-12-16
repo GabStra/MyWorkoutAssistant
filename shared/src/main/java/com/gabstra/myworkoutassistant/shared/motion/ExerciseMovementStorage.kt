@@ -13,6 +13,14 @@ object ExerciseMovementStorage {
     private const val LEGACY_JSON_EXTENSION = ".json"
     private const val COMPRESSED_JSON_EXTENSION = ".json.gz"
 
+    /** File names are hints only. The receiver must still validate the referenced contents. */
+    internal fun cachedContentHashes(context: Context): List<String> =
+        File(context.filesDir, DIRECTORY_NAME).list().orEmpty().asSequence()
+            .filter { it.endsWith(COMPRESSED_JSON_EXTENSION) }
+            .map { it.removeSuffix(COMPRESSED_JSON_EXTENSION) }
+            .filter { it.length == 64 && it.all { c -> c in '0'..'9' || c in 'a'..'f' } }
+            .take(400).toList()
+
     fun readMovementJson(context: Context, movementRef: ExerciseMovementRef): String? {
         if (!ExerciseMovementRef.supports(movementRef)) {
             return null

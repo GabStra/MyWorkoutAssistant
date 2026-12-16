@@ -10,6 +10,9 @@ import java.util.UUID
 
 @Dao
 interface RestHistoryDao {
+    @Query("SELECT * FROM rest_history WHERE id IN (:ids)")
+    suspend fun getByIds(ids: List<UUID>): List<RestHistory>
+
     @Update
     suspend fun update(row: RestHistory)
     @Query("SELECT * FROM rest_history WHERE workoutHistoryId = :workoutHistoryId")

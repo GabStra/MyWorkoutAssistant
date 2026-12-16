@@ -17,6 +17,9 @@ data class SetHistoryIndexEntry(
 
 @Dao
 interface SetHistoryDao {
+    @Query("SELECT * FROM set_history WHERE id IN (:ids)")
+    suspend fun getByIds(ids: List<UUID>): List<SetHistory>
+
     @Update
     suspend fun update(row: SetHistory)
     @Query("SELECT * FROM set_history WHERE id = :id")

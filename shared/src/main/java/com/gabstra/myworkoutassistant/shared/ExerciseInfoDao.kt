@@ -49,7 +49,8 @@ interface ExerciseInfoDao {
         val existingById = getAllExerciseInfos().associateBy { it.id }
         val toWrite = exerciseInfos.filter { exerciseInfo ->
             val existingExerciseInfo = existingById[exerciseInfo.id]
-            existingExerciseInfo == null || exerciseInfo.version >= existingExerciseInfo.version
+            existingExerciseInfo == null ||
+                (exerciseInfo.version >= existingExerciseInfo.version && exerciseInfo != existingExerciseInfo)
         }
         if (toWrite.isNotEmpty()) insertAll(*toWrite.toTypedArray())
     }

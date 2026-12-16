@@ -2,6 +2,7 @@ package com.gabstra.myworkoutassistant.shared
 
 import android.content.Context
 import com.gabstra.myworkoutassistant.shared.profile.Profiles
+import com.gabstra.myworkoutassistant.shared.sync.ValidatedStoreReference
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
@@ -191,6 +192,8 @@ class WorkoutStoreRepository(
         private val storeLock = Any()
         private const val FILENAME = "workout_store.json"
 
+        fun sharedFile(context: Context): File = File(context.filesDir, FILENAME)
+
         fun forActiveProfile(context: Context): WorkoutStoreRepository {
             val app = context.applicationContext
             return WorkoutStoreRepository(Profiles.activeDirectory(app), app.filesDir)
@@ -279,6 +282,36 @@ class WorkoutStoreRepository(
         val updated = migrateWorkoutStore(transform(getWorkoutStore()))
         writeStore(File(filesDir, FILENAME), updated.personalSettingsOnly())
         updated
+    }
+
+    /** Check and apply a phone snapshot under the same lock, with no second read or validation gap. */
+    fun applySyncSnapshot(
+        reference: ValidatedStoreReference? = null,
+        transform: (WorkoutStore) -> WorkoutStore?,
+    ): Boolean = synchronized(storeLock) {
+        val shared = File(sharedFilesDir, FILENAME)
+        val personal = File(filesDir, FILENAME)
+        val before = if (isSplit) reference?.fingerprint(shared, personal) else null
+        if (reference != null && before != null && reference.matches(before)) return@synchronized true
+
+        val next = transform(getWorkoutStore())?.let(::migrateWorkoutStore) ?: return@synchronized false
+        if (!isSplit) {
+            writeIfChanged(personal, next)
+        } else {
+            writeIfChanged(shared, next.sharedContentOnly())
+            writeIfChanged(personal, next.personalSettingsOnly())
+            // Never certify new bytes based on an apply that read a different pair.
+            if (reference != null && before != null && before.contentEquals(reference.fingerprint(shared, personal))) {
+                reference.remember(before, next)
+            }
+        }
+        false
+    }
+
+    private fun writeIfChanged(file: File, next: WorkoutStore) {
+        // Compare serialized bytes, not model equals (some entities have identity-only equality).
+        val json = fromWorkoutStoreToJSON(next)
+        if (!file.isFile || file.readText() != json) writeAtomically(file, json)
     }
 
     private fun persist(workoutStore: WorkoutStore) {

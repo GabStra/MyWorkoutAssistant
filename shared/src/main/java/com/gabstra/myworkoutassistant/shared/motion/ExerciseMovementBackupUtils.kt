@@ -78,7 +78,11 @@ fun requireExerciseMovementPayloads(
     context: Context,
     workoutStore: WorkoutStore,
 ) {
-    val missingMovementIds = workoutStore.referencedMovementRefs()
+    requireExerciseMovementPayloads(context, workoutStore.referencedMovementRefs())
+}
+
+internal fun requireExerciseMovementPayloads(context: Context, refs: Sequence<ExerciseMovementRef>) {
+    val missingMovementIds = refs
         .filter { movementRef -> ExerciseMovementStorage.readMovementJson(context, movementRef) == null }
         .map { movementRef -> movementRef.movementId }
         .distinct()
@@ -101,7 +105,7 @@ fun WorkoutStore.allReferencedMovementRefs() = sequence {
     }
 }
 
-private fun WorkoutStore.referencedMovementRefs() =
+internal fun WorkoutStore.referencedMovementRefs() =
     allReferencedMovementRefs().distinctBy { movementRef -> movementRef.movementId to movementRef.contentHash }
 
 fun restoreExerciseMovementBackups(
