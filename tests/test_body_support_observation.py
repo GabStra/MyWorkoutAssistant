@@ -112,6 +112,9 @@ def test_ankle_restraint_needs_same_source_stationary_track_and_never_declares_s
     evidence = payload['sourceFootSupportEvidence']
     materialize_ankle_support(payload, reference, source_video_path=video)
     assert [row['jointName'] for row in evidence['supportContacts']] == ['left_ankle'] * 10
+    assert {row.get('anchorGroupId') for row in evidence['supportContacts']} == {
+        'observed-stationary-ankle-restraint:left_ankle',
+    }
     assert 'contactState' not in evidence['supportContacts'][0]
     assert evidence['bodySupport']['stationaryJoints'] == ['left_ankle']
     assert not evidence['bodySupport']['coplanarGroups'] and not evidence['bodySupport']['soleContacts']
@@ -3181,3 +3184,281 @@ def test_reobservation_refuses_incompatible_or_partial_timeline_identity(tmp_pat
                                        require_knee_observation=True)
         assert result['observation']['leftKnee'] == 'stationary_support', name
         assert 'contactTimeline' not in result, name
+
+
+def _fixture_nonfoot_visibility_review(digest, review_identity, samples, *,
+                                       policy_version=1,
+                                       source='exact_source_visual_nonfoot_visibility_review'):
+    return {
+        'schemaVersion': 1,
+        'policyVersion': policy_version,
+        'source': source,
+        'sourceVideoSha256': digest,
+        'sourceClock': 'video_frame_zero_seconds',
+        'status': 'observed',
+        'requestSha256': 'req-' + digest[:12],
+        'responseSha256': 'resp-' + digest[:12],
+        'reviewIdentity': review_identity,
+        'samples': samples,
+    }
+
+
+def test_nonfoot_visibility_review_promotes_only_verified_visible_samples():
+    from exercise_motion_pkg.body_support_observation import (
+        CONTACT_TIMELINE_POLICY_VERSION, POLICY_VERSION,
+        observed_body_support_contact_claims, validated_body_support_contact_timeline,
+    )
+
+    digest = 'a' * 64
+    pose = {
+        'sourceVideoSha256': digest,
+        'frames': [
+            {'sourceTimeSec': index / 30., 'joints': {'left_knee': [.5, .7]}}
+            for index in range(6)
+        ],
+    }
+    timeline = {
+        'schemaVersion': 1, 'policyVersion': CONTACT_TIMELINE_POLICY_VERSION,
+        'source': 'exact_source_visual_contact_timeline',
+        'sourceClock': 'video_frame_zero_seconds', 'status': 'observed',
+        'sourceVideoSha256': digest, 'complete': True,
+        'expectedSampleIds': ['contact-left-knee-pose-0', 'contact-left-knee-pose-5'],
+        'missingSampleIds': [],
+        'samples': [{
+            'sampleId': f'contact-left-knee-pose-{index}', 'side': 'left',
+            'landmark': 'knee', 'jointName': 'left_knee', 'contactRegion': 'knee',
+            'contactState': 'direct_contact', 'surface': 'bench',
+            'visible': False, 'sourceTrackStationary': True,
+            'sourceTimeSec': index / 30., 'sourceFrameIndex': index,
+            'sourcePoseFrameIndex': index, 'sourceFps': 30.,
+        } for index in (0, 5)],
+    }
+    vis_samples = [{
+        'sampleId': f'contact-left-knee-pose-{index}', 'side': 'left',
+        'landmark': 'knee', 'jointName': 'left_knee', 'contactRegion': 'knee',
+        'sourceFrameIndex': index, 'sourcePoseFrameIndex': index,
+        'sourceFps': 30., 'sourceTimeSec': index / 30., 'visibility': 'visible',
+    } for index in (0, 5)]
+    observed = {
+        'sourceVideoSha256': digest,
+        'status': 'observed',
+        'source': 'exact_source_visual_support_observation',
+        'policyVersion': POLICY_VERSION,
+        'observation': {'leftKnee': 'stationary_support', 'leftKneeContactSurface': 'bench'},
+        'contactTimeline': timeline,
+        'nonfootVisibilityReview': _fixture_nonfoot_visibility_review(
+            digest, _fixture_review_identity(), vis_samples),
+    }
+    rows = validated_body_support_contact_timeline(observed, expected_video_sha256=digest)
+    assert rows is not None
+    assert [row['contactState'] for row in rows] == ['direct_contact', 'direct_contact']
+    assert [row['visible'] for row in rows] == [True, True]
+    assert [row['effectiveVisibility'] for row in rows] == ['visible', 'visible']
+    assert observed_body_support_contact_claims(observed, {'sourceVideoSha256': digest, 'pose': pose}) == {
+        'left_knee': 'bench',
+    }
+
+
+def test_nonfoot_visibility_review_fails_closed_on_occlusion_or_tampering():
+    from exercise_motion_pkg.body_support_observation import (
+        CONTACT_TIMELINE_POLICY_VERSION, POLICY_VERSION,
+        observed_body_support_contact_claims, validated_body_support_contact_timeline,
+    )
+
+    digest = 'b' * 64
+    pose = {
+        'sourceVideoSha256': digest,
+        'frames': [
+            {'sourceTimeSec': index / 30., 'joints': {'left_knee': [.5, .7]}}
+            for index in range(6)
+        ],
+    }
+    timeline = {
+        'schemaVersion': 1, 'policyVersion': CONTACT_TIMELINE_POLICY_VERSION,
+        'source': 'exact_source_visual_contact_timeline',
+        'sourceClock': 'video_frame_zero_seconds', 'status': 'observed',
+        'sourceVideoSha256': digest, 'complete': True,
+        'expectedSampleIds': ['contact-left-knee-pose-0', 'contact-left-knee-pose-5'],
+        'missingSampleIds': [],
+        'samples': [{
+            'sampleId': f'contact-left-knee-pose-{index}', 'side': 'left',
+            'landmark': 'knee', 'jointName': 'left_knee', 'contactRegion': 'knee',
+            'contactState': 'direct_contact', 'surface': 'bench',
+            'visible': False, 'sourceTrackStationary': True,
+            'sourceTimeSec': index / 30., 'sourceFrameIndex': index,
+            'sourcePoseFrameIndex': index, 'sourceFps': 30.,
+        } for index in (0, 5)],
+    }
+    valid_samples = [{
+        'sampleId': f'contact-left-knee-pose-{index}', 'side': 'left',
+        'landmark': 'knee', 'jointName': 'left_knee', 'contactRegion': 'knee',
+        'sourceFrameIndex': index, 'sourcePoseFrameIndex': index,
+        'sourceFps': 30., 'sourceTimeSec': index / 30., 'visibility': 'visible',
+    } for index in (0, 5)]
+    base = {
+        'sourceVideoSha256': digest,
+        'status': 'observed',
+        'source': 'exact_source_visual_support_observation',
+        'policyVersion': POLICY_VERSION,
+        'observation': {'leftKnee': 'stationary_support', 'leftKneeContactSurface': 'bench'},
+        'contactTimeline': timeline,
+    }
+    bad_reviews = {
+        'missing': None,
+        'occluded': _fixture_nonfoot_visibility_review(
+            digest, _fixture_review_identity(),
+            [{**s, 'visibility': 'occluded'} for s in valid_samples]),
+        'unknown': _fixture_nonfoot_visibility_review(
+            digest, _fixture_review_identity(),
+            [{**s, 'visibility': 'unknown'} for s in valid_samples]),
+        'wrong_sha': _fixture_nonfoot_visibility_review(
+            'c' * 64, _fixture_review_identity(), valid_samples),
+        'time_mismatch': _fixture_nonfoot_visibility_review(
+            digest, _fixture_review_identity(),
+            [{**valid_samples[0], 'sourceFrameIndex': 1, 'sourceTimeSec': 1 / 30.}, valid_samples[1]]),
+        'empty_identity': _fixture_nonfoot_visibility_review(
+            digest, {}, valid_samples),
+    }
+    for name, review in bad_reviews.items():
+        obs = {**base, **({'nonfootVisibilityReview': review} if review is not None else {})}
+        rows = validated_body_support_contact_timeline(obs, expected_video_sha256=digest)
+        expected_states = ['unknown', 'direct_contact'] if name == 'time_mismatch' else ['unknown', 'unknown']
+        expected_vis = ['unknown', 'visible'] if name == 'time_mismatch' else ['unknown', 'unknown']
+        assert [row['contactState'] for row in rows] == expected_states, name
+        assert [row['effectiveVisibility'] for row in rows] == expected_vis, name
+        assert observed_body_support_contact_claims(obs, {'sourceVideoSha256': digest, 'pose': pose}) == {}, name
+
+
+def test_observe_nonfoot_contact_visibility_uses_unmarked_crops_and_caches(tmp_path, monkeypatch):
+    import cv2
+    import hashlib
+    import numpy as np
+    from exercise_motion_pkg.body_support_observation import (
+        CONTACT_TIMELINE_POLICY_VERSION, POLICY_VERSION,
+        observe_nonfoot_contact_visibility, observed_body_support_contact_claims,
+        validated_body_support_contact_timeline,
+    )
+
+    video = tmp_path / 'selected.mp4'
+    video.write_bytes(b'exact video for nonfoot visibility test')
+    digest = hashlib.sha256(video.read_bytes()).hexdigest()
+
+    class Capture:
+        def __init__(self, _path):
+            pass
+
+        def get(self, prop):
+            return {cv2.CAP_PROP_FPS: 10., cv2.CAP_PROP_FRAME_COUNT: 6}.get(prop, 0.)
+
+        def set(self, _prop, _value):
+            pass
+
+        def read(self):
+            return True, np.full((120, 160, 3), 40, dtype=np.uint8)
+
+        def release(self):
+            pass
+
+    monkeypatch.setattr(cv2, 'VideoCapture', Capture)
+    pose = {
+        'coordinateSpace': 'normalized_image_xy',
+        'imageWidth': 160, 'imageHeight': 120,
+        'frames': [
+            {'sourceTimeSec': index / 10., 'joints': {'left_knee': [.5, .5]},
+             'jointConfidence': {'left_knee': .95}}
+            for index in range(6)
+        ],
+    }
+    timeline = {
+        'schemaVersion': 1, 'policyVersion': CONTACT_TIMELINE_POLICY_VERSION,
+        'source': 'exact_source_visual_contact_timeline',
+        'sourceClock': 'video_frame_zero_seconds', 'status': 'observed',
+        'sourceVideoSha256': digest, 'complete': True,
+        'expectedSampleIds': ['contact-left-knee-pose-0', 'contact-left-knee-pose-5'],
+        'missingSampleIds': [],
+        'samples': [{
+            'sampleId': f'contact-left-knee-pose-{index}', 'side': 'left',
+            'landmark': 'knee', 'jointName': 'left_knee', 'contactRegion': 'knee',
+            'contactState': 'direct_contact', 'surface': 'bench',
+            'visible': False, 'sourceTrackStationary': True,
+            'sourceTimeSec': index / 10., 'sourceFrameIndex': index,
+            'sourcePoseFrameIndex': index, 'sourceFps': 10.,
+        } for index in (0, 5)],
+    }
+    evidence = {
+        'sourceVideoSha256': digest,
+        'bodySupportObservation': {
+            'status': 'observed',
+            'source': 'exact_source_visual_support_observation',
+            'sourceVideoSha256': digest,
+            'policyVersion': POLICY_VERSION,
+            'observation': {'leftKnee': 'stationary_support', 'leftKneeContactSurface': 'bench'},
+            'contactTimeline': timeline,
+        },
+    }
+    calls = []
+
+    def reviewer(*, frame_paths, response_schema, **_kwargs):
+        calls.append((list(frame_paths), response_schema))
+        assert response_schema['properties']['A']['enum'] == ['visible', 'occluded', 'unknown']
+        img = cv2.imread(str(frame_paths[0]))
+        # Pure unmarked pixels: no black-outlined crosshair ring inside the scene/crop area
+        return json.dumps({'A': 'visible', 'B': 'visible'})
+
+    pose_ref = {'sourceVideoSha256': digest, 'pose': pose}
+    cache_dir = tmp_path / 'vis-cache'
+    review = observe_nonfoot_contact_visibility(video, pose_ref, evidence, reviewer, cache_dir)
+    assert review['status'] == 'observed'
+    assert review['complete'] is True
+    assert [row['visibility'] for row in review['samples']] == ['visible', 'visible']
+    assert len(calls) == 1
+
+    # Second call reuses cache without calling reviewer again.
+    review_cached = observe_nonfoot_contact_visibility(video, pose_ref, evidence, reviewer, cache_dir)
+    assert review_cached == review
+    assert len(calls) == 1
+
+    observed = {**evidence['bodySupportObservation'], 'nonfootVisibilityReview': review}
+    rows = validated_body_support_contact_timeline(observed, expected_video_sha256=digest)
+    assert [row['contactState'] for row in rows] == ['direct_contact', 'direct_contact']
+    assert [row['visible'] for row in rows] == [True, True]
+    assert observed_body_support_contact_claims(observed, pose_ref) == {'left_knee': 'bench'}
+
+
+def test_support_contact_masks_cyclic_seam_bridge_on_half_offset_cursors():
+    import numpy as np
+    from exercise_motion_pkg.support_geometry import support_contact_masks
+
+    names = ['pelvis', 'left_ankle']
+    n = 10
+    cursors = (np.arange(n * 4) + 0.5) / 4.0
+    evidence = {
+        '_materialLoopable': True,
+        'stationaryJoints': ['left_ankle'],
+        'contacts': [
+            {
+                'jointName': 'left_ankle',
+                'contactState': 'stationary_ankle',
+                'contactMotion': 'stationary',
+                'supportKind': 'observed_stationary_ankle_restraint',
+                'anchorGroupId': 'observed-stationary-ankle-restraint:left_ankle',
+                '_fitFrameBounds': [0, 0],
+                '_fitFrameCount': n,
+            },
+            {
+                'jointName': 'left_ankle',
+                'contactState': 'stationary_ankle',
+                'contactMotion': 'stationary',
+                'supportKind': 'observed_stationary_ankle_restraint',
+                'anchorGroupId': 'observed-stationary-ankle-restraint:left_ankle',
+                '_fitFrameBounds': [n - 1, n - 1],
+                '_fitFrameCount': n,
+            },
+        ],
+    }
+    masks, anchor_ids = support_contact_masks(evidence, names, len(cursors), frame_positions=cursors)
+    seam = (cursors >= n - 1) & (cursors < n)
+    assert np.any(seam)
+    assert np.all(masks[seam, 1])
+    assert all(anchor_ids[idx, 1] == 'observed-stationary-ankle-restraint:left_ankle'
+               for idx in np.flatnonzero(seam))

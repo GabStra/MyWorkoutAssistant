@@ -1751,45 +1751,40 @@ def qualified_stationary_support_runs(evidence, side, count):
     # runs can qualify even when no stationary ankle interval exists.
     material_runs, material_diagnostic = _material_region_support_runs(
         evidence, side, frame_count)
+
+    def without_ankle_evidence(reason):
+        diagnostic.update(available=bool(material_runs), reason=None if material_runs else reason,
+                          runs=material_runs, ankleEvidenceReason=reason)
+        if material_runs:
+            diagnostic['materialRegionDiagnostic'] = material_diagnostic
+        return material_runs, diagnostic
+
     record = (evidence.get('feet') or {}).get(side)
     if not isinstance(record, dict):
-        diagnostic['reason'] = 'ankle_support_record_unavailable'
-        if material_runs:
-            diagnostic.update(available=True, reason=None, runs=material_runs,
-                              materialRegionDiagnostic=material_diagnostic)
-            return material_runs, diagnostic
-        return [], diagnostic
+        return without_ankle_evidence('ankle_support_record_unavailable')
     intervals = [item for item in (record.get('contactIntervals') or [])
                  if isinstance(item, dict)
                  and item.get('contactMotion') == 'stationary'
                  and item.get('startFrame') is not None
                  and item.get('endFrame') is not None]
     if not intervals:
-        if material_runs:
-            diagnostic.update(available=True, reason=None, runs=material_runs,
-                              materialRegionDiagnostic=material_diagnostic)
-            return material_runs, diagnostic
-        diagnostic['reason'] = 'no_stationary_ankle_interval'
-        return [], diagnostic
+        return without_ankle_evidence('no_stationary_ankle_interval')
     coverage = record.get('temporalContactCoverageRatio')
     try:
         coverage = float(coverage)
     except (TypeError, ValueError, OverflowError):
         coverage = 0.
     if not np.isfinite(coverage) or coverage < INFERRED_SUPPORT_MIN_ANKLE_COVERAGE:
-        diagnostic['reason'] = 'ankle_stationarity_coverage_insufficient'
         diagnostic['temporalContactCoverageRatio'] = float(coverage)
-        return [], diagnostic
+        return without_ankle_evidence('ankle_stationarity_coverage_insufficient')
     states = fit_frame_foot_patch_states_by_side(evidence, frame_count).get(side)
     if not isinstance(states, (list, tuple)) or len(states) != frame_count:
-        diagnostic['reason'] = 'dense_foot_patch_states_unavailable'
-        return [], diagnostic
+        return without_ankle_evidence('dense_foot_patch_states_unavailable')
     patch_side = (((evidence.get('footPatchEvidence') or {}).get('feet') or {})
                   .get(side) or {})
     observations = patch_side.get('heelImageObservations')
     if not isinstance(observations, list) or len(observations) != frame_count:
-        diagnostic['reason'] = 'dense_endpoint_observations_unavailable'
-        return [], diagnostic
+        return without_ankle_evidence('dense_endpoint_observations_unavailable')
 
     # A visible observed ground row that explicitly is not stationary is a
     # motion boundary, not an occlusion gap. Stationary rows additionally name

@@ -144,6 +144,10 @@ def test_solve_coupled_forefoot_pivot_proposal_maintains_coherent_pivot_and_floo
     pts0 = rig.decode(q0)
     payload = {
         'jointNames': list(rig.names),
+        'frames': [
+            {'joints': {n: pts0[i, j].tolist() for j, n in enumerate(rig.names)}}
+            for i in range(len(pts0))
+        ],
         'nativeFootGeometry': {
             'version': 1,
             'source': 'named_smpl_rest_heel_and_toe_vertices',
@@ -208,3 +212,177 @@ def test_detect_forefoot_pivot_motion_distinguishes_heel_lift_from_flat_stance()
     lift_res = detect_forefoot_pivot_motion(pts_lift, names, floor_y=0.0)
     assert lift_res['detected'] is True
     assert set(lift_res['sides']) == {'left', 'right'}
+
+
+def test_observed_forefoot_seed_uses_returning_image_rays_without_heel_rows():
+    from exercise_motion_pkg.controlled_motion import _observed_forefoot_ray_cycle_sides
+
+    count = 24
+    names = ['left_ankle', 'right_ankle']
+    payload = {
+        'frames': [{} for _ in range(count)],
+        'loop': {'enabled': True},
+        'sourceCyclePreflight': [{
+            'selection': {'startFrame': 0, 'stopFrameExclusive': count},
+            'sourcePhase': {'required': True, 'passed': True},
+        }],
+    }
+    rays = []
+    for side_index, side in enumerate(('left', 'right')):
+        sign = 1 if side == 'left' else -1
+        for frame, angle in enumerate(sign * .4 * np.sin(np.linspace(0, np.pi, count)) ** 2):
+            rays.append({'sourceSide': side, 'ankleJointIndex': side_index, 'leftFrame': frame,
+                         'rightFrame': frame, 'alpha': 0., 'targetRay': [np.cos(angle), np.sin(angle)]})
+    constraint = {'available': True, 'sourceFootRayObservations': rays}
+    stationary = {'mode': 'stationary', 'regionRole': 'forefoot'}
+    tracks = {'version': 2, 'left': {'episodes': [stationary]}, 'right': {'episodes': [stationary]}}
+
+    assert _observed_forefoot_ray_cycle_sides(payload, constraint, tracks, names, count) == ['left', 'right']
+    assert _observed_forefoot_ray_cycle_sides(payload, {**constraint, 'sourceFootRayObservations': rays[1:]},
+                                             tracks, names, count) == ['right']
+    tracks['right'] = {'episodes': [{**stationary, 'regionRole': 'full_sole'}]}
+    assert _observed_forefoot_ray_cycle_sides(payload, constraint, tracks, names, count) == ['left']
+    assert _observed_forefoot_ray_cycle_sides({**payload, 'sourceCyclePreflight': []}, constraint,
+                                             tracks, names, count) == []
+    payload['sourceFootSupportEvidence'] = {'sourcePoseDistalAnklePolicyVersion': 1,
+                                            'feet': {'right': {'returningAnkleLiftSampleRange': [3, 20]}}}
+    for row in rays:
+        row['state'] = 'toe_only'
+    tracks['right']['episodes'].append({'mode': 'verticalOnly', 'regionRole': 'forefoot'})
+    assert _observed_forefoot_ray_cycle_sides(payload, constraint, tracks, names, count) == ['left', 'right']
+
+
+def test_coupled_ray_evidence_uses_actual_exposure_pose_and_final_heading_gate(monkeypatch):
+    from types import SimpleNamespace
+
+    from exercise_motion_pkg import coupled_trajectory_initialization as coupled
+    from exercise_motion_pkg import native_foot_observations as native
+
+    angles = np.deg2rad([4., 7., 13., 19.])
+    ankle = np.zeros((4, 3))
+    toe = np.column_stack((np.cos(angles), np.sin(angles), np.zeros(4)))
+    positions = np.zeros((4, 2, 3))
+    axes = {'left': np.zeros((4, 3))}
+    samples = np.array([0., .5, 1., 1.5])
+    observation_rows = [dict(leftFrame=int(cursor), rightFrame=int(np.ceil(cursor)), alpha=cursor % 1.,
+                             sourceSide='left', ankleJointIndex=0, footJointIndex=1,
+                             targetRay=[1., 0.], headingOffsetRadians=0.) for cursor in samples]
+    sampling_payload = {'contactFootTracks': 'verified'}
+
+    def sample_bound(payload, cursors, *, cyclic):
+        assert payload is sampling_payload and cyclic
+        np.testing.assert_array_equal(cursors, samples)
+        return positions, axes, np.ones(4)
+
+    def markers(points, names, supplied_axes, rows, geometry):
+        assert points is positions and supplied_axes is axes and rows is observation_rows
+        return {'ankle': ankle, 'toe': toe, 'heel': ankle}
+
+    monkeypatch.setattr(coupled, '_sample_playback_domain', sample_bound)
+    monkeypatch.setattr(native, 'foot_markers_from_pose', markers)
+    owner = SimpleNamespace(foot_rays={'projection': np.eye(2, 3), 'observations': observation_rows},
+                            rig=SimpleNamespace(names=['left_ankle', 'left_foot']),
+                            cyclic=True, geometry={})
+    report, reach, cursors = coupled.ProductionTrajectory.foot_ray_evidence(owner, sampling_payload, positions)
+    assert report['bySide']['left']['absoluteAngularResidualP95Degrees'] == pytest.approx(18.1)
+    assert report['headingToleranceDegrees'] == 15.
+    assert report['passed'] is False
+    np.testing.assert_array_equal(reach, np.ones(4))
+    np.testing.assert_array_equal(cursors, samples)
+
+
+def test_solve_coupled_forefoot_pivot_proposal_accepts_native_foot_tracks_shape():
+    from exercise_motion_pkg.contact_interpolation import build_native_foot_contact_tracks
+    from exercise_motion_pkg.coupled_symmetric_basis import solve_coupled_forefoot_pivot_proposal
+
+    rig = _symmetric_rig(12)
+    q0 = rig.initial.copy()
+    pts0 = rig.decode(q0)
+    floor_y = float(np.min(pts0[:, [rig.names.index('left_foot'), rig.names.index('right_foot')], 1])) - 0.025
+    geom_sides = {
+        side: {
+            'ankleToFootJointLengthMeters': 0.145,
+            'heelFromAnkleLocalMeters': [-0.037, -0.02 if side == 'left' else 0.02, -0.057],
+            'toeFromAnkleLocalMeters': [0.181, 0.01 if side == 'left' else -0.01, 0.013],
+            'footProfile': {
+                'version': 4,
+                'widthMeters': 0.108,
+                'widthMethod': 'model_region_lateral_extent_v1',
+                'confidence': 'model-derived',
+            },
+        }
+        for side in ('left', 'right')
+    }
+    geom = {
+        'version': 1,
+        'source': 'named_smpl_rest_heel_and_toe_vertices',
+        'modelSha256': '98e65c74ad9b998783132f00880d1025a8d64b158e040e6ef13a557e5098bc42',
+        'sides': geom_sides,
+    }
+    pinned = np.zeros((len(pts0), len(rig.names)), dtype=bool)
+    for side in ('left', 'right'):
+        pinned[:, rig.names.index(f'{side}_foot')] = True
+    side_axes = {
+        side: np.broadcast_to(np.array([-1., 0., 0.]), (len(pts0), 3)).copy()
+        for side in ('left', 'right')
+    }
+    evidence = {
+        'contacts': [
+            {
+                'jointName': f'{side}_foot',
+                'startFrame': 0,
+                'endFrame': len(pts0) - 1,
+                'regionRole': 'forefoot',
+                'mode': 'stationary',
+            }
+            for side in ('left', 'right')
+        ],
+    }
+    tracks, _ = build_native_foot_contact_tracks(
+        {'jointNames': list(rig.names)}, pts0, pinned, side_axes, evidence, geom, floor=floor_y, cyclic=True,
+    )
+    payload = {
+        'jointNames': list(rig.names),
+        'frames': [
+            {'joints': {n: pts0[i, j].tolist() for j, n in enumerate(rig.names)}}
+            for i in range(len(pts0))
+        ],
+        'nativeFootGeometry': geom,
+        'fixedRig': {
+            'jointNames': list(rig.names),
+            'coordinates': q0.tolist(),
+            'boneSides': {},
+            'contactFootTracks': tracks,
+        },
+    }
+    q_opt, receipt = solve_coupled_forefoot_pivot_proposal(
+        initial_coordinates=q0,
+        rig=rig,
+        payload=payload,
+        floor_y=floor_y,
+        source_joints=pts0,
+        cyclic=True,
+        harmonics=4,
+        max_nfev=4,
+        native_foot_tracks=tracks,
+        source_approval=True,
+    )
+    assert receipt['status'] == 'completed'
+    assert receipt['sourceApproval'] is True
+    assert q_opt.shape == q0.shape
+
+
+def test_coupled_smooth_basis_allows_mirrored_legs_with_asymmetric_collars():
+    rig = _symmetric_rig(16)
+    offsets = np.asarray(rig.offsets, dtype=float).copy()
+    l_col = rig.names.index('left_collar')
+    r_col = rig.names.index('right_collar')
+    offsets[l_col] = [-0.08, 0.10, 0.06]
+    offsets[r_col] = [0.05, 0.09, 0.08]
+    rig.offsets = offsets
+    basis = CoupledSmoothBasis(
+        rig, rig.initial, cyclic=True,
+        execution={'legs': 'mirrored'}, mirror_arms=False, harmonics=4,
+    )
+    assert basis.mirrored_legs is True
+    assert basis.mirrored_arms is False

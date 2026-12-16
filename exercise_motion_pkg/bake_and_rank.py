@@ -15762,6 +15762,7 @@ def pre_reconstruction_source_foot_support_evidence(
     support_refreshed = False
     if (evidence.get("sourcePoseSupportEvidencePolicyVersion")
             != SOURCE_POSE_SUPPORT_EVIDENCE_POLICY_VERSION
+            or not _source_pose_distal_ankle_policy_current(evidence, exercise_motion_contract)
             or evidence.get("sourceVideoSha256") != matching_source_hash
             or evidence.get("sourcePoseSupportContractFingerprint")
             != expected_contract_fingerprint):
@@ -15782,6 +15783,9 @@ def pre_reconstruction_source_foot_support_evidence(
                 refreshed["bodySupportObservation"] = old_body_support
         if "reviewedNegativeSupport" in evidence:
             refreshed["reviewedNegativeSupport"] = evidence["reviewedNegativeSupport"]
+        if _distal_ankle_motion_policy_applies(exercise_motion_contract):
+            refreshed = _attach_matching_cached_body_support_observation(
+                refreshed, source_video, candidate_workspace / "segment_detection" / "body_support")
         evidence = refreshed
         patch_evidence = None
         support_refreshed = True
@@ -15920,13 +15924,26 @@ def preflight_candidate_body_support(
         selected_video_path=source_video,
     )
     if caption_images is not None and status["status"] == "insufficient_evidence":
-        from .body_support_observation import observe_foot_contact_timeline
+        from .body_support_observation import (
+            observe_foot_contact_timeline,
+            observe_nonfoot_contact_visibility,
+            timeline_needs_nonfoot_visibility_review,
+        )
         if pose is not None:
             observation = dict(evidence["bodySupportObservation"])
-            observation["contactTimeline"] = observe_foot_contact_timeline(
+            timeline = observe_foot_contact_timeline(
                 source_video, pose, evidence, caption_images,
                 candidate_workspace / "segment_detection" / "body_support",
             )
+            observation["contactTimeline"] = timeline
+            if timeline_needs_nonfoot_visibility_review(timeline):
+                observation["nonfootVisibilityReview"] = observe_nonfoot_contact_visibility(
+                    source_video, pose,
+                    {**evidence, "bodySupportObservation": observation},
+                    caption_images,
+                    candidate_workspace / "segment_detection" / "body_support",
+                    contact_timeline=timeline,
+                )
             evidence["bodySupportObservation"] = observation
             status = body_support_contract_evidence_status(
                 exercise_motion_contract, evidence, source_pose=pose,
@@ -16143,6 +16160,9 @@ def authoritative_source_foot_support_evidence(
                     or fresh_evidence.get("sourcePoseSupportContractFingerprint")
                     != source_pose_support_contract_fingerprint(support_contract)):
                 fresh_evidence = None
+        if (isinstance(fresh_evidence, dict)
+                and not _source_pose_distal_ankle_policy_current(fresh_evidence, support_contract)):
+            fresh_evidence = None
         if isinstance(fresh_evidence, dict):
             # Fresh pixel analysis runs independently of reconstruction, so it
             # initially lacks the measured camera ground plane. Apply that
@@ -16188,7 +16208,8 @@ def authoritative_source_foot_support_evidence(
         if isinstance(item.settings_options, dict)
         else None
     )
-    if isinstance(settings_evidence, dict):
+    if (isinstance(settings_evidence, dict)
+            and _source_pose_distal_ankle_policy_current(settings_evidence, support_contract)):
         return dict(settings_evidence), "retained_preview_settings"
     return None, None
 
@@ -32368,6 +32389,68 @@ def _retained_source_pose_reference(
     return pose, None
 
 
+def verified_full_cut_source_phase(payload, source_pose, contract):
+    """Revalidate the selected-cut phase without altering the camera-bound pose.
+
+    The validated scalar phase can depend on live association authority which
+    cannot be serialized with the pose. Reuse it only for the identical full
+    exposure interval, never for a crop or as semantic/source clearance.
+    """
+    from .pose_fidelity import _canonical_source_pose_timeline
+
+    if not isinstance(contract, dict) or contract != payload.get("exerciseMotionContract"):
+        return None
+    mapping, _ = _retained_source_mapping(payload)
+    if mapping is None:
+        return None
+    authority = payload.get("preReconstructionSourceIntervalAuthority") or {}
+    if (authority.get("authoritative") is True
+            and authority.get("selectedSegmentSha256") != mapping["selectedSegmentSha256"]):
+        return None
+    _, clock, _ = _retained_source_clock(mapping)
+    if clock is None:
+        return None
+    try:
+        for frame, lineage, row in zip(
+                payload["frames"], mapping["selectedFrameLineage"], clock["frames"], strict=True):
+            time = parse_optional_float(frame.get("sourceTimeSec"))
+            if (frame.get("syntheticLoopBridge") or time is None or not math.isfinite(time)
+                    or frame.get("sourceFrameIndex") != row["sourceFrameIndex"]
+                    or lineage["parentSourceFrameIndex"] != row["sourceFrameIndex"]
+                    or abs(time - row["sourceTimeSec"]) > 1e-6
+                    or abs(lineage["parentSourceTimeSec"] - row["sourceTimeSec"]) > 1e-6):
+                return None
+        selection_bytes = Path(mapping["selectionReceiptPath"]).read_bytes()
+        if hashlib.sha256(selection_bytes).hexdigest() != mapping["selectionReceiptSha256"]:
+            return None
+        selection = loads_reconstruction_metadata(selection_bytes)
+        metrics = selection["exactSourcePhaseValidation"]
+        video_sha = mapping["selectedSegmentSha256"]
+        if (selection.get("selectedSegmentSha256") != video_sha
+                or not exercise_motion_contract_prompt_identity_matches(
+                    selection.get("exerciseMotionContract"), contract)
+                or metrics.get("sourceVideoSha256") != video_sha
+                or file_sha256(Path(selection["selectedSegmentPath"])) != video_sha
+                or metrics.get("validationPolicyVersion") != EXACT_SOURCE_PHASE_VALIDATION_POLICY_VERSION
+                or source_pose_endpoint_evidence_policy_version(metrics)
+                    != SOURCE_POSE_ENDPOINT_EVIDENCE_POLICY_VERSION
+                or any(metrics.get(key) is not True for key in
+                       ("required", "passed", "hasSingleMajorCycle", "hasCompleteMajorCycle", "hasReturnPhase"))
+                or not exact_source_validation_effectively_passed(metrics)):
+            return None
+        validated_pose_digest = metrics.get("sourcePoseReferenceSha256")
+        if (not validated_pose_digest
+                or validated_pose_digest != mapping.get("sourcePoseReferenceSha256")
+                or file_sha256(Path(mapping["sourcePoseReferencePath"])) != validated_pose_digest):
+            return None
+        _, error = _canonical_source_pose_timeline(source_pose, payload)
+        if error is not None:
+            return None
+    except (OSError, KeyError, TypeError, ValueError):
+        return None
+    return metrics
+
+
 def source_pose_endpoint_evidence_policy_version(metrics: dict[str, Any] | None) -> int | None:
     return parse_optional_int(
         metrics.get("sourcePoseEndpointEvidencePolicyVersion")
@@ -35094,9 +35177,12 @@ def source_pose_audit_uncertainty_is_verified_and_masked(
     frames = pose.get("frames")
     if not isinstance(frames, list) or not frames:
         return False
-    expected_count = parse_optional_int(
-        validation.get("sampleCount", validation.get("sourcePoseSampleCount", validation.get("frameCount")))
-    )
+    # Sampling can request more exposures than produced usable pose rows.
+    expected_count = parse_optional_int(validation.get("poseSampleCount"))
+    if expected_count is None:
+        expected_count = parse_optional_int(validation.get(
+            "sampleCount", validation.get("sourcePoseSampleCount", validation.get("frameCount")),
+        ))
     if expected_count is not None and expected_count != len(frames):
         return False
     saw_unknown = False
@@ -43459,32 +43545,40 @@ def source_validated_cycle_proposals(payload, source_pose, contract):
         == str(reference.get('sourceVideoSha256') or '').casefold()
         and str(mapping.get('selectedSegmentSha256') or '').casefold()
         == str((source_pose or {}).get('sourceVideoSha256') or '').casefold()
-        and str(authority.get('selectedSegmentSha256') or '').casefold()
-        == str(mapping.get('selectedSegmentSha256') or '').casefold()
     )
     contract_matches = (
         isinstance(contract, dict)
         and payload.get('exerciseMotionContract') == contract
     )
     movement_instance = authority.get('movementInstance') or {}
-    if (
+    workspace_authorized = (
         authority.get('authoritative') is True
         and authority.get('reason') == 'exact_pre_reconstruction_return_cycle_validated'
         and authority.get('exactValidationSource') in {'standalone_file', 'segment_selection_embedded'}
         and isinstance(authority.get('selectedSegmentPath'), str)
+        and authority.get('selectedSegmentSha256') == mapping.get('selectedSegmentSha256')
         and movement_instance.get('available') is True
         and movement_instance.get('trimmed') is False
-        and mapping_is_bound
-        and contract_matches
-    ):
+    )
+    if mapping_is_bound and contract_matches:
         source_preflight = selected_interval_source_phase_preflight(payload, source_pose, contract)
         source_phase = source_preflight.get('sourcePhase') or {}
-        if (
-            source_preflight.get('passed') is True
+        retained_phase = None
+        workspace_phase_valid = (
+            workspace_authorized and source_preflight.get('passed') is True
             and source_phase.get('required') is True
             and source_phase.get('passed') is True
             and source_phase.get('hasSingleMajorCycle') is True
-        ):
+        )
+        if not workspace_phase_valid:
+            retained_phase = verified_full_cut_source_phase(payload, source_pose, contract)
+            if retained_phase is not None:
+                # This is proposal evidence, not clearance or a new camera pose.
+                source_phase = {key: retained_phase[key] for key in (
+                    'required', 'passed', 'hasSingleMajorCycle', 'hasCompleteMajorCycle',
+                    'hasReturnPhase', 'reason', 'dominantJoint',
+                ) if key in retained_phase}
+        if workspace_phase_valid or retained_phase is not None:
             contract_sha = hashlib.sha256(json.dumps(
                 contract, sort_keys=True, separators=(',', ':'), ensure_ascii=False,
             ).encode('utf-8')).hexdigest()
@@ -43492,12 +43586,14 @@ def source_validated_cycle_proposals(payload, source_pose, contract):
                 'schemaVersion': 1,
                 'kind': 'verified_pre_reconstruction_source_cycle',
                 **{key: mapping[key] for key in identity_keys},
-                'authoritySelectedSegmentSha256': authority['selectedSegmentSha256'],
+                'authoritySelectedSegmentSha256': mapping['selectedSegmentSha256'],
                 'contractSha256': contract_sha,
                 'selectedFrameCount': frame_count,
                 'phaseValidationSource': authority.get('exactValidationSource'),
                 'authorityReason': authority.get('reason'),
             }
+            if retained_phase is not None:
+                proof['retainedPhaseSha256'] = exact_phase_authority_sha256(retained_phase)
             full_interval = {
                 'startFrame': 0,
                 'stopFrameExclusive': frame_count,
@@ -43760,6 +43856,14 @@ def selected_interval_source_phase_preflight(payload, source_pose, contract):
     source_phase = full_repetition_phase_completeness_metrics_from_source_pose_payload(
         observed_source, exercise_name="", ranking_payload=ranking,
         foot_orientation_tracks=foot_orientation_tracks)
+    if source_phase.get("required") is True and source_phase.get("passed") is not True:
+        retained_phase = verified_full_cut_source_phase(payload, source_pose, contract)
+        if retained_phase is not None:
+            source_phase = {key: retained_phase[key] for key in (
+                "required", "passed", "hasSingleMajorCycle", "hasCompleteMajorCycle",
+                "hasReturnPhase", "reason", "dominantJoint",
+            ) if key in retained_phase}
+            source_phase["retainedPhaseSha256"] = exact_phase_authority_sha256(retained_phase)
     output_phase = full_repetition_phase_completeness_metrics_from_payload(
         payload, exercise_name="", ranking_payload=ranking)
     source_phase_required = source_phase.get("required") is True
@@ -54700,6 +54804,7 @@ def source_pose_temporal_foot_contacts(
     joint_name: str,
     body_span: float,
     shared_ground_y: float,
+    moving_ankle_samples: frozenset[int] = frozenset(),
 ) -> list[dict[str, Any]]:
     """Detect stance intervals without treating the whole clip as one contact.
 
@@ -54740,14 +54845,15 @@ def source_pose_temporal_foot_contacts(
         local_range_ratio = math.hypot(x_range, y_range) / body_span
         near_ground = point[1] >= shared_ground_y - body_span * SOURCE_POSE_CONTACT_GROUND_HEIGHT_RATIO_THRESHOLD
         stationary.append(
-            near_ground
+            index not in moving_ankle_samples and near_ground
             and local_range_ratio <= SOURCE_POSE_CONTACT_LOCAL_RANGE_RATIO_THRESHOLD
         )
         local_ranges.append(local_range_ratio)
 
     # Bridge one missed detector sample inside an otherwise stable stance.
     for index in range(1, len(stationary) - 1):
-        if not stationary[index] and stationary[index - 1] and stationary[index + 1] and points[index] is not None:
+        if (index not in moving_ankle_samples and not stationary[index] and stationary[index - 1]
+                and stationary[index + 1] and points[index] is not None):
             stationary[index] = True
 
     intervals: list[dict[str, Any]] = []
@@ -54796,6 +54902,50 @@ def source_pose_temporal_foot_contacts(
             )
         start = None
     return intervals
+
+
+def _distal_ankle_motion_policy_applies(contract):
+    spec = observable_motion_spec_for_contract(contract) if isinstance(contract, dict) else None
+    return bool(spec and spec.get('motionPattern') == 'distal_limb_vertical'
+                and observable_motion_spec_requires_return(contract))
+
+
+def _source_pose_distal_ankle_policy_current(evidence, contract):
+    return (not _distal_ankle_motion_policy_applies(contract)
+            or evidence.get('sourcePoseDistalAnklePolicyVersion') == 1)
+
+
+def _returning_ankle_lift_samples(frames, joint_name, body_span, image_height):
+    """Qualify sustained lift separately from short-window ankle stationarity."""
+    if not isinstance(image_height, (int, float)) or not math.isfinite(image_height) or image_height <= 0.:
+        return frozenset()
+    values = []
+    for frame in frames:
+        if not isinstance(frame, dict):
+            return frozenset()
+        point = (frame.get('joints') or {}).get(joint_name)
+        confidence = parse_optional_float((frame.get('jointConfidence') or {}).get(joint_name))
+        if (not is_point3(point) or not 0. <= float(point[1]) <= 1.
+                or confidence is None or not math.isfinite(confidence) or confidence < .5):
+            return frozenset()
+        values.append(float(point[1]))
+    signal = phase_track_signal_evidence(values)
+    if not signal.get('resolved') or not signal.get('returnAdmissionResolved'):
+        return frozenset()
+    smoothed = signal['smoothedValues']
+    from .repetition_phase import complete_repetition
+    if not complete_repetition(smoothed)[0]:
+        return frozenset()
+    # Image y points down. Only a lift relative to both stance endpoints
+    # contradicts this ankle plant. Require clearance above both the measured
+    # noise envelope and a few pixels of detector ambiguity.
+    endpoint = signal['endpointSampleCount']
+    base = min(statistics.median(smoothed[:endpoint]), statistics.median(smoothed[-endpoint:]))
+    uncertainty = max(3. / image_height, .01 * body_span, 3. * signal['noiseEnvelope'])
+    lift = [index for index, value in enumerate(smoothed) if base - value > uncertainty]
+    if len(lift) < SOURCE_POSE_CONTACT_MIN_SAMPLE_COUNT:
+        return frozenset()
+    return frozenset(range(lift[0], lift[-1] + 1))
 
 
 def source_pose_temporal_forefoot_contacts(
@@ -55077,6 +55227,8 @@ def source_pose_stationary_support_evidence(
 
     foot_evidence: dict[str, Any] = {}
     temporal_contacts: list[dict[str, Any]] = []
+    distal_ankle_policy = _distal_ankle_motion_policy_applies(exercise_motion_contract)
+    continuous_ground = (exercise_motion_contract or {}).get('groundContactMode') == 'continuous'
     for side in ("left", "right"):
         joint_name = f"{side}_ankle"
         points = []
@@ -55109,19 +55261,25 @@ def source_pose_stationary_support_evidence(
         else:
             chunk_center_range_ratio = None
             endpoint_displacement_ratio = None
+        moving_ankle_samples = (_returning_ankle_lift_samples(
+            frames, joint_name, body_span, source_pose_payload.get('imageHeight'))
+            if distal_ankle_policy and temporal_resolution_sufficient
+            and source_pose_payload.get('coordinateSpace') == 'normalized_image_xy' else frozenset())
         contact_intervals = (
             source_pose_temporal_foot_contacts(
                 frames,
                 joint_name=joint_name,
                 body_span=body_span,
                 shared_ground_y=shared_ground_y,
+                moving_ankle_samples=moving_ankle_samples,
             )
             if temporal_resolution_sufficient
             else []
         )
         temporal_contacts.extend(contact_intervals)
-        if temporal_resolution_sufficient and endpoint_support_modes.intersection(
-            {"standing", "floor", "ground"}
+        if temporal_resolution_sufficient and (
+            endpoint_support_modes.intersection({"standing", "floor", "ground"})
+            or (continuous_ground and moving_ankle_samples)
         ):
             ankle_contact_indexes = {
                 index
@@ -55174,7 +55332,7 @@ def source_pose_stationary_support_evidence(
             )
         )
         continuous_support = bool(
-            coverage_ratio >= 0.60
+            not moving_ankle_samples and coverage_ratio >= 0.60
             and chunk_center_range_ratio is not None
             and endpoint_displacement_ratio is not None
             and chunk_center_range_ratio
@@ -55204,6 +55362,8 @@ def source_pose_stationary_support_evidence(
                 else 0.0
             ),
             "contactIntervals": contact_intervals,
+            **({'returningAnkleLiftSampleRange': [min(moving_ankle_samples), max(moving_ankle_samples)]}
+               if moving_ankle_samples else {}),
         }
     support_contacts: list[dict[str, Any]] = []
     contract_text = " ".join(
@@ -55373,6 +55533,7 @@ def source_pose_stationary_support_evidence(
         "contacts": temporal_contacts,
         "supportContacts": support_contacts,
         "feet": foot_evidence,
+        **({'sourcePoseDistalAnklePolicyVersion': 1} if distal_ankle_policy else {}),
     }
 
 

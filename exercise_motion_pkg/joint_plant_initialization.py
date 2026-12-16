@@ -4497,17 +4497,17 @@ def native_floor_body_height_gauge(rig, points, reference, pinned, contact_targe
 
 
 
-def _ankle_height_episodes(evidence, names, count):
+def _ankle_height_episodes(evidence, names, points):
     """Measured stationary ankle-height episodes from shared source evidence.
 
     One record per original episode, preserving the source side, joint and
     frame clock.  These are normal-axis obligations only: no world height and
     no tangential stationarity are asserted here.
     """
-    from .contact_constraints import ankle_height_only_stationary_episodes
+    from .contact_constraints import height_only_contact_contract
+    count = len(points)
     try:
-        episodes, _unmatched = ankle_height_only_stationary_episodes(
-            evidence, names, count)
+        episodes = height_only_contact_contract(points, evidence, names)['episodes']
     except (TypeError, ValueError, KeyError, AttributeError):
         return []
     result = []
@@ -4621,7 +4621,7 @@ def initialize_joint_plant_coordinates(rig, coordinates, pinned, contact_targets
         sole_evidence, rig.names, len(points))
     if ankle_height_episodes is None and height_evidence is not None:
         ankle_height_episodes = _ankle_height_episodes(
-            height_evidence, rig.names, len(points))
+            height_evidence, rig.names, points)
 
     if inferred_ground_support is None and isinstance(native_foot_tracks, dict):
         # Identify mesh-derived stance coverage from its labelled episode

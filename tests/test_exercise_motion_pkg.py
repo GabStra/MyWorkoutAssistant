@@ -53946,6 +53946,38 @@ def test_source_pose_foot_support_evidence_separates_stationary_support_from_mov
     assert evidence["contacts"][0]["endRatio"] == pytest.approx(1.0)
 
 
+def test_source_pose_support_does_not_pin_a_slow_returning_ankle_lift() -> None:
+    frames = []
+    for index in range(96):
+        phase = min(1., max(0., (index - 12) / 60))
+        frames.append({
+            'sourceTimeSec': index / 30,
+            'joints': {'nose': [.5, .1, 0.], 'pelvis': [.5, .5, 0.],
+                       'left_ankle': [.35, .9 - .025 * math.sin(math.pi * phase) ** 2, 0.],
+                       'right_ankle': [.65, .9, 0.]},
+            'jointConfidence': {'left_ankle': .98, 'right_ankle': .98},
+        })
+    pose = {'frames': frames, 'imageHeight': 360, 'coordinateSpace': 'normalized_image_xy'}
+    contract = {'groundContactMode': 'continuous', 'requiresReturnToStart': True,
+                'observableMotionSpec': {'schemaVersion': 1, 'motionPattern': 'distal_limb_vertical',
+                                         'primaryAxis': 'vertical', 'primaryMovingRegions': ['feet'],
+                                         'referenceRegions': ['knees'], 'requiresReturnToStart': True}}
+    evidence = bake_and_rank_module.source_pose_stationary_support_evidence(pose, exercise_motion_contract=contract)
+    left = evidence['feet']['left']
+    start, end = left['returningAnkleLiftSampleRange']
+    assert start < 42 < end
+    assert left['continuousSupport'] is False
+    assert len(left['contactIntervals']) == 2
+    assert all(row['sourceEndSample'] < start or row['sourceStartSample'] > end
+               for row in left['contactIntervals'])
+    assert evidence['feet']['right']['continuousSupport'] is True
+    forefoot = next(row for row in evidence['contacts'] if row['jointName'] == 'left_foot')
+    assert forefoot['supportKind'] == 'forefoot' and forefoot['verticalOnly'] is True
+    assert 'contactMotion' not in forefoot  # Candidate, not a measured plant.
+    assert bake_and_rank_module._source_pose_distal_ankle_policy_current(evidence, contract)
+    assert not bake_and_rank_module._source_pose_distal_ankle_policy_current({}, contract)
+
+
 def test_source_pose_foot_support_evidence_does_not_treat_elevated_stationary_feet_as_grounded() -> None:
     frames = [
         {

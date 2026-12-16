@@ -519,3 +519,43 @@ def test_no_observed_stance_calibration_maps_to_image_observed_3d_unobservable()
     assert applicability['bySide']['left']['status'] == 'not_applicable'
     assert applicability['bySide']['right']['status'] == 'unresolved'
     assert applicability['status'] == 'unresolved'
+
+
+def test_non_foot_support_unobserved_exempts_only_without_expected_direction_samples():
+    constraint = {
+        'available': True,
+        'sourceFootRaySideMapping': {'left': 'left', 'right': 'right'},
+        'sourceFootDirectionStateByMotionSide': {
+            'left': 'image_observed_3d_unobservable',
+            'right': 'non_foot_support_unobserved',
+        },
+        'sourceFootPitchReferenceSourceByMotionSide': {
+            'left': 'heel_unobserved',
+            'right': 'unknown',
+        },
+        'sourceFootDirectionSourceBindingByMotionSide': {
+            'left': {'available': True},
+            'right': {'available': True},
+        },
+        'sourceFootRayObservations': [{'motionSide': 'left'}],
+    }
+    applicability = motion._source_foot_direction_applicability(
+        constraint, direction_guard_required=True,
+        expected_authority_samples_by_side={'left': 0, 'right': 0},
+    )
+    assert applicability['status'] == 'not_applicable'
+    assert applicability['applicable'] is False
+    assert applicability['bySide']['right']['status'] == 'not_applicable'
+    assert applicability['bySide']['right']['reason'] == 'non_foot_support_no_foot_direction_obligation'
+    gated = motion._apply_source_foot_direction_gate(_evidence(), applicable=applicability)
+    assert gated['passed'] is True
+    assert gated['gateApplicable'] is False
+
+    # Fail closed if expected direction authority samples exist despite non-foot classification.
+    owed = motion._source_foot_direction_applicability(
+        constraint, direction_guard_required=True,
+        expected_authority_samples_by_side={'left': 0, 'right': 3},
+    )
+    assert owed['status'] == 'applicable'
+    assert owed['bySide']['right']['status'] == 'applicable'
+    assert 'expected_direction_authority_samples' in owed['bySide']['right']['obligations']

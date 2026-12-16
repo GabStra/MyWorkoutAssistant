@@ -99,18 +99,18 @@ def source_selection_clearance_is_current(
         return False
     if source_policy_version is None and source_version != manifest.get("sourceSelectionPolicyVersion"):
         return False
-    required_fields = (
-        ("sourceManifestSha256", "selectedSegmentSha256", "sourcePrepReason", "sourceManifestPath", "selectedSegmentPath")
-        if expected_status == "not_required"
-        else (
-            "sourceManifestSha256", "selectedSegmentSha256", "authorizedCandidateId",
-            "sourceManifestPath", "selectedSegmentPath", "sourceCutReviewVideoPath",
+    connected = expected_status == "cleared" and clearance.get("authority") == "connected_exact_cut_review"
+    required_fields = ("sourceManifestSha256", "selectedSegmentSha256", "sourceManifestPath", "selectedSegmentPath")
+    if expected_status == "not_required":
+        required_fields += ("sourcePrepReason",)
+    elif not connected:
+        required_fields += (
+            "authorizedCandidateId", "sourceCutReviewVideoPath",
             "sourceCutReviewVideoSha256", "sourceCutOriginalVideoPath",
             "sourceCutOriginalVideoSha256", "sourceCutReviewFrameEvidenceSha256",
             "reviewedExerciseName",
             "exerciseMotionContractSha256",
         )
-    )
     if not all(
         isinstance(clearance.get(key), str) and bool(clearance[key])
         for key in required_fields
@@ -123,12 +123,12 @@ def source_selection_clearance_is_current(
         ).strip()
         if (
             not exercise_name
-            or str(clearance.get("reviewedExerciseName") or "").strip().casefold()
-            != exercise_name.casefold()
+            or (not connected and str(clearance.get("reviewedExerciseName") or "").strip().casefold()
+                != exercise_name.casefold())
         ):
             return False
         try:
-            if expected_exercise_name is None:
+            if expected_contract is None and (connected or expected_exercise_name is None):
                 ranking = selected.get("ranking") if isinstance(selected.get("ranking"), dict) else {}
                 ranking_payload = ranking.get("payload") if isinstance(ranking.get("payload"), dict) else {}
                 candidate = selected.get("candidate") if isinstance(selected.get("candidate"), dict) else {}
@@ -158,6 +158,15 @@ def source_selection_clearance_is_current(
         )
         if expected_status == "not_required":
             return hashes_current
+        if connected:
+            from .bake_and_rank import source_selection_clearance_for_workspace
+
+            # Connected cuts bind a production checkpoint and decoded frame clock,
+            # not a scorecard frame inventory. Recheck that proof with its owner.
+            return hashes_current and clearance == source_selection_clearance_for_workspace(
+                source_manifest_path.parent.parent, required=True,
+                expected_exercise_name=exercise_name, expected_contract=expected_contract,
+            )
         frame_evidence = clearance.get("sourceCutReviewFrameEvidence")
         if not isinstance(frame_evidence, dict):
             return False

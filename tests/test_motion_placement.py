@@ -206,3 +206,29 @@ def test_cyclic_registration_shares_only_seam_stance_and_preserves_reference_tra
     np.testing.assert_allclose(traveled[0, 0]-traveled[-1, 0],
                                traveling[0]-traveling[-1], atol=5e-3)
     assert np.linalg.norm(traveled[0, 0]-traveled[-1, 0]) > .02
+
+
+def test_registration_contact_masks_excludes_requalified_ankle_lift_range():
+    from exercise_motion_pkg.controlled_motion import _registration_contact_masks
+
+    names = ['pelvis', 'left_foot', 'right_foot']
+    count = 20
+    pinned = np.zeros((count, 3), dtype=bool)
+    pinned[:, 1:] = True
+    ground = pinned.copy()
+    frames = [{'sourceFrameIndex': i + 50} for i in range(count)]
+    evidence = {
+        'sourcePoseDistalAnklePolicyVersion': 1,
+        'footPatchEvidence': {'sourceTimesSec': [i / 30.0 for i in range(count)]},
+        'feet': {
+            'left': {'returningAnkleLiftSampleRange': [4, 15]},
+            'right': {'returningAnkleLiftSampleRange': [4, 15]},
+        },
+    }
+    reg_pinned, reg_ground = _registration_contact_masks(pinned, ground, names, frames, evidence)
+    # Rest frames [0..3] and [16..19] remain registered; lift range [4..15] is freed.
+    assert reg_pinned[:4, 1:].all() and reg_pinned[16:, 1:].all()
+    assert not reg_pinned[4:16, 1:].any()
+    assert not reg_ground[4:16, 1:].any()
+    # Original masks are never mutated.
+    assert pinned[:, 1:].all() and ground[:, 1:].all()

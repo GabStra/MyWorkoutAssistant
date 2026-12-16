@@ -784,6 +784,36 @@ def test_exact_phase_manifest_commits_the_final_materialized_segment_hash(tmp_pa
     assert clearance["status"] == "cleared", clearance
 
 
+def test_connected_clearance_rechecks_proof_at_output_selection(tmp_path, monkeypatch):
+    workspace, segment, _ = _write_source_clearance_fixture(tmp_path)
+    source_manifest_path = workspace / "segment_detection" / "segment_selection.json"
+    source_manifest = json.loads(source_manifest_path.read_bytes())
+    source_manifest["connectedExactCutReview"] = {}
+    source_manifest["exerciseMotionContract"] = None
+    source_manifest.pop("sourceCutRanking")
+    source_manifest_path.write_text(json.dumps(source_manifest), encoding="utf-8")
+    proof_path = workspace / "connected-review.json"
+    proof_path.write_bytes(b"connected exact-cut proof")
+    original_digest = hashlib.sha256(proof_path.read_bytes()).hexdigest()
+
+    def recheck_connected_cut(*args, **kwargs):
+        if hashlib.sha256(proof_path.read_bytes()).hexdigest() != original_digest:
+            raise ValueError("connected_review_changed")
+        return {"parentVideoSha256": original_digest}
+
+    monkeypatch.setattr(bake, "connected_exact_cut_clearance", recheck_connected_cut)
+    clearance = bake.source_selection_clearance_for_workspace(workspace, required=True)
+    manifest = {
+        "sourceSelectionPolicyVersion": bake.SOURCE_SELECTION_POLICY_VERSION,
+        "selected": {"exerciseName": "Example", "sourceSelectionClearance": clearance},
+    }
+
+    assert clearance.get("authority") == "connected_exact_cut_review", clearance
+    assert acceptance.source_selection_clearance_is_current(manifest, selected_source_path=segment)
+    proof_path.write_bytes(b"changed connected exact-cut proof")
+    assert not acceptance.source_selection_clearance_is_current(manifest, selected_source_path=segment)
+
+
 def test_materialized_clearance_binds_selected_segment_not_review_ancestor_or_source_section(tmp_path):
     workspace, selected_segment, _ = _write_source_clearance_fixture(tmp_path)
     original_source = workspace / "source" / "source.mp4"

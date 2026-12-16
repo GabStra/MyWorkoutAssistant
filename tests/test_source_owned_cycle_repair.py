@@ -174,6 +174,62 @@ def test_source_owned_cycle_rejects_authority_for_different_selected_bytes(monke
     assert proposals == []
 
 
+def test_retained_full_cut_phase_proposes_but_does_not_clear_output(tmp_path, monkeypatch):
+    from exercise_motion_pkg.pose_fidelity import _canonical_source_pose_sha256
+
+    bake = bake_and_rank
+    payload, source, contract, _ = _bound_payload()
+    payload.pop("preReconstructionSourceIntervalAuthority")
+    camera = payload["sourcePoseCameraReference"]
+    mapping = camera["sourceTimelineMapping"]
+
+    def retain(name, contents):
+        path = tmp_path / name
+        path.write_bytes(contents if isinstance(contents, bytes) else json.dumps(contents).encode())
+        return str(path), bake.file_sha256(path)
+
+    video_path, video_sha = retain("segment.mp4", b"reviewed source")
+    source.update(sourceVideoSha256=video_sha, frames=[
+        {"sourceTimeSec": index / 30} for index in range(7)
+    ])
+    for frame, row in zip(payload["frames"], mapping["selectedFrameLineage"], strict=True):
+        frame["sourceFrameIndex"] = row["parentSourceFrameIndex"]
+    clock_path, clock_sha = retain("clock.json", {
+        "outputVideoSha256": video_sha, "outputFrameCount": 7,
+        "frames": [{"sourceFrameIndex": row["parentSourceFrameIndex"],
+                    "sourceTimeSec": row["parentSourceTimeSec"]}
+                   for row in mapping["selectedFrameLineage"]],
+    })
+    pose_path, pose_sha = retain("pose.json", {"pose": source, "sourceVideoSha256": video_sha})
+    phase = {key: True for key in ("required", "passed", "hasSingleMajorCycle",
+                                   "hasCompleteMajorCycle", "hasReturnPhase")}
+    phase.update(sourceVideoSha256=video_sha, sourcePoseReferenceSha256=pose_sha,
+                 validationPolicyVersion=bake.EXACT_SOURCE_PHASE_VALIDATION_POLICY_VERSION,
+                 sourcePoseEndpointEvidencePolicyVersion=bake.SOURCE_POSE_ENDPOINT_EVIDENCE_POLICY_VERSION)
+    selection_path, selection_sha = retain("segment_selection.json", {
+        "selectedSegmentSha256": video_sha, "selectedSegmentPath": video_path,
+        "exerciseMotionContract": contract, "exactSourcePhaseValidation": phase,
+    })
+    identity = {
+        "selectedSegmentSha256": video_sha, "parentSourceSha256": "2" * 64,
+        "selectedFrameClockReceiptSha256": clock_sha,
+        "sourcePosePayloadSha256": _canonical_source_pose_sha256(source),
+    }
+    mapping.update(identity, selectedOutputFps=30, selectedFrameClockReceiptPath=clock_path,
+                   selectionReceiptPath=selection_path, selectionReceiptSha256=selection_sha,
+                   sourcePoseReferencePath=pose_path, sourcePoseReferenceSha256=pose_sha)
+    camera["camera"]["sourceTimelineMappingIdentity"] = identity
+    monkeypatch.setattr(bake, "selected_interval_source_phase_preflight", _source_only_preflight)
+    proposals, _ = bake.source_validated_cycle_proposals(payload, source, contract)
+    choice, = proposals
+
+    assert "retainedPhaseSha256" in choice["sourceOwnedCycleAuthority"]
+    assert controlled_motion._verified_source_owned_cycle_choice(payload, choice)
+    assert "preReconstructionSourceIntervalAuthority" not in payload
+    payload["frames"][1]["sourceTimeSec"] += 1 / 30
+    assert not controlled_motion._verified_source_owned_cycle_choice(payload, choice)
+
+
 def test_validated_native_fullsole_owner_requires_articulation_guard_without_joint_pins():
     names = ["left_ankle", "left_foot"]
     track = {

@@ -109,6 +109,15 @@ def test_masked_noncritical_arm_audit_does_not_veto_complete_phase(tmp_path):
     assert source_cut_confirmation_failure_class(validation) != "pose_evidence_unresolved"
 
 
+def test_masked_audit_uses_retained_pose_count_not_requested_exposures(tmp_path):
+    validation = _masked_arm_validation(tmp_path)
+    validation.update(poseSampleCount=57, sampleCount=61)
+
+    assert exact_source_validation_effectively_passed(validation)
+    validation["poseSampleCount"] = 56
+    assert not exact_source_validation_effectively_passed(validation)
+
+
 def test_unknown_joint_still_present_in_bound_pose_fails_closed(tmp_path):
     validation = _masked_arm_validation(tmp_path)
     reference_path = validation["sourcePoseReferencePath"]

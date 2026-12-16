@@ -112,3 +112,60 @@ def test_retained_reencode_production_consumer():
         decode_rig(base, np.asarray(base["coordinates"])), axis=-1).max()
     assert world_delta < 1e-4
     print({"quarterFrameUnreachableCounts": counts, "maximumWorldDeviationMeters": world_delta})
+
+
+def test_canonical_material_mirror_handles_one_sided_ray_nonfoot_support():
+    from exercise_motion_pkg.native_material_frames import (
+        apply_canonical_material_reference_mirror,
+        material_axes,
+    )
+
+    names = ["pelvis", "left_hip", "right_hip", "left_knee", "right_knee",
+             "left_ankle", "right_ankle", "left_foot", "right_foot"]
+    parents = [-1, 0, 0, 1, 2, 3, 4, 5, 6]
+    offsets = [
+        [0., 0., 0.],
+        [-.1, -.1, 0.], [.1, -.1, 0.],
+        [0., -.4, 0.], [0., -.4, 0.],
+        [0., -.4, 0.], [0., -.4, 0.],
+        [0., -.04, .14], [0., -.04, .14],
+    ]
+    count = 6
+    current = np.zeros((count, 3 + 3 * len(names)), dtype=float)
+    current[:, 1] = 1.0
+    # Give reference coordinates an asymmetric twist on right_foot while current is mirrored.
+    reference = current.copy()
+    rf_slot = 3 + 3 * names.index("right_foot")
+    reference[:, rf_slot + 2] = 0.45
+    rig = {
+        "jointNames": names,
+        "parents": parents,
+        "order": list(range(len(names))),
+        "rotationJointNames": list(names),
+        "offsets": offsets,
+        "coordinates": current.tolist(),
+        "materialFrames": {
+            "version": 1,
+            "referenceCoordinates": reference.tolist(),
+            "referenceBoneSides": {
+                "left_ankle->left_foot": [[1., 0., 0.]] * count,
+                "right_ankle->right_foot": [[1., 0., 0.]] * count,
+            },
+            "stationaryLocalBindings": {},
+        },
+    }
+    support_evidence = {
+        "footPatchEvidence": {
+            "feet": {
+                "left": {"rayObservations": [{"frame": 0}]},
+                "right": {"rayObservations": []},
+            }
+        }
+    }
+    changed = apply_canonical_material_reference_mirror(
+        rig, {}, {"legs": "mirrored"}, support_evidence=support_evidence,
+    )
+    assert changed is True
+    axes = material_axes(rig, np.arange(count), coordinates=current)
+    # Right side axis mirrors left ([+1, 0, 0] -> axial mirror [+1, 0, 0]).
+    np.testing.assert_allclose(axes["right"], axes["left"], atol=1e-6)

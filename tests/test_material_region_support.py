@@ -60,6 +60,19 @@ def test_region_material_run_does_not_require_ankle_stationarity():
     assert diagnostic['available'] is True
 
 
+def test_short_ankle_rest_does_not_discard_independent_rolling_forefoot():
+    evidence = _evidence([_episode()])
+    evidence['feet'] = {'right': {
+        'temporalContactCoverageRatio': .3,
+        'contactIntervals': [{'contactMotion': 'stationary', 'startFrame': 0, 'endFrame': 2}],
+    }}
+    runs, diagnostic = qualified_stationary_support_runs(evidence, 'right', 10)
+    assert [(r['startFrame'], r['endFrame'], r['regionRole']) for r in runs] == [(0, 9, 'forefoot')]
+    assert diagnostic['ankleEvidenceReason'] == 'ankle_stationarity_coverage_insufficient'
+    assert runs[0]['uncertainty']['ankleStationary'] is False
+    assert runs[0]['uncertainty']['worldXyzObserved'] is False
+
+
 def test_region_material_run_merges_overlapping_windows():
     episodes = [_episode(start=0, end=12), _episode(start=3, end=15),
                 _episode(start=12, end=24)]

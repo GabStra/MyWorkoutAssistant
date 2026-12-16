@@ -50,6 +50,30 @@ def _reviewed_coarse(digest: str, contract: dict, *, review_identity: dict):
     }
 
 
+def test_distal_endpoint_review_keeps_valid_discovery_for_unreviewed_foot(tmp_path, monkeypatch):
+    from exercise_motion_pkg import foot_contact_observation as foot
+
+    video, digest, contract = _video_and_contract(tmp_path)
+    coarse = _reviewed_coarse(digest, contract, review_identity={'model': 'retained'})
+    timeline = {'sourceVideoSha256': digest, 'samples': [{'side': 'right', 'sourceFrameIndex': 0}]}
+    evidence = {'sourceVideoSha256': digest, 'sourcePoseDistalAnklePolicyVersion': 1,
+                'bodySupportObservation': coarse}
+    monkeypatch.setattr(bso, 'validated_body_support_contact_timeline', lambda *_args, **_kwargs: True)
+    monkeypatch.setattr(foot, 'observe_foot_landmarks', lambda _: {})
+
+    def classify(actual, *_args, **_kwargs):
+        scoped = actual['bodySupportObservation']
+        assert scoped['observation']['leftFoot'] == 'stationary_full_sole'
+        assert scoped['contactTimeline'] is timeline
+        return actual
+
+    monkeypatch.setattr(foot, 'add_observed_foot_contacts', classify)
+    corrected = source_support_stage.reclassify_source_foot_contacts_from_timeline(
+        evidence, timeline, video, {'frames': []})
+    assert corrected['bodySupportObservation']['contactTimeline'] is timeline
+    assert 'contactTimeline' not in coarse
+
+
 def _ready(*_args, **_kwargs):
     return {"status": "ready", "passed": True, "rejectionReasons": []}
 

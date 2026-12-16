@@ -921,6 +921,12 @@ def build_native_foot_contact_tracks(rig, keypoints, pinned_mask, side_axes, evi
         contact_spans = {}
         rolling_interval_ids = _native_visible_rolling_interval_ids(evidence, side, count)
         ordered_contacts = _priority_ordered_native_contacts(contacts, foot_name, count)
+        qualified_runs, _ = qualified_stationary_support_runs(evidence, side, count)
+        ankle_lift = ((evidence.get('feet') or {}).get(side) or {}).get('returningAnkleLiftSampleRange')
+        material_forefoot = [run for run in qualified_runs
+                             if ankle_lift and run['regionRole'] == 'forefoot'
+                             and (run.get('supportInterval') or {}).get('sourceBasis')
+                             == 'registered_source_material_texture']
         rolling = (inferred_rolling or {}).get(side)
         if (rolling and foot_name not in planes
                 and not (evidence.get('elevatedSupportSurfaces') or [])
@@ -979,6 +985,13 @@ def build_native_foot_contact_tracks(rig, keypoints, pinned_mask, side_axes, evi
                         and any(str(patch_states[frame]).casefold() == 'airborne'
                                 for frame in range(interval_start, interval_end + 1))):
                     continue
+                if any(run['startFrame'] <= interval_end and interval_start <= run['endFrame']
+                       for run in material_forefoot):
+                    # The verified region can own the material point even if
+                    # the ankle is still at rest here. Don't let an inferred
+                    # full-sole extension take that space or claim the heel.
+                    # Any directly observed full sole remains an ordinary row.
+                    continue
                 if inside and _inferred_mesh_sole_ground_eligible(evidence, side, foot_name):
                     merge_override[inside[0][0]] = (interval_start, interval_end)
                     merge_skip.update(item[0] for item in inside[1:])
@@ -1023,9 +1036,14 @@ def build_native_foot_contact_tracks(rig, keypoints, pinned_mask, side_axes, evi
         # preserved because only the named contact endpoint is fixed while the
         # heel/ankle may rotate or lift. Any overlap with an observed or
         # mesh-inferred episode is left to that stronger owner.
-        qualified_runs, _ = qualified_stationary_support_runs(evidence, side, count)
         run_groups = {}
         for run in qualified_runs:
+            if run in material_forefoot and any(
+                    contact.get('contactState') == 'full_sole'
+                    and start <= run['endFrame'] and run['startFrame'] <= end
+                    for _, contact, start, end in ordered_contacts):
+                # Don't use a region inference to overwrite a stronger sole row.
+                continue
             key = (int(run['ankleInterval']['startFrame']),
                    int(run['ankleInterval']['endFrame']),
                    str(run['regionRole']))
@@ -1038,9 +1056,49 @@ def build_native_foot_contact_tracks(rig, keypoints, pinned_mask, side_axes, evi
                 continue
             if floor is None or not np.isfinite(float(floor)):
                 continue
-            active_frames = np.unique(np.concatenate([
-                np.arange(int(run['startFrame']), int(run['endFrame']) + 1, dtype=int)
-                for run in group_runs]))
+            active_set = {
+                int(frame)
+                for run in group_runs
+                for frame in range(int(run['startFrame']), int(run['endFrame']) + 1)
+            }
+            absorbed_indices = set()
+            if group_role in {'forefoot', 'heel'}:
+                merge_candidates = []
+                for contact_index, contact, c_start, c_end in ordered_contacts:
+                    if contact_index in merge_skip or source_contact_is_ankle_height_only(contact):
+                        continue
+                    ground_contact = is_observed_ground_contact(contact, evidence)
+                    if not ground_contact and foot_name not in planes:
+                        continue
+                    if _inferred_support_state_role(contact.get('contactState')) != group_role:
+                        continue
+                    c_vert_only = (contact.get('verticalOnly') is True or
+                                   (contact.get('contactState') == 'toe_only'
+                                    and contact.get('verticalOnly') is not False))
+                    if c_vert_only or np.any(owned[c_start:c_end + 1, foot_i]):
+                        continue
+                    merge_candidates.append((contact_index, c_start, c_end))
+                changed = True
+                while changed:
+                    changed = False
+                    for contact_index, c_start, c_end in merge_candidates:
+                        if contact_index in absorbed_indices:
+                            continue
+                        contiguous = (
+                            (c_end + 1) in active_set
+                            or (c_start - 1) in active_set
+                            or (cyclic and c_start == 0 and (count - 1) in active_set)
+                            or (cyclic and c_end == count - 1 and 0 in active_set)
+                        )
+                        if contiguous:
+                            active_set.update(range(c_start, c_end + 1))
+                            absorbed_indices.add(contact_index)
+                            changed = True
+            active_frames = np.asarray(sorted(active_set), dtype=int)
+            merged_runs = [
+                {'startFrame': int(seg[0]), 'endFrame': int(seg[-1])}
+                for seg in np.split(active_frames, np.flatnonzero(np.diff(active_frames) > 1) + 1)
+            ]
             # A separately supplied support plane remains authoritative. Otherwise
             # ground-qualified stationarity is placed on the established scene
             # floor as an inference, not an observed world-height measurement.
@@ -1076,8 +1134,9 @@ def build_native_foot_contact_tracks(rig, keypoints, pinned_mask, side_axes, evi
             # Keep the existing inferred anchor identity; do not add observed
             # plane/pitch evidence or change the strict native episode schema.
             anchor_id = (f'inferred-qualified-stationary:{side}:'
-                         f'{group_start}:{group_end}')
-            for run in group_runs:
+                         f'{int(active_frames[0])}:{int(active_frames[-1])}')
+            merge_skip.update(absorbed_indices)
+            for run in merged_runs:
                 run_start, run_end = int(run['startFrame']), int(run['endFrame'])
                 episode = {
                     **binding,

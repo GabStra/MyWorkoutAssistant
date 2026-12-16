@@ -2308,3 +2308,65 @@ def test_native_lowest_admissible_batch_a_b_a_is_stateless():
     np.testing.assert_array_equal(again_a, first_a)
     np.testing.assert_array_equal(again_b, first_b)
     assert not np.array_equal(first_a, first_b)
+
+
+def test_build_native_tracks_merges_contiguous_observed_toe_with_qualified_forefoot(monkeypatch):
+    """Contiguous observed stationary forefoot boundaries merge with qualified stationary forefoot."""
+    import json
+    from pathlib import Path
+    from exercise_motion_pkg import contact_constraints
+    from exercise_motion_pkg.contact_interpolation import build_native_foot_contact_tracks
+
+    fixture = json.loads((Path(__file__).parent.parent / '.scratch'
+                          / 'goal-contact-continuation' / 'native-foot-contact-owner-v270'
+                          / 'native_material_contact_tracks_v2.json').read_text())
+    names = ['left_hip', 'right_hip', 'right_ankle', 'right_foot']
+    count = 6
+    points = np.asarray([
+        [[-.1, 1., 0.], [.1, 1., 0.], [0., .1, 0.], [0., .046, .13402119093912526]]
+        for _ in range(count)
+    ])
+    # Slight drift at frame 0 and frame 5 so unmerged boundary episodes would jump.
+    points[0, 3, 0] += 0.008
+    points[5, 3, 0] += 0.009
+    pinned = np.zeros((count, len(names)), dtype=bool)
+    pinned[:, names.index('right_foot')] = True
+    side_axes = {'right': np.repeat([[1., 0., 0.]], count, axis=0)}
+    evidence = {
+        'contacts': [
+            {
+                'jointName': 'right_ankle', 'contactState': 'stationary_ankle',
+                'contactMotion': 'stationary', 'surfaceKind': 'ground',
+                '_fitFrameBounds': [0, count - 1], '_fitFrameCount': count,
+            },
+            {
+                'jointName': 'right_foot', 'contactState': 'toe_only',
+                'contactMotion': 'stationary', 'verticalOnly': False,
+                'surfaceKind': 'ground', '_fitFrameBounds': [0, 0], '_fitFrameCount': count,
+            },
+            {
+                'jointName': 'right_foot', 'contactState': 'toe_only',
+                'contactMotion': 'stationary', 'verticalOnly': False,
+                'surfaceKind': 'ground', '_fitFrameBounds': [count - 1, count - 1], '_fitFrameCount': count,
+            },
+        ],
+    }
+    qualified_run = {
+        'startFrame': 1,
+        'endFrame': count - 2,
+        'regionRole': 'forefoot',
+        'ankleInterval': {'startFrame': 0, 'endFrame': count - 1},
+    }
+    monkeypatch.setattr(
+        contact_constraints, 'qualified_stationary_support_runs',
+        lambda ev, side, n: ([qualified_run] if side == 'right' else [], {'runs': []}),
+    )
+    tracks, _ = build_native_foot_contact_tracks(
+        {'jointNames': names}, points, pinned, side_axes, evidence,
+        fixture['nativeFootGeometry'], floor=0., cyclic=True,
+    )
+    episodes = tracks['right']['episodes']
+    assert len(episodes) == 1
+    assert episodes[0]['startFrame'] == 0
+    assert episodes[0]['endFrame'] == count - 1
+    assert episodes[0]['anchorId'] == f'inferred-qualified-stationary:right:0:{count - 1}'

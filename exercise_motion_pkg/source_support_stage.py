@@ -214,13 +214,22 @@ def reclassify_source_foot_contacts_from_timeline(
     # validated point timeline directly to the classifier without rewriting it.
     original_observation = support_evidence.get("bodySupportObservation")
     classifier_input = dict(support_evidence)
-    classifier_input["bodySupportObservation"] = timeline
+    # A bounded endpoint review is not an exhaustive review of both feet.
+    # Retain exact-cut discovery context for the unreviewed region; only
+    # the new point timeline can supply new observed contact there.
+    preserve_review_context = (support_evidence.get('sourcePoseDistalAnklePolicyVersion') == 1
+                               and isinstance(original_observation, dict)
+                               and original_observation.get('sourceVideoSha256') == digest
+                               and bso.validated_body_support_answer(original_observation) is not None)
+    updated_observation = ({**original_observation, 'contactTimeline': timeline}
+                           if preserve_review_context else original_observation)
+    classifier_input["bodySupportObservation"] = updated_observation if preserve_review_context else timeline
     refreshed = fco.add_observed_foot_contacts(
         classifier_input, fco.observe_foot_landmarks(source_video), source_pose,
         source_video_path=source_video,
     )
-    if original_observation is not None:
-        refreshed["bodySupportObservation"] = original_observation
+    if updated_observation is not None:
+        refreshed["bodySupportObservation"] = updated_observation
     return refreshed
 
 
@@ -1580,6 +1589,7 @@ def observe_source_support_stage(
     if pending_foot_stage is not None:
         return pending_foot_stage
     existing_observation = evidence.get("bodySupportObservation")
+    prior_answer = bso.validated_body_support_answer(existing_observation)
     if (contract_status.get("status") != "contradicted"
             and (bso.source_support_observation_needed(
                 source_pose, evidence, contract)
@@ -1647,6 +1657,19 @@ def observe_source_support_stage(
         if not reused_reviewed_coarse:
             steps.append("coarse_support_observation")
         evidence["bodySupportObservation"] = existing_observation
+
+    if (source_pose is not None and evidence.get('sourcePoseDistalAnklePolicyVersion') == 1
+            and prior_answer is None and bso.validated_body_support_answer(existing_observation) is not None):
+        # Pose requalification can split the ankle support before the visual
+        # review exists. Reclassify from the same raw landmarks once that
+        # independent review is available; do not restore the rejected ankle
+        # lock merely to keep the forefoot's contact candidate alive.
+        landmarks = fco.load_cached_foot_landmarks(selected_video)
+        if landmarks is not None:
+            evidence = fco.add_observed_foot_contacts(evidence, landmarks, source_pose,
+                                                      source_video_path=selected_video)
+            refreshed = True
+            steps.append('distal_ankle_review_patch_refresh')
 
     # A previously persisted dense review must also refresh its derived
     # contacts/material proof before this attempt's first readiness check.
@@ -1764,6 +1787,18 @@ def observe_source_support_stage(
                     }
                 existing_observation = dict(existing_observation)
                 existing_observation["contactTimeline"] = timeline
+                if (caption_images is not None
+                        and bso.timeline_needs_nonfoot_visibility_review(timeline)):
+                    existing_observation["nonfootVisibilityReview"] = (
+                        bso.observe_nonfoot_contact_visibility(
+                            selected_video,
+                            source_pose_reference,
+                            {**evidence, "bodySupportObservation": existing_observation},
+                            caption_images,
+                            body_support_dir,
+                            contact_timeline=timeline,
+                        )
+                    )
                 evidence["bodySupportObservation"] = existing_observation
                 refreshed = True
                 timeline_status = str(timeline.get("status") or "unknown")

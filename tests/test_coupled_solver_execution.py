@@ -105,6 +105,48 @@ def test_coarse_contact_seed_cannot_admit_or_hide_dense_family_regression(
     np.testing.assert_array_equal(_read(tmp_path / "checkpoint.pkl")["value"], start)
 
 
+def test_support_first_preserves_dense_rows_and_leaves_other_controls_for_full_solve(
+        tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from exercise_motion_pkg import coupled_solver_execution as execution
+    from exercise_motion_pkg import coupled_trajectory_initialization as initialization
+
+    start = np.zeros(7)
+    base = np.array([[-.7, 0.]])
+
+    def margins(value, *, subdivisions):
+        assert value[3:].tolist() == [0.] * 4
+        if subdivisions == 4:
+            return np.array([[0.]])
+        assert subdivisions == 64
+        return (np.array([[-.1, -.001]]) if value[0] == .2
+                else np.array([[-.4, 0.]]) if value[0] == .1 else base)
+
+    problem = SimpleNamespace(
+        joints=[0], rig=SimpleNamespace(names=["left_wrist"]), count=1, pose_size=6,
+        anchor_end=6, hard_contract_margins=margins, hard_margin_difference_replay=None,
+    )
+
+    def proposal_only(proposal_margins, reduced, *args, trial_guard, **kwargs):
+        assert len(reduced) == 3
+        unsafe, safe = np.array([.2, 0., 0.]), np.array([.1, 0., 0.])
+        assert proposal_margins(unsafe).item() == 0.
+        assert not trial_guard(unsafe)
+        assert trial_guard(safe)
+        raise TimeoutError
+
+    monkeypatch.setattr(initialization, "_observed_sparsity", lambda *a, **k: (None, None))
+    monkeypatch.setattr(execution, "restore_feasibility", proposal_only)
+    evidence = SolverEvidence(tmp_path)
+    evidence.checkpoint(start, "prepared_initial")
+    result = initialization._support_first_restoration(
+        problem, start, np.ones(7), np.ones(7, dtype=bool), base, monotonic() + 1.,
+        evidence, subdivisions=64,
+    )
+    np.testing.assert_array_equal(result, [.1, 0., 0., 0., 0., 0., 0.])
+    np.testing.assert_array_equal(_read(tmp_path / "checkpoint.pkl")["value"], start)
+
+
 def test_conic_chart_box_preserves_overlapping_corrections(tmp_path):
     pytest.importorskip("clarabel")
     from exercise_motion_pkg.coupled_solver_execution import (
@@ -1323,6 +1365,30 @@ def _production_dependency_fixture(cyclic):
     return problem, value
 
 
+def test_observed_solver_height_row_uses_one_candidate_key_mean_not_initial_height():
+    from exercise_motion_pkg.contact_constraints import height_only_contract_heights
+    from exercise_motion_pkg.coupled_trajectory_initialization import _observed_sparsity
+
+    problem, initial = _production_dependency_fixture(False)
+    joint = problem.rig.names.index('right_ankle')
+    episode = dict(episodeIndex=0, measurable=True, jointIndex=joint, startFrame=2, endFrame=7,
+                   fixedHeightMeters=None, heightMeters=100.)
+    problem.heights = [episode]
+    trial = initial.copy()
+    trial[1:problem.pose_size:problem.width] += .005
+    margins, q, sampled, _, _, cursors = problem.evaluate(trial, 4)
+    expected_mean = height_only_contract_heights(problem.rig.decode(q), {'episodes': [episode]})[0]
+    active = (cursors >= 2.) & (cursors <= 7.)
+    column = problem.labels.index('ankle_height:0')
+    unit, scale = problem.units[column]
+    assert unit == 'meters'
+    np.testing.assert_allclose(margins[active, column] * scale,
+                               1e-5 - abs(sampled[active, joint, 1] - expected_mean))
+    sparse = _observed_sparsity(problem, initial, 4, margins.shape[1])
+    first_height_row = 8*margins.shape[1] + column
+    assert sparse[first_height_row, 7*problem.width + 1]
+
+
 @pytest.mark.parametrize("cyclic", [False, True])
 def test_production_sparsity_against_uncolored_numerical_reference(cyclic):
     from scipy.optimize._numdiff import approx_derivative, group_columns
@@ -1364,9 +1430,19 @@ def test_production_sparsity_against_uncolored_numerical_reference(cyclic):
     omitted = reference[reduced_pattern.toarray() == 0]
     np.testing.assert_allclose(omitted, 0., atol=1e-7)
     np.testing.assert_allclose(colored, reference, atol=1e-6, rtol=2e-5)
-    # Seven-key neighborhoods and the image reference couple these two keys.
-    # Do not mistake a sparse matrix for evidence of fewer residual calls.
-    assert len(np.unique(group_columns(reduced_pattern))) == len(columns)
+    # Seven-key neighborhoods couple both keys across all pose/anchor columns,
+    # while region_image couples only lower-body/anchor/texture controls (not
+    # upper-body joints, so texture weights can share colors with upper-body).
+    pose_and_anchor_count = int(np.sum(columns < problem.anchor_end))
+    assert len(np.unique(group_columns(reduced_pattern))) == pose_and_anchor_count
+    foot_chain = problem._foot_chain_joint_indices()
+    foot_region_cols = [
+        i for i, col in enumerate(columns)
+        if col >= problem.pose_size
+        or (col % problem.width) < 3
+        or problem.joints[((col % problem.width) - 3) // 3] in foot_chain
+    ]
+    assert len(np.unique(group_columns(reduced_pattern[:, foot_region_cols]))) == len(foot_region_cols)
     # Also verify the actual production owner can cross the process boundary.
     restored = pickle.loads(pickle.dumps(problem))
     restored.cache = None
@@ -1450,3 +1526,132 @@ def test_observed_regions_share_exact_exposure_playback(monkeypatch):
         problem.regions = [selected]
         isolated = problem.region_margins(initial, problem.payload)[0]
         np.testing.assert_allclose(rows, isolated, rtol=0., atol=1e-12)
+
+
+def test_shortest_rotations_vectorized_parity():
+    from scipy.spatial.transform import Rotation
+    from exercise_motion_pkg.supported_contact_rig import _shortest_rotations
+
+    rng = np.random.default_rng(123)
+    src = rng.normal(size=(30, 3))
+    tgt = rng.normal(size=(30, 3))
+    src[0], tgt[0] = [1., 0., 0.], [1., 0., 0.]
+    src[1], tgt[1] = [0., 1., 0.], [0., -1., 0.]
+    src[2], tgt[2] = [0., 0., 1.], [0., 1e-13, -1.]
+    expected = np.array([
+        Rotation.align_vectors((s / np.linalg.norm(s))[None, :],
+                               (t / np.linalg.norm(t))[None, :])[0].as_matrix()
+        for s, t in zip(src, tgt, strict=True)
+    ])
+    np.testing.assert_allclose(_shortest_rotations(src, tgt), expected, rtol=0., atol=1e-12)
+    assert _shortest_rotations(np.empty((0, 3)), np.empty((0, 3))).shape == (0, 3, 3)
+    with pytest.raises(ValueError, match="undefined"):
+        _shortest_rotations(np.array([[0., 0., 0.]]), np.array([[1., 0., 0.]]))
+
+
+def test_evaluate_selected_rows_parity_and_unilateral_material_contact():
+    problem, initial = _production_dependency_fixture(True)
+    ep = dict(problem.tracks["left"]["episodes"][1])
+    ep["primitiveId"] = "wearShoe:right_ankle->right_foot"
+    ep["anchorId"] = "inferred-qualified-stationary:right:2:7"
+    problem.tracks["right"] = {
+        **problem.tracks["left"],
+        "active": [i >= ep["startFrame"] and i <= ep["endFrame"] for i in range(problem.count)],
+        "anchorIds": [ep["anchorId"] if ep["startFrame"] <= i <= ep["endFrame"] else None
+                      for i in range(problem.count)],
+        "episodes": [ep],
+    }
+    problem.tracks["left"] = {
+        **problem.tracks["left"],
+        "active": [False] * problem.count,
+        "anchorIds": [None] * problem.count,
+        "episodes": [],
+    }
+    problem.anchor_groups = []
+    problem.anchor_end = problem.pose_size
+    value = np.zeros(problem.anchor_end + problem.texture_vertex_count)
+    value[:problem.pose_size] = np.random.default_rng(11).normal(0., 1e-3, problem.pose_size)
+    with problem.hard_margin_difference_replay():
+        base = problem.hard_contract_margins(value, subdivisions=4).ravel()
+        width = len(problem.labels)
+        left_col = problem.labels.index("left_material_contact")
+        right_col = problem.labels.index("right_material_contact")
+        # Left has no active episodes so it must not inherit right's residual.
+        assert np.all(base[left_col::width] > 0.)
+        assert not np.array_equal(base[left_col::width], base[right_col::width])
+        trial = value.copy()
+        trial[3] += 5e-4
+        full = problem.hard_contract_margins(trial, subdivisions=4).ravel()
+        rows = np.unique(np.r_[
+            np.argmin(base.reshape(-1, width), axis=0) * width + np.arange(width),
+            np.arange(0, len(base), 7),
+        ])
+        selected = problem.evaluate_selected_rows(trial, 4, rows)
+        np.testing.assert_allclose(selected[rows], full[rows], rtol=0., atol=1e-13)
+
+
+def test_hinge_direction_events_sample_indices_parity():
+    from exercise_motion_pkg.physical_validation import PreparedHingeContext, hinge_direction_events
+
+    problem, initial = _production_dependency_fixture(True)
+    ref = problem.rig.decode(problem.rig.initial)
+    pts = ref.copy()
+    pts[:, problem.rig.names.index("left_knee"), 2] += 0.05
+    prepared = PreparedHingeContext()
+    full_margins = {}
+    hinge_direction_events(pts, problem.rig.names, ref, fps=30., constraint_out=full_margins, prepared=prepared)
+    sample_indices = np.array([1, 4, 7])
+    sub_margins = {}
+    hinge_direction_events(
+        pts[sample_indices], problem.rig.names, ref, fps=30.,
+        constraint_out=sub_margins, prepared=prepared, sample_indices=sample_indices)
+    assert set(sub_margins) == set(full_margins)
+    for label in full_margins:
+        np.testing.assert_allclose(sub_margins[label], full_margins[label][sample_indices], rtol=0., atol=1e-14)
+
+
+def test_colored_csr_difference_unsorted_rows_selective_and_dense_jacobian(tmp_path):
+    from scipy.optimize._numdiff import approx_derivative, group_columns
+    from exercise_motion_pkg.coupled_solver_execution import _colored_csr_difference, restore_feasibility
+
+    x = np.array([0.1, -0.2, 0.3, 0.05])
+    bounds = (np.full(4, -2.), np.full(4, 2.))
+
+    def margins(v):
+        return np.array([
+            v[0] ** 2 - v[1],
+            v[1] + 2. * v[2],
+            v[2] ** 2 - 0.1 * v[3],
+            float(np.sum(v ** 2) - 0.05),
+        ])
+
+    pattern = csr_matrix(np.array([
+        [1, 1, 0, 0],
+        [0, 1, 1, 0],
+        [0, 0, 1, 1],
+        [1, 1, 1, 1],
+    ], dtype=bool))
+    base = margins(x)
+    unsorted_rows = np.array([2, 0, 1])
+    groups = group_columns(pattern[unsorted_rows].tocsr())
+    jac = _colored_csr_difference(
+        None, x, base, bounds, pattern, groups, unsorted_rows,
+        selective_probe=lambda v, rs: np.where(np.isin(np.arange(4), rs), margins(v), 0.),
+    )
+    ref = approx_derivative(margins, x, method="2-point", bounds=bounds)
+    np.testing.assert_allclose(jac[unsorted_rows].toarray(), ref[unsorted_rows], rtol=0., atol=1e-10)
+
+    def dense_row_jac(center, b, row_ids, bnds):
+        handled = np.asarray([r for r in row_ids if r == 3], dtype=int)
+        if not handled.size:
+            return handled, None
+        row3 = approx_derivative(lambda v: margins(v)[3:4], center, method="2-point", bounds=bnds)
+        return handled, csr_matrix((row3.ravel(), np.arange(4), [0, 0, 0, 0, 4]), shape=(4, 4))
+
+    restored = restore_feasibility(
+        margins, x, bounds, pattern, monotonic() + 10., SolverEvidence(tmp_path),
+        max_nfev=15, family_width=4,
+        selective_margins=lambda v, rs: np.where(np.isin(np.arange(4), rs), margins(v), 0.),
+        dense_row_jacobian=dense_row_jac,
+    )
+    assert restored is not None and np.all(margins(restored) >= 0.)

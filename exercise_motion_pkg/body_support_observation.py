@@ -40,6 +40,8 @@ _OBSERVATION_FIELDS = {
 }
 CONTACT_TIMELINE_POLICY_VERSION = 8
 _SUPPORTED_CONTACT_TIMELINE_POLICY_VERSIONS = {5, 6, CONTACT_TIMELINE_POLICY_VERSION}
+NONFOOT_VISIBILITY_POLICY_VERSION = 1
+_NONFOOT_VISIBILITY_CHOICES = ('visible', 'occluded', 'unknown')
 _CONTACT_STATES = {'full_sole', 'forefoot', 'heel_only', 'airborne', 'unknown', 'direct_contact', 'no_contact'}
 _CONTACT_SURFACES = {'ground', 'raised_surface', 'none', 'unknown',
                      *_SUPPORT_SURFACES, *_HAND_SUPPORT_SURFACES, *_ANKLE_SUPPORT_SURFACES}
@@ -614,19 +616,36 @@ def _complete_same_source_contact_timeline(observations, *, digest, target_obser
         if not body_support_contact_timeline_is_complete(
                 observation, expected_video_sha256=digest):
             continue
-        return deepcopy(timeline)
-    return None
+        vis_review = observation.get('nonfootVisibilityReview')
+        if not (_validated_nonfoot_visibility_by_sample(
+                vis_review, expected_video_sha256=digest) is not None
+                and isinstance(vis_review, dict)
+                and (target_review is None or vis_review.get('reviewIdentity') == target_review)
+                and (live_review is None or vis_review.get('reviewIdentity') == live_review)):
+            vis_review = None
+        return deepcopy(timeline), deepcopy(vis_review)
+    return None, None
 
 
 def _with_complete_contact_timeline(result, observations, *, digest, review_identity):
     """Attach a compatible complete timeline when the result lacks one."""
+    live_review = review_identity if isinstance(review_identity, dict) and review_identity else None
+    target_review = result.get('reviewIdentity') if isinstance(result, dict) else None
     if body_support_contact_timeline_is_complete(result, expected_video_sha256=digest):
+        if result.get('nonfootVisibilityReview') is None:
+            _, carried_vis = _complete_same_source_contact_timeline(
+                observations, digest=digest, target_observation=result,
+                review_identity=review_identity)
+            if carried_vis is not None:
+                result['nonfootVisibilityReview'] = carried_vis
         return result
-    carried = _complete_same_source_contact_timeline(
+    carried, carried_vis = _complete_same_source_contact_timeline(
         observations, digest=digest, target_observation=result,
         review_identity=review_identity)
     if carried is not None:
         result['contactTimeline'] = carried
+        if carried_vis is not None and result.get('nonfootVisibilityReview') is None:
+            result['nonfootVisibilityReview'] = carried_vis
     return result
 
 
@@ -908,7 +927,8 @@ its listed surfaces, none or unknown. Do not split these into separate fields.''
                 and existing_observation.get('sourceVideoSha256') == digest
                 and existing_observation.get('reviewIdentity') == review_identity):
             for key, value in existing_observation.items():
-                if (key.startswith('contactTimeline') and isinstance(value, dict)
+                if ((key.startswith('contactTimeline') or key == 'nonfootVisibilityReview')
+                        and isinstance(value, dict)
                         and value.get('reviewIdentity') == review_identity):
                     result[key] = deepcopy(value)
     validated = validated_body_support_answer(result)
@@ -1692,6 +1712,66 @@ def _contact_timeline_batch_failure(exc, *, kind, batch_index, sample_ids):
     return entry
 
 
+def _validated_nonfoot_visibility_by_sample(review, *, expected_video_sha256=None):
+    """Validate an independent source-bound non-foot visibility review receipt."""
+    if (not isinstance(review, dict)
+            or review.get('schemaVersion') != 1
+            or review.get('policyVersion') != NONFOOT_VISIBILITY_POLICY_VERSION
+            or review.get('source') != 'exact_source_visual_nonfoot_visibility_review'
+            or review.get('sourceClock') != 'video_frame_zero_seconds'
+            or review.get('status') != 'observed'
+            or not isinstance(review.get('sourceVideoSha256'), str)
+            or not review['sourceVideoSha256']
+            or not isinstance(review.get('requestSha256'), str)
+            or not review['requestSha256']
+            or not isinstance(review.get('responseSha256'), str)
+            or not review['responseSha256']
+            or not isinstance(review.get('reviewIdentity'), dict)
+            or not review['reviewIdentity']):
+        return None
+    digest = review['sourceVideoSha256']
+    if expected_video_sha256 is not None and digest != expected_video_sha256:
+        return None
+    rows = review.get('samples')
+    if not isinstance(rows, list):
+        return None
+    by_id = {}
+    for row in rows:
+        if not isinstance(row, dict):
+            return None
+        sample_id = row.get('sampleId')
+        side = row.get('side')
+        landmark = row.get('landmark')
+        joint_name = row.get('jointName')
+        contact_region = row.get('contactRegion')
+        visibility = row.get('visibility')
+        source_frame_index = row.get('sourceFrameIndex')
+        pose_frame_index = row.get('sourcePoseFrameIndex')
+        try:
+            source_time = float(row.get('sourceTimeSec'))
+            source_fps = float(row.get('sourceFps'))
+        except (TypeError, ValueError, OverflowError):
+            return None
+        if (not isinstance(sample_id, str) or not sample_id or sample_id in by_id
+                or side not in {'left', 'right', 'center'}
+                or landmark not in {'knee', 'joint', 'region'}
+                or (joint_name is not None and (not isinstance(joint_name, str) or not joint_name))
+                or (contact_region is not None and (not isinstance(contact_region, str) or not contact_region))
+                or visibility not in _NONFOOT_VISIBILITY_CHOICES
+                or type(source_frame_index) is not int or source_frame_index < 0
+                or type(pose_frame_index) is not int or pose_frame_index < 0
+                or not np.isfinite(source_fps) or source_fps <= 0.
+                or not np.isfinite(source_time)
+                or abs(source_time - source_frame_index / source_fps) > 1e-6):
+            return None
+        by_id[sample_id] = {
+            **row,
+            'sourceTimeSec': source_time,
+            'sourceFps': source_fps,
+        }
+    return by_id
+
+
 def validated_body_support_contact_timeline(observed, *, expected_video_sha256=None,
                                             require_complete=False):
     """Return exact-video, code-timed contact rows; malformed or stale proof is absent."""
@@ -1715,6 +1795,12 @@ def validated_body_support_contact_timeline(observed, *, expected_video_sha256=N
                 or observed.get('status') != 'observed'
                 or observed.get('source') != 'exact_source_visual_support_observation'):
             return None
+    visibility_review = observed.get('nonfootVisibilityReview')
+    if visibility_review is None and isinstance(timeline, dict):
+        visibility_review = timeline.get('nonfootVisibilityReview')
+    visibility_by_id = (_validated_nonfoot_visibility_by_sample(
+        visibility_review, expected_video_sha256=digest)
+        if visibility_review is not None else None)
     rows = timeline.get('samples')
     if not isinstance(rows, list):
         return None
@@ -1806,12 +1892,26 @@ def validated_body_support_contact_timeline(observed, *, expected_video_sha256=N
                                          or surface not in {'none', 'unknown'}):
             return None
         seen.add(sample_id)
+        vis_row = visibility_by_id.get(sample_id) if visibility_by_id is not None else None
+        independently_visible = (
+            vis_row is not None
+            and vis_row.get('visibility') == 'visible'
+            and vis_row.get('side') == side
+            and vis_row.get('landmark') == landmark
+            and vis_row.get('jointName') == joint_name
+            and vis_row.get('contactRegion') == row.get('contactRegion')
+            and vis_row.get('sourceFrameIndex') == source_frame_index
+            and vis_row.get('sourcePoseFrameIndex') == pose_frame_index
+            and abs(vis_row['sourceFps'] - source_fps) <= 1e-6
+            and abs(vis_row['sourceTimeSec'] - source_time) <= 1e-6
+        )
         # This atlas's choice is the model's contact label, not an independent
         # finding that the interface was visible. Preserve it as raw evidence
-        # but do not expose it as an effective contact conclusion.
+        # until an exact-source visibility review confirms the interface was visible.
         unverified_nonfoot_label = (
             landmark in {'knee', 'joint', 'region'}
-            and state in {'direct_contact', 'no_contact'})
+            and state in {'direct_contact', 'no_contact'}
+            and not independently_visible)
         effective_state = 'unknown' if unverified_nonfoot_label else state
         effective_surface = ('unknown' if unverified_nonfoot_label else surface)
         if unverified_nonfoot_label:
@@ -1821,6 +1921,11 @@ def validated_body_support_contact_timeline(observed, *, expected_video_sha256=N
                 'rawContactState': row.get('rawContactState', state),
                 'rawContactSurface': row.get('rawContactSurface', surface),
                 'effectiveVisibility': 'unknown',
+            })
+        elif landmark in {'knee', 'joint', 'region'} and state in {'direct_contact', 'no_contact'}:
+            normalized.append({
+                **row, 'sourceTimeSec': source_time,
+                'visible': True, 'effectiveVisibility': 'visible',
             })
         else:
             normalized.append({**row, 'sourceTimeSec': source_time})
@@ -2479,6 +2584,413 @@ def observe_foot_contact_timeline(video_path, source_pose, source_foot_support_e
               'priorResponses': [*retained_responses,
                                 *([*(cached.get('priorResponses') or []), cached.get('rawResponse')]
                                   if isinstance(cached, dict) else [])]}
+    _write_contact_timeline_batch(cache, result)
+    return result
+
+
+def timeline_needs_nonfoot_visibility_review(timeline):
+    """Return True when an observed timeline contains labeled non-foot samples."""
+    if not isinstance(timeline, dict) or timeline.get('status') != 'observed':
+        return False
+    for row in timeline.get('samples') or []:
+        if not isinstance(row, dict):
+            continue
+        state = row.get('rawContactState') or row.get('contactState')
+        if row.get('landmark') in {'knee', 'joint', 'region'} and state in {'direct_contact', 'no_contact'}:
+            return True
+    return False
+
+
+def _nonfoot_visibility_prompt(batch, aliases):
+    lines = [
+        'Inspect each unmarked panel in this 2-by-2 image independently. Shown panels have code-owned A-D labels.',
+        'Ignore whether contact happens; judge ONLY whether the anatomical interface pixels are clearly visible.',
+    ]
+    for alias, candidate in zip(aliases, batch):
+        region = str(candidate.get('contactRegion') or 'region').replace('_', ' ')
+        target = region if region in {'upper back', 'pelvis', 'head'} else f"{candidate['side']} {region}"
+        surface = str(candidate.get('expectedSurface') or candidate.get('surface') or 'support surface').replace('_', ' ')
+        lines.append(
+            f'{alias}: source frame {candidate["sourceFrameIndex"]}, visibility of the interface between '
+            f'{target} and its candidate {surface}.'
+        )
+    lines.append(
+        'Return exactly one JSON property for every shown panel label, with value visible if the body surface '
+        'and its interface region are clearly unoccluded in the image, occluded if blocked or out of frame, '
+        'or unknown if too blurry or ambiguous to tell.'
+    )
+    return ' '.join(lines)
+
+
+def _nonfoot_visibility_schema(aliases):
+    return {
+        'type': 'object', 'additionalProperties': False,
+        'required': list(aliases),
+        'properties': {alias: {'type': 'string', 'enum': list(_NONFOOT_VISIBILITY_CHOICES)}
+                       for alias in aliases},
+    }
+
+
+def _nonfoot_visibility_request_fingerprint(candidates, digest, review_identity):
+    payload = {
+        'schemaVersion': 1,
+        'policyVersion': NONFOOT_VISIBILITY_POLICY_VERSION,
+        'cropPolicy': CONTACT_TIMELINE_CROP_POLICY,
+        'source': 'exact_source_visual_nonfoot_visibility_review',
+        'sourceVideoSha256': digest,
+        'reviewIdentity': review_identity,
+        'candidates': [
+            {
+                'sampleId': row['sampleId'],
+                'side': row['side'],
+                'landmark': row['landmark'],
+                'jointName': row.get('jointName'),
+                'contactRegion': row.get('contactRegion'),
+                'sourcePoseFrameIndex': int(row['sourcePoseFrameIndex']),
+                'sourceFrameIndex': int(row['sourceFrameIndex']),
+                'sourceFps': float(row['sourceFps']),
+                'sourceTimeSec': float(row['sourceTimeSec']),
+            }
+            for row in candidates
+        ],
+    }
+    return hashlib.sha256(json.dumps(
+        payload, sort_keys=True, separators=(',', ':'), ensure_ascii=False,
+    ).encode('utf-8')).hexdigest()
+
+
+def _nonfoot_visibility_crop_candidate(candidate, pose):
+    """Build an unmarked crop descriptor using exact source-pose joints."""
+    pose_index = candidate.get('sourcePoseFrameIndex')
+    frames = (pose or {}).get('frames') or []
+    point = candidate.get('point')
+    region_points = list(candidate.get('regionPoints') or [])
+    if point is None and type(pose_index) is int and 0 <= pose_index < len(frames):
+        joints = (frames[pose_index] or {}).get('joints') or {}
+        confidence = (frames[pose_index] or {}).get('jointConfidence') or {}
+        landmark = candidate.get('landmark')
+        joint_name = candidate.get('jointName')
+        contact_region = candidate.get('contactRegion')
+        if landmark in {'knee', 'joint'} and isinstance(joint_name, str):
+            raw_pt = joints.get(joint_name)
+            if isinstance(raw_pt, (list, tuple, np.ndarray)) and len(raw_pt) >= 2 and np.isfinite(raw_pt[:2]).all():
+                point = [float(raw_pt[0]), float(raw_pt[1])]
+            if joint_name.endswith('_shoulder') and not region_points:
+                region_points = [
+                    [float(joints[n][0]), float(joints[n][1])]
+                    for n in ('left_shoulder', 'right_shoulder', 'spine1', 'spine2', 'spine3',
+                              'pelvis', 'left_hip', 'right_hip')
+                    if isinstance(joints.get(n), (list, tuple, np.ndarray)) and len(joints[n]) >= 2
+                    and confidence.get(n, 0.) >= .5 and np.isfinite(joints[n][:2]).all()
+                ]
+        elif landmark == 'region' and contact_region == 'upper_back':
+            pts = [
+                [float(joints[n][0]), float(joints[n][1])]
+                for n in ('left_shoulder', 'right_shoulder', 'spine1', 'spine2', 'spine3',
+                          'pelvis', 'left_hip', 'right_hip')
+                if isinstance(joints.get(n), (list, tuple, np.ndarray)) and len(joints[n]) >= 2
+                and confidence.get(n, 0.) >= .5 and np.isfinite(joints[n][:2]).all()
+            ]
+            if pts:
+                region_points = pts
+                point = np.mean(np.asarray(pts, dtype=float), axis=0).tolist()
+        elif landmark == 'region' and contact_region == 'foot':
+            raw_pt = joints.get(f"{candidate.get('side')}_ankle")
+            if isinstance(raw_pt, (list, tuple, np.ndarray)) and len(raw_pt) >= 2 and np.isfinite(raw_pt[:2]).all():
+                point = [float(raw_pt[0]), float(raw_pt[1])]
+    if (not isinstance(point, (list, tuple)) or len(point) < 2
+            or not np.isfinite(point[:2]).all()
+            or any(v < 0. or v > 1. for v in point[:2])):
+        return None
+    contact_region = candidate.get('contactRegion')
+    if contact_region is None and isinstance(candidate.get('jointName'), str):
+        contact_region = _contact_region_for_locator(candidate['jointName'])
+    return {
+        **candidate,
+        'point': [float(point[0]), float(point[1])],
+        'regionPoints': region_points,
+        'contactRegion': contact_region,
+        'expectedSurface': candidate.get('expectedSurface') or candidate.get('rawContactSurface') or candidate.get('surface') or 'other',
+    }
+
+
+def _nonfoot_visibility_batch_response(raw, batch, alias_to_sample_id, *, allow_partial=False):
+    try:
+        answer = json.loads(raw)
+    except (TypeError, ValueError):
+        return None
+    if not isinstance(answer, dict):
+        return None
+    if not allow_partial:
+        if set(answer) != set(alias_to_sample_id) or len(answer) != len(alias_to_sample_id):
+            return None
+        answered = answer
+    else:
+        if not answer:
+            return []
+        answered = {alias: choice for alias, choice in answer.items() if alias in alias_to_sample_id}
+        if not answered:
+            return []
+    by_id = {alias_to_sample_id[alias]: choice for alias, choice in answered.items()}
+    rows = []
+    for candidate in batch:
+        vis = by_id.get(candidate['sampleId'])
+        if vis is None:
+            continue
+        if vis not in _NONFOOT_VISIBILITY_CHOICES:
+            if not allow_partial:
+                return None
+            continue
+        rows.append({
+            'sampleId': candidate['sampleId'],
+            'side': candidate['side'],
+            'landmark': candidate['landmark'],
+            'jointName': candidate.get('jointName'),
+            'contactRegion': candidate.get('contactRegion'),
+            'sourcePoseFrameIndex': int(candidate['sourcePoseFrameIndex']),
+            'sourceFrameIndex': int(candidate['sourceFrameIndex']),
+            'sourceFps': float(candidate['sourceFps']),
+            'sourceTimeSec': float(candidate['sourceTimeSec']),
+            'visibility': vis,
+        })
+    if not allow_partial and len(rows) != len(batch):
+        return None
+    return rows
+
+
+def observe_nonfoot_contact_visibility(video_path, source_pose, source_foot_support_evidence,
+                                     caption_images, cache_dir, *, contact_timeline=None):
+    """Independently review visibility (visible/occluded/unknown) on unmarked crops."""
+    from .bake_and_rank import call_caption_images_json, callable_accepts_keyword
+
+    video_path, cache_dir = Path(video_path), Path(cache_dir)
+    digest = hashlib.sha256(video_path.read_bytes()).hexdigest()
+    review_identity = _review_model_identity(caption_images)
+    evidence = source_foot_support_evidence if isinstance(source_foot_support_evidence, dict) else {}
+    pose_reference = source_pose if isinstance(source_pose, dict) else {}
+    pose = pose_reference.get('pose') if isinstance(pose_reference.get('pose'), dict) else pose_reference
+    base_fail = {
+        'schemaVersion': 1,
+        'policyVersion': NONFOOT_VISIBILITY_POLICY_VERSION,
+        'source': 'exact_source_visual_nonfoot_visibility_review',
+        'sourceVideoSha256': digest,
+        'sourceClock': 'video_frame_zero_seconds',
+        'status': 'unknown',
+        'samples': [],
+        'reviewIdentity': review_identity,
+    }
+    if (evidence.get('sourceVideoSha256') != digest
+            or pose_reference.get('sourceVideoSha256') != digest):
+        return {**base_fail, 'reason': 'nonfoot_visibility_source_identity_mismatch'}
+    existing_obs = evidence.get('bodySupportObservation')
+    timeline = (contact_timeline if contact_timeline is not None
+                else (existing_obs.get('contactTimeline') if isinstance(existing_obs, dict) else None))
+    if (not isinstance(timeline, dict)
+            or timeline.get('sourceVideoSha256') != digest
+            or timeline.get('sourceClock') != 'video_frame_zero_seconds'
+            or timeline.get('status') != 'observed'
+            or not isinstance(timeline.get('samples'), list)):
+        return {**base_fail, 'reason': 'nonfoot_visibility_timeline_unavailable'}
+    all_targets = []
+    seen_ids = set()
+    for row in timeline['samples']:
+        if not isinstance(row, dict):
+            continue
+        state = row.get('rawContactState') or row.get('contactState')
+        if row.get('landmark') not in {'knee', 'joint', 'region'} or state not in {'direct_contact', 'no_contact'}:
+            continue
+        sample_id = row.get('sampleId')
+        if not isinstance(sample_id, str) or not sample_id or sample_id in seen_ids:
+            continue
+        try:
+            fps_val = float(row.get('sourceFps'))
+            time_val = float(row.get('sourceTimeSec'))
+        except (TypeError, ValueError, OverflowError):
+            continue
+        fidx = row.get('sourceFrameIndex')
+        pidx = row.get('sourcePoseFrameIndex')
+        if (type(fidx) is not int or fidx < 0 or type(pidx) is not int or pidx < 0
+                or not np.isfinite(fps_val) or fps_val <= 0.
+                or not np.isfinite(time_val) or abs(time_val - fidx / fps_val) > 1e-6):
+            continue
+        crop_cand = _nonfoot_visibility_crop_candidate(row, pose)
+        if crop_cand is None:
+            return {**base_fail, 'reason': 'nonfoot_visibility_crop_point_unavailable'}
+        seen_ids.add(sample_id)
+        all_targets.append(crop_cand)
+    if not all_targets:
+        return {**base_fail, 'reason': 'no_nonfoot_contact_samples'}
+
+    request_sha = _nonfoot_visibility_request_fingerprint(all_targets, digest, review_identity)
+    cache = cache_dir / f'nonfoot-visibility-review-{request_sha}.json'
+    if cache.is_file():
+        try:
+            cached = json.loads(cache.read_text(encoding='utf-8'))
+        except (OSError, ValueError):
+            cached = None
+        if isinstance(cached, dict) and cached.get('requestSha256') == request_sha and cached.get('reviewIdentity') == review_identity:
+            validated = _validated_nonfoot_visibility_by_sample(cached, expected_video_sha256=digest)
+            if validated is not None and set(validated) == {row['sampleId'] for row in all_targets}:
+                return cached
+
+    if caption_images is None:
+        return {**base_fail, 'requestSha256': request_sha, 'reason': 'nonfoot_visibility_observer_unavailable'}
+    if not callable_accepts_keyword(caption_images, 'response_schema'):
+        return {**base_fail, 'requestSha256': request_sha, 'reason': 'structured_nonfoot_visibility_output_unavailable'}
+
+    import cv2
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    capture = cv2.VideoCapture(str(video_path))
+    tile_by_sample = {}
+    try:
+        fps = float(capture.get(cv2.CAP_PROP_FPS))
+        frame_count = int(capture.get(cv2.CAP_PROP_FRAME_COUNT))
+        if not np.isfinite(fps) or fps <= 0. or frame_count <= 0:
+            return {**base_fail, 'requestSha256': request_sha, 'reason': 'nonfoot_visibility_video_clock_unavailable'}
+        for candidate in all_targets:
+            frame_index = int(candidate['sourceFrameIndex'])
+            if (frame_index < 0 or frame_index >= frame_count
+                    or abs(fps - float(candidate['sourceFps'])) > 1e-6):
+                return {**base_fail, 'requestSha256': request_sha, 'reason': 'nonfoot_visibility_frame_clock_mismatch'}
+            capture.set(cv2.CAP_PROP_POS_FRAMES, frame_index)
+            ok, frame = capture.read()
+            if not ok:
+                return {**base_fail, 'requestSha256': request_sha, 'reason': 'nonfoot_visibility_frame_unavailable'}
+            rendered = _render_contact_timeline_crop(cv2, frame, candidate, mark_target=False)
+            if rendered is None:
+                return {**base_fail, 'requestSha256': request_sha, 'reason': 'nonfoot_visibility_crop_unavailable'}
+            crop, _, _, _ = rendered
+            scene = cv2.resize(frame, (crop.shape[1], max(1, round(frame.shape[0] * crop.shape[1] / frame.shape[1]))))
+            tile_by_sample[candidate['sampleId']] = cv2.vconcat([scene, crop])
+    finally:
+        capture.release()
+
+    observations = []
+    responses = []
+    batch_failures = []
+    reviewer_unavailable = False
+    batches = [all_targets[i:i + 4] for i in range(0, len(all_targets), 4)]
+    for batch_index, batch in enumerate(batches):
+        if reviewer_unavailable:
+            break
+        aliases = [chr(ord('A') + index) for index in range(len(batch))]
+        alias_to_sample_id = dict(zip(aliases, [row['sampleId'] for row in batch]))
+        labeled_tiles = [_label_contact_timeline_panel(cv2, tile_by_sample[row['sampleId']], alias)
+                         for row, alias in zip(batch, aliases)]
+        atlas_data = _assemble_contact_timeline_atlas(labeled_tiles, aliases, columns=2)
+        if atlas_data is None:
+            continue
+        atlas, _ = atlas_data
+        atlas_path = cache_dir / f'{request_sha}-nonfoot-vis-v1-{batch_index}.png'
+        if not cv2.imwrite(str(atlas_path), atlas):
+            raise OSError(f'Cannot write visibility review atlas: {atlas_path}')
+        prompt = _nonfoot_visibility_prompt(batch, aliases)
+        schema = _nonfoot_visibility_schema(aliases)
+        batch_identity = {
+            'schemaVersion': 1, 'policyVersion': NONFOOT_VISIBILITY_POLICY_VERSION,
+            'batchProtocolVersion': 'nonfoot_visibility_alias_panels_v1',
+            'requestSha256': request_sha, 'sourceVideoSha256': digest,
+            'reviewIdentity': review_identity, 'batchIndex': batch_index,
+            'sampleIds': [row['sampleId'] for row in batch],
+            'aliasToSampleId': alias_to_sample_id,
+            'atlasSha256': hashlib.sha256(atlas_path.read_bytes()).hexdigest(),
+            'promptSha256': hashlib.sha256(prompt.encode('utf-8')).hexdigest(),
+            'responseSchemaSha256': hashlib.sha256(json.dumps(
+                schema, sort_keys=True, separators=(',', ':'), ensure_ascii=False,
+            ).encode('utf-8')).hexdigest(),
+            'maxTokens': 240,
+        }
+        identity_sha = hashlib.sha256(json.dumps(
+            batch_identity, sort_keys=True, separators=(',', ':'), ensure_ascii=False,
+        ).encode('utf-8')).hexdigest()
+        batch_cache = cache_dir / f'{request_sha}-vis-batch-{identity_sha}.json'
+        try:
+            cached_batch = json.loads(batch_cache.read_text(encoding='utf-8'))
+        except (OSError, ValueError):
+            cached_batch = None
+        cached_raw = cached_batch.get('rawResponse') if isinstance(cached_batch, dict) else None
+        cached_rows = None
+        if (isinstance(cached_batch, dict)
+                and all(cached_batch.get(key) == value for key, value in batch_identity.items())
+                and isinstance(cached_raw, str)
+                and cached_batch.get('responseSha256') == hashlib.sha256(cached_raw.encode('utf-8')).hexdigest()):
+            cached_rows = _nonfoot_visibility_batch_response(
+                cached_raw, batch, alias_to_sample_id, allow_partial=True)
+        if cached_rows:
+            responses.append({'sampleIds': batch_identity['sampleIds'], 'rawResponse': cached_raw,
+                              'aliasToSampleId': alias_to_sample_id})
+            observations.extend(cached_rows)
+            continue
+        try:
+            response = call_caption_images_json(
+                caption_images, frame_paths=[atlas_path], prompt=prompt, max_tokens=240,
+                json_response=True, response_schema=schema, disable_reasoning=True,
+                temperature=0., top_p=1., top_k=1)
+        except Exception as exc:
+            batch_failures.append(_contact_timeline_batch_failure(
+                exc, kind='nonfoot_visibility', batch_index=batch_index,
+                sample_ids=batch_identity['sampleIds']))
+            reviewer_unavailable = True
+            break
+        raw_response = response if isinstance(response, str) else None
+        checkpoint = {**batch_identity, 'rawResponse': raw_response,
+                      'responseSha256': hashlib.sha256(
+                          raw_response.encode('utf-8') if raw_response is not None
+                          else repr(response).encode('utf-8')).hexdigest()}
+        _write_contact_timeline_batch(batch_cache, checkpoint)
+        responses.append({'sampleIds': batch_identity['sampleIds'], 'rawResponse': response,
+                          'aliasToSampleId': alias_to_sample_id})
+        batch_rows = _nonfoot_visibility_batch_response(
+            raw_response, batch, alias_to_sample_id, allow_partial=True) or []
+        if not batch_rows:
+            batch_failures.append({
+                'kind': 'nonfoot_visibility', 'batchIndex': batch_index,
+                'sampleIds': list(batch_identity['sampleIds']),
+                'errorType': 'InvalidResponse', 'recoverable': True,
+                'message': 'reviewer returned no row valid for this exact visibility batch',
+            })
+        observations.extend(batch_rows)
+
+    raw = json.dumps(responses)
+    rows_by_id = {row['sampleId']: row for row in observations}
+    expected_ids = [row['sampleId'] for row in all_targets]
+    missing_ids = [sid for sid in expected_ids if sid not in rows_by_id]
+    complete = not missing_ids
+    ordered_rows = [rows_by_id[sid] for sid in expected_ids if sid in rows_by_id]
+    coverage = {
+        'complete': complete,
+        'expectedSampleIds': expected_ids,
+        'missingSampleIds': missing_ids,
+        'batchFailures': batch_failures,
+    }
+    if not ordered_rows:
+        reviewer_unavailable = any(f.get('errorType') != 'InvalidResponse' for f in batch_failures)
+        result = {
+            **base_fail,
+            'reason': ('nonfoot_visibility_review_unavailable'
+                       if reviewer_unavailable else 'nonfoot_visibility_response_invalid'),
+            'requestSha256': request_sha,
+            'responseSha256': hashlib.sha256(str(raw).encode('utf-8')).hexdigest(),
+            'rawResponse': raw, 'retryable': True, **coverage,
+        }
+        if not reviewer_unavailable:
+            _write_contact_timeline_batch(cache, result)
+        return result
+    result = {
+        'schemaVersion': 1,
+        'policyVersion': NONFOOT_VISIBILITY_POLICY_VERSION,
+        'source': 'exact_source_visual_nonfoot_visibility_review',
+        'sourceVideoSha256': digest,
+        'sourceClock': 'video_frame_zero_seconds',
+        'status': 'observed',
+        'requestSha256': request_sha,
+        'responseSha256': hashlib.sha256(str(raw).encode('utf-8')).hexdigest(),
+        'samples': ordered_rows,
+        'rawResponse': raw,
+        'retryable': not complete,
+        'reviewIdentity': review_identity,
+        **coverage,
+    }
     _write_contact_timeline_batch(cache, result)
     return result
 
@@ -3815,6 +4327,7 @@ def materialize_ankle_support(payload, source_pose, *, source_video_path=None):
                              'contactMotion': 'stationary', 'verticalOnly': False,
                              'surfaceKind': answer[f'{side}AnkleContactSurface'],
                              'anchorKind': 'ankle',
+                             'anchorGroupId': f'observed-stationary-ankle-restraint:{name}',
                              'sourceTimeBasis': 'absolute_source_video',
                              'sourceClock': 'video_frame_zero_seconds',
                              'sourcePoseStartTimeSec': timestamp,
