@@ -63,33 +63,39 @@ object SyncProof {
         return android.util.Base64.encodeToString(digest.digest(), android.util.Base64.NO_WRAP)
     }
 
-    // Hash actual bytes, not the content-addressed filename or a cached modification time.
-    fun files(context: Context, profile: String): String? = runCatching {
-        val assets = File(context.filesDir, "exercise_movements")
-        val files = listOf(
-            WorkoutStoreRepository.sharedFile(context),
-            File(Profiles.directory(context, profile), "workout_store.json"),
-            File(context.filesDir, "profiles/index.json"),
-        ) + if (assets.exists()) requireNotNull(assets.listFiles()).sortedBy { it.name } else emptyList()
+    // Share a byte scan only inside one manifest pass. The post-probe pass reads everything anew.
+    private fun fileHash(file: File): String {
         val digest = MessageDigest.getInstance("SHA-256")
-        val buffer = ByteArray(65536)
-        hash(buildList {
-            add(KEY)
-            add(context.applicationInfo.sourceDir)
-            add(Locale.getDefault().toLanguageTag())
-            add(profile)
-            for (file in files) {
-                add(file.absolutePath)
-                file.inputStream().use { input ->
-                    while (true) {
-                        val count = input.read(buffer)
-                        if (count < 0) break
-                        digest.update(buffer, 0, count)
-                    }
-                }
-                add(android.util.Base64.encodeToString(digest.digest(), android.util.Base64.NO_WRAP))
+        file.inputStream().use { input ->
+            val buffer = ByteArray(65536)
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                digest.update(buffer, 0, count)
             }
-        })
+        }
+        return android.util.Base64.encodeToString(digest.digest(), android.util.Base64.NO_WRAP)
+    }
+
+    private fun sharedFiles(context: Context): String = hash(buildList {
+        add(KEY)
+        add(SyncCompatibility.CONTRACT)
+        add(SyncCompatibility.installation(context))
+        add(Locale.getDefault().toLanguageTag())
+        add(fileHash(WorkoutStoreRepository.sharedFile(context)))
+        add(fileHash(File(context.filesDir, "profiles/index.json")))
+        val assets = File(context.filesDir, "exercise_movements")
+        if (assets.exists()) for (file in requireNotNull(assets.listFiles()).sortedBy { it.name }) {
+            add(file.name)
+            add(fileHash(file))
+        }
+    })
+
+    private fun profileFiles(context: Context, profile: String, shared: String): String =
+        hash(listOf(shared, profile, fileHash(File(Profiles.directory(context, profile), "workout_store.json"))))
+
+    fun files(context: Context, profile: String): String? = runCatching {
+        profileFiles(context, profile, sharedFiles(context))
     }.onFailure { android.util.Log.d("DataLayerSync", "No stable file proof", it) }.getOrNull()
 
     private fun schema(db: SupportSQLiteDatabase) =
@@ -134,6 +140,7 @@ object SyncProof {
     fun manifest(context: Context, validate: (Receipt, String) -> Boolean): String? = runCatching {
         val profiles = Profiles.profiles(context).map { it.id }.sorted()
         require(profiles.isNotEmpty() && profiles.distinct() == profiles)
+        val shared by lazy { sharedFiles(context) }
         val snapshots = profiles.map { profile ->
             val db = database(context, profile)
             val raw = read(db)
@@ -146,7 +153,7 @@ object SyncProof {
                         fence.getLong(1) == receipt.generation && !fence.moveToNext())
                 }
             }
-            require(raw == encodeSeal(db, receipt, seal.node, requireNotNull(files(context, profile))))
+            require(raw == encodeSeal(db, receipt, seal.node, profileFiles(context, profile, shared)))
             Triple(db, raw, seal)
         }
         hash(snapshots.map { (db, raw, seal) ->

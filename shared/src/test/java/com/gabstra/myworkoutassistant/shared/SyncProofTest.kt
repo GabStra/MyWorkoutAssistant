@@ -40,6 +40,8 @@ class SyncProofTest {
         SyncProof.finish(context, receipt, "peer", files, marker)
         val confirmed = manifest()
         assertNotNull(confirmed)
+        context.applicationInfo.sourceDir = "/updated/base.apk"
+        assertEquals(confirmed, manifest())
         assertNull(SyncProof.manifest(context) { _, _ -> false })
         movement.writeText("two")
         assertNull(manifest())
@@ -48,6 +50,11 @@ class SyncProofTest {
         try { edit() } finally { db.endTransaction() }
         assertEquals(confirmed, manifest())
         edit()
+        assertNull(manifest())
+        val fresh = requireNotNull(SyncProof.begin(context, id))
+        SyncProof.finish(context, receipt, "peer", files, fresh)
+        assertEquals(confirmed, manifest())
+        check(File(context.noBackupFilesDir, "sync-installation-v1").delete())
         assertNull(manifest())
     }
 }

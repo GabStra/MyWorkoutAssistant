@@ -1,3 +1,5 @@
+import java.security.MessageDigest
+
 plugins {
     id("com.android.library")
     id("com.google.devtools.ksp")
@@ -17,7 +19,31 @@ kotlin {
     jvmToolchain(21)
 }
 
+// Cache validity follows sync semantics, not a version name, Git SHA or APK install path.
+// Include persisted models, migrations, codecs, validators, both ends of the protocol and
+// dependency/optimizer inputs. Resource-only and app presentation changes don't invalidate it.
+val syncInputs = rootProject.fileTree(".") {
+    include("shared/src/main/java/**/*.kt", "shared/src/main/java/**/*.java")
+    exclude("shared/src/main/java/**/composables/**", "**/SyncPhaseLabel.kt")
+    for (module in listOf("mobile", "wearos")) {
+        include("$module/src/main/java/**/sync/**/*.kt", "$module/src/main/java/**/DataLayerListenerService.kt")
+    }
+    include("build.gradle.kts", "*/build.gradle.kts", "gradle/libs.versions.toml",
+        "gradle/wrapper/gradle-wrapper.properties", "*.pro", "*/proguard-rules.pro", "*/consumer-rules.pro")
+}
+val syncContract = MessageDigest.getInstance("SHA-256").run {
+    val inputs = syncInputs.files.sortedBy { it.relativeTo(rootDir).invariantSeparatorsPath }
+    check(inputs.any { it.name == "SyncProof.kt" } && inputs.count { it.name == "DataLayerListenerService.kt" } >= 2)
+    for (input in inputs) {
+        update(input.relativeTo(rootDir).invariantSeparatorsPath.toByteArray())
+        update(0.toByte())
+        update(MessageDigest.getInstance("SHA-256").digest(input.readText().replace("\r\n", "\n").toByteArray()))
+    }
+    digest().joinToString("") { "%02x".format(it) }
+}
+
 android {
+    buildFeatures { buildConfig = true }
     namespace = "com.gabstra.myworkoutassistant.shared"
     compileSdk {
         version = release(37) { minorApiLevel = 1 }
@@ -25,6 +51,7 @@ android {
 
     defaultConfig {
         minSdk = 30
+        buildConfigField("String", "SYNC_CONTRACT", "\"$syncContract\"")
         consumerProguardFiles("consumer-rules.pro")
     }
 

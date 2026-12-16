@@ -106,6 +106,16 @@ internal object HistoryProofCache {
         db.execSQL("""CREATE TABLE IF NOT EXISTS sync_history_proof (
             historyId TEXT PRIMARY KEY NOT NULL, format INTEGER NOT NULL, digest TEXT NOT NULL,
             sampleless TEXT NOT NULL, components TEXT NOT NULL)""")
+        // Existing format-1 entries use the same canonical projection. From this rollout on,
+        // don't carry derived hashes across incompatible validators, even if FORMAT is unchanged.
+        db.execSQL("CREATE TABLE IF NOT EXISTS sync_history_contract (id INTEGER PRIMARY KEY, value TEXT NOT NULL)")
+        val contract = db.query("SELECT value FROM sync_history_contract WHERE id=1").use {
+            if (it.moveToFirst()) it.getString(0) else null
+        }
+        if (contract != SyncCompatibility.CONTRACT) {
+            if (contract != null) db.execSQL("DELETE FROM sync_history_proof")
+            db.execSQL("INSERT OR REPLACE INTO sync_history_contract VALUES (1, ?)", arrayOf(SyncCompatibility.CONTRACT))
+        }
         for (table in tables) {
             val key = if (table == "workout_history") "id" else "workoutHistoryId"
             for (event in listOf("INSERT", "UPDATE", "DELETE")) {
