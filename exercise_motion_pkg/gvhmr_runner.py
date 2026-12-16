@@ -108,9 +108,11 @@ class GvhmrRunResult:
     warm_worker_job_id: str | None = None
     warm_worker_session_dir: Path | None = None
     stage_identity: dict[str, Any] | None = None
+    worker_startup: dict[str, Any] | None = None
 
     def timing_payload(self) -> dict[str, Any]:
         return {
+            "workerStartup": self.worker_startup,
             "elapsedSeconds": round(self.elapsed_seconds, 3),
             "returncode": self.returncode,
             "useDocker": True,
@@ -134,6 +136,20 @@ class GvhmrRunResult:
         }
 
 
+def read_worker_startup(session_dir: Path) -> dict[str, Any] | None:
+    """The worker's one-time startup record (launch-to-ready phases), not a per-job cost.
+
+    The same worker serves many jobs; the record repeats on each result so a reader can tell a
+    job that paid for startup (first on that worker) from reuse, by comparing readyAt/pid.
+    """
+    try:
+        ready = json.loads((session_dir / "ready.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    keys = ("pid", "loadSeconds", "gpuName", "stageMode", "imageIdentity", "startupTimings", "startupResources")
+    return {key: ready[key] for key in keys if key in ready}
+
+
 @dataclass(frozen=True)
 class GvhmrPreprocessResult:
     preprocess_manifest: Path
@@ -142,10 +158,12 @@ class GvhmrPreprocessResult:
     timings: dict[str, float]
     worker_session_dir: Path
     gpu_lock_wait_seconds: float
+    worker_startup: dict[str, Any] | None = None
 
     def timing_payload(self) -> dict[str, Any]:
         return {
             "stage": "preprocess",
+            "workerStartup": self.worker_startup,
             "elapsedSeconds": round(self.elapsed_seconds, 3),
             "timings": self.timings,
             "preprocessManifest": str(self.preprocess_manifest),
@@ -352,6 +370,7 @@ def run_gvhmr_preprocess_stage(
                  if isinstance(v, (int, float)) and not isinstance(v, bool)},
         worker_session_dir=session_dir,
         gpu_lock_wait_seconds=gpu_lock_wait,
+        worker_startup=read_worker_startup(session_dir),
     )
 
 
@@ -402,6 +421,7 @@ def run_gvhmr_prediction_stage(
         timeout_seconds=resolve_gvhmr_warm_worker_timeout_seconds(warm_worker_timeout_seconds),
         warm_worker=True, warm_worker_job_id=job_id,
         warm_worker_session_dir=session_dir, stage_identity=stage_identity,
+        worker_startup=read_worker_startup(session_dir),
     )
 
 
@@ -552,6 +572,7 @@ def run_gvhmr_with_warm_worker(
         warm_worker_job_id=job_id,
         warm_worker_session_dir=session_dir,
         stage_identity=stage_identity,
+        worker_startup=read_worker_startup(session_dir),
     )
 
 
@@ -690,18 +711,20 @@ def _run_gvhmr_locally_queued(
     ) as stderr_handle:
         with gpu_stage_lock(stage="gvhmr", device=exclusive_gpu_device()) as gpu_lock_wait_seconds:
             with reconstruction_docker_run_lock(enabled=True) as lock_wait_seconds:
-                returncode = run_reconstruction_process(
-                    command,
-                    cwd=str(Path(__file__).resolve().parent),
-                    stdout=stdout_handle,
-                    stderr=stderr_handle,
-                    timeout_seconds=timeout_with_candidate_deadline(
-                        timeout,
-                        candidate_deadline,
-                        stage_name="GVHMR reconstruction",
-                    ),
-                    docker_container_name=docker_container_name,
-                )
+                from .gvhmr_prepare import claim
+                job = claim(input_video, output_root, docker_image, docker_gpus, docker_shm_size)
+                remaining = timeout_with_candidate_deadline(
+                    timeout, candidate_deadline, stage_name="GVHMR reconstruction")
+                if job is not None:
+                    command = job.command
+                    returncode = job.run(input_video, output_root, static_camera, remaining,
+                                         stdout_handle, stderr_handle)
+                else:
+                    returncode = run_reconstruction_process(
+                        command, cwd=str(Path(__file__).resolve().parent),
+                        stdout=stdout_handle, stderr=stderr_handle, timeout_seconds=remaining,
+                        docker_container_name=docker_container_name,
+                    )
     elapsed = time.perf_counter() - started
     if returncode != 0:
         raise RuntimeError(

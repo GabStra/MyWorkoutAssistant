@@ -197,3 +197,26 @@ def test_run_gvhmr_locally_dispatches_to_warm_worker(monkeypatch, tmp_path: Path
     assert captured["warm_worker_timeout_seconds"] == 1200.0
     assert captured["docker_image"] == "myworkoutassistant/gvhmr:torch2.3-cu121"
     assert captured["stage_identity"]["candidateId"] == "candidate-b"
+
+
+def test_prepare_claim_requires_exact_ready_runtime(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from exercise_motion_pkg import gvhmr_prepare as prep, gpu_lock
+
+    monkeypatch.setattr(gpu_lock, 'exclusive_gpu_device', lambda: None)
+    job = SimpleNamespace(root=tmp_path, image='image', image_id='id', gpus='all',
+                          shm='8g', outputs=tmp_path, process=SimpleNamespace(poll=lambda: None))
+    monkeypatch.setattr(prep, '_pending', {'name': job})
+    monkeypatch.setattr(prep, '_image_id', lambda _: 'id')
+
+    def attempt(root=tmp_path):
+        return prep.claim(root/'input.mp4', tmp_path/'out', 'image', 'all', '8g')
+
+    assert attempt() is None
+    (tmp_path/'.prepared').touch()
+    assert attempt(tmp_path.parent) is None
+    monkeypatch.setattr(prep, '_image_id', lambda _: 'retagged')
+    assert attempt() is None
+    monkeypatch.setattr(prep, '_image_id', lambda _: 'id')
+    assert attempt() is job
+    assert attempt() is None
