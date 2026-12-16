@@ -7,6 +7,8 @@ import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.util.UUID
+import java.util.Locale
+import java.security.MessageDigest
 
 /**
  * Makes every plan's [WorkoutPlan.workoutIds] match the workouts that explicitly reference it.
@@ -190,9 +192,48 @@ class WorkoutStoreRepository(
 
     companion object {
         private val storeLock = Any()
+        private var nextCatalog: ValidatedStoreReference.Catalog? = null
         private const val FILENAME = "workout_store.json"
 
         fun sharedFile(context: Context): File = File(context.filesDir, FILENAME)
+
+        /**
+         * After an update, verify the local split representation with the new codec once.
+         * Decode the catalog just once, off the writer lock. No migration or save is allowed
+         * here: noncanonical inputs go through the normal transactional sync path instead.
+         */
+        fun prepareSyncStores(context: Context, profiles: List<String>, stop: () -> Boolean = { false }) {
+            val shared = sharedFile(context)
+            if (profiles.isEmpty() || !shared.isFile || stop()) return
+            val locale = Locale.getDefault()
+            val source = shared.readBytes()
+            val repo = WorkoutStoreRepository(context.filesDir)
+            // Membership repair operates only on the shared plans and workouts.
+            val catalog = repo.migrateWorkoutStore(
+                fromJSONToWorkoutStore(source.decodeToString(throwOnInvalidSequence = true)),
+            ).sharedContentOnly()
+            if (!source.contentEquals(fromWorkoutStoreToJSON(catalog).toByteArray())) return
+            val sha = MessageDigest.getInstance("SHA-256")
+            val sharedHash = sha.digest(source)
+            for (profile in profiles) {
+                if (stop() || locale != Locale.getDefault()) return
+                val directory = Profiles.directory(context, profile)
+                val personal = File(directory, FILENAME)
+                if (!personal.isFile) continue
+                val settings = personal.readBytes()
+                val decoded = fromJSONToWorkoutStore(settings.decodeToString(throwOnInvalidSequence = true))
+                val resolved = catalog.mergedWithPersonalSettingsOf(decoded)
+                if (!settings.contentEquals(fromWorkoutStoreToJSON(resolved.personalSettingsOnly()).toByteArray())) continue
+                val proof = ValidatedStoreReference.local(context, profile, resolved) ?: continue
+                synchronized(storeLock) {
+                    if (locale != Locale.getDefault()) return
+                    // Bind to the bytes actually decoded, not a second read that could have raced
+                    // a save. A changed pair can never match this proof at consumption time.
+                    val captured = proof.fingerprint(sharedHash, sha.digest(settings))
+                    if (captured.contentEquals(proof.fingerprint(shared, personal))) proof.remember(captured, resolved)
+                }
+            }
+        }
 
         fun forActiveProfile(context: Context): WorkoutStoreRepository {
             val app = context.applicationContext
@@ -287,12 +328,21 @@ class WorkoutStoreRepository(
     /** Check and apply a phone snapshot under the same lock, with no second read or validation gap. */
     fun applySyncSnapshot(
         reference: ValidatedStoreReference? = null,
+        hasFollowUp: Boolean = false,
         transform: (WorkoutStore) -> WorkoutStore?,
     ): Boolean = synchronized(storeLock) {
         val shared = File(sharedFilesDir, FILENAME)
         val personal = File(filesDir, FILENAME)
+        val catalog = nextCatalog
+        nextCatalog = null
         val before = if (isSplit) reference?.fingerprint(shared, personal) else null
-        if (reference != null && before != null && reference.matches(before)) return@synchronized true
+        if (reference != null && before != null &&
+            (reference.matches(before) ||
+                (catalog != null && reference.reuseCatalog(catalog, shared, personal, before)))
+        ) {
+            if (hasFollowUp) nextCatalog = catalog
+            return@synchronized true
+        }
 
         val next = transform(getWorkoutStore())?.let(::migrateWorkoutStore) ?: return@synchronized false
         if (!isSplit) {
@@ -303,6 +353,7 @@ class WorkoutStoreRepository(
             // Never certify new bytes based on an apply that read a different pair.
             if (reference != null && before != null && before.contentEquals(reference.fingerprint(shared, personal))) {
                 reference.remember(before, next)
+                if (hasFollowUp) nextCatalog = reference.catalog(shared, next)
             }
         }
         false

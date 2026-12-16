@@ -2511,7 +2511,9 @@ class DataLayerListenerService : WearableListenerService() {
                                                 previousFence, pendingJournal, senderRetired,
                                             )
                                             val beforeFiles = SyncProof.files(applicationContext, targetProfileId)
-                                            val reusedStore = targetWorkoutStoreRepository.applySyncSnapshot(reference) { currentStore ->
+                                            val reusedStore = targetWorkoutStoreRepository.applySyncSnapshot(
+                                                reference, hasFollowUp = followUpTransactions.hasFollowUp(transactionId),
+                                            ) { currentStore ->
                                                 val incoming = if (payloadHasWorkoutStore) body.resolve(currentStore, appBackup.WorkoutStore) else null
                                                 val reconciliation = reconcileIncomingCompletionSync(
                                                     previousFence, appBackup.SyncSenderId, appBackup.SyncGeneration,

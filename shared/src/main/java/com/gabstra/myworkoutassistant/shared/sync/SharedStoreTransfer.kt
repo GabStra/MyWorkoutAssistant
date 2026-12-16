@@ -30,6 +30,10 @@ object SharedStoreTransfer {
     private fun sha(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes)
     private fun hash(store: WorkoutStore) = sha(fromWorkoutStoreToJSON(store).toByteArray())
 
+    // Same pair as the wire reference: full resolved store, then the personal-only payload.
+    internal fun localReferenceKey(resolved: WorkoutStore): ByteArray =
+        hash(resolved) + hash(resolved.personalSettingsOnly())
+
     fun advertisedHash(file: File): ByteArray? =
         if (file.isFile) runCatching { sha(file.readBytes()) }.getOrNull() else null
 

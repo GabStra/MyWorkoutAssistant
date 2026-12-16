@@ -7,6 +7,7 @@ import android.util.Log
 import androidx.room.withTransaction
 import com.gabstra.myworkoutassistant.MyApplication
 import com.gabstra.myworkoutassistant.shared.AppDatabase
+import com.gabstra.myworkoutassistant.shared.WorkoutStoreRepository
 import com.gabstra.myworkoutassistant.shared.profile.Profiles
 import com.gabstra.myworkoutassistant.shared.sync.HistorySyncSnapshot
 import kotlinx.coroutines.Dispatchers
@@ -32,6 +33,15 @@ class BootReceiver : BroadcastReceiver() {
                         if (e is kotlinx.coroutines.CancellationException) throw e
                         Log.w("DataLayerSync", "Deferring proof rebuild to inventory request", e)
                     }
+                }
+                try {
+                    WorkoutStoreRepository.prepareSyncStores(app, profiles.map { it.id }) {
+                        state.getBoolean("isWorkoutInProgress", false)
+                    }
+                    Log.d("DataLayerSync", "Finished post-update store preparation")
+                } catch (e: Exception) {
+                    if (e is kotlinx.coroutines.CancellationException) throw e
+                    Log.w("DataLayerSync", "Deferring store validation to sync", e)
                 }
             }
         }

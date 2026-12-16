@@ -2,6 +2,9 @@ package com.gabstra.myworkoutassistant.shared.sync
 
 import android.content.Context
 import com.gabstra.myworkoutassistant.shared.AppBackup
+import com.gabstra.myworkoutassistant.shared.fromWorkoutStoreToJSON
+import com.gabstra.myworkoutassistant.shared.personalSettingsOnly
+import com.gabstra.myworkoutassistant.shared.sharedContentOnly
 import com.gabstra.myworkoutassistant.shared.CompletionSyncJournal
 import com.gabstra.myworkoutassistant.shared.IncomingSyncFence
 import com.gabstra.myworkoutassistant.shared.WorkoutStore
@@ -18,13 +21,15 @@ import java.util.Locale
 import java.util.UUID
 
 /**
- * A memo of a successful, byte-identical split-store apply, not a sync receipt. No model
- * instances or user settings are stored. A different APK, locale, file, expected full store
+ * A memo of a verified, byte-identical split-store round trip, not a sync receipt. No model
+ * instances or user settings are stored. A different sync contract, locale, file, expected full store
  * or incoming personal payload invalidates it. Both lookup and recording run under storeLock.
  */
 class ValidatedStoreReference internal constructor(
     private val file: File,
     private val key: ByteArray,
+    private val sender: String? = null,
+    private val resolve: ((WorkoutStore) -> WorkoutStore)? = null,
     private val validateAssets: (Sequence<ExerciseMovementRef>) -> Unit,
 ) {
     companion object {
@@ -44,20 +49,69 @@ class ValidatedStoreReference internal constructor(
             validateSyncOrder(previous, backup.SyncSenderId, backup.SyncGeneration, journal, retired)
             val profile = backup.ProfileId ?: return null
             val reference = body.referenceKey(backup.WorkoutStore) ?: return null
-            val environment = listOf("v1", context.applicationInfo.sourceDir, Locale.getDefault().toLanguageTag(), profile)
+            return create(context, profile, reference, backup.SyncSenderId) { catalog ->
+                body.resolve(catalog, backup.WorkoutStore)
+            }
+        }
+
+        // Local preparation only populates the cache. The receiver must still pass prepare()
+        // and supply the exact full-store and personal digests before it can consume the proof.
+        internal fun local(context: Context, profile: String, resolved: WorkoutStore) =
+            create(context, profile, SharedStoreTransfer.localReferenceKey(resolved), null, null)
+
+        private fun create(
+            context: Context, profile: String, reference: ByteArray, sender: String?,
+            resolve: ((WorkoutStore) -> WorkoutStore)?,
+        ): ValidatedStoreReference? {
+            val installation = runCatching { SyncCompatibility.installation(context) }.getOrNull() ?: return null
+            val environment = listOf(
+                SyncCompatibility.CONTRACT, installation,
+                Locale.getDefault().toLanguageTag(), profile,
+            )
                 .joinToString("\u0000").toByteArray()
             val cache = File(context.cacheDir, "store-proof-${UUID.nameUUIDFromBytes(profile.toByteArray())}")
-            return ValidatedStoreReference(cache, digest().digest(environment) + reference) {
+            return ValidatedStoreReference(
+                cache, digest().digest(environment) + reference, sender, resolve,
+            ) {
                 requireExerciseMovementPayloads(context, it)
             }
         }
     }
 
+    // Owned exclusively by the store lock. No personal data or model is returned to the caller.
+    // A follow-up may reuse only a canonical catalog, never the previous profile's validation.
+    internal class Catalog(
+        val sender: String, val locale: Locale, val hash: ByteArray, val shared: WorkoutStore,
+    )
+
+    internal fun catalog(file: File, store: WorkoutStore): Catalog? {
+        val owner = sender ?: return null
+        val hash = SharedStoreTransfer.advertisedHash(file) ?: return null
+        return Catalog(owner, Locale.getDefault(), hash, store.sharedContentOnly())
+    }
+
+    internal fun reuseCatalog(catalog: Catalog, shared: File, personal: File, fingerprint: ByteArray): Boolean {
+        if (catalog.sender != sender || catalog.locale != Locale.getDefault() ||
+            !catalog.hash.contentEquals(SharedStoreTransfer.advertisedHash(shared))
+        ) return false
+        // Reconstruct and check the exact full-store SHA for THIS profile before skipping writes.
+        val resolved = resolve?.invoke(catalog.shared) ?: return false
+        val settings = fromWorkoutStoreToJSON(resolved.personalSettingsOnly()).toByteArray()
+        if (!digest().digest(settings).contentEquals(SharedStoreTransfer.advertisedHash(personal))) return false
+        validateAssets(resolved.referencedMovementRefs())
+        check(fingerprint.contentEquals(fingerprint(shared, personal))) { "Store changed during catalog reuse" }
+        remember(fingerprint, resolved)
+        return true
+    }
+
     internal fun fingerprint(shared: File, personal: File): ByteArray? {
         val catalog = SharedStoreTransfer.advertisedHash(shared) ?: return null
         val settings = SharedStoreTransfer.advertisedHash(personal) ?: return null
-        return digest().digest(key + catalog + settings)
+        return fingerprint(catalog, settings)
     }
+
+    internal fun fingerprint(catalog: ByteArray, settings: ByteArray): ByteArray =
+        digest().digest(key + catalog + settings)
 
     internal fun matches(fingerprint: ByteArray): Boolean {
         val refs = runCatching {
