@@ -95,10 +95,9 @@ class WearProductionRestScreensE2ETest : WearBaseE2ETest() {
             device.wait(Until.hasObject(By.desc(restDurationDescription)), 3_000)
         ) { "Exercises rest page did not expose the rest duration row: $restDurationDescription" }
 
-        val restRowText = context.getString(R.string.page_exercises_rest, formattedRest)
         require(
-            device.wait(Until.hasObject(By.text(restRowText)), 3_000)
-        ) { "Exercises rest page did not show the rest row: $restRowText" }
+            device.wait(Until.hasObject(By.text(formattedRest)), 3_000)
+        ) { "Exercises rest page did not show the duration alone: $formattedRest" }
         assertNoObsoleteNextExerciseWording()
 
         captureScreenshot("between-exercise-rest-exercises-page.png")

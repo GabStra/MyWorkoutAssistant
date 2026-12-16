@@ -44,6 +44,15 @@ data class AppBackup(
     /** Identity and monotonic generation assigned before the phone captures this snapshot. */
     val SyncSenderId: String? = null,
     val SyncGeneration: Long? = null,
+    /** Complete phone-side completed-history IDs, including sessions omitted from the compact backup. */
+    val PhoneCompletedHistoryIds: List<java.util.UUID>? = null,
+    /** Full-content receipts used to detect missing or divergent session details. */
+    val PhoneCompletedHistoryDigests: Map<String, String>? = null,
+    val PhoneCompletedHistorySamplelessDigests: Map<String, String>? = null,
+    /** Per-component receipts prove the phone has each populated watch sensor stream. */
+    val PhoneCompletedHistorySampleComponents: Map<String, Map<String, String>>? = null,
+    /** Explicit phone-side deletions, distinct from histories omitted by retention. */
+    val PhoneDeletedHistoryIds: List<java.util.UUID>? = null,
 )
 
 fun AppBackup.withoutCompletedHeartRateSamples(): AppBackup {

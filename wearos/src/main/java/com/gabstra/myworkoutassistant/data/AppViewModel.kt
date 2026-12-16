@@ -26,6 +26,8 @@ import com.gabstra.myworkoutassistant.shared.setdata.RestSetData
 import com.gabstra.myworkoutassistant.shared.ExerciseInfo
 import com.gabstra.myworkoutassistant.shared.ExerciseSessionProgression
 import com.gabstra.myworkoutassistant.shared.SetHistory
+import com.gabstra.myworkoutassistant.shared.setdata.SetData
+import com.gabstra.myworkoutassistant.sync.CompletionCorrectionLedger
 import com.gabstra.myworkoutassistant.shared.WorkoutHistory
 import com.gabstra.myworkoutassistant.screens.LastCompletedSession
 import com.gabstra.myworkoutassistant.screens.selectLastCompletedSession
@@ -59,7 +61,6 @@ import com.gabstra.myworkoutassistant.shared.workout.model.WATCH_SESSION_STATE_R
 import com.gabstra.myworkoutassistant.sync.PendingWorkoutHistorySyncTracker
 import com.gabstra.myworkoutassistant.sync.SensorSessionSyncWorker
 import com.gabstra.myworkoutassistant.sync.WearCompletedHistorySyncSender
-import com.gabstra.myworkoutassistant.sync.WearCompletedHistorySyncResult
 import com.gabstra.myworkoutassistant.sync.WearDirectHistorySyncClaim
 import com.gabstra.myworkoutassistant.sync.WearOutboundWorkoutHistorySyncCoordinator
 import com.gabstra.myworkoutassistant.sync.WearWorkoutHistorySyncDecision
@@ -87,6 +88,7 @@ import com.gabstra.myworkoutassistant.data.checkConnection
 import com.gabstra.myworkoutassistant.e2e.E2eRuntimePreferences
 import com.gabstra.myworkoutassistant.sync.WorkoutHistoryTransferCoordinator
 import com.gabstra.myworkoutassistant.sync.WorkoutHistorySyncWorker
+import com.gabstra.myworkoutassistant.sync.resolvePendingHistoryOwners
 import com.gabstra.myworkoutassistant.shared.UNASSIGNED_PLAN_NAME
 import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureExerciseCandidate
 import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureDetailLevel
@@ -296,6 +298,7 @@ open class AppViewModel : WorkoutViewModel() {
     companion object {
         private const val TAG = "AppViewModel"
         private const val WORKOUT_SYNC_LOG_TAG = "WorkoutSync"
+        private val RECOVERY_PROMPT_WINDOW_MS = java.util.concurrent.TimeUnit.HOURS.toMillis(6)
         private const val SYNC_TIMEOUT_MS = 10_000L
         private const val DEFAULT_WORKOUT_HISTORY_SYNC_DEBOUNCE_MS = 1_000L
         private const val RUNTIME_SNAPSHOT_TIMER_DEBOUNCE_MS = 5_000L
@@ -333,7 +336,8 @@ open class AppViewModel : WorkoutViewModel() {
     private var profileReloadJob: Job? = null
 
     /** Pending sync: transactionId -> workoutHistoryId. Cleared on process death; those histories stay unsynced and retry at start. */
-    private val pendingSyncTransactions = mutableMapOf<String, UUID>()
+    private data class PendingRevision(val id: UUID, val bases: List<String>?)
+    private val pendingSyncTransactions = java.util.concurrent.ConcurrentHashMap<String, PendingRevision>()
 
     private val _isRunningControlsDialogOpen = MutableStateFlow(false)
     val isRunningControlsDialogOpen = _isRunningControlsDialogOpen.asStateFlow()
@@ -617,34 +621,27 @@ open class AppViewModel : WorkoutViewModel() {
         PendingWorkoutHistorySyncTracker.dequeue(context, id)
     }
 
-    private fun retainPendingWorkoutHistoryIds(context: Context, validIds: Set<UUID>) {
-        PendingWorkoutHistorySyncTracker.retain(context, validIds)
+    private fun registerPendingSyncTransaction(transactionId: String, id: UUID, bases: List<String>?) {
+        pendingSyncTransactions[transactionId] = PendingRevision(id, bases)
     }
 
-    private fun dequeueSuccessfullySyncedWorkoutHistories(
-        context: Context,
-        result: WearCompletedHistorySyncResult
-    ) {
-        PendingWorkoutHistorySyncTracker.dequeue(
-            context,
-            result.attemptedHistoryIds - result.failedHistoryIds
-        )
-    }
-
-    /** Call before sending a completed history so SYNC_COMPLETE can clear it from the pending queue. */
-    private fun registerPendingSyncTransaction(transactionId: String, workoutHistoryId: UUID) {
-        pendingSyncTransactions[transactionId] = workoutHistoryId
-    }
-
-    /** Called when SYNC_COMPLETE broadcast is received; clears the corresponding pending outbound history. */
     fun markHistorySyncedForTransaction(transactionId: String?) {
-        if (transactionId == null) return
-        val historyId = pendingSyncTransactions.remove(transactionId) ?: return
+        val revision = pendingSyncTransactions.remove(transactionId ?: return) ?: return
         val ctx = applicationContext ?: return
-        dequeuePendingWorkoutHistoryId(ctx, historyId)
-        Log.d("AppViewModel", "Cleared pending workout history $historyId for transaction $transactionId")
+        PendingWorkoutHistorySyncTracker.acknowledge(ctx, revision.id, revision.bases)
     }
-    
+
+    internal suspend fun correctCompletedSet(context: Context, row: SetHistory, data: SetData): List<SetHistory> =
+        withContext(NonCancellable + Dispatchers.Main) {
+            require(com.gabstra.myworkoutassistant.screens.canEditCompletedSet(row))
+            val ctx = context.applicationContext
+            val rows = persistCompletedSetCorrection(AppDatabase.getDatabase(ctx), row, data) { id, digest ->
+                CompletionCorrectionLedger.record(ctx, id, digest)
+            }
+            requestImmediateWorkoutHistorySync(ctx, row.workoutHistoryId)
+            rows
+        }
+
     private var dataClient: DataClient? = null
     var phoneNode by mutableStateOf<Node?>(null)
 
@@ -753,10 +750,15 @@ open class AppViewModel : WorkoutViewModel() {
         pendingRecoveryCheckpoint = checkpoint
     }
 
+    fun dismissRecoveryPrompt() {
+        val context = applicationContext ?: return
+        val historyId = _recoveryWorkout.value?.workoutHistory?.id ?: return
+        checkpointStore()?.setDismissed(Profiles.activeProfileId(context), historyId, true)
+        clearRecoveryPromptState()
+    }
+
     fun hideRecoveryPrompt() {
-        _showRecoveryPrompt.value = false
-        _recoveryWorkout.value = null
-        _recoveryPromptUiState.value = RecoveryPromptUiState()
+        clearRecoveryPromptUiState()
     }
 
     internal fun setPendingRecoveryResumeOptions(options: RecoveryResumeOptions) {
@@ -785,6 +787,7 @@ open class AppViewModel : WorkoutViewModel() {
     }
 
     private fun clearRecoveryPromptUiState() {
+        _showRecoveryPrompt.value = false
         _recoveryWorkout.value = null
         _recoveryPromptUiState.value = RecoveryPromptUiState()
     }
@@ -800,61 +803,75 @@ open class AppViewModel : WorkoutViewModel() {
         clearRecoveryPromptState()
     }
 
-    internal fun maybeShowRecoveryPromptOnLaunch() {
-        val context = applicationContext ?: return
-        launchIO {
-            val checkpoint = getSavedRecoveryCheckpoint()
-            val incompleteWorkout = resolveIncompleteWorkoutForRecovery(
-                context = context,
-                checkpoint = checkpoint
-            )
+    // Activity recreation retains the ViewModel. A foreground return is not a new interruption.
+    private var launchRecoveryChecked = false
 
-            withContext(Dispatchers.Main) {
-                if (incompleteWorkout != null) {
-                    showRecoveryPrompt(incompleteWorkout, checkpoint)
-                } else {
-                    clearWorkoutInProgressFlag()
-                    clearRecoveryCheckpoint()
-                }
-            }
+    internal suspend fun maybeShowRecoveryPromptOnLaunch() {
+        val context = applicationContext ?: return
+        if (launchRecoveryChecked || hasActiveWorkoutOrRecordingSession()) return
+        val profile = Profiles.activeProfileId(context)
+        val store = WorkoutRecoveryCheckpointStore(context)
+        val checkpoint = store.load()
+        val candidate = withContext(Dispatchers.IO) {
+            resolveIncompleteWorkoutForRecovery(context, profile, store, checkpoint)
         }
+        if (profile != Profiles.activeProfileId(context) || hasActiveWorkoutOrRecordingSession()) return
+        launchRecoveryChecked = true
+        // A saved record is not a running workout. Explicit resume sets this flag again.
+        clearWorkoutInProgressFlag()
+        if (candidate == null) return
+        val matchingCheckpoint = checkpoint?.takeIf {
+            it.workoutId == candidate.workoutId &&
+                (it.workoutHistoryId == null || it.workoutHistoryId == candidate.workoutHistory.id)
+        }
+        // A notification for this same workout must not auto-resume it after Dismiss.
+        val requested = executeStartWorkout.value
+        if (requested != null) {
+            val target = workoutStore.workouts.firstOrNull { it.globalId == requested }
+            if (target?.id != candidate.workoutId) return
+            consumeStartWorkout()
+        }
+        if (!openFreeformRecordingRequest.value) showRecoveryPrompt(candidate, matchingCheckpoint)
     }
 
     private suspend fun resolveIncompleteWorkoutForRecovery(
         context: Context,
+        profile: String,
+        store: WorkoutRecoveryCheckpointStore,
         checkpoint: WorkoutRecoveryCheckpoint?
     ): IncompleteWorkout? {
-        val db = AppDatabase.getDatabase(context)
-        val workoutRecords = db.workoutRecordDao().getAll()
-        if (workoutRecords.isEmpty()) {
-            return null
-        }
-        val prioritizedRecords = buildList {
-            checkpoint?.workoutHistoryId?.let { workoutHistoryId ->
-                workoutRecords.firstOrNull { it.workoutHistoryId == workoutHistoryId }?.let(::add)
-            }
-            checkpoint?.workoutId?.let { workoutId ->
-                workoutRecords.firstOrNull { it.workoutId == workoutId }?.let(::add)
-            }
-            addAll(
-                workoutRecords
-                    .sortedWith(
-                        compareByDescending<com.gabstra.myworkoutassistant.shared.WorkoutRecord> {
-                            it.lastActiveSyncAt
-                        }.thenByDescending { it.activeSessionRevision }
-                    )
-            )
-        }.distinctBy { it.id }
-
-        prioritizedRecords.forEach { record ->
+        val db = AppDatabase.getDatabase(context, profile)
+        val records = db.workoutRecordDao().getAll()
+        val now = System.currentTimeMillis()
+        val cutoff = now - RECOVERY_PROMPT_WINDOW_MS
+        val candidates = records.sortedWith(
+            compareByDescending<com.gabstra.myworkoutassistant.shared.WorkoutRecord> {
+                it.workoutHistoryId == checkpoint?.workoutHistoryId && it.workoutId == checkpoint.workoutId
+            }.thenByDescending { it.lastActiveSyncAt }.thenByDescending { it.activeSessionRevision }
+        )
+        candidates.forEach { record ->
             val workoutHistory = db.workoutHistoryDao().getWorkoutHistoryById(record.workoutHistoryId)
-            if (workoutHistory == null ||
-                workoutHistory.isDone ||
+            if (workoutHistory == null || workoutHistory.isDone ||
                 workoutHistory.origin == WorkoutHistoryOrigin.USER_IMPORTED
             ) {
                 db.workoutRecordDao().deleteById(record.id)
                 return@forEach
             }
+            if (workoutHistory.workoutId != record.workoutId ||
+                record.ownerDevice != SessionOwnerDevice.WEAR.name ||
+                record.lastKnownSessionState == WATCH_SESSION_STATE_RETURNED_HOME ||
+                store.isDismissed(profile, record.workoutHistoryId)
+            ) return@forEach
+
+            // An old session remains resumable from details; only automatic prompting expires.
+            val lastActivity = listOfNotNull(
+                record.lastActiveSyncAt?.let(::toEpochMillis),
+                workoutHistory.knownStartTimeOrNull()?.let(::toEpochMillis),
+                checkpoint?.takeIf {
+                    it.workoutHistoryId == record.workoutHistoryId && it.workoutId == record.workoutId
+                }?.updatedAtEpochMs
+            ).maxOrNull() ?: return@forEach
+            if (lastActivity !in cutoff..now) return@forEach
 
             val workout = workoutStore.workouts.firstOrNull { candidate ->
                 candidate.id == record.workoutId
@@ -1130,7 +1147,7 @@ open class AppViewModel : WorkoutViewModel() {
     ) {
         withContext(NonCancellable + Dispatchers.Main) {
             dequeuePendingWorkoutHistoryId(context, workoutHistoryId)
-            pendingSyncTransactions.entries.removeAll { it.value == workoutHistoryId }
+            pendingSyncTransactions.entries.removeAll { it.value.id == workoutHistoryId }
             syncDebouncer.cancel()
 
             val remainingPendingIds = getPendingWorkoutHistoryIds(context)
@@ -1601,17 +1618,9 @@ open class AppViewModel : WorkoutViewModel() {
             return
         }
 
-        if (screenState.sessionPhase != com.gabstra.myworkoutassistant.shared.workout.ui.WorkoutSessionPhase.ACTIVE) {
-            val isWorkoutInProgress = context
-                .getSharedPreferences("workout_state", Context.MODE_PRIVATE)
-                .getBoolean("isWorkoutInProgress", false)
-            if (!isWorkoutInProgress) {
-                checkpointStore()?.clear()
-                lastCheckpointFingerprint = null
-                clearRuntimeSnapshotPersistenceTracking()
-            }
-            return
-        }
+        // A dismissed or deliberately left workout is inactive but still manually resumable.
+        // Only completion, discard or starting a new session owns checkpoint removal.
+        if (screenState.sessionPhase != WorkoutSessionPhase.ACTIVE) return
 
         val currentState = screenState.workoutState
         val stateType = when (currentState) {
@@ -1824,7 +1833,8 @@ open class AppViewModel : WorkoutViewModel() {
                                     WorkoutRecord = workoutRecord,
                                     ExerciseSessionProgressions = exerciseSessionProgressions,
                                     ErrorLogs = errorLogs,
-                                    RestHistories = restHistoryDao.getByWorkoutHistoryIdOrdered(workoutHistory.id)
+                                    RestHistories = restHistoryDao.getByWorkoutHistoryIdOrdered(workoutHistory.id),
+                                    correctionBaseDigests = CompletionCorrectionLedger.baseDigests(context, workoutHistory.id)
                                 ),
                                 context
                             )
@@ -1865,11 +1875,18 @@ open class AppViewModel : WorkoutViewModel() {
      */
     fun sendUnsyncedHistories(context: Context) {
         launchIO {
-            val validPendingIds = workoutHistoryDao
-                .getCompletedWorkoutHistoryIds()
-                .toSet()
-                .intersect(getPendingWorkoutHistoryIds(context))
-            retainPendingWorkoutHistoryIds(context, validPendingIds)
+            val allPendingIds = getPendingWorkoutHistoryIds(context)
+            val completedByProfile = Profiles.profiles(context).associate { profile ->
+                profile.id to AppDatabase.getDatabase(context, profile.id)
+                    .workoutHistoryDao().getCompletedWorkoutHistoryIds().toSet()
+            }
+            val ownership = resolvePendingHistoryOwners(allPendingIds, completedByProfile)
+            val activeProfileId = Profiles.activeProfileId(context)
+            val validPendingIds = ownership.owners.filterValues { it == activeProfileId }.keys
+            // Never prune another profile's entries or guess when the same ID has multiple owners.
+            if ((allPendingIds - validPendingIds).isNotEmpty()) {
+                WorkoutHistorySyncWorker.enqueue(context.applicationContext)
+            }
             withContext(Dispatchers.Main) {
                 handleWearWorkoutHistorySyncDecision(
                     WearOutboundWorkoutHistorySyncCoordinator.runStartupResend(validPendingIds),
@@ -1907,7 +1924,7 @@ open class AppViewModel : WorkoutViewModel() {
                 }
 
                 val workoutHistoryStore = buildWorkoutHistoryStoreForSelectedWorkout(workoutHistory)
-                val transactionId = createSyncTransactionIdIfNeeded(workoutHistory)
+                val transactionId = createSyncTransactionIdIfNeeded(workoutHistory, workoutHistoryStore.correctionBaseDigests)
                 Log.d(
                     WORKOUT_SYNC_LOG_TAG,
                     "SYNC_TRACE event=direct_send side=wear channel=history reason=${reason.wireValue} historyId=${workoutHistory.id} tx=$transactionId"
@@ -1922,7 +1939,7 @@ open class AppViewModel : WorkoutViewModel() {
                 } ?: Pair(false, "")
 
                 if (success && workoutHistory.isDone) {
-                    dequeuePendingWorkoutHistoryId(context, workoutHistory.id)
+                    PendingWorkoutHistorySyncTracker.acknowledge(context, workoutHistory.id, workoutHistoryStore.correctionBaseDigests)
                 }
 
                 withContext(Dispatchers.Main) {
@@ -2007,7 +2024,8 @@ open class AppViewModel : WorkoutViewModel() {
             ExerciseInfos = loadExerciseInfos(selectedWorkoutSnapshot),
             WorkoutRecord = workoutRecordDao.getWorkoutRecordByWorkoutId(selectedWorkoutSnapshot.id),
             ExerciseSessionProgressions = exerciseSessionProgressionDao.getByWorkoutHistoryId(workoutHistory.id),
-            RestHistories = restHistoryDao.getByWorkoutHistoryIdOrdered(workoutHistory.id)
+            RestHistories = restHistoryDao.getByWorkoutHistoryIdOrdered(workoutHistory.id),
+            correctionBaseDigests = resolveSyncContext(null)?.let { CompletionCorrectionLedger.baseDigests(it, workoutHistory.id) }
         )
     }
 
@@ -2022,10 +2040,10 @@ open class AppViewModel : WorkoutViewModel() {
     }
 
     private fun createSyncTransactionIdIfNeeded(
-        workoutHistory: com.gabstra.myworkoutassistant.shared.WorkoutHistory
+        workoutHistory: com.gabstra.myworkoutassistant.shared.WorkoutHistory, bases: List<String>?
     ): String? {
         if (!workoutHistory.isDone) return null
-        return UUID.randomUUID().toString().also { registerPendingSyncTransaction(it, workoutHistory.id) }
+        return UUID.randomUUID().toString().also { registerPendingSyncTransaction(it, workoutHistory.id, bases) }
     }
 
     private fun showSyncFailedToastIfInactive(context: Context) {
@@ -2185,8 +2203,13 @@ open class AppViewModel : WorkoutViewModel() {
         _hrDisplayMode.intValue = 0
         _isRestTimerPageVisible.value = true
         skipNextResumeLastState = false
-        val checkpoint = pendingRecoveryCheckpoint ?: getSavedRecoveryCheckpoint()
+        val historyId = pendingResumeWorkoutHistoryId ?: _workoutRecord?.workoutHistoryId
+        val checkpoint = (pendingRecoveryCheckpoint ?: getSavedRecoveryCheckpoint())?.takeIf {
+            it.workoutId == selectedWorkout.value.id &&
+                (it.workoutHistoryId == null || it.workoutHistoryId == historyId)
+        }
         val runtimeSnapshot = checkpointStore()
+            ?.takeIf { checkpoint != null }
             ?.loadRuntimeSnapshotJson()
             ?.let { WorkoutRecoverySnapshotCodec.decode(it) }
         val recoveryOptions = pendingRecoveryResumeOptions
@@ -2200,7 +2223,13 @@ open class AppViewModel : WorkoutViewModel() {
                     onEnd = onEnd
                 )
             }
-            if (outcome == SessionResumeOutcome.NOT_RESUMED) {
+            if (outcome == SessionResumeOutcome.RESUMED) {
+                val context = applicationContext
+                val resumedId = currentWorkoutHistory?.id
+                if (context != null && resumedId != null) {
+                    checkpointStore()?.setDismissed(Profiles.activeProfileId(context), resumedId, false)
+                }
+            } else {
                 // The shared boundary rejected the template. Do not restore the stale runtime
                 // snapshot; keep the persisted checkpoint so the user can edit or discard it.
                 pendingRecoveryCheckpoint = null
@@ -2661,7 +2690,7 @@ open class AppViewModel : WorkoutViewModel() {
                             profileId = Profiles.activeProfileId(syncContext),
                             transactionRegistrar = ::registerPendingSyncTransaction
                         )
-                        dequeueSuccessfullySyncedWorkoutHistories(syncContext, result)
+                        result.acknowledge(syncContext)
                         result.failedHistoryIds.isEmpty() &&
                             result.attemptedHistoryIds == claim.claimedHistoryIds
                     }
@@ -2683,7 +2712,7 @@ open class AppViewModel : WorkoutViewModel() {
                             profileId = Profiles.activeProfileId(syncContext),
                             transactionRegistrar = ::registerPendingSyncTransaction
                         )
-                        dequeueSuccessfullySyncedWorkoutHistories(syncContext, result)
+                        result.acknowledge(syncContext)
                         result.failedHistoryIds.isEmpty() &&
                             result.attemptedHistoryIds == claim.claimedHistoryIds
                     }

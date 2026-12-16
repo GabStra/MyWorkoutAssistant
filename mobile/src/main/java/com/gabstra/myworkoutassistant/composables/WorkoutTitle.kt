@@ -8,7 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
-import com.gabstra.myworkoutassistant.shared.DisabledContentGray
+import com.gabstra.myworkoutassistant.ui.theme.inactiveItemContent
 import com.gabstra.myworkoutassistant.shared.Workout
 
 @Composable
@@ -28,7 +28,7 @@ fun WorkoutTitle(
                 .weight(1f)
                 .basicMarquee(iterations = Int.MAX_VALUE),
             text = workout.name,
-            color = if (workout.enabled) MaterialTheme.colorScheme.onBackground else DisabledContentGray,
+            color = if (workout.enabled) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.inactiveItemContent,
             style = style,
         )
         content()

@@ -1,5 +1,6 @@
 package com.gabstra.myworkoutassistant.screens
 
+import com.gabstra.myworkoutassistant.ui.theme.errorContent
 import com.gabstra.myworkoutassistant.composables.BreadcrumbScaffold
 import com.gabstra.myworkoutassistant.ui.theme.tertiaryContent
 
@@ -15,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -24,22 +24,18 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -57,6 +53,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -220,6 +217,7 @@ fun ExerciseForm(
     isSaving: Boolean = false
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     var timedCueDrafts by rememberSaveable(exercise?.id) {
         mutableStateOf(ArrayList(exercise?.timedCues.orEmpty().map { cue ->
                 TimedCueDraft("${cue.elapsedSeconds / 60}:${(cue.elapsedSeconds % 60).toString().padStart(2, '0')}", cue.text)
@@ -309,8 +307,12 @@ fun ExerciseForm(
 
     val generateWarmupSets = rememberSaveable { mutableStateOf(exercise?.generateWarmUpSets ?: false) }
     val selectedExerciseCategory = rememberSaveable { mutableStateOf(exercise?.exerciseCategory) }
-    val progressionMode = rememberSaveable { mutableStateOf(exercise?.progressionMode ?: ProgressionMode.OFF) }
-    val durationProgressionEnabled = rememberSaveable { mutableStateOf(exercise?.durationProgression != null) }
+    val progressionMode = rememberSaveable(recurringContext?.recurringSessionId) {
+        mutableStateOf(if (recurringContext == null) exercise?.progressionMode ?: ProgressionMode.OFF else ProgressionMode.OFF)
+    }
+    val durationProgressionEnabled = rememberSaveable(recurringContext?.recurringSessionId) {
+        mutableStateOf(recurringContext == null && exercise?.durationProgression != null)
+    }
     val durationIncrement = rememberSaveable { mutableIntStateOf(exercise?.durationProgression?.incrementMinutes ?: 5) }
     val durationMaximum = rememberSaveable { mutableIntStateOf(exercise?.durationProgression?.maximumMinutes ?: 60) }
     val durationSuccesses = rememberSaveable { mutableIntStateOf(exercise?.durationProgression?.successfulSessionsRequired ?: 3) }
@@ -428,37 +430,42 @@ fun ExerciseForm(
             exercise?.equipmentId ?: (if (exercise?.exerciseType == ExerciseType.WEIGHT) viewModel.GENERIC_ID else null)
         )
     }
+    val genericEquipmentLabel = stringResource(R.string.loc_audit_equipment_generic)
     val equipmentItems: List<StandardFilterDropdownItem<UUID?>> = remember(
         equipments,
         selectedExerciseType.value,
+        genericEquipmentLabel,
     ) {
-        listOf(StandardFilterDropdownItem<UUID?>(value = null, label = context.getString(R.string.common_none))) +
+        listOf(StandardFilterDropdownItem<UUID?>(value = null, label = resources.getString(R.string.common_none))) +
             equipments.filter { it.isCompatibleWith(selectedExerciseType.value) }.map { equipment ->
-                StandardFilterDropdownItem(value = equipment.id, label = equipment.name)
+                StandardFilterDropdownItem(
+                    value = equipment.id,
+                    label = if (equipment.id == viewModel.GENERIC_ID) genericEquipmentLabel else equipment.name,
+                )
             }
     }
     val exerciseCategoryOptions: List<StandardFilterDropdownItem<ExerciseCategory?>> = remember {
         listOf(
-            StandardFilterDropdownItem<ExerciseCategory?>(null, context.getString(R.string.common_not_set)),
+            StandardFilterDropdownItem<ExerciseCategory?>(null, resources.getString(R.string.common_not_set)),
             StandardFilterDropdownItem(
                 ExerciseCategory.HEAVY_COMPOUND,
-                context.getString(R.string.exercise_category_heavy_compound)
+                resources.getString(R.string.exercise_category_heavy_compound)
             ),
             StandardFilterDropdownItem(
                 ExerciseCategory.MODERATE_COMPOUND,
-                context.getString(R.string.exercise_category_moderate_compound)
+                resources.getString(R.string.exercise_category_moderate_compound)
             ),
             StandardFilterDropdownItem(
                 ExerciseCategory.ISOLATION,
-                context.getString(R.string.exercise_category_isolation)
+                resources.getString(R.string.exercise_category_isolation)
             )
         )
     }
     val progressionModeOptions: List<StandardFilterDropdownItem<ProgressionMode>> = remember {
         listOf(
-            StandardFilterDropdownItem(ProgressionMode.OFF, context.getString(R.string.common_off)),
-            StandardFilterDropdownItem(ProgressionMode.DOUBLE_PROGRESSION, context.getString(R.string.exercise_progression_double)),
-            StandardFilterDropdownItem(ProgressionMode.AUTO_REGULATION, context.getString(R.string.exercise_progression_auto_regulation))
+            StandardFilterDropdownItem(ProgressionMode.OFF, resources.getString(R.string.common_off)),
+            StandardFilterDropdownItem(ProgressionMode.DOUBLE_PROGRESSION, resources.getString(R.string.exercise_progression_double)),
+            StandardFilterDropdownItem(ProgressionMode.AUTO_REGULATION, resources.getString(R.string.exercise_progression_auto_regulation))
         )
     }
     val globalDeloadConfig = remember(viewModel.workoutStore) { viewModel.workoutStore.deloadConfig }
@@ -746,7 +753,8 @@ fun ExerciseForm(
                         OutlinedTextField(
                             value = runningTargetInput.value,
                             onValueChange = { input ->
-                                if (input.matches(Regex("^\\d{0,5}(\\.\\d{0,3})?$"))) runningTargetInput.value = input
+                                val normalized = input.replace(',', '.')
+                                if (normalized.matches(Regex("^\\d{0,5}(\\.\\d{0,3})?$"))) runningTargetInput.value = normalized
                             },
                             label = {
                                 Text(
@@ -841,7 +849,7 @@ fun ExerciseForm(
                         val maximum = powerMaximum.value.toIntOrNull()
                         if ((powerMinimum.value.isNotEmpty() || powerMaximum.value.isNotEmpty()) &&
                             (minimum == null || maximum == null || maximum < minimum)) {
-                            Text(stringResource(R.string.cycling_power_target_invalid), color = MaterialTheme.colorScheme.error)
+                            Text(stringResource(R.string.cycling_power_target_invalid), color = MaterialTheme.colorScheme.errorContent)
                         }
                     }
                 }
@@ -853,7 +861,7 @@ fun ExerciseForm(
                             modifier = Modifier.padding(Spacing.md),
                             verticalArrangement = Arrangement.spacedBy(Spacing.md)
                         ) {
-                            if (selectedExerciseType.value == ExerciseType.COUNTDOWN) {
+                            if (recurringContext == null && selectedExerciseType.value == ExerciseType.COUNTDOWN) {
                                 SwitchSettingRow(
                                     title = stringResource(R.string.exercise_duration_progression),
                                     checked = durationProgressionEnabled.value,
@@ -896,12 +904,12 @@ fun ExerciseForm(
                 ) {
                     val selectedEquipmentName = remember(equipmentItems, selectedEquipmentId.value) {
                         equipmentItems.firstOrNull { it.value == selectedEquipmentId.value }?.label
-                            ?: context.getString(R.string.common_none)
+                            ?: resources.getString(R.string.common_none)
                     }
                     val equipmentSummary = remember(selectedEquipmentName, selectedAccessoryIds.value, accessories) {
                         val accCount = selectedAccessoryIds.value.size
-                        val accessoriesSummary = if (accCount == 0) context.getString(R.string.common_none) else accCount.toString()
-                        context.getString(R.string.exercise_equipment_summary, selectedEquipmentName, accessoriesSummary)
+                        val accessoriesSummary = if (accCount == 0) resources.getString(R.string.common_none) else accCount.toString()
+                        resources.getString(R.string.exercise_equipment_summary, selectedEquipmentName, accessoriesSummary)
                     }
                     CollapsibleSection(
                         title = stringResource(R.string.exercise_equipment),
@@ -932,33 +940,13 @@ fun ExerciseForm(
                                 )
                             } else {
                                 accessories.forEach { accessory ->
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(vertical = 2.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        CompositionLocalProvider(
-                                            LocalMinimumInteractiveComponentSize provides 0.dp
-                                        ) {
-                                            Checkbox(
-                                                modifier = Modifier.size(20.dp),
-                                                checked = selectedAccessoryIds.value.contains(accessory.id),
-                                                onCheckedChange = { checked ->
-                                                    selectedAccessoryIds.value = if (checked) {
-                                                        selectedAccessoryIds.value + accessory.id
-                                                    } else {
-                                                        selectedAccessoryIds.value - accessory.id
-                                                    }
-                                                },
-                                                colors = CheckboxDefaults.colors()
-                                            )
+                                    val checked = selectedAccessoryIds.value.contains(accessory.id)
+                                    AccessorySelectionRow(accessory.name, checked) { selected ->
+                                        selectedAccessoryIds.value = if (selected) {
+                                            selectedAccessoryIds.value + accessory.id
+                                        } else {
+                                            selectedAccessoryIds.value - accessory.id
                                         }
-                                        Text(
-                                            text = accessory.name,
-                                            style = MaterialTheme.typography.bodyLarge,
-                                            modifier = Modifier.padding(start = Spacing.sm)
-                                        )
                                     }
                                 }
                             }
@@ -1104,13 +1092,14 @@ fun ExerciseForm(
                             if (selectedExerciseType.value == ExerciseType.BODY_WEIGHT) {
                                 OutlinedTextField(
                                     value = bodyWeightPercentage.value,
-                                    onValueChange = {
-                                        if (it.isEmpty() || (it.all { ch -> ch.isDigit() || ch == '.' } && !it.startsWith("."))) {
-                                            bodyWeightPercentage.value = it
+                                    onValueChange = { input ->
+                                        val normalized = input.replace(',', '.')
+                                        if (normalized.isEmpty() || (normalized.all { ch -> ch.isDigit() || ch == '.' } && !normalized.startsWith("."))) {
+                                            bodyWeightPercentage.value = normalized
                                         }
                                     },
                                     label = { Text(stringResource(R.string.exercise_bodyweight_load_label), style = MaterialTheme.typography.labelLarge) },
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                     modifier = Modifier.fillMaxWidth()
                                 )
                             }
@@ -1128,12 +1117,12 @@ fun ExerciseForm(
                     exerciseCategoryOptions
                 ) {
                     val catLabel = exerciseCategoryOptions.firstOrNull { it.value == selectedExerciseCategory.value }?.label
-                        ?: context.getString(R.string.common_not_set)
+                        ?: resources.getString(R.string.common_not_set)
                     val progLabel = progressionModeOptions.firstOrNull { it.value == progressionMode.value }?.label
-                        ?: context.getString(R.string.common_off)
-                    context.getString(
+                        ?: resources.getString(R.string.common_off)
+                    resources.getString(
                         R.string.exercise_warmup_summary,
-                        if (generateWarmupSets.value) context.getString(R.string.common_on) else context.getString(R.string.common_off),
+                        if (generateWarmupSets.value) resources.getString(R.string.common_on) else resources.getString(R.string.common_off),
                         catLabel,
                         progLabel
                     )
@@ -1155,7 +1144,7 @@ fun ExerciseForm(
                             remember(exerciseCategoryOptions, selectedExerciseCategory.value) {
                                 exerciseCategoryOptions.firstOrNull {
                                     it.value == selectedExerciseCategory.value
-                                }?.label ?: context.getString(R.string.common_not_set)
+                                }?.label ?: resources.getString(R.string.common_not_set)
                             }
                         StandardFilterDropdown<ExerciseCategory?>(
                             label = stringResource(R.string.exercise_exercise_category),
@@ -1167,25 +1156,27 @@ fun ExerciseForm(
                             isItemSelected = { it == selectedExerciseCategory.value }
                         )
 
-                        val selectedProgressionModeLabel =
-                            remember(progressionModeOptions, progressionMode.value) {
-                                progressionModeOptions.firstOrNull { it.value == progressionMode.value }?.label
-                                    ?: context.getString(R.string.common_off)
-                            }
-                        StandardFilterDropdown<ProgressionMode>(
-                            label = stringResource(R.string.exercise_progression_mode),
-                            selectedText = selectedProgressionModeLabel,
-                            items = progressionModeOptions,
-                            onItemSelected = { mode ->
-                                progressionMode.value = mode
-                                if (mode != ProgressionMode.OFF) {
-                                    requiresLoadCalibration.value = false
+                        if (recurringContext == null) {
+                            val selectedProgressionModeLabel =
+                                remember(progressionModeOptions, progressionMode.value) {
+                                    progressionModeOptions.firstOrNull { it.value == progressionMode.value }?.label
+                                        ?: resources.getString(R.string.common_off)
                                 }
-                            },
-                            selectedValue = progressionMode.value,
-                            modifier = Modifier.fillMaxWidth(),
-                            isItemSelected = { it == progressionMode.value }
-                        )
+                            StandardFilterDropdown<ProgressionMode>(
+                                label = stringResource(R.string.exercise_progression_mode),
+                                selectedText = selectedProgressionModeLabel,
+                                items = progressionModeOptions,
+                                onItemSelected = { mode ->
+                                    progressionMode.value = mode
+                                    if (mode != ProgressionMode.OFF) {
+                                        requiresLoadCalibration.value = false
+                                    }
+                                },
+                                selectedValue = progressionMode.value,
+                                modifier = Modifier.fillMaxWidth(),
+                                isItemSelected = { it == progressionMode.value }
+                            )
+                        }
 
                         if (progressionMode.value != ProgressionMode.OFF) {
                             Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
@@ -1355,11 +1346,11 @@ fun ExerciseForm(
                     val deloadSummary =
                         stringResource(
                             R.string.exercise_deload_failed_before,
-                            resolvedDeloadConfig.failedSessionsThreshold ?: context.getString(R.string.common_off)
+                            resolvedDeloadConfig.failedSessionsThreshold ?: resources.getString(R.string.common_off)
                         ) + "\n" +
                             stringResource(
                                 R.string.exercise_deload_completed_between,
-                                resolvedDeloadConfig.completedSessionsInterval ?: context.getString(R.string.common_off)
+                                resolvedDeloadConfig.completedSessionsInterval ?: resources.getString(R.string.common_off)
                             ) + "\n" +
                             stringResource(
                                 R.string.exercise_deload_weight_line,
@@ -1368,7 +1359,7 @@ fun ExerciseForm(
                             stringResource(R.string.exercise_deload_reps_removed, resolvedDeloadConfig.repsDrop) + "\n" +
                             stringResource(
                                 R.string.exercise_deload_work_sets,
-                                resolvedDeloadConfig.cutSetsTo ?: context.getString(R.string.common_all)
+                                resolvedDeloadConfig.cutSetsTo ?: resources.getString(R.string.common_all)
                             )
                     CollapsibleSection(
                         title = stringResource(R.string.exercise_deload_overrides),
@@ -1392,7 +1383,7 @@ fun ExerciseForm(
                                 title = stringResource(R.string.exercise_use_global_default),
                                 subtitle = stringResource(
                                     R.string.exercise_deload_failed_before,
-                                    globalDeloadConfig.failedSessionsThreshold ?: context.getString(R.string.common_off)
+                                    globalDeloadConfig.failedSessionsThreshold ?: resources.getString(R.string.common_off)
                                 ),
                                 checked = useGlobalDeloadFailedThreshold.value,
                                 onCheckedChange = { useGlobalDeloadFailedThreshold.value = it }
@@ -1415,7 +1406,7 @@ fun ExerciseForm(
                                 title = stringResource(R.string.exercise_use_global_default),
                                 subtitle = stringResource(
                                     R.string.exercise_deload_completed_between,
-                                    globalDeloadConfig.completedSessionsInterval ?: context.getString(R.string.common_off)
+                                    globalDeloadConfig.completedSessionsInterval ?: resources.getString(R.string.common_off)
                                 ),
                                 checked = useGlobalDeloadCompletedInterval.value,
                                 onCheckedChange = { useGlobalDeloadCompletedInterval.value = it }
@@ -1454,14 +1445,15 @@ fun ExerciseForm(
                                 OutlinedTextField(
                                     value = deloadWeightFactorState.value,
                                     onValueChange = { input ->
+                                        val normalized = input.replace(',', '.')
                                         if (
-                                            input.isEmpty() ||
-                                            (input.count { it == '.' } <= 1 &&
-                                                input.all { it.isDigit() || it == '.' } &&
-                                                !input.startsWith(".") &&
-                                                (input.toDoubleOrNull() ?: 0.0) <= 100.0)
+                                            normalized.isEmpty() ||
+                                            (normalized.count { it == '.' } <= 1 &&
+                                                normalized.all { it.isDigit() || it == '.' } &&
+                                                !normalized.startsWith(".") &&
+                                                (normalized.toDoubleOrNull() ?: 0.0) <= 100.0)
                                         ) {
-                                            deloadWeightFactorState.value = input
+                                            deloadWeightFactorState.value = normalized
                                         }
                                     },
                                     label = { Text(stringResource(R.string.exercise_deload_weight_label)) },
@@ -1495,7 +1487,7 @@ fun ExerciseForm(
                                 title = stringResource(R.string.exercise_use_global_default),
                                 subtitle = stringResource(
                                     R.string.exercise_deload_work_sets,
-                                    globalDeloadConfig.cutSetsTo ?: context.getString(R.string.common_all)
+                                    globalDeloadConfig.cutSetsTo ?: resources.getString(R.string.common_all)
                                 ),
                                 checked = useGlobalDeloadCutSetsTo.value,
                                 onCheckedChange = { useGlobalDeloadCutSetsTo.value = it }
@@ -1530,7 +1522,7 @@ fun ExerciseForm(
                         title = stringResource(R.string.exercise_calibration),
                         summary = stringResource(
                             R.string.exercise_calibration_mode_summary,
-                            if (requiresLoadCalibration.value) context.getString(R.string.common_on) else context.getString(R.string.common_off)
+                            if (requiresLoadCalibration.value) resources.getString(R.string.common_on) else resources.getString(R.string.common_off)
                         ),
                         expanded = expandedCalibration,
                         onToggle = { expandedCalibration = !expandedCalibration }

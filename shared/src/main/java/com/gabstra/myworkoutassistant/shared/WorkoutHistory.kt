@@ -58,7 +58,11 @@ data class WorkoutHistory(
     /** Full-precision local session start, used to identify completion retries. */
     val completionSessionStart: String? = null,
     /** Timestamped cycling power received during this workout. */
-    val cyclingPowerSamples: List<CyclingPowerHistorySample> = emptyList()
+    val cyclingPowerSamples: List<CyclingPowerHistorySample> = emptyList(),
+    /** Captured at first save; null name identifies pre-snapshot histories. */
+    val recordedWorkoutName: String? = null,
+    val recordedPrescriptionLabel: String? = null,
+    val recordedPrescriptionOrdinal: Int? = null
 )
 
 enum class WorkoutHistoryOrigin { RECORDED, USER_IMPORTED }

@@ -1,5 +1,7 @@
 package com.gabstra.myworkoutassistant.composables
 
+import com.gabstra.myworkoutassistant.ui.theme.tertiaryContent
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -127,7 +129,7 @@ fun HeartRateSessionCard(
                             )
                         }
                         if (showSources) {
-                            Text(
+                            SeparatedText(
                                 text = stringResource(
                                     R.string.loc_hr_source_summary,
                                     primarySourceName,
@@ -139,7 +141,7 @@ fun HeartRateSessionCard(
                                 style = MaterialTheme.typography.bodyMedium,
                             )
                             extraSummaries.forEach { summary ->
-                                Text(
+                                SeparatedText(
                                     text = stringResource(
                                         R.string.loc_hr_source_summary,
                                         summary.label,
@@ -153,9 +155,9 @@ fun HeartRateSessionCard(
                             }
                         } else {
                             Text(
-                                text = stringResource(
-                                    R.string.loc_average_bpm,
-                                    analysis.averageHeartRate
+                                text = styledMetricSuffixes(
+                                    stringResource(R.string.loc_average_bpm, analysis.averageHeartRate),
+                                    MaterialTheme.colorScheme.tertiaryContent, "bpm"
                                 ),
                                 color = MaterialTheme.colorScheme.onBackground,
                                 style = MaterialTheme.typography.bodyMedium,
@@ -204,7 +206,7 @@ fun HeartRateSessionCard(
                         caloriesBurned?.let { kcal ->
                             HeartRateMetricRow(
                                 label = stringResource(R.string.loc_calories),
-                                value = kcal.toString()
+                                value = "$kcal kcal"
                             )
                         }
                         hrvRmssdMs?.let { hrv ->
@@ -238,7 +240,7 @@ fun HeartRateSessionCard(
                                 Spacer(Modifier.height(5.dp))
                                 Row(modifier = Modifier.fillMaxWidth()) {
                                     Text(
-                                        text = if (zone == 0) {
+                                        text = styledMetricSuffixes(if (zone == 0) {
                                             stringResource(
                                                 R.string.loc_zone_below_range,
                                                 zoneBounds[1].first
@@ -249,17 +251,16 @@ fun HeartRateSessionCard(
                                                 zoneRange.first,
                                                 zoneRange.last
                                             )
-                                        },
+                                        }, MaterialTheme.colorScheme.tertiaryContent, "bpm"),
                                         modifier = Modifier.weight(1f),
                                         color = MaterialTheme.colorScheme.onBackground,
                                         style = MaterialTheme.typography.bodySmall,
                                     )
                                     Spacer(Modifier.weight(1f))
                                     Text(
-                                        text = stringResource(
-                                            R.string.loc_progress_time,
-                                            (progress * 100).toInt(),
-                                            formatTime(count.roundToInt())
+                                        text = styledMetricSuffixes(
+                                            stringResource(R.string.loc_progress_time, (progress * 100).toInt(), formatTime(count.roundToInt())),
+                                            MaterialTheme.colorScheme.tertiaryContent, "%"
                                         ),
                                         modifier = Modifier.weight(1f),
                                         style = MaterialTheme.typography.bodySmall,
@@ -350,7 +351,7 @@ private fun HeartRateMetricRow(
             color = MaterialTheme.colorScheme.onBackground,
         )
         Text(
-            text = value,
+            text = styledMetricSuffixes(value, MaterialTheme.colorScheme.tertiaryContent, "bpm", "ms", "kcal"),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onBackground,
             textAlign = TextAlign.End,

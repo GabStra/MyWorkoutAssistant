@@ -162,7 +162,7 @@ private fun CurrentPlateConfigurationButton(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(
+            SeparatedText(
                 modifier = Modifier.fillMaxWidth().heightIn(min = 20.dp),
                 text = label,
                 style = MaterialTheme.typography.labelMedium,

@@ -14,8 +14,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -36,13 +34,18 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.gabstra.myworkoutassistant.AppViewModel
 import com.gabstra.myworkoutassistant.R
 import com.gabstra.myworkoutassistant.Spacing
+import com.gabstra.myworkoutassistant.ScreenData
 import com.gabstra.myworkoutassistant.composables.BreadcrumbScaffold
 import com.gabstra.myworkoutassistant.composables.EditPlanNameDialog
+import com.gabstra.myworkoutassistant.composables.StyledCard
+import com.gabstra.myworkoutassistant.shared.WorkoutPlan
+import com.gabstra.myworkoutassistant.ui.theme.MyWorkoutAssistantTheme
 import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -55,6 +58,54 @@ fun PlansScreen(appViewModel: AppViewModel) {
     val planSaveError = stringResource(R.string.loc_plan_error_save)
     val planToEdit = planToEditId?.let { planId -> plans.firstOrNull { it.id == planId } }
 
+    PlansScreenContent(
+        plans = plans,
+        onBack = {
+            if (!appViewModel.goBack()) {
+                appViewModel.setScreenData(ScreenData.Workouts(1))
+            }
+        },
+        onEditPlan = { planId ->
+            editPlanError = null
+            planToEditId = planId
+        },
+    )
+
+    planToEdit?.let { plan ->
+        EditPlanNameDialog(
+            show = true,
+            currentName = plan.name,
+            suggestNextPrescription = plan.suggestNextPrescription,
+            errorMessage = editPlanError,
+            onDismiss = {
+                planToEditId = null
+                editPlanError = null
+            },
+            onConfirm = { newName, suggestNextPrescription ->
+                val saved = appViewModel.updateWorkoutPlanSettings(
+                    planId = plan.id,
+                    newName = newName,
+                    suggestNextPrescription = suggestNextPrescription,
+                )
+                if (saved) {
+                    appViewModel.scheduleWorkoutSave(context)
+                    planToEditId = null
+                    editPlanError = null
+                } else {
+                    editPlanError = planSaveError
+                }
+            },
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PlansScreenContent(
+    plans: List<WorkoutPlan>,
+    onBack: () -> Unit,
+    onEditPlan: (UUID) -> Unit,
+) {
     BreadcrumbScaffold(
         topBar = {
             androidx.compose.material3.TopAppBar(
@@ -74,11 +125,7 @@ fun PlansScreen(appViewModel: AppViewModel) {
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = {
-                        if (!appViewModel.goBack()) {
-                            appViewModel.setScreenData(com.gabstra.myworkoutassistant.ScreenData.Workouts(1))
-                        }
-                    }) {
+                    IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
                     }
                 },
@@ -110,12 +157,7 @@ fun PlansScreen(appViewModel: AppViewModel) {
             } else {
                 plans.forEach { plan ->
                     val editPlanDescription = stringResource(R.string.loc_scr_edit_plan_cd, plan.name)
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                        ),
-                    ) {
+                    StyledCard(modifier = Modifier.fillMaxWidth()) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -132,10 +174,7 @@ fun PlansScreen(appViewModel: AppViewModel) {
                                 modifier = Modifier
                                     .testTag("edit_plan_${plan.id}")
                                     .semantics { contentDescription = editPlanDescription },
-                                onClick = {
-                                    editPlanError = null
-                                    planToEditId = plan.id
-                                },
+                                onClick = { onEditPlan(plan.id) },
                             ) {
                                 Icon(Icons.Default.Edit, contentDescription = null)
                             }
@@ -145,31 +184,55 @@ fun PlansScreen(appViewModel: AppViewModel) {
             }
         }
     }
+}
 
-    planToEdit?.let { plan ->
-        EditPlanNameDialog(
-            show = true,
-            currentName = plan.name,
-            suggestNextPrescription = plan.suggestNextPrescription,
-            errorMessage = editPlanError,
-            onDismiss = {
-                planToEditId = null
-                editPlanError = null
-            },
-            onConfirm = { newName, suggestNextPrescription ->
-                val saved = appViewModel.updateWorkoutPlanSettings(
-                    planId = plan.id,
-                    newName = newName,
-                    suggestNextPrescription = suggestNextPrescription,
-                )
-                if (saved) {
-                    appViewModel.scheduleWorkoutSave(context)
-                    planToEditId = null
-                    editPlanError = null
-                } else {
-                    editPlanError = planSaveError
-                }
-            },
+private val previewPlanIds = listOf(
+    UUID.fromString("11111111-1111-1111-1111-111111111111"),
+    UUID.fromString("22222222-2222-2222-2222-222222222222"),
+    UUID.fromString("33333333-3333-3333-3333-333333333333"),
+)
+
+@Preview(name = "Plans - populated - English", showBackground = true, device = "spec:width=1080px,height=2340px,dpi=480", locale = "en")
+@Preview(name = "Plans - populated - Italian", showBackground = true, device = "spec:width=1080px,height=2340px,dpi=480", locale = "it")
+@Composable
+private fun PlansScreenPopulatedPreview() {
+    MyWorkoutAssistantTheme {
+        PlansScreenContent(
+            plans = listOf(
+                WorkoutPlan(
+                    id = previewPlanIds[0],
+                    name = "Strength and Conditioning for Long-Distance Trail Running",
+                    workoutIds = emptyList(),
+                    order = 0,
+                ),
+                WorkoutPlan(
+                    id = previewPlanIds[1],
+                    name = "Upper Body Hypertrophy and Progressive Overload",
+                    workoutIds = emptyList(),
+                    order = 1,
+                ),
+                WorkoutPlan(
+                    id = previewPlanIds[2],
+                    name = "Recupero e mobilità per allenamento funzionale",
+                    workoutIds = emptyList(),
+                    order = 2,
+                ),
+            ),
+            onBack = {},
+            onEditPlan = {},
+        )
+    }
+}
+
+@Preview(name = "Plans - empty - English", showBackground = true, device = "spec:width=1080px,height=2340px,dpi=480", locale = "en")
+@Preview(name = "Plans - empty - Italian", showBackground = true, device = "spec:width=1080px,height=2340px,dpi=480", locale = "it")
+@Composable
+private fun PlansScreenEmptyPreview() {
+    MyWorkoutAssistantTheme {
+        PlansScreenContent(
+            plans = emptyList(),
+            onBack = {},
+            onEditPlan = {},
         )
     }
 }

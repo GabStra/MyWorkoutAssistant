@@ -15,12 +15,8 @@ enum class ProfileStartResult {
 }
 
 /**
- * Maps per-profile backup progress onto one continuous progress value for the whole phone sync.
- *
- * Each phone profile is sent as its own transaction. Showing each transaction's 0..1 progress
- * directly makes the Wear loader restart from zero at every profile boundary. Instead, a profile
- * with a known follow-up owns the first half of the remaining range; the next profile continues
- * from that point. The UI therefore only ever moves forward through one sync session.
+ * Keeps the continuous aggregate used by the acknowledgement protocol for compatibility.
+ * Loaders display [profileProgress] instead, so each transaction gets a full 0..1 range.
  *
  * Transaction identity is part of the session state: progress and end events are only accepted
  * for the transaction that currently owns the segment. Events replayed for an earlier profile
@@ -49,6 +45,12 @@ class SyncProgressSession(
 
     var progress: Float = 0f
         private set
+
+    /** Decode the acknowledged wire range once, for the current profile only. */
+    val profileProgress: Float
+        get() = if (profileEnd > profileStart) {
+            ((progress - profileStart) / (profileEnd - profileStart)).coerceIn(0f, 1f)
+        } else 0f
 
     val isActive: Boolean
         get() = !finished

@@ -6,8 +6,8 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.unit.em
 
-/** Keep units visually secondary and closer to their value without permitting a line break. */
-internal fun styledMetricSuffixes(text: String, color: Color, vararg suffixes: String): AnnotatedString {
+/** Keep metric units visually secondary and attached to their value. */
+fun styledMetricSuffixes(text: String, color: Color, vararg suffixes: String): AnnotatedString {
     var compactText = text
     suffixes.filter { it.isNotEmpty() }.forEach { suffix -> compactText = compactText.replace(" $suffix", "\u202f$suffix") }
     return buildAnnotatedString {

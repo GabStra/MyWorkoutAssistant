@@ -828,8 +828,10 @@ private class WhoopBleClient(
                 BluetoothGatt.STATE_CONNECTED -> {
                     linkEstablished = true
                     // Shortest connection interval the strap accepts: less notification latency.
-                    runCatching {
+                    try {
                         gatt.requestConnectionPriority(BluetoothGatt.CONNECTION_PRIORITY_HIGH)
+                    } catch (exception: SecurityException) {
+                        Log.w(TAG, "Bluetooth permission revoked while setting connection priority", exception)
                     }
                     cachedAddressFallback?.let { handler.removeCallbacks(it) }
                     cachedAddressFallback = null

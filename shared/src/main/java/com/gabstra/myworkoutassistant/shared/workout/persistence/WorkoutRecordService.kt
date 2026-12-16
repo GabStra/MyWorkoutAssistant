@@ -37,9 +37,10 @@ internal class WorkoutRecordService(
         var workoutHistory: WorkoutHistory? = null
         if (workoutRecord != null) {
             workoutHistory = workoutHistoryDao().getWorkoutHistoryById(workoutRecord.workoutHistoryId)
-            if (workoutHistory == null) {
+            if (workoutHistory == null || workoutHistory.isDone) {
                 workoutRecordDao().deleteById(workoutRecord.id)
                 workoutRecord = null
+                workoutHistory = null
             }
         }
         return WorkoutRecordState(
@@ -91,11 +92,7 @@ internal class WorkoutRecordService(
             else -> null
         }
 
-        if (updatedRecord != null) {
-            workoutRecordDao().deleteByWorkoutId(workoutId)
-            workoutRecordDao().insert(updatedRecord)
-        }
-        return updatedRecord
+        return updatedRecord?.takeIf { workoutRecordDao().insertIfOpen(it) }
     }
 
     suspend fun adoptWorkoutRecord(

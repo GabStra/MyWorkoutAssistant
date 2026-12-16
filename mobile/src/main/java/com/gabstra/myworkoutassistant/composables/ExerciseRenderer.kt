@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.dp
 import com.gabstra.myworkoutassistant.AppViewModel
 import com.gabstra.myworkoutassistant.R
 import com.gabstra.myworkoutassistant.formatTime
-import com.gabstra.myworkoutassistant.shared.DisabledContentGray
+import com.gabstra.myworkoutassistant.ui.theme.inactiveItemContent
 import com.gabstra.myworkoutassistant.shared.RestHistory
 import com.gabstra.myworkoutassistant.shared.SetHistory
 import com.gabstra.myworkoutassistant.shared.getNewSetFromSetHistory
@@ -507,7 +507,7 @@ internal fun WorkoutExerciseHeader(
     }
     val familyName = linkedDefinition?.name ?: exercise.name
     val nameOverride = exercise.nameOverride?.trim()?.takeIf { it.isNotEmpty() }
-    val textColor = if (exercise.enabled) MaterialTheme.colorScheme.onBackground else DisabledContentGray
+    val textColor = if (exercise.enabled) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.inactiveItemContent
 
     Row(
         modifier = modifier.padding(horizontal = horizontalPadding, vertical = verticalPadding),
@@ -745,7 +745,7 @@ fun ExerciseHistoryRenderer(
                     text = historicalExerciseName,
                     maxLines = 2,
                     style = historyExerciseNameTextStyle(),
-                    color = if (exercise.enabled) MaterialTheme.colorScheme.onBackground else DisabledContentGray
+                    color = if (exercise.enabled) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.inactiveItemContent
                 )
             }
         },

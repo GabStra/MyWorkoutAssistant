@@ -1,5 +1,8 @@
 package com.gabstra.myworkoutassistant.screens
 
+import com.gabstra.myworkoutassistant.composables.formatPickerDate
+import com.gabstra.myworkoutassistant.composables.pickerDateToMillis
+import com.gabstra.myworkoutassistant.composables.pickerMillisToDate
 import com.gabstra.myworkoutassistant.composables.BreadcrumbScaffold
 
 import android.widget.Toast
@@ -34,8 +37,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -60,6 +61,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -74,7 +76,7 @@ import com.gabstra.myworkoutassistant.composables.AppPrimaryButton
 import com.gabstra.myworkoutassistant.composables.AppPrimaryOutlinedButton
 import com.gabstra.myworkoutassistant.composables.AppSecondaryButton
 import com.gabstra.myworkoutassistant.composables.CollapsibleSection
-import com.gabstra.myworkoutassistant.composables.DialogOutlinedButton
+import com.gabstra.myworkoutassistant.composables.DialogDismissButton
 import com.gabstra.myworkoutassistant.composables.FormSectionTitle
 import com.gabstra.myworkoutassistant.composables.StandardDialog
 import com.gabstra.myworkoutassistant.composables.StandardFilterDropdown
@@ -86,12 +88,13 @@ import com.gabstra.myworkoutassistant.shared.Workout
 import com.gabstra.myworkoutassistant.shared.WorkoutSchedule
 import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureSampleRate
 import com.gabstra.myworkoutassistant.shared.utils.ScheduleConflictChecker
-import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
-import java.time.ZoneId
+
 import java.util.Locale
 import java.util.UUID
+
+
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -105,6 +108,7 @@ fun WorkoutForm(
     availableExternalHeartRateSources: Set<HeartRateSource> = emptySet(),
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val currentLocales = LocalConfiguration.current.locales
     val selectedChoiceColors = FilterChipDefaults.filterChipColors(
         selectedContainerColor = MaterialTheme.colorScheme.primary,
@@ -134,7 +138,7 @@ fun WorkoutForm(
             StandardFilterDropdownItem(
                 value = entry.value,
                 label = WorkoutTypes.GetStringResourceFromInt(entry.value)
-                    ?.let { context.getString(it) }
+                    ?.let { resources.getString(it) }
                     ?: entry.key.replace('_', ' ').lowercase(Locale.ROOT)
                         .replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.ROOT) else it.toString() }
             )
@@ -177,7 +181,10 @@ fun WorkoutForm(
                             text = if (workout == null) {
                                 stringResource(R.string.workout_form_add_title)
                             } else {
-                                stringResource(R.string.workout_form_edit_title)
+                                stringResource(
+                                    if (workout.recurringSessionId != null) R.string.loc_scr_edit_prescription
+                                    else R.string.workout_form_edit_title
+                                )
                             },
                             textAlign = TextAlign.Center,
                             style = MaterialTheme.typography.titleLarge
@@ -454,7 +461,7 @@ fun WorkoutForm(
                             if (unconfigured != null) {
                                 Toast.makeText(
                                     context,
-                                    context.getString(
+                                    resources.getString(
                                         R.string.workout_form_configure_source_first,
                                         unconfigured.localizedLabel(context)
                                     ),
@@ -552,6 +559,7 @@ fun ScheduleDialog(
     onSave: (WorkoutSchedule) -> Unit
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val isEditing = schedule != null
 
     val labelState = rememberSaveable { mutableStateOf(schedule?.label ?: "") }
@@ -564,8 +572,7 @@ fun ScheduleDialog(
     val daysOfWeekState = rememberSaveable { mutableIntStateOf(schedule?.daysOfWeek ?: 0) }
 
     val datePickerState = rememberDatePickerState(
-        initialSelectedDateMillis = schedule?.specificDate?.atStartOfDay(ZoneId.systemDefault())?.toInstant()?.toEpochMilli()
-            ?: System.currentTimeMillis()
+        initialSelectedDateMillis = pickerDateToMillis(schedule?.specificDate ?: LocalDate.now())
     )
     val showDatePicker = remember { mutableStateOf(false) }
 
@@ -586,7 +593,6 @@ fun ScheduleDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(Spacing.sm)
             ) {
                 OutlinedTextField(
                     value = labelState.value,
@@ -604,15 +610,10 @@ fun ScheduleDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                ListItem(
-                    colors = ListItemDefaults.colors().copy(containerColor = Color.Transparent),
-                    headlineContent = { Text(stringResource(R.string.workout_form_use_specific_date), style = MaterialTheme.typography.bodyLarge) },
-                    trailingContent = {
-                        Switch(
-                            checked = useSpecificDate.value,
-                            onCheckedChange = { useSpecificDate.value = it }
-                        )
-                    }
+                ScheduleSwitchRow(
+                    text = stringResource(R.string.workout_form_use_specific_date),
+                    checked = useSpecificDate.value,
+                    onCheckedChange = { useSpecificDate.value = it },
                 )
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
@@ -620,13 +621,13 @@ fun ScheduleDialog(
 
                 if (useSpecificDate.value) {
                     val date = datePickerState.selectedDateMillis?.let {
-                        Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalDate()
+                        pickerMillisToDate(it)
                     } ?: LocalDate.now()
 
                     Text(stringResource(R.string.workout_form_date_label), style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.height(Spacing.sm))
                     AppPrimaryOutlinedButton(
-                        text = date.toString(),
+                        text = formatPickerDate(date),
                         onClick = { showDatePicker.value = true },
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -659,15 +660,10 @@ fun ScheduleDialog(
                 Spacer(Modifier.height(Spacing.lg))
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-                ListItem(
-                    colors = ListItemDefaults.colors().copy(containerColor = Color.Transparent),
-                    headlineContent = { Text(stringResource(R.string.workout_form_enabled), style = MaterialTheme.typography.bodyLarge) },
-                    trailingContent = {
-                        Switch(
-                            checked = isEnabledState.value,
-                            onCheckedChange = { isEnabledState.value = it }
-                        )
-                    }
+                ScheduleSwitchRow(
+                    text = stringResource(R.string.workout_form_enabled),
+                    checked = isEnabledState.value,
+                    onCheckedChange = { isEnabledState.value = it },
                 )
             }
         },
@@ -675,7 +671,7 @@ fun ScheduleDialog(
         onConfirm = {
             val specificDate = if (useSpecificDate.value) {
                 datePickerState.selectedDateMillis?.let {
-                    Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalDate()
+                    pickerMillisToDate(it)
                 }
             } else null
 
@@ -688,7 +684,7 @@ fun ScheduleDialog(
             )
 
             if (validationError != null) {
-                Toast.makeText(context, context.getString(validationError), Toast.LENGTH_LONG).show()
+                Toast.makeText(context, resources.getString(validationError), Toast.LENGTH_LONG).show()
             } else {
                 val newSchedule = WorkoutSchedule(
                     id = schedule?.id ?: UUID.randomUUID(),
@@ -741,13 +737,13 @@ fun ScheduleDialog(
         DatePickerDialog(
             onDismissRequest = { showDatePicker.value = false },
             confirmButton = {
-                DialogOutlinedButton(
+                AppPrimaryButton(
                     text = stringResource(R.string.workout_ok),
                     onClick = { showDatePicker.value = false }
                 )
             },
             dismissButton = {
-                DialogOutlinedButton(
+                DialogDismissButton(
                     text = stringResource(R.string.workout_cancel),
                     onClick = { showDatePicker.value = false }
                 )
@@ -847,6 +843,18 @@ fun TimePickerDialog(
 }
 
 @Composable
+private fun ScheduleSwitchRow(text: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+    ) {
+        Text(text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
+    }
+}
+
+@Composable
 fun DayOfWeekCheckbox(
     day: String,
     isChecked: Boolean,
@@ -939,6 +947,7 @@ fun BatchScheduleDialog(
     onSave: (List<WorkoutSchedule>) -> Unit
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val selectedTabIndex = rememberSaveable { mutableIntStateOf(0) }
 
     val defaultLabelPrefix = stringResource(R.string.workout_form_section_schedule)
@@ -959,7 +968,7 @@ fun BatchScheduleDialog(
 
     val daysOfWeekState = rememberSaveable { mutableIntStateOf(0) }
 
-    val datePickerState = rememberDatePickerState(initialSelectedDateMillis = System.currentTimeMillis())
+    val datePickerState = rememberDatePickerState(initialSelectedDateMillis = pickerDateToMillis(LocalDate.now()))
     val showDatePicker = remember { mutableStateOf(false) }
 
     StandardDialog(
@@ -1063,12 +1072,12 @@ fun BatchScheduleDialog(
 
                 if (selectedTabIndex.intValue == 0) {
                     val date = datePickerState.selectedDateMillis?.let {
-                        Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalDate()
+                        pickerMillisToDate(it)
                     } ?: LocalDate.now()
                     Text(stringResource(R.string.workout_form_date_label), style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.height(Spacing.sm))
                     AppPrimaryOutlinedButton(
-                        text = date.toString(),
+                        text = formatPickerDate(date),
                         onClick = { showDatePicker.value = true },
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -1101,15 +1110,10 @@ fun BatchScheduleDialog(
                 Spacer(Modifier.height(Spacing.lg))
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-                ListItem(
-                    colors = ListItemDefaults.colors().copy(containerColor = Color.Transparent),
-                    headlineContent = { Text(stringResource(R.string.workout_form_enable_all), style = MaterialTheme.typography.bodyLarge) },
-                    trailingContent = {
-                        Switch(
-                            checked = isEnabledState.value,
-                            onCheckedChange = { isEnabledState.value = it }
-                        )
-                    }
+                ScheduleSwitchRow(
+                    text = stringResource(R.string.workout_form_enable_all),
+                    checked = isEnabledState.value,
+                    onCheckedChange = { isEnabledState.value = it },
                 )
             }
         },
@@ -1128,7 +1132,7 @@ fun BatchScheduleDialog(
                 val minute = t % 60
                 val specificDate = if (selectedTabIndex.intValue == 0) {
                     datePickerState.selectedDateMillis?.let {
-                        Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalDate()
+                        pickerMillisToDate(it)
                     }
                 } else null
 
@@ -1165,7 +1169,7 @@ fun BatchScheduleDialog(
                 }
 
             if (validationError != null) {
-                Toast.makeText(context, context.getString(validationError), Toast.LENGTH_LONG).show()
+                Toast.makeText(context, resources.getString(validationError), Toast.LENGTH_LONG).show()
             } else {
                 // Check for conflicts
                 val conflicts = ScheduleConflictChecker.checkScheduleConflicts(
@@ -1206,13 +1210,13 @@ fun BatchScheduleDialog(
         DatePickerDialog(
             onDismissRequest = { showDatePicker.value = false },
             confirmButton = {
-                DialogOutlinedButton(
+                AppPrimaryButton(
                     text = stringResource(R.string.workout_ok),
                     onClick = { showDatePicker.value = false }
                 )
             },
             dismissButton = {
-                DialogOutlinedButton(
+                DialogDismissButton(
                     text = stringResource(R.string.workout_cancel),
                     onClick = { showDatePicker.value = false }
                 )

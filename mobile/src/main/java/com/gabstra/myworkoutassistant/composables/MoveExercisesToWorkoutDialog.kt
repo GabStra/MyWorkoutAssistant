@@ -25,7 +25,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.gabstra.myworkoutassistant.R
 import com.gabstra.myworkoutassistant.Spacing
-import com.gabstra.myworkoutassistant.shared.UNASSIGNED_PLAN_NAME
+import com.gabstra.myworkoutassistant.shared.isReservedWorkoutPlanName
 import com.gabstra.myworkoutassistant.shared.Workout
 import com.gabstra.myworkoutassistant.shared.WorkoutPlan
 import java.util.UUID
@@ -71,7 +71,7 @@ fun MoveExercisesToWorkoutDialog(
                             if (inPlan.isEmpty()) return@forEach
 
                             MoveTargetPlanSection(
-                                title = plan.name,
+                                title = if (isReservedWorkoutPlanName(plan.name)) stringResource(R.string.loc_no_plan) else plan.name,
                                 isFirstSection = isFirstSection,
                                 workouts = inPlan,
                                 onMove = onMove,
@@ -87,7 +87,7 @@ fun MoveExercisesToWorkoutDialog(
                         if (remaining.isNotEmpty()) {
                             val orphanTitle = when {
                                 remaining.all { it.workoutPlanId == null } ->
-                                    UNASSIGNED_PLAN_NAME
+                                    stringResource(R.string.loc_no_plan)
                                 else -> stringResource(R.string.loc_other_workouts)
                             }
                             if (!isFirstSection) {

@@ -60,6 +60,9 @@ class BleCyclingPowerSource(context: Context, private val onReading: (CyclingPow
     private var lastReadingMs = 0L
     private var lastScanStartedMs: Long? = null
     private val cadence = CyclingCadenceTracker()
+    private val expireCadence = Runnable {
+        mutableReading.value = mutableReading.value?.copy(cadenceRpm = null)
+    }
 
     fun scan() = onMain {
         release()
@@ -268,7 +271,14 @@ class BleCyclingPowerSource(context: Context, private val onReading: (CyclingPow
         lastReadingMs = now
         // A confirmed new sample establishes recovery; a later dropout starts a fresh backoff.
         retries = 0
-        mutableReading.value = sample
+        // Hold the last RPM only for the live display, never for recorded samples.
+        // Only a new cadence measurement extends the deadline, even if watts keep arriving.
+        if (sample.cadenceRpm != null) {
+            handler.removeCallbacks(expireCadence)
+            handler.postDelayed(expireCadence, 3_000L)
+        }
+        mutableReading.value = if (sample.cadenceRpm != null) sample
+            else sample.copy(cadenceRpm = mutableReading.value?.cadenceRpm)
         if (mutableStatus.value != CyclingPowerStatus.STREAMING) Log.i(TAG, "receiving cycling power measurements")
         mutableStatus.value = CyclingPowerStatus.STREAMING
         onReading(sample)
@@ -347,6 +357,7 @@ class BleCyclingPowerSource(context: Context, private val onReading: (CyclingPow
         try { old?.disconnect() } catch (_: SecurityException) { }
         try { old?.close() } catch (_: SecurityException) { }
         cadence.reset()
+        handler.removeCallbacks(expireCadence)
         mutableReading.value = null
     }
     fun close() = onMain {

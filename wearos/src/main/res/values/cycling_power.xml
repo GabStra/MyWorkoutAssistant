@@ -17,9 +17,9 @@
     <string name="wear_cycling_power_reading">Cycling power: %1$d W\nCadence: %2$s rpm · Left: %3$s%%</string>
     <string name="wear_cycling_power_compact">%1$d W\u0020\u0020%2$s rpm\u0020\u0020L/R %3$s/%4$s</string>
     <string name="wear_power_page_details">%1$s rpm   L/R %2$s/%3$s</string>
-    <string name="wear_power_page_cadence">CADENCE: %1$s rpm</string>
+    <string name="wear_power_page_cadence">CADENCE (rpm)</string>
     <string name="wear_power_page_label">POWER</string>
-    <string name="wear_power_page_balance">BALANCE L/R: %1$s/%2$s</string>
+    <string name="wear_power_page_balance">BALANCE L/R</string>
     <string name="wear_power_compact_select">Select power meter</string>
     <string name="wear_power_compact_searching">Finding power…</string>
     <string name="wear_power_compact_connecting">Connecting power…</string>

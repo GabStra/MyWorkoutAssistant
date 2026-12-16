@@ -7,5 +7,6 @@ data class WorkoutHistoryStore(
     val WorkoutRecord : WorkoutRecord?,
     val ExerciseSessionProgressions : List<ExerciseSessionProgression>,
     val ErrorLogs: List<ErrorLog> = emptyList(),
-    val RestHistories: List<RestHistory> = emptyList()
+    val RestHistories: List<RestHistory> = emptyList(),
+    val correctionBaseDigests: List<String>? = null
 )

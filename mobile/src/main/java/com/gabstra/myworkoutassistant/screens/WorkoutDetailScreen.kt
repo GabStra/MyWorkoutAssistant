@@ -1,5 +1,7 @@
 package com.gabstra.myworkoutassistant.screens
 
+import com.gabstra.myworkoutassistant.composables.SeparatedText
+import com.gabstra.myworkoutassistant.shared.workout.presentation.sessionDisplayName
 import com.gabstra.myworkoutassistant.composables.BreadcrumbScaffold
 
 import android.annotation.SuppressLint
@@ -28,6 +30,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
@@ -72,6 +75,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -119,12 +123,12 @@ import com.gabstra.myworkoutassistant.shared.DisabledContentGray
 import com.gabstra.myworkoutassistant.shared.ExerciseInfoDao
 import com.gabstra.myworkoutassistant.shared.ExerciseSessionProgressionDao
 import com.gabstra.myworkoutassistant.shared.FilterRange
-import com.gabstra.myworkoutassistant.shared.filterBy
 import com.gabstra.myworkoutassistant.shared.R as SharedR
 import com.gabstra.myworkoutassistant.shared.Red
 import com.gabstra.myworkoutassistant.shared.RestHistoryDao
 import com.gabstra.myworkoutassistant.shared.SetHistoryDao
 import com.gabstra.myworkoutassistant.shared.Workout
+import com.gabstra.myworkoutassistant.shared.historiesForSession
 import com.gabstra.myworkoutassistant.shared.WorkoutSchedule
 import com.gabstra.myworkoutassistant.shared.WorkoutHistoryDao
 import com.gabstra.myworkoutassistant.shared.WorkoutManager.Companion.cloneWorkoutComponent
@@ -155,7 +159,7 @@ private fun FilterRange.displayLabel(): String = when (this) {
 
 @Composable
 fun Menu(
-    onEditWorkout: () -> Unit,
+    onEditWorkout: (() -> Unit)?,
     onStartRecurring: (() -> Unit)?,
     onDeleteSelectedSession: () -> Unit,
     deleteSelectedSessionEnabled: Boolean,
@@ -194,16 +198,18 @@ fun Menu(
                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
                 )
             }
-            AppDropdownMenuItem(
-                text = { Text(text = stringResource(R.string.workout_form_edit_title), fontWeight = FontWeight.Normal) },
-                onClick = {
-                    onEditWorkout()
-                    expanded = false
-                }
-            )
-            HorizontalDivider(
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
-            )
+            if (onEditWorkout != null) {
+                AppDropdownMenuItem(
+                    text = { Text(text = stringResource(R.string.workout_form_edit_title), fontWeight = FontWeight.Normal) },
+                    onClick = {
+                        onEditWorkout()
+                        expanded = false
+                    }
+                )
+                HorizontalDivider(
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                )
+            }
             AppDropdownMenuItem(
                 text = { Text(text = stringResource(R.string.loc_scr_delete_selected_session), fontWeight = FontWeight.Normal) },
                 onClick = {
@@ -319,10 +325,7 @@ private suspend fun hasSelectableWorkoutHistoriesRemaining(
     allWorkouts: List<Workout>,
     workoutHistoryDao: WorkoutHistoryDao,
 ): Boolean {
-    val workoutVersions = allWorkouts.filter { it.globalId == workout.globalId }
-    val workoutHistories = workoutVersions.flatMap { workoutVersion ->
-        workoutHistoryDao.getWorkoutsByWorkoutId(workoutVersion.id)
-    }
+    val workoutHistories = workoutHistoryDao.historiesForSession(workout, allWorkouts)
     return workoutHistories.isNotEmpty()
 }
 
@@ -343,10 +346,12 @@ fun WorkoutDetailScreen(
     workout: Workout,
     initialSelectedTabIndex: Int = 0,
     initialWorkoutHistoryId: UUID? = null,
+    sessionHistoryOnly: Boolean = false,
     onClearAllIncompleteSessions: () -> Unit,
     onGoBack: () -> Unit
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val userAge by appViewModel.userAge
     val measuredMaxHeartRate = appViewModel.workoutStore.measuredMaxHeartRate
     val restingHeartRate = appViewModel.workoutStore.restingHeartRate
@@ -376,8 +381,14 @@ fun WorkoutDetailScreen(
         WorkoutInsightsSettingsStore.getConfigurationState(context)
     }
 
+    val prescriptionOnly = workout.recurringSessionId != null && !sessionHistoryOnly && initialSelectedTabIndex == 0
+    val firstTab = if (sessionHistoryOnly) 1 else 0
+    fun detailDestination(workoutId: UUID, selectedTabIndex: Int, workoutHistoryId: UUID?): ScreenData =
+        if (sessionHistoryOnly) ScreenData.WorkoutHistory(workoutId, workoutHistoryId, selectedTabIndex)
+        else ScreenData.WorkoutDetail(workoutId, selectedTabIndex, workoutHistoryId)
+
     var selectedTopTab by remember(workout.id, initialSelectedTabIndex) {
-        mutableIntStateOf(initialSelectedTabIndex.coerceIn(0, 2))
+        mutableIntStateOf(initialSelectedTabIndex.coerceIn(firstTab, 2))
     }
     var displayedWorkoutHistoryId by remember(workout.id) {
         mutableStateOf(initialWorkoutHistoryId)
@@ -428,7 +439,7 @@ fun WorkoutDetailScreen(
 
     LaunchedEffect(workout.id) {
         // Only set if different to avoid unnecessary state updates and recompositions
-        if (currentSelectedWorkoutId != workout.id) {
+        if (!sessionHistoryOnly && currentSelectedWorkoutId != workout.id) {
             workoutViewModel.setSelectedWorkoutId(workout.id)
         }
     }
@@ -448,7 +459,7 @@ fun WorkoutDetailScreen(
     LaunchedEffect(hasWorkoutRecord) {
         // Fix: Clear stale isWorkoutInProgress flag if there's no workout record
         // This prevents auto-starting workouts when the flag persisted from a previous session
-        if (!hasWorkoutRecord) {
+        if (!sessionHistoryOnly && !hasWorkoutRecord) {
             val prefs = context.getSharedPreferences("workout_state", Context.MODE_PRIVATE)
             val isWorkoutInProgress = prefs.getBoolean("isWorkoutInProgress", false)
             if (isWorkoutInProgress) {
@@ -460,6 +471,7 @@ fun WorkoutDetailScreen(
     var workoutSchedules by remember(workout.id) { mutableStateOf<List<WorkoutSchedule>?>(null) }
 
     LaunchedEffect(workout.id, workout.globalId) {
+        if (sessionHistoryOnly) return@LaunchedEffect
         workoutSchedules = null
         workoutSchedules = withContext(Dispatchers.IO) {
             runCatching { workoutScheduleDao.getSchedulesByWorkoutId(workout.globalId) }
@@ -488,19 +500,7 @@ fun WorkoutDetailScreen(
     val allWorkouts by appViewModel.workoutsFlow.collectAsState()
     val allWorkoutPlans by appViewModel.workoutPlansFlow.collectAsState()
 
-    LaunchedEffect(workout.id, allWorkouts, historyFilterRange, selectedTopTab) {
-        if (selectedTopTab !in 1..2) return@LaunchedEffect
-        selectedIntervalWorkoutHistoryIds = withContext(Dispatchers.IO) {
-            allWorkouts
-                .filter { candidate -> candidate.globalId == workout.globalId }
-                .flatMap { workoutVersion ->
-                    workoutHistoryDao.getWorkoutsByWorkoutId(workoutVersion.id)
-                }
-                .filterBy(historyFilterRange)
-                .mapTo(linkedSetOf()) { history -> history.id }
-        }
-    }
-
+    var prescriptionFilter by remember(workout.id) { mutableStateOf<UUID?>(null) }
 
     val scope = rememberCoroutineScope()
     var isSaving by remember { mutableStateOf(false) }
@@ -548,7 +548,7 @@ fun WorkoutDetailScreen(
         val historyId = displayedWorkoutHistoryId
         if (historyId == null) {
             insightsState = WorkoutInsightsUiState.Error(
-                context.getString(R.string.loc_scr_select_completed_session)
+                resources.getString(R.string.loc_scr_select_completed_session)
             )
             showInsightsDialog = true
             return
@@ -599,12 +599,12 @@ fun WorkoutDetailScreen(
                         insightsState = WorkoutInsightsUiState.Success(
                             title = promptResult.title,
                             text = finalDisplayText.ifBlank {
-                                context.getString(R.string.loc_scr_no_insights_generated)
+                                resources.getString(R.string.loc_scr_no_insights_generated)
                             }
                         )
                     }.onFailure { error ->
                         insightsState = WorkoutInsightsUiState.Error(
-                            error.message ?: context.getString(R.string.loc_scr_unable_generate_insights)
+                            error.message ?: resources.getString(R.string.loc_scr_unable_generate_insights)
                         )
                     }
                 }
@@ -1221,13 +1221,15 @@ fun WorkoutDetailScreen(
                         actionIconContentColor = MaterialTheme.colorScheme.onBackground
                     ),
                     title = {
-                        Text(
+                        SeparatedText(
                             modifier = Modifier.fillMaxWidth(),
                             textAlign = TextAlign.Center,
                             text = if (workout.recurringSessionId == null) {
                                 workout.name
+                            } else if (selectedTopTab in 1..2) {
+                                workout.sessionDisplayName()
                             } else {
-                                "${recurringPrescriptionDisplayLabel(workout, context.getString(R.string.prescription))} · ${workout.name}"
+                                "${workout.sessionDisplayName()} · ${recurringPrescriptionDisplayLabel(workout, resources.getString(R.string.prescription))}"
                             },
                             maxLines = 2,
                             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
@@ -1276,9 +1278,13 @@ fun WorkoutDetailScreen(
                                 contentDescription = stringResource(R.string.loc_scr_insights_cd)
                             )
                         }
-                        Menu(
-                            onEditWorkout = {
-                                appViewModel.setScreenData(ScreenData.EditWorkout(workout.id));
+                        if (prescriptionOnly) {
+                            IconButton(onClick = { appViewModel.setScreenData(ScreenData.EditWorkout(workout.id)) }) {
+                                Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.loc_scr_edit_prescription))
+                            }
+                        } else Menu(
+                            onEditWorkout = if (sessionHistoryOnly || selectedTopTab != 0) null else {
+                                { appViewModel.setScreenData(ScreenData.EditWorkout(workout.id)) }
                             },
                             onStartRecurring = if (
                                 workout.recurringSessionId == null && initialWorkoutHistoryId == null
@@ -1359,30 +1365,7 @@ fun WorkoutDetailScreen(
                     .padding(paddingValues),
                 verticalArrangement = Arrangement.Top,
             ) {
-                SwipeableTabs(
-                    tabTitles = listOf(
-                        stringResource(R.string.loc_scr_tab_overview),
-                        stringResource(R.string.loc_scr_tab_charts),
-                        stringResource(R.string.loc_scr_tab_histories),
-                    ),
-                    selectedTabIndex = selectedTopTab,
-                    onTabSelected = { index ->
-                        selectedTopTab = index
-                        historyActionsLoading = index in 1..2
-                        val persistedHistoryId =
-                            if (index in 1..2) displayedWorkoutHistoryId ?: initialWorkoutHistoryId
-                            else initialWorkoutHistoryId
-                        val targetScreenData = ScreenData.WorkoutDetail(
-                            workoutId = workout.id,
-                            selectedTabIndex = index,
-                            workoutHistoryId = persistedHistoryId,
-                        )
-                        appViewModel.updateScreenDataIfChanged(targetScreenData)
-                    },
-                    modifier = Modifier.fillMaxSize(),
-                    pagerModifier = Modifier.fillMaxSize(),
-                    compactNavigation = true,
-                ) { pageIndex ->
+                val detailPage: @Composable (Int) -> Unit = { pageIndex ->
                     when (pageIndex) {
                         0 -> if (isOverviewReady) WorkoutOverviewTab(
                             appViewModel = appViewModel,
@@ -1444,6 +1427,9 @@ fun WorkoutDetailScreen(
                             workout = workout,
                             selectedHistoryMode = pageIndex - 1,
                             historyFilterRange = historyFilterRange,
+                            prescriptionFilter = prescriptionFilter,
+                            onPrescriptionFilterChange = { prescriptionFilter = it },
+                            onVisibleWorkoutHistoryIdsChanged = { selectedIntervalWorkoutHistoryIds = it },
                             onHistoryFilterRangeChange = { historyFilterRange = it },
                             isHistoryFiltersExpanded = isHistoryFiltersExpanded,
                             onHistoryFiltersExpandedChange = { isHistoryFiltersExpanded = it },
@@ -1461,6 +1447,36 @@ fun WorkoutDetailScreen(
                     }
                 }
 
+                if (prescriptionOnly) {
+                    detailPage(0)
+                } else {
+                    SwipeableTabs(
+                        tabTitles = listOf(
+                            stringResource(R.string.loc_scr_tab_overview),
+                            stringResource(R.string.loc_scr_tab_charts),
+                            stringResource(R.string.loc_scr_history),
+                        ).drop(firstTab),
+                        selectedTabIndex = selectedTopTab - firstTab,
+                        onTabSelected = { position ->
+                            val index = position + firstTab
+                            selectedTopTab = index
+                            historyActionsLoading = index in 1..2
+                            val persistedHistoryId =
+                                if (index in 1..2) displayedWorkoutHistoryId ?: initialWorkoutHistoryId
+                                else initialWorkoutHistoryId
+                            val targetScreenData = detailDestination(
+                                workoutId = workout.id,
+                                selectedTabIndex = index,
+                                workoutHistoryId = persistedHistoryId,
+                            )
+                            appViewModel.updateScreenDataIfChanged(targetScreenData)
+                        },
+                        modifier = Modifier.fillMaxSize(),
+                        pagerModifier = Modifier.fillMaxSize(),
+                        compactNavigation = true,
+                    ) { position -> detailPage(position + firstTab) }
+                }
+
                 LaunchedEffect(
                     selectedTopTab,
                     workout.id,
@@ -1470,7 +1486,7 @@ fun WorkoutDetailScreen(
                     val persistedHistoryId =
                         if (selectedTopTab in 1..2) displayedWorkoutHistoryId ?: initialWorkoutHistoryId
                         else initialWorkoutHistoryId
-                    val targetScreenData = ScreenData.WorkoutDetail(
+                    val targetScreenData = detailDestination(
                         workoutId = workout.id,
                         selectedTabIndex = selectedTopTab,
                         workoutHistoryId = persistedHistoryId,
@@ -1506,7 +1522,7 @@ fun WorkoutDetailScreen(
                                 isSelectionModeActive = false
                                 Toast.makeText(
                                     context,
-                                    context.getString(R.string.loc_scr_moved_items_to, targetWorkout.name),
+                                    resources.getString(R.string.loc_scr_moved_items_to, targetWorkout.name),
                                     Toast.LENGTH_SHORT
                                 ).show()
 
@@ -1587,12 +1603,8 @@ fun WorkoutDetailScreen(
                     scope.launch {
                         try {
                             val (deletedCount, hasRemaining) = withContext(Dispatchers.IO) {
-                                val histories = allWorkouts
-                                    .filter { candidate -> candidate.globalId == workout.globalId }
-                                    .flatMap { workoutVersion ->
-                                        workoutHistoryDao.getWorkoutsByWorkoutId(workoutVersion.id)
-                                    }
-                                    .filterBy(historyFilterRange)
+                                val histories = workoutHistoryDao.historiesForSession(workout, allWorkouts)
+                                    .filter { it.id in selectedIntervalWorkoutHistoryIds }
 
                                 try {
                                     deleteWorkoutHistoriesFromHealthConnect(context, histories, healthConnectClient)
@@ -1600,18 +1612,21 @@ fun WorkoutDetailScreen(
                                     withContext(Dispatchers.Main) {
                                         Toast.makeText(
                                             context,
-                                            context.getString(R.string.loc_scr_health_connect_remove_some_error),
+                                            resources.getString(R.string.loc_scr_health_connect_remove_some_error),
                                             Toast.LENGTH_SHORT,
                                         ).show()
                                     }
                                 }
 
+                                workoutHistoryDao.deleteCompletedHistoriesWithTombstones(
+                                    histories.filter { it.isDone }.map { it.id }
+                                )
                                 histories.forEach { history ->
                                     setHistoryDao.deleteByWorkoutHistoryId(history.id)
                                     restHistoryDao.deleteByWorkoutHistoryId(history.id)
                                     exerciseSessionProgressionDao.deleteByWorkoutHistoryId(history.id)
                                     workoutRecordDao.deleteByWorkoutHistoryId(history.id)
-                                    workoutHistoryDao.deleteById(history.id)
+                                    if (!history.isDone) workoutHistoryDao.deleteById(history.id)
                                 }
 
                                 histories.size to hasSelectableWorkoutHistoriesRemaining(
@@ -1622,22 +1637,23 @@ fun WorkoutDetailScreen(
                             }
 
                             withContext(Dispatchers.Main) {
-                                if (!hasRemaining) selectedTopTab = 0
+                                if (!hasRemaining) selectedTopTab = firstTab
                                 appViewModel.updateScreenData(
-                                    ScreenData.WorkoutDetail(
+                                    detailDestination(
                                         workoutId = workout.id,
                                         selectedTabIndex = selectedTopTab,
                                         workoutHistoryId = null,
                                     )
                                 )
                                 appViewModel.triggerUpdate()
-                                workoutViewModel.setSelectedWorkoutId(workout.id)
+                                appViewModel.scheduleHistorySync(context)
+                                if (!sessionHistoryOnly) workoutViewModel.setSelectedWorkoutId(workout.id)
                                 displayedWorkoutHistoryId = null
                                 selectedIntervalWorkoutHistoryIds = emptySet()
                                 Toast.makeText(
                                     context,
                                     if (deletedCount == 0) {
-                                        context.getString(R.string.loc_scr_no_histories_interval)
+                                        resources.getString(R.string.loc_scr_no_histories_interval)
                                     } else {
                                         context.resources.getQuantityString(
                                             R.plurals.loc_scr_histories_deleted,
@@ -1653,7 +1669,7 @@ fun WorkoutDetailScreen(
                             withContext(Dispatchers.Main) {
                                 Toast.makeText(
                                     context,
-                                    context.getString(R.string.loc_scr_delete_interval_error),
+                                    resources.getString(R.string.loc_scr_delete_interval_error),
                                     Toast.LENGTH_SHORT,
                                 ).show()
                                 showDeleteSelectedIntervalDialog = false
@@ -1666,19 +1682,17 @@ fun WorkoutDetailScreen(
             ConfirmationDialog(
                 show = showClearAllHistoriesDialog,
                 title = stringResource(R.string.loc_scr_clear_all_histories_title),
-                message = stringResource(R.string.loc_scr_clear_all_histories_message),
+                message = stringResource(
+                    if (workout.recurringSessionId != null) R.string.clear_session_history_message
+                    else R.string.loc_scr_clear_all_histories_message
+                ),
                 confirmText = stringResource(R.string.common_delete),
                 isDestructive = true,
                 onConfirm = {
                     scope.launch {
                         try {
                             val hasRemaining = withContext(Dispatchers.IO) {
-                                val workoutVersions = allWorkouts.filter { candidate ->
-                                    candidate.globalId == workout.globalId
-                                }
-                                val histories = workoutVersions.flatMap { workoutVersion ->
-                                    workoutHistoryDao.getWorkoutsByWorkoutId(workoutVersion.id)
-                                }
+                                val histories = workoutHistoryDao.historiesForSession(workout, allWorkouts)
                                 try {
                                     deleteWorkoutHistoriesFromHealthConnect(
                                         context,
@@ -1689,20 +1703,23 @@ fun WorkoutDetailScreen(
                                     withContext(Dispatchers.Main) {
                                         Toast.makeText(
                                             context,
-                                            context.getString(R.string.loc_scr_health_connect_remove_history_error),
+                                            resources.getString(R.string.loc_scr_health_connect_remove_history_error),
                                             Toast.LENGTH_SHORT
                                         ).show()
                                     }
+                                }
+                                workoutHistoryDao.deleteCompletedHistoriesWithTombstones(
+                                    histories.filter { it.isDone }.map { it.id }
+                                )
+                                val incompleteHistoryIds = histories.filterNot { it.isDone }.map { it.id }
+                                if (incompleteHistoryIds.isNotEmpty()) {
+                                    workoutHistoryDao.deleteHistoriesByIds(incompleteHistoryIds)
                                 }
                                 for (h in histories) {
                                     setHistoryDao.deleteByWorkoutHistoryId(h.id)
                                     restHistoryDao.deleteByWorkoutHistoryId(h.id)
                                     exerciseSessionProgressionDao.deleteByWorkoutHistoryId(h.id)
                                     workoutRecordDao.deleteByWorkoutHistoryId(h.id)
-                                }
-                                workoutVersions.forEach { workoutVersion ->
-                                    workoutHistoryDao.deleteAllByWorkoutId(workoutVersion.id)
-                                    workoutRecordDao.deleteByWorkoutId(workoutVersion.id)
                                 }
                                 hasSelectableWorkoutHistoriesRemaining(
                                     workout = workout,
@@ -1712,21 +1729,22 @@ fun WorkoutDetailScreen(
                             }
                             withContext(Dispatchers.Main) {
                                 if (!hasRemaining) {
-                                    selectedTopTab = 0
+                                    selectedTopTab = firstTab
                                 }
                                 appViewModel.updateScreenData(
-                                    ScreenData.WorkoutDetail(
+                                    detailDestination(
                                         workoutId = workout.id,
                                         selectedTabIndex = selectedTopTab,
                                         workoutHistoryId = null,
                                     )
                                 )
                                 appViewModel.triggerUpdate()
-                                workoutViewModel.setSelectedWorkoutId(workout.id)
+                                appViewModel.scheduleHistorySync(context)
+                                if (!sessionHistoryOnly) workoutViewModel.setSelectedWorkoutId(workout.id)
                                 displayedWorkoutHistoryId = null
                                 Toast.makeText(
                                     context,
-                                    context.getString(R.string.loc_scr_all_histories_cleared),
+                                    resources.getString(R.string.loc_scr_all_histories_cleared),
                                     Toast.LENGTH_SHORT
                                 ).show()
                                 showClearAllHistoriesDialog = false
@@ -1735,7 +1753,7 @@ fun WorkoutDetailScreen(
                             withContext(Dispatchers.Main) {
                                 Toast.makeText(
                                     context,
-                                    context.getString(R.string.loc_scr_clear_histories_error),
+                                    resources.getString(R.string.loc_scr_clear_histories_error),
                                     Toast.LENGTH_SHORT
                                 ).show()
                                 showClearAllHistoriesDialog = false
@@ -1774,17 +1792,20 @@ fun WorkoutDetailScreen(
                                         withContext(Dispatchers.Main) {
                                             Toast.makeText(
                                                 context,
-                                                context.getString(R.string.loc_scr_health_connect_remove_session_error),
+                                                resources.getString(R.string.loc_scr_health_connect_remove_session_error),
                                                 Toast.LENGTH_SHORT
                                             ).show()
                                         }
                                     }
                                 }
+                                if (history?.isDone == true) {
+                                    workoutHistoryDao.deleteCompletedHistoriesWithTombstones(listOf(historyId))
+                                }
                                 setHistoryDao.deleteByWorkoutHistoryId(historyId)
                                 restHistoryDao.deleteByWorkoutHistoryId(historyId)
                                 exerciseSessionProgressionDao.deleteByWorkoutHistoryId(historyId)
                                 workoutRecordDao.deleteByWorkoutHistoryId(historyId)
-                                workoutHistoryDao.deleteById(historyId)
+                                if (history?.isDone != true) workoutHistoryDao.deleteById(historyId)
                                 hasSelectableWorkoutHistoriesRemaining(
                                     workout = workout,
                                     allWorkouts = allWorkouts,
@@ -1793,21 +1814,22 @@ fun WorkoutDetailScreen(
                             }
                             withContext(Dispatchers.Main) {
                                 if (!hasRemaining) {
-                                    selectedTopTab = 0
+                                    selectedTopTab = firstTab
                                 }
                                 appViewModel.updateScreenData(
-                                    ScreenData.WorkoutDetail(
+                                    detailDestination(
                                         workoutId = workout.id,
                                         selectedTabIndex = selectedTopTab,
                                         workoutHistoryId = null,
                                     )
                                 )
                                 appViewModel.triggerUpdate()
-                                workoutViewModel.setSelectedWorkoutId(workout.id)
+                                appViewModel.scheduleHistorySync(context)
+                                if (!sessionHistoryOnly) workoutViewModel.setSelectedWorkoutId(workout.id)
                                 displayedWorkoutHistoryId = null
                                 Toast.makeText(
                                     context,
-                                    context.getString(R.string.loc_scr_session_deleted),
+                                    resources.getString(R.string.loc_scr_session_deleted),
                                     Toast.LENGTH_SHORT
                                 ).show()
                                 showDeleteSelectedSessionDialog = false
@@ -1816,7 +1838,7 @@ fun WorkoutDetailScreen(
                             withContext(Dispatchers.Main) {
                                 Toast.makeText(
                                     context,
-                                    context.getString(R.string.loc_scr_delete_session_error),
+                                    resources.getString(R.string.loc_scr_delete_session_error),
                                     Toast.LENGTH_SHORT
                                 ).show()
                                 showDeleteSelectedSessionDialog = false

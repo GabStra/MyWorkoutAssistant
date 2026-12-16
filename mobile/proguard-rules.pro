@@ -43,6 +43,7 @@
 -keep class com.gabstra.myworkoutassistant.shared.equipments.** { *; }
 -keep class com.gabstra.myworkoutassistant.shared.AppBackup { *; }
 -keep class com.gabstra.myworkoutassistant.shared.FullBackup { *; }
+-keep class com.gabstra.myworkoutassistant.shared.PlanReplacement { *; }
 -keep class com.gabstra.myworkoutassistant.shared.ProfileBackup { *; }
 -keep class com.gabstra.myworkoutassistant.shared.FullBackupSettings { *; }
 -keep class com.gabstra.myworkoutassistant.shared.MotionCaptureFileBackup { *; }

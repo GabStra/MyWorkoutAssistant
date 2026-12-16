@@ -43,7 +43,6 @@ import com.gabstra.myworkoutassistant.composables.AppSecondaryButton
 import com.gabstra.myworkoutassistant.composables.ContentTitle
 import com.gabstra.myworkoutassistant.composables.LoadingOverlay
 import com.gabstra.myworkoutassistant.composables.SetHistoryReapplySetting
-import com.gabstra.myworkoutassistant.composables.SectionDivider
 import com.gabstra.myworkoutassistant.composables.TimeConverter
 import com.gabstra.myworkoutassistant.composables.rememberDebouncedSavingVisible
 import com.gabstra.myworkoutassistant.shared.sets.RestSet
@@ -123,7 +122,7 @@ fun RestSetForm(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = Spacing.md),
+                    .padding(horizontal = Spacing.sm),
                 verticalArrangement = Arrangement.spacedBy(Spacing.md)
             ) {
                 ContentTitle(
@@ -146,19 +145,18 @@ fun RestSetForm(
                         hms.value = Triple(hour, minute, second)
                     }
                 )
-                SetHistoryReapplySetting(
-                    checked = shouldReapplyHistoryState.value,
-                    onCheckedChange = { shouldReapplyHistoryState.value = it },
-                    subtitle = stringResource(R.string.loc_scr_rest_history_reapply_hint)
-                )
             }
 
-            SectionDivider()
+            SetHistoryReapplySetting(
+                checked = shouldReapplyHistoryState.value,
+                onCheckedChange = { shouldReapplyHistoryState.value = it },
+                subtitle = stringResource(R.string.loc_scr_rest_history_reapply_hint)
+            )
 
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = Spacing.md),
+                    .padding(horizontal = Spacing.sm),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.md),
                 verticalAlignment = Alignment.CenterVertically
             ) {

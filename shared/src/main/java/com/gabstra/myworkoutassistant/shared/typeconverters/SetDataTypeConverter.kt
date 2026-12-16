@@ -8,6 +8,7 @@ import com.gabstra.myworkoutassistant.shared.setdata.TimedDurationSetData
 import com.gabstra.myworkoutassistant.shared.setdata.WeightSetData
 import com.gabstra.myworkoutassistant.shared.adapters.SetDataAdapter
 import com.gabstra.myworkoutassistant.shared.setdata.RestSetData
+import com.gabstra.myworkoutassistant.shared.setdata.RunningSetData
 
 import com.google.gson.GsonBuilder
 
@@ -20,6 +21,7 @@ class SetDataTypeConverter {
             .registerTypeAdapter(TimedDurationSetData::class.java, SetDataAdapter())
             .registerTypeAdapter(WeightSetData::class.java, SetDataAdapter())
             .registerTypeAdapter(RestSetData::class.java, SetDataAdapter())
+            .registerTypeAdapter(RunningSetData::class.java, SetDataAdapter())
             .create()
         return gson.toJson(set)
     }

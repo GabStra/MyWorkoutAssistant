@@ -1,9 +1,10 @@
 package com.gabstra.myworkoutassistant.screens.equipments
 
+import com.gabstra.myworkoutassistant.composables.styledMetricSuffixes
+import com.gabstra.myworkoutassistant.ui.theme.tertiaryContent
 import com.gabstra.myworkoutassistant.composables.BreadcrumbScaffold
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -98,9 +99,9 @@ fun PlateLoadedCableForm(
                 ),
                 title = {
                     Text(
+                        maxLines = 2,
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .basicMarquee(iterations = Int.MAX_VALUE),
+                            .fillMaxWidth(),
                         textAlign = TextAlign.Center,
                         text = if(plateLoadedCable == null) stringResource(R.string.equipment_insert_plate_loaded_cable) else stringResource(R.string.equipment_edit_plate_loaded_cable)
                     )
@@ -164,7 +165,7 @@ fun PlateLoadedCableForm(
             CollapsibleSection(
                 title = stringResource(R.string.equipment_available_plates),
                 summary = pluralStringResource(
-                    R.plurals.equipment_plate_pair_count,
+                    R.plurals.equipment_plate_count,
                     availablePlatesState.value.size,
                     availablePlatesState.value.size
                 ),
@@ -185,7 +186,7 @@ fun PlateLoadedCableForm(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(stringResource(R.string.equipment_plate_entry_compact, index + 1, plate.weight, plate.thickness), style = MaterialTheme.typography.bodyMedium)
+                        Text(styledMetricSuffixes(stringResource(R.string.equipment_plate_entry_compact, index + 1, plate.weight, plate.thickness), MaterialTheme.colorScheme.tertiaryContent, "kg", "mm"), style = MaterialTheme.typography.bodyMedium)
                         IconButton(
                             modifier = Modifier.size(32.dp),
                             onClick = {

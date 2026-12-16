@@ -53,7 +53,9 @@ fun GenericButtonWithMenu(
     var expanded by remember { mutableStateOf(false) }
     val scrollState = rememberScrollState()
     val density = LocalDensity.current
-    val containerWidth = LocalWindowInfo.current.containerSize.width
+    val containerSize = LocalWindowInfo.current.containerSize
+    val containerWidth = containerSize.width
+    val maxPopupHeight = with(density) { (containerSize.height.toDp() - 32.dp).coerceIn(0.dp, 400.dp) }
     val maxPopupWidth = with(density) {
         (containerWidth.toDp() - 32.dp).coerceAtLeast(160.dp)
     }
@@ -86,7 +88,7 @@ fun GenericButtonWithMenu(
                         Column(
                             modifier = Modifier
                                 .width(IntrinsicSize.Max)
-                                .heightIn(max = 320.dp)
+                                .heightIn(max = maxPopupHeight)
                                 .verticalScroll(scrollState)
                         ) {
                             menuItems.forEachIndexed { index, item ->

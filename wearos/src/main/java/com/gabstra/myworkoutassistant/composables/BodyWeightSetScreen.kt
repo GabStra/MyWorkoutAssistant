@@ -33,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -88,6 +89,7 @@ fun BodyWeightSetScreen(
     customComponentWrapper: @Composable (@Composable () -> Unit) -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val bodyWeightSetScreenDescription = stringResource(R.string.components_semantics_body_weight_set_screen)
 
     val previousSetData = state.previousSetData as BodyWeightSetData
@@ -352,7 +354,7 @@ fun BodyWeightSetScreen(
                     contentDescription = buildString {
                         append("$repsValueDescription: $repsText")
                         if (repsDeltaText != null) {
-                            append(context.getString(R.string.set_delta_suffix, repsDeltaText))
+                            append(resources.getString(R.string.set_delta_suffix, repsDeltaText))
                         }
                     }
                     role = Role.Button
@@ -432,7 +434,7 @@ fun BodyWeightSetScreen(
                     contentDescription = buildString {
                         append("$weightValueDescription: $weightText")
                         if (weightDeltaText != null) {
-                            append(context.getString(R.string.set_delta_suffix, weightDeltaText))
+                            append(resources.getString(R.string.set_delta_suffix, weightDeltaText))
                         }
                     }
                     role = Role.Button

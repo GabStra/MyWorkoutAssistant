@@ -85,6 +85,7 @@ class PhoneToWearAcknowledgedProgressE2ETest {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         val observedProgress = mutableListOf<Float>()
         val observedPhases = mutableListOf<SyncPhase>()
+        val progressByProfile = mutableMapOf<String?, MutableList<Float>>()
         val observedTransferringProgress = mutableListOf<Float>()
 
         PhoneToWatchSyncCoordinator.install(context)
@@ -99,6 +100,7 @@ class PhoneToWearAcknowledgedProgressE2ETest {
                 .collect { state ->
                     observedPhases.add(state.phase)
                     if (state.phase == SyncPhase.TRANSFERRING) {
+                        progressByProfile.getOrPut(state.profileName) { mutableListOf() }.add(state.progress)
                         observedTransferringProgress.add(state.progress)
                     }
                 }
@@ -125,8 +127,8 @@ class PhoneToWearAcknowledgedProgressE2ETest {
             observedProgress.all { it in 0f..1f }
         )
         assertTrue(
-            "Sync progress must not reset between profiles, observed=$observedProgress",
-            observedProgress.zipWithNext().all { (previous, next) -> next >= previous }
+            "Progress must be monotonic within each profile, observed=$progressByProfile",
+            progressByProfile.values.all { ticks -> ticks.zipWithNext().all { (a, b) -> b >= a } }
         )
         val firstConnecting = observedPhases.indexOf(SyncPhase.CONNECTING)
         val firstTransferring = observedPhases.indexOf(SyncPhase.TRANSFERRING)

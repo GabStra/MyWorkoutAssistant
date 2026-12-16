@@ -10,6 +10,17 @@ import java.util.UUID
 internal class WorkoutRecoveryCheckpointStore(context: Context) {
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
+    // A dismissal belongs to a history, not to the single replaceable checkpoint.
+    fun isDismissed(profile: String, historyId: UUID): Boolean =
+        prefs.getBoolean("dismissed:$profile:$historyId", false)
+
+    fun setDismissed(profile: String, historyId: UUID, dismissed: Boolean) {
+        val key = "dismissed:$profile:$historyId"
+        prefs.edit {
+            if (dismissed) putBoolean(key, true) else remove(key)
+        }
+    }
+
     fun save(checkpoint: WorkoutRecoveryCheckpoint, synchronous: Boolean = false): Boolean {
         return persist(synchronous) {
             putString(KEY_WORKOUT_ID, checkpoint.workoutId.toString())

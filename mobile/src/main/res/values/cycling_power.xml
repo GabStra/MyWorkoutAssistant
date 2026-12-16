@@ -7,7 +7,10 @@
     <string name="cycling_power_status">Power meter: %1$s</string>
     <string name="cycling_power_live">%1$d W · %2$s rpm · left %3$s%%</string>
     <string name="cycling_power_waiting">Waiting for cycling power</string>
-    <string name="cycling_power_history_summary">Average %1$d W · Peak %2$d W · %3$d readings</string>
+    <plurals name="cycling_power_history_summary">
+        <item quantity="one">Average %1$d W · Peak %2$d W · %3$d reading</item>
+        <item quantity="other">Average %1$d W · Peak %2$d W · %3$d readings</item>
+    </plurals>
     <string name="cycling_power_chart_title">Cycling power (W)</string>
     <string name="cycling_power_chart_time_origin">Time since first power reading</string>
     <string name="cycling_power_exercise_average">Average power: %1$d W (%2$s covered; gaps over 5 s excluded)</string>

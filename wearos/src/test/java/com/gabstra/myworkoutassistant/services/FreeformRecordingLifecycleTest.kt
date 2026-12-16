@@ -264,6 +264,36 @@ class FreeformRecordingLifecycleTest {
     }
 
     @Test
+    fun selectedStrapResumesAfterDropWhileWatchKeepsStreaming() {
+        val watch = FreeformHeartRateSource.WATCH_SENSOR
+        val strap = FreeformHeartRateSource.POLAR_BLE
+        val sources = setOf(watch, strap)
+        var state = FreeformRecordingState(
+            status = FreeformRecordingStatus.RECORDING,
+            heartRateSource = strap,
+            heartRateSources = sources,
+            heartRateSourceStates = sources.associateWith {
+                FreeformHeartRateSourceState(
+                    source = it, available = true, collecting = true,
+                    status = FreeformHeartRateStatus.STREAMING,
+                )
+            },
+        )
+        fun update(status: FreeformHeartRateStatus, bpm: Int) {
+            state = state.withHeartRateSourceStateUpdate(
+                strap, mapOf(watch to 92, strap to bpm), state.heartRateSource,
+            ) { it.copy(status = status) }!!
+            assertEquals(strap, state.heartRateSource)
+        }
+        update(FreeformHeartRateStatus.DISCONNECTED, 120)
+        assertEquals(0, state.freeformIndicatorBpm())
+        update(FreeformHeartRateStatus.CONNECTING, 120)
+        assertEquals(0, state.freeformIndicatorBpm())
+        update(FreeformHeartRateStatus.STREAMING, 132)
+        assertEquals(132, state.freeformIndicatorBpm())
+    }
+
+    @Test
     fun `calorie section is only live when the selected source is streaming`() {
         val watch = FreeformHeartRateSource.WATCH_SENSOR
         val polar = FreeformHeartRateSource.POLAR_BLE

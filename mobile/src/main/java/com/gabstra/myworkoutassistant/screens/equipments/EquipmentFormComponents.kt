@@ -74,12 +74,13 @@ internal fun EquipmentDecimalInput(
     OutlinedTextField(
         value = value,
         onValueChange = { candidate ->
-            if (isEquipmentDecimalInputCandidate(candidate)) {
-                onValueChange(candidate)
+            val normalized = candidate.replace(',', '.')
+            if (isEquipmentDecimalInputCandidate(normalized)) {
+                onValueChange(normalized)
             }
         },
         label = { Text(label, style = MaterialTheme.typography.labelLarge) },
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         isError = isError,
         supportingText = if (supportingText != null) {
             { Text(supportingText) }

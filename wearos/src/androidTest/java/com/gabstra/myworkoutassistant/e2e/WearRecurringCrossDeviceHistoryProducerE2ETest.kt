@@ -23,6 +23,38 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class WearRecurringCrossDeviceHistoryProducerE2ETest {
 
+    /** One instrumentation lifetime; the paired runner exchanges only stage markers. */
+    @Test
+    fun continuousRecurringSync() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val runId = requiredRunId()
+        org.junit.Assume.assumeTrue(runId.startsWith("live_"))
+        check(context.packageName.endsWith(".rxcheck"))
+        com.gabstra.myworkoutassistant.shared.datalayer.SyncFrameTrace.enabled = true
+        context.getSharedPreferences("system_settings_grant", 0).edit()
+            .putBoolean("write_settings_grant_prompted", true).commit()
+        val pid = android.os.Process.myPid()
+        fun marker(stage: String) = java.io.File(context.cacheDir, "$runId-$stage")
+        suspend fun awaitSignal(stage: String) = kotlinx.coroutines.withTimeout(180_000L) {
+            while (!marker(stage).exists()) kotlinx.coroutines.delay(100)
+        }
+        marker("ready").writeText(pid.toString())
+        awaitSignal("start")
+        RecurringCrossDeviceStoreVerificationE2ETest()
+            .phoneSyncRetainsRecurringFamilyOrderTracksPoliciesAndPlanSuggestionSetting()
+        completedRecurringHistorySnapshotsSendOverDataLayerAndCanBeReplayed()
+        marker("replayed").writeText(pid.toString())
+        awaitSignal("committed")
+        val db = AppDatabase.getDatabase(context, RecurringCrossDeviceFixture.profileId(runId))
+        val id = RecurringCrossDeviceFixture.historyId(runId)
+        assertEquals(RecurringCrossDeviceFixture.PROGRESSION_LABEL,
+            db.workoutHistoryDao().getWorkoutHistoryById(id)?.recordedPrescriptionLabel)
+        assertEquals(3, db.setHistoryDao().getSetHistoriesByWorkoutHistoryId(id).size)
+        assertEquals(pid, android.os.Process.myPid())
+        marker("verified").writeText(pid.toString())
+        awaitSignal("finish")
+    }
+
     @Test
     fun completedRecurringHistorySnapshotsSendOverDataLayerAndCanBeReplayed() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()

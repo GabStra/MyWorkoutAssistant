@@ -516,6 +516,7 @@ fun ExerciseHistoryScreen(
                             Spacer(modifier = Modifier.height(Spacing.xs))
                             workoutSelector()
                         }
+                        Spacer(modifier = Modifier.height(Spacing.sm))
                         WorkoutHistoryOriginDetails(selectedWorkoutHistory!!)
                     }
                     Spacer(modifier = Modifier.height(12.dp))

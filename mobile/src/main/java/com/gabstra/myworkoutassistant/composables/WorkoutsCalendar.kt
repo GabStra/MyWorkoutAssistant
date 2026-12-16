@@ -29,11 +29,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.gabstra.myworkoutassistant.R
+import com.gabstra.myworkoutassistant.getStartOfWeek
 import com.gabstra.myworkoutassistant.optionalClip
 import com.gabstra.myworkoutassistant.screens.WorkoutCalendarActivityKind
 import com.gabstra.myworkoutassistant.shared.DisabledContentGray
@@ -53,20 +56,21 @@ import java.time.LocalDate
 import java.time.Month
 import java.time.YearMonth
 import java.time.format.TextStyle
+import java.time.temporal.WeekFields
 import java.util.Locale
 
-fun YearMonth.displayText(short: Boolean = false): String {
-    return "${this.month.displayText(short = short)} ${this.year}"
+fun YearMonth.displayText(short: Boolean = false, locale: Locale = Locale.getDefault()): String {
+    return "${this.month.displayText(short = short, locale = locale).replaceFirstChar { it.titlecase(locale) }} ${this.year}"
 }
 
-fun Month.displayText(short: Boolean = true): String {
+fun Month.displayText(short: Boolean = true, locale: Locale = Locale.getDefault()): String {
     val style = if (short) TextStyle.SHORT else TextStyle.FULL
-    return getDisplayName(style, Locale.getDefault())
+    return getDisplayName(style, locale)
 }
 
-fun DayOfWeek.displayText(uppercase: Boolean = false): String {
-    return getDisplayName(TextStyle.SHORT, Locale.getDefault()).let { value ->
-        if (uppercase) value.uppercase(Locale.getDefault()) else value
+fun DayOfWeek.displayText(uppercase: Boolean = false, locale: Locale = Locale.getDefault()): String {
+    return getDisplayName(TextStyle.SHORT, locale).let { value ->
+        if (uppercase) value.uppercase(locale) else value
     }
 }
 
@@ -75,32 +79,45 @@ fun MonthHeader(
     modifier: Modifier = Modifier,
     daysOfWeek: List<DayOfWeek> = emptyList(),
 ) {
+    val locale = LocalLocale.current.platformLocale
     Row(modifier.fillMaxWidth().padding(bottom = 2.dp)) {
         for (dayOfWeek in daysOfWeek) {
             Text(
                 modifier = Modifier.weight(1f),
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onBackground,
-                text = dayOfWeek.displayText(),
+                text = dayOfWeek.displayText(locale = locale),
                 style = MaterialTheme.typography.bodyLarge,
             )
         }
     }
 }
 
+/** Physical left/right edges of a selected week, accounting for the row's layout direction. */
+internal fun selectedWeekBorderCaps(
+    isWeekStart: Boolean,
+    isWeekEnd: Boolean,
+    layoutDirection: LayoutDirection,
+): Pair<Boolean, Boolean> = if (layoutDirection == LayoutDirection.Ltr) {
+    isWeekStart to isWeekEnd
+} else {
+    isWeekEnd to isWeekStart
+}
+
 @Composable
 private fun Day(
     day: CalendarDay,
     currentDate: LocalDate,
+    firstDayOfWeek: DayOfWeek,
     isInSelectedWeek: Boolean = false,
     isSelectedWeekStart: Boolean = false,
     isSelectedWeekEnd: Boolean = false,
     isInCompletedWeek: Boolean = false,
-    isCompletedWeekStart: Boolean = false,
-    isCompletedWeekEnd: Boolean = false,
     activityKind: WorkoutCalendarActivityKind = WorkoutCalendarActivityKind.NONE,
     onClick: (CalendarDay) -> Unit = {},
 ) {
+    val layoutDirection = LocalLayoutDirection.current
+    val borderCaps = selectedWeekBorderCaps(isSelectedWeekStart, isSelectedWeekEnd, layoutDirection)
     val isToday = remember(day) { day.date == currentDate }
     val primaryColor = MaterialTheme.colorScheme.primary
     val secondaryColor = MaterialTheme.colorScheme.secondary
@@ -108,8 +125,8 @@ private fun Day(
 
     val isOutOfBounds = day.position in listOf(DayPosition.InDate, DayPosition.OutDate)
     val isAfterToday = remember(day) { day.date > currentDate }
-    val currentWeekStart = remember(currentDate) { currentDate.minusDays(currentDate.dayOfWeek.value.toLong() - 1L) }
-    val currentWeekEnd = remember(currentDate) { currentWeekStart.plusDays(6) }
+    val currentWeekStart = remember(currentDate, firstDayOfWeek) { getStartOfWeek(currentDate, firstDayOfWeek) }
+    val currentWeekEnd = remember(currentWeekStart) { currentWeekStart.plusDays(6) }
     val isFutureInCurrentWeek = remember(day, currentWeekStart, currentWeekEnd, currentDate) {
         day.date.isAfter(currentDate) && !day.date.isBefore(currentWeekStart) && !day.date.isAfter(currentWeekEnd)
     }
@@ -152,7 +169,7 @@ private fun Day(
                         strokeWidth = strokeWidth
                     )
                     // Vertical lines: inset by half stroke so full stroke is drawn (same thickness as horizontal)
-                    if (isSelectedWeekStart || isCompletedWeekStart) {
+                    if (borderCaps.first) {
                         drawLine(
                             color = borderColor,
                             start = Offset(half, 0f),
@@ -160,7 +177,7 @@ private fun Day(
                             strokeWidth = strokeWidth
                         )
                     }
-                    if (isSelectedWeekEnd || isCompletedWeekEnd) {
+                    if (borderCaps.second) {
                         drawLine(
                             color = borderColor,
                             start = Offset(size.width - half, 0f),
@@ -258,7 +275,7 @@ fun SimpleCalendarTitle(
     startMonth: YearMonth,
     endMonth: YearMonth
 ) {
-    val context = LocalContext.current
+    val locale = LocalLocale.current.platformLocale
 
     val scope = rememberCoroutineScope()
 
@@ -307,7 +324,7 @@ fun SimpleCalendarTitle(
 
         Text(
             modifier = Modifier.weight(1f),
-            text = currentVisibleMonthYearMonth.displayText(), // Use the animated month
+            text = currentVisibleMonthYearMonth.displayText(locale = locale), // Use the animated month
             style = MaterialTheme.typography.titleMedium,
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onBackground
@@ -368,13 +385,16 @@ fun WorkoutsCalendar(
         maxOf(availableMonths.lastOrNull() ?: currentMonth, currentMonth)
     }
 
-    val daysOfWeek = remember { daysOfWeek() }
+    val locale = LocalLocale.current.platformLocale
+    val firstDayOfWeek = remember(locale) { WeekFields.of(locale).firstDayOfWeek }
+    val daysOfWeek = remember(firstDayOfWeek) { daysOfWeek(firstDayOfWeek) }
 
     val calendarState = rememberCalendarState(
         startMonth = startMonth,
         endMonth = endMonth,
         firstVisibleMonth = currentMonth,
-        outDateStyle = OutDateStyle.EndOfGrid,
+        firstDayOfWeek = firstDayOfWeek,
+        outDateStyle = OutDateStyle.EndOfRow,
     )
 
     Column(
@@ -392,18 +412,16 @@ fun WorkoutsCalendar(
             calendarScrollPaged = false,
             userScrollEnabled = false,
             dayContent = { day ->
-                val dayWeekStart = day.date.minusDays(day.date.dayOfWeek.value.toLong() - 1L)
-                val dayWeekEnd = dayWeekStart.plusDays(6)
+                val dayWeekStart = getStartOfWeek(day.date, firstDayOfWeek)
                 val isCompletedWeek = completedWeekStarts.contains(dayWeekStart)
                 Day(
                     day = day,
                     currentDate = currentDate,
+                    firstDayOfWeek = firstDayOfWeek,
                     isInSelectedWeek = !day.date.isBefore(selectedWeekStart) && !day.date.isAfter(selectedWeekEnd),
                     isSelectedWeekStart = day.date == selectedWeekStart,
                     isSelectedWeekEnd = day.date == selectedWeekEnd,
                     isInCompletedWeek = isCompletedWeek,
-                    isCompletedWeekStart = isCompletedWeek && day.date == dayWeekStart,
-                    isCompletedWeekEnd = isCompletedWeek && day.date == dayWeekEnd,
                     activityKind = activityKindForDay(day),
                 ) { selectedCalendarDay ->
                     onDayClicked(calendarState,selectedCalendarDay)

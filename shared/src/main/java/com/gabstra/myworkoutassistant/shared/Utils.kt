@@ -413,8 +413,11 @@ fun buildAppBackupArchiveWithCurrentBackup(
         currentBackup = currentBackup,
         createdAt = createdAt
     )
-    if (delta.isEmpty()) {
-        return existingArchive
+    if (delta.previousHash == delta.resultHash) return existingArchive
+    // List deltas cannot represent every change (e.g. deletion receipts or list ordering).
+    // Store a full checkpoint rather than publishing an archive that cannot replay exactly.
+    if (delta.isEmpty() || calculateAppBackupHash(applyAppBackupDelta(previousBackup, delta)) != delta.resultHash) {
+        return compactAppBackupArchive(currentBackup, existingArchive, createdAt)
     }
     return existingArchive.copy(deltas = existingArchive.deltas + delta)
 }
@@ -539,8 +542,9 @@ private fun applyAppBackupDelta(
     } else {
         applyListDelta(appBackup.ErrorLogs.orEmpty(), delta.errorLogs) { it.id }.takeIf { it.isNotEmpty() }
     }
-    val exerciseMovements = if (appBackup.ExerciseMovements == null && delta.exerciseMovements.isEmpty()) {
-        null
+    val exerciseMovements = if (delta.exerciseMovements.isEmpty()) {
+        // An explicitly empty list and an omitted list have different serialized hashes.
+        appBackup.ExerciseMovements
     } else {
         applyListDelta(appBackup.ExerciseMovements.orEmpty(), delta.exerciseMovements) {
             "${it.movementRef.movementId}:${it.movementRef.contentHash}"

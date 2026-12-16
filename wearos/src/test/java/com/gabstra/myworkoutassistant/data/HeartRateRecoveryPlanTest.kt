@@ -23,7 +23,7 @@ class HeartRateRecoveryPlanTest {
                 connectionState = streaming,
                 hasEverConnectedThisSession = true,
                 heartRateIdleMs = 1_000L,
-                hasReceivedSampleSinceConnect = true,
+                hasReceivedSampleThisSession = true,
                 retryDue = true,
             )
         )
@@ -37,7 +37,7 @@ class HeartRateRecoveryPlanTest {
                 connectionState = streaming,
                 hasEverConnectedThisSession = true,
                 heartRateIdleMs = HEART_RATE_STALE_AFTER_MS + 1,
-                hasReceivedSampleSinceConnect = true,
+                hasReceivedSampleThisSession = true,
                 retryDue = false,
             )
         )
@@ -51,7 +51,7 @@ class HeartRateRecoveryPlanTest {
                 connectionState = streaming,
                 hasEverConnectedThisSession = true,
                 heartRateIdleMs = HEART_RATE_STALE_AFTER_MS,
-                hasReceivedSampleSinceConnect = true,
+                hasReceivedSampleThisSession = true,
                 retryDue = true,
             )
         )
@@ -65,7 +65,7 @@ class HeartRateRecoveryPlanTest {
                 connectionState = streaming,
                 hasEverConnectedThisSession = true,
                 heartRateIdleMs = null,
-                hasReceivedSampleSinceConnect = false,
+                hasReceivedSampleThisSession = false,
                 retryDue = true,
             )
         )
@@ -86,7 +86,7 @@ class HeartRateRecoveryPlanTest {
                     connectionState = state,
                     hasEverConnectedThisSession = true,
                     heartRateIdleMs = HEART_RATE_STALE_AFTER_MS * 10,
-                    hasReceivedSampleSinceConnect = false,
+                    hasReceivedSampleThisSession = false,
                     retryDue = true,
                 )
             )
@@ -101,7 +101,7 @@ class HeartRateRecoveryPlanTest {
                 connectionState = error,
                 hasEverConnectedThisSession = true,
                 heartRateIdleMs = null,
-                hasReceivedSampleSinceConnect = false,
+                hasReceivedSampleThisSession = false,
                 retryDue = true,
             )
         )
@@ -115,7 +115,7 @@ class HeartRateRecoveryPlanTest {
                 connectionState = error,
                 hasEverConnectedThisSession = false,
                 heartRateIdleMs = null,
-                hasReceivedSampleSinceConnect = false,
+                hasReceivedSampleThisSession = false,
                 retryDue = true,
             )
         )
@@ -129,7 +129,7 @@ class HeartRateRecoveryPlanTest {
                 connectionState = error,
                 hasEverConnectedThisSession = true,
                 heartRateIdleMs = null,
-                hasReceivedSampleSinceConnect = false,
+                hasReceivedSampleThisSession = false,
                 retryDue = false,
             )
         )
@@ -148,7 +148,7 @@ class HeartRateRecoveryPlanTest {
                     connectionState = state,
                     hasEverConnectedThisSession = true,
                     heartRateIdleMs = HEART_RATE_STALE_AFTER_MS * 10,
-                    hasReceivedSampleSinceConnect = false,
+                    hasReceivedSampleThisSession = false,
                     retryDue = true,
                 )
             )

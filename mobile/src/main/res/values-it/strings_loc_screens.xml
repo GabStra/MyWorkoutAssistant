@@ -51,6 +51,7 @@
     <string name="loc_scr_resume_from">Riprendi da:</string>
     <string name="loc_scr_started_at">Avviato: %1$s</string>
     <string name="loc_scr_last_watch_update">Ultimo aggiornamento dall\'orologio: %1$s</string>
+    <string name="choose_weekly_workouts">Scegli allenamenti settimanali</string>
     <string name="loc_scr_weekly_progress_settings">Impostazioni progressi settimanali</string>
     <string name="loc_scr_weekly_progress_settings_body">Gli allenamenti selezionati conteranno per i progressi settimanali a partire da %1$s finché non salvi una nuova regola.</string>
     <string name="loc_scr_remove_saved_start_week">Rimuovi settimana iniziale salvata</string>
@@ -69,19 +70,13 @@
     <string name="loc_scr_no_workouts_plan">Ancora nessun allenamento in questo piano.</string>
     <string name="loc_scr_imported_definitions">Importate %1$d definizioni di esercizi.</string>
     <string name="loc_scr_import_library_error">Impossibile importare quella libreria di esercizi.</string>
-    <string name="loc_scr_sync_connecting">Connessione</string>
-    <string name="loc_scr_sync_transferring">Trasferimento dati</string>
-    <string name="loc_scr_sync_processing">Elaborazione dati</string>
-    <string name="loc_scr_sync_complete">Sincronizzazione completata</string>
-    <string name="loc_scr_sync_movement_error">Sincronizzazione interrotta: un file di movimento manca o non è valido. Ripristina i dati del movimento e sincronizza di nuovo.</string>
-    <string name="loc_scr_sync_phase_with_profile">%1$s · %2$s</string>
     <string name="loc_scr_select_workout_plan">Seleziona piano di allenamento</string>
     <string name="loc_scr_workout_plan_label">Piano di allenamento:</string>
     <string name="loc_scr_workout_plan">Piano di allenamento</string>
     <string name="loc_scr_create">Crea</string>
     <string name="loc_scr_save_recurring_error">Impossibile salvare le modifiche all\'allenamento ricorrente.</string>
     <string name="loc_scr_reorder_prescriptions_error">Impossibile riordinare le prescrizioni.</string>
-    <string name="loc_scr_tab_status">Stato</string>
+    <string name="loc_scr_tab_status">Calendario</string>
     <string name="loc_scr_tab_workouts">Allenamenti</string>
     <string name="loc_scr_tab_exercise_library">Libreria esercizi</string>
     <string name="loc_scr_tab_alarms">Sveglie</string>
@@ -146,7 +141,7 @@
     <string name="loc_scr_error_timestamp">Data e ora: %1$s</string>
     <string name="loc_scr_error_stack_trace">Stack trace:</string>
     <string name="loc_scr_error_stack_trace_clip">Stack trace</string>
-    <string name="loc_scr_breadcrumb_status">Stato</string>
+    <string name="loc_scr_breadcrumb_status">Calendario</string>
     <string name="loc_scr_breadcrumb_workouts">Allenamenti</string>
     <string name="loc_scr_breadcrumb_exercise_library">Libreria esercizi</string>
     <string name="loc_scr_breadcrumb_alarms">Sveglie</string>
@@ -174,4 +169,9 @@
     <string name="loc_scr_new_equipment">Nuovo elemento: %1$s</string>
     <string name="loc_scr_edit_equipment">Modifica elemento: %1$s</string>
     <string name="loc_scr_prescription_n">Prescrizione %1$d</string>
+    <plurals name="weekly_history_session_count">
+        <item quantity="one">%1$d sessione</item>
+        <item quantity="other">%1$d sessioni</item>
+    </plurals>
+    <string name="connected_watches">Orologi connessi</string>
 </resources>

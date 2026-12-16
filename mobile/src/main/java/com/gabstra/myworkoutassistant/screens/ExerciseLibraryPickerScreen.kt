@@ -1,5 +1,6 @@
 package com.gabstra.myworkoutassistant.screens
 
+import com.gabstra.myworkoutassistant.composables.SeparatedText
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -81,7 +82,7 @@ fun ExerciseLibraryPickerScreen(
             Modifier
                 .fillMaxSize()
                 .padding(contentPadding)
-                .padding(horizontal = Spacing.md)
+                .padding(start = Spacing.md, end = Spacing.md, bottom = Spacing.md)
         ) {
             Text(
                 text = stringResource(R.string.library_picker_hint),
@@ -139,7 +140,7 @@ fun ExerciseLibraryPickerScreen(
                                         )
                                     }
                                 }
-                                Text(
+                                SeparatedText(
                                     detailLabel,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.tertiaryContent,

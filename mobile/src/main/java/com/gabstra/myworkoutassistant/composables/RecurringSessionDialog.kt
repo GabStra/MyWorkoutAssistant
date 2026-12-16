@@ -1,22 +1,16 @@
 package com.gabstra.myworkoutassistant.composables
 
+import com.gabstra.myworkoutassistant.ui.theme.errorContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -25,6 +19,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -44,6 +39,7 @@ fun RecurringSessionDialog(
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val activeFamily = family.filter { it.isActive }.sortedBy { it.prescriptionOrdinal }
     val nameState = remember(family) { mutableStateOf(activeFamily.firstOrNull()?.name.orEmpty()) }
     val labels = remember(family) {
@@ -54,15 +50,13 @@ fun RecurringSessionDialog(
     var expandedAttach by remember { mutableStateOf(false) }
     var error by remember(family) { mutableStateOf<String?>(null) }
 
-    AlertDialog(
+    StandardDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.dialog_manage_recurring_session)) },
-        text = {
+        title = stringResource(R.string.dialog_manage_recurring_session),
+        body = {
             Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 560.dp)
-                    .verticalScroll(rememberScrollState()),
+                    .fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 OutlinedTextField(
@@ -77,18 +71,19 @@ fun RecurringSessionDialog(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Button(
+                AppPrimaryButton(
                     modifier = Modifier.fillMaxWidth().testTag("rename_recurring_session"),
+                    text = stringResource(R.string.dialog_rename_session),
                     onClick = {
                         val name = nameState.value.trim()
                         if (name.isEmpty()) {
-                            error = context.getString(R.string.dialog_enter_session_name_error)
+                            error = resources.getString(R.string.dialog_enter_session_name_error)
                         } else {
                             onRename(name)
                             error = null
                         }
                     },
-                ) { Text(stringResource(R.string.dialog_rename_session)) }
+                )
 
                 activeFamily.forEach { workout ->
                     key(workout.id) {
@@ -101,19 +96,19 @@ fun RecurringSessionDialog(
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth().testTag("prescription_label_${workout.id}"),
                         )
-                        Button(
+                        AppPrimaryButton(
                             modifier = Modifier.fillMaxWidth().testTag("save_prescription_${workout.id}"),
+                            text = stringResource(R.string.dialog_save_label),
                             onClick = {
                                 onUpdatePrescriptionLabel(workout, labels[workout.id])
                                 error = null
                             },
-                        ) { Text(stringResource(R.string.dialog_save_label)) }
-                        OutlinedButton(
+                        )
+                        AppPrimaryOutlinedButton(
                             modifier = Modifier.fillMaxWidth().testTag("make_standalone_workout_${workout.id}"),
                             onClick = { onDetach(workout) },
-                        ) {
-                            Text(stringResource(R.string.dialog_make_standalone))
-                        }
+                            text = stringResource(R.string.dialog_make_standalone),
+                        )
                         Text(
                             text = stringResource(R.string.dialog_make_standalone_description),
                             style = MaterialTheme.typography.bodySmall,
@@ -125,15 +120,16 @@ fun RecurringSessionDialog(
 
                 if (attachableWorkouts.isNotEmpty()) {
                     Column {
-                        OutlinedButton(
+                        AppPrimaryOutlinedButton(
                             onClick = { expandedAttach = true },
                             modifier = Modifier.fillMaxWidth().testTag("attach_existing_workout"),
-                        ) { Text(stringResource(R.string.dialog_add_existing_workout)) }
+                            text = stringResource(R.string.dialog_add_existing_workout),
+                        )
                         DropdownMenu(expanded = expandedAttach, onDismissRequest = { expandedAttach = false }) {
                             attachableWorkouts.forEach { candidate ->
                                 DropdownMenuItem(
                                     text = {
-                                        Text(
+                                        SeparatedText(
                                             candidate.description.takeIf { it.isNotBlank() }?.let {
                                                 "${candidate.name} — $it"
                                             } ?: stringResource(
@@ -154,16 +150,13 @@ fun RecurringSessionDialog(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                error?.let { Text(it, color = MaterialTheme.colorScheme.errorContent) }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.dialog_done)) } },
-        dismissButton = {
-            TextButton(
-                modifier = Modifier.testTag("cancel_recurring_session"),
-                onClick = onDismiss,
-            ) { Text(stringResource(R.string.common_cancel)) }
-        },
+        confirmText = stringResource(R.string.dialog_done),
+        onConfirm = onDismiss,
+        dismissText = stringResource(R.string.common_cancel),
+        dismissButtonModifier = Modifier.testTag("cancel_recurring_session"),
     )
 
 }

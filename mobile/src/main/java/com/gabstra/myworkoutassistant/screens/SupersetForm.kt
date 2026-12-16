@@ -1,5 +1,6 @@
 package com.gabstra.myworkoutassistant.screens // Or your appropriate package
 
+import com.gabstra.myworkoutassistant.ui.theme.errorContent
 import com.gabstra.myworkoutassistant.composables.BreadcrumbScaffold
 
 import androidx.compose.foundation.basicMarquee
@@ -58,6 +59,7 @@ import com.gabstra.myworkoutassistant.composables.CustomTimePicker
 import com.gabstra.myworkoutassistant.composables.FormSectionTitle
 import com.gabstra.myworkoutassistant.composables.LoadingOverlay
 import com.gabstra.myworkoutassistant.composables.SetTable
+import com.gabstra.myworkoutassistant.composables.SetTablePresentation
 import com.gabstra.myworkoutassistant.composables.SetTableRowUiModel
 import com.gabstra.myworkoutassistant.composables.StyledCard
 import com.gabstra.myworkoutassistant.composables.StandardDialog
@@ -319,7 +321,7 @@ fun SupersetForm(
                 Spacer(modifier = Modifier.height(Spacing.md))
                 Text(
                     text = stringResource(R.string.workout_superset_set_count_mismatch),
-                    color = MaterialTheme.colorScheme.error,
+                    color = MaterialTheme.colorScheme.errorContent,
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.fillMaxWidth(),
                     textAlign = TextAlign.Center
@@ -623,7 +625,8 @@ private fun SupersetExecutionPreview(
             SetTable(
                 rows = rows,
                 enabled = true,
-                modifier = Modifier.padding(Spacing.md)
+                modifier = Modifier.padding(Spacing.md),
+                presentation = SetTablePresentation.REVIEW,
             )
         }
     }

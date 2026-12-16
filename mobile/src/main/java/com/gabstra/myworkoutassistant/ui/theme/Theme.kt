@@ -92,6 +92,14 @@ fun MyWorkoutAssistantTheme(
 val ColorScheme.disabledContent: Color
     get() = DisabledContentGray
 
+/** Readable text for inactive data that users can still inspect. */
+val ColorScheme.inactiveItemContent: Color
+    get() = Color(0xFFAAAAAA)
+
+/** Error text that remains legible on the app's dark surfaces. */
+val ColorScheme.errorContent: Color
+    get() = Color(0xFFFF8F8C)
+
 /**
  * Quiet color for captions, hints and empty states.
  * One visible step below the primary text colors so auxiliary text reads as

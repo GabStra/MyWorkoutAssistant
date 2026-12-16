@@ -255,7 +255,10 @@ private fun Set.withFreshId(): Set = when (this) {
     is WeightSet -> copy(id = UUID.randomUUID())
 }
 
-fun WorkoutStore.migrateExerciseLibrary(): WorkoutStore {
+fun WorkoutStore.migrateExerciseLibrary(): WorkoutStore =
+    RecurringWorkoutAuthoring.normalizePrescriptions(this).migrateDefinitions()
+
+private fun WorkoutStore.migrateDefinitions(): WorkoutStore {
     if (schemaVersion >= WorkoutStore.CURRENT_SCHEMA_VERSION &&
         allExercisePrescriptions().all {
             it.exerciseDefinitionId != null && it.placementNotes != null &&
@@ -363,6 +366,10 @@ private fun ExerciseDefinition.variationFingerprint(): String = listOf(
     muscleGroups?.map { it.name }?.sorted(), secondaryMuscleGroups?.map { it.name }?.sorted(),
     requiredAccessoryEquipmentIds?.map(UUID::toString)?.sorted(), exerciseCategory?.name,
 ).joinToString(separator = "\u001f") { it?.toString() ?: "<null>" }
+
+/** Reproduce the schema-v2 key, not a fuzzy match on the exercise name. */
+internal fun ExerciseDefinition.legacyDefinitionId(): UUID =
+    deterministicExerciseDefinitionId(fingerprint())
 
 private fun deterministicExerciseDefinitionId(fingerprint: String): UUID =
     UUID.nameUUIDFromBytes("mwa-exercise-definition-v2\u0000$fingerprint".toByteArray(StandardCharsets.UTF_8))

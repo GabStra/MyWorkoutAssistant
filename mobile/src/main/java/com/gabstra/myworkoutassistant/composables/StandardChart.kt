@@ -1,5 +1,7 @@
 package com.gabstra.myworkoutassistant.composables
 
+import androidx.compose.foundation.layout.Column
+
 import android.text.Spannable
 import android.text.SpannableStringBuilder
 import android.text.style.ForegroundColorSpan
@@ -396,6 +398,7 @@ fun StandardChart(
     onInteractionChange: ((Boolean) -> Unit)? = null,
     sharpLines: Boolean = false,
     showPoints: Boolean = false,
+    footer: @Composable () -> Unit = {},
 ) {
     val onBackgroundColor = MaterialTheme.colorScheme.onBackground
     val axisLabelStyle = MaterialTheme.typography.labelMedium.copy(
@@ -485,79 +488,83 @@ fun StandardChart(
                 )
             },
             content = {
-                CartesianChartHost(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 260.dp)
-                        .padding(horizontal = 12.dp)
-                        .padding(top = 8.dp, bottom = 14.dp)
-                        .nestedScroll(chartNestedScrollConnection)
-                        .chartTouchInterop(onInteractionChange = onInteractionChange),
-                    zoomState = rememberVicoZoomState(
-                        initialZoom = Zoom.Content,
-                        zoomEnabled = isZoomEnabled
-                    ),
-                    chart = rememberCartesianChart(
-                        rememberLineCartesianLayer(
-                            LineCartesianLayer.LineProvider.series(
-                                listOf(
-                                    LineCartesianLayer.rememberLine(
-                                        fill = LineCartesianLayer.LineFill.single(Fill(Color(0xFFff6700))),
-                                        interpolator = if (sharpLines) LineCartesianLayer.Interpolator.Sharp else LineCartesianLayer.Interpolator.cubic(),
-                                        areaFill = null,
-                                        pointProvider = if (showPoints) LineCartesianLayer.PointProvider.single(
-                                            LineCartesianLayer.Point(chartPointComponent, 3.dp)
-                                        ) else null,
+                Column {
+                    CartesianChartHost(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 260.dp)
+                            .padding(horizontal = 12.dp)
+                            .padding(top = 8.dp, bottom = 14.dp)
+                            .nestedScroll(chartNestedScrollConnection)
+                            .chartTouchInterop(onInteractionChange = onInteractionChange),
+                        zoomState = rememberVicoZoomState(
+                            initialZoom = Zoom.Content,
+                            zoomEnabled = isZoomEnabled
+                        ),
+                        chart = rememberCartesianChart(
+                            rememberLineCartesianLayer(
+                                LineCartesianLayer.LineProvider.series(
+                                    listOf(
+                                        LineCartesianLayer.rememberLine(
+                                            fill = LineCartesianLayer.LineFill.single(Fill(Color(0xFFff6700))),
+                                            interpolator = if (sharpLines) LineCartesianLayer.Interpolator.Sharp else LineCartesianLayer.Interpolator.cubic(),
+                                            areaFill = null,
+                                            pointProvider = if (showPoints) LineCartesianLayer.PointProvider.single(
+                                                LineCartesianLayer.Point(chartPointComponent, 3.dp)
+                                            ) else null,
+                                        )
                                     )
-                                )
+                                ),
+                                pointSpacing = 32.dp,
+                                rangeProvider = rangeProvider,
                             ),
-                            pointSpacing = 32.dp,
-                            rangeProvider = rangeProvider,
-                        ),
-                        startAxis = rememberBottomPaddedStartVerticalAxis(
-                            line = rememberAxisLineComponent(Fill(MaterialTheme.colorScheme.onBackground)),
-                            label = rememberTextComponent(
-                                style = axisLabelStyle,
-                                padding = Insets(6.dp, 4.dp),
+                            startAxis = rememberBottomPaddedStartVerticalAxis(
+                                line = rememberAxisLineComponent(Fill(MaterialTheme.colorScheme.onBackground)),
+                                label = rememberTextComponent(
+                                    style = axisLabelStyle,
+                                    padding = Insets(6.dp, 4.dp),
+                                ),
+                                valueFormatter = startAxisValueFormatter,
+                                itemPlacer = remember { VerticalAxis.ItemPlacer.count() },
+                                tick = rememberAxisTickComponent(Fill(MaterialTheme.colorScheme.onBackground)),
+                                guideline = null,
+                                size = com.patrykandpatrick.vico.compose.cartesian.axis.BaseAxis.Size.Auto(),
+                                bottomPadding = BottomPaddedChartVerticalOffset,
+                                bottomPaddingFraction = axisBottomPaddingFraction,
                             ),
-                            valueFormatter = startAxisValueFormatter,
-                            itemPlacer = remember { VerticalAxis.ItemPlacer.count() },
-                            tick = rememberAxisTickComponent(Fill(MaterialTheme.colorScheme.onBackground)),
-                            guideline = null,
-                            size = com.patrykandpatrick.vico.compose.cartesian.axis.BaseAxis.Size.Auto(),
-                            bottomPadding = BottomPaddedChartVerticalOffset,
-                            bottomPaddingFraction = axisBottomPaddingFraction,
-                        ),
-                        bottomAxis = HorizontalAxis.rememberBottom(
-                            line = rememberAxisLineComponent(Fill(MaterialTheme.colorScheme.onBackground)),
-                            label = rememberTextComponent(
-                                style = axisLabelStyle,
-                                padding = Insets(6.dp, 4.dp),
-                                //minWidth = TextComponent.MinWidth.fixed(20f)
+                            bottomAxis = HorizontalAxis.rememberBottom(
+                                line = rememberAxisLineComponent(Fill(MaterialTheme.colorScheme.onBackground)),
+                                label = rememberTextComponent(
+                                    style = axisLabelStyle,
+                                    padding = Insets(6.dp, 4.dp),
+                                    //minWidth = TextComponent.MinWidth.fixed(20f)
+                                ),
+                                labelRotationDegrees = -90f,
+                                size = com.patrykandpatrick.vico.compose.cartesian.axis.BaseAxis.Size.Auto(min = 88.dp),
+                                valueFormatter = bottomAxisValueFormatter,
+                                guideline = null,
+                                tick = rememberAxisTickComponent(Fill(MaterialTheme.colorScheme.onBackground)),
+                                itemPlacer = remember(xAxisTickValues, maxVisibleXLabels) {
+                                    if (xAxisTickValues.isNullOrEmpty()) {
+                                        HorizontalAxis.ItemPlacer.aligned()
+                                    } else {
+                                        FixedValuesHorizontalAxisItemPlacer(
+                                            values = xAxisTickValues,
+                                            maxVisibleLabelCount = maxVisibleXLabels,
+                                        )
+                                    }
+                                },
                             ),
-                            labelRotationDegrees = -90f,
-                            valueFormatter = bottomAxisValueFormatter,
-                            guideline = null,
-                            tick = rememberAxisTickComponent(Fill(MaterialTheme.colorScheme.onBackground)),
-                            itemPlacer = remember(xAxisTickValues, maxVisibleXLabels) {
-                                if (xAxisTickValues.isNullOrEmpty()) {
-                                    HorizontalAxis.ItemPlacer.aligned()
-                                } else {
-                                    FixedValuesHorizontalAxisItemPlacer(
-                                        values = xAxisTickValues,
-                                        maxVisibleLabelCount = maxVisibleXLabels,
-                                    )
-                                }
-                            },
+                            persistentMarkers = if (markerPosition != null)  { _ ->
+                                marker at markerPosition
+                            } else null,
+                            marker = marker,
+                            fadingEdges = rememberFadingEdges()
                         ),
-                        persistentMarkers = if (markerPosition != null)  { _ ->
-                            marker at markerPosition
-                        } else null,
-                        marker = marker,
-                        fadingEdges = rememberFadingEdges()
-                    ),
-                    model = cartesianChartModel,
-                )
+                        model = cartesianChartModel,
+                    )
+                    footer()
+                }
             }
         )
     }

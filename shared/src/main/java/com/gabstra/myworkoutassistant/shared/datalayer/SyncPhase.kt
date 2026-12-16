@@ -16,6 +16,10 @@ enum class SyncPhase {
     MOVEMENT_ERROR;
 
     companion object {
+        /** Time to read the final confirmation after COMPLETED is published on either device. */
+        const val COMPLETION_HOLD_MS = 2_500L
+        const val PROGRESS_ANIMATION_MS = 100
+
         /**
          * Phases [StagedPhaseDisplay] can publish to the sync loader, in display order.
          * MOVEMENT_ERROR is published directly by the terminal error path, never staged, so it
@@ -36,18 +40,32 @@ enum class SyncPhase {
 
 data class SyncProgressUpdate(
     val phase: SyncPhase,
-    val progress: Float
+    val progress: Float,
+    val displayAtMillis: Long? = null,
 ) {
-    fun toByteArray(): ByteArray =
-        "${phase.name}|${progress.coerceIn(0f, 1f)}".toByteArray(Charsets.UTF_8)
+    // Only peers that advertise scheduled progress receive the third field.
+    fun toByteArray(): ByteArray {
+        val value = "${phase.name}|${progress.coerceIn(0f, 1f)}"
+        return (displayAtMillis?.let { "$value|$it" } ?: value).toByteArray(Charsets.UTF_8)
+    }
+
+    /** A late message or skewed wall clock must never delay data processing or freeze the UI. */
+    fun presentationDelay(now: Long = System.currentTimeMillis()): Long {
+        val remaining = (displayAtMillis ?: return 0L) - now
+        return if (remaining in 1..PRESENTATION_LEAD_MS) remaining else 0L
+    }
 
     companion object {
+        // Pipeline two animation intervals, without adding a round trip or waiting per packet.
+        const val PRESENTATION_LEAD_MS = 2L * SyncPhase.PROGRESS_ANIMATION_MS
+
         fun fromByteArray(bytes: ByteArray): SyncProgressUpdate? {
-            val parts = bytes.toString(Charsets.UTF_8).split('|', limit = 2)
-            if (parts.size != 2) return null
+            val parts = bytes.toString(Charsets.UTF_8).split('|', limit = 3)
+            if (parts.size < 2) return null
             val phase = SyncPhase.fromWireValue(parts[0]) ?: return null
             val progress = parts[1].toFloatOrNull()?.takeIf(Float::isFinite) ?: return null
-            return SyncProgressUpdate(phase, progress.coerceIn(0f, 1f))
+            val displayAt = if (parts.size == 3) parts[2].toLongOrNull() ?: return null else null
+            return SyncProgressUpdate(phase, progress.coerceIn(0f, 1f), displayAt)
         }
     }
 }
@@ -102,6 +120,8 @@ private object RuntimeStagedPhaseGate : StagedPhaseGate {
 class StagedPhaseDisplay(
     private val scope: CoroutineScope,
     private val minimumHoldMillis: Long = 800L,
+    // The device originating this phase gives its peer one short delivery window.
+    private val locallyAnnouncedPhase: SyncPhase? = null,
     private val gateDevice: SyncUiGateDevice? = null,
     private val gateMetadata: () -> SyncUiGateMetadata = { SyncUiGateMetadata(null, null) },
 ) {
@@ -210,11 +230,17 @@ class StagedPhaseDisplay(
             return pending
         }
         val previous = pending
+        val announcedAt = System.nanoTime()
         pendingPhase.set(phase)
         val publication = launchPublication {
             previous?.join()
-            val wait = minimumHoldMillis - (System.currentTimeMillis() - lastUiUpdateMillis)
-            if (wait > 0) delay(wait)
+            val hold = minimumHoldMillis - (System.currentTimeMillis() - lastUiUpdateMillis)
+            // Follow-up CONNECTING is already triggered by the peer's receipt.
+            val peerAnnounced = phase == SyncPhase.CONNECTING && currentPhase != null
+            val delivery = if (phase == locallyAnnouncedPhase && !peerAnnounced) {
+                SyncProgressUpdate.PRESENTATION_LEAD_MS - (System.nanoTime() - announcedAt) / 1_000_000L
+            } else 0L
+            delay(maxOf(hold, delivery))
             onUiUpdated()
             // A newer phase may already be queued behind this publication. Clearing the marker
             // unconditionally would erase that newer phase and let a following same-phase request

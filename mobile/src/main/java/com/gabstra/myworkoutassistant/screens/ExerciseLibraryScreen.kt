@@ -1,5 +1,6 @@
 package com.gabstra.myworkoutassistant.screens
 
+import com.gabstra.myworkoutassistant.composables.SeparatedText
 import android.content.Context
 import android.content.res.Configuration
 import com.gabstra.myworkoutassistant.ui.theme.tertiaryContent
@@ -58,6 +59,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -229,17 +231,18 @@ fun ExerciseLibraryScreen(
     onOpenWorkout: (UUID) -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val importLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),
     ) { uri ->
         uri ?: return@rememberLauncherForActivityResult
         runCatching {
             context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-                ?: error(context.getString(R.string.library_file_open_failed))
+                ?: error(resources.getString(R.string.library_file_open_failed))
         }.onSuccess(onImport).onFailure { error ->
             Toast.makeText(
                 context,
-                error.message ?: context.getString(R.string.library_import_failed),
+                error.message ?: resources.getString(R.string.library_import_failed),
                 Toast.LENGTH_LONG,
             ).show()
         }
@@ -484,7 +487,7 @@ fun ExerciseLibraryScreen(
                     if (unusedSelections.isEmpty()) {
                         Toast.makeText(
                             context,
-                            context.getString(R.string.library_delete_used_toast),
+                            resources.getString(R.string.library_delete_used_toast),
                             Toast.LENGTH_LONG,
                         ).show()
                     } else {
@@ -547,6 +550,7 @@ private fun ExerciseFamilyCard(
     onPreviewMovement: () -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val familyMovementRef = remember(family.variations) {
         family.variations.firstNotNullOfOrNull { it.movementRef }
     }
@@ -649,7 +653,7 @@ private fun ExerciseFamilyCard(
                             } else {
                                 Toast.makeText(
                                     context,
-                                    context.getString(R.string.library_variation_used_toast),
+                                    resources.getString(R.string.library_variation_used_toast),
                                     Toast.LENGTH_LONG,
                                 ).show()
                             }
@@ -736,6 +740,7 @@ private fun DetailChipsSection(
     accessoryNamesById: Map<UUID, String>,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val category = definition.exerciseCategory
     val primaryMuscles = definition.muscleGroups.orEmpty()
     val secondaryMuscles = definition.secondaryMuscleGroups.orEmpty()
@@ -840,7 +845,7 @@ private fun UsageSection(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
                     ) {
-                        Text(
+                        SeparatedText(
                             text = buildString {
                                 usage.planName?.let { planName ->
                                     append(planName)
@@ -1081,6 +1086,40 @@ private fun ExerciseLibraryRowUsageWithoutPlanPreview() {
             onOpenWorkout = {},
             onPreviewMovement = {},
         )
+    }
+}
+
+@Preview(name = "Exercise library - populated", showBackground = true, device = "spec:width=1080px,height=2340px,dpi=480", locale = "en")
+@Preview(name = "Libreria esercizi - populated", showBackground = true, device = "spec:width=1080px,height=2340px,dpi=480", locale = "it")
+@Composable
+private fun ExerciseLibraryTabPopulatedPreview() {
+    ExerciseLibraryTabPreview(populated = true)
+}
+
+@Preview(name = "Exercise library - empty", showBackground = true, device = "spec:width=1080px,height=2340px,dpi=480", locale = "en")
+@Preview(name = "Libreria esercizi - empty", showBackground = true, device = "spec:width=1080px,height=2340px,dpi=480", locale = "it")
+@Composable
+private fun ExerciseLibraryTabEmptyPreview() {
+    ExerciseLibraryTabPreview(populated = false)
+}
+
+@Composable
+private fun ExerciseLibraryTabPreview(populated: Boolean) {
+    MyWorkoutAssistantTheme {
+        androidx.compose.material3.Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = MaterialTheme.colorScheme.background,
+        ) {
+            ExerciseLibraryScreen(
+                definitions = if (populated) PreviewSquatFamily().variations + PreviewMultiVariationFamily().variations else emptyList(),
+                workouts = emptyList(),
+                plans = emptyList(),
+                equipmentNamesById = mapOf(UUID.fromString(PreviewBarbellId) to "Barbell"),
+                accessoryNamesById = mapOf(UUID.fromString(PreviewBenchId) to "Squat Rack"),
+                onAdd = {}, onImport = {}, onEdit = {}, onDelete = {},
+                onOpenPlan = {}, onOpenWorkout = {},
+            )
+        }
     }
 }
 

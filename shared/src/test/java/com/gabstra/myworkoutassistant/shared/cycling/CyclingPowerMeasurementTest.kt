@@ -42,6 +42,19 @@ class CyclingPowerMeasurementTest {
         assertEquals(60f, tracker.update(crank(3, 3072), 67000))
     }
 
+    @Test fun `interleaved power notifications preserve the last distinct crank event without refreshing it`() {
+        val tracker = CyclingCadenceTracker()
+        fun crank(revs: Int) = CyclingPowerMeasurement(185, null, false, revs, revs * 1024)
+        val wattsOnly = CyclingPowerMeasurement.decode(bytes(0, 0, 185, 0))!!
+        assertNull(tracker.update(crank(1), 1000))
+        assertNull(tracker.update(wattsOnly, 1500))
+        assertEquals(60f, tracker.update(crank(2), 2000))
+        assertNull(tracker.update(crank(2), 2500))
+        assertEquals(60f, tracker.update(crank(3), 3000))
+        assertNull(tracker.update(crank(3), 32_000))
+        assertNull(tracker.update(crank(4), 34_000))
+    }
+
     @Test fun `power survives session codec without changing legacy ordinals or HR`() {
         assertEquals(3, MotionSensorType.HEART_RATE.ordinal)
         assertEquals(7, MotionSensorType.PRESSURE.ordinal)

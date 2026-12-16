@@ -76,7 +76,22 @@ class AppBackupAdapter : JsonDeserializer<AppBackup> {
                 ?.takeUnless { it.isJsonNull }
                 ?.asBoolean,
             SyncSenderId = jsonObject.get("SyncSenderId")?.takeUnless { it.isJsonNull }?.asString,
-            SyncGeneration = jsonObject.get("SyncGeneration")?.takeUnless { it.isJsonNull }?.asLong
+            SyncGeneration = jsonObject.get("SyncGeneration")?.takeUnless { it.isJsonNull }?.asLong,
+            PhoneCompletedHistoryIds = deserializeNullableList(
+                jsonObject.get("PhoneCompletedHistoryIds"), context, java.util.UUID::class.java
+            ),
+            PhoneCompletedHistoryDigests = jsonObject.get("PhoneCompletedHistoryDigests")
+                ?.takeUnless { it.isJsonNull }?.asJsonObject?.entrySet()
+                ?.associate { it.key to it.value.asString },
+            PhoneCompletedHistorySamplelessDigests = jsonObject.get("PhoneCompletedHistorySamplelessDigests")
+                ?.takeUnless { it.isJsonNull }?.asJsonObject?.entrySet()
+                ?.associate { it.key to it.value.asString },
+            PhoneCompletedHistorySampleComponents = jsonObject.get("PhoneCompletedHistorySampleComponents")
+                ?.takeUnless { it.isJsonNull }?.asJsonObject?.entrySet()
+                ?.associate { row -> row.key to row.value.asJsonObject.entrySet().associate { it.key to it.value.asString } },
+            PhoneDeletedHistoryIds = deserializeNullableList(
+                jsonObject.get("PhoneDeletedHistoryIds"), context, java.util.UUID::class.java
+            ),
         )
     }
 

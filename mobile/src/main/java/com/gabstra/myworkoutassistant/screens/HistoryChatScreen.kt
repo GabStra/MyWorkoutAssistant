@@ -1,5 +1,6 @@
 package com.gabstra.myworkoutassistant.screens
 
+import com.gabstra.myworkoutassistant.ui.theme.errorContent
 import com.gabstra.myworkoutassistant.composables.BreadcrumbScaffold
 
 import android.content.Context
@@ -50,11 +51,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.gabstra.myworkoutassistant.AppViewModel
 import com.gabstra.myworkoutassistant.R
+import com.gabstra.myworkoutassistant.Spacing
 import com.gabstra.myworkoutassistant.insights.ConfigurableWorkoutInsightsEngine
 import com.gabstra.myworkoutassistant.insights.InsightTokenCounter
 import com.gabstra.myworkoutassistant.insights.HistoryChatLimits
@@ -240,6 +243,7 @@ fun HistoryChatScreen(
     val workouts by appViewModel.workoutsFlow.collectAsState()
     val workoutStore = appViewModel.workoutStore
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val insightsEngine = remember(context) {
         ConfigurableWorkoutInsightsEngine(context.applicationContext)
@@ -402,7 +406,7 @@ fun HistoryChatScreen(
                     // reply below replaces this with the full post-processed text.
                     streamedReply = settledMarkdownPrefix(lastDisplayText)
                 }
-                val reply = lastText.ifBlank { context.getString(R.string.history_no_reply) }
+                val reply = lastText.ifBlank { resources.getString(R.string.history_no_reply) }
                 HistoryChatScreenLog.assistantMarkdown(
                     appContext = context.applicationContext,
                     interactionId = interactionId,
@@ -422,9 +426,9 @@ fun HistoryChatScreen(
             } catch (e: CancellationException) {
                 val partial = lastText.trim()
                 val stoppedContent = if (partial.isNotBlank()) {
-                    partial + "\n\n" + context.getString(R.string.history_stopped)
+                    partial + "\n\n" + resources.getString(R.string.history_stopped)
                 } else {
-                    context.getString(R.string.history_stopped)
+                    resources.getString(R.string.history_stopped)
                 }
                 HistoryChatScreenLog.assistantMarkdown(
                     appContext = context.applicationContext,
@@ -444,7 +448,7 @@ fun HistoryChatScreen(
                     interactionId = interactionId,
                     e = e,
                 )
-                sendError = context.getString(R.string.history_unable_to_reply)
+                sendError = resources.getString(R.string.history_unable_to_reply)
             } finally {
                 isSending = false
                 generationJob = null
@@ -511,7 +515,7 @@ fun HistoryChatScreen(
                         text = p.title,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                            .padding(horizontal = Spacing.md, vertical = Spacing.sm),
                         style = MaterialTheme.typography.titleMedium,
                         textAlign = TextAlign.Center,
                     )
@@ -520,8 +524,8 @@ fun HistoryChatScreen(
                             .weight(1f)
                             .fillMaxWidth(),
                         state = listState,
-                        contentPadding = PaddingValues(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        contentPadding = PaddingValues(Spacing.md),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.md),
                     ) {
                         items(messages, key = { it.id }) { message ->
                             HistoryChatBubble(message = message)
@@ -542,7 +546,7 @@ fun HistoryChatScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 8.dp),
+                                .padding(horizontal = Spacing.md),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
@@ -560,14 +564,14 @@ fun HistoryChatScreen(
                     sendError?.let { err ->
                         Text(
                             text = err,
-                            color = MaterialTheme.colorScheme.error,
+                            color = MaterialTheme.colorScheme.errorContent,
                             style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                            modifier = Modifier.padding(horizontal = Spacing.md, vertical = 4.dp),
                         )
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 8.dp),
+                                .padding(horizontal = Spacing.md),
                             horizontalArrangement = Arrangement.End,
                         ) {
                             TextButton(
@@ -586,7 +590,7 @@ fun HistoryChatScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(8.dp),
+                            .padding(horizontal = Spacing.md, vertical = Spacing.sm),
                         verticalAlignment = Alignment.Bottom,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {

@@ -1,0 +1,8 @@
+<resources>
+    <string name="sync_status_connecting">Connecting</string>
+    <string name="sync_status_transferring">Transferring data</string>
+    <string name="sync_status_processing">Processing data</string>
+    <string name="sync_status_complete">Sync complete</string>
+    <string name="sync_status_movement_error">Sync stopped</string>
+    <string name="sync_status_movement_error_guidance">A movement file is missing or invalid. Restore the movement data on your phone, then sync again.</string>
+</resources>

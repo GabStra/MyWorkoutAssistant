@@ -99,6 +99,26 @@ class WearOutboundWorkoutHistorySyncCoordinatorTest {
     }
 
     @Test
+    fun `correction queued during completion send survives its completion and is sent again`() {
+        val state = WearOutboundWorkoutHistorySyncCoordinatorState()
+        val historyId = UUID.randomUUID()
+
+        val firstDecision = state.requestCompletedWorkoutSync(historyId)
+        val firstClaim = (firstDecision as WearWorkoutHistorySyncDecision.StartDirect).claim
+        assertEquals(WearWorkoutHistorySyncDecision.None, state.requestCompletedWorkoutSync(historyId))
+
+        val followUp = state.completeDirectSend(
+            claim = firstClaim,
+            success = true,
+            pendingHistoryIds = emptySet()
+        )
+
+        val retryCorrection = followUp.single() as WearWorkoutHistorySyncDecision.StartDirect
+        assertEquals(setOf(historyId), retryCorrection.claim.claimedHistoryIds)
+        assertEquals(WearWorkoutHistorySyncReason.CompletedWorkout, retryCorrection.claim.reason)
+    }
+
+    @Test
     fun `retry preserves failed ids for worker fallback without reselecting success`() {
         val state = WearOutboundWorkoutHistorySyncCoordinatorState()
         val first = UUID.randomUUID()

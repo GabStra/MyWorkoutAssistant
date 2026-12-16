@@ -5,6 +5,7 @@ import com.gabstra.myworkoutassistant.shared.datalayer.DataLayerPaths
 import com.google.android.gms.wearable.CapabilityClient
 import com.google.android.gms.wearable.CapabilityInfo
 import com.google.android.gms.wearable.Wearable
+import com.google.android.gms.wearable.Node
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -21,6 +22,9 @@ import com.google.android.gms.tasks.Tasks
  */
 object WatchConnectionMonitor {
     private val _watchReachable = MutableStateFlow(false)
+    private val _watchNames = MutableStateFlow<List<String>>(emptyList())
+
+    val watchNames: StateFlow<List<String>> = _watchNames
 
     /** True when a Wear node advertising the sync capability is reachable. */
     val watchReachable: StateFlow<Boolean> = _watchReachable
@@ -33,6 +37,14 @@ object WatchConnectionMonitor {
     var isResolved = false
         private set
 
+    private fun updateNodes(nodes: Set<Node>) {
+        _watchNames.value = nodes.map { it.displayName.trim() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+            .sorted()
+        _watchReachable.value = nodes.isNotEmpty()
+    }
+
     fun install(context: Context) {
         if (installed) return
         installed = true
@@ -42,21 +54,22 @@ object WatchConnectionMonitor {
         capabilityClient.addListener(
             { info: CapabilityInfo ->
                 isResolved = true
-                _watchReachable.value = info.nodes.isNotEmpty()
+                updateNodes(info.nodes)
             },
             DataLayerPaths.WEAR_APP_CAPABILITY,
         )
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-            _watchReachable.value = try {
+            val nodes = try {
                 Tasks.await(
                     capabilityClient.getCapability(
                         DataLayerPaths.WEAR_APP_CAPABILITY,
                         CapabilityClient.FILTER_REACHABLE,
                     ),
-                ).nodes.isNotEmpty()
+                ).nodes
             } catch (_: Exception) {
-                false
+                emptySet()
             }
+            updateNodes(nodes)
             isResolved = true
         }
     }

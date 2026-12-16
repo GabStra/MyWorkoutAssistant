@@ -124,6 +124,9 @@ object RecurringCrossDeviceFixture {
             isDone = true,
             hasBeenSentToHealth = false,
             globalId = uuid(runId, "progression.global"),
+            recordedWorkoutName = FAMILY_NAME,
+            recordedPrescriptionLabel = PROGRESSION_LABEL,
+            recordedPrescriptionOrdinal = PROGRESSION_ORDINAL,
             recurringSessionId = sessionId(runId),
         )
     }

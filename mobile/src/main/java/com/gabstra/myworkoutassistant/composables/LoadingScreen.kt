@@ -27,7 +27,7 @@ fun AppCircularLoadingIndicator(modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun LoadingScreen() {
+fun LoadingScreen(message: String = stringResource(R.string.overlay_loading)) {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -38,7 +38,7 @@ fun LoadingScreen() {
             AppCircularLoadingIndicator()
             Spacer(Modifier.height(Spacing.md))
             Text(
-                text = stringResource(R.string.overlay_loading),
+                text = message,
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onBackground
             )

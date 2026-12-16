@@ -4,6 +4,11 @@ package com.gabstra.myworkoutassistant.shared.datalayer
 const val PROFILE_ID_KEY = "profileId"
 /** Profile name paired with [PROFILE_ID_KEY] when a phone pushes a full backup. */
 const val PROFILE_NAME_KEY = "profileName"
+const val SYNC_PROFILE_POSITION_KEY = "syncProfilePosition"
+
+/** Presentation only: never append the counter to the persisted profile identity. */
+fun syncProfileLabel(name: String?, position: String?): String? =
+    if (name.isNullOrBlank() || position.isNullOrBlank()) name else "$name · $position"
 /**
  * Watch -> phone: JSON [WatchWorkoutDefinitionEditIntent] for a definition edit.
  * Payloads without it use the conservative legacy snapshot merge for older clients.
@@ -32,6 +37,7 @@ const val SYNC_GENERATION_KEY = "syncGeneration"
 /** Watch -> phone: outcome of applying a payload. */
 const val SYNC_OUTCOME_KEY = "outcome"
 const val SYNC_OUTCOME_APPLIED = "APPLIED"
+const val SYNC_OUTCOME_PARTIAL = "PARTIAL"
 
 /**
  * Shared utilities for building and parsing DataLayer paths.
@@ -51,10 +57,17 @@ object DataLayerPaths {
     const val SYNC_PROGRESS_PREFIX = "/sync/progress"
     /** Phone -> Wear: progress actually accepted/displayed by the phone for this transaction. */
     const val SYNC_PROGRESS_ACK_PREFIX = "/sync/progressAck"
+    const val SYNC_SCHEDULED_PROGRESS_KEY = "scheduledProgressSupported"
     const val SYNC_PROGRESS_CAPABILITY_KEY = "acknowledgedProgressSupported"
+    const val SYNC_PHASE_ACK_TIMEOUT_MS = 5_000L
+    // A profile-only push has a receipt channel but no phone UI to acknowledge PROCESSING.
+    const val SYNC_PHASE_DISPLAY_KEY = "phoneDisplaysSyncPhases"
     const val SYNC_PHASE_PREFIX = "/sync/phase"
     const val SYNC_PHASE_ACK_PREFIX = "/sync/phaseAck"
     const val WORKOUT_HISTORY_START_PREFIX = "/workoutHistory/start"
+    /** New history-only reconciliation; older phones ignore this start path. */
+    const val WORKOUT_HISTORY_RECONCILE_START_PREFIX = "/workoutHistory/reconcile/start"
+    const val WORKOUT_HISTORY_RECONCILE_CHUNK_PREFIX = "/workoutHistory/reconcile/chunk"
     const val WORKOUT_HISTORY_CHUNK_PREFIX = "/workoutHistory/chunk"
     const val WORKOUT_HISTORY_DISCARD_PREFIX = "/workoutHistory/discard"
     const val SENSOR_SESSION_START_PREFIX = "/sensorSession/start"
@@ -80,6 +93,11 @@ object DataLayerPaths {
 
     /** Watch -> phone: "I have never been told which profiles exist". */
     const val PROFILE_REQUEST_PATH = "/profiles/request"
+    /** Wear requests a fresh phone inventory so unqueued local histories can be discovered. */
+    const val HISTORY_INVENTORY_REQUEST_PATH = "/history/inventory/request"
+    const val HISTORY_INVENTORY_CHECK_PATH = "/history/inventory/check-v2"
+    const val HISTORY_INVENTORY_RESPONSE_PATH = "/history/inventory/response-v2"
+    const val HISTORY_INVENTORY_V2_CAPABILITY = "mwa_history_inventory_v2"
     const val PHONE_LLM_OPERATION_REQUEST_PREFIX = "/phoneLlm/request"
     const val PHONE_LLM_OPERATION_RESULT_PREFIX = "/phoneLlm/result"
 

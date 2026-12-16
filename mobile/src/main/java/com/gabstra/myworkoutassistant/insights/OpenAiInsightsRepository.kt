@@ -227,7 +227,7 @@ class OpenAiInsightsRepository(
             }
 
             val completion = client.chat().completions().create(builder.build())
-            val message = completion.choices().firstOrNull()?.message()
+            val message = completion.choices().orElse(emptyList()).firstOrNull()?.message()?.orElse(null)
                 ?: return context.getString(R.string.loc_no_insights_generated)
             val assistantContent = message.content().orElse("<empty>")
             val toolCalls = message.toolCalls().orElse(emptyList())
@@ -267,24 +267,24 @@ class OpenAiInsightsRepository(
                 val arguments = parseToolArguments(functionCall)
                 logWorkoutInsightsBlock(
                     LiteRtLmInsightsRepository.LOG_TAG,
-                    "${transportRequest.requestLogLabel}_tool_round_${round + 1}_${functionCall.function().name()}_arguments",
+                    "${transportRequest.requestLogLabel}_tool_round_${round + 1}_${functionCall.requiredFunction().name().orElseThrow { IllegalStateException("Tool call is missing a function name") }}_arguments",
                     renderForInsightLog(arguments),
                     transportRequest.debugRecorder,
                 )
                 val result = toolExecutor.executeToJsonString(
-                    name = functionCall.function().name(),
+                    name = functionCall.requiredFunction().name().orElseThrow { IllegalStateException("Tool call is missing a function name") },
                     arguments = arguments
                 )
                 logWorkoutInsightsBlock(
                     LiteRtLmInsightsRepository.LOG_TAG,
-                    "${transportRequest.requestLogLabel}_tool_round_${round + 1}_${functionCall.function().name()}_result",
+                    "${transportRequest.requestLogLabel}_tool_round_${round + 1}_${functionCall.requiredFunction().name().orElseThrow { IllegalStateException("Tool call is missing a function name") }}_result",
                     result,
                     transportRequest.debugRecorder,
                 )
                 messages.add(
                     ChatCompletionMessageParam.ofTool(
                         ChatCompletionToolMessageParam.builder()
-                            .toolCallId(functionCall.id())
+                            .toolCallId(functionCall.id().orElseThrow { IllegalStateException("Tool call is missing an id") })
                             .content(result)
                             .build()
                     )
@@ -367,7 +367,7 @@ class OpenAiInsightsRepository(
             }
 
             val completion = client.chat().completions().create(builder.build())
-            val message = completion.choices().firstOrNull()?.message()
+            val message = completion.choices().orElse(emptyList()).firstOrNull()?.message()?.orElse(null)
                 ?: return context.getString(R.string.loc_no_insights_generated)
             val assistantContent = message.content().orElse("<empty>")
             val toolCalls = message.toolCalls().orElse(emptyList())
@@ -404,24 +404,24 @@ class OpenAiInsightsRepository(
                 val arguments = parseToolArguments(functionCall)
                 logWorkoutInsightsBlock(
                     LiteRtLmInsightsRepository.LOG_TAG,
-                    "${transportRequest.requestLogLabel}_tool_round_${round + 1}_${functionCall.function().name()}_arguments",
+                    "${transportRequest.requestLogLabel}_tool_round_${round + 1}_${functionCall.requiredFunction().name().orElseThrow { IllegalStateException("Tool call is missing a function name") }}_arguments",
                     renderForInsightLog(arguments),
                     transportRequest.debugRecorder,
                 )
                 val result = toolExecutor.executeToJsonString(
-                    name = functionCall.function().name(),
+                    name = functionCall.requiredFunction().name().orElseThrow { IllegalStateException("Tool call is missing a function name") },
                     arguments = arguments
                 )
                 logWorkoutInsightsBlock(
                     LiteRtLmInsightsRepository.LOG_TAG,
-                    "${transportRequest.requestLogLabel}_tool_round_${round + 1}_${functionCall.function().name()}_result",
+                    "${transportRequest.requestLogLabel}_tool_round_${round + 1}_${functionCall.requiredFunction().name().orElseThrow { IllegalStateException("Tool call is missing a function name") }}_result",
                     result,
                     transportRequest.debugRecorder,
                 )
                 messages.add(
                     ChatCompletionMessageParam.ofTool(
                         ChatCompletionToolMessageParam.builder()
-                            .toolCallId(functionCall.id())
+                            .toolCallId(functionCall.id().orElseThrow { IllegalStateException("Tool call is missing an id") })
                             .content(result)
                             .build()
                     )
@@ -507,9 +507,12 @@ class OpenAiInsightsRepository(
         return builder
     }
 
+    private fun ChatCompletionMessageFunctionToolCall.requiredFunction() =
+        function().orElseThrow { IllegalStateException("Tool call is missing a function") }
+
     private fun ChatCompletionMessageToolCall.toolName(): String {
         return if (isFunction()) {
-            asFunction().function().name()
+            asFunction().requiredFunction().name().orElseThrow { IllegalStateException("Tool call is missing a function name") }
         } else {
             "custom"
         }
@@ -518,7 +521,7 @@ class OpenAiInsightsRepository(
     private fun parseToolArguments(
         toolCall: ChatCompletionMessageFunctionToolCall,
     ): Map<String, Any?> {
-        val rawArguments = toolCall.function().arguments()
+        val rawArguments = toolCall.requiredFunction().arguments().orElseThrow { IllegalStateException("Tool call is missing arguments") }
         return if (rawArguments.isBlank()) {
             emptyMap()
         } else {
@@ -543,9 +546,9 @@ class OpenAiInsightsRepository(
                         val functionCall = toolCall.asFunction()
                         buildString {
                             append("Tool: ")
-                            append(functionCall.function().name())
+                            append(functionCall.requiredFunction().name().orElseThrow { IllegalStateException("Tool call is missing a function name") })
                             append("\nArguments:\n")
-                            append(functionCall.function().arguments().ifBlank { "{}" })
+                            append(functionCall.requiredFunction().arguments().orElseThrow { IllegalStateException("Tool call is missing arguments") }.ifBlank { "{}" })
                         }
                     }
                 )
@@ -625,8 +628,8 @@ internal suspend fun collectChatCompletionContent(
 ) {
     while (chunks.hasNext()) {
         val chunk = chunks.next()
-        for (choice in chunk.choices()) {
-            val contentDelta = choice.delta().content().orElse(null)
+        for (choice in chunk.choices().orElse(emptyList())) {
+            val contentDelta = choice.delta().orElse(null)?.content()?.orElse(null)
             if (!contentDelta.isNullOrEmpty()) {
                 onChunk(contentDelta)
             }

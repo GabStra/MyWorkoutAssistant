@@ -1,5 +1,8 @@
 package com.gabstra.myworkoutassistant.composables
 
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.ui.platform.testTag
+import com.gabstra.myworkoutassistant.shared.SetHistory
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -642,20 +645,23 @@ private fun FastExercisesPageCellText(
 @Composable
 private fun CenteredLabelContent(
     text: String,
+    modifier: Modifier = Modifier,
+    enableFadingText: Boolean = true,
     fittedText: ExercisesPageFittedTextCell?,
     textColor: Color,
     hideSetListRowText: Boolean,
 ) {
     val itemStyle = MaterialTheme.typography.numeralSmall
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .padding(vertical = 2.5.dp, horizontal = 5.dp),
+            .padding(vertical = ExercisesPageCenteredRowVerticalPadding, horizontal = ExercisesPageCenteredRowHorizontalPadding),
         contentAlignment = Alignment.Center
     ) {
         if (!hideSetListRowText && fittedText != null) {
-            FastFittedTextCell(
+            FastFittedFadingTextCell(
                 fittedText = fittedText,
+                enableFadingText = enableFadingText,
                 color = textColor,
                 style = itemStyle,
             )
@@ -669,31 +675,42 @@ private fun CenteredLabelContent(
     }
 }
 
+// Keep the same outline, type and progress treatment for every kind of workout step.
 @Composable
-private fun CenteredLabelRow(
-    modifier: Modifier,
-    text: String,
-    fittedText: ExercisesPageFittedTextCell?,
-    textColor: Color,
-    hideSetListRowText: Boolean,
+private fun ExerciseRowFrame(
+    progressState: ProgressState,
+    rowIndex: Int,
+    currentRowIndex: Int,
+    modifier: Modifier = Modifier,
+    rowHeight: Dp = ExercisesPageSetRowHeight,
+    content: @Composable (Color) -> Unit,
 ) {
+    val state = when {
+        progressState != ProgressState.CURRENT -> progressState
+        rowIndex < currentRowIndex -> ProgressState.PAST
+        rowIndex > currentRowIndex -> ProgressState.FUTURE
+        else -> ProgressState.CURRENT
+    }
+    val colors = MaterialTheme.colorScheme
+    val textColor = when (state) {
+        ProgressState.PAST -> colors.onBackground
+        ProgressState.CURRENT -> colors.primary
+        ProgressState.FUTURE -> colors.onBackground.copy(alpha = 0.68f)
+    }
+    val outline = if (state == ProgressState.FUTURE) colors.outline else textColor
+    val shape = RoundedCornerShape(25)
     Box(
-        modifier = modifier.fillMaxWidth(),
-        contentAlignment = Alignment.Center
+        modifier = modifier
+            .fillMaxWidth()
+            .height(rowHeight)
+            .background(colors.background, shape)
+            .border(BorderStroke(1.dp, outline), shape),
+        contentAlignment = Alignment.Center,
     ) {
-        CenteredLabelContent(
-            text = text,
-            fittedText = fittedText,
-            textColor = textColor,
-            hideSetListRowText = hideSetListRowText,
-        )
+        content(textColor)
     }
 }
 
-/**
- * The rest row exactly as the sets viewer renders it (25dp pill, progress accent, fitted
- * numeral text) so a standalone rest page item and an in-list rest row are identical.
- */
 @Composable
 internal fun ExercisesRestRow(
     text: String,
@@ -704,18 +721,7 @@ internal fun ExercisesRestRow(
     modifier: Modifier = Modifier,
     hideSetListRowText: Boolean = false,
 ) {
-    val accent = progressRowAccentColor(
-        progressState = progressState,
-        rowIndex = rowIndex,
-        currentRowIndex = currentRowIndex,
-    )
-    Box(
-        modifier = modifier
-            .height(ExercisesPageSetRowHeight)
-            .background(MaterialTheme.colorScheme.background, RoundedCornerShape(25))
-            .border(BorderStroke(1.dp, accent), RoundedCornerShape(25)),
-        contentAlignment = Alignment.Center
-    ) {
+    ExerciseRowFrame(progressState, rowIndex, currentRowIndex, modifier) { accent ->
         CenteredLabelContent(
             text = text,
             fittedText = fittedText,
@@ -754,6 +760,7 @@ internal data class ExercisesPageFittedRow(
 
 @Immutable
 internal data class ExercisesPageFittedRows(
+    val rowHeight: Dp,
     val preparedRows: ExercisesPagePreparedRows,
     val rowsByKey: Map<String, ExercisesPageFittedRow>,
 )
@@ -866,13 +873,18 @@ private fun buildExercisesPageFittedRows(
                 )
             }
             ExercisesPageRowContentType.CalibrationLoad,
-            ExercisesPageRowContentType.Rest,
-            ExercisesPageRowContentType.CalibrationRir -> ExercisesPageFittedRow(
+            ExercisesPageRowContentType.CalibrationWarmup,
+            ExercisesPageRowContentType.CalibrationRir,
+            ExercisesPageRowContentType.Rest -> ExercisesPageFittedRow(
                 key = rowModel.key,
                 centeredText = fitExercisesPageTextCell(
                     text = buildCenteredRowText(rowModel, restRowFormat),
                     containerWidth = centeredWidth,
-                    containerHeight = centeredHeight,
+                    containerHeight = if (rowModel.contentType == ExercisesPageRowContentType.Rest) {
+                        centeredHeight
+                    } else {
+                        centeredHeight.coerceAtMost(16.dp)
+                    },
                     baseStyle = baseStyle,
                     textMeasurer = textMeasurer,
                     density = density,
@@ -885,6 +897,7 @@ private fun buildExercisesPageFittedRows(
     }
 
     return ExercisesPageFittedRows(
+        rowHeight = rowMaxHeight,
         preparedRows = preparedRows,
         rowsByKey = rows,
     )
@@ -954,22 +967,6 @@ private fun pageExercisesBaseTextStyle(style: TextStyle): TextStyle {
 }
 
 @Composable
-private fun FastFittedTextCell(
-    fittedText: ExercisesPageFittedTextCell,
-    color: Color,
-    style: TextStyle,
-    modifier: Modifier = Modifier,
-) {
-    FastFittedTextCellContent(
-        fittedText = fittedText,
-        color = color,
-        style = style,
-        modifier = modifier,
-        fadeOverflow = false,
-    )
-}
-
-@Composable
 private fun FastFittedFadingTextCell(
     fittedText: ExercisesPageFittedTextCell,
     enableFadingText: Boolean,
@@ -977,26 +974,7 @@ private fun FastFittedFadingTextCell(
     style: TextStyle,
     modifier: Modifier = Modifier,
 ) {
-    FastFittedTextCellContent(
-        fittedText = fittedText,
-        enableFadingText = enableFadingText,
-        color = color,
-        style = style,
-        modifier = modifier,
-        fadeOverflow = true,
-    )
-}
-
-@Composable
-private fun FastFittedTextCellContent(
-    fittedText: ExercisesPageFittedTextCell,
-    color: Color,
-    style: TextStyle,
-    modifier: Modifier = Modifier,
-    enableFadingText: Boolean = false,
-    fadeOverflow: Boolean,
-) {
-    if (fadeOverflow && fittedText.overflows && enableFadingText) {
+    if (fittedText.overflows && enableFadingText) {
         MarqueeFittedTextCell(
             fittedText = fittedText,
             color = color,
@@ -1086,6 +1064,7 @@ internal enum class ExercisesPageRowContentType {
     Set,
     Rest,
     CalibrationLoad,
+    CalibrationWarmup,
     CalibrationRir
 }
 
@@ -1108,6 +1087,7 @@ internal data class ExercisesPageRowModel(
     val valueWeight: Float = 3f,
     val centeredText: String? = null,
     val restSeconds: Int? = null,
+    val editableSet: SetHistory? = null,
 )
 
 /** Localized labels used by the set-row builders, which are not composable. */
@@ -1230,12 +1210,9 @@ private fun buildCalibrationWarmupPlaceholderRowModel(
     return ExercisesPageRowModel(
         rowIndex = rowIndex,
         key = "calibration-warmup-placeholder-${loadSelectionState.exerciseId}-${loadSelectionState.calibrationSet.id}",
-        contentType = ExercisesPageRowContentType.Set,
-        setIdentifier = setIdentifier,
+        contentType = ExercisesPageRowContentType.CalibrationWarmup,
         semanticsLabel = "$setIdentifier, ${labels.pendingCalibrationLoad}",
-        setText = setIdentifier,
-        valueText = "—",
-        repsText = "—",
+        centeredText = setIdentifier,
     )
 }
 
@@ -1444,76 +1421,49 @@ private fun buildExercisesPageRowKey(row: ExerciseSetDisplayRow, rowIndex: Int):
 }
 
 internal fun TransformingLazyColumnScope.ExerciseSetsViewer(
-    viewModel: AppViewModel,
-    exercise: Exercise,
-    currentSet: com.gabstra.myworkoutassistant.shared.sets.Set,
     transformationSpec: TransformationSpec,
-    stateToMatch: WorkoutState?,
-    labels: ExercisesPageRowLabels,
+    preparedRows: ExercisesPagePreparedRows,
+    onEdit: ((SetHistory) -> Unit)?,
     progressState: ProgressState = ProgressState.CURRENT,
-    preparedRows: ExercisesPagePreparedRows? = null,
     fittedRows: ExercisesPageFittedRows? = null,
     enableFadingText: Boolean = true,
     hideSetListRowText: Boolean = false,
 ) {
-    val rows = fittedRows?.preparedRows ?: preparedRows ?: buildExercisesPagePreparedRows(
-        viewModel = viewModel,
-        exercise = exercise,
-        currentSet = currentSet,
-        stateToMatch = stateToMatch,
-        labels = labels,
-    )
+    val rows = fittedRows?.preparedRows ?: preparedRows
     val setIndex = rows.setIndex
 
     @Composable
-    fun MeasuredSetTableRow(
-        rowModel: ExercisesPageRowModel,
-    ) {
-        val rowAccentColor = progressRowAccentColor(
+    fun MeasuredSetTableRow(rowModel: ExercisesPageRowModel) {
+        val fittedRow = fittedRows?.rowsByKey?.get(rowModel.key)
+        ExerciseRowFrame(
             progressState = progressState,
             rowIndex = rowModel.rowIndex,
             currentRowIndex = setIndex,
-        )
-
-        val rowModifier = Modifier
-            .fillMaxWidth()
-            .height(25.dp)
-            .background(MaterialTheme.colorScheme.background, RoundedCornerShape(25))
-            .border(BorderStroke(1.dp, rowAccentColor), RoundedCornerShape(25))
-
-        when (rowModel.contentType) {
-            ExercisesPageRowContentType.Set -> FastExercisesPageSetTableRow(
-                rowModel = rowModel,
-                fittedRow = fittedRows?.rowsByKey?.get(rowModel.key),
-                enableFadingText = enableFadingText,
-                hideSetListRowText = hideSetListRowText,
-                modifier = rowModifier,
-                textColor = rowAccentColor
-            )
-            ExercisesPageRowContentType.CalibrationLoad -> CenteredLabelRow(
-                modifier = rowModifier,
-                text = rowModel.centeredText.orEmpty(),
-                fittedText = fittedRows?.rowsByKey?.get(rowModel.key)?.centeredText,
-                textColor = rowAccentColor,
-                hideSetListRowText = hideSetListRowText,
-            )
-            ExercisesPageRowContentType.Rest -> CenteredLabelRow(
-                modifier = rowModifier,
-                text = buildCenteredRowText(
+            rowHeight = fittedRows?.rowHeight ?: ExercisesPageSetRowHeight,
+        ) { textColor ->
+            if (rowModel.contentType == ExercisesPageRowContentType.Set) {
+                FastExercisesPageSetTableRow(
                     rowModel = rowModel,
-                    restRowFormat = stringResource(R.string.components_rest_row),
-                ),
-                fittedText = fittedRows?.rowsByKey?.get(rowModel.key)?.centeredText,
-                textColor = rowAccentColor,
-                hideSetListRowText = hideSetListRowText,
-            )
-            ExercisesPageRowContentType.CalibrationRir -> CenteredLabelRow(
-                modifier = rowModifier,
-                text = rowModel.centeredText.orEmpty(),
-                fittedText = fittedRows?.rowsByKey?.get(rowModel.key)?.centeredText,
-                textColor = rowAccentColor,
-                hideSetListRowText = hideSetListRowText,
-            )
+                    fittedRow = fittedRow,
+                    enableFadingText = enableFadingText,
+                    hideSetListRowText = hideSetListRowText,
+                    textColor = textColor,
+                )
+            } else {
+                CenteredLabelContent(
+                    enableFadingText = enableFadingText,
+                    modifier = rowModel.semanticsLabel?.let { label ->
+                        Modifier.semantics(mergeDescendants = true) { contentDescription = label }
+                    } ?: Modifier,
+                    text = buildCenteredRowText(
+                        rowModel = rowModel,
+                        restRowFormat = stringResource(R.string.components_rest_row),
+                    ),
+                    fittedText = fittedRow?.centeredText,
+                    textColor = textColor,
+                    hideSetListRowText = hideSetListRowText,
+                )
+            }
         }
     }
 
@@ -1528,7 +1478,13 @@ internal fun TransformingLazyColumnScope.ExerciseSetsViewer(
             .graphicsLayer { with(transformationSpec) { applyContainerTransformation(scrollProgress) } }
 
         Box(
-            modifier = rowModifier,
+            modifier = if (rowModel.editableSet != null && onEdit != null) {
+                rowModifier.testTag("completedSetRow").combinedClickable(
+                    onLongClickLabel = stringResource(R.string.completed_set_editor_title),
+                    onLongClick = { onEdit(rowModel.editableSet) },
+                    onClick = {}
+                )
+            } else rowModifier,
             contentAlignment = Alignment.Center
         ) {
             MeasuredSetTableRow(rowModel = rowModel)

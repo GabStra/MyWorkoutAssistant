@@ -159,6 +159,33 @@ class WorkoutStatusSessionModelsTest {
         assertEquals(WorkoutCalendarActivityKind.EXTERNAL_ONLY, result)
     }
 
+    @Test
+    fun groupAdjacentWorkoutStatusSessions_preservesOrderAndBoundaries() {
+        val date = LocalDate.of(2026, 5, 20)
+        fun external(id: String, hour: Int, type: Int = 56, day: LocalDate = date) =
+            ExternalWorkoutStatusSessionEntry(
+                testExternalSession(id, day, LocalTime.of(hour, 0)).copy(exerciseType = type)
+            )
+        val workout = testWorkout()
+        val unknown = AppWorkoutStatusSessionEntry(
+            WeeklyStatusWorkoutHistory(
+                testWorkoutHistory(workout, date, LocalTime.MIDNIGHT, startTimeKnown = false),
+                workout,
+                false,
+            )
+        )
+        val input = listOf(
+            external("later", 14), external("first", 10), external("second", 11),
+            external("other", 12, 57), external("last", 15, day = date.plusDays(1)), unknown,
+        )
+
+        val groups = groupAdjacentWorkoutStatusSessions(input)
+        assertEquals(listOf(2, 1, 1, 1, 1), groups.map { it.size })
+        assertEquals(listOf("first", "second"), groups.first().map { (it as ExternalWorkoutStatusSessionEntry).session.id })
+        assertEquals(input.size, groups.sumOf { it.size })
+        assertEquals(unknown, groups[3].single())
+    }
+
     private fun testWorkout(): Workout {
         return Workout(
             id = UUID.randomUUID(),

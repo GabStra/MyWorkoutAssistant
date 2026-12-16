@@ -162,6 +162,8 @@ fun WorkoutProgressionSummary(
         onCalculated(progressionInfo.isNullOrEmpty())
     }
 
+    if (progressionInfo?.isEmpty() == true) return
+
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(8.dp)

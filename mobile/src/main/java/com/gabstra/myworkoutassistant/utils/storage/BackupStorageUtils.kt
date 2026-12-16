@@ -11,6 +11,7 @@ import android.provider.MediaStore
 import android.util.Log
 import android.widget.Toast
 import androidx.core.content.edit
+import androidx.room.withTransaction
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ScrollState
@@ -1018,33 +1019,18 @@ suspend fun createAppBackup(
             val exerciseSessionProgressionDao = db.exerciseSessionProgressionDao()
             val errorLogDao = db.errorLogDao()
 
-            // Get all workout histories from DB (do not filter by current workout store IDs).
-            // A workout can be replaced/deleted from the store while its historical sessions still exist.
-            // Filtering by current workout IDs would silently drop valid historical data from backups.
-            val validWorkoutHistories = workoutHistoryDao.getAllWorkoutHistories()
-            val validWorkoutHistoryIds = validWorkoutHistories
-                .map { it.id }
-                .toHashSet()
-
-            // Filter set histories to match the histories included in the backup
-            val setHistories = setHistoryDao.getAllSetHistories().filter { setHistory ->
-                setHistory.workoutHistoryId != null &&
-                    setHistory.workoutHistoryId in validWorkoutHistoryIds
+            // Capture session rows, their children and deletion intent in one Room snapshot.
+            // Do not drop rows just because their workout template has since been removed.
+            val snapshot = db.withTransaction {
+                Triple(
+                    Triple(workoutHistoryDao.getAllWorkoutHistories(), setHistoryDao.getAllSetHistories(), restHistoryDao.getAll()),
+                    Pair(exerciseSessionProgressionDao.getAllExerciseSessionProgressions(), workoutHistoryDao.getWorkoutHistoryDeletionIds()),
+                    Triple(exerciseInfoDao.getAllExerciseInfos(), workoutScheduleDao.getAllSchedules(), workoutRecordDao.getAll()),
+                )
             }
-
-            val restHistories = restHistoryDao.getAll().filter { rest ->
-                rest.workoutHistoryId != null && rest.workoutHistoryId in validWorkoutHistoryIds
-            }
-
-            // Get all exercise infos, workout schedules, workout records
-            val exerciseInfos = exerciseInfoDao.getAllExerciseInfos()
-            val workoutSchedules = workoutScheduleDao.getAllSchedules()
-            val workoutRecords = workoutRecordDao.getAll()
-
-            // Filter exercise session progressions to match valid workout histories
-            val exerciseSessionProgressions = exerciseSessionProgressionDao.getAllExerciseSessionProgressions().filter { progression ->
-                progression.workoutHistoryId in validWorkoutHistoryIds
-            }
+            val (validWorkoutHistories, setHistories, restHistories) = snapshot.first
+            val (exerciseSessionProgressions, deletedHistoryIds) = snapshot.second
+            val (exerciseInfos, workoutSchedules, workoutRecords) = snapshot.third
 
             // Get all error logs
             val errorLogs = errorLogDao.getAllErrorLogs().first()
@@ -1074,7 +1060,9 @@ suspend fun createAppBackup(
                 },
                 // Whose data this is: the id is exact, the name survives a reinstall.
                 ProfileId = context?.let { Profiles.activeProfileId(it) },
-                ProfileName = context?.let { Profiles.activeProfile(it).name }
+                ProfileName = context?.let { Profiles.activeProfile(it).name },
+                // Deletions are durable sync state, not an omission from a compact payload.
+                PhoneDeletedHistoryIds = deletedHistoryIds
             )
 
             // Check if AppBackup has any data before returning
@@ -1086,6 +1074,7 @@ suspend fun createAppBackup(
                     appBackup.WorkoutSchedules.isNotEmpty() ||
                     appBackup.WorkoutRecords.isNotEmpty() ||
                     appBackup.ExerciseSessionProgressions.isNotEmpty() ||
+                    appBackup.PhoneDeletedHistoryIds.orEmpty().isNotEmpty() ||
                     appBackup.ExerciseMovements.orEmpty().isNotEmpty() ||
                     run {
                         val errorLogs = appBackup.ErrorLogs

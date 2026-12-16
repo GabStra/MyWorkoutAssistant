@@ -288,19 +288,16 @@ class WorkoutComponentAdapter : JsonSerializer<WorkoutComponent>,
                     null
                 }
 
-                val muscleGroups = if (jsonObject.has("muscleGroups")) {
-                    val muscleGroupsType = object : TypeToken<kotlin.collections.Set<MuscleGroup>>() {}.type
-                    context.deserialize<kotlin.collections.Set<MuscleGroup>>(jsonObject.get("muscleGroups"), muscleGroupsType)
-                } else {
-                    null
+                // The writer omits empty muscle sets. Normalize explicit [] on the first
+                // read so an imported exercise equals its persisted, reread counterpart.
+                fun muscleSet(field: String): kotlin.collections.Set<MuscleGroup>? {
+                    val value = jsonObject.get(field)?.takeUnless { it.isJsonNull } ?: return null
+                    val type = object : TypeToken<kotlin.collections.Set<MuscleGroup>>() {}.type
+                    return context.deserialize<kotlin.collections.Set<MuscleGroup>>(value, type)
+                        .takeIf { it.isNotEmpty() }
                 }
-
-                val secondaryMuscleGroups = if (jsonObject.has("secondaryMuscleGroups")) {
-                    val muscleGroupsType = object : TypeToken<kotlin.collections.Set<MuscleGroup>>() {}.type
-                    context.deserialize<kotlin.collections.Set<MuscleGroup>>(jsonObject.get("secondaryMuscleGroups"), muscleGroupsType)
-                } else {
-                    null
-                }
+                val muscleGroups = muscleSet("muscleGroups")
+                val secondaryMuscleGroups = muscleSet("secondaryMuscleGroups")
 
                 val requiredAccessoryEquipmentIds = if (jsonObject.has("requiredAccessoryEquipmentIds") && !jsonObject.get("requiredAccessoryEquipmentIds").isJsonNull) {
                     val uuidListType = object : TypeToken<List<UUID>>() {}.type

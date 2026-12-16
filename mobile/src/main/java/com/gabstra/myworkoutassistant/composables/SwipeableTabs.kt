@@ -151,19 +151,19 @@ fun SwipeableTabs(
                                     selected = tabIndex == activeTabIndex,
                                     enabled = tabEnabled(tabIndex),
                                     onClick = { onTabSelected(tabIndex) },
-                                    text = {
-                                        Text(
-                                            text = title,
-                                            style = tabTextStyle,
-                                            textAlign = TextAlign.Center,
-                                            maxLines = 2,
-                                            softWrap = true,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                    },
                                     selectedContentColor = selectedContentColor,
                                     unselectedContentColor = unselectedContentColor,
-                                )
+                                ) {
+                                    Text(
+                                        text = title,
+                                        modifier = Modifier.padding(horizontal = 4.dp),
+                                        style = tabTextStyle,
+                                        textAlign = TextAlign.Center,
+                                        maxLines = 2,
+                                        softWrap = true,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
                                 if (tabIndex == activeTabIndex) {
                                     Box(
                                         modifier = Modifier

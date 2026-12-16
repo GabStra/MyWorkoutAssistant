@@ -91,18 +91,20 @@ class WatchSessionGroupingTest {
         assertEquals(setOf(unrelated), deselected)
         assertEquals(all, setVisibleIds(deselected, all, group, true))
 
-        val oneLeft = setGroupedWorkoutVisibility(null, null, plans, all, planId, group, first, false)
+        val oneLeft = setGroupedWorkoutVisibility(null, null, plans, all, planId, group, setOf(first), false)
         assertEquals(null, oneLeft.first)
         assertEquals(setOf(second, unrelated), oneLeft.second)
-        val noneLeft = setGroupedWorkoutVisibility(oneLeft.first, oneLeft.second, plans, all, planId, group, second, false)
+        val noneLeft = setGroupedWorkoutVisibility(oneLeft.first, oneLeft.second, plans, all, planId, group, setOf(second), false)
         assertEquals(setOf(otherPlan), noneLeft.first)
         assertEquals(setOf(unrelated), noneLeft.second)
-        val selected = setGroupedWorkoutVisibility(noneLeft.first, noneLeft.second, plans, all, planId, group, first, true)
+        val selected = setGroupedWorkoutVisibility(noneLeft.first, noneLeft.second, plans, all, planId, group, setOf(first), true)
         assertEquals(plans, selected.first)
         assertEquals(setOf(first, unrelated), selected.second)
 
         // Old inconsistent state: checking one workout must not reveal other hidden workouts.
-        val legacy = setGroupedWorkoutVisibility(setOf(otherPlan), null, plans, all, planId, group, first, true)
+        val wholeSession = setGroupedWorkoutVisibility(setOf(otherPlan), null, plans, all, planId, group, group, true)
+        assertEquals(all, wholeSession.second)
+        val legacy = setGroupedWorkoutVisibility(setOf(otherPlan), null, plans, all, planId, group, setOf(first), true)
         assertEquals(plans, legacy.first)
         assertEquals(setOf(first, unrelated), legacy.second)
     }

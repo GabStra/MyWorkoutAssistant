@@ -121,7 +121,7 @@ fun TimedSetExecutionLoadLabel(
     Text(
         text = stringResource(
             R.string.form_load_value,
-            equipment.formatWeight(selectedWeight)
+            "${equipment.formatWeight(selectedWeight)} ${stringResource(R.string.loc_scr_unit_kg)}"
         ),
         style = MaterialTheme.typography.labelMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,

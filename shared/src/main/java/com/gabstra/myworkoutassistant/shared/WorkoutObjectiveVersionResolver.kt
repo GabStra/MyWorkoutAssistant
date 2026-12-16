@@ -17,7 +17,7 @@ object WorkoutObjectiveVersionResolver {
     /**
      * Returns a map from globalId to the workout version that defines the weekly objective
      * for the week ending on [weekEnd]. Only includes workouts that are enabled and have
-     * a non-null, non-zero timesCompletedInAWeek.
+     * a positive target, optionally including untargeted prescriptions for opt-in goals.
      *
      * @param workouts All workout versions (including inactive) from the store
      * @param weekEnd End date of the selected week (inclusive)
@@ -25,12 +25,12 @@ object WorkoutObjectiveVersionResolver {
      */
     fun effectiveObjectiveVersionsForWeek(
         workouts: List<Workout>,
-        weekEnd: LocalDate
+        weekEnd: LocalDate,
+        includeUntargetedPrescriptions: Boolean = false,
     ): Map<UUID, Workout> {
         val eligible = workouts.filter {
-            it.enabled &&
-                it.timesCompletedInAWeek != null &&
-                it.timesCompletedInAWeek != 0
+            it.enabled && ((it.timesCompletedInAWeek ?: 0) > 0 ||
+                (includeUntargetedPrescriptions && it.recurringSessionId != null && it.timesCompletedInAWeek == null))
         }
         val byGlobalId = eligible.groupBy { it.globalId }
         return byGlobalId.mapValues { (_, versions) ->

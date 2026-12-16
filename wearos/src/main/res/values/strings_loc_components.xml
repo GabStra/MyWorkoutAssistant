@@ -36,7 +36,7 @@
     <string name="components_table_time">TIME (HH:MM:SS)</string>
     <string name="components_table_time_only">TIME</string>
     <string name="components_value_tbd">TBD</string>
-    <string name="components_calibration_warmup_label">W?</string>
+    <string name="components_calibration_warmup_label">WARM-UP PENDING</string>
     <string name="components_calibration_pending_load">pending calibration load</string>
     <string name="components_row_select_load">SELECT LOAD</string>
     <string name="components_row_set_rir">SET RIR</string>

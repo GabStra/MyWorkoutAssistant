@@ -1,5 +1,7 @@
 package com.gabstra.myworkoutassistant.composables
 
+import com.gabstra.myworkoutassistant.ui.theme.tertiaryContent
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
@@ -80,6 +82,7 @@ private const val TimeColumnWeight = 3f
 private val RestLinePattern = Pattern.compile("^REST (.+)$")
 private val RestElapsedPattern = Pattern.compile("^REST (\\S+) elapsed$")
 private val RestElapsedPlannedPattern = Pattern.compile("^REST (\\S+) elapsed \\((\\S+) planned\\)$")
+private val WeightUnitPattern = Regex("\\s+kg\\b")
 
 @Composable
 internal fun localizedSetRowText(text: String): String {
@@ -236,9 +239,9 @@ private fun ReviewSetTableContent(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        SetTableHeaderRow(header = header, headerColor = headerColor)
+        SetTableHeaderRow(header = header, headerColor = headerColor, showLoadUnit = true)
         rows.forEach { row ->
-            ReviewSetRow(row = row, contentColor = contentColor)
+            ReviewSetRow(row = row, contentColor = contentColor, hideWeightUnit = header.primaryLabel == "LOAD")
         }
     }
 }
@@ -248,6 +251,7 @@ private fun ReviewSetRow(
     row: SetTableRowUiModel,
     contentColor: androidx.compose.ui.graphics.Color,
     modifier: Modifier = Modifier,
+    hideWeightUnit: Boolean = false,
 ) {
     val shape = RoundedCornerShape(12.dp)
     val baseModifier = modifier
@@ -261,6 +265,7 @@ private fun ReviewSetRow(
             row = row,
             textColor = contentColor,
             modifier = baseModifier,
+            hideWeightUnit = hideWeightUnit,
         )
 
         is SetTableRowUiModel.Rest -> Box(
@@ -425,6 +430,7 @@ private fun WorkoutSetDataRow(
 fun SetTableHeaderRow(
     header: SetTableHeaderUiModel,
     headerColor: androidx.compose.ui.graphics.Color,
+    showLoadUnit: Boolean = false,
 ) {
     val hasSecondaryColumn = header.secondaryLabel != null
     val primaryColumnWeight = if (hasSecondaryColumn) WeightColumnWeight else TimeColumnWeight
@@ -442,8 +448,13 @@ fun SetTableHeaderRow(
             color = headerColor,
             textAlign = TextAlign.Center,
         )
+        val primaryLabel = localizedSetColumnLabel(header.primaryLabel)
         Text(
-            text = localizedSetColumnLabel(header.primaryLabel),
+            text = if (showLoadUnit && header.primaryLabel == "LOAD") {
+                styledMetricSuffixes(stringResource(R.string.history_load_with_unit, primaryLabel), MaterialTheme.colorScheme.tertiaryContent, "kg")
+            } else {
+                androidx.compose.ui.text.AnnotatedString(primaryLabel)
+            },
             modifier = Modifier.weight(primaryColumnWeight),
             style = labelStyle,
             color = headerColor,
@@ -467,6 +478,7 @@ private fun SetTableDataRow(
     row: SetTableRowUiModel.Data,
     textColor: androidx.compose.ui.graphics.Color,
     modifier: Modifier = Modifier,
+    hideWeightUnit: Boolean = false,
 ) {
     val hasSecondaryColumn = !row.secondaryValue.isNullOrBlank()
     val primaryColumnWeight = if (hasSecondaryColumn) WeightColumnWeight else TimeColumnWeight
@@ -488,7 +500,7 @@ private fun SetTableDataRow(
 
     Column(modifier = rowModifier) {
         Row(modifier = Modifier.fillMaxWidth()) {
-            Text(
+            SeparatedText(
                 text = localizedSetRowText(row.identifier),
                 modifier = Modifier.weight(SetColumnWeight),
                 style = MaterialTheme.typography.bodyLarge,
@@ -496,7 +508,11 @@ private fun SetTableDataRow(
                 textAlign = TextAlign.Center,
             )
             Text(
-                text = localizedSetRowText(row.primaryValue),
+                text = styledMetricSuffixes(
+                    localizedSetRowText(if (hideWeightUnit) row.primaryValue.replace(WeightUnitPattern, "") else row.primaryValue),
+                    MaterialTheme.colorScheme.tertiaryContent,
+                    "kg", "km",
+                ),
                 modifier = Modifier.weight(primaryColumnWeight),
                 style = primaryStyle,
                 color = textColor,

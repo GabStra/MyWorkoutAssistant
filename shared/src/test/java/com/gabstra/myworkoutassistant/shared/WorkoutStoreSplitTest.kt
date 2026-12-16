@@ -31,6 +31,22 @@ class WorkoutStoreSplitTest {
     }
 
     @Test
+    fun weeklySelectionsStayPersonalAndClearingDoesNotReviveLegacyRules() {
+        val other = WorkoutStoreRepository(File(context.filesDir, "profiles/bob"), context.filesDir)
+        val week = java.time.LocalDate.of(2026, 12, 14)
+        val legacy = listOf(WeeklyProgressOverride(week, listOf(UUID.randomUUID())))
+        val personal = listOf(WeeklyProgressOverride(week, emptyList()))
+        repository.saveWorkoutStore(baseStore().copy(weeklyProgressOverrides = legacy))
+        assertEquals(legacy, other.getWorkoutStore().effectiveWeeklyProgressOverrides)
+        repository.saveWorkoutStore(repository.getWorkoutStore().copy(profileWeeklyProgressOverrides = personal))
+        assertEquals(personal, repository.getWorkoutStore().effectiveWeeklyProgressOverrides)
+        assertEquals(legacy, other.getWorkoutStore().effectiveWeeklyProgressOverrides)
+        other.saveWorkoutStore(other.getWorkoutStore().copy(profileWeeklyProgressOverrides = emptyList()))
+        assertTrue(other.getWorkoutStore().effectiveWeeklyProgressOverrides.isEmpty())
+        assertEquals(personal, repository.getWorkoutStore().effectiveWeeklyProgressOverrides)
+    }
+
+    @Test
     fun cyclingPowerNameIsPersonalAndSurvivesBackupAndLegacyJson() {
         val store = baseStore().copy(cyclingPowerDeviceName = "ASSIOMA DUO", cyclingPowerDisplayMode = com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerDisplayMode.EXERCISE_AVERAGE)
         repository.saveWorkoutStore(store)

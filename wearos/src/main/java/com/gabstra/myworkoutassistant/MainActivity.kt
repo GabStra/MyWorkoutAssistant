@@ -37,6 +37,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -110,11 +111,15 @@ import com.gabstra.myworkoutassistant.shared.WorkoutStoreRepository
 import com.gabstra.myworkoutassistant.shared.viewmodels.HeartRateChangeViewModel
 import com.google.android.gms.wearable.DataClient
 import com.google.android.gms.wearable.Wearable
+import com.google.android.gms.wearable.MessageClient
+import com.gabstra.myworkoutassistant.shared.datalayer.DataLayerPaths
 import com.google.android.horologist.annotations.ExperimentalHorologistApi
 import com.google.android.horologist.data.WearDataLayerRegistry
 import com.google.android.horologist.datalayer.watch.WearDataLayerAppHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.UUID
@@ -168,15 +173,27 @@ class MainActivity : ComponentActivity() {
         return super.onKeyDown(keyCode, event)
     }
 
+    // Foreground progress must not wait behind bulk DataItems on the service queue.
+    // The same monotonic transaction gate handles service and foreground delivery.
+    private val syncProgressListener = MessageClient.OnMessageReceivedListener { event ->
+        DataLayerListenerService.receiveProgressAck(applicationContext, event)
+    }
+
     override fun onStart() {
         super.onStart()
         // Rotation suppression is app-wide: any visible app screen holds the hold; the
         // launcher and other apps keep the user's normal auto-rotate behavior.
         DisplayRotationSuppression.acquire(this)
+        Wearable.getMessageClient(this).addListener(
+            syncProgressListener,
+            android.net.Uri.parse("wear://*${DataLayerPaths.SYNC_PROGRESS_ACK_PREFIX}/"),
+            MessageClient.FILTER_PREFIX,
+        )
     }
 
     override fun onStop() {
         super.onStop()
+        Wearable.getMessageClient(this).removeListener(syncProgressListener)
         DisplayRotationSuppression.release(this)
     }
 
@@ -387,6 +404,7 @@ fun WearApp(
 ) {
     MyWorkoutAssistantTheme {
         val localContext = LocalContext.current
+        val resources = LocalResources.current
         val navController = rememberSwipeDismissableNavController()
         val scope = rememberCoroutineScope()
         val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -429,7 +447,7 @@ fun WearApp(
             )
         }
 
-        remember(localContext) {
+        LaunchedEffect(localContext, appViewModel) {
             appViewModel.initExerciseHistoryDao(localContext)
             appViewModel.initRestHistoryDao(localContext)
             appViewModel.initWorkoutHistoryDao(localContext)
@@ -479,7 +497,7 @@ fun WearApp(
                 Log.e("MainActivity", "Failed to load workout repository", exception)
                 Toast.makeText(
                     localContext,
-                    localContext.getString(R.string.wear_load_workouts_failed),
+                    resources.getString(R.string.wear_load_workouts_failed),
                     Toast.LENGTH_SHORT
                 ).show()
             }
@@ -504,10 +522,8 @@ fun WearApp(
 
                 appViewModel.initWorkoutStoreRepository(workoutStoreRepository)
 
-                initialized = true
-
-
-                onNavControllerAvailable(navController)
+                // Completion can change the workout template. Resolve it before looking up resume.
+                appViewModel.completionRecoveryPending.first { it.isEmpty() }
 
                 try {
                     val recoveredFreeformStartedAt =
@@ -526,9 +542,13 @@ fun WearApp(
                 try {
                     appViewModel.maybeShowRecoveryPromptOnLaunch()
                 } catch (exception: Exception) {
+                    ensureActive()
                     Log.e("MainActivity", "Error checking workout recovery state", exception)
                 }
+                initialized = true
+                onNavControllerAvailable(navController)
             } catch (exception: Exception) {
+                ensureActive()
                 Log.e("MainActivity", "Error initializing workout store repository", exception)
                 // Must set both or LoadingScreen shows forever (!initialized || startDestination == null).
                 startDestination = Screen.WorkoutSelection.route
@@ -541,9 +561,10 @@ fun WearApp(
             }
         }
 
+        val showRecoveryPrompt by appViewModel.showRecoveryPrompt
         val openFreeformRecordingRequest by appViewModel.openFreeformRecordingRequest.collectAsState()
-        LaunchedEffect(openFreeformRecordingRequest, initialized, startDestination) {
-            if (!openFreeformRecordingRequest || !initialized || startDestination == null) {
+        LaunchedEffect(openFreeformRecordingRequest, initialized, startDestination, showRecoveryPrompt) {
+            if (showRecoveryPrompt || !openFreeformRecordingRequest || !initialized || startDestination == null) {
                 return@LaunchedEffect
             }
             appViewModel.consumeOpenFreeformRecordingRequest()
@@ -553,8 +574,8 @@ fun WearApp(
         }
 
         val executeStartWorkout = appViewModel.executeStartWorkout.value
-        LaunchedEffect(executeStartWorkout) {
-            if (executeStartWorkout == null) return@LaunchedEffect
+        LaunchedEffect(executeStartWorkout, initialized, showRecoveryPrompt) {
+            if (!initialized || showRecoveryPrompt || executeStartWorkout == null) return@LaunchedEffect
 
             try {
                 // Check if a workout is already in progress
@@ -642,7 +663,7 @@ fun WearApp(
                             withContext(Dispatchers.Main) {
                                 Toast.makeText(
                                     localContext,
-                                    localContext.getString(R.string.wear_error_logs_sent, errorLogs.size),
+                                    resources.getString(R.string.wear_error_logs_sent, errorLogs.size),
                                     Toast.LENGTH_SHORT
                                 ).show()
                             }
@@ -716,7 +737,7 @@ fun WearApp(
                                         modifier = Modifier
                                             .fillMaxSize()
                                             .zIndex(1f),
-                                        visible = showWorkoutSelectionTutorial,
+                                        visible = showWorkoutSelectionTutorial && !showRecoveryPrompt,
                                         steps = listOf(
                                             TutorialStep(
                                                 stringResource(R.string.wear_tutorial_choose_workout_title),
@@ -836,21 +857,19 @@ fun WearApp(
                 }
             }
 
-            val showRecoveryPrompt by appViewModel.showRecoveryPrompt
             val recoveryWorkout by appViewModel.recoveryWorkout
             val recoveryPromptUiState by appViewModel.recoveryPromptUiState
             val showRecoveredNotice by appViewModel.showRecoveredWorkoutNotice
 
-            // First-start prompt for the WRITE_SETTINGS appop the rotation suppression needs.
-            var showWriteSettingsGrantPrompt by remember { mutableStateOf(false) }
-            LaunchedEffect(Unit) {
-                if (!E2eRuntimePreferences.isStartupGrantPromptDisabled(localContext) &&
-                    shouldPromptWriteSettingsGrant(localContext)
-                ) {
-                    showWriteSettingsGrantPrompt = true
-                }
+            // Defer optional setup to a normal launch, never on top of recovery or its permissions.
+            var showWriteSettingsGrantPrompt by remember {
+                mutableStateOf(
+                    !showRecoveryPrompt && executeStartWorkout == null && !openFreeformRecordingRequest &&
+                        !E2eRuntimePreferences.isStartupGrantPromptDisabled(localContext) &&
+                        shouldPromptWriteSettingsGrant(localContext)
+                )
             }
-            if (showWriteSettingsGrantPrompt) {
+            if (showWriteSettingsGrantPrompt && currentRoute == Screen.WorkoutSelection.route) {
                 WriteSettingsGrantPrompt(
                     onDismiss = { showWriteSettingsGrantPrompt = false }
                 )
@@ -862,6 +881,7 @@ fun WearApp(
                 mutableStateOf<Pair<IncompleteWorkout, RecoveryResumeOptions>?>(null)
             }
             val resumeRecoveredWorkout = {
+                appViewModel.consumeStartWorkout()
                 val workoutId = appViewModel.selectedWorkoutId.value
                 if (workoutId != null) {
                     val prefs = localContext.getSharedPreferences(
@@ -955,7 +975,7 @@ fun WearApp(
                 uiState = recoveryPromptUiState,
                 onDismiss = {
                     hapticsViewModel.doGentleVibration()
-                    appViewModel.hideRecoveryPrompt()
+                    appViewModel.dismissRecoveryPrompt()
                 },
                 onResume = { incompleteWorkout, recoveryOptions ->
                     hapticsViewModel.doGentleVibration()
@@ -974,11 +994,6 @@ fun WearApp(
                             )
                             return@launch
                         }
-                        // The ViewModel clears the in-progress flag and checkpoint as part of a
-                        // successful discard. Keep the prompt visible until that work has finished.
-                        appViewModel.clearWorkoutInProgressFlag()
-                        appViewModel.clearRecoveryCheckpoint()
-                        appViewModel.hideRecoveryPrompt()
                     }
                 }
             )

@@ -60,6 +60,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -207,6 +208,7 @@ fun ExerciseDetailScreen(
     val selectedEquipmentId = exercise.equipmentId
     val workouts by appViewModel.workoutsFlow.collectAsState()
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     var isSaving by remember { mutableStateOf(false) }
     var showInsightsDialog by remember { mutableStateOf(false) }
@@ -230,7 +232,7 @@ fun ExerciseDetailScreen(
                     insightsState = WorkoutInsightsUiState.Idle
                 }.onFailure { error ->
                     insightsState = WorkoutInsightsUiState.Error(
-                        error.message ?: context.getString(R.string.loc_ex_unable_import_model)
+                        error.message ?: resources.getString(R.string.loc_ex_unable_import_model)
                     )
                 }
             }
@@ -332,17 +334,17 @@ fun ExerciseDetailScreen(
                     }.onSuccess {
                         Log.d(
                             INSIGHTS_LOG_TAG,
-                            "exercise_raw_response_start\n${finalText.ifBlank { context.getString(R.string.loc_scr_no_insights_generated) }}\nexercise_raw_response_end"
+                            "exercise_raw_response_start\n${finalText.ifBlank { resources.getString(R.string.loc_scr_no_insights_generated) }}\nexercise_raw_response_end"
                         )
                         insightsState = WorkoutInsightsUiState.Success(
                             title = promptResult.title,
                             text = finalDisplayText.ifBlank {
-                                context.getString(R.string.loc_scr_no_insights_generated)
+                                resources.getString(R.string.loc_scr_no_insights_generated)
                             }
                         )
                     }.onFailure { error ->
                         insightsState = WorkoutInsightsUiState.Error(
-                            error.message ?: context.getString(R.string.loc_scr_unable_generate_insights)
+                            error.message ?: resources.getString(R.string.loc_scr_unable_generate_insights)
                         )
                     }
                 }

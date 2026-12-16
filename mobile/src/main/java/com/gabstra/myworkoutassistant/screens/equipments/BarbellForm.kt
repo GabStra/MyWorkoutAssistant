@@ -1,9 +1,12 @@
 package com.gabstra.myworkoutassistant.screens.equipments
 
+import com.gabstra.myworkoutassistant.composables.SeparatedText
+import com.gabstra.myworkoutassistant.composables.styledMetricSuffixes
+import com.gabstra.myworkoutassistant.ui.theme.tertiaryContent
+
 import com.gabstra.myworkoutassistant.composables.BreadcrumbScaffold
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -105,9 +108,9 @@ fun BarbellForm(
                 ),
                 title = {
                     Text(
+                        maxLines = 2,
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .basicMarquee(iterations = Int.MAX_VALUE),
+                            .fillMaxWidth(),
                         text = if (barbell == null) stringResource(R.string.equipment_insert_barbell) else stringResource(R.string.equipment_edit_barbell),
                         textAlign = TextAlign.Center,
                         style = MaterialTheme.typography.titleLarge
@@ -212,8 +215,8 @@ fun BarbellForm(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
-                                stringResource(R.string.equipment_plate_entry, index + 1, plate.weight, plate.thickness),
+                            SeparatedText(
+                                styledMetricSuffixes(stringResource(R.string.equipment_plate_entry, index + 1, plate.weight, plate.thickness), MaterialTheme.colorScheme.tertiaryContent, "kg", "mm"),
                                 style = MaterialTheme.typography.bodyMedium
                             )
                             IconButton(

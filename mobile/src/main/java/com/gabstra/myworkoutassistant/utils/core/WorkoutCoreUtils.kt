@@ -5,6 +5,7 @@ import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
 import com.gabstra.myworkoutassistant.shared.profile.Profiles
+import com.gabstra.myworkoutassistant.shared.WeeklyProgressOverride
 import android.os.Environment
 import android.provider.MediaStore
 import android.util.Log
@@ -177,12 +178,30 @@ fun getEnabledStatusOfWorkoutComponent(workoutComponent: WorkoutComponent): Bool
     }
 }
 
-fun getStartOfWeek(date: LocalDate): LocalDate {
-    return date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+fun getStartOfWeek(date: LocalDate, firstDayOfWeek: DayOfWeek = DayOfWeek.MONDAY): LocalDate {
+    return date.with(TemporalAdjusters.previousOrSame(firstDayOfWeek))
 }
 
-fun getEndOfWeek(date: LocalDate): LocalDate {
-    return date.with(TemporalAdjusters.nextOrSame(DayOfWeek.SUNDAY))
+fun getEndOfWeek(date: LocalDate, firstDayOfWeek: DayOfWeek = DayOfWeek.MONDAY): LocalDate {
+    return getStartOfWeek(date, firstDayOfWeek).plusDays(6)
+}
+
+/** Interpret stored effective dates in the currently displayed week without rewriting them. */
+fun weeklyOverridesForLocale(
+    overrides: List<WeeklyProgressOverride>,
+    firstDayOfWeek: DayOfWeek,
+): List<WeeklyProgressOverride> = overrides
+    .groupBy { getStartOfWeek(it.weekStart, firstDayOfWeek) }
+    .map { (weekStart, entries) -> entries.maxBy { it.weekStart }.copy(weekStart = weekStart) }
+    .sortedBy { it.weekStart }
+
+fun withoutWeeklyOverridesInWeek(
+    overrides: List<WeeklyProgressOverride>,
+    weekStart: LocalDate,
+    firstDayOfWeek: DayOfWeek,
+): List<WeeklyProgressOverride> {
+    val target = getStartOfWeek(weekStart, firstDayOfWeek)
+    return overrides.filterNot { getStartOfWeek(it.weekStart, firstDayOfWeek) == target }
 }
 
 fun getOneRepMax(weight: Double, reps: Int): Double {

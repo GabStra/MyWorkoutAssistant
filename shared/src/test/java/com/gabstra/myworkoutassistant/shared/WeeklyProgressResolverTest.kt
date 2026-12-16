@@ -1,5 +1,6 @@
 package com.gabstra.myworkoutassistant.shared
 
+import com.gabstra.myworkoutassistant.shared.workout.presentation.sessionDisplayName
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -9,6 +10,37 @@ import java.time.LocalTime
 import java.util.UUID
 
 class WeeklyProgressResolverTest {
+    @Test
+    fun profileVisibilityLimitsGoalsAndHistoryEvenWithAnOlderOverride() {
+        val start = LocalDate.of(2026, 12, 14)
+        val planId = UUID.randomUUID()
+        val allowed = workout(creationDate = start, target = 1).copy(workoutPlanId = planId)
+        val prior = allowed.copy(id = UUID.randomUUID(), isActive = false, creationDate = start.minusWeeks(1))
+        val hiddenSession = allowed.copy(id = UUID.randomUUID(), globalId = UUID.randomUUID())
+        val hiddenPlan = workout(creationDate = start, target = 1).copy(workoutPlanId = UUID.randomUUID())
+        val noPlan = workout(creationDate = start, target = 1)
+        val store = WorkoutStore(
+            birthDateYear = 0, weightKg = 0.0, progressionPercentageAmount = 0.0,
+            workouts = listOf(allowed, prior, hiddenSession, hiddenPlan, noPlan),
+            workoutPlans = listOf(
+                WorkoutPlan(planId, "A", listOf(allowed.id, hiddenSession.id), 0),
+                WorkoutPlan(requireNotNull(hiddenPlan.workoutPlanId), "B", listOf(hiddenPlan.id), 1),
+            ),
+            visibleWorkoutPlanIds = listOf(planId),
+            visibleWorkoutIds = listOf(allowed.id, hiddenPlan.id, noPlan.id),
+        )
+        val scoped = store.weeklyProgressWorkouts()
+        assertEquals(listOf(allowed, prior, noPlan), scoped)
+        assertTrue(store.copy(visibleWorkoutIds = emptyList()).weeklyProgressWorkouts().isEmpty())
+        assertEquals(listOf(noPlan), store.copy(visibleWorkoutPlanIds = emptyList()).weeklyProgressWorkouts())
+        val result = WeeklyProgressResolver.resolveForWeek(
+            scoped, listOf(history(prior.id, prior.globalId, start)), start, start.plusDays(6),
+            listOf(WeeklyProgressOverride(start, store.workouts.map { it.globalId })),
+        )
+        assertEquals(setOf(allowed, noPlan), result.weeklyWorkoutsByActualTarget.keys)
+        assertEquals(0.5, result.objectiveProgress, 0.0)
+    }
+
 
     private fun workout(
         id: UUID = UUID.randomUUID(),
@@ -256,5 +288,29 @@ class WeeklyProgressResolverTest {
         assertEquals(setOf(workoutA.globalId), snapshot.includedWorkoutGlobalIds)
         assertEquals(LocalDate.of(2025, 3, 3), snapshot.effectiveOverrideWeekStart)
         assertTrue(!snapshot.isOverrideBoundary)
+    }
+
+    @Test
+    fun prescriptionsShareOneGoalAndUntargetedSessionsRequireOptIn() {
+        val start = LocalDate.of(2026, 12, 14)
+        val first = workout(creationDate = start, target = 1, name = "Week 1 · A").copy(
+            recurringSessionId = UUID.randomUUID(), prescriptionOrdinal = 1, prescriptionLabel = "Week 1"
+        )
+        val second = first.copy(id = UUID.randomUUID(), globalId = UUID.randomUUID(),
+            prescriptionOrdinal = 2, prescriptionLabel = "Week 2", name = "Week 2 · A")
+        val members = listOf(second, first)
+        fun resolve(rows: List<Workout>, overrides: List<WeeklyProgressOverride>) =
+            WeeklyProgressResolver.resolveForWeek(rows, listOf(history(second.id, second.globalId, start)),
+                start, start.plusDays(6), overrides)
+
+        val defaults = resolve(members, emptyList())
+        assertEquals(mapOf(first to (1 to 1)), defaults.weeklyWorkoutsByActualTarget)
+        assertEquals("A", defaults.eligibleSessions.single().workout.sessionDisplayName())
+        val optional = members.map { it.copy(timesCompletedInAWeek = null) }
+        assertTrue(resolve(optional, emptyList()).weeklyWorkoutsByActualTarget.isEmpty())
+        val selected = resolve(optional, listOf(WeeklyProgressOverride(start, listOf(first.globalId))))
+        assertEquals(setOf(first.globalId, second.globalId), selected.includedWorkoutGlobalIds)
+        assertEquals(1 to 1, selected.weeklyWorkoutsByActualTarget.values.single())
+        assertEquals(1.0, selected.objectiveProgress, 0.0)
     }
 }

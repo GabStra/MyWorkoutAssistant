@@ -10,7 +10,6 @@ import com.gabstra.myworkoutassistant.shared.workout.model.SessionOwnerDevice
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -46,7 +45,7 @@ class WorkoutRecordServiceTest {
     }
 
     @Test
-    fun resolveWorkoutRecord_throwsWhenMultipleRowsExistForWorkoutId() = runBlocking {
+    fun resolveWorkoutRecord_returnsReplacementForSameWorkoutId() = runBlocking {
         val workoutId = UUID.randomUUID()
         val history1 = insertHistory(workoutId, 10)
         val history2 = insertHistory(workoutId, 11)
@@ -55,11 +54,9 @@ class WorkoutRecordServiceTest {
             record(workoutId, history2.id, 1u, 2u)
         )
 
-        try {
-            service.resolveWorkoutRecord(workoutId)
-            fail("Expected resolveWorkoutRecord to reject duplicate rows for the same workoutId.")
-        } catch (_: IllegalArgumentException) {
-        }
+        val state = service.resolveWorkoutRecord(workoutId)
+        assertEquals(history2.id, state.workoutRecord?.workoutHistoryId)
+        assertEquals(1, db.workoutRecordDao().getWorkoutRecordsByWorkoutId(workoutId).size)
     }
 
     @Test
@@ -86,6 +83,21 @@ class WorkoutRecordServiceTest {
         assertEquals(1, rows.size)
         assertEquals(updated?.id, rows.single().id)
         assertEquals(2u, rows.single().setIndex)
+    }
+
+    @Test
+    fun delayedSetCallbackCannotRecreateCompletedSessionOrReplaceItsSuccessor() = runBlocking {
+        val workoutId = UUID.randomUUID()
+        val finished = insertHistory(workoutId, 10).copy(isDone = true)
+        db.workoutHistoryDao().update(finished)
+        val late = record(workoutId, finished.id, 0u, 1u)
+        db.workoutRecordDao().insert(late)
+        assertEquals(false, service.resolveWorkoutRecord(workoutId).hasWorkoutRecord)
+        val current = record(workoutId, insertHistory(workoutId, 11).id, 0u, 1u).copy(lastActiveSyncAt = null)
+        db.workoutRecordDao().insert(current)
+        assertEquals(null, service.upsertWorkoutRecord(late, workoutId, finished.id, late.exerciseId,
+            1u, SessionOwnerDevice.WEAR, LocalDateTime.now(), "Set"))
+        assertEquals(current, db.workoutRecordDao().getWorkoutRecordByWorkoutId(workoutId))
     }
 
     @Test

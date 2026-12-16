@@ -1,5 +1,6 @@
 package com.gabstra.myworkoutassistant
 
+import com.gabstra.myworkoutassistant.screens.WorkoutPreparationStep
 import com.gabstra.myworkoutassistant.screens.resolveWorkoutPhaseRenderModel
 import com.gabstra.myworkoutassistant.shared.workout.ui.WorkoutSessionPhase
 import org.junit.Assert.assertEquals
@@ -20,7 +21,7 @@ class WorkoutScreenPhaseRenderModelTest {
 
         assertEquals("Resuming your workout", model.loadingMessage)
         assertFalse(model.showHeader)
-        assertFalse(model.renderPreparing)
+        assertEquals(null, model.preparationStep)
         assertFalse(model.renderActiveContent)
         assertFalse(model.renderCompletedContent)
     }
@@ -36,8 +37,23 @@ class WorkoutScreenPhaseRenderModelTest {
 
         assertTrue(model.showHeader)
         assertTrue(model.renderActiveContent)
-        assertFalse(model.renderPreparing)
+        assertEquals(null, model.preparationStep)
         assertFalse(model.renderCompletedContent)
+    }
+
+    @Test
+    fun powerSetupExcludesHeartRatePreparationUntilFinished() {
+        for (phase in listOf(WorkoutSessionPhase.PREPARING, WorkoutSessionPhase.READY)) {
+            fun render(pending: Boolean) = resolveWorkoutPhaseRenderModel(
+                sessionPhase = phase,
+                isRefreshing = false,
+                reloadingMessage = "",
+                resumingMessage = "",
+                powerPreparationPending = pending,
+            )
+            assertEquals(WorkoutPreparationStep.POWER, render(true).preparationStep)
+            assertEquals(WorkoutPreparationStep.HEART_RATE, render(false).preparationStep)
+        }
     }
 
     @Test
@@ -49,7 +65,7 @@ class WorkoutScreenPhaseRenderModelTest {
             resumingMessage = "Resuming your workout"
         )
 
-        assertTrue(model.renderPreparing)
+        assertEquals(WorkoutPreparationStep.HEART_RATE, model.preparationStep)
         assertFalse(model.showHeader)
         assertFalse(model.renderActiveContent)
         assertFalse(model.renderCompletedContent)

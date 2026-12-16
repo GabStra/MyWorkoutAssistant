@@ -23,13 +23,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.tooling.preview.Preview
 import com.gabstra.myworkoutassistant.R
+import com.gabstra.myworkoutassistant.Spacing
 import com.gabstra.myworkoutassistant.composables.AppTextButton
+import com.gabstra.myworkoutassistant.composables.StyledCard
+import com.gabstra.myworkoutassistant.ui.theme.MyWorkoutAssistantTheme
 import com.gabstra.myworkoutassistant.shared.ErrorLog
 import com.gabstra.myworkoutassistant.shared.ErrorLogDao
 import com.google.android.gms.wearable.DataClient
@@ -38,6 +43,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.format.DateTimeFormatter
+import java.time.LocalDateTime
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -47,11 +53,44 @@ fun ErrorLogsScreen(
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     
     val errorLogs by errorLogDao.getAllErrorLogs().collectAsState(initial = emptyList())
+    ErrorLogsScreenContent(
+        errorLogs = errorLogs,
+        onBack = onBack,
+        onClearAll = {
+            scope.launch {
+                try {
+                    withContext(Dispatchers.IO) {
+                        errorLogDao.deleteAll()
+
+                        // Send clear command to Wear OS
+                        val request = PutDataMapRequest.create("/clearErrorLogs").apply {
+                            dataMap.putString("timestamp", System.currentTimeMillis().toString())
+                        }.asPutDataRequest().setUrgent()
+
+                        dataClient.putDataItem(request)
+                    }
+                    Toast.makeText(context, resources.getString(R.string.logs_cleared), Toast.LENGTH_SHORT).show()
+                } catch (e: Exception) {
+                    Toast.makeText(context, resources.getString(R.string.logs_clear_failed), Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ErrorLogsScreenContent(
+    errorLogs: List<ErrorLog>,
+    onBack: () -> Unit,
+    onClearAll: () -> Unit
+) {
     val outlineVariant = MaterialTheme.colorScheme.outlineVariant
-    
+
     BreadcrumbScaffold(
         topBar = {
             TopAppBar(
@@ -78,27 +117,7 @@ fun ErrorLogsScreen(
                     }
                 },
                 actions = {
-                    IconButton(
-                        onClick = {
-                            scope.launch {
-                                try {
-                                    withContext(Dispatchers.IO) {
-                                        errorLogDao.deleteAll()
-                                        
-                                        // Send clear command to Wear OS
-                                        val request = PutDataMapRequest.create("/clearErrorLogs").apply {
-                                            dataMap.putString("timestamp", System.currentTimeMillis().toString())
-                                        }.asPutDataRequest().setUrgent()
-                                        
-                                        dataClient.putDataItem(request)
-                                    }
-                                    Toast.makeText(context, context.getString(R.string.logs_cleared), Toast.LENGTH_SHORT).show()
-                                } catch (e: Exception) {
-                                    Toast.makeText(context, context.getString(R.string.logs_clear_failed), Toast.LENGTH_SHORT).show()
-                                }
-                            }
-                        }
-                    ) {
+                    IconButton(onClick = onClearAll) {
                         Icon(
                             imageVector = Icons.Default.Delete,
                             contentDescription = stringResource(R.string.logs_clear_all)
@@ -128,7 +147,7 @@ fun ErrorLogsScreen(
                     .fillMaxSize()
                     .padding(paddingValues)
                     .padding(top = 12.dp)
-                    .padding(horizontal = 16.dp),
+                    .padding(horizontal = Spacing.md),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 items(errorLogs) { errorLog ->
@@ -139,34 +158,84 @@ fun ErrorLogsScreen(
     }
 }
 
+private val previewErrorLogs = listOf(
+    ErrorLog(
+        id = "preview-network-timeout",
+        timestamp = LocalDateTime.of(2025, 2, 14, 9, 42, 18),
+        threadName = "DefaultDispatcher-worker-2",
+        exceptionType = "java.net.SocketTimeoutException",
+        message = "Timed out while syncing the latest workout session with the phone.",
+        stackTrace = """java.net.SocketTimeoutException: timeout
+    at okhttp3.internal.http2.Http2Stream.takeHeaders(Http2Stream.kt:148)
+    at com.gabstra.myworkoutassistant.sync.WorkoutSyncRepository.uploadSession(WorkoutSyncRepository.kt:214)
+    at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:106)"""
+    ),
+    ErrorLog(
+        id = "preview-null-state",
+        timestamp = LocalDateTime.of(2025, 2, 13, 18, 7, 3),
+        threadName = "main",
+        exceptionType = "java.lang.IllegalStateException",
+        message = "Workout timer received an invalid state transition while restoring the active session.",
+        stackTrace = """java.lang.IllegalStateException: Invalid timer state transition
+    at com.gabstra.myworkoutassistant.workout.TimerController.restore(TimerController.kt:87)
+    at com.gabstra.myworkoutassistant.workout.WorkoutViewModel.onResume(WorkoutViewModel.kt:132)
+    at androidx.lifecycle.ViewModelKt.launch${'$'}default(ViewModel.kt:45)"""
+    ),
+    ErrorLog(
+        id = "preview-database",
+        timestamp = LocalDateTime.of(2025, 2, 12, 6, 31, 55),
+        threadName = "RoomDatabase",
+        exceptionType = "android.database.sqlite.SQLiteConstraintException",
+        message = "A duplicate exercise record was ignored while importing a backup.",
+        stackTrace = """android.database.sqlite.SQLiteConstraintException: UNIQUE constraint failed: exercise.id
+    at android.database.sqlite.SQLiteConnection.nativeExecuteForLastInsertedRowId(Native Method)
+    at androidx.room.EntityInsertionAdapter.insert(EntityInsertionAdapter.kt:98)
+    at com.gabstra.myworkoutassistant.data.ExerciseDao_Impl.insert(ExerciseDao_Impl.kt:71)"""
+    )
+)
+
+@Preview(name = "Error logs - populated - English", showBackground = true, device = "spec:width=1080px,height=2340px,dpi=480", locale = "en")
+@Preview(name = "Error logs - populated - Italian", showBackground = true, device = "spec:width=1080px,height=2340px,dpi=480", locale = "it")
+@Composable
+private fun ErrorLogsScreenPopulatedPreview() {
+    MyWorkoutAssistantTheme {
+        ErrorLogsScreenContent(errorLogs = previewErrorLogs, onBack = {}, onClearAll = {})
+    }
+}
+
+@Preview(name = "Error logs - empty - English", showBackground = true, device = "spec:width=1080px,height=2340px,dpi=480", locale = "en")
+@Preview(name = "Error logs - empty - Italian", showBackground = true, device = "spec:width=1080px,height=2340px,dpi=480", locale = "it")
+@Composable
+private fun ErrorLogsScreenEmptyPreview() {
+    MyWorkoutAssistantTheme {
+        ErrorLogsScreenContent(errorLogs = emptyList(), onBack = {}, onClearAll = {})
+    }
+}
+
 @Composable
 fun ErrorLogCard(errorLog: ErrorLog) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val dateFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
     var expanded by remember { mutableStateOf(false) }
     
     val copyToClipboard = {
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         val fullStackTrace = buildString {
-            appendLine(context.getString(R.string.loc_scr_error_exception, errorLog.exceptionType))
-            appendLine(context.getString(R.string.loc_scr_error_message, errorLog.message.orEmpty()))
-            appendLine(context.getString(R.string.loc_scr_error_thread, errorLog.threadName))
-            appendLine(context.getString(R.string.loc_scr_error_timestamp, errorLog.timestamp.format(dateFormatter)))
+            appendLine(resources.getString(R.string.loc_scr_error_exception, errorLog.exceptionType))
+            appendLine(resources.getString(R.string.loc_scr_error_message, errorLog.message.orEmpty()))
+            appendLine(resources.getString(R.string.loc_scr_error_thread, errorLog.threadName))
+            appendLine(resources.getString(R.string.loc_scr_error_timestamp, errorLog.timestamp.format(dateFormatter)))
             appendLine()
-            appendLine(context.getString(R.string.loc_scr_error_stack_trace))
+            appendLine(resources.getString(R.string.loc_scr_error_stack_trace))
             append(errorLog.stackTrace)
         }
-        val clip = ClipData.newPlainText(context.getString(R.string.loc_scr_error_stack_trace_clip), fullStackTrace)
+        val clip = ClipData.newPlainText(resources.getString(R.string.loc_scr_error_stack_trace_clip), fullStackTrace)
         clipboard.setPrimaryClip(clip)
-        Toast.makeText(context, context.getString(R.string.logs_copied), Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, resources.getString(R.string.logs_copied), Toast.LENGTH_SHORT).show()
     }
     
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
-        )
-    ) {
+    StyledCard(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(12.dp)
         ) {
@@ -181,7 +250,7 @@ fun ErrorLogCard(errorLog: ErrorLog) {
             Text(
                 text = errorLog.exceptionType,
                 style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.error
+                color = MaterialTheme.colorScheme.onSurface
             )
             
             Spacer(modifier = Modifier.height(4.dp))

@@ -2,6 +2,7 @@
 
 package com.gabstra.myworkoutassistant.screens
 
+import com.gabstra.myworkoutassistant.composables.SeparatedText
 import android.content.Context
 import androidx.compose.foundation.background
 import com.gabstra.myworkoutassistant.presentation.theme.tertiaryContent
@@ -49,7 +50,6 @@ import kotlin.math.sqrt
 import androidx.navigation.NavController
 import androidx.wear.compose.foundation.pager.rememberPagerState
 import androidx.wear.compose.material3.MaterialTheme
-import androidx.wear.compose.material3.Text
 import com.gabstra.myworkoutassistant.composables.CustomDialogYesOnLongPress
 import com.gabstra.myworkoutassistant.composables.CustomHorizontalPager
 import com.gabstra.myworkoutassistant.composables.workout.pages.ExerciseAnimationPage
@@ -163,6 +163,7 @@ fun ExerciseScreen(
     navController: NavController,
     onBeforeGoHome: (() -> Unit)? = null,
     initialPageOverride: Int? = null,
+    previewPowerPage: Boolean = false,
     previewRunRoute: List<RunningRoutePoint>? = null,
     previewRunTracker: com.gabstra.myworkoutassistant.services.RunningTrackingState? = null,
     timedCue: String? = null,
@@ -305,7 +306,10 @@ fun ExerciseScreen(
         initialPage = initialPageOverride?.coerceIn(0, (pageTypes.lastIndex).coerceAtLeast(0)) ?: exerciseDetailPageIndex,
         pageCount = { pageTypes.size }
     )
-    val verticalPagerState = rememberVerticalPagerState(pageCount = { if (powerPage != null) 2 else 1 })
+    val verticalPagerState = rememberVerticalPagerState(
+        initialPage = if (previewPowerPage && powerPage != null) 1 else 0,
+        pageCount = { if (powerPage != null) 2 else 1 },
+    )
     LaunchedEffect(verticalPagerState.currentPage, powerPage != null) {
         viewModel.setExerciseTimerPageVisibility(powerPage == null || verticalPagerState.currentPage == 0)
     }
@@ -333,6 +337,7 @@ fun ExerciseScreen(
         }
     }
 
+    val activeSupersetTimer by viewModel.activeSupersetTimer.collectAsState()
     var shouldResumeTimerAfterDialog by remember(state.set.id) { mutableStateOf(false) }
 
     val exerciseOrSupersetId = remember(state.exerciseId) {
@@ -396,7 +401,7 @@ fun ExerciseScreen(
             unilateralSideIndex = viewModel.getUnilateralSideIndex(state),
             intraSetTotal = state.intraSetTotal,
             supersetRound = viewModel.getCurrentSupersetRound()?.let { currentRound ->
-                val totalRounds = viewModel.activeSupersetTimer.value
+                val totalRounds = activeSupersetTimer
                     ?.takeIf { it.supersetId == viewModel.getCurrentSupersetId() }
                     ?.totalRounds
                 if (totalRounds != null) "$currentRound/$totalRounds" else "$currentRound"
@@ -420,7 +425,7 @@ fun ExerciseScreen(
             ) {
                 exerciseNameComposable()
                 activeExerciseContext?.let { context ->
-                    Text(
+                    SeparatedText(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 30.dp),
@@ -428,7 +433,6 @@ fun ExerciseScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.tertiaryContent,
                         textAlign = TextAlign.Center,
-                        softWrap = true,
                     )
                 }
             }
@@ -752,6 +756,8 @@ fun ExerciseScreen(
                 state.isAutoRegulationWorkSet -> stringResource(R.string.wear_complete_set)
                 state.intraSetTotal != null && state.intraSetCounter < state.intraSetTotal!! ->
                     stringResource(R.string.wear_switch_side)
+                viewModel.getAllExerciseWorkoutStates(state.exerciseId).size == 1 ->
+                    stringResource(R.string.wear_complete_exercise)
                 else -> stringResource(R.string.wear_complete_set)
             },
             message = when {
@@ -864,6 +870,7 @@ internal data class ExercisePreviewScenario(
     val includePlateauWarning: Boolean = false,
     val previewSetCount: Int = 1,
     val openPage: ExercisePreviewPage? = null,
+    val openPowerPage: Boolean = false,
     val openPageIndex: Int? = null,
     /**
      * Preview-only snapshot of a registered countdown timer: elapsed millis inside the
@@ -1424,6 +1431,7 @@ private fun ExerciseScreenPreviewScenarioContent(
                 },
                 navController = navController,
                 initialPageOverride = scenario.resolveOpenPageIndex(),
+                previewPowerPage = scenario.openPowerPage,
                 previewRunRoute = scenario.previewRunRoute,
                 previewRunTracker = scenario.previewRunTracker,
                 timedCue = timedCue,

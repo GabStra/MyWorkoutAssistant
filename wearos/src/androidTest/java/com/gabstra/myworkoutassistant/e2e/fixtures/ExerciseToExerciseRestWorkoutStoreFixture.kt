@@ -14,7 +14,7 @@ import java.util.UUID
 object ExerciseToExerciseRestWorkoutStoreFixture {
     private const val WORKOUT_NAME = "Exercise To Exercise Rest"
 
-    fun setupWorkoutStore(context: Context) {
+    fun setupWorkoutStore(context: Context, setsPerExercise: Int = 1) {
         val equipment = TestBarbellFactory.createTestBarbell()
 
         val firstExercise = Exercise(
@@ -22,7 +22,7 @@ object ExerciseToExerciseRestWorkoutStoreFixture {
             enabled = true,
             name = "Bench Press",
             notes = "",
-            sets = listOf(WeightSet(UUID.randomUUID(), 8, 100.0)),
+            sets = List(setsPerExercise) { WeightSet(UUID.randomUUID(), 8, 100.0) },
             exerciseType = ExerciseType.WEIGHT,
             minReps = 5,
             maxReps = 12,
@@ -40,7 +40,7 @@ object ExerciseToExerciseRestWorkoutStoreFixture {
             enabled = true,
             name = "Barbell Row",
             notes = "",
-            sets = listOf(WeightSet(UUID.randomUUID(), 10, 70.0)),
+            sets = List(setsPerExercise) { WeightSet(UUID.randomUUID(), 10, 70.0) },
             exerciseType = ExerciseType.WEIGHT,
             minReps = 5,
             maxReps = 12,

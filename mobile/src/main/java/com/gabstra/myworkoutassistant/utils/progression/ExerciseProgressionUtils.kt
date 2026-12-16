@@ -69,6 +69,7 @@ import com.gabstra.myworkoutassistant.shared.WorkoutHistoryDao
 import com.gabstra.myworkoutassistant.shared.WorkoutPlan
 import com.gabstra.myworkoutassistant.shared.workout.model.isNormallyCompleted
 import com.gabstra.myworkoutassistant.shared.WorkoutStore
+import com.gabstra.myworkoutassistant.shared.reconcileImport
 import com.gabstra.myworkoutassistant.shared.WorkoutStoreRepository
 import com.gabstra.myworkoutassistant.shared.compressString
 import com.gabstra.myworkoutassistant.shared.datalayer.DataLayerPaths
@@ -710,12 +711,15 @@ fun mergeWorkoutStore(
     imported: WorkoutStore,
     conflictResolution: ConflictResolution = ConflictResolution.SKIP_DUPLICATES
 ): WorkoutStore {
+    val incoming = if (conflictResolution == ConflictResolution.SKIP_DUPLICATES) {
+        existing.reconcileImport(imported).store
+    } else imported
     // Merge workouts
     val existingWorkoutIds = existing.workouts.map { it.id }.toSet()
     val mergedWorkouts = mutableListOf<Workout>()
     mergedWorkouts.addAll(existing.workouts)
     
-    imported.workouts.forEach { importedWorkout ->
+    incoming.workouts.forEach { importedWorkout ->
         when {
             !existingWorkoutIds.contains(importedWorkout.id) -> {
                 // New workout, add it
@@ -802,7 +806,7 @@ fun mergeWorkoutStore(
     }
     
     val mergedDefinitions = existing.exerciseDefinitions.associateBy { it.id }.toMutableMap()
-    imported.exerciseDefinitions.forEach { definition ->
+    incoming.exerciseDefinitions.forEach { definition ->
         if (definition.id !in mergedDefinitions || conflictResolution == ConflictResolution.REPLACE_EXISTING) {
             mergedDefinitions[definition.id] = definition
         }
@@ -814,6 +818,11 @@ fun mergeWorkoutStore(
     mergedPlans.addAll(existing.workoutPlans)
     
     imported.workoutPlans.forEach { importedPlan ->
+        // The picker assigns a fresh plan ID on each import, even for an identical file.
+        if (conflictResolution == ConflictResolution.SKIP_DUPLICATES &&
+            importedPlan.workoutIds.isNotEmpty() && importedPlan.workoutIds.all { it in existingWorkoutIds } &&
+            existing.workoutPlans.any { it.workoutIds.containsAll(importedPlan.workoutIds) }
+        ) return@forEach
         when {
             !existingPlanIds.contains(importedPlan.id) -> {
                 // New plan, add it

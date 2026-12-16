@@ -11,6 +11,7 @@ import com.gabstra.myworkoutassistant.shared.RestHistoryDao
 import com.gabstra.myworkoutassistant.shared.RestHistoryScope
 import com.gabstra.myworkoutassistant.shared.SetHistory
 import com.gabstra.myworkoutassistant.shared.SetHistoryDao
+import com.gabstra.myworkoutassistant.shared.weeklyProgressWorkouts
 import com.gabstra.myworkoutassistant.shared.WeeklyProgressResolver
 import com.gabstra.myworkoutassistant.shared.Workout
 import com.gabstra.myworkoutassistant.shared.WorkoutHistory
@@ -403,11 +404,11 @@ private suspend fun appendWeeklyProgressMarkdown(
     workoutStore: WorkoutStore,
 ) {
     val snapshot = WeeklyProgressResolver.resolveForWeek(
-        workouts = workoutStore.workouts,
+        workouts = workoutStore.weeklyProgressWorkouts(),
         workoutHistoriesInWeek = week.histories,
         weekStart = week.weekStart,
         weekEnd = week.weekEnd,
-        weeklyProgressOverrides = workoutStore.weeklyProgressOverrides
+        weeklyProgressOverrides = workoutStore.effectiveWeeklyProgressOverrides
     )
 
     appendMarkdown("#### Weekly Objective\n\n")

@@ -1,7 +1,10 @@
 package com.gabstra.myworkoutassistant.screens
 
+import com.gabstra.myworkoutassistant.composables.SeparatedText
 import android.annotation.SuppressLint
 import com.gabstra.myworkoutassistant.ui.theme.tertiaryContent
+import com.gabstra.myworkoutassistant.ui.theme.errorContent
+import com.gabstra.myworkoutassistant.composables.styledMetricSuffixes
 import android.util.Log
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
@@ -49,6 +52,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
@@ -107,8 +111,7 @@ import com.gabstra.myworkoutassistant.heart_rate.heartRateTimesForOfRecord
 import com.gabstra.myworkoutassistant.heart_rate.secondsInHeartRateRange
 import com.gabstra.myworkoutassistant.heart_rate.timeWeightedAverage
 import com.gabstra.myworkoutassistant.formatTime
-import com.gabstra.myworkoutassistant.formatTimeHourMinutes
-import com.gabstra.myworkoutassistant.shared.DisabledContentGray
+import com.gabstra.myworkoutassistant.ui.theme.inactiveItemContent
 import com.gabstra.myworkoutassistant.shared.FilterRange
 import com.gabstra.myworkoutassistant.shared.HeartRateSource
 import com.gabstra.myworkoutassistant.shared.utils.HydrationEstimation
@@ -118,6 +121,9 @@ import com.gabstra.myworkoutassistant.shared.RestHistoryDao
 import com.gabstra.myworkoutassistant.shared.SetHistory
 import com.gabstra.myworkoutassistant.shared.SetHistoryDao
 import com.gabstra.myworkoutassistant.shared.Workout
+import com.gabstra.myworkoutassistant.shared.workout.presentation.prescriptionDisplayLabel
+import com.gabstra.myworkoutassistant.shared.workout.presentation.sessionDisplayName
+import com.gabstra.myworkoutassistant.shared.historiesForSession
 import com.gabstra.myworkoutassistant.shared.WorkoutHistory
 import com.gabstra.myworkoutassistant.shared.WorkoutHistoryOrigin
 import com.gabstra.myworkoutassistant.shared.profile.Profiles
@@ -261,6 +267,8 @@ fun WorkoutHistoryScreen(
     workout: Workout,
     selectedHistoryMode: Int = 0,
     historyFilterRange: FilterRange? = null,
+    prescriptionFilter: UUID? = null,
+    onPrescriptionFilterChange: (UUID?) -> Unit = {},
     onHistoryFilterRangeChange: ((FilterRange) -> Unit)? = null,
     isHistoryFiltersExpanded: Boolean,
     onHistoryFiltersExpandedChange: (Boolean) -> Unit,
@@ -271,6 +279,7 @@ fun WorkoutHistoryScreen(
 ) {
 
     val context = LocalContext.current
+    val resources = LocalResources.current
     var isChartInteractionActive by remember { mutableStateOf(false) }
 
     val currentLocale = LocalLocale.current.platformLocale
@@ -296,8 +305,16 @@ fun WorkoutHistoryScreen(
     var workoutRecordsByHistoryId by remember { mutableStateOf<Map<UUID, WorkoutRecord>>(emptyMap()) }
     var hasLoadedWorkoutHistories by remember { mutableStateOf(false) }
 
-    val historiesToShow = remember(workoutHistories, selectedRange) {
+    val historiesToShow = remember(workoutHistories, selectedRange, prescriptionFilter) {
         workoutHistories.filterBy(selectedRange)
+            .filter { prescriptionFilter == null || it.globalId == prescriptionFilter }
+    }
+
+    LaunchedEffect(workoutHistories, prescriptionFilter, isActive, hasLoadedWorkoutHistories) {
+        if (isActive && hasLoadedWorkoutHistories && prescriptionFilter != null &&
+            workoutHistories.none { it.globalId == prescriptionFilter }) {
+            onPrescriptionFilterChange(null)
+        }
     }
 
     LaunchedEffect(historiesToShow, hasLoadedWorkoutHistories, isActive) {
@@ -340,14 +357,17 @@ fun WorkoutHistoryScreen(
     }
 
     val workoutDurationAxisValueFormatter = CartesianValueFormatter { _, value, _ ->
-        formatTimeHourMinutes(value.toInt())
+        formatTime(value.toInt())
     }
 
     var loadedSelectedWorkoutHistoryId by remember { mutableStateOf<UUID?>(null) }
 
     val workouts by appViewModel.workoutsFlow.collectAsState()
     val updateMessage by appViewModel.updateNotificationFlow.collectAsState(initial = null)
-    val selectedWorkout = workouts.find { it.id == workout.id }!!
+    val selectedHistoryWorkout = selectedWorkoutHistory?.let { history ->
+        workouts.firstOrNull { it.id == history.workoutId && it.globalId == history.globalId }
+    }
+    val selectedWorkout = selectedHistoryWorkout ?: workout
     val supersetsById = remember(selectedWorkout) {
         selectedWorkout.workoutComponents.filterIsInstance<Superset>().associateBy { it.id }
     }
@@ -359,18 +379,6 @@ fun WorkoutHistoryScreen(
         }.associateBy { it.id }
     }
 
-    val workoutVersions = workouts.filter { it.globalId == selectedWorkout.globalId }
-    val selectedHistoryWorkout = remember(
-        selectedWorkoutHistory?.workoutId,
-        selectedWorkoutHistory?.globalId,
-        workoutVersions,
-    ) {
-        selectedWorkoutHistory?.let { history ->
-            workoutVersions.firstOrNull { version ->
-                version.id == history.workoutId && version.globalId == history.globalId
-            }
-        }
-    }
     var kiloCaloriesBurned by remember { mutableDoubleStateOf(0.0) }
 
     val volumes = remember { mutableListOf<Pair<Int, Double>>() }
@@ -456,23 +464,13 @@ fun WorkoutHistoryScreen(
         }
     }
 
-    LaunchedEffect(workout, updateMessage) {
+    LaunchedEffect(workout, workouts, updateMessage) {
         val wasLoaded = hasLoadedWorkoutHistories
         withContext(Dispatchers.IO) {
             val recordsByHistoryId = workoutRecordDao.getAll()
                 .associateBy { workoutRecord -> workoutRecord.workoutHistoryId }
             workoutRecordsByHistoryId = recordsByHistoryId
-            workoutHistories = workoutVersions.flatMap { workoutVersion ->
-                workoutHistoryDao.getWorkoutsByWorkoutId(workoutVersion.id)
-            }
-                .sortedWith(
-                    compareBy<WorkoutHistory>(
-                        { it.date },
-                        { it.time },
-                        { it.version.toLong() }
-                    )
-                )
-
+            workoutHistories = workoutHistoryDao.historiesForSession(workout, workouts)
             workoutSessionStatuses = workoutHistories.mapNotNull { history ->
                 runCatching {
                     history.id to resolveWorkoutSessionStatus(
@@ -498,15 +496,6 @@ fun WorkoutHistoryScreen(
                 return@withContext
             }
 
-            val preferredHistoryId = workoutHistoryId ?: selectedWorkoutHistory?.id
-            val resolvedWorkoutHistory =
-                preferredHistoryId?.let { id -> workoutHistories.find { it.id == id } }
-                    ?: workoutHistories.lastOrNull()
-
-            if (selectedWorkoutHistory != resolvedWorkoutHistory) {
-                selectedWorkoutHistory = resolvedWorkoutHistory
-            }
-
             if (!wasLoaded) {
                 delay(500)
             }
@@ -514,13 +503,10 @@ fun WorkoutHistoryScreen(
         }
     }
 
-    LaunchedEffect(workoutHistoryId, workoutHistories, hasLoadedWorkoutHistories) {
-        if (!hasLoadedWorkoutHistories || workoutHistories.isEmpty()) return@LaunchedEffect
-        val resolved = workoutHistoryId?.let { id -> workoutHistories.find { it.id == id } }
-            ?: workoutHistories.lastOrNull()
-        if (selectedWorkoutHistory != resolved) {
-            selectedWorkoutHistory = resolved
-        }
+    LaunchedEffect(workoutHistoryId, historiesToShow, hasLoadedWorkoutHistories, isActive) {
+        if (!hasLoadedWorkoutHistories || !isActive) return@LaunchedEffect
+        selectedWorkoutHistory = historiesToShow.firstOrNull { it.id == workoutHistoryId }
+            ?: historiesToShow.lastOrNull()
     }
 
     LaunchedEffect(
@@ -722,7 +708,7 @@ fun WorkoutHistoryScreen(
                     modifier = Modifier,
                     cartesianChartModel = workoutDurationEntryModel!!,
                     title = stringResource(R.string.history_workout_duration),
-                    markerTextFormatter = { formatTimeHourMinutes(it.toInt()) },
+                    markerTextFormatter = { formatTime(it.toInt()) },
                     startAxisValueFormatter = workoutDurationAxisValueFormatter,
                     bottomAxisValueFormatter = horizontalAxisValueFormatter,
                     xAxisTickValues = workoutDurations.map { it.first.toDouble() },
@@ -762,24 +748,6 @@ fun WorkoutHistoryScreen(
                         color = MaterialTheme.colorScheme.onBackground,
                         style = MaterialTheme.typography.titleMedium,
                     )
-                    selectedHistoryWorkout
-                        ?.takeIf { prescriptionWorkout ->
-                            prescriptionWorkout.recurringSessionId != null &&
-                                (history.recurringSessionId == null ||
-                                    history.recurringSessionId == prescriptionWorkout.recurringSessionId)
-                        }
-                        ?.let { prescriptionWorkout ->
-                            Text(
-                                text = stringResource(
-                                    R.string.history_prescription_line,
-                                    prescriptionWorkout.name,
-                                    recurringPrescriptionDisplayLabel(prescriptionWorkout, stringResource(R.string.prescription)),
-                                ),
-                                textAlign = TextAlign.Center,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                style = MaterialTheme.typography.labelLarge,
-                            )
-                        }
                     workoutSessionDisplayLabel(
                         workoutSessionStatuses[history.id]
                     )?.let { statusLabel ->
@@ -1083,7 +1051,7 @@ fun WorkoutHistoryScreen(
                                         }
                                     },
                                     collapsedContent = {
-                                        Text(
+                                        SeparatedText(
                                             text = stringResource(
                                                 R.string.history_superset_summary,
                                                 pluralStringResource(
@@ -1252,7 +1220,7 @@ fun WorkoutHistoryScreen(
                                                 modifier = Modifier.weight(1f),
                                                 maxLines = 2,
                                                 style = historyExerciseNameTextStyle(),
-                                                color = if (exercise.enabled) MaterialTheme.colorScheme.onBackground else DisabledContentGray,
+                                                color = if (exercise.enabled) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.inactiveItemContent,
                                             )
                                         }
                                     },
@@ -1294,20 +1262,57 @@ fun WorkoutHistoryScreen(
                     .fillMaxWidth(),
             ) {
                 Spacer(modifier = Modifier.height(Spacing.md))
-                if (selectedWorkoutHistory != null) {
+                if (workoutHistories.isNotEmpty()) {
                     Column(modifier = Modifier.padding(horizontal = Spacing.md)) {
-                        val sessionLabel = workoutHistoryDateTimeLabel(selectedWorkoutHistory!!, dateFormatter, timeFormatter)
+                        val history = selectedWorkoutHistory
+                        val sessionLabel = history?.let { workoutHistoryDateTimeLabel(it, dateFormatter, timeFormatter) }.orEmpty()
+                        val options = remember(workoutHistories) { workoutHistories.asReversed().distinctBy { it.globalId } }
+                        val word = stringResource(R.string.prescription)
+                        fun label(row: WorkoutHistory): String = row.prescriptionDisplayLabel(
+                            workouts.find { it.id == row.workoutId }, word
+                        ) ?: word
+                        if (history != null && (history.recurringSessionId != null || workout.recurringSessionId != null)) {
+                            SeparatedText(
+                                text = stringResource(R.string.history_prescription_line,
+                                    history.recordedWorkoutName ?: selectedWorkout.sessionDisplayName(), label(history)),
+                                style = MaterialTheme.typography.labelLarge,
+                            )
+                        }
                         HistoryFiltersBlock(
                             isExpanded = isHistoryFiltersExpanded,
                             onExpandedChange = onHistoryFiltersExpandedChange,
-                            collapsedSummary = selectedRange.historyDisplayLabel() + " · " + sessionLabel,
+                            collapsedSummary = listOfNotNull(
+                                selectedRange.historyDisplayLabel(),
+                                options.find { it.globalId == prescriptionFilter }?.let { label(it) },
+                                sessionLabel.takeIf { it.isNotEmpty() },
+                            ).joinToString(" · "),
                         ) {
                             RangeDropdown(selectedRange, onHistoryRangeSelected)
                             Spacer(modifier = Modifier.height(Spacing.xs))
-                            workoutSelector()
+                            if (workout.recurringSessionId != null && options.size > 1) {
+                                var expanded by remember { mutableStateOf(false) }
+                                Box {
+                                    TextButton(onClick = { expanded = true }) {
+                                        Text(options.find { it.globalId == prescriptionFilter }?.let { label(it) }
+                                            ?: stringResource(R.string.all_prescriptions))
+                                    }
+                                    androidx.compose.material3.DropdownMenu(expanded, { expanded = false }) {
+                                        androidx.compose.material3.DropdownMenuItem(
+                                            text = { Text(stringResource(R.string.all_prescriptions)) },
+                                            onClick = { expanded = false; onPrescriptionFilterChange(null) },
+                                        )
+                                        options.forEach { option ->
+                                            androidx.compose.material3.DropdownMenuItem(
+                                                text = { Text(label(option)) },
+                                                onClick = { expanded = false; onPrescriptionFilterChange(option.globalId) },
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                            if (history != null) workoutSelector()
                         }
-                        val history = selectedWorkoutHistory!!
-                        if (history.origin == WorkoutHistoryOrigin.USER_IMPORTED && !history.startTimeKnown) {
+                        if (history != null && history.origin == WorkoutHistoryOrigin.USER_IMPORTED && !history.startTimeKnown) {
                             TextButton(
                                 modifier = Modifier
                                     .align(Alignment.End)
@@ -1365,7 +1370,10 @@ fun WorkoutHistoryScreen(
                     PrimarySurface(modifier = Modifier.padding(Spacing.md)) {
                         Text(
                             modifier = Modifier.padding(Spacing.md),
-                            text = stringResource(R.string.history_no_history_yet),
+                            text = stringResource(
+                                if (workoutHistories.isEmpty()) R.string.history_no_history_yet
+                                else R.string.history_no_history_in_range
+                            ),
                             textAlign = TextAlign.Center,
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = .87f),
                         )
@@ -1406,7 +1414,7 @@ fun WorkoutHistoryScreen(
                         if (targetProfileId == null) {
                             Toast.makeText(
                                 context,
-                                context.getString(R.string.history_error_no_profile),
+                                resources.getString(R.string.history_error_no_profile),
                                 Toast.LENGTH_LONG,
                             ).show()
                             showImportedDateCorrectionPicker = false
@@ -1438,7 +1446,7 @@ fun WorkoutHistoryScreen(
                                     Toast.makeText(
                                         context,
                                         error.message
-                                            ?: context.getString(R.string.history_error_correct_date),
+                                            ?: resources.getString(R.string.history_error_correct_date),
                                         Toast.LENGTH_LONG,
                                     ).show()
                                 }
@@ -1522,6 +1530,7 @@ private fun RunningHistoryCard(
                     value = result.averageHeartRateBpm?.let { average ->
                         "$average ${stringResource(R.string.loc_scr_avg)}${result.minHeartRateBpm?.let { " · $it–${result.maxHeartRateBpm ?: it}" }.orEmpty()}"
                     } ?: stringResource(R.string.loc_scr_none_dash),
+                    suffixes = listOf(stringResource(R.string.loc_scr_avg)),
                 )
             }
             Text(stringResource(R.string.history_route_map), style = MaterialTheme.typography.titleSmall)
@@ -1538,7 +1547,7 @@ private fun RunningHistoryCard(
                     finishColor = finishColor,
                     labelColor = MaterialTheme.colorScheme.onSurface,
                 )
-                Text(
+                SeparatedText(
                     text = stringResource(R.string.history_map_gesture_hint),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1548,7 +1557,7 @@ private fun RunningHistoryCard(
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Text(stringResource(R.string.history_map_start), style = MaterialTheme.typography.labelSmall, color = startColor)
-                    Text(stringResource(R.string.history_map_finish), style = MaterialTheme.typography.labelSmall, color = finishColor)
+                    Text(stringResource(R.string.history_map_finish), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.errorContent)
                 }
             } else {
                 Text(
@@ -1570,6 +1579,7 @@ private fun RunningHistoryMetric(
     label: String,
     value: String,
     modifier: Modifier = Modifier,
+    suffixes: List<String> = emptyList(),
 ) {
     Column(
         modifier = modifier,
@@ -1581,10 +1591,10 @@ private fun RunningHistoryMetric(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 2,
         )
-        Text(
-            text = value,
+        SeparatedText(
+            text = styledMetricSuffixes(value, MaterialTheme.colorScheme.tertiaryContent, *suffixes.toTypedArray()),
             style = MaterialTheme.typography.bodyLarge,
-            maxLines = 1,
+            maxLines = 2,
         )
     }
 }

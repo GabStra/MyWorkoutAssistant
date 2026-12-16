@@ -31,7 +31,8 @@ data class RecurringPrescriptionProgress(
  * a supplied older version cannot create a second step.
  *
  * A prescription counts as completed only when a normally completed history's
- * [WorkoutHistory.globalId] belongs to it. Histories with a null
+ * [WorkoutHistory.globalId] belongs to it. Once every prescription has been covered, the next
+ * normally completed history starts a new cycle. Histories with a null
  * [WorkoutHistory.recurringSessionId] (legacy snapshots) are accepted when the global id matches;
  * histories explicitly tagged with a different recurring session are rejected even if their global
  * id matches (detached or reassigned scope). Completion remains attached to the prescription when
@@ -72,11 +73,18 @@ private fun resolveFamilyProgress(
         .filter { history ->
             history.isNormallyCompleted() &&
                 family.any { it.globalId == history.globalId } &&
-                (history.recurringSessionId == null || history.recurringSessionId == sessionId)
+                (history.recurringSessionId == sessionId ||
+                    (history.recurringSessionId == null && history.recordedWorkoutName == null))
         }
         .sortedLatestFirst()
     val latestCompleted = historiesForFamily.firstOrNull()
-    val completedGlobalIds = historiesForFamily.mapTo(mutableSetOf()) { it.globalId }
+    val completedGlobalIds = mutableSetOf<UUID>()
+    historiesForFamily.asReversed().forEach { history ->
+        if (completedGlobalIds.size == family.size) {
+            completedGlobalIds.clear()
+        }
+        completedGlobalIds += history.globalId
+    }
     val nextWorkout = family.firstOrNull { it.globalId !in completedGlobalIds }
     val lastCompletedWorkout = latestCompleted?.let { history ->
         family.firstOrNull { it.globalId == history.globalId }

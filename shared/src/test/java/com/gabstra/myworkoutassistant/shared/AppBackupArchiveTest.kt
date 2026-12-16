@@ -19,6 +19,21 @@ class AppBackupArchiveTest {
     private val now: LocalDateTime = LocalDateTime.of(2026, 4, 17, 12, 0)
 
     @Test
+    fun prescriptionEditPreservesExplicitEmptyMovementListAndHistorySnapshots() {
+        val history = workoutHistory("00000000-0000-0000-0000-000000000001", duration = 240)
+            .copy(recordedWorkoutName = "Upper", recordedPrescriptionLabel = "Progression", recordedPrescriptionOrdinal = 2)
+        val before = backup(workoutStore = workoutStore("Before"), workoutHistories = listOf(history))
+            .copy(ExerciseMovements = emptyList(), PhoneDeletedHistoryIds = emptyList())
+        val edited = before.copy(WorkoutStore = workoutStore("After"))
+        val archive = buildAppBackupArchiveWithCurrentBackup(createAppBackupArchive(before, now), edited, now)
+        assertEquals(1, archive.deltas.size)
+        assertEquals(edited, fromIncrementalBackupArchiveToAppBackup(fromJSONToAppBackupArchive(fromAppBackupArchiveToJSON(archive))))
+        val deleted = edited.copy(WorkoutHistories = emptyList(), PhoneDeletedHistoryIds = listOf(history.id))
+        val next = buildAppBackupArchiveWithCurrentBackup(archive, deleted, now)
+        assertEquals(deleted, fromIncrementalBackupArchiveToAppBackup(next))
+    }
+
+    @Test
     fun baseOnlyArchive_reconstructsOriginalBackup() {
         val backup = backup()
 

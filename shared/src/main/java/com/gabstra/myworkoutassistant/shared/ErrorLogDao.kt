@@ -10,6 +10,9 @@ import kotlinx.coroutines.flow.Flow
 interface ErrorLogDao {
     @Query("SELECT * FROM error_log ORDER BY timestamp DESC")
     fun getAllErrorLogs(): Flow<List<ErrorLog>>
+
+    @Query("SELECT * FROM error_log")
+    suspend fun getAllErrorLogsSnapshot(): List<ErrorLog>
     
     @Query("SELECT * FROM error_log ORDER BY timestamp DESC LIMIT :limit")
     suspend fun getErrorLogs(limit: Int = 1000): List<ErrorLog>

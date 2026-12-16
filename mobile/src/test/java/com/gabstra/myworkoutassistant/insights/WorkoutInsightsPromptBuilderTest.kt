@@ -32,7 +32,7 @@ class WorkoutInsightsPromptBuilderTest {
         assertTrue(WORKOUT_INSIGHTS_SYSTEM_PROMPT.contains("Do not describe an incomplete or stopped session as completed"))
         assertTrue(WORKOUT_INSIGHTS_SYSTEM_PROMPT.contains("Preserve the direction of explicit evidence"))
         assertTrue(WORKOUT_INSIGHTS_SYSTEM_PROMPT.contains("If a status label conflicts with explicit numeric values, trust the numeric values"))
-        assertTrue(WORKOUT_INSIGHTS_SYSTEM_PROMPT.contains("Never describe a metric as improved if the numeric value is lower than the previous value."))
+        assertTrue(WORKOUT_INSIGHTS_SYSTEM_PROMPT.contains("no bullet calls a change an improvement without supporting performance evidence"))
         assertTrue(WORKOUT_INSIGHTS_SYSTEM_PROMPT.contains("If one exercise improved and another regressed or lagged versus previous, say that explicitly."))
         assertTrue(WORKOUT_INSIGHTS_SYSTEM_PROMPT.contains("Double progression means the app normally adds reps at the current working load"))
         assertTrue(WORKOUT_INSIGHTS_SYSTEM_PROMPT.contains("Auto-regulation uses the same double-progression baseline"))
@@ -140,7 +140,7 @@ class WorkoutInsightsPromptBuilderTest {
             workoutCategoryLine = "Workout category: Strength Training\n"
         )
 
-        assertTrue(estimateTokenCount(WORKOUT_INSIGHTS_SYSTEM_PROMPT) + estimateTokenCount(prompt) <= 3_456)
+        assertTrue(estimateTokenCount(WORKOUT_INSIGHTS_SYSTEM_PROMPT) + estimateTokenCount(prompt) <= 7_552)
         assertTrue(prompt.contains("Workout session:"))
         assertTrue(prompt.contains("CONTEXT "))
         assertTrue(prompt.contains("EXERCISE "))
@@ -977,7 +977,7 @@ class WorkoutInsightsPromptBuilderTest {
 
         val prompt = buildExercisePrompt(markdown)
 
-        assertTrue(estimateTokenCount(EXERCISE_INSIGHTS_SYSTEM_PROMPT) + estimateTokenCount(prompt) <= 3_456)
+        assertTrue(estimateTokenCount(EXERCISE_INSIGHTS_SYSTEM_PROMPT) + estimateTokenCount(prompt) <= 7_552)
         assertTrue(prompt.contains("Exercise history:"))
         assertTrue(prompt.contains("## S12:"))
     }

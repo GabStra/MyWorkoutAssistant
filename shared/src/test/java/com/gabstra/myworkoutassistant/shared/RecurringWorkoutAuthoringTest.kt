@@ -15,10 +15,12 @@ import org.junit.Test
 class RecurringWorkoutAuthoringTest {
     @Test
     fun `start attach explicit link unlink and detach keep track identity intentional`() {
-        val source = workout("Press", listOf(exercise("Bench"), exercise("Bench")))
+        val progressive = exercise("Bench").copy(progressionMode = ProgressionMode.DOUBLE_PROGRESSION)
+        val source = workout("Press", listOf(progressive, exercise("Bench")))
         val first = RecurringWorkoutAuthoring.startFamily(source, LoadHistoryPolicy.LAST_WORKING_LOAD, "Week 1")
         val firstExercises = first.workoutComponents.filterIsInstance<Exercise>()
 
+        assertTrue(firstExercises.all { it.progressionMode == ProgressionMode.OFF })
         assertEquals(1, first.prescriptionOrdinal)
         assertEquals("Week 1", first.prescriptionLabel)
         assertTrue(firstExercises.all { it.loadHistoryPolicy == LoadHistoryPolicy.LAST_WORKING_LOAD })

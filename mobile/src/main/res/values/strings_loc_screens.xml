@@ -51,6 +51,7 @@
     <string name="loc_scr_resume_from">Resume from:</string>
     <string name="loc_scr_started_at">Started: %1$s</string>
     <string name="loc_scr_last_watch_update">Last watch update: %1$s</string>
+    <string name="choose_weekly_workouts">Choose weekly workouts</string>
     <string name="loc_scr_weekly_progress_settings">Weekly progress settings</string>
     <string name="loc_scr_weekly_progress_settings_body">The workouts you select will count toward weekly progress starting from %1$s until you save a new rule.</string>
     <string name="loc_scr_remove_saved_start_week">Remove saved start week</string>
@@ -69,19 +70,13 @@
     <string name="loc_scr_no_workouts_plan">No workouts in this plan yet.</string>
     <string name="loc_scr_imported_definitions">Imported %1$d exercise definition(s).</string>
     <string name="loc_scr_import_library_error">Couldn\'t import that exercise library.</string>
-    <string name="loc_scr_sync_connecting">Connecting</string>
-    <string name="loc_scr_sync_transferring">Transferring data</string>
-    <string name="loc_scr_sync_processing">Processing data</string>
-    <string name="loc_scr_sync_complete">Sync complete</string>
-    <string name="loc_scr_sync_movement_error">Sync stopped: a movement file is missing or invalid. Restore the movement data, then sync again.</string>
-    <string name="loc_scr_sync_phase_with_profile">%1$s · %2$s</string>
     <string name="loc_scr_select_workout_plan">Select workout plan</string>
     <string name="loc_scr_workout_plan_label">Workout Plan:</string>
     <string name="loc_scr_workout_plan">Workout Plan</string>
     <string name="loc_scr_create">Create</string>
     <string name="loc_scr_save_recurring_error">Could not save recurring workout changes.</string>
     <string name="loc_scr_reorder_prescriptions_error">Could not reorder prescriptions.</string>
-    <string name="loc_scr_tab_status">Status</string>
+    <string name="loc_scr_tab_status">Calendar</string>
     <string name="loc_scr_tab_workouts">Workouts</string>
     <string name="loc_scr_tab_exercise_library">Exercise Library</string>
     <string name="loc_scr_tab_alarms">Alarms</string>
@@ -145,7 +140,7 @@
     <string name="loc_scr_error_timestamp">Timestamp: %1$s</string>
     <string name="loc_scr_error_stack_trace">Stack Trace:</string>
     <string name="loc_scr_error_stack_trace_clip">Stack Trace</string>
-    <string name="loc_scr_breadcrumb_status">Status</string>
+    <string name="loc_scr_breadcrumb_status">Calendar</string>
     <string name="loc_scr_breadcrumb_workouts">Workouts</string>
     <string name="loc_scr_breadcrumb_exercise_library">Exercise Library</string>
     <string name="loc_scr_breadcrumb_alarms">Alarms</string>
@@ -173,4 +168,9 @@
     <string name="loc_scr_new_equipment">New %1$s</string>
     <string name="loc_scr_edit_equipment">Edit %1$s</string>
     <string name="loc_scr_prescription_n">Prescription %1$d</string>
+    <plurals name="weekly_history_session_count">
+        <item quantity="one">%1$d session</item>
+        <item quantity="other">%1$d sessions</item>
+    </plurals>
+    <string name="connected_watches">Connected watches</string>
 </resources>

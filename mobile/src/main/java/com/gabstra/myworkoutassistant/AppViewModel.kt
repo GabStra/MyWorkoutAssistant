@@ -22,7 +22,8 @@ import com.gabstra.myworkoutassistant.shared.WorkoutStoreValidationException
 import com.gabstra.myworkoutassistant.shared.convertUnassignedPlansToUngroupedWorkouts
 import com.gabstra.myworkoutassistant.shared.isReservedWorkoutPlanName
 import com.gabstra.myworkoutassistant.shared.synchronizeWorkoutPlanMemberships
-import com.gabstra.myworkoutassistant.shared.WorkoutObjectiveVersionResolver
+import com.gabstra.myworkoutassistant.shared.weeklyProgressWorkouts
+import com.gabstra.myworkoutassistant.shared.WeeklyProgressResolver
 import com.gabstra.myworkoutassistant.shared.WeeklyProgressOverride
 import com.gabstra.myworkoutassistant.shared.RecurringWorkoutAuthoring
 import com.gabstra.myworkoutassistant.shared.equipments.AccessoryEquipment
@@ -30,11 +31,8 @@ import com.gabstra.myworkoutassistant.shared.equipments.EquipmentType
 import com.gabstra.myworkoutassistant.shared.equipments.Generic
 import com.gabstra.myworkoutassistant.shared.equipments.WeightLoadedEquipment
 import com.gabstra.myworkoutassistant.shared.validateWorkoutStoreForRuntimeUse
-import com.gabstra.myworkoutassistant.shared.setdata.SetSubCategory
-import com.gabstra.myworkoutassistant.shared.sets.BodyWeightSet
 import com.gabstra.myworkoutassistant.shared.sets.RestSet
 import com.gabstra.myworkoutassistant.shared.sets.Set
-import com.gabstra.myworkoutassistant.shared.sets.WeightSet
 import com.gabstra.myworkoutassistant.shared.ExerciseType
 import com.gabstra.myworkoutassistant.shared.ExerciseDefinition
 import com.gabstra.myworkoutassistant.shared.ExerciseLibraryPackage
@@ -43,9 +41,9 @@ import com.gabstra.myworkoutassistant.shared.effectiveFamilyId
 import com.gabstra.myworkoutassistant.shared.addExerciseDefinition
 import com.gabstra.myworkoutassistant.shared.normalizeExerciseFamilyMovements
 import com.gabstra.myworkoutassistant.shared.normalizedForImport
+import com.gabstra.myworkoutassistant.shared.importDefinitionBindings
 import com.gabstra.myworkoutassistant.shared.normalizeExerciseFamilyMovementOwnership
 import com.gabstra.myworkoutassistant.shared.updateExerciseDefinition
-import com.gabstra.myworkoutassistant.shared.utils.CalibrationHelper
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Exercise
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Rest
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Superset
@@ -73,6 +71,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
+import java.time.DayOfWeek
 import java.util.Calendar
 import java.util.UUID
 
@@ -364,6 +363,8 @@ internal fun resolveWorkoutPlanSelection(
     )
 }
 
+enum class BackupOperation { SAVING, RESTORING }
+
 class AppViewModel(
     application: Application
 ) : AndroidViewModel(application) {
@@ -380,6 +381,20 @@ class AppViewModel(
     }
 
     private val _state = MutableStateFlow(AppState())
+    private val _backupOperation = MutableStateFlow<BackupOperation?>(null)
+    val backupOperation = _backupOperation.asStateFlow()
+
+    fun launchBackup(operation: BackupOperation, action: suspend () -> Unit) {
+        viewModelScope.launch {
+            if (!_backupOperation.compareAndSet(null, operation)) return@launch
+            try {
+                action()
+            } finally {
+                _backupOperation.value = null
+            }
+        }
+    }
+
     private val _isInitialDataLoaded = MutableStateFlow(false)
     private val _workoutStoreValidationError = MutableStateFlow<WorkoutStoreValidationException?>(null)
     private val _completionRecoveryPending = MutableStateFlow<List<UUID>>(emptyList())
@@ -617,6 +632,12 @@ class AppViewModel(
         _updateNotificationFlow.value = System.currentTimeMillis().toString()
     }
 
+    fun scheduleHistorySync(context: Context) {
+        viewModelScope.launch {
+            PhoneToWatchSyncCoordinator.onPhoneDataPersisted(context.applicationContext, explicitHistoryChange = true)
+        }
+    }
+
     fun clearWorkoutStoreValidationError() {
         _workoutStoreValidationError.value = null
     }
@@ -791,7 +812,11 @@ class AppViewModel(
             { EquipmentType.ACCESSORY.name },
             appContext.getString(R.string.loc_accessory_equipment_label),
         )
-        val importedDefinitions = exerciseLibrary.exerciseDefinitions.normalizedForImport()
+        val normalized = exerciseLibrary.exerciseDefinitions.normalizedForImport()
+        val bindings = workoutStore.importDefinitionBindings(normalized)
+        val importedDefinitions = normalized.filterNot { definition ->
+            bindings[definition.id]?.let { it.id != definition.id } == true
+        }
         val importedDefinitionsById = importedDefinitions.associateBy { it.id }
         importedDefinitions.forEach { importedDefinition ->
             val existingDefinition = workoutStore.exerciseDefinitions
@@ -852,14 +877,6 @@ class AppViewModel(
      * flow must not substitute another plan for a user-chosen null.
      */
     val effectiveSelectedWorkoutPlanIdFlow: StateFlow<UUID?> = selectedWorkoutPlanIdFlow
-
-    val weeklyProgressOverridesFlow: StateFlow<List<WeeklyProgressOverride>> = workoutStoreFlow
-        .map { it.weeklyProgressOverrides }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = _state.value.workoutStore.weeklyProgressOverrides
-        )
 
     private val _groupedWorkoutHistories = MutableStateFlow<Map<LocalDate, List<WorkoutHistory>>?>(null)
     val groupedWorkoutHistories: StateFlow<Map<LocalDate, List<WorkoutHistory>>?> = _groupedWorkoutHistories.asStateFlow()
@@ -1050,55 +1067,6 @@ class AppViewModel(
         }
     }
 
-    private fun normalizeCalibrationSubcategories(exercise: Exercise): Exercise {
-        val supportsCalibration = exercise.requiresLoadCalibration &&
-            CalibrationHelper.supportsCalibrationForExercise(exercise)
-
-        val normalizedSets = exercise.sets.map { set ->
-            when (set) {
-                is WeightSet -> {
-                    val normalizedSubCategory = when {
-                        set.subCategory == SetSubCategory.CalibrationSet && supportsCalibration ->
-                            SetSubCategory.CalibrationPendingSet
-                        set.subCategory == SetSubCategory.CalibrationSet ->
-                            SetSubCategory.WorkSet
-                        supportsCalibration && set.subCategory == SetSubCategory.WorkSet ->
-                            SetSubCategory.CalibrationPendingSet
-                        !supportsCalibration && set.subCategory == SetSubCategory.CalibrationPendingSet ->
-                            SetSubCategory.WorkSet
-                        else -> set.subCategory
-                    }
-                    if (normalizedSubCategory == set.subCategory) {
-                        set
-                    } else {
-                        set.copy(subCategory = normalizedSubCategory)
-                    }
-                }
-                is BodyWeightSet -> {
-                    val normalizedSubCategory = when {
-                        set.subCategory == SetSubCategory.CalibrationSet && supportsCalibration ->
-                            SetSubCategory.CalibrationPendingSet
-                        set.subCategory == SetSubCategory.CalibrationSet ->
-                            SetSubCategory.WorkSet
-                        supportsCalibration && set.subCategory == SetSubCategory.WorkSet ->
-                            SetSubCategory.CalibrationPendingSet
-                        !supportsCalibration && set.subCategory == SetSubCategory.CalibrationPendingSet ->
-                            SetSubCategory.WorkSet
-                        else -> set.subCategory
-                    }
-                    if (normalizedSubCategory == set.subCategory) {
-                        set
-                    } else {
-                        set.copy(subCategory = normalizedSubCategory)
-                    }
-                }
-                else -> set
-            }
-        }
-
-        return exercise.copy(sets = normalizedSets)
-    }
-
     /**
      * @param repairPlanOnlyMembership true for data loaded from storage, where legacy one-sided
      * plan membership must be backfilled instead of erased. Imported stores are repaired before
@@ -1111,7 +1079,7 @@ class AppViewModel(
     ): WorkoutStore {
         val adjustedWorkouts = adjustWorkouts(newWorkoutStore.workouts)
         val validWorkoutGlobalIds = adjustedWorkouts.map { it.globalId }.toSet()
-        val normalizedWeeklyProgressOverrides = newWorkoutStore.weeklyProgressOverrides
+        fun normalizeRules(rules: List<WeeklyProgressOverride>) = rules
             .groupBy { it.weekStart }
             .values
             .map { overridesForWeek ->
@@ -1129,7 +1097,8 @@ class AppViewModel(
 
         return newWorkoutStore.copy(
             workouts = adjustedWorkouts,
-            weeklyProgressOverrides = normalizedWeeklyProgressOverrides
+            weeklyProgressOverrides = normalizeRules(newWorkoutStore.weeklyProgressOverrides),
+            profileWeeklyProgressOverrides = newWorkoutStore.profileWeeklyProgressOverrides?.let(::normalizeRules),
         ).convertUnassignedPlansToUngroupedWorkouts(repairPlanOnlyMembership)
     }
 
@@ -1176,9 +1145,9 @@ class AppViewModel(
         )
     }
 
-    fun getWeeklyProgressOverride(weekStart: LocalDate): WeeklyProgressOverride? {
-        val canonicalWeekStart = getStartOfWeek(weekStart)
-        return workoutStore.weeklyProgressOverrides
+    fun getWeeklyProgressOverride(weekStart: LocalDate, firstDayOfWeek: DayOfWeek = DayOfWeek.MONDAY): WeeklyProgressOverride? {
+        val canonicalWeekStart = getStartOfWeek(weekStart, firstDayOfWeek)
+        return weeklyOverridesForLocale(workoutStore.effectiveWeeklyProgressOverrides, firstDayOfWeek)
             .asSequence()
             .filter { !it.weekStart.isAfter(canonicalWeekStart) }
             .maxByOrNull { it.weekStart }
@@ -1186,50 +1155,37 @@ class AppViewModel(
 
     fun setWeeklyProgressOverride(
         weekStart: LocalDate,
-        includedWorkoutGlobalIds: kotlin.collections.Set<UUID>
+        includedWorkoutGlobalIds: kotlin.collections.Set<UUID>,
+        firstDayOfWeek: DayOfWeek = DayOfWeek.MONDAY,
     ) {
-        val canonicalWeekStart = getStartOfWeek(weekStart)
-        val eligibleWorkoutGlobalIds = WorkoutObjectiveVersionResolver
-            .effectiveObjectiveVersionsForWeek(
-                workouts = workouts,
-                weekEnd = getEndOfWeek(canonicalWeekStart)
-            )
-            .keys
-        val existingOverrides = workoutStore.weeklyProgressOverrides
-        val cleanedOverrides = existingOverrides
-            .filterNot { it.weekStart == canonicalWeekStart }
+        val canonicalWeekStart = getStartOfWeek(weekStart, firstDayOfWeek)
+        val goals = WeeklyProgressResolver.goalsForWeek(workoutStore.weeklyProgressWorkouts(), canonicalWeekStart.plusDays(6))
+        val existingOverrides = workoutStore.effectiveWeeklyProgressOverrides
+        val cleanedOverrides = withoutWeeklyOverridesInWeek(existingOverrides, canonicalWeekStart, firstDayOfWeek)
 
-        if (eligibleWorkoutGlobalIds.isEmpty()) {
+        if (goals.isEmpty()) {
             if (cleanedOverrides != existingOverrides) {
                 setWorkoutStoreState(
-                    workoutStore.copy(weeklyProgressOverrides = cleanedOverrides)
+                    workoutStore.copy(profileWeeklyProgressOverrides = cleanedOverrides)
                 )
             }
             return
         }
 
-        val normalizedIncludedWorkoutGlobalIds = includedWorkoutGlobalIds
-            .asSequence()
-            .filter { it in eligibleWorkoutGlobalIds }
-            .distinct()
+        val normalizedIncludedWorkoutGlobalIds = goals.filter { it.includedBy(includedWorkoutGlobalIds) }
+            .flatMap { it.globalIds }
             .sortedBy { it.toString() }
-            .toList()
-
-        val previousEffectiveIncludedWorkoutGlobalIds = cleanedOverrides
-            .asSequence()
+        val previousSelection = weeklyOverridesForLocale(cleanedOverrides, firstDayOfWeek)
             .filter { !it.weekStart.isAfter(canonicalWeekStart) }
             .maxByOrNull { it.weekStart }
-            ?.includedWorkoutGlobalIds
-            ?.asSequence()
-            ?.filter { it in eligibleWorkoutGlobalIds }
-            ?.distinct()
-            ?.toSet()
-            ?: eligibleWorkoutGlobalIds
+            ?.includedWorkoutGlobalIds?.toSet()
+        val previousEffectiveIncludedWorkoutGlobalIds = goals.filter { it.includedBy(previousSelection) }
+            .flatMapTo(mutableSetOf()) { it.globalIds }
 
         if (normalizedIncludedWorkoutGlobalIds.toSet() == previousEffectiveIncludedWorkoutGlobalIds) {
             if (cleanedOverrides != existingOverrides) {
                 setWorkoutStoreState(
-                    workoutStore.copy(weeklyProgressOverrides = cleanedOverrides)
+                    workoutStore.copy(profileWeeklyProgressOverrides = cleanedOverrides)
                 )
             }
             return
@@ -1242,22 +1198,23 @@ class AppViewModel(
 
         if (updatedOverrides != existingOverrides) {
             setWorkoutStoreState(
-                workoutStore.copy(weeklyProgressOverrides = updatedOverrides)
+                workoutStore.copy(profileWeeklyProgressOverrides = updatedOverrides)
             )
         }
     }
 
-    fun clearWeeklyProgressOverride(weekStart: LocalDate) {
-        val canonicalWeekStart = getStartOfWeek(weekStart)
-        val updatedOverrides = workoutStore.weeklyProgressOverrides
-            .filterNot { it.weekStart == canonicalWeekStart }
+    fun clearWeeklyProgressOverride(weekStart: LocalDate, firstDayOfWeek: DayOfWeek = DayOfWeek.MONDAY) {
+        val canonicalWeekStart = getStartOfWeek(weekStart, firstDayOfWeek)
+        val updatedOverrides = withoutWeeklyOverridesInWeek(
+            workoutStore.effectiveWeeklyProgressOverrides, canonicalWeekStart, firstDayOfWeek,
+        )
 
-        if (updatedOverrides.size == workoutStore.weeklyProgressOverrides.size) {
+        if (updatedOverrides.size == workoutStore.effectiveWeeklyProgressOverrides.size) {
             return
         }
 
         setWorkoutStoreState(
-            workoutStore.copy(weeklyProgressOverrides = updatedOverrides)
+            workoutStore.copy(profileWeeklyProgressOverrides = updatedOverrides)
         )
     }
     
@@ -1383,10 +1340,16 @@ class AppViewModel(
             .map { it.globalId }
             .toSet()
 
+        // Keep the exact versions needed to interpret recorded sets, not launchable templates.
+        val archivedGlobals = workouts.filter { it.globalId in globalIdsToDelete && it.recurringSessionId != null }
+            .mapTo(mutableSetOf()) { it.globalId }
         val remainingWorkouts = workouts
-            .filterNot { workout ->
-                workout.id in workoutIdsToDelete ||
-                    (globalIdsToDelete.isNotEmpty() && workout.globalId in globalIdsToDelete)
+            .mapNotNull { workout ->
+                when (workout.globalId) {
+                    in archivedGlobals -> workout.copy(isActive = false, enabled = false, workoutPlanId = null)
+                    in globalIdsToDelete -> null
+                    else -> workout
+                }
             }
             .mapIndexed { index, workout -> workout.copy(order = index) }
 
@@ -1396,6 +1359,11 @@ class AppViewModel(
             workoutStore.copy(workouts = remainingWorkouts)
                 .synchronizeWorkoutPlanMemberships()
         )
+        val session = currentScreenData as? ScreenData.SessionPrescriptions
+        if (session != null && remainingWorkouts.none { it.isActive && it.recurringSessionId == session.sessionId }) {
+            // The session has no more templates to manage. Its recordings remain in Calendar.
+            goBack()
+        }
     }
 
     private fun applyWorkoutUpdate(

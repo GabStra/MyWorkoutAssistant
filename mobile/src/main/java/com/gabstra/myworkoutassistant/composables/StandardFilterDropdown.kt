@@ -194,7 +194,7 @@ fun <T> StandardFilterDropdown(
                                             .padding(horizontal = 16.dp, vertical = 12.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Text(
+                                        SeparatedText(
                                             maxLines = itemMaxLines,
                                             modifier = Modifier
                                                 .weight(1f)

@@ -5,10 +5,13 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
+import androidx.room.Update
 import java.util.UUID
 
 @Dao
 interface RestHistoryDao {
+    @Update
+    suspend fun update(row: RestHistory)
     @Query("SELECT * FROM rest_history WHERE workoutHistoryId = :workoutHistoryId")
     suspend fun getByWorkoutHistoryId(workoutHistoryId: UUID): List<RestHistory>
 

@@ -6,6 +6,8 @@ import com.gabstra.myworkoutassistant.shared.AppBackup
 import com.gabstra.myworkoutassistant.shared.ProfileBackup
 import com.gabstra.myworkoutassistant.shared.WorkoutStore
 import com.gabstra.myworkoutassistant.shared.fromJSONToFullBackup
+import com.gabstra.myworkoutassistant.shared.isFullBackupDocument
+import com.gabstra.myworkoutassistant.shared.readFullBackup
 import com.gabstra.myworkoutassistant.shared.writeFullBackupToJSON
 import java.io.File
 import java.io.IOException
@@ -59,6 +61,15 @@ class FullBackupStreamingTest {
                 writeFullBackupToJSON(backup, writer) { writeMotionCaptureFiles(root, it) }
             }
             val restored = fromJSONToFullBackup(output.readText())
+            check(output.bufferedReader().use(::isFullBackupDocument))
+            var stagedCount = 0
+            val metadata = output.bufferedReader().use { reader ->
+                readFullBackup(reader) { recording ->
+                    assertEquals(restored.motionCaptureFiles[stagedCount++], recording)
+                }
+            }
+            assertEquals(2, stagedCount)
+            assertEquals(restored.copy(motionCaptureFiles = emptyList()), metadata)
             assertEquals(backup.sharedStore, restored.sharedStore)
             assertEquals(backup.activeProfileId, restored.activeProfileId)
             assertEquals(backup.profiles.single().profileName, restored.profiles.single().profileName)

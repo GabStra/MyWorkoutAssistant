@@ -39,6 +39,8 @@ object PhoneToWearContentDigest {
         // Volatile per-capture identity must never influence the content digest.
         SyncSenderId = null,
         SyncGeneration = null,
+        PhoneCompletedHistoryIds = backup.PhoneCompletedHistoryIds?.sortedBy { it.toString() },
+        PhoneDeletedHistoryIds = backup.PhoneDeletedHistoryIds?.sortedBy { it.toString() },
         WorkoutHistories = backup.WorkoutHistories.sortedBy { it.id.toString() },
         SetHistories = backup.SetHistories.sortedBy { it.id.toString() },
         ExerciseInfos = backup.ExerciseInfos.sortedBy { it.id.toString() },

@@ -15,7 +15,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class PhoneSyncProgressSessionTest {
     @Test
-    fun twoProfileTransactionsKeepOneContinuousProgress() = runBlocking {
+    fun eachProfileHasItsOwnFullProgressRing() = runBlocking {
         val coordinator = PhoneToWatchSyncCoordinator
         try {
             coordinator.onWorkerSyncStopped()
@@ -24,7 +24,7 @@ class PhoneSyncProgressSessionTest {
             val first = withTimeout(5_000) {
                 coordinator.manualSyncUiState.first { it?.phase == SyncPhase.TRANSFERRING }
             }
-            assertEquals(0.5f, first!!.progress, 0.001f)
+            assertEquals(1f, first!!.progress, 0.001f)
             coordinator.updateManualSyncState("first", SyncPhase.PROCESSING, 1f)
             assertTrue(withTimeout(5_000) {
                 coordinator.awaitManualSyncPhaseDisplayed("first", SyncPhase.PROCESSING)
@@ -34,14 +34,14 @@ class PhoneSyncProgressSessionTest {
             coordinator.onTransactionStarted("second", hasFollowUp = false)
             coordinator.updateManualSyncState("second", SyncPhase.TRANSFERRING, 0f)
             val continuing = withTimeout(5_000) {
-                coordinator.manualSyncUiState.first { it?.phase == SyncPhase.TRANSFERRING && it.progress == 0.5f }
+                coordinator.manualSyncUiState.first { it?.phase == SyncPhase.TRANSFERRING }
             }
-            assertEquals(0.5f, continuing!!.progress, 0.001f)
+            assertEquals(0f, continuing!!.progress, 0.001f)
             coordinator.updateManualSyncState("second", SyncPhase.TRANSFERRING, 0.5f)
             val second = withTimeout(5_000) {
-                coordinator.manualSyncUiState.first { it?.progress == 0.75f }
+                coordinator.manualSyncUiState.first { it?.progress == 0.5f }
             }
-            assertEquals(0.75f, second!!.progress, 0.001f)
+            assertEquals(0.5f, second!!.progress, 0.001f)
             coordinator.updateManualSyncState("second", SyncPhase.PROCESSING, 1f)
             assertTrue(withTimeout(5_000) {
                 coordinator.awaitManualSyncPhaseDisplayed("second", SyncPhase.PROCESSING)
@@ -51,17 +51,23 @@ class PhoneSyncProgressSessionTest {
         }
     }
 
-    /**
-     * The watch reports raw per-profile chunk progress; the phone maps it once, displays the
-     * aggregate, and acknowledges that same aggregate. Re-feeding the aggregate through the
-     * worker's raw-progress path would map it twice and desynchronise the two loaders.
-     */
+    /** The wire value is aggregate; both loaders display the local fraction exactly once. */
     @Test
     fun watchAcknowledgedProgressIsPublishedOnceAndStaysVisible() = runBlocking {
         val coordinator = PhoneToWatchSyncCoordinator
         try {
             coordinator.onWorkerSyncStopped()
             coordinator.onTransactionStarted("acknowledged", hasFollowUp = true)
+            coordinator.expectWearTransferStart("acknowledged")
+            coordinator.acceptWearProgress("acknowledged", SyncPhase.TRANSFERRING, 0f)
+            val partial = coordinator.acceptWearProgress("acknowledged", SyncPhase.TRANSFERRING, 0.4f)
+            assertNotNull(partial?.displayAtMillis)
+            assertEquals(0.2f, partial!!.progress, 0.001f)
+            withTimeout(5_000) {
+                coordinator.manualSyncUiState.first {
+                    it?.phase == SyncPhase.TRANSFERRING && it.progress == 0.4f
+                }
+            }
 
             val acknowledged = coordinator.acceptWearProgress(
                 "acknowledged",
@@ -77,11 +83,11 @@ class PhoneSyncProgressSessionTest {
 
             val displayed = withTimeout(5_000) {
                 coordinator.manualSyncUiState.first {
-                    it?.phase == SyncPhase.TRANSFERRING && it.progress == 0.5f
+                    it?.phase == SyncPhase.TRANSFERRING && it.progress == 1f
                 }
             }
             assertNotNull("The sync screen must still be visible while transferring", displayed)
-            assertEquals(0.5f, displayed!!.progress, 0.001f)
+            assertEquals(1f, displayed!!.progress, 0.001f)
 
             // The screen must also survive the profile hand-over instead of closing between them.
             coordinator.onProfileSyncFinished("acknowledged", hasFollowUp = true)

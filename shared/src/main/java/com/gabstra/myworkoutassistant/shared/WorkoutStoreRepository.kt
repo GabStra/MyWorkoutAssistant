@@ -241,7 +241,7 @@ class WorkoutStoreRepository(
      * Full-backup restore uses this once for the union shared library instead of letting every
      * profile save a profile-filtered copy over it.
      */
-    fun saveSharedContent(workoutStore: WorkoutStore) {
+    fun saveSharedContent(workoutStore: WorkoutStore) = synchronized(storeLock) {
         writeStore(
             File(sharedFilesDir, FILENAME),
             migrateWorkoutStore(workoutStore).sharedContentOnly(),
@@ -254,7 +254,7 @@ class WorkoutStoreRepository(
      * Only meaningful for a split store: a non-split store cannot persist personal settings
      * without also replacing the shared content, which would drop other profiles' workouts.
      */
-    fun savePersonalSettings(workoutStore: WorkoutStore) {
+    fun savePersonalSettings(workoutStore: WorkoutStore) = synchronized(storeLock) {
         check(isSplit) {
             "Personal settings must be saved through a split profile store; shared content " +
                 "must not be rewritten per profile."
@@ -263,6 +263,22 @@ class WorkoutStoreRepository(
             File(filesDir, FILENAME),
             migrateWorkoutStore(workoutStore).personalSettingsOnly(),
         )
+    }
+
+    /** Re-check and update only shared data while holding the same lock as ordinary saves. */
+    fun updateSharedContentAtomically(transform: (WorkoutStore) -> WorkoutStore): WorkoutStore = synchronized(storeLock) {
+        val current = migrateWorkoutStore(readStore(File(sharedFilesDir, FILENAME)) ?: emptyWorkoutStore())
+        val updated = migrateWorkoutStore(transform(current))
+        writeStore(File(sharedFilesDir, FILENAME), updated.sharedContentOnly())
+        updated
+    }
+
+    /** Re-check and update only one profile's personal data without rewriting shared data. */
+    fun updatePersonalSettingsAtomically(transform: (WorkoutStore) -> WorkoutStore): WorkoutStore = synchronized(storeLock) {
+        check(isSplit) { "Personal settings require a split profile store" }
+        val updated = migrateWorkoutStore(transform(getWorkoutStore()))
+        writeStore(File(filesDir, FILENAME), updated.personalSettingsOnly())
+        updated
     }
 
     private fun persist(workoutStore: WorkoutStore) {

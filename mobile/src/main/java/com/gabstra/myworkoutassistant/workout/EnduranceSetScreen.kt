@@ -42,6 +42,7 @@ import com.gabstra.myworkoutassistant.composables.TimedSetExecutionLoadLabel
 import com.gabstra.myworkoutassistant.shared.setdata.EnduranceSetData
 import com.gabstra.myworkoutassistant.shared.sets.MIN_TIMED_DURATION_MILLIS
 import com.gabstra.myworkoutassistant.shared.sets.EnduranceSet
+import com.gabstra.myworkoutassistant.shared.sets.WeightedEffortSet
 import com.gabstra.myworkoutassistant.shared.sets.timedDurationMillisAfterDelta
 import com.gabstra.myworkoutassistant.shared.workout.state.WorkoutState
 import com.gabstra.myworkoutassistant.shared.viewmodels.WorkoutViewModel
@@ -76,20 +77,30 @@ fun EnduranceSetScreen (
 
     var isOverLimit by remember { mutableStateOf(false) }
 
-    val set = state.set as EnduranceSet
+    val setId = state.set.id
+    val autoStart = when (val set = state.set) {
+        is EnduranceSet -> set.autoStart
+        is WeightedEffortSet -> set.autoStart
+        else -> error("EnduranceSetScreen requires an endurance or weighted effort set")
+    }
+    val autoStop = when (val set = state.set) {
+        is EnduranceSet -> set.autoStop
+        is WeightedEffortSet -> set.autoStop
+        else -> error("EnduranceSetScreen requires an endurance or weighted effort set")
+    }
 
     val exercise = remember(state.exerciseId) {
         viewModel.exercisesById[state.exerciseId]!!
     }
     val equipment = remember(state.equipmentId) { state.equipmentId?.let(viewModel::getEquipmentById) }
 
-    var displayStartingDialog by remember(set.id) { mutableStateOf(false) }
-    var countdownValue by remember(set) { mutableIntStateOf(3) }
+    var displayStartingDialog by remember(setId) { mutableStateOf(false) }
+    var countdownValue by remember(setId) { mutableIntStateOf(3) }
 
-    var showStartButton by remember(set.id) {
-        mutableStateOf(!set.autoStart && state.startTime == null && !state.hasBeenExecuted)
+    var showStartButton by remember(setId) {
+        mutableStateOf(!autoStart && state.startTime == null && !state.hasBeenExecuted)
     }
-    var showRepeatButton by remember(set.id) { mutableStateOf(state.hasBeenExecuted) }
+    var showRepeatButton by remember(setId) { mutableStateOf(state.hasBeenExecuted) }
 
     val previousSetStartTimer = remember(state.previousSetData) {
         (state.previousSetData as? EnduranceSetData)?.startTimer
@@ -97,7 +108,7 @@ fun EnduranceSetScreen (
     val comparisonSetStartTimer = remember(state.historicalSetData, previousSetStartTimer) {
         (state.historicalSetData as? EnduranceSetData)?.startTimer ?: previousSetStartTimer
     }
-    var currentSet by remember(set.id) {
+    var currentSet by remember(setId) {
         val setData = state.currentSetData as? EnduranceSetData
         mutableStateOf(setData ?: EnduranceSetData(0, 0, false, false))
     }
@@ -130,7 +141,7 @@ fun EnduranceSetScreen (
         }
     }
 
-    var currentMillis by remember(set.id) { mutableIntStateOf(0) }
+    var currentMillis by remember(setId) { mutableIntStateOf(0) }
     var showStopDialog by remember { mutableStateOf(false) }
 
     fun markSetExecuted() {
@@ -189,7 +200,7 @@ fun EnduranceSetScreen (
     fun EnduranceRunningDisplay(initialMillis: Int) {
         val setData = state.currentSetData as? EnduranceSetData
         val displayMillis = setData?.endTimer ?: initialMillis
-        val overLimit = setData != null && displayMillis >= setData.startTimer && !set.autoStop
+        val overLimit = setData != null && displayMillis >= setData.startTimer && !autoStop
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -270,8 +281,8 @@ fun EnduranceSetScreen (
 
     val isPaused by viewModel.isPaused
 
-    LaunchedEffect(set.id, set.autoStart, isPaused) {
-        if (state.hasBeenExecuted && !viewModel.workoutTimerService.isTimerRegistered(set.id)) {
+    LaunchedEffect(setId, autoStart, isPaused) {
+        if (state.hasBeenExecuted && !viewModel.workoutTimerService.isTimerRegistered(setId)) {
             showStartButton = false
             showRepeatButton = true
             return@LaunchedEffect
@@ -282,14 +293,14 @@ fun EnduranceSetScreen (
             showRepeatButton = false
             // Timer has started - ensure it's registered with service
             // Don't check for completion here - let WorkoutTimerService handle it
-            if (!isPaused && !viewModel.workoutTimerService.isTimerRegistered(set.id)) {
+            if (!isPaused && !viewModel.workoutTimerService.isTimerRegistered(setId)) {
                 // Timer should be running - register if not already registered
                 startTimer()
             }
             return@LaunchedEffect
         }
 
-        if (set.autoStart && !isPaused) {
+        if (autoStart && !isPaused) {
             delay(500)
 
             showCountDownIfEnabled()
@@ -363,10 +374,10 @@ fun EnduranceSetScreen (
                     }
                 }else{
                     IconButton(
-                        modifier = Modifier.size(70.dp).alpha(if(viewModel.workoutTimerService.isTimerRegistered(set.id)) 1f else 0f),
+                        modifier = Modifier.size(70.dp).alpha(if(viewModel.workoutTimerService.isTimerRegistered(setId)) 1f else 0f),
                         onClick = {
                             hapticsViewModel.doGentleVibration()
-                            viewModel.workoutTimerService.unregisterTimer(set.id)
+                            viewModel.workoutTimerService.unregisterTimer(setId)
                             showStopDialog = true
                         },
                         colors = IconButtonDefaults.iconButtonColors(containerColor = MaterialTheme.colorScheme.error),
@@ -428,7 +439,7 @@ fun EnduranceSetScreen (
                     TimedSetExecutionLoadLabel(
                         equipment = equipment,
                         selectedWeight = currentSet.actualWeight,
-                        editable = !set.autoStart && state.startTime == null && !state.hasBeenExecuted,
+                        editable = !autoStart && state.startTime == null && !state.hasBeenExecuted,
                         onWeightSelected = { selectedWeight ->
                             currentSet = currentSet.copy(actualWeight = selectedWeight)
                             state.currentSetData = currentSet
@@ -475,5 +486,4 @@ fun EnduranceSetScreen (
         CountdownOverlayBox(displayStartingDialog, countdownValue)
     }
 }
-
 

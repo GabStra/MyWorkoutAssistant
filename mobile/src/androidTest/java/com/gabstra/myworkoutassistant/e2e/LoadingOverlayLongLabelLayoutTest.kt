@@ -11,6 +11,14 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.semantics.SemanticsProperties
+import com.gabstra.myworkoutassistant.composables.SeparatedText
 import kotlin.math.abs
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.gabstra.myworkoutassistant.composables.LoadingOverlay
@@ -35,6 +43,21 @@ class LoadingOverlayLongLabelLayoutTest {
     private val longLabel = "Sync complete \u00b7 E2E-gated_all_phases_20261126b-2"
 
     @Test
+    fun styledLabelPreservesItsSpansWhenTheSeparatorWraps() {
+        val label = buildAnnotatedString {
+            append("Foundation · ")
+            withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("Progression") }
+        }
+        composeRule.setContent {
+            SeparatedText(label, modifier = Modifier.size(140.dp, 100.dp), style = TextStyle(fontSize = 16.sp))
+        }
+        val text = composeRule.onNodeWithText("Foundation\nProgression").assertIsDisplayed()
+            .fetchSemanticsNode().config[SemanticsProperties.Text].single()
+        val span = text.spanStyles.single()
+        assertTrue(span.item.fontWeight == FontWeight.Bold && text.text.substring(span.start, span.end) == "Progression")
+    }
+
+    @Test
     fun completedOverlayWrapsLongProfileInsideSafePadding() {
         composeRule.setContent {
             MyWorkoutAssistantTheme {
@@ -56,7 +79,7 @@ class LoadingOverlayLongLabelLayoutTest {
 
         val hostBounds = composeRule.onNodeWithTag(hostTag).fetchSemanticsNode().boundsInRoot
         val textBounds = composeRule
-            .onNodeWithText(longLabel, useUnmergedTree = true)
+            .onNodeWithText("Sync complete\nE2E-gated_all_phases_20261126b-2", useUnmergedTree = true)
             .assertIsDisplayed()
             .fetchSemanticsNode()
             .boundsInRoot

@@ -1,6 +1,11 @@
 package com.gabstra.myworkoutassistant.e2e
 
 import android.app.NotificationManager
+import android.content.Intent
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
+import androidx.test.runner.lifecycle.Stage
+import com.gabstra.myworkoutassistant.MainActivity
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.Until
@@ -32,6 +37,42 @@ class WearLeaveWorkoutE2ETest : WearBaseE2ETest() {
      */
     override fun prepareAppStateBeforeLaunch() {
         MultipleSetsAndRestsWorkoutStoreFixture.setupWorkoutStore(context)
+    }
+
+    @Test
+    fun activeWorkout_backgroundAndRecreationDoNotPrompt() {
+        startWorkout(MultipleSetsAndRestsWorkoutStoreFixture.getWorkoutName())
+        check(WearWorkoutStateMutationHelper.completeCurrentSet(device, context, timeoutMs = 15_000))
+        workoutDriver.skipRest()
+        val set = By.descContains(SetValueSemantics.WeightSetTypeDescription)
+        check(device.wait(Until.hasObject(set), 10_000))
+        check(runBlocking { AppDatabase.getDatabase(context).workoutRecordDao().getAll().isNotEmpty() })
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        fun resumedActivity(): MainActivity? {
+            var result: MainActivity? = null
+            instrumentation.runOnMainSync {
+                result = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)
+                    .filterIsInstance<MainActivity>().singleOrNull()
+            }
+            return result
+        }
+        val original = requireNotNull(resumedActivity())
+        device.pressHome()
+        check(device.wait(Until.gone(set), 5_000))
+        context.startActivity(Intent(context, MainActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        })
+        check(device.wait(Until.hasObject(set), 10_000))
+        check(resumedActivity() === original)
+        check(!workoutDriver.waitForRecoveryDialog(1_000))
+        instrumentation.runOnMainSync { original.recreate() }
+        val deadline = SystemClock.uptimeMillis() + 10_000
+        while (SystemClock.uptimeMillis() < deadline && resumedActivity()?.let { it !== original } != true) {
+            SystemClock.sleep(100)
+        }
+        check(requireNotNull(resumedActivity()) !== original)
+        check(device.wait(Until.hasObject(set), 10_000))
+        check(!workoutDriver.waitForRecoveryDialog(1_000))
     }
 
     @Test
@@ -121,6 +162,10 @@ class WearLeaveWorkoutE2ETest : WearBaseE2ETest() {
             }
         ) { "The completed first set should remain persisted in the unfinished session." }
 
+        launchAppFromHome()
+        require(!workoutDriver.waitForRecoveryDialog(1_000)) {
+            "Intentionally leaving must not trigger automatic recovery on relaunch."
+        }
         workoutDriver.openWorkoutDetailAndStartOrResume(
             workoutName = MultipleSetsAndRestsWorkoutStoreFixture.getWorkoutName(),
             timeoutMs = defaultTimeoutMs

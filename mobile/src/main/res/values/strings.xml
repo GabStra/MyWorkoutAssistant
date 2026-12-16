@@ -12,7 +12,10 @@
 <string name="workout_time_for_next_set">Time for your next set</string>
 <string name="workout_in_progress">Workout in progress</string>
 <string name="workout_list_title">Workouts</string>
-<string name="workout_show_disabled_count">Show %1$d disabled</string>
+<plurals name="workout_show_disabled_count">
+        <item quantity="one">Show %1$d disabled</item>
+        <item quantity="other">Show %1$d disabled</item>
+    </plurals>
 <string name="workout_hide_disabled">Hide disabled</string>
 <string name="workout_create_first_hint">Create a workout first, then open it and choose Start recurring session from More.</string>
 <string name="workout_last_completed">Last completed: %1$s</string>
@@ -105,7 +108,7 @@
 <string name="history_error_correct_date">Could not correct the imported workout date.</string>
 <string name="history_running_elapsed">ELAPSED</string>
 <string name="history_running_distance">DISTANCE (%1$s)</string>
-<string name="history_running_avg_pace">AVG PACE (%1$s)</string>
+<string name="history_running_avg_pace">AVG PACE (min/%1$s)</string>
 <string name="history_running_heart_rate">HEART RATE (bpm)</string>
 <string name="history_route_map">Route map</string>
 <string name="history_map_gesture_hint">Pinch to zoom · drag to move</string>
@@ -325,7 +328,10 @@
 <string name="logs_copied">Stack trace copied.</string>
 <string name="sensor_sessions_title">Sensor sessions (%1$d)</string>
 <string name="sensor_no_sessions">No sensor sessions received from the watch yet</string>
-<string name="sensor_segments_count">%1$d segments</string>
+<plurals name="sensor_segments_count">
+        <item quantity="one">%1$d segment</item>
+        <item quantity="other">%1$d segments</item>
+    </plurals>
 <string name="sensor_unfinished">Unfinished</string>
 <string name="sensor_duration_format">%1$d:%2$02d min</string>
 <string name="sensor_session_title">Sensor session</string>
@@ -481,7 +487,15 @@
 <string name="main_read_file_error">Couldn\'t read that file.</string>
 <string name="main_plan_imported_title">Workout plan imported</string>
 <string name="main_import_history_title">Import history</string>
-<string name="main_import_history_sessions_sets">%1$d sessions · %2$d sets</string>
+<string name="main_import_history_sessions_sets">%1$s · %2$s</string>
+<plurals name="main_import_history_sessions">
+    <item quantity="one">%1$d session</item>
+    <item quantity="other">%1$d sessions</item>
+</plurals>
+<plurals name="main_import_history_sets">
+    <item quantity="one">%1$d set</item>
+    <item quantity="other">%1$d sets</item>
+</plurals>
 <string name="main_workout_fallback">Workout</string>
 <string name="main_import_history_duration">" · Duration %1$s"</string>
 <string name="main_importing">Importing…</string>
@@ -497,6 +511,10 @@
 <string name="main_review_data_try_again">Please review your data and try again if needed.</string>
 <string name="main_restore_history_error">Couldn\'t restore workout history from that backup.</string>
 <string name="main_restore_backup_error">Couldn\'t restore that backup.</string>
+<string name="main_restore_history_conflict">Restore stopped because the backup conflicts with workout data or deletions on this device.</string>
+<string name="history_sync_mismatch">Some workout data differs between your phone and watch. Neither copy was overwritten. Review the workout on both devices.</string>
+<string name="history_sync_review">Review workout</string>
+<string name="main_restore_profiles_conflict">Restore stopped because the backup does not include every local profile. Your profiles were not replaced.</string>
 <string name="main_choose_valid_backup">Please choose a valid backup file.</string>
 <string name="main_backup_restored_auto">Backup restored because your local data was empty.</string>
 <string name="main_open_selected_file_error">Couldn\'t open the selected file.</string>
@@ -512,12 +530,15 @@
 <string name="main_model_import_error">Couldn\'t import LiteRT-LM model.</string>
 <string name="main_nothing_to_backup">There\'s nothing to back up yet.</string>
 <string name="main_backup_saved">Backup saved.</string>
+<string name="main_saving_backup">Saving backup…</string>
+<string name="main_restoring_backup">Restoring backup…</string>
 <string name="main_save_backup_error">Couldn\'t save the backup.</string>
 <string name="main_save_backup_title">Save backup</string>
 <string name="main_whole_device_backup_desc">Everything on this phone: every profile with its own history, the shared library, plans and equipment, device settings and sensor recordings.</string>
 <string name="main_whole_device_backup">Whole device backup</string>
-<string name="main_generator_backup_desc">One profile in the shape the workout generator reads. Generates a plan for that person only.</string>
-<string name="main_generator_backup">For the workout generator (%1$s)</string>
+<string name="main_generator_backup_desc">Active profile only: exercise library, equipment and completed training history. No motion recordings, GPS routes, raw sensor samples or app settings. For planning only, not restore.</string>
+    <string name="main_generator_backup">Export for workout MCP (%1$s)</string>
+    <string name="main_planning_export_saved">Planning file saved</string>
 <string name="main_wear_not_installed">Wear app is not installed or reachable. Sync will retry in the background.</string>
 <string name="main_workout_export_saved">Workout export saved to Downloads.</string>
 <string name="main_export_plan_error">Couldn\'t export the workout plan.</string>
@@ -564,13 +585,13 @@
 <string name="dialog_suggest_next_prescription">Suggest the next recurring prescription</string>
 <string name="dialog_manage_recurring_session">Manage recurring session</string>
 <string name="dialog_session_name">Session name</string>
-<string name="dialog_recurring_session_explanation">Each recurring session progresses independently. Completing a later prescription moves the suggestion to the step after it; earlier prescriptions are not marked complete.</string>
+<string name="dialog_recurring_session_explanation">History and charts include every prescription in this session. Suggestions start with the first unfinished prescription in the current cycle.</string>
 <string name="dialog_enter_session_name_error">Enter a session name.</string>
 <string name="dialog_rename_session">Rename session</string>
 <string name="dialog_prescription_label">Prescription label</string>
 <string name="dialog_save_label">Save label</string>
 <string name="dialog_make_standalone">Make standalone workout</string>
-<string name="dialog_make_standalone_description">Keep this workout and its history. Remove it from this session and stop sharing weights with the session.</string>
+<string name="dialog_make_standalone_description">Keep past recordings in this session. Future workouts will have a separate history and will no longer share weights with this session.</string>
 <string name="dialog_add_existing_workout">Add existing workout</string>
 <string name="dialog_workout_ordinal">%1$s · Workout %2$d</string>
 <string name="dialog_after_adding_hint">After adding it, open the workout\'s exercises to edit planned sets and reps.</string>
@@ -658,7 +679,10 @@
 <string name="equipment_max_additional_weights">Maximum Additional Weights</string>
 <string name="equipment_max_additional_plates">Maximum Additional Plates</string>
 <string name="equipment_extra_weights">Extra Weights</string>
-<string name="equipment_weights_count">%1$d weights</string>
+<plurals name="equipment_weight_count">
+        <item quantity="one">%1$d weight</item>
+        <item quantity="other">%1$d weights</item>
+    </plurals>
 <plurals name="equipment_pair_count">
     <item quantity="one">%1$d pair</item>
     <item quantity="other">%1$d pairs</item>
@@ -667,9 +691,13 @@
     <item quantity="one">%1$d plate pair</item>
     <item quantity="other">%1$d plate pairs</item>
 </plurals>
-<string name="equipment_weight_entry">%1$d) %2$skg</string>
+<plurals name="equipment_plate_count">
+    <item quantity="one">%1$d plate</item>
+    <item quantity="other">%1$d plates</item>
+</plurals>
+<string name="equipment_weight_entry">%1$d) %2$s kg</string>
 <string name="equipment_plate_entry">%1$d) %2$s kg • %3$s mm</string>
-<string name="equipment_plate_entry_compact">%1$d) %2$skg - %3$smm</string>
+<string name="equipment_plate_entry_compact">%1$d) %2$s kg - %3$s mm</string>
 <string name="equipment_remove_weight">Remove Weight</string>
 <string name="equipment_remove_plate">Remove Plate</string>
 <string name="equipment_remove_plate_lowercase">Remove plate</string>
@@ -730,4 +758,13 @@
 <string name="completion_recovery_apply_title">Apply recorded session?</string>
 <string name="completion_recovery_apply_message">This completed session may have changed sets you later edited. Applying it now uses the recorded session results and can replace those later edits. Your workout history is kept either way.</string>
 <string name="completion_recovery_apply">Apply recorded session</string>
+    <string name="phone_running_unavailable">Running tracking is not available on the phone. Use your Wear OS watch to record this run.</string>
+    <string name="phone_running_skip">Skip this exercise</string>
+    <string name="workout_save_failed_retry">Could not save the workout. Try again.</string>
+    <string name="workout_reps_or_time">REPS / TIME</string>
+    <string name="all_prescriptions">All prescriptions</string>
+    <string name="delete_prescriptions_message">Removing prescriptions keeps their history. Any selected standalone workouts and their history will be deleted.</string>
+    <string name="clear_session_history_message">Delete all recorded sessions across all prescriptions, including those outside the current filters? This cannot be undone.</string>
+    <string name="remove_prescriptions_keep_history">Remove the selected prescriptions? Recorded sessions and sets will stay in History.</string>
+    <string name="delete_prescription_count">Delete %1$d prescriptions?</string>
 </resources>

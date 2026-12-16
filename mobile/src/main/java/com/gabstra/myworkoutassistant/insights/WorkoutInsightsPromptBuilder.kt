@@ -9,7 +9,7 @@ import com.gabstra.myworkoutassistant.shared.Workout
 import com.gabstra.myworkoutassistant.shared.WorkoutHistory
 import com.gabstra.myworkoutassistant.shared.WorkoutHistoryDao
 import com.gabstra.myworkoutassistant.shared.WorkoutHistoryOrigin
-import com.gabstra.myworkoutassistant.shared.WorkoutManager
+import com.gabstra.myworkoutassistant.shared.historiesForSession
 import com.gabstra.myworkoutassistant.shared.WorkoutRecordDao
 import com.gabstra.myworkoutassistant.shared.WorkoutStore
 import com.gabstra.myworkoutassistant.shared.export.ExerciseHistoryMarkdownResult
@@ -420,7 +420,7 @@ suspend fun buildWorkoutSessionInsightsPrompt(
                 ?.let { "$it\n" }
                 .orEmpty()
             val workoutLabel = buildWorkoutInsightLabel(
-                workoutName = workout?.name,
+                workoutName = workoutHistory.recordedWorkoutName ?: workout?.name,
                 workoutCategoryLine = workoutCategoryLine
             )
             val userAge = workoutStore.birthDateYear
@@ -446,17 +446,10 @@ suspend fun buildWorkoutSessionInsightsPrompt(
                 }
                 ?.distinct()
                 ?.singleOrNull()
-            // Workouts are versioned copy-on-write: every edit creates a new id with the
-            // same globalId, and each session is recorded against the version that ran it.
-            // "Same workout" therefore means same globalId — matching by the current
-            // version's id alone splits history across edits.
-            val equivalentWorkoutIds = workout
-                ?.let { current -> WorkoutManager.workoutVersionIds(current, workoutStore.workouts) }
-                ?: listOf(workoutHistory.workoutId)
+            val sessionHistories = workout?.let { workoutHistoryDao.historiesForSession(it, workoutStore.workouts) }
+                ?: workoutHistoryDao.getSessionHistories(workoutHistory.recurringSessionId, listOf(workoutHistory.globalId))
             suspend fun recentEquivalentPreviousSessions(limit: Int): List<com.gabstra.myworkoutassistant.shared.WorkoutHistory> =
-                equivalentWorkoutIds.flatMap { equivalentId ->
-                    workoutHistoryDao.getWorkoutsByWorkoutId(equivalentId)
-                }.distinctBy { it.id }
+                sessionHistories
                     .filter { it.id != workoutHistory.id && it.isDone && it.isAtOrBeforeSession(workoutHistory) }
                     .sortedWith(
                         compareByDescending<com.gabstra.myworkoutassistant.shared.WorkoutHistory> { it.date }
@@ -467,9 +460,7 @@ suspend fun buildWorkoutSessionInsightsPrompt(
                     ).take(limit)
 
             val previousSessions = recentEquivalentPreviousSessions(WorkoutSessionFactsBuilder.MAX_PREVIOUS_SESSIONS)
-            val historySessions = equivalentWorkoutIds.flatMap { equivalentId ->
-                workoutHistoryDao.getWorkoutsByWorkoutId(equivalentId)
-            }.distinctBy { it.id }
+            val historySessions = sessionHistories
                 // Imported sessions carry only a date, so compare calendar dates and
                 // order real start times first instead of trusting placeholders.
                 .filter { it.id != workoutHistory.id && it.isAtOrBeforeSession(workoutHistory) }

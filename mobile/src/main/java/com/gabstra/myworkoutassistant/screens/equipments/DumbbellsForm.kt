@@ -1,9 +1,10 @@
 package com.gabstra.myworkoutassistant.screens.equipments
 
+import com.gabstra.myworkoutassistant.composables.styledMetricSuffixes
+import com.gabstra.myworkoutassistant.ui.theme.tertiaryContent
 import com.gabstra.myworkoutassistant.composables.BreadcrumbScaffold
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -99,9 +100,9 @@ fun DumbbellsForm(
                 ),
                 title = {
                     Text(
+                        maxLines = 2,
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .basicMarquee(iterations = Int.MAX_VALUE),
+                            .fillMaxWidth(),
                         color = MaterialTheme.colorScheme.onBackground,
                         textAlign = TextAlign.Center,
                         text = if (dumbbells == null) stringResource(R.string.equipment_insert_dumbbell_pair) else stringResource(R.string.equipment_edit_dumbbell_pair)
@@ -182,7 +183,7 @@ fun DumbbellsForm(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(stringResource(R.string.equipment_weight_entry, index + 1, dumbbell.weight), style = MaterialTheme.typography.bodyMedium)
+                        Text(styledMetricSuffixes(stringResource(R.string.equipment_weight_entry, index + 1, dumbbell.weight), MaterialTheme.colorScheme.tertiaryContent, "kg"), style = MaterialTheme.typography.bodyMedium)
                         IconButton(
                             modifier = Modifier.size(32.dp),
                             onClick = {
@@ -198,7 +199,7 @@ fun DumbbellsForm(
 
             CollapsibleSection(
                 title = stringResource(R.string.equipment_extra_weights),
-                summary = stringResource(R.string.equipment_weights_count, extraWeightsState.value.size),
+                summary = pluralStringResource(R.plurals.equipment_weight_count, extraWeightsState.value.size, extraWeightsState.value.size),
                 expanded = expandedExtraWeights,
                 onToggle = { expandedExtraWeights = !expandedExtraWeights },
                 expandedContentSpacing = Spacing.sm,
@@ -214,7 +215,7 @@ fun DumbbellsForm(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(stringResource(R.string.equipment_weight_entry, index + 1, plate.weight),
+                        Text(styledMetricSuffixes(stringResource(R.string.equipment_weight_entry, index + 1, plate.weight), MaterialTheme.colorScheme.tertiaryContent, "kg"),
                             style = MaterialTheme.typography.bodyMedium
                         )
                         IconButton(

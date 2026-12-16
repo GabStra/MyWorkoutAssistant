@@ -32,11 +32,14 @@ import androidx.wear.compose.material3.Text
 import com.gabstra.myworkoutassistant.presentation.theme.MyWorkoutAssistantTheme
 import com.gabstra.myworkoutassistant.preview.WearDevicePreviews
 import com.gabstra.myworkoutassistant.shared.MediumDarkGray
+import com.gabstra.myworkoutassistant.shared.fitSeparatedLabel
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 private const val CompletionIconWidthFraction = 0.4f
 private const val MinimumIconWidthFraction = 0.2f
+// A stack occupying 60% of the safe diameter leaves an 80% chord for its labels.
+private const val CompletionStackHeightFraction = 0.6f
 private const val MinimumTextWidthFraction = 0.5f
 private val RoundScreenEdgeInset = 10.dp
 private val CompletionIconSpacing = 8.dp
@@ -91,6 +94,7 @@ fun FullScreenLoadingIndicator(
      * short status headline in [text] so both remain readable on a round display.
      */
     failureGuidance: String? = null,
+    animateText: Boolean = true,
     content: @Composable () -> Unit = {},
 ) {
     // The indeterminate CircularProgressIndicator runs an infinite transition, so a
@@ -134,7 +138,7 @@ fun FullScreenLoadingIndicator(
         } else {
             RoundScreenContent(
                 status = text,
-                animateStatus = !completed,
+                animateStatus = animateText && !completed,
                 statusMaxLines = StatusMaxLines,
                 detail = detailText,
                 showCompletionIcon = completed,
@@ -183,10 +187,13 @@ private fun RoundScreenContent(
             }.firstOrNull()?.measure(Constraints(maxWidth = maxTextWidth))
             val contentHeight = contentPlaceable?.height ?: 0
 
+            fun fittedStatus(text: String, width: Int): String =
+                textMeasurer.fitSeparatedLabel(if (animateStatus) "$text..." else text, statusStyle, width)
+
             fun textHeightAt(width: Int): Int {
                 val statusHeight = status?.let {
                     textMeasurer.measure(
-                        text = AnnotatedString(if (animateStatus) "$it..." else it),
+                        text = AnnotatedString(fittedStatus(it, width)),
                         style = statusStyle,
                         overflow = TextOverflow.Ellipsis,
                         maxLines = statusMaxLines,
@@ -194,11 +201,12 @@ private fun RoundScreenContent(
                     ).size.height
                 } ?: 0
                 val detailHeight = detail?.let {
+                    val fitted = textMeasurer.fitSeparatedLabel(it, detailStyle, width)
                     textMeasurer.measure(
-                        text = AnnotatedString(it),
+                        text = AnnotatedString(fitted),
                         style = detailStyle,
                         overflow = TextOverflow.Ellipsis,
-                        maxLines = DetailMaxLines,
+                        maxLines = if (fitted == it) DetailMaxLines else DetailMaxLines + 1,
                         constraints = Constraints(maxWidth = width),
                     ).size.height
                 } ?: 0
@@ -224,10 +232,12 @@ private fun RoundScreenContent(
                     stackHeight += iconSpacing
                 }
 
-                val maxStackHeight = (safeRadius * 2).roundToInt()
+                val maxStackHeight = (safeRadius * 2 * CompletionStackHeightFraction).roundToInt()
                 if (iconSize > minimumIconSize && stackHeight > maxStackHeight) {
+                    val previousSize = iconSize
                     iconSize = (iconSize - (stackHeight - maxStackHeight))
                         .coerceAtLeast(minimumIconSize)
+                    stackHeight -= previousSize - iconSize
                 }
 
                 val halfExtent = stackHeight / 2f
@@ -254,10 +264,11 @@ private fun RoundScreenContent(
             }
 
             val statusPlaceable = status?.let { statusText ->
+                val fitted = fittedStatus(statusText, textWidth)
                 subcompose(RoundContentSlot.Status) {
                     if (animateStatus) {
                         LoadingText(
-                            baseText = statusText,
+                            baseText = fitted.removeSuffix("..."),
                             modifier = Modifier.fillMaxWidth(),
                             style = statusStyle,
                             maxLines = statusMaxLines,
@@ -265,7 +276,7 @@ private fun RoundScreenContent(
                         )
                     } else {
                         Text(
-                            text = statusText,
+                            text = fitted,
                             modifier = Modifier.fillMaxWidth(),
                             style = statusStyle,
                             maxLines = statusMaxLines,
@@ -277,12 +288,13 @@ private fun RoundScreenContent(
             }
 
             val detailPlaceable = detail?.let { detailText ->
+                val fitted = textMeasurer.fitSeparatedLabel(detailText, detailStyle, textWidth)
                 subcompose(RoundContentSlot.Detail) {
                     Text(
-                        text = detailText,
+                        text = fitted,
                         modifier = Modifier.fillMaxWidth(),
                         style = detailStyle,
-                        maxLines = DetailMaxLines,
+                        maxLines = if (fitted == detailText) DetailMaxLines else DetailMaxLines + 1,
                         overflow = TextOverflow.Ellipsis,
                         textAlign = TextAlign.Center,
                     )
@@ -351,6 +363,7 @@ private fun RoundScreenFailureContent(
     val statusStyle = MaterialTheme.typography.titleMedium
     val guidanceStyle = MaterialTheme.typography.bodyMedium
     val detailStyle = MaterialTheme.typography.bodyMedium
+    val textMeasurer = rememberTextMeasurer()
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val widthPx = constraints.maxWidth
@@ -383,7 +396,7 @@ private fun RoundScreenFailureContent(
                 ),
             ) {
                 status?.let { statusText ->
-                    Text(
+                    SeparatedText(
                         text = statusText,
                         modifier = Modifier.fillMaxWidth(),
                         style = statusStyle,
@@ -393,7 +406,9 @@ private fun RoundScreenFailureContent(
                 }
                 detail?.let { detailText ->
                     Text(
-                        text = detailText,
+                        text = textMeasurer.fitSeparatedLabel(
+                            detailText, detailStyle, widthPx - 2 * with(density) { horizontalInset.roundToPx() },
+                        ),
                         modifier = Modifier.fillMaxWidth(),
                         style = detailStyle,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,

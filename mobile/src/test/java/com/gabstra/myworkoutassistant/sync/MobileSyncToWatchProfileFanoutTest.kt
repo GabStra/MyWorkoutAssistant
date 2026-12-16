@@ -3,6 +3,8 @@ package com.gabstra.myworkoutassistant.sync
 import com.gabstra.myworkoutassistant.shared.Workout
 import com.gabstra.myworkoutassistant.shared.WorkoutStore
 import com.gabstra.myworkoutassistant.shared.WorkoutStoreRepository
+import com.gabstra.myworkoutassistant.shared.AppBackup
+import com.gabstra.myworkoutassistant.shared.sync.PhoneToWearContentDigest
 import com.gabstra.myworkoutassistant.shared.profile.UserProfile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -14,6 +16,32 @@ import java.time.LocalDate
 import java.util.UUID
 
 class MobileSyncToWatchProfileFanoutTest {
+
+    @Test
+    fun `changing one personal profile leaves the other confirmed`() {
+        val alice = UserProfile(id = "profile-alice", name = "Alice")
+        val bob = UserProfile(id = "profile-bob", name = "Bob")
+        fun backup(profile: UserProfile, weight: Double) = AppBackup(
+            WorkoutStore = WorkoutStore(birthDateYear = 1990, weightKg = weight, progressionPercentageAmount = 0.0),
+            WorkoutHistories = emptyList(), SetHistories = emptyList(), ExerciseInfos = emptyList(),
+            WorkoutSchedules = emptyList(), WorkoutRecords = emptyList(), ExerciseSessionProgressions = emptyList(),
+            ProfileId = profile.id, ProfileName = profile.name,
+        )
+        val confirmed = mapOf(
+            alice.id to PhoneToWearContentDigest.of(backup(alice, 60.0)),
+            bob.id to PhoneToWearContentDigest.of(backup(bob, 80.0)),
+        )
+        val current = mapOf(
+            alice.id to PhoneToWearContentDigest.of(backup(alice, 61.0)),
+            bob.id to PhoneToWearContentDigest.of(backup(bob, 80.0)),
+        )
+        val jobs = planProfileSyncJobsForTargets(
+            listOf(alice, bob), listOf(WatchSyncTarget("watch", "install")),
+            digestOf = { current[it.id] },
+            isConfirmed = { _, profile, digest -> confirmed[profile.id] == digest },
+        )
+        assertEquals(listOf(alice.id), jobs.map { it.profileId })
+    }
 
     @Test
     fun `global sync pins one ordered job per distinct profile without an active-profile fallback`() {

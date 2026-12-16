@@ -1,6 +1,5 @@
 package com.gabstra.myworkoutassistant.screens.equipments
 
-import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -48,8 +47,9 @@ fun CardioMachineForm(
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
                 title = {
                     Text(
+                        maxLines = 2,
                         text = if (cardioMachine == null) stringResource(R.string.equipment_create_cardio_machine) else stringResource(R.string.equipment_edit_cardio_machine),
-                        modifier = Modifier.fillMaxWidth().basicMarquee(iterations = Int.MAX_VALUE),
+                        modifier = Modifier.fillMaxWidth(),
                         color = MaterialTheme.colorScheme.onBackground,
                         textAlign = TextAlign.Center,
                     )

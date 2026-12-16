@@ -54,6 +54,9 @@ fun WorkoutsGearTab(
     onAccessorySelectionModeChange: (Boolean) -> Unit
 ) {
     val scrollState = rememberScrollState()
+    val creatableEquipmentTypes = EquipmentType.entries.filter {
+        it != EquipmentType.GENERIC && it != EquipmentType.ACCESSORY && it != EquipmentType.IRONNECK
+    }
 
     Column(
         modifier = Modifier
@@ -74,9 +77,7 @@ fun WorkoutsGearTab(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 GenericButtonWithMenu(
-                    menuItems = EquipmentType.entries.filter {
-                        it != EquipmentType.GENERIC && it != EquipmentType.ACCESSORY
-                    }.map { equipmentType ->
+                    menuItems = creatableEquipmentTypes.map { equipmentType ->
                         MenuItem(
                             stringResource(
                                 R.string.loc_scr_add_equipment_named,
@@ -149,9 +150,7 @@ fun WorkoutsGearTab(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 GenericButtonWithMenu(
-                    menuItems = EquipmentType.entries.filter {
-                        it != EquipmentType.GENERIC && it != EquipmentType.ACCESSORY
-                    }.map { equipmentType ->
+                    menuItems = creatableEquipmentTypes.map { equipmentType ->
                         MenuItem(
                             stringResource(
                                 R.string.loc_scr_add_equipment_named,

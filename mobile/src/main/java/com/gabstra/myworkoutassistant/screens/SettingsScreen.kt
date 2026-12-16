@@ -1,5 +1,8 @@
 package com.gabstra.myworkoutassistant.screens
 
+import com.gabstra.myworkoutassistant.shared.workout.presentation.groupWorkoutsForPresentation
+import com.gabstra.myworkoutassistant.shared.workout.presentation.sessionDisplayName
+import com.gabstra.myworkoutassistant.ui.theme.errorContent
 import com.gabstra.myworkoutassistant.composables.BreadcrumbScaffold
 
 import android.widget.Toast
@@ -13,7 +16,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardOptions
@@ -47,8 +52,10 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -161,11 +168,11 @@ internal fun setVisibleIds(selectedIds: Set<UUID>?, allIds: Set<UUID>, ids: Set<
 
 internal fun setGroupedWorkoutVisibility(
     planIds: Set<UUID>?, workoutIds: Set<UUID>?, allPlanIds: Set<UUID>, allWorkoutIds: Set<UUID>,
-    planId: UUID, groupIds: Set<UUID>, workoutId: UUID, visible: Boolean,
+    planId: UUID, groupIds: Set<UUID>, sessionIds: Set<UUID>, visible: Boolean,
 ): Pair<Set<UUID>?, Set<UUID>?> {
     val planSelected = planIds == null || planId in planIds
     val currentWorkouts = if (visible && !planSelected) setVisibleIds(workoutIds, allWorkoutIds, groupIds, false) else workoutIds
-    val updated = setVisibleIds(currentWorkouts, allWorkoutIds, setOf(workoutId), visible)
+    val updated = setVisibleIds(currentWorkouts, allWorkoutIds, sessionIds, visible)
     val anySelected = groupIds.any { updated == null || it in updated }
     return setVisibleIds(planIds, allPlanIds, setOf(planId), anySelected) to updated
 }
@@ -226,9 +233,11 @@ fun SettingsScreen(
     ) -> Unit,
     onClearLiteRtModel: () -> Unit,
     isSaving: Boolean = false,
-    isImportingLiteRtModel: Boolean = false
+    isImportingLiteRtModel: Boolean = false,
+    scrollState: ScrollState = rememberScrollState(),
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val coroutineScope = rememberCoroutineScope()
     // Health Connect belongs to one profile, so another profile must not read its values.
     // The owner can be changed from the profiles card below, hence the revision key.
@@ -302,7 +311,7 @@ fun SettingsScreen(
         if (isFetchingRemoteModels) return
         val baseUrl = remoteBaseUrlState.value.trim()
         if (baseUrl.isBlank()) {
-            remoteModelsError = context.getString(R.string.settings_enter_base_url)
+            remoteModelsError = resources.getString(R.string.settings_enter_base_url)
             return
         }
         isFetchingRemoteModels = true
@@ -314,7 +323,7 @@ fun SettingsScreen(
                     remoteModelsMenuExpanded = models.isNotEmpty()
                 }
                 .onFailure { error ->
-                    remoteModelsError = error.message ?: context.getString(R.string.settings_model_list_failed)
+                    remoteModelsError = error.message ?: resources.getString(R.string.settings_model_list_failed)
                 }
             isFetchingRemoteModels = false
         }
@@ -379,7 +388,7 @@ fun SettingsScreen(
             if (HealthConnectClient.getSdkStatus(context) != HealthConnectClient.SDK_AVAILABLE) {
                 Toast.makeText(
                     context,
-                    context.getString(R.string.settings_hc_unavailable),
+                    resources.getString(R.string.settings_hc_unavailable),
                     Toast.LENGTH_SHORT
                 ).show()
                 return
@@ -394,7 +403,7 @@ fun SettingsScreen(
             if (!canReadHeight && !canReadWeight) {
                 Toast.makeText(
                     context,
-                    context.getString(R.string.settings_hc_permissions_missing),
+                    resources.getString(R.string.settings_hc_permissions_missing),
                     Toast.LENGTH_SHORT
                 ).show()
                 return
@@ -413,16 +422,16 @@ fun SettingsScreen(
             Toast.makeText(
                 context,
                 if (filledAny) {
-                    context.getString(R.string.settings_body_loaded)
+                    resources.getString(R.string.settings_body_loaded)
                 } else {
-                    context.getString(R.string.settings_body_not_found)
+                    resources.getString(R.string.settings_body_not_found)
                 },
                 Toast.LENGTH_SHORT
             ).show()
         } catch (_: Exception) {
             Toast.makeText(
                 context,
-                context.getString(R.string.settings_body_read_failed),
+                resources.getString(R.string.settings_body_read_failed),
                 Toast.LENGTH_SHORT
             ).show()
         } finally {
@@ -512,7 +521,6 @@ fun SettingsScreen(
             )
         }
     ) { paddingValues ->
-        val scrollState = rememberScrollState()
 
         Column(
             modifier = Modifier
@@ -664,7 +672,6 @@ fun SettingsScreen(
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(Spacing.sm))
             FormSectionTitle(stringResource(R.string.settings_motion_rate_title), modifier = Modifier.padding(top = Spacing.lg))
             StyledCard(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(Spacing.md)) {
@@ -744,24 +751,25 @@ fun SettingsScreen(
                                 modifier = Modifier.padding(top = Spacing.sm)
                             )
                         }
-                        group.workouts.forEach { workout ->
+                        groupWorkoutsForPresentation(group.workouts).forEach { session ->
+                            val sessionIds = session.mapTo(linkedSetOf()) { it.id }
                             val selectedIds = visibleWorkoutIdsState.value
-                            val checked = (selectedIds == null || workout.id in selectedIds) &&
+                            val checked = (selectedIds == null || sessionIds.any { it in selectedIds }) &&
                                 (plan == null || visiblePlanIdsState.value == null || plan.id in visiblePlanIdsState.value.orEmpty())
                             WatchVisibilityRow(
-                                label = workout.name,
+                                label = session.first().sessionDisplayName(),
                                 checked = checked,
                                 indent = Spacing.md,
                                 onToggle = {
                                     if (plan != null) {
                                         val (plans, workouts) = setGroupedWorkoutVisibility(
                                             visiblePlanIdsState.value, visibleWorkoutIdsState.value, allPlanIds, allWorkoutIds,
-                                            plan.id, group.workouts.mapTo(linkedSetOf()) { it.id }, workout.id, !checked,
+                                            plan.id, group.workouts.mapTo(linkedSetOf()) { it.id }, sessionIds, !checked,
                                         )
                                         visiblePlanIdsState.value = plans
                                         visibleWorkoutIdsState.value = workouts
                                     } else {
-                                        visibleWorkoutIdsState.value = setVisibleIds(visibleWorkoutIdsState.value, allWorkoutIds, setOf(workout.id), !checked)
+                                        visibleWorkoutIdsState.value = setVisibleIds(visibleWorkoutIdsState.value, allWorkoutIds, sessionIds, !checked)
                                     }
                                 },
                             )
@@ -770,7 +778,7 @@ fun SettingsScreen(
                 }
             }
 
-            FormSectionTitle(stringResource(R.string.settings_heart_rate))
+            FormSectionTitle(stringResource(R.string.settings_heart_rate), modifier = Modifier.padding(top = Spacing.lg))
             StyledCard(
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -830,14 +838,14 @@ fun SettingsScreen(
                                         restingHeartRateState.value = historicalRestingHeartRate.toString()
                                         Toast.makeText(
                                             context,
-                                            context.getString(R.string.settings_rhr_loaded),
+                                            resources.getString(R.string.settings_rhr_loaded),
                                             Toast.LENGTH_SHORT
                                         ).show()
                                     } else {
                                         restingHeartRateState.value = defaultRestingHeartRate.toString()
                                         Toast.makeText(
                                             context,
-                                            context.getString(R.string.settings_rhr_not_found, defaultRestingHeartRate),
+                                            resources.getString(R.string.settings_rhr_not_found, defaultRestingHeartRate),
                                             Toast.LENGTH_SHORT
                                         ).show()
                                     }
@@ -845,7 +853,7 @@ fun SettingsScreen(
                                     restingHeartRateState.value = defaultRestingHeartRate.toString()
                                     Toast.makeText(
                                         context,
-                                        context.getString(R.string.settings_rhr_read_failed, defaultRestingHeartRate),
+                                        resources.getString(R.string.settings_rhr_read_failed, defaultRestingHeartRate),
                                         Toast.LENGTH_SHORT
                                     ).show()
                                 } finally {
@@ -894,20 +902,20 @@ fun SettingsScreen(
                                         vo2MaxState.value = historicalVo2Max.toString()
                                         Toast.makeText(
                                             context,
-                                            context.getString(R.string.settings_vo2max_loaded),
+                                            resources.getString(R.string.settings_vo2max_loaded),
                                             Toast.LENGTH_SHORT
                                         ).show()
                                     } else {
                                         Toast.makeText(
                                             context,
-                                            context.getString(R.string.settings_vo2max_not_found),
+                                            resources.getString(R.string.settings_vo2max_not_found),
                                             Toast.LENGTH_SHORT
                                         ).show()
                                     }
                                 } catch (_: Exception) {
                                     Toast.makeText(
                                         context,
-                                        context.getString(R.string.settings_vo2max_read_failed),
+                                        resources.getString(R.string.settings_vo2max_read_failed),
                                         Toast.LENGTH_SHORT
                                     ).show()
                                 } finally {
@@ -921,8 +929,7 @@ fun SettingsScreen(
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(Spacing.sm))
-            FormSectionTitle(stringResource(R.string.settings_training_progression))
+            FormSectionTitle(stringResource(R.string.settings_training_progression), modifier = Modifier.padding(top = Spacing.lg))
             StyledCard(
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -1032,8 +1039,7 @@ fun SettingsScreen(
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(Spacing.sm))
-            FormSectionTitle(stringResource(R.string.settings_external_sensors))
+            FormSectionTitle(stringResource(R.string.settings_external_sensors), modifier = Modifier.padding(top = Spacing.lg))
             StyledCard(
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -1081,8 +1087,7 @@ fun SettingsScreen(
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(Spacing.sm))
-            FormSectionTitle(stringResource(R.string.settings_ai))
+            FormSectionTitle(stringResource(R.string.settings_ai), modifier = Modifier.padding(top = Spacing.lg))
             StyledCard(
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -1109,8 +1114,7 @@ fun SettingsScreen(
                 }
             }
             if (mobileLlmEnabledState.value) {
-                Spacer(modifier = Modifier.height(Spacing.sm))
-                FormSectionTitle(stringResource(R.string.settings_workout_insights))
+                FormSectionTitle(stringResource(R.string.settings_workout_insights), modifier = Modifier.padding(top = Spacing.lg))
                 StyledCard(
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -1123,7 +1127,9 @@ fun SettingsScreen(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
                                     .selectable(
+                                        role = Role.RadioButton,
                                         selected = workoutInsightsModeState.value == mode,
                                         enabled = !isImportingLiteRtModel,
                                         onClick = { workoutInsightsModeState.value = mode }
@@ -1173,13 +1179,16 @@ fun SettingsScreen(
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
+                                        .heightIn(min = 48.dp)
                                         .selectable(
+                                            role = Role.RadioButton,
                                             selected = liteRtBackendPreferenceState.value == preference,
                                             enabled = !isImportingLiteRtModel,
                                             onClick = { liteRtBackendPreferenceState.value = preference }
                                         )
                                         .padding(horizontal = 8.dp, vertical = 4.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+                                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                                    verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     RadioButton(
                                         selected = liteRtBackendPreferenceState.value == preference,
@@ -1284,7 +1293,7 @@ fun SettingsScreen(
                             remoteModelsError?.let { error ->
                                 Text(
                                     text = error,
-                                    color = MaterialTheme.colorScheme.error,
+                                    color = MaterialTheme.colorScheme.errorContent,
                                     style = MaterialTheme.typography.bodySmall,
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -1346,13 +1355,13 @@ fun SettingsScreen(
                         val currentYear = Calendar.getInstance().get(Calendar.YEAR)
 
                         if (birthDateYear == null || birthDateYear < 1900 || birthDateYear > currentYear) {
-                            Toast.makeText(context, context.getString(R.string.settings_invalid_birth_year), Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, resources.getString(R.string.settings_invalid_birth_year), Toast.LENGTH_SHORT).show()
                             return@AppPrimaryButton
                         }
 
                         val weight = weightState.value.toDoubleOrNull()
                         if (weight == null || weight !in 20.0..400.0) {
-                            Toast.makeText(context, context.getString(R.string.settings_invalid_weight), Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, resources.getString(R.string.settings_invalid_weight), Toast.LENGTH_SHORT).show()
                             return@AppPrimaryButton
                         }
 
@@ -1360,7 +1369,7 @@ fun SettingsScreen(
                         if (heightState.value.isNotBlank() &&
                             (heightCm == null || heightCm !in 80..250)
                         ) {
-                            Toast.makeText(context, context.getString(R.string.settings_invalid_height), Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, resources.getString(R.string.settings_invalid_height), Toast.LENGTH_SHORT).show()
                             return@AppPrimaryButton
                         }
 
@@ -1368,14 +1377,14 @@ fun SettingsScreen(
                         if (measuredMaxHeartRateState.value.isNotBlank() &&
                             (measuredMaxHeartRate == null || measuredMaxHeartRate !in 120..260)
                         ) {
-                            Toast.makeText(context, context.getString(R.string.settings_invalid_hr_max), Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, resources.getString(R.string.settings_invalid_hr_max), Toast.LENGTH_SHORT).show()
                             return@AppPrimaryButton
                         }
 
                         val restingHeartRate = restingHeartRateState.value.toIntOrNull()
                             ?: getEffectiveRestingHeartRate()
                         if (restingHeartRate !in 30..120) {
-                            Toast.makeText(context, context.getString(R.string.settings_invalid_rhr), Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, resources.getString(R.string.settings_invalid_rhr), Toast.LENGTH_SHORT).show()
                             return@AppPrimaryButton
                         }
 
@@ -1383,7 +1392,7 @@ fun SettingsScreen(
                         if (vo2MaxState.value.isNotBlank() &&
                             (vo2Max == null || vo2Max !in 10.0..95.0)
                         ) {
-                            Toast.makeText(context, context.getString(R.string.settings_invalid_vo2max), Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, resources.getString(R.string.settings_invalid_vo2max), Toast.LENGTH_SHORT).show()
                             return@AppPrimaryButton
                         }
                         val vo2MaxChanged = vo2Max != workoutStore.estimatedVo2MaxMlKgMin
@@ -1402,7 +1411,7 @@ fun SettingsScreen(
                         if (deloadFailedSessionsThresholdState.value.isNotBlank() &&
                             (deloadFailedSessionsThreshold == null || deloadFailedSessionsThreshold < 1)
                         ) {
-                            Toast.makeText(context, context.getString(R.string.settings_invalid_failed_threshold), Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, resources.getString(R.string.settings_invalid_failed_threshold), Toast.LENGTH_SHORT).show()
                             return@AppPrimaryButton
                         }
                         val deloadCompletedSessionsInterval =
@@ -1410,24 +1419,24 @@ fun SettingsScreen(
                         if (deloadCompletedSessionsIntervalState.value.isNotBlank() &&
                             (deloadCompletedSessionsInterval == null || deloadCompletedSessionsInterval < 1)
                         ) {
-                            Toast.makeText(context, context.getString(R.string.settings_invalid_completed_interval), Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, resources.getString(R.string.settings_invalid_completed_interval), Toast.LENGTH_SHORT).show()
                             return@AppPrimaryButton
                         }
                         val deloadWeightFactor = deloadWeightFactorState.value.toDoubleOrNull()
                         if (deloadWeightFactor == null || deloadWeightFactor <= 0.0 || deloadWeightFactor > 1.0) {
-                            Toast.makeText(context, context.getString(R.string.settings_invalid_weight_factor), Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, resources.getString(R.string.settings_invalid_weight_factor), Toast.LENGTH_SHORT).show()
                             return@AppPrimaryButton
                         }
                         val deloadRepsDrop = deloadRepsDropState.value.toIntOrNull()
                         if (deloadRepsDrop == null || deloadRepsDrop < 0) {
-                            Toast.makeText(context, context.getString(R.string.settings_invalid_reps_drop), Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, resources.getString(R.string.settings_invalid_reps_drop), Toast.LENGTH_SHORT).show()
                             return@AppPrimaryButton
                         }
                         val deloadCutSetsTo = deloadCutSetsToState.value.toIntOrNull()
                         if (deloadCutSetsToState.value.isNotBlank() &&
                             (deloadCutSetsTo == null || deloadCutSetsTo < 1)
                         ) {
-                            Toast.makeText(context, context.getString(R.string.settings_invalid_cut_sets), Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, resources.getString(R.string.settings_invalid_cut_sets), Toast.LENGTH_SHORT).show()
                             return@AppPrimaryButton
                         }
 
@@ -1507,9 +1516,9 @@ fun SettingsScreen(
     LoadingOverlay(
         isVisible = rememberDebouncedSavingVisible(isSaving || isImportingLiteRtModel),
         text = if (isImportingLiteRtModel) {
-            context.getString(R.string.settings_importing_model)
+            resources.getString(R.string.settings_importing_model)
         } else {
-            context.getString(R.string.common_saving)
+            resources.getString(R.string.common_saving)
         }
     )
 }

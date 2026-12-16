@@ -83,6 +83,9 @@ class WorkoutHistoryAdapter : JsonDeserializer<WorkoutHistory> {
             heartRateStreamsStartEpochMs = jsonObject.get("heartRateStreamsStartEpochMs")
                 ?.takeUnless { it.isJsonNull }
                 ?.asLong,
+            recordedWorkoutName = jsonObject.get("recordedWorkoutName")?.takeUnless { it.isJsonNull }?.asString,
+            recordedPrescriptionLabel = jsonObject.get("recordedPrescriptionLabel")?.takeUnless { it.isJsonNull }?.asString,
+            recordedPrescriptionOrdinal = jsonObject.get("recordedPrescriptionOrdinal")?.takeUnless { it.isJsonNull }?.asInt,
             recurringSessionId = jsonObject.get("recurringSessionId")
                 ?.takeUnless { it.isJsonNull }?.asString?.let(UUID::fromString),
             origin = jsonObject.get("origin")

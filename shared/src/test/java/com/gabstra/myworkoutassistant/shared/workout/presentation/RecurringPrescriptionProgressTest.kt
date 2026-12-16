@@ -165,7 +165,11 @@ class RecurringPrescriptionProgressTest {
 
         val atEnd = resolveRecurringPrescriptionProgress(
             workouts = workouts,
-            histories = listOf(completedHistory(first), completedHistory(second), completedHistory(third)),
+            histories = listOf(
+                completedHistory(first, startTime = LocalDateTime.of(2026, 1, 1, 8, 0)),
+                completedHistory(second, startTime = LocalDateTime.of(2026, 1, 2, 8, 0)),
+                completedHistory(third, startTime = LocalDateTime.of(2026, 1, 3, 8, 0)),
+            ),
         ).getValue(sessionId)
         assertEquals(third.id, atEnd.lastCompletedWorkoutId)
         assertNull(atEnd.suggestedWorkoutId)
@@ -182,6 +186,48 @@ class RecurringPrescriptionProgressTest {
         assertEquals(first.id, partial.lastCompletedWorkoutId)
         assertEquals(second.id, partial.suggestedWorkoutId)
         assertFalse(partial.reachedEnd)
+    }
+
+    @Test
+    fun completionAfterFullCoverageStartsNextCycle() {
+        val sessionId = UUID.randomUUID()
+        val first = workout(sessionId, "First", ordinal = 1)
+        val second = workout(sessionId, "Second", ordinal = 2)
+        val third = workout(sessionId, "Third", ordinal = 3)
+        val workouts = listOf(first, second, third)
+        val completedFirstCycle = listOf(
+            completedHistory(first, startTime = LocalDateTime.of(2026, 1, 1, 8, 0)),
+            completedHistory(second, startTime = LocalDateTime.of(2026, 1, 2, 8, 0)),
+            completedHistory(third, startTime = LocalDateTime.of(2026, 1, 3, 8, 0)),
+        )
+
+        val atEnd = resolveRecurringPrescriptionProgress(workouts, completedFirstCycle)
+            .getValue(sessionId)
+        assertTrue(atEnd.reachedEnd)
+        assertNull(atEnd.suggestedWorkoutId)
+
+        val restarted = resolveRecurringPrescriptionProgress(
+            workouts,
+            completedFirstCycle + completedHistory(
+                second,
+                startTime = LocalDateTime.of(2026, 1, 4, 8, 0),
+            ),
+        ).getValue(sessionId)
+
+        assertEquals(second.id, restarted.lastCompletedWorkoutId)
+        assertEquals(first.id, restarted.suggestedWorkoutId)
+        assertFalse(restarted.reachedEnd)
+
+        val continuing = resolveRecurringPrescriptionProgress(
+            workouts,
+            completedFirstCycle + listOf(
+                completedHistory(second, startTime = LocalDateTime.of(2026, 1, 4, 8, 0)),
+                completedHistory(first, startTime = LocalDateTime.of(2026, 1, 5, 8, 0)),
+            ),
+        ).getValue(sessionId)
+        assertEquals(first.id, continuing.lastCompletedWorkoutId)
+        assertEquals(third.id, continuing.suggestedWorkoutId)
+        assertFalse(continuing.reachedEnd)
     }
 
     @Test

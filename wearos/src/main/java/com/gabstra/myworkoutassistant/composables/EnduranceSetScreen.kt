@@ -39,7 +39,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
-import androidx.wear.compose.material3.Text
 import com.gabstra.myworkoutassistant.presentation.theme.numeralMicro
 import com.gabstra.myworkoutassistant.R
 import com.gabstra.myworkoutassistant.data.AppViewModel
@@ -541,7 +540,7 @@ fun EnduranceSetScreen (
             val timedSetGoalLabel = buildTimedSetGoalLabel(state.set)
             if (timedSetGoalLabel != null) {
                 SetValueSection(label = stringResource(R.string.set_label_goal), headerStyle = headerStyle) {
-                    Text(
+                    SeparatedText(
                         text = timedSetGoalLabel,
                         style = itemStyle,
                     )
@@ -741,6 +740,7 @@ fun EnduranceSetScreen (
 
         if (showSetStopControlsDialog && viewModel.workoutTimerService.isTimerRegistered(set.id)) {
             SetStopControlsDialog(
+                isSingleSetExercise = viewModel.getAllExerciseWorkoutStates(state.exerciseId).size == 1,
                 onStop = {
                     viewModel.closeSetStopControlsDialog()
                     requestStop()

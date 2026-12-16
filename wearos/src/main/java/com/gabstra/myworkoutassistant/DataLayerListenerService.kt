@@ -15,11 +15,10 @@ import com.gabstra.myworkoutassistant.data.showSyncInProgressNotification
 import com.gabstra.myworkoutassistant.llm.PhoneLlmOperationResultRegistry
 import com.gabstra.myworkoutassistant.scheduling.WorkoutAlarmScheduler
 import com.gabstra.myworkoutassistant.shared.AppDatabase
-import com.gabstra.myworkoutassistant.shared.ExerciseSessionProgressionDao
 import com.gabstra.myworkoutassistant.shared.RestHistoryDao
-import com.gabstra.myworkoutassistant.shared.SetHistoryDao
 import com.gabstra.myworkoutassistant.shared.Workout
 import com.gabstra.myworkoutassistant.shared.WorkoutHistoryDao
+import com.gabstra.myworkoutassistant.shared.WorkoutHistoryDeletion
 import com.gabstra.myworkoutassistant.shared.WorkoutRecordDao
 import com.gabstra.myworkoutassistant.shared.WorkoutStoreRepository
 import com.gabstra.myworkoutassistant.shared.CompletionSyncMutex
@@ -32,14 +31,16 @@ import com.gabstra.myworkoutassistant.shared.datalayer.DataLayerPaths
 import com.gabstra.myworkoutassistant.shared.datalayer.PROFILE_ID_KEY
 import com.gabstra.myworkoutassistant.shared.datalayer.PROFILE_INDEX_JSON_KEY
 import com.gabstra.myworkoutassistant.shared.datalayer.PROFILE_NAME_KEY
+import com.gabstra.myworkoutassistant.shared.datalayer.SYNC_PROFILE_POSITION_KEY
+import com.gabstra.myworkoutassistant.shared.datalayer.syncProfileLabel
 import com.gabstra.myworkoutassistant.shared.datalayer.PAYLOAD_DIGEST_KEY
 import com.gabstra.myworkoutassistant.shared.datalayer.WATCH_INSTALL_ID_KEY
 import com.gabstra.myworkoutassistant.shared.datalayer.WatchInstallIdentity
 import com.gabstra.myworkoutassistant.shared.datalayer.SYNC_GENERATION_KEY
 import com.gabstra.myworkoutassistant.shared.datalayer.SYNC_OUTCOME_APPLIED
+import com.gabstra.myworkoutassistant.shared.datalayer.SYNC_OUTCOME_PARTIAL
 import com.gabstra.myworkoutassistant.shared.datalayer.SYNC_OUTCOME_KEY
 import com.gabstra.myworkoutassistant.shared.datalayer.SYNC_SENDER_ID_KEY
-import com.gabstra.myworkoutassistant.shared.datalayer.SyncHistoryRetention
 import com.gabstra.myworkoutassistant.shared.datalayer.SyncPhase
 import com.gabstra.myworkoutassistant.shared.datalayer.SyncProgressUpdate
 import com.gabstra.myworkoutassistant.shared.datalayer.AcknowledgedProgressSession
@@ -60,6 +61,13 @@ import com.gabstra.myworkoutassistant.shared.normalizedWorkoutHistories
 import com.gabstra.myworkoutassistant.shared.workout.model.mergeWorkoutRecordsForBackup
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Exercise
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Superset
+import com.gabstra.myworkoutassistant.sync.mergeIncomingWorkoutHistory
+import com.gabstra.myworkoutassistant.sync.phoneHistoryWasNotFullyApplied
+import com.gabstra.myworkoutassistant.sync.HistoricalHistoryRecoveryQueue
+import com.gabstra.myworkoutassistant.sync.HistoricalHistoryRecoveryWorker
+import com.gabstra.myworkoutassistant.sync.PendingWorkoutHistorySyncTracker
+import com.gabstra.myworkoutassistant.shared.sync.CompletedHistoryDigest
+import com.gabstra.myworkoutassistant.shared.sync.HistoryInventorySnapshot
 import com.gabstra.myworkoutassistant.sync.BackupFollowUpTransactionRegistry
 import com.gabstra.myworkoutassistant.sync.SyncRequestStartDeadline
 import com.gabstra.myworkoutassistant.sync.WearBackupSyncEventPolicy
@@ -181,19 +189,6 @@ class DataLayerListenerService : WearableListenerService() {
     private val appCeh get() = (application as? MyApplication)?.coroutineExceptionHandler ?: EmptyCoroutineContext
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + appCeh)
-    private val syncProgressDispatchLock = Any()
-    private var syncProgressDispatchJob: Job? = null
-    private data class SyncProgressEchoState(
-        var lastEnqueuedPercent: Int = -1,
-        var connectedNodeIds: List<String>? = null,
-    )
-    private val syncProgressEchoStateByTransaction =
-        mutableMapOf<String, SyncProgressEchoState>()
-    private data class IncomingBackupProfile(val id: String, val name: String, val payloadDigest: String? = null)
-    private val incomingBackupProfiles = ConcurrentHashMap<String, IncomingBackupProfile>()
-    private val acknowledgedProgressSession = AcknowledgedProgressSession()
-    private val rejectedBackupTransactions = ConcurrentHashMap.newKeySet<String>()
-
     private val sharedPreferences by lazy {
         getSharedPreferences(
             "backup_state",
@@ -536,6 +531,7 @@ class DataLayerListenerService : WearableListenerService() {
         // Deadlines scheduled by a previous instance must reach this one: a re-bind replaces
         // the instance while its pending timeout can still be in the queue.
         activeService = this
+        initializeStartDeadline(applicationContext)
         // Foreground before any onDataChanged: otherwise GMS can tear down the service before
         // SYNC_REQUEST / chunks are delivered (see WearableService "disconnected before delivering").
         DataLayerSyncForegroundHelper.startFromServiceCreated(this)
@@ -765,6 +761,68 @@ class DataLayerListenerService : WearableListenerService() {
 
     override fun onMessageReceived(messageEvent: MessageEvent) {
         val path = messageEvent.path
+        if (DataLayerPaths.matchesPrefix(path, DataLayerPaths.HISTORY_INVENTORY_RESPONSE_PATH)) {
+            val bytes = messageEvent.data.copyOf()
+            val nodeId = messageEvent.sourceNodeId
+            DataLayerSyncSession.scope.launch {
+                try {
+                    require(bytes.size <= 64 * 1024)
+                    val decoded = java.util.zip.GZIPInputStream(bytes.inputStream()).use { stream ->
+                        val output = java.io.ByteArrayOutputStream()
+                        val buffer = ByteArray(8192)
+                        while (true) {
+                            val count = stream.read(buffer)
+                            if (count < 0) break
+                            require(output.size() + count <= 4 * 1024 * 1024) { "Inventory exceeds size limit" }
+                            output.write(buffer, 0, count)
+                        }
+                        output.toString(Charsets.UTF_8.name())
+                    }
+                    val inventory = Gson().fromJson(decoded, HistoryInventorySnapshot::class.java)
+                    require(Profiles.profiles(applicationContext).any { it.id == inventory.profileId })
+                    Log.d("HistoryRecovery", "Received compact history inventory profile=${inventory.profileId}")
+                    val deleted = inventory.deletedIds.map(UUID::fromString).toSet()
+                    val database = AppDatabase.getDatabase(applicationContext, inventory.profileId)
+                    val needsFull = database.withTransaction {
+                        val histories = database.workoutHistoryDao().getAllWorkoutHistories().filter { it.isDone }
+                        val allIds = database.workoutHistoryDao().getWorkoutHistoryIndex().mapTo(mutableSetOf()) { it.id }
+                        if (deleted.any { it in allIds }) return@withTransaction true
+                        val sets = database.setHistoryDao().getAllSetHistories().groupBy { it.workoutHistoryId }
+                        val rests = database.restHistoryDao().getAll().groupBy { it.workoutHistoryId }
+                        val progressions = database.exerciseSessionProgressionDao().getAllExerciseSessionProgressions().groupBy { it.workoutHistoryId }
+                        val missing = histories.filter { history ->
+                            !CompletedHistoryDigest.isCovered(
+                                history, sets[history.id].orEmpty(), rests[history.id].orEmpty(), progressions[history.id].orEmpty(),
+                                inventory.completedDigests[history.id.toString()], inventory.samplelessDigests?.get(history.id.toString()),
+                                inventory.sampleComponents?.get(history.id.toString()),
+                            )
+                        }.map { it.id }
+                        if (missing.isNotEmpty()) HistoricalHistoryRecoveryQueue.enqueue(applicationContext, inventory.profileId, missing)
+                        // A known phone row differs from the watch. A fenced full backup is
+                        // needed to revoke any old full-application receipt and reconcile it.
+                        missing.any { it.toString() in inventory.completedDigests }
+                    }
+                    if (needsFull) {
+                        Tasks.await(Wearable.getMessageClient(applicationContext).sendMessage(
+                            nodeId, DataLayerPaths.HISTORY_INVENTORY_REQUEST_PATH,
+                            inventory.profileId.toByteArray(Charsets.UTF_8),
+                        ), 15, TimeUnit.SECONDS)
+                    }
+                    if (HistoricalHistoryRecoveryQueue.pending(applicationContext).isNotEmpty()) {
+                        HistoricalHistoryRecoveryWorker.enqueue(applicationContext)
+                    }
+                } catch (error: Exception) {
+                    if (error is kotlinx.coroutines.CancellationException) throw error
+                    Log.w("HistoryRecovery", "Compact inventory could not be processed; requesting full inventories", error)
+                    Profiles.profiles(applicationContext).forEach { profile ->
+                        runCatching { Tasks.await(Wearable.getMessageClient(applicationContext).sendMessage(
+                            nodeId, DataLayerPaths.HISTORY_INVENTORY_REQUEST_PATH, profile.id.toByteArray(Charsets.UTF_8),
+                        ), 15, TimeUnit.SECONDS) }
+                    }
+                }
+            }
+            return
+        }
         if (DataLayerPaths.matchesPrefix(path, DataLayerPaths.SYNC_CANCEL_PREFIX)) {
             val transactionId = DataLayerPaths.parseTransactionId(
                 path,
@@ -775,27 +833,7 @@ class DataLayerListenerService : WearableListenerService() {
         }
 
         if (DataLayerPaths.matchesPrefix(path, DataLayerPaths.SYNC_PROGRESS_ACK_PREFIX)) {
-            val transactionId = DataLayerPaths.parseTransactionId(
-                path,
-                DataLayerPaths.SYNC_PROGRESS_ACK_PREFIX
-            ) ?: return
-            val update = SyncProgressUpdate.fromByteArray(messageEvent.data) ?: return
-            if (transactionId != currentTransactionId) return
-            val normalizedProgress = acknowledgedProgressSession.accept(transactionId, update.progress)
-                ?: return
-            sendBroadcast(Intent(INTENT_ID).apply {
-                putExtra(APP_BACKUP_PROGRESS_UPDATE, normalizedProgress.toString())
-                putExtra(APP_BACKUP_PHASE_UPDATE, update.phase.name)
-                putExtra(TRANSACTION_ID, transactionId)
-                putExtra(APP_BACKUP_LOCAL_RECEIPT, false)
-                // This progress is the phone-acknowledged aggregate, not a local chunk receipt.
-                putExtra(APP_BACKUP_ACKNOWLEDGED_PROGRESS, true)
-                incomingBackupProfiles[transactionId]?.let { profile ->
-                    putExtra(PROFILE_ID_KEY, profile.id)
-                    putExtra(PROFILE_NAME_KEY, profile.name)
-                }
-                setPackage(packageName)
-            })
+            receiveProgressAck(applicationContext, messageEvent)
             return
         }
 
@@ -810,17 +848,24 @@ class DataLayerListenerService : WearableListenerService() {
         }
     }
 
-    private suspend fun publishSyncPhaseAndWaitForPhone(
-        transactionId: String,
-        phase: SyncPhase,
-        publish: suspend () -> Unit,
-    ) {
-        DataLayerSyncSession.publishAndAwaitAck(
-            transactionId = transactionId,
-            phase = phase,
-            timeoutMillis = SYNC_PHASE_ACK_TIMEOUT_MS,
-            publish = publish,
-        )
+    private fun publishProcessingPhase(transactionId: String) {
+        val app = applicationContext
+        // Submit the phase before the commit receipt, but never block validation,
+        // database work or the next profile on the phone rendering a frame.
+        DataLayerSyncSession.scope.launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
+            DataLayerSyncSession.publishAndAwaitAck(
+                transactionId, SyncPhase.PROCESSING, DataLayerPaths.SYNC_PHASE_ACK_TIMEOUT_MS,
+            ) {
+                val path = DataLayerPaths.buildPath(DataLayerPaths.SYNC_PHASE_PREFIX, transactionId)
+                val payload = SyncPhase.PROCESSING.name.toByteArray()
+                val client = Wearable.getMessageClient(app)
+                for (node in connectedNodeIdsForSyncProgress(transactionId)) {
+                    client.sendMessage(node, path, payload).addOnFailureListener {
+                        Log.w("DataLayerSync", "Unable to announce processing for $transactionId", it)
+                    }
+                }
+            }
+        }
     }
 
     /**
@@ -852,42 +897,8 @@ class DataLayerListenerService : WearableListenerService() {
         sendSyncErrorForRecovery(transactionId, errorMessage)
     }
     
-    /**
-     * Sends SYNC_ERROR message to phone for recovery attempt.
-     */
     private suspend fun sendSyncErrorForRecovery(transactionId: String, errorMessage: String) {
-        try {
-            Log.d(
-                "DataLayerSync",
-                "Sending SYNC_ERROR for auto-heal recovery. Transaction: $transactionId, Error: $errorMessage"
-            )
-            val errorPath = DataLayerPaths.buildPath(
-                DataLayerPaths.SYNC_ERROR_PREFIX,
-                transactionId
-            )
-            val errorDataMapRequest = PutDataMapRequest.create(errorPath)
-            errorDataMapRequest.dataMap.putString("transactionId", transactionId)
-            errorDataMapRequest.dataMap.putString("errorMessage", errorMessage)
-            errorDataMapRequest.dataMap.putString(
-                "timestamp",
-                System.currentTimeMillis().toString()
-            )
-
-            val errorRequest = errorDataMapRequest.asPutDataRequest().setUrgent()
-            val task = dataClient.putDataItem(errorRequest)
-            Tasks.await(task)
-            Log.d(
-                "DataLayerSync",
-                "Successfully sent SYNC_ERROR for auto-heal recovery. Transaction: $transactionId"
-            )
-        } catch (e: Exception) {
-            Log.e(
-                "DataLayerSync",
-                "Failed to send SYNC_ERROR for auto-heal recovery. Transaction: $transactionId",
-                e
-            )
-            throw e
-        }
+        publishRecoveryError(applicationContext, transactionId, errorMessage)
     }
 
     /**
@@ -906,25 +917,6 @@ class DataLayerListenerService : WearableListenerService() {
     }
 
     private val handler = syncHandler
-    private val syncRequestStartDeadline = SyncRequestStartDeadline(
-        handler = handler,
-        timeoutMillis = SYNC_REQUEST_START_TIMEOUT_MS,
-    ) { transactionId ->
-        if (!hasStartedSync && currentTransactionId == null) {
-            Log.w("DataLayerSync", "SYNC_REQUEST expired before backup start: $transactionId")
-            incomingBackupProfiles.remove(transactionId)
-            rememberRejectedBackupTransaction(transactionId)
-            sendBackupFailedBroadcast()
-            DataLayerSyncForegroundHelper.startFromServiceCreated(this@DataLayerListenerService)
-            scope.launch {
-                sendSyncErrorForRecovery(
-                    transactionId,
-                    "SYNC_START_TIMEOUT: backup start was not received",
-                )
-            }
-        }
-    }
-
     /**
      * Runs on the process-wide timeout scheduler. Late retry chunks can re-arm this timeout
      * after the sync already completed and cleaned up; without an active sync there is nothing
@@ -1020,16 +1012,6 @@ class DataLayerListenerService : WearableListenerService() {
             }
             if (changed || trimmed) {
                 saveCompletedTransactionIds(updated)
-            }
-        }
-    }
-
-    private fun rememberRejectedBackupTransaction(transactionId: String) {
-        followUpTransactions.forget(transactionId)
-        rejectedBackupTransactions.add(transactionId)
-        while (rejectedBackupTransactions.size > MAX_COMPLETED_TRANSACTION_IDS) {
-            rejectedBackupTransactions.iterator().let { iterator ->
-                if (iterator.hasNext()) rejectedBackupTransactions.remove(iterator.next())
             }
         }
     }
@@ -1605,6 +1587,18 @@ class DataLayerListenerService : WearableListenerService() {
                                 if (!hasStartedSync && currentTransactionId == null) {
                                     syncRequestStartDeadline.onRequest(tid)
                                 }
+                                // A follow-up DataItem can spend time queued behind the previous
+                                // profile. Announce actual receipt without waiting on the UI.
+                                if (dataMap.getBoolean(DataLayerPaths.SYNC_SCHEDULED_PROGRESS_KEY, false)) {
+                                    uri.host?.let { source ->
+                                        Wearable.getMessageClient(applicationContext).sendMessage(
+                                            source, DataLayerPaths.buildPath(DataLayerPaths.SYNC_PHASE_PREFIX, tid),
+                                            SyncPhase.CONNECTING.name.toByteArray(),
+                                        ).addOnFailureListener {
+                                            Log.d(TAG, "Connecting cue unavailable; using handshake ACK", it)
+                                        }
+                                    }
+                                }
                                 sendBroadcast(
                                     Intent(INTENT_ID).apply {
                                         putExtra(APP_BACKUP_PROGRESS_UPDATE, "0.0")
@@ -1620,7 +1614,10 @@ class DataLayerListenerService : WearableListenerService() {
                                         dataMap.getString(PROFILE_ID_KEY)?.let {
                                             putExtra(PROFILE_ID_KEY, it)
                                         }
-                                        dataMap.getString(PROFILE_NAME_KEY)?.let {
+                                        syncProfileLabel(
+                                            dataMap.getString(PROFILE_NAME_KEY),
+                                            dataMap.getString(SYNC_PROFILE_POSITION_KEY),
+                                        )?.let {
                                             putExtra(PROFILE_NAME_KEY, it)
                                         }
                                         putExtra(
@@ -1655,6 +1652,7 @@ class DataLayerListenerService : WearableListenerService() {
                                     )
                                     val ackDataMapRequest = PutDataMapRequest.create(ackPath)
                                     ackDataMapRequest.dataMap.putString("transactionId", tid)
+                                    ackDataMapRequest.dataMap.putBoolean(DataLayerPaths.SYNC_SCHEDULED_PROGRESS_KEY, true)
                                     ackDataMapRequest.dataMap.putString(
                                         "timestamp",
                                         System.currentTimeMillis().toString()
@@ -2018,6 +2016,9 @@ class DataLayerListenerService : WearableListenerService() {
                                 )
 
                                 resetBackupChunkState(transactionId)
+                                headlessBackupId = transactionId?.takeUnless {
+                                    dataMap.getBoolean(DataLayerPaths.SYNC_PHASE_DISPLAY_KEY, true)
+                                }
                                 syncRequestStartDeadline.onBackupStarted()
                                 hasStartedSync = true
                                 ignoreUntilStartOrEnd = false
@@ -2034,7 +2035,9 @@ class DataLayerListenerService : WearableListenerService() {
                                     )
                                     incomingBackupProfiles[transactionId]?.let { profile ->
                                         putExtra(PROFILE_ID_KEY, profile.id)
-                                        putExtra(PROFILE_NAME_KEY, profile.name)
+                                        putExtra(PROFILE_NAME_KEY, syncProfileLabel(
+                                            profile.name, dataMap.getString(SYNC_PROFILE_POSITION_KEY),
+                                        ))
                                     }
                                     putExtra(
                                         APP_BACKUP_MORE_COMING,
@@ -2042,6 +2045,10 @@ class DataLayerListenerService : WearableListenerService() {
                                     )
                                 }.apply { setPackage(packageName) }
                                 sendBroadcast(intent)
+                                if (transactionId != null && transactionId != headlessBackupId &&
+                                    acknowledgedProgressSession.isNegotiated(transactionId)) {
+                                    enqueueSyncProgress(transactionId, 0f)
+                                }
 
                                 removeTimeout()
                                 removeRetryTimeout()
@@ -2091,33 +2098,24 @@ class DataLayerListenerService : WearableListenerService() {
                                     receivedBackupChunkCount(chunkTransactionId).toFloat() /
                                         expectedChunks
 
-                                val progressIntent = Intent(INTENT_ID).apply {
-                                    putExtra(APP_BACKUP_PROGRESS_UPDATE, "$progress")
-                                    putExtra(APP_BACKUP_LOCAL_RECEIPT, true)
-                                    // Tell the loader that this is only a local receipt so it can
-                                    // ignore it once the phone-acknowledged channel owns progress.
-                                    putExtra(
-                                        APP_BACKUP_ACKNOWLEDGED_PROGRESS,
-                                        acknowledgedProgressSession.isNegotiated(chunkTransactionId),
-                                    )
-                                    putExtra(
-                                        APP_BACKUP_PHASE_UPDATE,
-                                        SyncPhase.TRANSFERRING.name
-                                    )
-                                    putExtra(TRANSACTION_ID, chunkTransactionId)
-                                    incomingBackupProfiles[chunkTransactionId]?.let { profile ->
-                                        putExtra(PROFILE_ID_KEY, profile.id)
-                                        putExtra(PROFILE_NAME_KEY, profile.name)
-                                    }
-                                    setPackage(packageName)
+                                if (chunkTransactionId != null &&
+                                    acknowledgedProgressSession.isNegotiated(chunkTransactionId)) {
+                                    // Only the accepted echo drives the ring. Avoid waking the main
+                                    // thread with a second, deliberately ignored local broadcast.
+                                    enqueueSyncProgress(chunkTransactionId, progress)
+                                } else {
+                                    sendBroadcast(Intent(INTENT_ID).apply {
+                                        putExtra(APP_BACKUP_PROGRESS_UPDATE, "$progress")
+                                        putExtra(APP_BACKUP_LOCAL_RECEIPT, true)
+                                        putExtra(APP_BACKUP_PHASE_UPDATE, SyncPhase.TRANSFERRING.name)
+                                        putExtra(TRANSACTION_ID, chunkTransactionId)
+                                        incomingBackupProfiles[chunkTransactionId]?.let { profile ->
+                                            putExtra(PROFILE_ID_KEY, profile.id)
+                                            putExtra(PROFILE_NAME_KEY, profile.name)
+                                        }
+                                        setPackage(packageName)
+                                    })
                                 }
-                                transactionId?.let { tid ->
-                                    if (acknowledgedProgressSession.isNegotiated(tid)) {
-                                        enqueueSyncProgress(tid, progress, progressIntent)
-                                    } else {
-                                        sendBroadcast(progressIntent)
-                                    }
-                                } ?: sendBroadcast(progressIntent)
                             }
 
                             if (isLastChunk || isLastRetryChunk) {
@@ -2162,39 +2160,11 @@ class DataLayerListenerService : WearableListenerService() {
                                             pendingProgress?.join()
                                             sendBroadcast(processingIntent)
                                             transactionId?.let { tid ->
-                                                publishSyncPhaseAndWaitForPhone(
-                                                    transactionId = tid,
-                                                    phase = SyncPhase.PROCESSING,
-                                                ) {
-                                                    val processingPath = DataLayerPaths.buildPath(
-                                                        DataLayerPaths.SYNC_PHASE_PREFIX,
-                                                        tid
-                                                    )
-                                                    val processingPayload =
-                                                        SyncPhase.PROCESSING.name.toByteArray(
-                                                            Charsets.UTF_8
-                                                        )
-                                                    val connectedNodes = Tasks.await(
-                                                        Wearable.getNodeClient(
-                                                            this@DataLayerListenerService
-                                                        ).connectedNodes
-                                                    )
-                                                    connectedNodes.forEach { node ->
-                                                        Tasks.await(
-                                                            Wearable.getMessageClient(
-                                                                this@DataLayerListenerService
-                                                            ).sendMessage(
-                                                                node.id,
-                                                                processingPath,
-                                                                processingPayload
-                                                            )
-                                                        )
-                                                    }
+                                                if (tid == headlessBackupId) {
+                                                    Log.d("DataLayerSync", "Processing profile push without phone display gate: $tid")
+                                                    return@let
                                                 }
-                                                Log.d(
-                                                    "DataLayerSync",
-                                                    "Phone displayed PROCESSING phase for transaction $tid"
-                                                )
+                                                publishProcessingPhase(tid)
                                             }
                                             processingStep = "validating chunks"
                                             
@@ -2361,13 +2331,9 @@ class DataLayerListenerService : WearableListenerService() {
                                                 targetProfileId,
                                             )
                                             val targetWorkoutHistoryDao = targetDatabase.workoutHistoryDao()
-                                            val targetSetHistoryDao = targetDatabase.setHistoryDao()
-                                            val targetRestHistoryDao = targetDatabase.restHistoryDao()
                                             val targetExerciseInfoDao = targetDatabase.exerciseInfoDao()
                                             val targetWorkoutScheduleDao = targetDatabase.workoutScheduleDao()
                                             val targetWorkoutRecordDao = targetDatabase.workoutRecordDao()
-                                            val targetExerciseSessionProgressionDao =
-                                                targetDatabase.exerciseSessionProgressionDao()
                                             val targetWorkoutStoreRepository = WorkoutStoreRepository(
                                                 Profiles.directory(this@DataLayerListenerService, targetProfileId),
                                                 filesDir,
@@ -2377,7 +2343,37 @@ class DataLayerListenerService : WearableListenerService() {
                                             processingStep = "validating workout sync snapshot"
                                             val payloadHasWorkoutStore = appBackup.IncludeWorkoutStore != false
                                             val previousFence = targetWorkoutHistoryDao.getIncomingSyncFence()
+                                            val phoneHistoryIds = appBackup.PhoneCompletedHistoryIds?.toSet()
+                                            val phoneDigests = appBackup.PhoneCompletedHistoryDigests
+                                            val phoneSamplelessDigests = appBackup.PhoneCompletedHistorySamplelessDigests
+                                            val phoneSampleComponents = appBackup.PhoneCompletedHistorySampleComponents
+                                            val deletedHistoryIds = appBackup.PhoneDeletedHistoryIds?.toSet().orEmpty()
+                                            require(phoneDigests == null || phoneHistoryIds != null &&
+                                                phoneDigests.keys == phoneHistoryIds.map { it.toString() }.toSet()) {
+                                                "Phone history content inventory is incomplete"
+                                            }
+                                            require(phoneSamplelessDigests == null || phoneHistoryIds != null &&
+                                                phoneSamplelessDigests.keys == phoneHistoryIds.map { it.toString() }.toSet()) {
+                                                "Phone sampleless history inventory is incomplete"
+                                            }
+                                            require(phoneSampleComponents == null || phoneHistoryIds != null &&
+                                                phoneSampleComponents.keys == phoneHistoryIds.map { it.toString() }.toSet()) {
+                                                "Phone sample component inventory is incomplete"
+                                            }
+                                            require(phoneHistoryIds == null || phoneHistoryIds.intersect(deletedHistoryIds).isEmpty()) {
+                                                "Phone history inventory contains deleted sessions"
+                                            }
+                                            require(appBackup.WorkoutHistories.none { it.id in deletedHistoryIds }) {
+                                                "Phone backup contains deleted sessions"
+                                            }
+                                            for (id in deletedHistoryIds) {
+                                                val local = targetWorkoutHistoryDao.getWorkoutHistoryById(id)
+                                                require(local == null || local.isDone) {
+                                                    "Cannot delete an incomplete local workout"
+                                                }
+                                            }
                                             val pendingJournal = targetWorkoutHistoryDao.getCompletionSyncJournal()
+                                                .filterNot { it.historyId in deletedHistoryIds }
                                             val senderRetired = appBackup.SyncSenderId?.let { targetWorkoutHistoryDao.isRetiredSyncSender(it) } ?: false
                                             if (appBackup.SyncSenderId == null && appBackup.SyncGeneration == null) {
                                                 check(targetWorkoutHistoryDao.getCompletedWorkoutHistoryIds().isEmpty()) {
@@ -2395,6 +2391,7 @@ class DataLayerListenerService : WearableListenerService() {
                                                 appBackup.SetHistories,
                                             )
                                             var journalRetained = false
+                                            var phoneHistoryNotFullyApplied = false
                                             var workoutStoreToApply = appBackup.WorkoutStore
                                             processingStep = "saving workout store"
                                             // The phone omits the store when this watch already has
@@ -2433,13 +2430,6 @@ class DataLayerListenerService : WearableListenerService() {
                                                     Log.d("DataLayerSync", "applyTiming $name ${now - applyLap}ms")
                                                     applyLap = now
                                                 }
-                                                // Cleanup protection must reflect the store the watch
-                                                // actually holds when the payload omitted it.
-                                                val workoutsForCleanup = if (payloadHasWorkoutStore) {
-                                                    workoutStoreToApply.workouts
-                                                } else {
-                                                    targetWorkoutStoreRepository.getWorkoutStore().workouts
-                                                }
                                                 val allSchedules =
                                                     targetWorkoutScheduleDao.getAllSchedules()
 
@@ -2455,41 +2445,44 @@ class DataLayerListenerService : WearableListenerService() {
                                                 withContext(NonCancellable) {
                                                     targetDatabase.withTransaction {
                                                         targetWorkoutScheduleDao.deleteAll()
-                                                        targetExerciseSessionProgressionDao.deleteAll()
 
-                                                        // Active workout histories referenced by incoming records
-                                                        // must be authoritative during phone->wear full backup sync.
-                                                        val activeHistoryIds = appBackup.WorkoutRecords
-                                                            .map { it.workoutHistoryId }
-                                                            .toSet()
-                                                        val (activeHistories, regularHistories) =
-                                                            appBackup.WorkoutHistories.partition { history ->
-                                                                history.id in activeHistoryIds
-                                                            }
-
-                                                        if (activeHistories.isNotEmpty()) {
-                                                            targetWorkoutHistoryDao.insertAll(*activeHistories.toTypedArray())
-                                                        }
-                                                        if (regularHistories.isNotEmpty()) {
-                                                            if (appBackup.OmitCompletedHeartRateSamples == true) {
-                                                                targetWorkoutHistoryDao.insertCompactCompletedWithVersionCheck(*regularHistories.toTypedArray())
-                                                            } else {
-                                                                targetWorkoutHistoryDao.insertAllWithVersionCheck(*regularHistories.toTypedArray())
-                                                            }
-                                                        }
-                                                        lap("histories")
-
-                                                        targetSetHistoryDao.insertAllWithVersionCheck(
-                                                            *appBackup.SetHistories.toTypedArray()
+                                                        // The backup is a partial view of phone history, not an
+                                                        // authoritative list of all workouts stored on this watch.
+                                                        val localHistories = targetWorkoutHistoryDao.getAllWorkoutHistories().filter { it.isDone && it.id !in deletedHistoryIds }
+                                                        val localSets = targetDatabase.setHistoryDao().getAllSetHistories().groupBy { it.workoutHistoryId }
+                                                        val localRests = targetDatabase.restHistoryDao().getAll().groupBy { it.workoutHistoryId }
+                                                        val localProgressions = targetDatabase.exerciseSessionProgressionDao().getAllExerciseSessionProgressions().groupBy { it.workoutHistoryId }
+                                                        val protectedIds = localHistories.filter { history ->
+                                                            val phoneDigest = phoneDigests?.get(history.id.toString())
+                                                            !CompletedHistoryDigest.isCovered(
+                                                                history, localSets[history.id].orEmpty(), localRests[history.id].orEmpty(), localProgressions[history.id].orEmpty(),
+                                                                phoneDigest, phoneSamplelessDigests?.get(history.id.toString()),
+                                                                phoneSampleComponents?.get(history.id.toString()),
+                                                            )
+                                                        }.mapTo(mutableSetOf()) { it.id }
+                                                        mergeIncomingWorkoutHistory(targetDatabase, appBackup, protectedIds)
+                                                        phoneHistoryNotFullyApplied = phoneHistoryWasNotFullyApplied(
+                                                            protectedIds, incomingHistoryIds, phoneHistoryIds,
                                                         )
-                                                        lap("sets")
-
-                                                        val rests = appBackup.RestHistories.orEmpty()
-                                                        if (rests.isNotEmpty()) {
-                                                            targetRestHistoryDao.insertAllWithVersionCheck(
-                                                                *rests.toTypedArray()
+                                                        if (deletedHistoryIds.isNotEmpty()) {
+                                                            val deleted = deletedHistoryIds.toList()
+                                                            for (id in deleted) {
+                                                                val local = targetWorkoutHistoryDao.getWorkoutHistoryById(id)
+                                                                require(local == null || local.isDone) { "Cannot delete an incomplete local workout" }
+                                                            }
+                                                            targetWorkoutHistoryDao.insertDeletionTombstones(
+                                                                deleted.map(::WorkoutHistoryDeletion)
+                                                            )
+                                                            targetWorkoutHistoryDao.deleteHistoriesByIds(deleted)
+                                                            targetWorkoutHistoryDao.deleteCompletionSyncJournal(deleted)
+                                                        }
+                                                        if (phoneHistoryIds != null) {
+                                                            val missing = protectedIds.filter { id -> id !in phoneHistoryIds || phoneDigests != null }
+                                                            if (missing.isNotEmpty()) HistoricalHistoryRecoveryQueue.enqueue(
+                                                                this@DataLayerListenerService, targetProfileId, missing
                                                             )
                                                         }
+                                                        lap("histories+sets+progressions")
 
                                                         targetExerciseInfoDao.insertAllWithVersionCheck(
                                                             *appBackup.ExerciseInfos.toTypedArray()
@@ -2499,24 +2492,9 @@ class DataLayerListenerService : WearableListenerService() {
                                                         targetWorkoutScheduleDao.deleteAll()
                                                         targetWorkoutScheduleDao.insertAll(*appBackup.WorkoutSchedules.toTypedArray())
                                                         lap("schedules")
-
-                                                        val validExerciseSessionProgressions =
-                                                            appBackup.ExerciseSessionProgressions.filter { progression ->
-                                                                appBackup.WorkoutHistories.any { it.id == progression.workoutHistoryId }
-                                                            }
-                                                        targetExerciseSessionProgressionDao.insertAll(
-                                                            *validExerciseSessionProgressions.toTypedArray()
-                                                        )
-
-                                                        lap("progressions")
-                                                        cleanupUnusedWorkoutHistories(
-                                                            workoutsForCleanup,
-                                                            appBackup.WorkoutHistories.map { it.id }.toSet(),
-                                                            targetWorkoutHistoryDao,
-                                                            targetSetHistoryDao,
-                                                            targetExerciseSessionProgressionDao,
-                                                        )
-                                                        lap("cleanupUnused")
+                                                        // A phone backup is not proof that watch-only histories
+                                                        // reached the phone. Keep local history until an explicit,
+                                                        // acknowledged retention protocol can safely remove it.
                                                         mergeIncomingWorkoutRecords(
                                                             appBackup,
                                                             targetWorkoutHistoryDao,
@@ -2529,7 +2507,8 @@ class DataLayerListenerService : WearableListenerService() {
                                                             targetWorkoutHistoryDao,
                                                             targetWorkoutRecordDao,
                                                         )
-                                                        if (journalIds.isNotEmpty() && !journalRetained) targetWorkoutHistoryDao.deleteCompletionSyncJournal(journalIds)
+                                                        val acknowledgedJournalIds = journalIds.filterNot { it in protectedIds }
+                                                        if (acknowledgedJournalIds.isNotEmpty() && !journalRetained) targetWorkoutHistoryDao.deleteCompletionSyncJournal(acknowledgedJournalIds)
                                                         if (appBackup.SyncSenderId != null && appBackup.SyncGeneration != null) {
                                                             if (previousFence != null && previousFence.sender != appBackup.SyncSenderId) {
                                                                 targetWorkoutHistoryDao.retireSyncSender(RetiredSyncSender(previousFence.sender))
@@ -2540,6 +2519,22 @@ class DataLayerListenerService : WearableListenerService() {
                                                         }
                                                     }
                                                     lap("reconcile+commit")
+                                                }
+                                                if (deletedHistoryIds.isNotEmpty()) {
+                                                    HistoricalHistoryRecoveryQueue.removeDeleted(
+                                                        this@DataLayerListenerService, targetProfileId, deletedHistoryIds
+                                                    )
+                                                    // The older queue is keyed only by UUID, not profile. Do not
+                                                    // discard an entry that still belongs to another profile.
+                                                    val owned = Profiles.profiles(this@DataLayerListenerService).flatMap { profile ->
+                                                        AppDatabase.getDatabase(this@DataLayerListenerService, profile.id)
+                                                            .workoutHistoryDao().getWorkoutHistoryIndex().map { it.id }
+                                                    }.toSet()
+                                                    val unowned = deletedHistoryIds.filterNot { it in owned }
+                                                    PendingWorkoutHistorySyncTracker.dequeue(this@DataLayerListenerService, unowned)
+                                                }
+                                                if (HistoricalHistoryRecoveryQueue.pending(this@DataLayerListenerService).isNotEmpty()) {
+                                                    HistoricalHistoryRecoveryWorker.enqueue(this@DataLayerListenerService)
                                                 }
 
                                                 // Re-register alarms here so sync completes reliably when MainActivity
@@ -2614,7 +2609,7 @@ class DataLayerListenerService : WearableListenerService() {
                                                         )
                                                         completeDataMapRequest.dataMap.putString(
                                                             SYNC_OUTCOME_KEY,
-                                                            SYNC_OUTCOME_APPLIED,
+                                                            if (phoneHistoryNotFullyApplied || journalRetained) SYNC_OUTCOME_PARTIAL else SYNC_OUTCOME_APPLIED,
                                                         )
                                                         (pinnedProfile?.payloadDigest)?.let { digest ->
                                                             completeDataMapRequest.dataMap.putString(
@@ -2901,7 +2896,6 @@ class DataLayerListenerService : WearableListenerService() {
     private fun enqueueSyncProgress(
         transactionId: String,
         progress: Float,
-        progressIntent: Intent,
     ) {
         // The watch UI only displays whole percent, so echoing more often than a
         // percent change is pure Data Layer/broadcast cost on a weak CPU.
@@ -2915,10 +2909,9 @@ class DataLayerListenerService : WearableListenerService() {
             }
             state.lastEnqueuedPercent = percent
             val previous = syncProgressDispatchJob
-            syncProgressDispatchJob = scope.launch {
+            syncProgressDispatchJob = DataLayerSyncSession.scope.launch {
                 previous?.join()
                 publishSyncProgress(transactionId, progress)
-                sendBroadcast(progressIntent)
             }
         }
     }
@@ -3011,78 +3004,6 @@ class DataLayerListenerService : WearableListenerService() {
         }
     }
 
-    /**
-     * Cleans up workout histories that are no longer needed for plateau detection.
-     * Keeps only the most recent 15 workout histories per exercise (same as phone sync logic)
-     * plus any workout histories that were just synced.
-     */
-    private suspend fun cleanupUnusedWorkoutHistories(
-        workouts: List<Workout>,
-        syncedWorkoutHistoryIds: Set<UUID>,
-        workoutHistoryDao: WorkoutHistoryDao,
-        setHistoryDao: SetHistoryDao,
-        exerciseSessionProgressionDao: ExerciseSessionProgressionDao,
-    ) {
-        try {
-            // Collect all exercises from workouts (including exercises from Supersets)
-            val allExercises = workouts.flatMap { workout ->
-                workout.workoutComponents.filterIsInstance<Exercise>() +
-                        workout.workoutComponents.filterIsInstance<Superset>()
-                            .flatMap { it.exercises }
-            }.distinctBy { it.id }
-
-            // Get all workout histories currently on the watch
-            val allWorkoutHistories = workoutHistoryDao.getWorkoutHistoryIndex()
-
-            // Start with synced workout histories (these are definitely needed)
-            val workoutHistoryIdsToKeep = syncedWorkoutHistoryIds.toMutableSet()
-
-            // For each exercise, get set histories and extract workout history IDs
-            // Keep the most recent 15 workout histories per exercise (for plateau detection)
-            // Read set histories once: one query per exercise meant hundreds of full scans.
-            val setHistoriesByExerciseId = setHistoryDao.getSetHistoryIndex().groupBy { it.exerciseId }
-            for (exercise in allExercises) {
-                val workoutHistoryIds = setHistoriesByExerciseId[exercise.id].orEmpty()
-                    .mapNotNull { it.workoutHistoryId }
-                    .distinct()
-
-                if (workoutHistoryIds.isNotEmpty()) {
-                    // Same window the phone sends; anything older cannot be read by plateau
-                    // detection (3 non-deload sessions, 4 minimum, 30-day cutoff).
-                    val workoutHistoriesForExercise = allWorkoutHistories
-                        .filter { it.id in workoutHistoryIds }
-                        .sortedByDescending { it.startTime }
-                        .take(SyncHistoryRetention.SESSIONS_PER_EXERCISE)
-
-                    workoutHistoryIdsToKeep.addAll(workoutHistoriesForExercise.map { it.id })
-                }
-            }
-
-            // Delete workout histories that aren't in the keep set
-            val workoutHistoriesToDelete =
-                allWorkoutHistories.filter { it.id !in workoutHistoryIdsToKeep }
-
-            for (workoutHistory in workoutHistoriesToDelete) {
-                // Delete associated set histories
-                setHistoryDao.deleteByWorkoutHistoryId(workoutHistory.id)
-                // Delete associated exercise session progressions
-                exerciseSessionProgressionDao.deleteByWorkoutHistoryId(workoutHistory.id)
-                // Delete the workout history itself
-                workoutHistoryDao.deleteById(workoutHistory.id)
-            }
-
-            if (workoutHistoriesToDelete.isNotEmpty()) {
-                Log.d(
-                    "DataLayerListenerService",
-                    "Cleaned up ${workoutHistoriesToDelete.size} unused workout histories"
-                )
-            }
-        } catch (e: Exception) {
-            Log.e("DataLayerListenerService", "Error cleaning up unused workout histories", e)
-            // Don't throw - cleanup failure shouldn't break the sync
-        }
-    }
-
     private suspend fun mergeIncomingWorkoutRecords(
         appBackup: com.gabstra.myworkoutassistant.shared.AppBackup,
         workoutHistoryDao: WorkoutHistoryDao,
@@ -3126,10 +3047,6 @@ class DataLayerListenerService : WearableListenerService() {
             removeTimeout()
             removeRetryTimeout()
         }
-        (syncRequestStartDeadline.cancel() as? SyncRequestStartDeadline.Cancellation.Cancelled)?.let {
-            Log.w("DataLayerSync", "Service destroyed before backup start: ${it.transactionId}")
-            sendBackupFailedBroadcast()
-        }
         DataLayerSyncForegroundHelper.stopIfActive(this)
         // Do NOT cancel DataLayerSyncSession here: a re-bind replaces this instance while
         // its backup-processing coroutine and phase-ack deferreds are still live. Those
@@ -3139,9 +3056,120 @@ class DataLayerListenerService : WearableListenerService() {
     }
 
     companion object {
+        internal fun receiveProgressAck(app: Context, messageEvent: MessageEvent) {
+            val transactionId = DataLayerPaths.parseTransactionId(
+                messageEvent.path,
+                DataLayerPaths.SYNC_PROGRESS_ACK_PREFIX
+            ) ?: return
+            val update = SyncProgressUpdate.fromByteArray(messageEvent.data) ?: return
+            if (update.phase != SyncPhase.TRANSFERRING) return
+            DataLayerSyncSession.scope.launch {
+                delay(update.presentationDelay())
+                // Check identity and monotonicity at publication, not before waiting.
+                val normalizedProgress = acknowledgedProgressSession.accept(transactionId, update.progress)
+                    ?: return@launch
+                app.sendBroadcast(Intent(INTENT_ID).apply {
+                    putExtra(APP_BACKUP_PROGRESS_UPDATE, normalizedProgress.toString())
+                    putExtra(APP_BACKUP_PHASE_UPDATE, update.phase.name)
+                    putExtra(TRANSACTION_ID, transactionId)
+                    putExtra(APP_BACKUP_LOCAL_RECEIPT, false)
+                    // This progress is the phone-acknowledged aggregate, not a local chunk receipt.
+                    putExtra(APP_BACKUP_ACKNOWLEDGED_PROGRESS, true)
+                    incomingBackupProfiles[transactionId]?.let { profile ->
+                        putExtra(PROFILE_ID_KEY, profile.id)
+                        putExtra(PROFILE_NAME_KEY, profile.name)
+                    }
+                    setPackage(app.packageName)
+                })
+            }
+        }
+
+        private val rejectedBackupTransactions = ConcurrentHashMap.newKeySet<String>()
+
+        private fun rememberRejectedBackupTransaction(transactionId: String) {
+            followUpTransactions.forget(transactionId)
+            rejectedBackupTransactions.add(transactionId)
+            while (rejectedBackupTransactions.size > MAX_COMPLETED_TRANSACTION_IDS) {
+                rejectedBackupTransactions.iterator().let { iterator ->
+                    if (iterator.hasNext()) rejectedBackupTransactions.remove(iterator.next())
+                }
+            }
+        }
+
+        // Unbinding between the handshake and the start item is normal, particularly
+        // while the phone prepares a large backup. Only expiry or cancellation ends it.
+        private lateinit var syncRequestStartDeadline: SyncRequestStartDeadline
+
+        private fun initializeStartDeadline(app: Context) {
+            if (!::syncRequestStartDeadline.isInitialized) syncRequestStartDeadline = createStartDeadline(app)
+        }
+
+        private fun createStartDeadline(app: Context) = SyncRequestStartDeadline(
+            handler = syncHandler,
+            timeoutMillis = SYNC_REQUEST_START_TIMEOUT_MS,
+        ) { transactionId ->
+            Log.w(TAG, "SYNC_REQUEST expired before backup start: $transactionId")
+            incomingBackupProfiles.remove(transactionId)
+            rememberRejectedBackupTransaction(transactionId)
+            cancelSyncInProgressNotification(app)
+            app.sendBroadcast(Intent(INTENT_ID).apply {
+                putExtra(APP_BACKUP_FAILED, APP_BACKUP_FAILED)
+                setPackage(app.packageName)
+            })
+            activeService?.let { DataLayerSyncForegroundHelper.startFromServiceCreated(it) }
+            DataLayerSyncSession.scope.launch {
+                publishRecoveryError(app, transactionId, "SYNC_START_TIMEOUT: backup start was not received")
+            }
+        }
+
+        private suspend fun publishRecoveryError(app: Context, transactionId: String, errorMessage: String) {
+            try {
+                Log.d(
+                    "DataLayerSync",
+                    "Sending SYNC_ERROR for auto-heal recovery. Transaction: $transactionId, Error: $errorMessage"
+                )
+                val errorPath = DataLayerPaths.buildPath(
+                    DataLayerPaths.SYNC_ERROR_PREFIX,
+                    transactionId
+                )
+                val errorDataMapRequest = PutDataMapRequest.create(errorPath)
+                errorDataMapRequest.dataMap.putString("transactionId", transactionId)
+                errorDataMapRequest.dataMap.putString("errorMessage", errorMessage)
+                errorDataMapRequest.dataMap.putString(
+                    "timestamp",
+                    System.currentTimeMillis().toString()
+                )
+
+                val errorRequest = errorDataMapRequest.asPutDataRequest().setUrgent()
+                val task = Wearable.getDataClient(app).putDataItem(errorRequest)
+                Tasks.await(task)
+                Log.d(
+                    "DataLayerSync",
+                    "Successfully sent SYNC_ERROR for auto-heal recovery. Transaction: $transactionId"
+                )
+            } catch (e: Exception) {
+                Log.e(
+                    "DataLayerSync",
+                    "Failed to send SYNC_ERROR for auto-heal recovery. Transaction: $transactionId",
+                    e
+                )
+                throw e
+            }
+        }
+
+        private val syncProgressDispatchLock = Any()
+        private var syncProgressDispatchJob: Job? = null
+        private data class SyncProgressEchoState(
+            var lastEnqueuedPercent: Int = -1,
+            var connectedNodeIds: List<String>? = null,
+        )
+        private val syncProgressEchoStateByTransaction =
+            mutableMapOf<String, SyncProgressEchoState>()
+        private data class IncomingBackupProfile(val id: String, val name: String, val payloadDigest: String? = null)
+        private val incomingBackupProfiles = ConcurrentHashMap<String, IncomingBackupProfile>()
+        private val acknowledgedProgressSession = AcknowledgedProgressSession()
         private val lastPublishedProgressByTransaction = mutableMapOf<String, Float>()
         private const val TAG = "DataLayerListenerService"
-        private const val SYNC_PHASE_ACK_TIMEOUT_MS = 5_000L
         private const val MAX_COMPLETED_TRANSACTION_IDS = 128
         private const val PREFS_COMPLETED_ORDERED = "completedTransactionIdsOrdered"
         private const val LEGACY_BACKUP_CHUNKS_KEY = "backup_chunks"
@@ -3155,6 +3183,11 @@ class DataLayerListenerService : WearableListenerService() {
         // only the latter should trigger auto-heal.
         @Volatile
         var activeProcessingTransactionId: String? = null
+
+        // Like currentTransactionId, this belongs to the single active receive, not the
+        // short-lived listener instance. Unknown/legacy senders keep the display barrier.
+        @Volatile
+        private var headlessBackupId: String? = null
 
         // Transaction IDs whose completion is followed by another profile transaction in the
         // same phone sync. Keyed by transaction because the next SYNC_REQUEST can arrive before

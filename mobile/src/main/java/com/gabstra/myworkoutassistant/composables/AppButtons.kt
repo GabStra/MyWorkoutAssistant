@@ -18,6 +18,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
@@ -27,6 +28,10 @@ import androidx.compose.ui.unit.dp
 import com.gabstra.myworkoutassistant.R
 import com.gabstra.myworkoutassistant.shared.DisabledContentGray
 import com.gabstra.myworkoutassistant.shared.Red
+
+internal val LocalDialogButtonStyle = staticCompositionLocalOf { false }
+internal val DialogSecondaryContainer = Color(0xFF5C5C5C)
+private val DialogDisabledContent = Color(0xFFAAAAAA)
 
 /**
  * App-wide button styles (Material 3 emphasis). Prefer these over raw [Button], [TextButton], etc.,
@@ -126,10 +131,22 @@ fun AppPrimaryOutlinedButton(
     text: String,
     onClick: () -> Unit,
     enabled: Boolean = true,
-    color: Color = MaterialTheme.colorScheme.primary,
+    color: Color = if (LocalDialogButtonStyle.current) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
     minHeight: Dp = 48.dp,
     textAlign: TextAlign = TextAlign.Start
 ) {
+    if (LocalDialogButtonStyle.current && color == MaterialTheme.colorScheme.onSurface) {
+        AppSecondaryButton(
+            modifier = modifier,
+            text = text,
+            onClick = onClick,
+            enabled = enabled,
+            minHeight = maxOf(minHeight, 48.dp),
+            textAlign = textAlign,
+            containerColor = DialogSecondaryContainer,
+        )
+        return
+    }
     OutlinedButton(
         onClick = onClick,
         enabled = enabled,
@@ -164,7 +181,8 @@ fun AppSecondaryButton(
     onClick: () -> Unit,
     enabled: Boolean = true,
     minHeight: Dp = 48.dp,
-    textAlign: TextAlign = TextAlign.Start
+    textAlign: TextAlign = TextAlign.Start,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceVariant,
 ) {
     AppFilledButton(
         text = text,
@@ -174,7 +192,7 @@ fun AppSecondaryButton(
         minHeight = minHeight,
         textAlign = textAlign,
         colors = ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+            containerColor = containerColor,
             contentColor = MaterialTheme.colorScheme.onBackground,
             disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
             disabledContentColor = DisabledContentGray
@@ -253,11 +271,11 @@ fun AppDestructiveButton(
         textAlign = textAlign,
         colors = ButtonDefaults.buttonColors(
             containerColor = Red,
-            contentColor = MaterialTheme.colorScheme.onError,
+            contentColor = Color.Black,
             disabledContainerColor = Red.copy(alpha = 0.5f),
             disabledContentColor = DisabledContentGray
         ),
-        enabledTextColor = MaterialTheme.colorScheme.onError
+        enabledTextColor = Color.Black
     )
 }
 
@@ -300,7 +318,7 @@ private fun AppFilledButton(
     ) {
         Text(
             text = text,
-            color = if (enabled) enabledTextColor else DisabledContentGray,
+            color = if (enabled) enabledTextColor else if (LocalDialogButtonStyle.current) DialogDisabledContent else DisabledContentGray,
             style = MaterialTheme.typography.bodyLarge,
             textAlign = textAlign,
             modifier = Modifier.fillMaxWidthIfCentered(textAlign)

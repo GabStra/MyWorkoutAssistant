@@ -64,6 +64,19 @@ class SyncProgressUpdateTest {
     }
 
     @Test
+    fun scheduledTicksRespectLegacyPeersAndBoundClockSkew() {
+        val original = SyncProgressUpdate(SyncPhase.TRANSFERRING, 0.5f)
+        assertEquals("TRANSFERRING|0.5", original.toByteArray().decodeToString())
+        assertEquals(0L, original.presentationDelay(1000L))
+        val scheduled = original.copy(displayAtMillis = 1100L)
+        assertEquals(scheduled, SyncProgressUpdate.fromByteArray(scheduled.toByteArray()))
+        assertEquals(100L, scheduled.presentationDelay(1000L))
+        assertEquals(0L, scheduled.presentationDelay(1200L))
+        assertEquals(0L, scheduled.presentationDelay(1L))
+        assertNull(SyncProgressUpdate.fromByteArray("TRANSFERRING|0.5|bad".toByteArray()))
+    }
+
+    @Test
     fun decode_rejectsMalformedPayload() {
         assertNull(SyncProgressUpdate.fromByteArray("TRANSFERRING".toByteArray()))
         assertNull(SyncProgressUpdate.fromByteArray("UNKNOWN|0.5".toByteArray()))

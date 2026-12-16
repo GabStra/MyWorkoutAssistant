@@ -61,6 +61,7 @@
     <string name="loc_col_result">RESULT</string>
     <string name="loc_col_detail">DETAIL</string>
     <string name="loc_col_load">LOAD</string>
+    <string name="history_load_with_unit">%1$s (kg)</string>
     <string name="loc_col_reps">REPS</string>
     <string name="loc_col_duration">DURATION</string>
     <string name="loc_col_distance">DISTANCE</string>
@@ -117,7 +118,7 @@
     <string name="loc_clear_exercise_info_title">Clear Exercise Info</string>
     <string name="loc_clear_exercise_info_message">Are you sure you want to clear all exercise info? This action cannot be undone.</string>
     <string name="loc_clear">Clear</string>
-    <string name="loc_export_data_for_llm_title">Export data for LLM</string>
+    <string name="loc_export_data_for_llm_title">Export data for AI</string>
     <string name="loc_all_history">All history</string>
     <string name="loc_custom_date_range">Custom date range</string>
     <string name="loc_select_date_range">Select date range</string>

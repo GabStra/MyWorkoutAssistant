@@ -1,5 +1,7 @@
 package com.gabstra.myworkoutassistant.shared
 
+import com.gabstra.myworkoutassistant.shared.workoutcomponents.Exercise
+import com.gabstra.myworkoutassistant.shared.workoutcomponents.Superset
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import java.util.UUID
@@ -53,16 +55,62 @@ fun reconcileIncomingCompletionSync(
     latestByWorkout.forEach { (workoutId, entries) ->
         val desired = entries.last().second
         val local = current.workouts.singleOrNull { it.id == workoutId }
+        val remote = incomingStore.workouts.singleOrNull { it.id == workoutId }
+        if (local != null && local.workoutComponents == remote?.workoutComponents &&
+            local.workoutComponents != desired.workoutComponents &&
+            local.matchesRetiredCountdownKeys(desired, remote, current, incomingStore)
+        ) return@forEach
         check(local != null && local.workoutComponents == desired.workoutComponents) {
             "Phone and watch workout changes conflict; reconcile them before syncing"
         }
-        val remote = incomingStore.workouts.singleOrNull { it.id == workoutId }
         check(remote != null) { "Phone and watch workout changes conflict; sync again after reconciling them" }
         check(remote.workoutComponents == desired.workoutComponents) {
             "Phone and watch workout changes conflict; sync again after reconciling them"
         }
     }
     return CompletionSyncReconciliation(journal.map { it.historyId }, incomingStore, retainedPendingJournal = false)
+}
+
+// A library cleanup can retire a generated countdown definition while a completion
+// still references it. Only translate the old zero-weight key when both stores
+// agree on its replacement. All session fields still participate in equality.
+private fun Workout.matchesRetiredCountdownKeys(
+    desired: Workout, remote: Workout, current: WorkoutStore, incoming: WorkoutStore,
+): Boolean {
+    fun legacyForm(exercise: Exercise): Exercise {
+        if (exercise.exerciseType != ExerciseType.COUNTDOWN || exercise.bodyWeightPercentage != null) return exercise
+        val definition = current.exerciseDefinitions.singleOrNull { it.id == exercise.exerciseDefinitionId }
+            ?: return exercise
+        if (definition.exerciseType != ExerciseType.COUNTDOWN || definition.bodyWeightPercentage != null ||
+            incoming.exerciseDefinitions.singleOrNull { it.id == definition.id } != definition
+        ) return exercise
+        val oldId = definition.copy(bodyWeightPercentage = 0.0).legacyDefinitionId()
+        if (current.exerciseDefinitions.any { it.id == oldId } || incoming.exerciseDefinitions.any { it.id == oldId }) return exercise
+        return exercise.copy(exerciseDefinitionId = oldId, bodyWeightPercentage = 0.0)
+    }
+    // Exercise.equals omits the definition link and placement metadata.
+    val gson = backupGson()
+    fun exact(a: Exercise, b: Exercise) = gson.toJsonTree(a) == gson.toJsonTree(b)
+    if (gson.toJsonTree(workoutComponents) != gson.toJsonTree(remote.workoutComponents)) return false
+    val savedById = desired.workoutComponents.flatMap {
+        when (it) {
+            is Exercise -> listOf(it)
+            is Superset -> it.exercises
+            else -> emptyList()
+        }
+    }.associateBy { it.id }
+    fun restoreKey(e: Exercise): Exercise {
+        val saved = savedById[e.id] ?: return e
+        return if (exact(e, saved)) e else legacyForm(e)
+    }
+    val restored = workoutComponents.map {
+        when (it) {
+            is Exercise -> restoreKey(it)
+            is Superset -> it.copy(exercises = it.exercises.map(::restoreKey))
+            else -> it
+        }
+    }
+    return gson.toJsonTree(restored) == gson.toJsonTree(desired.workoutComponents)
 }
 
 /** Backwards-compatible entry point returning only the resolved history ids. */

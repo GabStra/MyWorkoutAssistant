@@ -16,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -41,6 +42,7 @@ fun WorkoutExercisesScreen(
     hapticsViewModel: HapticsViewModel,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val selectedWorkoutId by sourceViewModel.selectedWorkoutId
     val previewViewModel: AppViewModel = viewModel(
         key = "workout-exercises-${selectedWorkoutId ?: "none"}"
@@ -69,15 +71,15 @@ fun WorkoutExercisesScreen(
         if (!readiness.isReady) {
             val blocker = readiness.blocker
             val message = when (blocker) {
-                is WorkoutStartBlocker.ExercisesWithoutSets -> context.getString(
+                is WorkoutStartBlocker.ExercisesWithoutSets -> resources.getString(
                     SharedR.string.workout_start_blocked_empty_sets,
                     blocker.exercises.joinToString(", ") { it.exerciseName }
                 )
                 WorkoutStartBlocker.NoExecutableExercises ->
-                    context.getString(SharedR.string.workout_start_blocked_no_exercises)
+                    resources.getString(SharedR.string.workout_start_blocked_no_exercises)
                 WorkoutStartBlocker.WorkoutUnavailable ->
-                    context.getString(SharedR.string.workout_start_blocked_unavailable)
-                null -> context.getString(SharedR.string.workout_start_blocked_no_exercises)
+                    resources.getString(SharedR.string.workout_start_blocked_unavailable)
+                null -> resources.getString(SharedR.string.workout_start_blocked_no_exercises)
             }
             Toast.makeText(context, message, Toast.LENGTH_LONG).show()
             navController.popBackStack()

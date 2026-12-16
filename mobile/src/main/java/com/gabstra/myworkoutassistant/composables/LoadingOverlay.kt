@@ -5,6 +5,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.text.rememberTextMeasurer
+import com.gabstra.myworkoutassistant.shared.fitSeparatedLabel
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,6 +15,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Error
@@ -32,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import com.gabstra.myworkoutassistant.R
@@ -100,6 +106,8 @@ fun LoadingOverlay(
     animateText: Boolean = true,
     onCancel: (() -> Unit)? = null,
     onErrorDismiss: (() -> Unit)? = null,
+    detailText: String? = null,
+    failureGuidance: String? = null,
 ) {
     if (isVisible) {
         val interactionSource = remember { MutableInteractionSource() }
@@ -122,7 +130,8 @@ fun LoadingOverlay(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 24.dp),
+                    .verticalScroll(rememberScrollState())
+                    .padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 if (completed) {
@@ -139,14 +148,15 @@ fun LoadingOverlay(
                         tint = MaterialTheme.colorScheme.error,
                         modifier = Modifier.size(64.dp),
                     )
-                } else if (progress == null) {
+                } else if (progress == null && !LocalInspectionMode.current) {
                     CircularProgressIndicator(
                         color = MaterialTheme.colorScheme.primary,
                         trackColor = MediumDarkGray,
                     )
                 } else {
                     CircularProgressIndicator(
-                        progress = { progress.coerceIn(0f, 1f) },
+                        // Freeze the indeterminate animation for inspection, as on Wear.
+                        progress = { progress?.coerceIn(0f, 1f) ?: 0.25f },
                         color = MaterialTheme.colorScheme.primary,
                         trackColor = MediumDarkGray,
                     )
@@ -156,10 +166,10 @@ fun LoadingOverlay(
                     // Terminal states are static: an endlessly animating ellipsis would keep the
                     // accessibility tree from settling, so automation (and the gated visual
                     // evidence) could never dump the real completion/error screen.
-                    Text(
+                    SeparatedText(
                         text = text.trimEnd('.'),
                         style = MaterialTheme.typography.bodyLarge.copy(
-                            color = MaterialTheme.colorScheme.onBackground,
+                            color = if (error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onBackground,
                         ),
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth(),
@@ -170,6 +180,27 @@ fun LoadingOverlay(
                         style = MaterialTheme.typography.bodyLarge.copy(
                             color = MaterialTheme.colorScheme.onBackground,
                         ),
+                    )
+                }
+                detailText?.let { label ->
+                    Spacer(Modifier.height(Spacing.sm))
+                    BoxWithConstraints(contentAlignment = Alignment.Center) {
+                        val style = MaterialTheme.typography.bodyMedium
+                        Text(
+                            text = rememberTextMeasurer().fitSeparatedLabel(label, style, constraints.maxWidth),
+                            style = style,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                }
+                failureGuidance?.let {
+                    Spacer(Modifier.height(Spacing.md))
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        textAlign = TextAlign.Center,
                     )
                 }
                 if (onErrorDismiss != null) {

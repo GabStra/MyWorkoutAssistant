@@ -1,5 +1,7 @@
 package com.gabstra.myworkoutassistant.composables
 
+import com.gabstra.myworkoutassistant.ui.theme.tertiaryContent
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -9,6 +11,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.gabstra.myworkoutassistant.R
 import com.gabstra.myworkoutassistant.cycling.cyclingPowerChartSegments
@@ -24,6 +28,19 @@ internal fun CyclingPowerHistoryCard(
     onInteractionChange: (Boolean) -> Unit,
 ) {
     if (samples.isEmpty()) return
+    if (samples.size == 1) {
+        StyledCard(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(vertical = 8.dp)) {
+                Text(
+                    text = stringResource(R.string.cycling_power_chart_title),
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                )
+                CyclingPowerSummary(samples, showTimeOrigin = false)
+            }
+        }
+        return
+    }
     val segments = remember(samples) { cyclingPowerChartSegments(samples) }
     val model = remember(segments) {
         CartesianChartModel(LineCartesianLayerModel.build {
@@ -44,15 +61,29 @@ internal fun CyclingPowerHistoryCard(
             onInteractionChange = onInteractionChange,
             sharpLines = true,
             showPoints = true,
+            footer = {
+                CyclingPowerSummary(samples, showTimeOrigin = true)
+            },
         )
+    }
+}
+
+@Composable
+private fun CyclingPowerSummary(samples: List<CyclingPowerHistorySample>, showTimeOrigin: Boolean) {
+    Column(modifier = Modifier.padding(bottom = 8.dp)) {
+        if (showTimeOrigin) {
+            Text(
+                text = stringResource(R.string.cycling_power_chart_time_origin),
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
         Text(
-            text = stringResource(R.string.cycling_power_chart_time_origin),
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-            style = MaterialTheme.typography.bodySmall,
-        )
-        Text(
-            text = stringResource(R.string.cycling_power_history_summary,
-                samples.map { it.watts }.average().toInt(), samples.maxOf { it.watts }, samples.size),
+            text = styledMetricSuffixes(
+                pluralStringResource(R.plurals.cycling_power_history_summary, samples.size,
+                    samples.map { it.watts }.average().toInt(), samples.maxOf { it.watts }, samples.size),
+                MaterialTheme.colorScheme.tertiaryContent, "W"
+            ),
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
             style = MaterialTheme.typography.bodyMedium,
         )

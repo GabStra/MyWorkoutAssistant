@@ -77,7 +77,6 @@ internal class WearDataLayerReceiver(
             return
         }
         val transactionId = intent.getStringExtra(DataLayerListenerService.TRANSACTION_ID)
-        appViewModel.setBackupSyncTransactionId(transactionId)
         Log.d("DataLayerSync", "Received APP_BACKUP_START_JSON - triggering loading screen")
         val startResult = syncSession.beginProfile(
             transactionId = transactionId,
@@ -90,6 +89,7 @@ internal class WearDataLayerReceiver(
             Log.d("DataLayerSync", "Ignoring stale backup start for transaction $transactionId")
             return
         }
+        appViewModel.setBackupSyncTransactionId(transactionId)
         if (startResult == ProfileStartResult.STARTED) {
             acknowledgedProgressSession.begin(
                 transactionId,
@@ -111,7 +111,7 @@ internal class WearDataLayerReceiver(
                 intent.getStringExtra(PROFILE_NAME_KEY),
             )
         }
-        appViewModel.setBackupProgress(syncSession.updateProfileProgress(transactionId, 0f))
+        appViewModel.setBackupProgress(syncSession.profileProgress)
         // Bind the label to this transaction's phase instead of writing it eagerly: the phase
         // publication can be delayed behind the previous profile's staged step.
         appViewModel.setBackupSyncPhase(
@@ -145,7 +145,6 @@ internal class WearDataLayerReceiver(
         val appBackupEndJson =
             intent.getStringExtra(DataLayerListenerService.APP_BACKUP_END_JSON) ?: return
         val transactionId = intent.getStringExtra(DataLayerListenerService.TRANSACTION_ID)
-        appViewModel.setBackupSyncTransactionId(transactionId)
         if (!syncSession.isActiveTransaction(transactionId)) {
             Log.d("DataLayerSync", "Ignoring backup end for stale transaction $transactionId")
             return
@@ -154,9 +153,8 @@ internal class WearDataLayerReceiver(
             intent.getBooleanExtra(DataLayerListenerService.APP_BACKUP_MORE_COMING, false)
         if (moreComing) {
             Log.d("DataLayerSync", "Backup end with follow-up transaction; keeping loading screen")
-            appViewModel.setBackupProgress(
-                syncSession.finishProfile(transactionId, moreComing = true)
-            )
+            syncSession.finishProfile(transactionId, moreComing = true)
+            appViewModel.setBackupProgress(1f)
             scheduleFollowUpDeadline()
             return
         }
@@ -182,7 +180,6 @@ internal class WearDataLayerReceiver(
             intent.getStringExtra(DataLayerListenerService.APP_BACKUP_PROGRESS_UPDATE)
         val progress = appBackupProgress?.toFloatOrNull() ?: return
         val transactionId = intent.getStringExtra(DataLayerListenerService.TRANSACTION_ID)
-        appViewModel.setBackupSyncTransactionId(transactionId)
         val isAcknowledgedProtocol = intent.getBooleanExtra(
             DataLayerListenerService.APP_BACKUP_ACKNOWLEDGED_PROGRESS,
             false,
@@ -196,8 +193,7 @@ internal class WearDataLayerReceiver(
         )
         val startResult = if (phase == SyncPhase.CONNECTING) {
             // The phone starts each profile with a fresh transaction. Establish its segment here
-            // so its 0..1 transfer progress continues from the previous profile's end instead of
-            // making the loader restart from zero.
+            // so the next profile starts at zero while retaining the aggregate wire baseline.
             syncSession.beginProfile(
                 transactionId = transactionId,
                 hasFollowUp = intent.getBooleanExtra(
@@ -219,6 +215,7 @@ internal class WearDataLayerReceiver(
             Log.d("DataLayerSync", "Ignoring progress for stale transaction $transactionId")
             return
         }
+        appViewModel.setBackupSyncTransactionId(transactionId)
         if (startResult == ProfileStartResult.STARTED) {
             acknowledgedProgressSession.begin(transactionId, isAcknowledgedProtocol)
             // A real next profile arrived; it owns the loader now. Late events from the previous
@@ -240,7 +237,7 @@ internal class WearDataLayerReceiver(
             // Local chunk receipts only drive the phone report; the /sync/progressAck broadcast
             // carries the progress the phone actually displayed. That value is already in the
             // continuous whole-sync range and must not be mapped a second time.
-            val acknowledgedProgress = wearDisplayProgress(
+            wearDisplayProgress(
                 session = syncSession,
                 transactionId = transactionId,
                 progress = progress,
@@ -250,12 +247,11 @@ internal class WearDataLayerReceiver(
                     false,
                 ),
             ) ?: return
-            appViewModel.setBackupProgress(acknowledgedProgress)
+            appViewModel.setBackupProgress(syncSession.profileProgress)
             return
         }
-        appViewModel.setBackupProgress(
-            syncSession.updateProfileProgress(transactionId, progress)
-        )
+        syncSession.updateProfileProgress(transactionId, progress)
+        appViewModel.setBackupProgress(syncSession.profileProgress)
         phase?.let {
             appViewModel.setBackupSyncPhase(
                 it,
@@ -336,7 +332,7 @@ internal class WearDataLayerReceiver(
             awaitCompletionPhaseDisplayed()
             // Debug-only: do not tear down a gated COMPLETED screen before the harness releases it.
             SyncUiGateRuntime.awaitPublishedPhaseRelease(SyncUiGateDevice.WEAR, SyncPhase.COMPLETED)
-            delay(CompletionHoldMillis)
+            delay(SyncPhase.COMPLETION_HOLD_MS)
             if (isLoadingVisible()) {
                 navController.navigate(Screen.WorkoutSelection.route) {
                     popUpTo(0) { inclusive = true }
@@ -432,7 +428,6 @@ internal class WearDataLayerReceiver(
         navController.currentBackStackEntry?.destination?.route == Screen.Loading.route
 
     private companion object {
-        const val CompletionHoldMillis = 800L
         const val CompletionPhaseDisplayTimeoutMillis = 5_000L
 
         // Debug-gated runs may hold a pre-completion phase for up to the E2E gate timeout

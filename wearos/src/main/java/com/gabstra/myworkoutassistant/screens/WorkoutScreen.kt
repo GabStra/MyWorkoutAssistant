@@ -38,6 +38,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -99,6 +101,7 @@ import com.gabstra.myworkoutassistant.shared.setdata.RestSetData
 import com.gabstra.myworkoutassistant.shared.setdata.TimedDurationSetData
 import com.gabstra.myworkoutassistant.shared.setdata.WeightSetData
 import com.gabstra.myworkoutassistant.shared.HeartRateSource
+import com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerStatus
 import com.gabstra.myworkoutassistant.shared.viewmodels.HeartRateChangeViewModel
 import com.gabstra.myworkoutassistant.shared.workout.calibration.applyCalibrationRIR
 import com.gabstra.myworkoutassistant.shared.workout.calibration.confirmCalibrationLoad
@@ -117,10 +120,12 @@ import kotlinx.coroutines.launch
 import java.time.format.DateTimeFormatter
 import kotlin.math.sqrt
 
+internal enum class WorkoutPreparationStep { POWER, HEART_RATE }
+
 internal data class WorkoutPhaseRenderModel(
     val loadingMessage: String? = null,
     val showHeader: Boolean = false,
-    val renderPreparing: Boolean = false,
+    val preparationStep: WorkoutPreparationStep? = null,
     val renderActiveContent: Boolean = false,
     val renderCompletedContent: Boolean = false,
 )
@@ -129,7 +134,8 @@ internal fun resolveWorkoutPhaseRenderModel(
     sessionPhase: WorkoutSessionPhase,
     isRefreshing: Boolean,
     reloadingMessage: String,
-    resumingMessage: String
+    resumingMessage: String,
+    powerPreparationPending: Boolean = false,
 ): WorkoutPhaseRenderModel {
     if (isRefreshing) {
         return WorkoutPhaseRenderModel(loadingMessage = reloadingMessage)
@@ -137,7 +143,13 @@ internal fun resolveWorkoutPhaseRenderModel(
 
     return when (sessionPhase) {
         WorkoutSessionPhase.PREPARING,
-        WorkoutSessionPhase.READY -> WorkoutPhaseRenderModel(renderPreparing = true)
+        WorkoutSessionPhase.READY -> WorkoutPhaseRenderModel(
+            preparationStep = if (powerPreparationPending) {
+                WorkoutPreparationStep.POWER
+            } else {
+                WorkoutPreparationStep.HEART_RATE
+            },
+        )
         WorkoutSessionPhase.RESUMING -> WorkoutPhaseRenderModel(loadingMessage = resumingMessage)
         WorkoutSessionPhase.ACTIVE -> WorkoutPhaseRenderModel(
             showHeader = true,
@@ -170,6 +182,7 @@ fun WorkoutScreen(
     var showWorkoutInProgressDialog by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
+    val resources = LocalResources.current
     val screenState by viewModel.screenState.collectAsState()
     val workoutState = screenState.workoutState
     val cueExecution = (workoutState as? WorkoutState.Set)?.let { Triple(it.exerciseId, it.set.id, it.startTime) }
@@ -208,7 +221,9 @@ fun WorkoutScreen(
             .distinctUntilChanged()
     }
     val activeTimerUiState by activeTimerUiStateFlow.collectAsState(
-        initial = viewModel.workoutTimerService.timerUiStates.value[activeTimerSetId],
+        initial = remember(viewModel.workoutTimerService, activeTimerSetId) {
+            viewModel.workoutTimerService.timerUiStates.value[activeTimerSetId]
+        },
     )
     val activeTimerUiStateValue = activeTimerUiState
     val notificationTimerUiState = activeTimerUiStateValue?.copy(
@@ -232,15 +247,14 @@ fun WorkoutScreen(
         mutableStateOf(com.gabstra.myworkoutassistant.data.CyclingPowerPreferences.deviceForProfile(context, configuredPowerName))
     }
     val cyclingActive = selectedWorkout.cyclingPowerEnabled && sessionPhase != WorkoutSessionPhase.COMPLETED
-    var showCyclingPicker by remember(selectedWorkout.id) { mutableStateOf(false) }
+    val hasCyclingTarget = cyclingDevice != null || cyclingName != null
+    var showCyclingPicker by remember(selectedWorkout.id, cyclingActive, hasCyclingTarget) {
+        mutableStateOf(cyclingActive && !hasCyclingTarget)
+    }
     fun connectCyclingTarget() {
         val device = cyclingDevice
         if (device != null) cyclingSource.connect(device.address, cyclingName)
         else if (cyclingName != null) cyclingSource.connectByName(cyclingName)
-    }
-    LaunchedEffect(cyclingActive, cyclingDevice, cyclingName) {
-        if (cyclingActive && cyclingDevice == null && cyclingName == null) showCyclingPicker = true
-        else showCyclingPicker = false
     }
     if (showCyclingPicker && cyclingActive) {
         CyclingPowerPicker(
@@ -255,35 +269,25 @@ fun WorkoutScreen(
             },
         )
     }
-    var skipCyclingConnectionScreen by remember(selectedWorkout.id) { mutableStateOf(false) }
-    val showCyclingConnection = cyclingActive && !showCyclingPicker && !skipCyclingConnectionScreen &&
-        (cyclingDevice != null || cyclingName != null) && sessionPhase in setOf(WorkoutSessionPhase.PREPARING, WorkoutSessionPhase.READY) &&
-        cyclingStatus in setOf(
-            com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerStatus.SCANNING,
-            com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerStatus.CONNECTING,
-            com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerStatus.SUBSCRIBED,
-            com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerStatus.RETRYING,
-            com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerStatus.PERMISSION_REQUIRED,
-            com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerStatus.BLUETOOTH_UNAVAILABLE,
-            com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerStatus.UNSUPPORTED,
-            com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerStatus.AMBIGUOUS,
-            com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerStatus.FAILED,
-        )
-    if (showCyclingConnection) {
-        CyclingPowerConnectingDialog(
-            status = cyclingStatus,
-            onDismiss = { skipCyclingConnectionScreen = true },
-            onBack = { navController.navigate(Screen.WorkoutSelection.route) { popUpTo(0) { inclusive = true } } },
-        )
+    // Once power setup finishes, a radio drop must not restart heart-rate preparation.
+    var powerPreparationDone by remember(selectedWorkout.id, cyclingActive) { mutableStateOf(false) }
+    LaunchedEffect(cyclingActive, cyclingStatus) {
+        if (cyclingActive && cyclingStatus == CyclingPowerStatus.STREAMING) {
+            powerPreparationDone = true
+        }
     }
+    val powerPreparationPending = cyclingActive && !powerPreparationDone &&
+        (showCyclingPicker || hasCyclingTarget)
+    var cyclingPermissionDenied by remember(selectedWorkout.id) { mutableStateOf(false) }
     val cyclingPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-        if (cyclingActive && (cyclingDevice != null || cyclingName != null) &&
-            com.gabstra.myworkoutassistant.shared.cycling.BleCyclingPowerSource.missingPermissions(context).isEmpty()) {
+        cyclingPermissionDenied = com.gabstra.myworkoutassistant.shared.cycling.BleCyclingPowerSource
+            .missingPermissions(context).isNotEmpty()
+        if (cyclingActive && hasCyclingTarget && !cyclingPermissionDenied) {
             connectCyclingTarget()
         }
     }
     DisposableEffect(cyclingSource, cyclingActive, cyclingDevice, cyclingName, showCyclingPicker) {
-        if (cyclingActive && !showCyclingPicker && (cyclingDevice != null || cyclingName != null)) {
+        if (cyclingActive && !showCyclingPicker && hasCyclingTarget) {
             val missing = com.gabstra.myworkoutassistant.shared.cycling.BleCyclingPowerSource.missingPermissions(context)
             if (missing.isEmpty()) connectCyclingTarget() else cyclingPermission.launch(missing.toTypedArray())
         }
@@ -331,12 +335,13 @@ fun WorkoutScreen(
     val isRefreshing = screenState.isRefreshing
     val reloadingMessage = stringResource(R.string.wear_reloading_workout)
     val resumingMessage = stringResource(R.string.wear_resuming_workout)
-    val renderModel = remember(sessionPhase, isRefreshing, reloadingMessage, resumingMessage) {
+    val renderModel = remember(sessionPhase, isRefreshing, reloadingMessage, resumingMessage, powerPreparationPending) {
         resolveWorkoutPhaseRenderModel(
             sessionPhase = sessionPhase,
             isRefreshing = isRefreshing,
             reloadingMessage = reloadingMessage,
-            resumingMessage = resumingMessage
+            resumingMessage = resumingMessage,
+            powerPreparationPending = powerPreparationPending,
         )
     }
     val onBeforeGoHome = remember(selectedWorkout) {
@@ -534,13 +539,13 @@ fun WorkoutScreen(
                     viewModel.lightScreenUp()
                 }
                 is WorkoutState.CalibrationLoadSelection -> {
-                    Toast.makeText(context, context.getString(R.string.wear_double_press_confirm_weight), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, resources.getString(R.string.wear_double_press_confirm_weight), Toast.LENGTH_SHORT).show()
                 }
                 is WorkoutState.CalibrationRIRSelection -> {
-                    Toast.makeText(context, context.getString(R.string.wear_double_press_confirm_rir), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, resources.getString(R.string.wear_double_press_confirm_rir), Toast.LENGTH_SHORT).show()
                 }
                 is WorkoutState.AutoRegulationRIRSelection -> {
-                    Toast.makeText(context, context.getString(R.string.wear_double_press_confirm_rir), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, resources.getString(R.string.wear_double_press_confirm_rir), Toast.LENGTH_SHORT).show()
                 }
                 else -> {
                     // Keep existing behavior for other states
@@ -714,7 +719,21 @@ fun WorkoutScreen(
                     Box(
                         modifier = Modifier.fillMaxSize()
                     ) {
-                        if (renderModel.renderPreparing) {
+                        if (renderModel.preparationStep == WorkoutPreparationStep.POWER) {
+                            if (!showCyclingPicker) {
+                                CyclingPowerConnectingDialog(
+                                    status = if (cyclingPermissionDenied) {
+                                        CyclingPowerStatus.PERMISSION_REQUIRED
+                                    } else cyclingStatus,
+                                    onDismiss = { powerPreparationDone = true },
+                                    onBack = {
+                                        navController.navigate(Screen.WorkoutSelection.route) {
+                                            popUpTo(0) { inclusive = true }
+                                        }
+                                    },
+                                )
+                            }
+                        } else if (renderModel.preparationStep == WorkoutPreparationStep.HEART_RATE) {
                             val preparingState = workoutState as? WorkoutState.Preparing
                                 ?: WorkoutState.Preparing(dataLoaded = false)
                             if(!selectedWorkout.usesExternalHeartRateDevice) {
@@ -893,17 +912,17 @@ fun WorkoutScreen(
                                                     right = power?.measurement?.leftBalancePercent?.toInt()?.let { (100 - it).toString() } ?: "—",
                                                     statusText = stringResource(cyclingStatus.compactLabelRes()),
                                                     sensorDisconnected = cyclingStatus !in setOf(
-                                                        com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerStatus.SUBSCRIBED,
-                                                        com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerStatus.STREAMING,
+                                                        CyclingPowerStatus.SUBSCRIBED,
+                                                        CyclingPowerStatus.STREAMING,
                                                     ),
                                                     targetText = target?.let { stringResource(R.string.wear_power_target_range, it.minimumWatts, it.maximumWatts) },
                                                     retryEnabled = power == null,
                                                     onRetry = {
                                                         val device = cyclingDevice
-                                                        if ((device == null && cyclingName == null) || cyclingStatus == com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerStatus.AMBIGUOUS ||
-                                                            cyclingStatus == com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerStatus.RETRYING ||
-                                                            cyclingStatus == com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerStatus.FAILED ||
-                                                            cyclingStatus == com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerStatus.UNSUPPORTED) {
+                                                        if ((device == null && cyclingName == null) || cyclingStatus == CyclingPowerStatus.AMBIGUOUS ||
+                                                            cyclingStatus == CyclingPowerStatus.RETRYING ||
+                                                            cyclingStatus == CyclingPowerStatus.FAILED ||
+                                                            cyclingStatus == CyclingPowerStatus.UNSUPPORTED) {
                                                             cyclingSource.close()
                                                             showCyclingPicker = true
                                                         } else {
@@ -964,8 +983,8 @@ fun WorkoutScreen(
                                                 showTimerCompletedNotification(
                                                     context = context,
                                                     workoutGlobalId = selectedWorkout.globalId,
-                                                    title = context.getString(R.string.notif_rest_finished),
-                                                    message = context.getString(R.string.notif_time_for_next_set)
+                                                    title = resources.getString(R.string.notif_rest_finished),
+                                                    message = resources.getString(R.string.notif_time_for_next_set)
                                                 )
                                             }
                                             viewModel.storeSetData()
@@ -1019,6 +1038,8 @@ private fun AmbientWorkoutOverlay(
 ) {
     val workoutState = screenState.workoutState
     val context = LocalContext.current
+    val resources = LocalResources.current
+    val configuration = LocalConfiguration.current
     val exerciseName = remember(workoutState, viewModel.exercisesById) {
         val exerciseId = when (workoutState) {
             is WorkoutState.Set -> workoutState.exerciseId
@@ -1030,8 +1051,8 @@ private fun AmbientWorkoutOverlay(
         }
         exerciseId?.let { viewModel.exercisesById[it]?.name }
     }
-    val phaseText = remember(workoutState, context) { ambientPhaseText(context, workoutState) }
-    val detailText = remember(workoutState, context) { ambientDetailText(context, workoutState) }
+    val phaseText = remember(workoutState, context, configuration) { ambientPhaseText(context, workoutState) }
+    val detailText = remember(workoutState, context, configuration) { ambientDetailText(context, workoutState) }
     val progressText = remember(workoutState, viewModel.allWorkoutStates.size) {
         val stateIndex = viewModel.allWorkoutStates.indexOfFirst { it === workoutState }
         if (stateIndex >= 0 && viewModel.allWorkoutStates.isNotEmpty()) {
@@ -1040,15 +1061,15 @@ private fun AmbientWorkoutOverlay(
             null
         }
     }
-    val setCounterText = remember(workoutState) {
+    val setCounterText = remember(workoutState, configuration) {
         (workoutState as? WorkoutState.Set)
             ?.let { state ->
                 viewModel.getSetCounterForExercise(state.exerciseId, state)
                     ?.let { (current, total) ->
                         if (total > 1) {
-                            context.getString(R.string.wear_set_counter_with_total, current, total)
+                            resources.getString(R.string.wear_set_counter_with_total, current, total)
                         } else {
-                            context.getString(R.string.wear_set_counter, current)
+                            resources.getString(R.string.wear_set_counter, current)
                         }
                     }
             }
@@ -1086,6 +1107,7 @@ private fun AmbientWorkoutOverlayContent(
     timeContent: @Composable () -> Unit
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val offsetDp = (ambientState as? AmbientState.Ambient)
         ?.takeIf { it.burnInProtectionRequired }
         ?.let { (((it.updateTimeMillis / 60_000L) % 3L) - 1L).toInt().dp }
@@ -1096,7 +1118,7 @@ private fun AmbientWorkoutOverlayContent(
             .fillMaxSize()
             .background(Color.Black)
             .semantics {
-                contentDescription = context.getString(R.string.wear_ambient_overlay_cd)
+                contentDescription = resources.getString(R.string.wear_ambient_overlay_cd)
             }
             .zIndex(20f),
         contentAlignment = Alignment.TopCenter
@@ -1121,7 +1143,7 @@ private fun AmbientWorkoutOverlayContent(
             AmbientWorkoutExerciseName(
                 name = model.exerciseName.orEmpty(),
                 modifier = Modifier.semantics(mergeDescendants = true) {
-                    contentDescription = context.getString(
+                    contentDescription = resources.getString(
                         R.string.wear_ambient_exercise_cd,
                         model.exerciseName.orEmpty(),
                     )
@@ -1133,7 +1155,7 @@ private fun AmbientWorkoutOverlayContent(
                     .fillMaxWidth()
                     .padding(horizontal = 32.dp)
                     .semantics {
-                        contentDescription = context.getString(
+                        contentDescription = resources.getString(
                             R.string.wear_ambient_phase_cd,
                             model.phaseText,
                         )
@@ -1298,6 +1320,7 @@ private fun ambientRoundSafeContentWidth(viewportWidth: Dp): Dp {
 @Composable
 private fun AmbientWorkoutMetricsRow(metrics: List<AmbientWorkoutMetric>) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.Bottom,
@@ -1317,7 +1340,7 @@ private fun AmbientWorkoutMetricsRow(metrics: List<AmbientWorkoutMetric>) {
                 )
                 TightNumericText(
                     modifier = Modifier.semantics {
-                        contentDescription = context.getString(
+                        contentDescription = resources.getString(
                             R.string.wear_ambient_metric_cd,
                             metric.label.lowercase(),
                             metric.value,

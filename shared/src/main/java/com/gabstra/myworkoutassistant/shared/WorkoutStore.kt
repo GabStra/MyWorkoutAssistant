@@ -46,7 +46,12 @@ data class WorkoutStore(
     // Null means a legacy profile; an empty string explicitly clears the selection.
     val cyclingPowerDeviceName: String? = null,
     val cyclingPowerDisplayMode: com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerDisplayMode = com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerDisplayMode.THREE_SECOND,
+    /** Null inherits legacy shared rules; an explicit empty list resets this profile to defaults. */
+    val profileWeeklyProgressOverrides: List<WeeklyProgressOverride>? = null,
 ) {
+    val effectiveWeeklyProgressOverrides: List<WeeklyProgressOverride>
+        get() = profileWeeklyProgressOverrides ?: weeklyProgressOverrides
+
     companion object {
         const val CURRENT_SCHEMA_VERSION = 4
     }

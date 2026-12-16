@@ -21,6 +21,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
+import com.gabstra.myworkoutassistant.shared.fitSeparatedLabel
 import kotlinx.coroutines.delay
 
 @Composable
@@ -74,6 +75,7 @@ fun LoadingText(
                 )
             }
         } else {
+            val widest = measurer.fitSeparatedLabel("$baseText...", style, constraints.maxWidth)
             val reservedLineCount = remember(
                 measurer,
                 baseText,
@@ -83,7 +85,7 @@ fun LoadingText(
             ) {
                 measurer
                     .measure(
-                        text = AnnotatedString("$baseText..."),
+                        text = AnnotatedString(widest),
                         style = style,
                         maxLines = Int.MAX_VALUE,
                         constraints = Constraints(maxWidth = constraints.maxWidth),
@@ -92,7 +94,7 @@ fun LoadingText(
                     .coerceAtLeast(1)
             }
             Text(
-                text = baseText + ".".repeat(dotCount.intValue),
+                text = widest.removeSuffix("...") + ".".repeat(dotCount.intValue),
                 style = style,
                 textAlign = textAlign,
                 maxLines = Int.MAX_VALUE,

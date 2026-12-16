@@ -41,6 +41,9 @@ data class WorkoutHistoryWithoutSamples(
     val origin: WorkoutHistoryOrigin,
     val startTimeKnown: Boolean,
     val durationKnown: Boolean,
+    val recordedWorkoutName: String?,
+    val recordedPrescriptionLabel: String?,
+    val recordedPrescriptionOrdinal: Int?,
 )
 
 private fun WorkoutHistory.withoutSamplesForUpdate() = WorkoutHistoryWithoutSamples(
@@ -48,10 +51,82 @@ private fun WorkoutHistory.withoutSamplesForUpdate() = WorkoutHistoryWithoutSamp
     sweatLossMl, skinTempStartC, skinTempMaxC, heartRateSource, isDone,
     hasBeenSentToHealth, globalId, version, endReason, runningResults,
     recurringSessionId, origin, startTimeKnown, durationKnown,
+    recordedWorkoutName, recordedPrescriptionLabel, recordedPrescriptionOrdinal,
 )
 
 @Dao
 interface WorkoutHistoryDao {
+    @Query("""
+        SELECT * FROM workout_history
+        WHERE recurringSessionId = :sessionId
+           OR (recurringSessionId IS NULL AND globalId IN (:globalIds)
+               AND (:sessionId IS NULL OR recordedWorkoutName IS NULL))
+        ORDER BY date, time, id
+    """)
+    suspend fun getSessionHistories(sessionId: UUID?, globalIds: List<UUID>): List<WorkoutHistory>
+
+    @Query("""
+        SELECT id, workoutId, date, time, duration, durationKnown, endReason, runningResults
+        FROM workout_history WHERE isDone = 1 ORDER BY date, time, id
+    """)
+    suspend fun getPlanningSessions(): List<PlanningSession>
+
+    @Query("SELECT historyId FROM workout_history_deletion")
+    suspend fun getWorkoutHistoryDeletionIds(): List<UUID>
+
+    @Query("SELECT historyId FROM workout_history_deletion")
+    fun observeWorkoutHistoryDeletionIds(): kotlinx.coroutines.flow.Flow<List<UUID>>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertDeletionTombstones(tombstones: List<WorkoutHistoryDeletion>)
+
+    @Query("DELETE FROM workout_history_deletion WHERE historyId IN (:ids)")
+    suspend fun deleteDeletionTombstones(ids: List<UUID>)
+
+    @Transaction
+    suspend fun restoreHistories(histories: List<WorkoutHistory>) {
+        if (histories.isEmpty()) return
+        deleteDeletionTombstones(histories.map { it.id })
+        insertAll(*histories.toTypedArray())
+    }
+
+    @Query("DELETE FROM workout_history WHERE id IN (:ids)")
+    suspend fun deleteHistoriesByIds(ids: List<UUID>)
+
+    @Query("SELECT * FROM workout_history WHERE workoutId IN (:workoutIds)")
+    suspend fun getWorkoutHistoriesByWorkoutIds(workoutIds: List<UUID>): List<WorkoutHistory>
+
+    /** Record only existing completed rows, then remove those rows atomically. */
+    @Transaction
+    suspend fun deleteCompletedHistoriesWithTombstones(ids: List<UUID>) {
+        if (ids.isEmpty()) return
+        val completedIds = getCompletedWorkoutHistoriesByIds(ids).map { it.id }
+        if (completedIds.isEmpty()) return
+        insertDeletionTombstones(completedIds.map(::WorkoutHistoryDeletion))
+        deleteHistoriesByIds(completedIds)
+    }
+
+    /** Tombstone all completed sessions in this profile, leaving incomplete sessions untouched. */
+    @Transaction
+    suspend fun deleteAllCompletedHistoriesWithTombstones() {
+        deleteCompletedHistoriesWithTombstones(getCompletedWorkoutHistoryIds())
+    }
+
+    @Transaction
+    suspend fun deleteAllHistoriesWithCompletedTombstones() {
+        deleteAllCompletedHistoriesWithTombstones()
+        deleteAll()
+    }
+
+    @Transaction
+    suspend fun deleteWorkoutHistoriesForWorkoutsWithTombstones(workoutIds: List<UUID>) {
+        if (workoutIds.isEmpty()) return
+        val histories = getWorkoutHistoriesByWorkoutIds(workoutIds)
+        val completedIds = histories.filter { it.isDone }.map { it.id }
+        val incompleteIds = histories.filterNot { it.isDone }.map { it.id }
+        deleteCompletedHistoriesWithTombstones(completedIds)
+        if (incompleteIds.isNotEmpty()) deleteHistoriesByIds(incompleteIds)
+    }
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun saveCompletionSyncJournal(entry: CompletionSyncJournal)
@@ -162,11 +237,25 @@ interface WorkoutHistoryDao {
     @Update
     suspend fun update(workoutHistory: WorkoutHistory)
 
+    @Update
+    suspend fun updateAll(vararg workoutHistories: WorkoutHistory)
+
+    /** UPDATE existing parent rows: SQLite REPLACE would cascade-delete their child records. */
+    @Transaction
+    suspend fun upsertAllPreservingChildren(vararg workoutHistories: WorkoutHistory) {
+        if (workoutHistories.isEmpty()) return
+        val existingIds = getWorkoutHistoryIndex().mapTo(mutableSetOf()) { it.id }
+        val (updates, inserts) = workoutHistories.partition { it.id in existingIds }
+        if (inserts.isNotEmpty()) insertAll(*inserts.toTypedArray())
+        if (updates.isNotEmpty()) updateAll(*updates.toTypedArray())
+    }
+
     @Update(entity = WorkoutHistory::class)
     suspend fun updateWithoutSamples(vararg histories: WorkoutHistoryWithoutSamples)
 
     @Query("SELECT * FROM workout_history WHERE workoutId = :workoutId")
     suspend fun getWorkoutsByWorkoutId(workoutId: UUID): List<WorkoutHistory>
+
 
     @Query("SELECT * FROM workout_history WHERE workoutId = :workoutId ORDER BY date")
     suspend fun getWorkoutsByWorkoutIdByDateAsc(workoutId: UUID): List<WorkoutHistory>
@@ -246,7 +335,7 @@ interface WorkoutHistoryDao {
                 // reopen/resume) replaces stale completed snapshots on peers.
                 workoutHistory.version >= existingWorkoutHistory.version
         }
-        if (toWrite.isNotEmpty()) insertAll(*toWrite.toTypedArray())
+        if (toWrite.isNotEmpty()) upsertAllPreservingChildren(*toWrite.toTypedArray())
     }
 
     @Transaction
@@ -260,7 +349,17 @@ interface WorkoutHistoryDao {
         val partial = toWrite.filter { it.isDone && it.id in existingById }
         val partialIds = partial.mapTo(mutableSetOf()) { it.id }
         val full = toWrite.filterNot { it.id in partialIds }
-        if (full.isNotEmpty()) insertAll(*full.toTypedArray())
+        if (full.isNotEmpty()) upsertAllPreservingChildren(*full.toTypedArray())
         if (partial.isNotEmpty()) updateWithoutSamples(*partial.map { it.withoutSamplesForUpdate() }.toTypedArray())
     }
+}
+
+/** Explicit recorded membership wins. Only pre-snapshot rows can inherit a family by lineage. */
+suspend fun WorkoutHistoryDao.historiesForSession(workout: Workout, workouts: List<Workout>): List<WorkoutHistory> {
+    val sessionId = workout.recurringSessionId
+    val globalIds = if (sessionId == null) listOf(workout.globalId) else {
+        (workouts.filter { it.recurringSessionId == sessionId && it.isActive }
+            .map { it.globalId } + workout.globalId).distinct()
+    }
+    return getSessionHistories(sessionId, globalIds)
 }

@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import java.util.UUID
 
 @Dao
@@ -35,6 +36,18 @@ interface WorkoutRecordDao {
 
     @Query("SELECT workoutId FROM workout_record GROUP BY workoutId HAVING COUNT(*) > 1")
     suspend fun getDuplicateWorkoutIds(): List<UUID>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM workout_history WHERE id = :historyId AND workoutId = :workoutId AND isDone = 0)")
+    suspend fun isOpenSession(historyId: UUID, workoutId: UUID): Boolean
+
+    // A delayed set callback must not recreate the resume marker after the
+    // completion transaction removed it, or replace a newer session's marker.
+    @Transaction
+    suspend fun insertIfOpen(record: WorkoutRecord): Boolean {
+        if (!isOpenSession(record.workoutHistoryId, record.workoutId)) return false
+        insert(record)
+        return true
+    }
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(workoutRecord: WorkoutRecord)

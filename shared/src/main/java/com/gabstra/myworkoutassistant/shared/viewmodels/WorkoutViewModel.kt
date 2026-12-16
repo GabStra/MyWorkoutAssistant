@@ -19,6 +19,7 @@ import com.gabstra.myworkoutassistant.shared.ExerciseInfoDao
 import com.gabstra.myworkoutassistant.shared.ExerciseSessionProgression
 import com.gabstra.myworkoutassistant.shared.ExerciseSessionProgressionDao
 import com.gabstra.myworkoutassistant.shared.ProgressionMode
+import com.gabstra.myworkoutassistant.shared.RecurringWorkoutAuthoring
 import com.gabstra.myworkoutassistant.shared.ExternalHeartRateConfig
 import com.gabstra.myworkoutassistant.shared.ExerciseType
 import com.gabstra.myworkoutassistant.shared.RestHistoryDao
@@ -248,7 +249,7 @@ open class WorkoutViewModel(
     fun launchDefault(block: suspend CoroutineScope.() -> Unit): Job =
         viewModelScope.launch(exceptionContext(), block = block)
 
-    private var storeSetDataJob: Job? = null
+    private val storeSetDataJob = AtomicReference<Job?>(null)
     private val workoutRecordMutex = Mutex()
     private val workoutPersistenceMutex = Mutex()
     /**
@@ -256,6 +257,42 @@ open class WorkoutViewModel(
      * cannot let a previous session's push mutate the new session's stores or history.
      */
     private val sessionLifecycleMutex = Mutex()
+    protected suspend fun persistCompletedSetCorrection(
+        database: AppDatabase,
+        expected: SetHistory,
+        data: SetData,
+        recordBase: (UUID, String) -> Unit
+    ): List<SetHistory> = withContext(dispatchers.io) {
+        sessionLifecycleMutex.withLock {
+            workoutPersistenceMutex.withLock {
+                val id = requireNotNull(expected.workoutHistoryId)
+                check(database === persistenceDatabase && currentWorkoutHistory?.id == id)
+                require(!expected.skipped && data::class == expected.setData::class && data != expected.setData)
+                val (updated, rows) = database.withTransaction {
+                    val history = requireNotNull(workoutHistoryDao.getWorkoutHistoryById(id))
+                    check(history.isDone)
+                    val before = setHistoryDao.getSetHistoriesByWorkoutHistoryIdOrdered(id)
+                    check(before.single { it.id == expected.id } == expected)
+                    val digest = com.gabstra.myworkoutassistant.shared.sync.CompletedHistoryDigest.of(
+                        history, before, restHistoryDao.getByWorkoutHistoryId(id),
+                        exerciseSessionProgressionDao.getByWorkoutHistoryId(id)
+                    )
+                    val changed = expected.copy(setData = data, version = expected.version + 1u)
+                    val after = before.map { if (it.id == expected.id) changed else it }
+                    setHistoryDao.update(changed)
+                    workoutPersistenceCoordinator.applyCompletionCorrection(id, before, after)
+                    val revised = history.copy(version = history.version + 1u)
+                    workoutHistoryDao.update(revised)
+                    recordBase(id, digest)
+                    revised to after
+                }
+                executedSetStore.replaceAll(rows)
+                withContext(dispatchers.main) { currentWorkoutHistory = updated }
+                rows
+            }
+        }
+    }
+
     private val activeSessionHydrationTrigger = AtomicReference<SessionHydrationTrigger?>(null)
     private val _isSessionHydrationInFlight = MutableStateFlow(false)
     val isSessionHydrationInFlightFlow = _isSessionHydrationInFlight.asStateFlow()
@@ -315,7 +352,7 @@ open class WorkoutViewModel(
      */
     suspend fun flushTimerState() {
         // Wait for any pending storeSetData job to complete first.
-        storeSetDataJob?.join()
+        storeSetDataJob.get()?.join()
         val setSnapshot = withContext(dispatchers.main) {
             workoutPersistenceCoordinator.captureSetHistorySnapshot(
                 currentState = _workoutState.value,
@@ -882,6 +919,7 @@ open class WorkoutViewModel(
 
     private val backupPhaseDisplay = StagedPhaseDisplay(
         scope = viewModelScope,
+        locallyAnnouncedPhase = SyncPhase.TRANSFERRING,
         gateDevice = SyncUiGateDevice.WEAR,
         gateMetadata = {
             SyncUiGateMetadata(
@@ -894,8 +932,16 @@ open class WorkoutViewModel(
     private var _selectedWorkoutId = mutableStateOf<UUID?>(null)
     val selectedWorkoutId: State<UUID?> get() = _selectedWorkoutId
 
-    // Create a function to update the backup progress
+    // A follow-up transfer may start before the preceding staged phase is visible.
+    // Keep ticks with their owner, not whichever label happens to be on screen.
+    private class BackupTransfer(var progress: Float = 0f)
+    private var incomingTransfer = BackupTransfer()
+    private var displayedTransfer = incomingTransfer
+
     fun setBackupProgress(progress: Float) {
+        incomingTransfer.progress = progress
+        if (incomingTransfer !== displayedTransfer) return
+        if (_backupProgress.floatValue == progress) return
         _backupProgress.floatValue = progress
         if (_backupSyncPhase.value == SyncPhase.TRANSFERRING) {
             backupPhaseDisplay.onUiUpdated()
@@ -924,7 +970,10 @@ open class WorkoutViewModel(
         )
         // Hold each phase on screen (measured from the last UI update) so fast syncs
         // don't skip visible steps or cut the 100% progress ring short.
+        val transfer = incomingTransfer
         backupPhaseDisplay.show(phase, _backupSyncPhase.value, publicationMetadata) { shownPhase ->
+            displayedTransfer = transfer
+            _backupProgress.floatValue = transfer.progress
             Log.d(
                 "SyncUiPhase",
                 "displayed $shownPhase (requested $phase) profile=${displayProfileName ?: "-"}"
@@ -947,13 +996,17 @@ open class WorkoutViewModel(
         backupPhaseDisplay.cancel()
         _backupSyncProfileName.value = null
         backupSyncTransactionId = null
+        incomingTransfer = BackupTransfer()
+        displayedTransfer = incomingTransfer
         _backupProgress.floatValue = 0f
         _backupSyncPhase.value = SyncPhase.CONNECTING
     }
 
-    /** Run-scoped transaction identity attached to debug sync-UI gate records. */
+    /** Bind incoming progress and staged UI records to this transfer. */
     fun setBackupSyncTransactionId(transactionId: String?) {
-        backupSyncTransactionId = transactionId?.takeIf { it.isNotBlank() }
+        val next = transactionId?.takeIf { it.isNotBlank() }
+        if (next != backupSyncTransactionId) incomingTransfer = BackupTransfer()
+        backupSyncTransactionId = next
     }
 
     val allWorkoutStates: List<WorkoutState>
@@ -978,9 +1031,9 @@ open class WorkoutViewModel(
     }
 
     fun updateWorkoutStore(newWorkoutStore: WorkoutStore) {
-        workoutStore = newWorkoutStore
-        // Use newWorkoutStore directly to avoid potential race condition with state access
-        _workouts.value = newWorkoutStore.workouts.filter { it.enabled && it.isActive }
+        val normalized = RecurringWorkoutAuthoring.normalizePrescriptions(newWorkoutStore)
+        workoutStore = normalized
+        _workouts.value = normalized.workouts.filter { it.enabled && it.isActive }
         val currentYear = Calendar.getInstance().get(Calendar.YEAR)
         _userAge.intValue = currentYear - newWorkoutStore.birthDateYear
         _bodyWeight.doubleValue = newWorkoutStore.weightKg
@@ -1278,6 +1331,7 @@ open class WorkoutViewModel(
     private var hrTimelineStartEpochMs: Long? = null
 
     /** The stream that drives the live display, zones, calories and HRV. */
+    private var pendingHrSourceRestore: HeartRateSource? = null
     private val _activeHeartRateSource = MutableStateFlow(HeartRateSource.WATCH_SENSOR)
     val activeHeartRateSource: StateFlow<HeartRateSource> = _activeHeartRateSource.asStateFlow()
 
@@ -2821,6 +2875,7 @@ open class WorkoutViewModel(
         liveCalorieAccumulator.reset()
         structuredSessionCalories.reset()
         _structuredSessionCaloriesKcal.intValue = 0
+        pendingHrSourceRestore = null
         _availableHeartRateSources.value = listOf(HeartRateSource.WATCH_SENSOR)
         resetDerivedSignals()
         startWorkoutTime = null
@@ -3037,6 +3092,12 @@ open class WorkoutViewModel(
         _structuredSessionCaloriesKcal.intValue.takeIf { structuredSessionCalories.hasEstimate }
 
     fun setActiveHrSource(source: HeartRateSource) {
+        // Explicit selection supersedes automatic fallback, even if it confirms the watch.
+        pendingHrSourceRestore = null
+        applyActiveHrSource(source)
+    }
+
+    private fun applyActiveHrSource(source: HeartRateSource) {
         if (_activeHeartRateSource.value != source) {
             latestHeartRateSampleMillis = null
             liveCalorieFreshness.reset()
@@ -3139,7 +3200,8 @@ open class WorkoutViewModel(
             if (source !in current || _availableHeartRateSources.value.size == 1) return
             _availableHeartRateSources.value = current - source
             if (_activeHeartRateSource.value == source) {
-                setActiveHrSource(
+                if (pendingHrSourceRestore == null) pendingHrSourceRestore = source
+                applyActiveHrSource(
                     _availableHeartRateSources.value.firstOrNull() ?: HeartRateSource.WATCH_SENSOR
                 )
             }
@@ -3161,6 +3223,8 @@ open class WorkoutViewModel(
         ibisFor(source).add(ibiList)
         timesFor(source).add(hrOffsetMillis())
         setHrSourceAvailable(source, true)
+        // A BLE connection alone is not proof the subscription has resumed.
+        if (source == pendingHrSourceRestore && heartBeat > 0) setActiveHrSource(source)
         if (source != _activeHeartRateSource.value) return
 
         val sampleMillis = System.nanoTime() / 1_000_000L
@@ -3657,7 +3721,7 @@ open class WorkoutViewModel(
         launchIO {
             sessionLifecycleMutex.withLock {
                 workoutPersistenceMutex.withLock {
-                    storeSetDataJob?.join()
+                    storeSetDataJob.get()?.join()
                     val snapshot = capturePushWorkoutDataSnapshot(endReason) ?: return@withLock
                     val workoutHistoryForThisPush = workoutPersistenceCoordinator.pushWorkoutData(
                         snapshot = snapshot,
@@ -3706,7 +3770,7 @@ open class WorkoutViewModel(
                     // session's shared stores once its attempt is no longer current.
                     if (!completionPushTracker.isCurrent(attempt)) return@withLock null
                     workoutPersistenceMutex.withLock {
-                        storeSetDataJob?.join()
+                        storeSetDataJob.get()?.join()
                         if (!completionPushTracker.isCurrent(attempt)) return@withLock null
                         val snapshot = capturePushWorkoutDataSnapshot(
                             endReason = resolveCompletionEndReasonForPersistence(),
@@ -3817,6 +3881,7 @@ open class WorkoutViewModel(
         _completionPushCompleted.value = false
     }
 
+    @Synchronized
     fun storeSetData() {
         val snapshot = workoutPersistenceCoordinator.captureSetHistorySnapshot(
             currentState = _workoutState.value,
@@ -3828,18 +3893,16 @@ open class WorkoutViewModel(
             currentState = _workoutState.value,
             exercisesById = exercisesById
         )
-        val previousJob = storeSetDataJob
+        val previousJob = storeSetDataJob.get()
         val newJob = launchIO {
             previousJob?.join()
             snapshot?.let { workoutPersistenceCoordinator.upsertSetHistorySnapshot(it) }
             restSnapshot?.let { workoutPersistenceCoordinator.upsertRestHistorySnapshot(it) }
         }
-        storeSetDataJob = newJob
-        newJob.invokeOnCompletion {
-            if (storeSetDataJob === newJob) {
-                storeSetDataJob = null
-            }
-        }
+        storeSetDataJob.set(newJob)
+        // The previous writer can finish while the final set is being queued.
+        // Never clear the newer job that completion must await.
+        newJob.invokeOnCompletion { storeSetDataJob.compareAndSet(newJob, null) }
     }
 
     inline fun <reified T : SetData> getExecutedSetsDataByExerciseIdAndTakePriorToSetId(

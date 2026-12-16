@@ -248,6 +248,7 @@ abstract class WearBaseE2ETest {
         val ready = pollUntil(timeoutMs = timeoutMs, intervalMs = E2ETestTimings.SHORT_IDLE_MS) {
             dismissAnyTutorialOverlayIfPresent()
             device.hasObject(By.text("My Workout Assistant")) ||
+                device.hasObject(By.text(context.getString(com.gabstra.myworkoutassistant.R.string.completion_recovery_apply_title))) ||
                 isRecoveryDialogVisible() ||
                 device.hasObject(By.textContains("Resuming workout")) ||
                 device.hasObject(By.textContains("Reloading workout")) ||

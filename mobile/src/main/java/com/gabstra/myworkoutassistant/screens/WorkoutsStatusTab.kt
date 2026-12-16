@@ -1,28 +1,33 @@
 package com.gabstra.myworkoutassistant.screens
 
+import com.gabstra.myworkoutassistant.shared.workout.presentation.sessionDisplayName
+import com.gabstra.myworkoutassistant.composables.styledMetricSuffixes
+import com.gabstra.myworkoutassistant.ui.theme.tertiaryContent
+
 import androidx.compose.foundation.background
-import androidx.compose.foundation.basicMarquee
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.triStateToggleable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.TriStateCheckbox
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,25 +37,29 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.gabstra.myworkoutassistant.AppViewModel
 import com.gabstra.myworkoutassistant.R
 import com.gabstra.myworkoutassistant.Spacing
+import com.gabstra.myworkoutassistant.WorkoutTypes
 import com.gabstra.myworkoutassistant.composables.AppSecondaryButton
 import com.gabstra.myworkoutassistant.composables.ExpandableContainer
 import com.gabstra.myworkoutassistant.composables.ExternalWorkoutSessionCard
 import com.gabstra.myworkoutassistant.composables.ObjectiveProgressBar
+import com.gabstra.myworkoutassistant.composables.SessionInfoPill
 import com.gabstra.myworkoutassistant.composables.StandardDialog
 import com.gabstra.myworkoutassistant.composables.StyledCard
 import com.gabstra.myworkoutassistant.composables.WorkoutHistoryCard
 import com.gabstra.myworkoutassistant.composables.WorkoutsCalendar
-import com.gabstra.myworkoutassistant.getEndOfWeek
-import com.gabstra.myworkoutassistant.getStartOfWeek
 import com.gabstra.myworkoutassistant.shared.MediumDarkGray
+import com.gabstra.myworkoutassistant.shared.isReservedWorkoutPlanName
 import com.gabstra.myworkoutassistant.shared.WeeklyProgressSnapshot
 import com.gabstra.myworkoutassistant.shared.Workout
 import com.gabstra.myworkoutassistant.shared.WorkoutHistory
+import com.gabstra.myworkoutassistant.shared.WorkoutPlan
+import com.gabstra.myworkoutassistant.shared.WorkoutHistoryOrigin
 import com.gabstra.myworkoutassistant.shared.Yellow
 import com.gabstra.myworkoutassistant.shared.workout.model.WorkoutSessionStatus
 import com.kizitonwose.calendar.compose.CalendarState
@@ -64,6 +73,16 @@ data class WeeklyStatusWorkoutHistory(
     val workout: Workout,
     val isExcludedFromWeeklyProgress: Boolean,
 )
+
+private fun <T> weeklyPlanSections(
+    plans: List<WorkoutPlan>,
+    rows: Collection<T>,
+    workout: (T) -> Workout,
+): List<Map.Entry<WorkoutPlan?, List<T>>> {
+    val byId = plans.filterNot { isReservedWorkoutPlanName(it.name) }.associateBy { it.id }
+    return rows.groupBy { byId[workout(it).workoutPlanId] }.entries
+        .sortedBy { it.key?.order ?: Int.MAX_VALUE }
+}
 
 @Composable
 fun WorkoutsStatusTab(
@@ -82,20 +101,22 @@ fun WorkoutsStatusTab(
     onClearWeeklyProgressSelection: () -> Unit,
     activityDates: Set<LocalDate> = emptySet(),
     workoutHistorySessionStatuses: Map<UUID, WorkoutSessionStatus?>? = null,
+    hasHistorySyncConflict: Boolean = false,
+    onReviewHistorySyncConflict: (() -> Unit)? = null,
+    workoutPlans: List<WorkoutPlan> = emptyList(),
 ) {
     val scrollState = rememberScrollState()
     val currentLocale = LocalLocale.current.platformLocale
     val timeFormatter = remember(currentLocale) {
         DateTimeFormatter.ofPattern("HH:mm", currentLocale)
     }
-    var showWeeklyProgressDialog by remember { mutableStateOf(false) }
+    var showWeeklyProgressDialog by remember(selectedWeekStart, weeklyProgressSnapshot.eligibleSessions) { mutableStateOf(false) }
     var pendingIncludedWorkoutGlobalIds by remember { mutableStateOf<Set<UUID>>(emptySet()) }
 
-    val selectedWeekLabel = remember(selectedDate, currentLocale) {
-        val currentDate = selectedDate.date
-        val startWeekDate = getStartOfWeek(currentDate)
+    val selectedWeekLabel = remember(selectedWeekStart, selectedWeekEnd, currentLocale) {
+        val startWeekDate = selectedWeekStart
         val startWeekMonth = startWeekDate.format(DateTimeFormatter.ofPattern("MMM", currentLocale))
-        val endWeekDate = getEndOfWeek(currentDate)
+        val endWeekDate = selectedWeekEnd
         val endWeekMonth = endWeekDate.format(DateTimeFormatter.ofPattern("MMM", currentLocale))
 
         if (startWeekMonth == endWeekMonth) {
@@ -132,7 +153,7 @@ fun WorkoutsStatusTab(
                         )
                     }
 
-                    if (weeklyProgressSnapshot.eligibleWorkouts.isEmpty()) {
+                    if (weeklyProgressSnapshot.eligibleSessions.isEmpty()) {
                         Text(
                             text = stringResource(R.string.loc_scr_no_weekly_target_workouts),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -143,54 +164,80 @@ fun WorkoutsStatusTab(
                             modifier = Modifier.fillMaxWidth(),
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            weeklyProgressSnapshot.eligibleWorkouts.forEach { workout ->
-                                val isChecked = workout.globalId in pendingIncludedWorkoutGlobalIds
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(MaterialTheme.shapes.small)
-                                        .clickable {
-                                            pendingIncludedWorkoutGlobalIds =
-                                                pendingIncludedWorkoutGlobalIds.toMutableSet().apply {
-                                                    if (!add(workout.globalId)) {
-                                                        remove(workout.globalId)
-                                                    }
-                                                }
-                                        }
-                                        .padding(vertical = 4.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                ) {
-                                    Checkbox(
-                                        checked = isChecked,
-                                        onCheckedChange = { checked ->
-                                            pendingIncludedWorkoutGlobalIds =
-                                                pendingIncludedWorkoutGlobalIds.toMutableSet().apply {
-                                                    if (checked) {
-                                                        add(workout.globalId)
-                                                    } else {
-                                                        remove(workout.globalId)
-                                                    }
-                                                }
-                                        }
+                            val sections = weeklyPlanSections(workoutPlans, weeklyProgressSnapshot.eligibleSessions) { it.workout }
+                            sections.forEach { (plan, goals) ->
+                                if (plan == null) {
+                                    Text(
+                                        text = stringResource(R.string.settings_workouts_without_plan),
+                                        style = MaterialTheme.typography.titleSmall,
                                     )
-                                    Column(
-                                        modifier = Modifier.weight(1f),
-                                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                                } else {
+                                    val selectedCount = goals.count { it.includedBy(pendingIncludedWorkoutGlobalIds) }
+                                    val state = when (selectedCount) {
+                                        0 -> ToggleableState.Off
+                                        goals.size -> ToggleableState.On
+                                        else -> ToggleableState.Indeterminate
+                                    }
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth()
+                                            .clip(MaterialTheme.shapes.small)
+                                            .triStateToggleable(state = state, role = Role.Checkbox, onClick = {
+                                                val ids = goals.flatMap { it.globalIds }
+                                                pendingIncludedWorkoutGlobalIds = if (state == ToggleableState.On) {
+                                                    pendingIncludedWorkoutGlobalIds - ids.toSet()
+                                                } else {
+                                                    pendingIncludedWorkoutGlobalIds + ids
+                                                }
+                                            })
+                                            .heightIn(min = 48.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
                                     ) {
+                                        TriStateCheckbox(state = state, onClick = null)
                                         Text(
-                                            text = workout.name,
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            style = MaterialTheme.typography.bodyLarge,
+                                            text = plan.name,
+                                            style = MaterialTheme.typography.titleSmall,
+                                            color = MaterialTheme.colorScheme.primary,
                                         )
-                                        Text(
-                                            text = stringResource(
-                                                R.string.loc_scr_weekly_target,
-                                                workout.timesCompletedInAWeek ?: 0
-                                            ),
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            style = MaterialTheme.typography.bodySmall,
-                                        )
+                                    }
+                                }
+                                goals.forEach { goal ->
+                                    val isChecked = goal.includedBy(pendingIncludedWorkoutGlobalIds)
+                                    val toggle = {
+                                        pendingIncludedWorkoutGlobalIds = if (isChecked) {
+                                            pendingIncludedWorkoutGlobalIds - goal.globalIds
+                                        } else {
+                                            pendingIncludedWorkoutGlobalIds + goal.globalIds
+                                        }
+                                    }
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth()
+                                            .clip(MaterialTheme.shapes.small)
+                                            .toggleable(value = isChecked, role = Role.Checkbox) { toggle() }
+                                            .heightIn(min = 48.dp)
+                                            .padding(start = Spacing.lg, top = 4.dp, bottom = 4.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        Checkbox(checked = isChecked, onCheckedChange = null)
+                                        Column(
+                                            modifier = Modifier.weight(1f),
+                                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                                        ) {
+                                            Text(
+                                                text = goal.workout.sessionDisplayName(),
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                                style = MaterialTheme.typography.bodyLarge,
+                                            )
+                                            Text(
+                                                text = stringResource(
+                                                    R.string.loc_scr_weekly_target,
+                                                    goal.target
+                                                ),
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                style = MaterialTheme.typography.bodySmall,
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -216,6 +263,22 @@ fun WorkoutsStatusTab(
             .padding(horizontal = Spacing.md),
         verticalArrangement = Arrangement.spacedBy(Spacing.xs)
     ) {
+        if (hasHistorySyncConflict) {
+            StyledCard {
+                Column(modifier = Modifier.fillMaxWidth().padding(Spacing.md)) {
+                    Text(
+                        text = stringResource(R.string.history_sync_mismatch),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onBackground,
+                    )
+                    if (onReviewHistorySyncConflict != null) {
+                        TextButton(onClick = onReviewHistorySyncConflict) {
+                            Text(stringResource(R.string.history_sync_review))
+                        }
+                    }
+                }
+            }
+        }
         val overrideStartLabel = remember(weeklyProgressSnapshot.effectiveOverrideWeekStart, currentLocale) {
             weeklyProgressSnapshot.effectiveOverrideWeekStart?.format(
                 DateTimeFormatter.ofPattern("d MMM yyyy", currentLocale)
@@ -253,97 +316,72 @@ fun WorkoutsStatusTab(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = Spacing.md, vertical = Spacing.sm),
-                            verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+                                .padding(horizontal = Spacing.lg, vertical = Spacing.md),
+                            verticalArrangement = Arrangement.spacedBy(Spacing.xs),
                         ) {
-                            Row(
+                            Text(
+                                text = stringResource(R.string.loc_scr_weekly_progress_title, selectedWeekLabel),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onBackground,
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.loc_scr_weekly_progress_title, selectedWeekLabel),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    textAlign = TextAlign.Start,
-                                    color = MaterialTheme.colorScheme.onBackground,
-                                    maxLines = 1,
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .basicMarquee(iterations = Int.MAX_VALUE),
-                                )
-                                Box(
-                                    modifier = Modifier
-                                        .size(32.dp)
-                                        .clickable {
-                                        pendingIncludedWorkoutGlobalIds =
-                                            weeklyProgressSnapshot.includedWorkoutGlobalIds
-                                        showWeeklyProgressDialog = true
-                                    },
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Edit,
-                                        contentDescription = stringResource(R.string.loc_scr_edit_weekly_progress_cd),
-                                        modifier = Modifier.size(18.dp),
-                                        tint = MaterialTheme.colorScheme.primary,
-                                    )
-                                }
-                            }
+                            )
                             ExpandableContainer(
                                 isOpen = false,
-                                isExpandable = weeklyProgressSnapshot.hasOverride ||
-                                    weeklyProgressSnapshot.weeklyWorkoutsByActualTarget.isNotEmpty(),
+                                expandIconModifier = Modifier.padding(start = Spacing.md),
                                 title = { modifier ->
                                     Row(
-                                        modifier = modifier
-                                            .fillMaxWidth()
-                                            .padding(Spacing.sm),
-                                        horizontalArrangement = Arrangement.Center,
-                                        verticalAlignment = Alignment.CenterVertically
+                                        modifier = modifier.fillMaxWidth().heightIn(min = 40.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+                                        verticalAlignment = Alignment.CenterVertically,
                                     ) {
                                         Text(
-                                            text = "${(weeklyProgressSnapshot.objectiveProgress * 100).toInt()}%",
+                                            text = styledMetricSuffixes("${(weeklyProgressSnapshot.objectiveProgress * 100).toInt()}%", MaterialTheme.colorScheme.tertiaryContent, "%"),
                                             style = MaterialTheme.typography.titleMedium,
-                                            textAlign = TextAlign.Center,
                                             color = MaterialTheme.colorScheme.onBackground,
                                         )
-                                        Spacer(modifier = Modifier.width(10.dp))
                                         ObjectiveProgressBar(
                                             Modifier.weight(1f),
                                             progress = weeklyProgressSnapshot.objectiveProgress.toFloat(),
-                                            color = if (weeklyProgressSnapshot.objectiveProgress >= 1f) {
-                                                Yellow
-                                            } else {
-                                                MaterialTheme.colorScheme.primary
-                                            }
+                                            color = if (weeklyProgressSnapshot.objectiveProgress >= 1f) Yellow
+                                                else MaterialTheme.colorScheme.primary,
                                         )
                                     }
                                 },
                                 content = {
-                                    if (weeklyProgressSnapshot.weeklyWorkoutsByActualTarget.isEmpty()) {
-                                        Text(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(Spacing.md),
-                                            text = stringResource(R.string.loc_scr_no_workouts_selected_weekly),
-                                            color = MaterialTheme.colorScheme.onBackground,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            textAlign = TextAlign.Center,
-                                        )
-                                    } else {
-                                        Column(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(Spacing.md),
-                                            verticalArrangement = Arrangement.spacedBy(Spacing.sm)
-                                        ) {
-                                            weeklyProgressSnapshot.weeklyWorkoutsByActualTarget.entries
-                                                .forEach { (workout, pair) ->
+                                    Column(
+                                        modifier = Modifier.fillMaxWidth().padding(top = Spacing.xs),
+                                        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+                                    ) {
+                                        if (weeklyProgressSnapshot.weeklyWorkoutsByActualTarget.isEmpty()) {
+                                            Text(
+                                                modifier = Modifier.fillMaxWidth().padding(Spacing.sm),
+                                                text = stringResource(R.string.loc_scr_no_workouts_selected_weekly),
+                                                color = MaterialTheme.colorScheme.onBackground,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                textAlign = TextAlign.Center,
+                                            )
+                                        } else {
+                                            val sections = weeklyPlanSections(
+                                                workoutPlans, weeklyProgressSnapshot.weeklyWorkoutsByActualTarget.entries
+                                            ) { it.key }
+                                            sections.forEach { (plan, rows) ->
+                                                val showHeading = plan != null || sections.size > 1
+                                                if (showHeading) {
+                                                    Text(
+                                                        text = plan?.name ?: stringResource(R.string.settings_workouts_without_plan),
+                                                        style = MaterialTheme.typography.titleSmall,
+                                                        color = MaterialTheme.colorScheme.primary,
+                                                    )
+                                                }
+                                                rows.forEach { (workout, pair) ->
                                                     Row(
-                                                        horizontalArrangement = Arrangement.SpaceBetween
+                                                        modifier = Modifier.fillMaxWidth()
+                                                            .padding(start = if (showHeading) Spacing.md else 0.dp),
+                                                        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+                                                        verticalAlignment = Alignment.CenterVertically,
                                                     ) {
                                                         Text(
-                                                            text = workout.name,
+                                                            text = workout.sessionDisplayName(),
                                                             modifier = Modifier.weight(1f),
                                                             color = MaterialTheme.colorScheme.onBackground,
                                                             style = MaterialTheme.typography.bodyLarge,
@@ -355,9 +393,19 @@ fun WorkoutsStatusTab(
                                                         )
                                                     }
                                                 }
+                                            }
                                         }
+                                        AppSecondaryButton(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            text = stringResource(R.string.choose_weekly_workouts),
+                                            textAlign = TextAlign.Center,
+                                            onClick = {
+                                                pendingIncludedWorkoutGlobalIds = weeklyProgressSnapshot.includedWorkoutGlobalIds
+                                                showWeeklyProgressDialog = true
+                                            },
+                                        )
                                     }
-                                }
+                                },
                             )
                         }
                     }
@@ -438,32 +486,96 @@ private fun WorkoutHistoriesByWorkoutGroup(
     sessionStatusesByHistoryId: Map<UUID, WorkoutSessionStatus?>?,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-        sortWorkoutStatusSessions(daySessions).forEach { session ->
-        when (session) {
-            is AppWorkoutStatusSessionEntry -> {
-                val dayWorkout = session.weeklyStatusWorkoutHistory
-                WorkoutHistoryCard(
-                    workoutHistory = dayWorkout.workoutHistory,
-                    workout = dayWorkout.workout,
-                    appViewModel = appViewModel,
-                    timeFormatter = timeFormatter,
-                    sessionStatus = sessionStatusesByHistoryId?.get(dayWorkout.workoutHistory.id),
-                    statusBadgeText = if (dayWorkout.isExcludedFromWeeklyProgress) {
-                        stringResource(R.string.loc_scr_not_counted)
-                    } else {
-                        null
-                    },
-                )
+        groupAdjacentWorkoutStatusSessions(daySessions).forEach { group ->
+            val first = group.first()
+            val stableKey = when (first) {
+                is AppWorkoutStatusSessionEntry -> "app:${first.weeklyStatusWorkoutHistory.workoutHistory.id}"
+                is ExternalWorkoutStatusSessionEntry -> "external:${first.session.id}"
             }
-
-            is ExternalWorkoutStatusSessionEntry -> {
-                ExternalWorkoutSessionCard(
-                    session = session.session,
-                    appViewModel = appViewModel,
-                    timeFormatter = timeFormatter,
-                )
+            key(stableKey) {
+                if (group.size == 1) {
+                    WorkoutStatusSessionRow(first, appViewModel, timeFormatter, sessionStatusesByHistoryId)
+                } else {
+                    val name = when (first) {
+                        is AppWorkoutStatusSessionEntry -> first.weeklyStatusWorkoutHistory.workout.name
+                        is ExternalWorkoutStatusSessionEntry ->
+                            WorkoutTypes.GetStringResourceFromInt(first.session.exerciseType)
+                                ?.let { stringResource(it) } ?: first.session.exerciseTypeLabel
+                    }
+                    ExpandableContainer(
+                        modifier = Modifier.fillMaxWidth(),
+                        title = { modifier ->
+                            Column(modifier = modifier.padding(start = Spacing.sm)) {
+                                Text(name, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onBackground)
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = pluralStringResource(R.plurals.weekly_history_session_count, group.size, group.size),
+                                        modifier = Modifier.weight(1f),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    val sourceLabels = group.map { session ->
+                                        when (session) {
+                                            is ExternalWorkoutStatusSessionEntry -> stringResource(R.string.loc_scr_health_connect)
+                                            is AppWorkoutStatusSessionEntry -> when (session.weeklyStatusWorkoutHistory.workoutHistory.origin) {
+                                                WorkoutHistoryOrigin.RECORDED -> stringResource(R.string.loc_recorded)
+                                                WorkoutHistoryOrigin.USER_IMPORTED -> stringResource(R.string.loc_user_imported)
+                                            }
+                                        }
+                                    }.distinct()
+                                    sourceLabels.forEach { label ->
+                                        SessionInfoPill(
+                                            text = label,
+                                            backgroundColor = MaterialTheme.colorScheme.tertiaryContainer,
+                                            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                                        )
+                                    }
+                                }
+                            }
+                        },
+                        content = {
+                            Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                                group.forEach { session ->
+                                    WorkoutStatusSessionRow(session, appViewModel, timeFormatter, sessionStatusesByHistoryId)
+                                }
+                            }
+                        },
+                    )
+                }
             }
         }
     }
+}
+
+@Composable
+private fun WorkoutStatusSessionRow(
+    session: WorkoutStatusSessionEntry,
+    appViewModel: AppViewModel,
+    timeFormatter: DateTimeFormatter,
+    sessionStatusesByHistoryId: Map<UUID, WorkoutSessionStatus?>?,
+) {
+    when (session) {
+        is AppWorkoutStatusSessionEntry -> {
+            val dayWorkout = session.weeklyStatusWorkoutHistory
+            WorkoutHistoryCard(
+                workoutHistory = dayWorkout.workoutHistory,
+                workout = dayWorkout.workout,
+                appViewModel = appViewModel,
+                timeFormatter = timeFormatter,
+                sessionStatus = sessionStatusesByHistoryId?.get(dayWorkout.workoutHistory.id),
+                statusBadgeText = if (dayWorkout.isExcludedFromWeeklyProgress) {
+                    stringResource(R.string.loc_scr_not_counted)
+                } else null,
+            )
+        }
+        is ExternalWorkoutStatusSessionEntry -> ExternalWorkoutSessionCard(
+            session = session.session,
+            appViewModel = appViewModel,
+            timeFormatter = timeFormatter,
+        )
     }
 }

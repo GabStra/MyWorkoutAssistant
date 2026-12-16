@@ -131,7 +131,7 @@ fun SupersetRenderer(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
-                                Text(
+                                SeparatedText(
                                     text = "$identifier · ${exercise.name}",
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.SemiBold,

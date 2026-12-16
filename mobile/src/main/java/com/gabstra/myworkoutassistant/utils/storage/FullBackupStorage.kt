@@ -11,10 +11,15 @@ import com.gabstra.myworkoutassistant.shared.FullBackup
 import com.gabstra.myworkoutassistant.shared.FullBackupSettings
 import com.gabstra.myworkoutassistant.shared.MotionCaptureFileBackup
 import com.gabstra.myworkoutassistant.shared.ProfileBackup
+import com.gabstra.myworkoutassistant.shared.WorkoutStore
+import com.gabstra.myworkoutassistant.shared.calculateWorkoutStoreHash
+import com.gabstra.myworkoutassistant.utils.storage.RestoreHistoryPreflight
 import com.gabstra.myworkoutassistant.shared.WorkoutStoreRepository
 import com.gabstra.myworkoutassistant.shared.mergedWithPersonalSettingsOf
 import com.gabstra.myworkoutassistant.shared.motion.collectExerciseMovementBackups
 import com.gabstra.myworkoutassistant.shared.motion.restoreExerciseMovementBackups
+import com.gabstra.myworkoutassistant.shared.motion.ExerciseMovementStorage
+import com.gabstra.myworkoutassistant.shared.motion.resolveMovementJson
 import com.gabstra.myworkoutassistant.shared.personalSettingsOnly
 import com.gabstra.myworkoutassistant.shared.profile.Profiles
 import com.gabstra.myworkoutassistant.shared.sharedContentOnly
@@ -25,6 +30,7 @@ import java.io.OutputStream
 import java.io.Writer
 import java.nio.charset.StandardCharsets
 import java.util.Base64 as JavaBase64
+import java.util.UUID
 import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
 
@@ -99,18 +105,103 @@ fun readSharedStore(context: Context): com.gabstra.myworkoutassistant.shared.Wor
         .getOrNull()
 }
 
-fun writeSharedStore(context: Context, sharedStore: com.gabstra.myworkoutassistant.shared.WorkoutStore) {
-    // The repository owns migration plus the atomic temporary-file swap, so a full restore
-    // writes the union shared library through the same path as normal saves.
-    WorkoutStoreRepository(context.filesDir, context.filesDir).saveSharedContent(sharedStore)
+/** Include profiles omitted from the backup as well as incoming, incomplete and scheduled work. */
+internal suspend fun referencedWorkoutIds(context: Context, backup: FullBackup): Set<UUID> {
+    val ids = mutableSetOf<UUID>()
+    for (profile in Profiles.profiles(context)) {
+        val db = AppDatabase.getDatabase(context, profile.id)
+        db.workoutHistoryDao().getAllWorkoutHistories().forEach { ids.add(it.workoutId); ids.add(it.globalId) }
+        db.workoutRecordDao().getAll().mapTo(ids) { it.workoutId }
+        db.workoutScheduleDao().getAllSchedules().mapTo(ids) { it.workoutId }
+    }
+    for (profile in backup.profiles) {
+        profile.backup.WorkoutHistories.forEach { ids.add(it.workoutId); ids.add(it.globalId) }
+        profile.backup.WorkoutRecords.mapTo(ids) { it.workoutId }
+        profile.backup.WorkoutSchedules.mapTo(ids) { it.workoutId }
+    }
+    return ids
+}
+
+internal fun writeSharedStore(
+    context: Context,
+    sharedStore: WorkoutStore,
+    expectedLocal: WorkoutStore,
+): WorkoutStore {
+    return WorkoutStoreRepository(context.filesDir, context.filesDir).updateSharedContentAtomically { current ->
+        if (expectedLocal.workoutPlans.all { old -> sharedStore.workoutPlans.any { it.id == old.id } }) {
+            return@updateSharedContentAtomically RestoreHistoryPreflight.mergeStores(current, sharedStore)
+        }
+        // The preflight already merged the library. Re-unioning it here would resurrect retired plans.
+        check(calculateWorkoutStoreHash(current.sharedContentOnly()) == calculateWorkoutStoreHash(expectedLocal)) { "Shared library changed during restore" }
+        sharedStore
+    }
 }
 
 fun restoreFullBackupPayloads(
     context: Context,
     fullBackup: FullBackup,
+    stagedFiles: File,
 ) {
-    restoreExerciseMovementBackups(context, fullBackup.exerciseMovements)
-    restoreMotionCaptureFiles(context, fullBackup.motionCaptureFiles)
+    validateMotionCaptureRestore(filesDir = context.filesDir, stagedFiles = stagedFiles)
+    val stagedMovements = stageExerciseMovementBackups(fullBackup.exerciseMovements)
+    val root = File(context.filesDir, MOTION_CAPTURE_ROOT).canonicalFile.toPath()
+    // All parsing, decompression, validation and conflict checks finish before the first
+    // live write. Movement files are content-addressed, and existing recordings are kept.
+    stagedMovements.forEach { (ref, json) -> ExerciseMovementStorage.writeMovementJson(context, ref, json) }
+    stagedFiles.walkTopDown().onFail { _, error -> throw error }.filter { it.isFile }.forEach { file ->
+        val target = File(context.filesDir, file.relativeTo(stagedFiles).path).canonicalFile
+        require(target.toPath().startsWith(root))
+        if (!target.exists()) {
+            target.parentFile?.mkdirs()
+            java.nio.file.Files.move(file.toPath(), target.toPath())
+        }
+    }
+}
+
+/** Fully validate movement backup data without touching the live movement directory. */
+internal fun stageExerciseMovementBackups(
+    movementBackups: List<com.gabstra.myworkoutassistant.shared.ExerciseMovementBackup>,
+): List<Pair<com.gabstra.myworkoutassistant.shared.motion.ExerciseMovementRef, String>> {
+    val staged = movementBackups.map { backup -> backup.movementRef to requireNotNull(backup.resolveMovementJson()) }
+    val conflicts = staged.groupBy { it.first.movementId }.values.any { versions ->
+        versions.map { it.first.contentHash }.distinct().size > 1
+    }
+    require(!conflicts) { "Backup contains conflicting versions of the same exercise movement." }
+    return staged.distinctBy { it.first.movementId to it.first.contentHash }
+}
+
+/** Fail before restore writes if an incoming recording would overwrite different local data. */
+internal fun validateMotionCaptureRestore(filesDir: File, stagedFiles: File) {
+    val root = File(filesDir, MOTION_CAPTURE_ROOT).canonicalFile.toPath()
+    stagedFiles.walkTopDown().onFail { _, error -> throw error }.filter { it.isFile }.forEach { incoming ->
+        val target = File(filesDir, incoming.relativeTo(stagedFiles).path).canonicalFile
+        require(target.toPath().startsWith(root) && target.toPath() != root) { "Invalid motion capture path" }
+        if (target.exists()) {
+            require(target.isFile && incoming.length() == target.length() && streamsEqual(incoming, target)) {
+                "Restore would overwrite a different motion recording"
+            }
+        }
+    }
+}
+
+private fun streamsEqual(first: File, second: File): Boolean {
+    first.inputStream().buffered().use { left ->
+        second.inputStream().buffered().use { right ->
+            val a = ByteArray(DEFAULT_BUFFER_SIZE)
+            val b = ByteArray(DEFAULT_BUFFER_SIZE)
+            while (true) {
+                val count = left.read(a)
+                if (count < 0) return right.read() < 0
+                var read = 0
+                while (read < count) {
+                    val n = right.read(b, read, count - read)
+                    if (n < 0) return false
+                    read += n
+                }
+                if (!(0 until count).all { a[it] == b[it] }) return false
+            }
+        }
+    }
 }
 
 fun restoreFullBackupSettings(context: Context, settings: FullBackupSettings?) {
@@ -120,12 +211,13 @@ fun restoreFullBackupSettings(context: Context, settings: FullBackupSettings?) {
         ?.let { WorkoutInsightsMode.fromStoredValue(it) }
         ?.let { WorkoutInsightsSettingsStore.setMode(context, it) }
     if (settings.remoteBaseUrl != null || settings.remoteApiKey != null || settings.remoteModel != null) {
+        val current = WorkoutInsightsSettingsStore.getRemoteConfig(context)
         WorkoutInsightsSettingsStore.setRemoteConfig(
             context,
             RemoteOpenAiConfig(
-                baseUrl = settings.remoteBaseUrl.orEmpty(),
-                apiKey = settings.remoteApiKey.orEmpty(),
-                model = settings.remoteModel.orEmpty(),
+                baseUrl = settings.remoteBaseUrl ?: current.baseUrl,
+                apiKey = settings.remoteApiKey ?: current.apiKey,
+                model = settings.remoteModel ?: current.model,
             ),
         )
     }
@@ -134,7 +226,16 @@ fun restoreFullBackupSettings(context: Context, settings: FullBackupSettings?) {
     settings.healthConnectProfileId?.let { Profiles.setHealthConnectProfile(context, it) }
 }
 
-private fun collectFullBackupSettings(context: Context): FullBackupSettings =
+internal fun validateFullBackupSettingsRestore(
+    local: FullBackupSettings,
+    incoming: FullBackupSettings?,
+) {
+    require(!com.gabstra.myworkoutassistant.utils.storage.RestoreHistoryPreflight.settingsConflict(local, incoming)) {
+        "Restore contains device settings that differ from current settings."
+    }
+}
+
+internal fun collectFullBackupSettings(context: Context): FullBackupSettings =
     FullBackupSettings(
         mobileLlmEnabled = WorkoutInsightsSettingsStore.isEnabled(context),
         workoutInsightsMode = WorkoutInsightsSettingsStore.getMode(context).name,
@@ -179,19 +280,16 @@ internal fun writeMotionCaptureFiles(filesDir: File, writer: Writer) {
     }
 }
 
-private fun restoreMotionCaptureFiles(context: Context, files: List<MotionCaptureFileBackup>) {
-    files.forEach { entry ->
-        runCatching {
-            val target = File(context.filesDir, entry.relativePath)
-            if (!target.canonicalPath.startsWith(File(context.filesDir, MOTION_CAPTURE_ROOT).canonicalPath)) {
-                Log.w(TAG, "Refusing to restore outside motion_capture: ${entry.relativePath}")
-                return@runCatching
-            }
-            target.parentFile?.mkdirs()
-            val compressed = Base64.decode(entry.gzipBase64, Base64.NO_WRAP)
-            GZIPInputStream(compressed.inputStream()).use { input ->
-                target.outputStream().use { output -> input.copyTo(output) }
-            }
-        }.onFailure { Log.w(TAG, "Could not restore ${entry.relativePath}", it) }
+internal fun stageRecording(stagedFiles: File, entry: MotionCaptureFileBackup) {
+    val root = File(stagedFiles, MOTION_CAPTURE_ROOT).canonicalFile.toPath()
+    val target = File(stagedFiles, entry.relativePath).canonicalFile
+    require(target.toPath().startsWith(root) && target.toPath() != root) {
+        "Invalid motion capture path"
+    }
+    target.parentFile?.mkdirs()
+    require(target.createNewFile()) { "Duplicate motion capture path" }
+    val compressed = Base64.decode(entry.gzipBase64, Base64.NO_WRAP)
+    GZIPInputStream(compressed.inputStream()).use { input ->
+        target.outputStream().use { output -> input.copyTo(output) }
     }
 }

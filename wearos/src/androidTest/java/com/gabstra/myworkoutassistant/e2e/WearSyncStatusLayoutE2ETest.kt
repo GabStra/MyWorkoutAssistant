@@ -1,6 +1,13 @@
 package com.gabstra.myworkoutassistant.e2e
 
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.gabstra.myworkoutassistant.composables.SeparatedText
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -9,7 +16,8 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.gabstra.myworkoutassistant.composables.FullScreenLoadingIndicator
+import com.gabstra.myworkoutassistant.composables.WearSyncLoadingContent
+import com.gabstra.myworkoutassistant.shared.datalayer.SyncPhase
 import com.gabstra.myworkoutassistant.presentation.theme.MyWorkoutAssistantTheme
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -29,23 +37,56 @@ class WearSyncStatusLayoutE2ETest {
     private val profileName = "E2E-gated_profiles_20261126d-2"
 
     @Test
+    fun counterSeparatorOnlyAppearsOnOneLine() {
+        val label = mutableStateOf("Profile 1 · 1/2")
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            MyWorkoutAssistantTheme {
+                WearSyncLoadingContent(SyncPhase.COMPLETED, 1f, label.value)
+            }
+        }
+        composeRule.mainClock.advanceTimeByFrame()
+        assertTextFitsRoundScreen("Profile 1 · 1/2", maxLines = 1)
+        composeRule.runOnIdle { label.value = "Recurring sync E2E · 2/2" }
+        composeRule.mainClock.advanceTimeByFrame()
+        assertTextFitsRoundScreen("Recurring sync E2E\n2/2", maxLines = 2)
+    }
+
+    @Test
+    fun wrappedGroupsDropOnlyTheBoundaryDotAndRestoreItAfterResize() {
+        val width = mutableStateOf(78.dp)
+        composeRule.setContent {
+            MyWorkoutAssistantTheme {
+                SeparatedText(
+                    text = "20 · 10 \u200B\u00B7\u00A05.25",
+                    modifier = Modifier.width(width.value),
+                    style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 14.sp),
+                )
+            }
+        }
+        composeRule.onNodeWithText("20 · 10\n5.25").assertExists()
+        composeRule.runOnIdle { width.value = 180.dp }
+        composeRule.onNodeWithText("20 · 10 \u200B\u00B7\u00A05.25").assertExists()
+    }
+
+    @Test
     fun longProfileWrapsInsideRoundScreenForProcessingAndCompletion() {
         val completed = mutableStateOf(false)
         composeRule.mainClock.autoAdvance = false
         composeRule.setContent {
             MyWorkoutAssistantTheme {
-                FullScreenLoadingIndicator(
-                    text = if (completed.value) "Sync complete" else "Processing data",
-                    detailText = profileName,
-                    completed = completed.value,
+                WearSyncLoadingContent(
+                    syncPhase = if (completed.value) SyncPhase.COMPLETED else SyncPhase.PROCESSING,
+                    progress = 1f,
+                    profileName = profileName,
                 )
             }
         }
 
         composeRule.mainClock.advanceTimeBy(1_100L)
-        assertTextFitsRoundScreen("Processing data...", maxLines = 1)
+        assertTextFitsRoundScreen("Processing data", maxLines = 1)
         assertTextFitsRoundScreen(profileName, maxLines = 2)
-        assertStatusAboveProfile("Processing data...")
+        assertStatusAboveProfile("Processing data")
 
         composeRule.runOnIdle { completed.value = true }
         composeRule.mainClock.advanceTimeByFrame()

@@ -8,6 +8,8 @@ import com.gabstra.myworkoutassistant.shared.AppBackup
 import com.gabstra.myworkoutassistant.shared.ExerciseType
 import com.gabstra.myworkoutassistant.shared.SetHistory
 import com.gabstra.myworkoutassistant.shared.Workout
+import com.gabstra.myworkoutassistant.shared.workout.presentation.prescriptionDisplayLabel
+import com.gabstra.myworkoutassistant.shared.historiesForSession
 import com.gabstra.myworkoutassistant.shared.WorkoutHistory
 import com.gabstra.myworkoutassistant.shared.WorkoutHistoryOrigin
 import com.gabstra.myworkoutassistant.shared.WorkoutStore
@@ -69,6 +71,27 @@ class WorkoutHistoryImportServiceTest {
     @After
     fun tearDown() {
         database.close()
+    }
+
+    @Test
+    fun sessionTimelineSurvivesTemplateRemovalAndCompactSyncWithoutBorrowingOtherSessions() = runBlocking {
+        val fixture = fixture()
+        val (first, second) = fixture.store.workouts
+        val dao = database.workoutHistoryDao()
+        val old = fixture.payload.workoutHistories.single()
+        val snapshot = old.copy(recordedWorkoutName = "Upper", recordedPrescriptionLabel = "Heavy", version = 1u)
+        val legacy = old.copy(id = UUID.randomUUID(), workoutId = second.id, globalId = second.globalId,
+            recurringSessionId = null, date = old.date.plusDays(1))
+        val standalone = legacy.copy(id = UUID.randomUUID(), recordedWorkoutName = "Standalone")
+        val unrelated = legacy.copy(id = UUID.randomUUID(), recurringSessionId = UUID.randomUUID())
+        dao.insertAll(old, legacy, standalone, unrelated)
+        dao.insertCompactCompletedWithVersionCheck(backupGson().fromJson(backupGson().toJson(snapshot), WorkoutHistory::class.java))
+
+        val timeline = dao.historiesForSession(second, listOf(second))
+        assertEquals(listOf(snapshot.id, legacy.id), timeline.map { it.id })
+        assertEquals("Heavy", timeline.first().prescriptionDisplayLabel(first.copy(prescriptionLabel = "Changed"), "Rx"))
+        assertEquals("Heavy", timeline.first().prescriptionDisplayLabel(null, "Rx"))
+        assertEquals("Upper", timeline.first().recordedWorkoutName)
     }
 
     @Test

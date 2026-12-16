@@ -15,11 +15,6 @@
     <string name="wear_tutorial_choose_workout_desc">Tocca un allenamento per aprirlo, rivedere i dettagli e iniziare quando sei pronto.</string>
     <string name="wear_tutorial_watch_sync_title">Stato sincronizzazione orologio</string>
     <string name="wear_tutorial_watch_sync_desc">Il piccolo indicatore in alto mostra se l\'orologio è in sincronizzazione. Se qualcosa sembra non aggiornato, lascia terminare prima la sincronizzazione.</string>
-    <string name="wear_sync_stage_connecting">Connessione</string>
-    <string name="wear_sync_stage_transferring">Trasferimento dati</string>
-    <string name="wear_sync_stage_processing">Elaborazione dati</string>
-    <string name="wear_sync_movement_error">Sincronizzazione interrotta</string>
-    <string name="wear_sync_movement_error_guidance">Un file di movimento manca o non è valido. Ripristina i dati del movimento sul telefono, poi sincronizza di nuovo.</string>
     <string name="wear_sync_stage_for_profile">%1$s · %2$s</string>
     <string name="wear_reminder_dismissed">Promemoria ignorato.</string>
     <string name="wear_open_phone_app_failed">Impossibile aprire l\'app sul telefono.</string>
@@ -79,9 +74,10 @@
 
     <string name="wear_equipment_none">Nessuno</string>
     <string name="wear_update_equipment_title">Aggiorna attrezzatura</string>
-    <string name="wear_update_equipment_message">Aggiornare l\'attrezzatura per questo esercizio? Le serie rimanenti useranno la nuova attrezzatura.</string>
+    <string name="wear_update_equipment_message">Aggiornare l\'attrezzatura per il resto di questo esercizio?</string>
     <string name="wear_complete_calibration_set">Completa serie di calibrazione</string>
     <string name="wear_complete_set">Completa serie</string>
+    <string name="wear_complete_exercise">Completa esercizio</string>
     <string name="wear_switch_side">Cambia lato</string>
     <string name="wear_rate_rir_after_set">Valuta il tuo RIR dopo aver completato questa serie.</string>
     <string name="wear_proceed_prompt">Vuoi procedere?</string>
@@ -90,7 +86,7 @@
     <string name="wear_rest_label_paused">RECUPERO · IN PAUSA</string>
     <string name="wear_hrv_value">HRV %1$d ms</string>
     <string name="wear_skip_rest_title">Salta recupero</string>
-    <string name="wear_skip_rest_message">Passare alla serie successiva ora?</string>
+    <string name="wear_skip_rest_message">Continuare ora?</string>
 
     <string name="wear_set_counter_with_total">Serie %1$d/%2$d</string>
     <string name="wear_set_counter">Serie %1$d</string>

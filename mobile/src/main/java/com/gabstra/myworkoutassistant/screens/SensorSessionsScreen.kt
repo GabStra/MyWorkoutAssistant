@@ -1,5 +1,8 @@
 package com.gabstra.myworkoutassistant.screens
 
+import androidx.compose.foundation.BorderStroke
+import com.gabstra.myworkoutassistant.Spacing
+
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -9,6 +12,7 @@ import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -42,7 +46,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -61,12 +67,16 @@ import com.gabstra.myworkoutassistant.shared.datalayer.SensorSessionPayloadCodec
 import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureSessionDao
 import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureSessionEntity
 import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureSegmentEntity
+import com.gabstra.myworkoutassistant.shared.ExerciseType
+import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureLabel
+import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureLabelKind
 import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureJson
 import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureSensorConfig
 import com.gabstra.myworkoutassistant.shared.motion.isFreeformSession
 import com.gabstra.myworkoutassistant.sync.SensorSessionCatalog
 import com.gabstra.myworkoutassistant.sync.SensorSessionCatalogItem
 import com.gabstra.myworkoutassistant.ui.theme.MyWorkoutAssistantTheme
+import com.gabstra.myworkoutassistant.ui.theme.errorContent
 import com.gabstra.myworkoutassistant.ui.theme.tertiaryContent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -181,6 +191,8 @@ private fun SensorSessionsScreenContent(
             ) {
                 Text(
                     text = stringResource(R.string.sensor_no_sessions),
+                    modifier = Modifier.padding(horizontal = 24.dp),
+                    textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.tertiaryContent
                 )
@@ -191,7 +203,7 @@ private fun SensorSessionsScreenContent(
                     .fillMaxSize()
                     .padding(paddingValues)
                     .padding(top = 12.dp)
-                    .padding(horizontal = 16.dp),
+                    .padding(horizontal = Spacing.md),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 items(sessions, key = { "${it.profileId}:${it.session.id}" }) { item ->
@@ -212,13 +224,15 @@ private fun SensorSessionCard(
     onClick: () -> Unit
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val session = item.session
     Card(
         modifier = Modifier.fillMaxWidth(),
         onClick = onClick,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
-        )
+            containerColor = MaterialTheme.colorScheme.background
+        ),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
             Text(
@@ -265,7 +279,7 @@ private fun SensorSessionCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    text = stringResource(R.string.sensor_segments_count, item.segmentCount),
+                    text = pluralStringResource(R.plurals.sensor_segments_count, item.segmentCount, item.segmentCount),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -289,6 +303,7 @@ fun SensorSessionDetailScreen(
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val session by produceState<MotionCaptureSessionEntity?>(
         initialValue = null,
@@ -319,7 +334,7 @@ fun SensorSessionDetailScreen(
                 if (exportedFile == null) {
                     Toast.makeText(
                         context,
-                        context.getString(R.string.sensor_not_on_phone),
+                        resources.getString(R.string.sensor_not_on_phone),
                         Toast.LENGTH_SHORT
                     ).show()
                 } else {
@@ -333,11 +348,11 @@ fun SensorSessionDetailScreen(
                 context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
             clipboard.setPrimaryClip(
                 ClipData.newPlainText(
-                    context.getString(R.string.loc_scr_sensor_session_zip_clip),
+                    resources.getString(R.string.loc_scr_sensor_session_zip_clip),
                     exportedZipPath,
                 )
             )
-            Toast.makeText(context, context.getString(R.string.sensor_path_copied), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, resources.getString(R.string.sensor_path_copied), Toast.LENGTH_SHORT).show()
         },
         onShareExportPath = { path ->
             val zipFile = java.io.File(path)
@@ -351,7 +366,7 @@ fun SensorSessionDetailScreen(
                 putExtra(Intent.EXTRA_STREAM, uri)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            context.startActivity(Intent.createChooser(share, context.getString(R.string.sensor_share_chooser)))
+            context.startActivity(Intent.createChooser(share, resources.getString(R.string.sensor_share_chooser)))
         }
     )
 }
@@ -371,6 +386,7 @@ private fun SensorSessionDetailScreenContent(
     onShareExportPath: (String) -> Unit
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     BreadcrumbScaffold(
         topBar = {
             TopAppBar(
@@ -425,15 +441,17 @@ private fun SensorSessionDetailScreenContent(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(paddingValues)
-                    .padding(horizontal = 16.dp),
+                    .padding(horizontal = Spacing.md),
+                contentPadding = PaddingValues(vertical = Spacing.md),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 item {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant
-                        )
+                            containerColor = MaterialTheme.colorScheme.background
+                        ),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                     ) {
                         Column(modifier = Modifier.padding(12.dp)) {
                             val isFreeform = currentSession.isFreeformSession()
@@ -571,13 +589,15 @@ private fun SensorSegmentCard(
     segment: MotionCaptureSegmentEntity
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val record = remember(segment.id) { MotionCaptureSyncMappings.segmentEntityToRecord(segment) }
     val label = record.correctedLabel ?: record.autoLabel
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
-        )
+            containerColor = MaterialTheme.colorScheme.background
+        ),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
             Row(
@@ -597,7 +617,7 @@ private fun SensorSegmentCard(
                         com.gabstra.myworkoutassistant.shared.motion.MotionCaptureReviewStatus.RELABELED ->
                             MaterialTheme.colorScheme.primary
                         com.gabstra.myworkoutassistant.shared.motion.MotionCaptureReviewStatus.DROPPED ->
-                            MaterialTheme.colorScheme.error
+                            MaterialTheme.colorScheme.errorContent
                         else -> MaterialTheme.colorScheme.tertiaryContent
                     }
                 )
@@ -620,12 +640,6 @@ private fun SensorSegmentCard(
         }
     }
 }
-
-private const val PreviewLabelBase =
-    "{\"kind\":\"%s\",\"stateName\":\"%s\",\"exerciseId\":\"%s\",\"exerciseName\":\"%s\"," +
-        "\"setId\":\"%s\",\"setIndex\":%d,\"exerciseType\":\"%s\",\"noRepExpected\":%b," +
-        "\"isWarmupSet\":false,\"isCalibrationSet\":false,\"isAutoRegulationSet\":false," +
-        "\"isIntraSetRest\":false}"
 
 private fun previewSession(
     id: UUID,
@@ -684,17 +698,24 @@ private fun previewSegment(
     startedAtElapsedRealtimeNanos = 0L,
     endedAtElapsedRealtimeNanos = durationMs * 1_000_000,
     stateName = stateName,
-    autoLabelJson = PreviewLabelBase.format(
-        labelKind, stateName,
-        "33333333-3333-3333-3333-333333333333", exerciseName,
-        "44444444-4444-4444-4444-444444444444", sequenceIndex, "WEIGHT", "false"
+    autoLabelJson = MotionCaptureJson.labelToJson(
+        MotionCaptureLabel(
+            kind = MotionCaptureLabelKind.valueOf(labelKind),
+            stateName = stateName,
+            exerciseId = UUID.fromString("33333333-3333-3333-3333-333333333333"),
+            exerciseName = exerciseName,
+            setId = UUID.fromString("44444444-4444-4444-4444-444444444444"),
+            setIndex = sequenceIndex.toUInt(),
+            exerciseType = ExerciseType.WEIGHT,
+        )
     ),
     correctedLabelJson = null,
     reviewStatus = reviewStatus,
     chunkFileNamesJson = "[\"chunk_00001.csv.gz\"]"
 )
 
-@Preview(name = "Sensor sessions - populated", showBackground = true, widthDp = 412, heightDp = 720)
+@Preview(name = "Sensor sessions - populated - English", showBackground = true, device = "spec:width=1080px,height=2340px,dpi=480", locale = "en")
+@Preview(name = "Sensor sessions - populated - Italian", showBackground = true, device = "spec:width=1080px,height=2340px,dpi=480", locale = "it")
 @Composable
 private fun SensorSessionsScreenPopulatedPreview() {
     MyWorkoutAssistantTheme {
@@ -709,7 +730,7 @@ private fun SensorSessionsScreenPopulatedPreview() {
                     durationMs = 3_725_000,
                     freeform = true
                 ),
-                segmentCount = 9
+                segmentCount = 1
             ),
             previewItem(
                 previewSession(
@@ -731,7 +752,8 @@ private fun SensorSessionsScreenPopulatedPreview() {
     }
 }
 
-@Preview(name = "Sensor sessions - empty", showBackground = true, widthDp = 412, heightDp = 720)
+@Preview(name = "Sensor sessions - empty - English", showBackground = true, device = "spec:width=1080px,height=2340px,dpi=480", locale = "en")
+@Preview(name = "Sensor sessions - empty - Italian", showBackground = true, device = "spec:width=1080px,height=2340px,dpi=480", locale = "it")
 @Composable
 private fun SensorSessionsScreenEmptyPreview() {
     MyWorkoutAssistantTheme {
@@ -743,7 +765,8 @@ private fun SensorSessionsScreenEmptyPreview() {
     }
 }
 
-@Preview(name = "Sensor session detail", showBackground = true, widthDp = 412, heightDp = 900)
+@Preview(name = "Sensor session detail - English", showBackground = true, device = "spec:width=1080px,height=2340px,dpi=480", locale = "en")
+@Preview(name = "Sensor session detail - Italian", showBackground = true, device = "spec:width=1080px,height=2340px,dpi=480", locale = "it")
 @Composable
 private fun SensorSessionDetailScreenPreview() {
     MyWorkoutAssistantTheme {
@@ -778,6 +801,17 @@ private fun SensorSessionDetailScreenPreview() {
                     labelKind = "REST",
                     exerciseName = "Bench Press",
                     reviewStatus = "PENDING"
+                ),
+                previewSegment(
+                    id = UUID.fromString("99999999-9999-9999-9999-999999999999"),
+                    sessionId = sessionId,
+                    sequenceIndex = 2,
+                    startedAtEpochMs = 1_760_000_250_000,
+                    durationMs = 42_500,
+                    stateName = "Set",
+                    labelKind = "EXERCISE",
+                    exerciseName = "Bench Press",
+                    reviewStatus = "DROPPED"
                 )
             ),
             profileName = "Profile 1",

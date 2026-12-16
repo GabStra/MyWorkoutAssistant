@@ -1,5 +1,8 @@
 package com.gabstra.myworkoutassistant.workout
 
+import com.gabstra.myworkoutassistant.composables.styledMetricSuffixes
+import com.gabstra.myworkoutassistant.ui.theme.tertiaryContent
+
 import android.annotation.SuppressLint
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -89,7 +92,10 @@ fun PagePlates(updatedState: WorkoutState.Set, equipment: WeightLoadedEquipment?
                 equipment.barWeight + targetSideWeight * 2
             }
             Text(
-                text = stringResource(R.string.loc_target_weight, formatWeight(targetWeight)),
+                text = styledMetricSuffixes(
+                    stringResource(R.string.loc_target_weight, "${formatWeight(targetWeight)} ${stringResource(R.string.loc_scr_unit_kg)}"),
+                    MaterialTheme.colorScheme.tertiaryContent, stringResource(R.string.loc_scr_unit_kg)
+                ),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(28.dp),
@@ -260,7 +266,7 @@ fun PagePlates(updatedState: WorkoutState.Set, equipment: WeightLoadedEquipment?
                                         textAlign = TextAlign.End,
                                     )
                                     Text(
-                                        text = "${formatPlateWeight(weight)} kg",
+                                        text = styledMetricSuffixes("${formatPlateWeight(weight)} kg", MaterialTheme.colorScheme.tertiaryContent, "kg"),
                                         modifier = Modifier.weight(2f),
                                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
                                         color = MaterialTheme.colorScheme.onBackground,

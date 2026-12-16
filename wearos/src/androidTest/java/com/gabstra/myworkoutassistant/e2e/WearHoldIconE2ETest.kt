@@ -59,7 +59,7 @@ class WearHoldIconE2ETest {
                             show = true, title = "Confirm", message = "Hold to confirm",
                             holdTimeInMillis = 10_000, handleNoClick = {}, handleYesClick = { activated = true },
                         )
-                        "stop" -> SetStopControlsDialog(onStop = { activated = true }, onDismiss = {})
+                        "stop" -> SetStopControlsDialog(isSingleSetExercise = false, onStop = { activated = true }, onDismiss = {})
                         else -> ControlButtonsVertical(
                             modifier = Modifier.fillMaxSize(), onMinusTap = {}, onMinusLongPress = {},
                             onPlusTap = {}, onPlusLongPress = {}, onCloseClick = {},

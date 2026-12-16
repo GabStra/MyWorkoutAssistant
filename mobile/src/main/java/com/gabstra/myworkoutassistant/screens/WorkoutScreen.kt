@@ -1,5 +1,6 @@
 package com.gabstra.myworkoutassistant.screens
 
+import com.gabstra.myworkoutassistant.composables.SeparatedText
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 
@@ -33,7 +34,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.AccessTimeFilled
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.AlertDialog
+import com.gabstra.myworkoutassistant.composables.StandardDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -51,6 +52,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -235,6 +237,7 @@ fun WorkoutScreen(
 )
 {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val timedCueEvent by workoutViewModel.timedCueEvent.collectAsState()
     LaunchedEffect(timedCueEvent?.id) {
         timedCueEvent?.let { event ->
@@ -432,23 +435,19 @@ fun WorkoutScreen(
     if (failedCompletionForSession != null) {
         // The completion screen owns its normal retry affordance; this keeps an explicit
         // retry reachable from the generic screen shell and blocks exiting until it succeeds.
-        AlertDialog(
+        StandardDialog(
             onDismissRequest = {},
-            title = { Text(stringResource(R.string.loc_workout_completed_title)) },
-            text = { Text(stringResource(R.string.loc_saving_workout)) },
-            confirmButton = {
-                Button(
-                    onClick = {
+            title = stringResource(R.string.loc_workout_completed_title),
+            body = { Text(stringResource(R.string.workout_save_failed_retry)) },
+            confirmText = stringResource(R.string.history_retry),
+            onConfirm = {
                         workoutViewModel.pushAndStoreWorkoutData(
                             isDone = true,
                             context = context,
                             endReason = workoutViewModel.resolveCompletionEndReasonForPersistence(),
                         )
-                    }
-                ) {
-                    Text(stringResource(R.string.history_retry))
-                }
-            }
+            },
+            showDismiss = false,
         )
     }
 
@@ -566,7 +565,7 @@ fun WorkoutScreen(
                     com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerStatus.BLUETOOTH_UNAVAILABLE,
                     com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerStatus.PERMISSION_REQUIRED,
                 )
-                Text(
+                SeparatedText(
                     text = (if (!hasCyclingTarget) stringResource(R.string.cycling_power_not_selected)
                     else if (cyclingStatus == com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerStatus.AMBIGUOUS) stringResource(R.string.cycling_power_ambiguous)
                     else if (cyclingStatus == com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerStatus.PERMISSION_REQUIRED) stringResource(R.string.cycling_power_permission)
@@ -808,8 +807,8 @@ fun WorkoutScreen(
                                     if (!isAppInForeground()) {
                                         showTimerCompletedNotification(
                                             context = context,
-                                            title = context.getString(R.string.workout_rest_finished),
-                                            message = context.getString(R.string.workout_time_for_next_set),
+                                            title = resources.getString(R.string.workout_rest_finished),
+                                            message = resources.getString(R.string.workout_time_for_next_set),
                                         )
                                     }
                                     workoutViewModel.storeSetData()

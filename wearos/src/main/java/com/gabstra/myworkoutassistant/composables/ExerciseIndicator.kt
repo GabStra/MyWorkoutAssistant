@@ -383,8 +383,8 @@ fun ExerciseIndicator(
 
                 val progressLayer = indicatorProgressByExerciseId[eid]!!
                 val indicatorProgress = progressLayer.baseProgress
-                val progressState = segmentProgressStates.getOrPut(eid) {
-                    mutableFloatStateOf(indicatorProgress)
+                val progressState = remember(eid, segmentProgressStates) {
+                    segmentProgressStates.getOrPut(eid) { mutableFloatStateOf(indicatorProgress) }
                 }
                 // Composition snapshot read: recomposes this segment whenever the fraction
                 // changes, which rebuilds the modifier and refreshes the accessibility value.

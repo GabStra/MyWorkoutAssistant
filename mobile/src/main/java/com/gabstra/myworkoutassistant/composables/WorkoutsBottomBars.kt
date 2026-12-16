@@ -61,6 +61,8 @@ import com.gabstra.myworkoutassistant.shared.DisabledContentGray
 import com.gabstra.myworkoutassistant.shared.Red
 import com.gabstra.myworkoutassistant.shared.SetHistoryDao
 import com.gabstra.myworkoutassistant.shared.Workout
+import com.gabstra.myworkoutassistant.shared.workout.presentation.sessionDisplayName
+import com.gabstra.myworkoutassistant.screens.recurringPrescriptionDisplayLabel
 import com.gabstra.myworkoutassistant.shared.WorkoutHistory
 import com.gabstra.myworkoutassistant.shared.WorkoutHistoryDao
 import java.time.LocalDate
@@ -434,11 +436,22 @@ fun WorkoutsBottomBar(
             ConfirmationDialog(
                 show = showDeleteConfirmation,
                 title = if (selectedWorkouts.size == 1) {
-                    stringResource(R.string.loc_delete_named, selectedWorkouts.first().name)
+                    val selected = selectedWorkouts.single()
+                    val label = if (selected.recurringSessionId == null) selected.name else {
+                        val prescription = recurringPrescriptionDisplayLabel(selected, stringResource(R.string.prescription))
+                        stringResource(R.string.history_prescription_line, selected.sessionDisplayName(), prescription)
+                    }
+                    stringResource(R.string.loc_delete_named, label)
+                } else if (selectedWorkouts.all { it.recurringSessionId != null }) {
+                    stringResource(R.string.delete_prescription_count, selectedWorkouts.size)
                 } else {
                     stringResource(R.string.loc_delete_workouts, selectedWorkouts.size)
                 },
-                message = if (selectedWorkouts.size == 1) {
+                message = if (selectedWorkouts.all { it.recurringSessionId != null }) {
+                    stringResource(R.string.remove_prescriptions_keep_history)
+                } else if (selectedWorkouts.any { it.recurringSessionId != null }) {
+                    stringResource(R.string.delete_prescriptions_message)
+                } else if (selectedWorkouts.size == 1) {
                     stringResource(R.string.loc_delete_workout_message)
                 } else {
                     stringResource(R.string.loc_delete_workouts_message)
@@ -446,17 +459,21 @@ fun WorkoutsBottomBar(
                 confirmText = deleteLabel,
                 isDestructive = true,
                 onConfirm = {
-                    appViewModel.deleteWorkouts(selectedWorkouts.map { it.id }.toSet())
+                    val deleting = selectedWorkouts.toList()
+                    val recurringGlobals = appViewModel.workouts.filter { it.recurringSessionId != null }
+                        .mapTo(mutableSetOf()) { it.globalId }
+                    appViewModel.deleteWorkouts(deleting.map { it.id }.toSet())
                     appViewModel.scheduleWorkoutSave(context)
                     scope.launch(Dispatchers.IO) {
-                        for (workout in selectedWorkouts) {
+                        for (workout in deleting.filterNot { it.globalId in recurringGlobals }) {
                             val workoutHistories =
                                 workoutHistoryDao.getWorkoutsByWorkoutId(workout.id)
                             for (workoutHistory in workoutHistories) {
                                 setHistoryDao.deleteByWorkoutHistoryId(workoutHistory.id)
                             }
-                            workoutHistoryDao.deleteAllByWorkoutId(workout.id)
+                            workoutHistoryDao.deleteWorkoutHistoriesForWorkoutsWithTombstones(listOf(workout.id))
                         }
+                        appViewModel.scheduleHistorySync(context)
                         val groupedHistories =
                             workoutHistoryDao.getAllWorkoutHistories()
                                 .groupBy { it.date }

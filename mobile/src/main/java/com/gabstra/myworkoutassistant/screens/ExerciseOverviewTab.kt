@@ -45,7 +45,9 @@ import com.gabstra.myworkoutassistant.composables.formatTargetRepRange
 import com.gabstra.myworkoutassistant.composables.inferSetTableHeader
 import com.gabstra.myworkoutassistant.ensureRestSeparatedBySets
 import com.gabstra.myworkoutassistant.shared.equipments.WeightLoadedEquipment
+import com.gabstra.myworkoutassistant.shared.ExerciseType
 import com.gabstra.myworkoutassistant.shared.sets.RestSet
+import com.gabstra.myworkoutassistant.shared.sets.RunningSet
 import com.gabstra.myworkoutassistant.shared.sets.Set
 import com.gabstra.myworkoutassistant.shared.utils.CalibrationHelper
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Exercise
@@ -105,7 +107,15 @@ fun ExerciseOverviewTab(
             displayName = exercise.name,
         )
 
-        if (sets.isEmpty()) {
+        val isRunning = exercise.exerciseType == ExerciseType.RUNNING
+        val canAddRunningRests = isRunning && sets.count { it !is RestSet } > 1
+        if (sets.isEmpty() && isRunning) {
+            Text(
+                text = stringResource(R.string.loc_scr_running_sets_managed),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        } else if (sets.isEmpty()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -182,6 +192,8 @@ fun ExerciseOverviewTab(
                         appViewModel.setScreenData(
                             ScreenData.EditRestSet(workoutId, it, exercise.id)
                         )
+                    } else if (it is RunningSet) {
+                        appViewModel.setScreenData(ScreenData.EditExercise(workoutId, exercise.id))
                     } else {
                         appViewModel.setScreenData(
                             ScreenData.EditSet(workoutId, it, exercise.id)
@@ -258,23 +270,31 @@ fun ExerciseOverviewTab(
 
             Spacer(Modifier.height(Spacing.md))
 
-            Row(
+            if (isRunning) {
+                Text(
+                    text = stringResource(R.string.loc_scr_running_sets_managed),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (canAddRunningRests) Spacer(Modifier.height(Spacing.md))
+            }
+            if (!isRunning || canAddRunningRests) Row(
                 modifier = Modifier.fillMaxSize(),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 GenericButtonWithMenu(
-                    menuItems = listOf(
-                        MenuItem(stringResource(R.string.loc_ex_add_set)) {
+                    menuItems = buildList {
+                        if (!isRunning) add(MenuItem(stringResource(R.string.loc_ex_add_set)) {
                             appViewModel.setScreenData(ScreenData.NewSet(workoutId, exercise.id))
-                        },
-                        MenuItem(
+                        })
+                        add(MenuItem(
                             label = stringResource(R.string.loc_scr_rest_between_all_sets),
                             description = stringResource(R.string.loc_scr_rest_between_all_exercises_desc)
                         ) {
                             appViewModel.setScreenData(ScreenData.NewRestSet(workoutId, exercise.id))
-                        }
-                    ),
+                        })
+                    },
                     content = {
                         Icon(
                             imageVector = Icons.Filled.Add,

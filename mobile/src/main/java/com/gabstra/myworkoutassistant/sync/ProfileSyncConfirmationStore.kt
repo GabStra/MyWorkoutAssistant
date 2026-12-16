@@ -126,6 +126,22 @@ internal class ProfileSyncConfirmationStore(
         }
     }
 
+    /** A partial application revokes older proof, but cannot undo a newer receipt. */
+    fun invalidateThroughGeneration(nodeId: String, installId: String, profileId: String, generation: Long): Boolean {
+        if (!fieldIsValid(nodeId, MAX_IDENTITY_LENGTH) || !fieldIsValid(installId, MAX_IDENTITY_LENGTH) ||
+            !fieldIsValid(profileId, MAX_IDENTITY_LENGTH) || generation < 0L) return false
+        return synchronized(lock) {
+            val state = load()
+            val node = state.nodes[nodeId] ?: return@synchronized false
+            if (node.installId != installId) return@synchronized false
+            val existing = node.profiles[profileId] ?: return@synchronized true
+            if (existing.generation > generation) return@synchronized false
+            val profiles = LinkedHashMap(node.profiles).apply { remove(profileId) }
+            val nodes = LinkedHashMap(state.nodes).apply { put(nodeId, node.copy(profiles = profiles)) }
+            persist(PersistedState(nodes = nodes))
+        }
+    }
+
     /**
      * Records a watch receipt as a durable confirmation.
      *

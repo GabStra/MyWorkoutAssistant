@@ -1,5 +1,6 @@
 package com.gabstra.myworkoutassistant.insights
 
+import com.gabstra.myworkoutassistant.ui.theme.errorContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -131,7 +132,7 @@ fun WorkoutInsightsDialog(
                     state is WorkoutInsightsUiState.Error -> {
                         Text(
                             text = state.message,
-                            color = MaterialTheme.colorScheme.error,
+                            color = MaterialTheme.colorScheme.errorContent,
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.fillMaxWidth()
                         )

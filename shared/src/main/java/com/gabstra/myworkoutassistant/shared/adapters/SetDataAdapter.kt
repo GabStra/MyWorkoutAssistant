@@ -78,7 +78,12 @@ class SetDataAdapter: JsonSerializer<SetData>, JsonDeserializer<SetData> {
 
     override fun deserialize(json: JsonElement, typeOfT: Type, context: JsonDeserializationContext): SetData {
         val jsonObject = json.asJsonObject
-        val type = jsonObject.get("type").asString
+        // Older Room writes omitted the discriminator only for RunningSetData.
+        val type = jsonObject.get("type")?.asString ?: if (jsonObject.keySet() == setOf("hasBeenExecuted")) {
+            "RunningSetData"
+        } else {
+            throw IllegalArgumentException("Set data is missing its type")
+        }
 
         return when (type) {
             "WeightSetData" -> {

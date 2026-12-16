@@ -54,6 +54,24 @@ class RecurringWorkoutAuthoringException(
 
 /** Copy-only authoring operations. Callers persist edited workouts through [WorkoutManager.updateWorkout]. */
 object RecurringWorkoutAuthoring {
+    // The prescription sequence owns progression. Starting load calibration and
+    // carrying a working load between slots are independent of progression.
+    private fun withoutProgression(exercise: Exercise): Exercise =
+        if (exercise.progressionMode == ProgressionMode.OFF && exercise.durationProgression == null) exercise
+        else exercise.copy(progressionMode = ProgressionMode.OFF, durationProgression = null)
+
+    fun normalizePrescriptions(store: WorkoutStore): WorkoutStore {
+        var changed = false
+        val workouts = store.workouts.map { workout ->
+            if (workout.recurringSessionId == null) return@map workout
+            val components = mapExercises(workout.workoutComponents, ::withoutProgression)
+            if (components == workout.workoutComponents) return@map workout
+            changed = true
+            workout.copy(workoutComponents = components)
+        }
+        return if (changed) store.copy(workouts = workouts) else store
+    }
+
     fun startFamily(
         workout: Workout,
         defaultLoadPolicy: LoadHistoryPolicy = LoadHistoryPolicy.NONE,
@@ -69,7 +87,7 @@ object RecurringWorkoutAuthoring {
             prescriptionOrdinal = 1,
             prescriptionLabel = label?.trim()?.takeIf(String::isNotEmpty),
             workoutComponents = mapExercises(workout.workoutComponents) { exercise ->
-                exercise.copy(
+                withoutProgression(exercise).copy(
                     recurringExerciseId = UUID.randomUUID(),
                     loadHistoryPolicy = (defaultLoadPolicy.takeIf { it != LoadHistoryPolicy.NONE }
                         ?: exercise.loadHistoryPolicy.takeIf { it == LoadHistoryPolicy.PRESCRIBED_WEIGHT }
@@ -92,7 +110,7 @@ object RecurringWorkoutAuthoring {
             prescriptionOrdinal = context.nextOrdinal,
             prescriptionLabel = null,
             workoutComponents = mapExercises(workout.workoutComponents) { exercise ->
-                exercise.copy(
+                withoutProgression(exercise).copy(
                     recurringExerciseId = UUID.randomUUID(),
                     loadHistoryPolicy = exercise.loadHistoryPolicy.takeIf {
                         it == LoadHistoryPolicy.PRESCRIBED_WEIGHT && isPrescribedLoadEligible(exercise)
@@ -109,7 +127,7 @@ object RecurringWorkoutAuthoring {
             RecurringWorkoutAuthoringErrorCode.SOURCE_NOT_IN_RECURRING_SESSION,
             "Source workout is not in this recurring session.",
         )
-        val components = source.workoutComponents.map(::cloneComponent)
+        val components = mapExercises(source.workoutComponents.map(::cloneComponent), ::withoutProgression)
         return source.copy(
             id = UUID.randomUUID(),
             name = context.name,

@@ -50,7 +50,9 @@ android {
         }
     }
     namespace = "com.gabstra.myworkoutassistant"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
     testBuildType = e2eTestBuildType
 
     defaultConfig {
@@ -111,6 +113,21 @@ android {
         }
     }
 
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            all {
+                it.maxHeapSize = "4096m"
+                it.inputs.property("phonePreviewFilter", providers.environmentVariable("PHONE_PREVIEW_FILTER").orElse(""))
+                val dependencyDir = rootProject.file(".sandbox-gradle-home/robolectric-deps")
+                if (dependencyDir.isDirectory) {
+                    it.systemProperty("robolectric.offline", "true")
+                    it.systemProperty("robolectric.dependency.dir", dependencyDir.absolutePath)
+                }
+            }
+        }
+    }
+
     sourceSets {
         named("main") {
             kotlin.directories.add("src/main/java")
@@ -138,8 +155,11 @@ dependencies {
 
     // Compose BOM (Sep 2026)
     val composeBom = platform("androidx.compose:compose-bom:2026.09.00")
+    @Suppress("AvoidDuplicateDependencies") // Required in a separate Gradle configuration.
     implementation(composeBom)
+    @Suppress("AvoidDuplicateDependencies") // Required in a separate Gradle configuration.
     testImplementation(composeBom)
+    @Suppress("AvoidDuplicateDependencies") // Required in a separate Gradle configuration.
     androidTestImplementation(composeBom)
 
     // Jetpack Compose (BOM-managed; no versions)
@@ -150,11 +170,13 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.wear:wear-tooling-preview:1.0.0") // for Wear preview in PageMuscles
+    @Suppress("AvoidDuplicateDependencies") // Required in a separate Gradle configuration.
     debugImplementation("androidx.compose.ui:ui-tooling")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
     if (e2eTestBuildType == "release" && providers.gradleProperty("isolatedSyncE2e").orNull == "true") {
         add("releaseImplementation", "androidx.compose.ui:ui-test-manifest")
     }
+    @Suppress("AvoidDuplicateDependencies") // Required in a separate Gradle configuration.
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
 
     // Navigation
@@ -162,7 +184,7 @@ dependencies {
 
     // AndroidX core
     implementation("androidx.core:core-ktx:1.19.1")
-    // Installs the bundled library baseline profiles at startup, so a fresh install is not
+    // Installs the bundled library baseline profiles at startup, so a fresh installation is not
     // interpreted on the first launches.
     implementation("androidx.profileinstaller:profileinstaller:1.4.1")
     implementation("androidx.activity:activity-compose:1.13.0")
@@ -172,10 +194,10 @@ dependencies {
     implementation("androidx.work:work-runtime-ktx:2.12.0")
 
     // Lifecycle
-    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.11.0")
-    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.0")
-    implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.11.0")
-    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.0")
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.11.1")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.11.1")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.1")
 
     // Google / Wear
     implementation("com.google.android.gms:play-services-wearable:20.0.1")
@@ -187,8 +209,8 @@ dependencies {
 
     implementation("androidx.room:room-runtime:2.8.5")
     ksp("androidx.room:room-compiler:2.8.5")
-    implementation("com.google.ai.edge.litertlm:litertlm-android:0.19.1")
-    implementation("com.openai:openai-java:4.106.0")
+    implementation("com.google.ai.edge.litertlm:litertlm-android:0.20.1")
+    implementation("com.openai:openai-java:5.0.1")
     implementation("com.github.jeziellago:compose-markdown:0.7.3")
 
     // Polar SDK + Rx
@@ -197,12 +219,21 @@ dependencies {
 
     // Misc
     implementation("com.google.code.gson:gson:2.15.0")
-    implementation("com.patrykandpatrick.vico:compose:3.3.1")
+    implementation("com.patrykandpatrick.vico:compose:3.4.0")
     implementation("com.kizitonwose.calendar:compose:2.10.1")
     implementation("androidx.health.connect:connect-client:1.1.0")
     implementation("com.github.kevinnzou:compose-progressindicator:1.0.0")
 
     // Tests
+    testImplementation("org.robolectric:robolectric:4.18.1")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi:1.81.0")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.81.0")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi-compose-preview-scanner-support:1.81.0")
+    testImplementation("io.github.sergio-sastre.ComposablePreviewScanner:android:0.11.1")
+    @Suppress("AvoidDuplicateDependencies") // Required in a separate Gradle configuration.
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    @Suppress("AvoidDuplicateDependencies") // Required in a separate Gradle configuration.
+    testImplementation("androidx.compose.ui:ui-tooling")
     testImplementation("junit:junit:4.13.2")
     // Real org.json for JVM unit tests (the android.jar stub only throws "not mocked").
     testImplementation("org.json:json:20260814")

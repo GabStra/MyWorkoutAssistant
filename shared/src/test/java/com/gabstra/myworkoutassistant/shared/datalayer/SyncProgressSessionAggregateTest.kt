@@ -11,6 +11,29 @@ import org.junit.Test
  * the two loaders show a different fraction of the same transfer.
  */
 class SyncProgressSessionAggregateTest {
+    @Test
+    fun `each profile gets a full bar while older peers still receive continuous acknowledgements`() {
+        val phone = SyncProgressSession()
+        val watch = SyncProgressSession()
+        for (index in 1..3) {
+            val tx = "tx$index"
+            val more = index < 3
+            listOf(phone, watch).forEach {
+                it.beginProfile(tx, more)
+                assertEquals(0f, it.profileProgress, 0f)
+            }
+            for (tick in listOf(0.25f, 0.5f, 1f)) {
+                val ack = phone.updateProfileProgress(tx, tick)
+                watch.acceptAggregateProgress(tx, ack)
+                watch.beginProfile(tx, more)
+                watch.acceptAggregateProgress("stale", 1f)
+                assertEquals(tick, phone.profileProgress, 0.0001f)
+                assertEquals(tick, watch.profileProgress, 0.0001f)
+            }
+            listOf(phone, watch).forEach { it.finishProfile(tx, more) }
+        }
+    }
+
 
     @Test
     fun `acknowledged aggregate progress is not mapped through the profile segment twice`() {

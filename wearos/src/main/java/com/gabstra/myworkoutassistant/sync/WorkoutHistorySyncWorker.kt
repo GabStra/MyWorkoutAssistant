@@ -24,20 +24,20 @@ class WorkoutHistorySyncWorker(
             val dataClient = Wearable.getDataClient(context)
             // Locate each queued history in whichever profile owns it. Validating against the
             // active profile alone would prune, and so lose, uploads queued before a switch.
-            val profileByHistoryId = buildMap {
-                Profiles.profiles(context).forEach { profile ->
-                    AppDatabase.getDatabase(context, profile.id)
-                        .workoutHistoryDao()
-                        .getCompletedWorkoutHistoryIds()
-                        .forEach { put(it, profile.id) }
-                }
+            val allPendingIds = PendingWorkoutHistorySyncTracker.getPendingIds(context)
+            val completedByProfile = Profiles.profiles(context).associate { profile ->
+                profile.id to AppDatabase.getDatabase(context, profile.id)
+                    .workoutHistoryDao().getCompletedWorkoutHistoryIds().toSet()
             }
-            val validPendingIds = profileByHistoryId.keys
-                .intersect(PendingWorkoutHistorySyncTracker.getPendingIds(context))
-            PendingWorkoutHistorySyncTracker.retain(context, validPendingIds)
-
-            val pendingIds = validPendingIds
+            val ownership = resolvePendingHistoryOwners(allPendingIds, completedByProfile)
+            val profileByHistoryId = ownership.owners
+            val pendingIds = profileByHistoryId.keys
+            val unresolvedIds = ownership.unresolved
             if (pendingIds.isEmpty()) {
+                if (unresolvedIds.isNotEmpty()) {
+                    Log.w(TAG, "Completed-history queue contains ${unresolvedIds.size} unresolved entries; retaining for retry")
+                    return Result.retry()
+                }
                 Log.d(TAG, "SYNC_TRACE event=worker_noop side=wear channel=history reason=worker_retry")
                 return Result.success()
             }
@@ -45,7 +45,7 @@ class WorkoutHistorySyncWorker(
             val claim = WearOutboundWorkoutHistorySyncCoordinator.claimWorkerRetryBatch(pendingIds)
             if (claim == null || claim.claimedHistoryIds.isEmpty()) {
                 Log.d(TAG, "SYNC_TRACE event=worker_noop side=wear channel=history reason=worker_retry pending=${pendingIds.size}")
-                return Result.success()
+                return if (unresolvedIds.isNotEmpty()) Result.retry() else Result.success()
             }
 
             Log.d(
@@ -53,22 +53,25 @@ class WorkoutHistorySyncWorker(
                 "SYNC_TRACE event=worker_claim side=wear channel=history reason=${claim.reason.wireValue} claimedHistoryCount=${claim.claimedHistoryIds.size}"
             )
             // A batch can span profiles; send each group through its own database.
-            val failedHistoryIds = claim.claimedHistoryIds
-                .groupBy { profileByHistoryId[it] ?: Profiles.activeProfileId(context) }
-                .flatMap { (profileId, ids) ->
+            val results = claim.claimedHistoryIds
+                .groupBy { profileByHistoryId.getValue(it) }
+                .map { (profileId, ids) ->
                     WearCompletedHistorySyncSender.send(
                         context = context,
                         dataClient = dataClient,
                         historyIds = ids.toSet(),
                         reason = claim.reason,
                         profileId = profileId,
-                    ).failedHistoryIds
+                    )
                 }
-                .toSet()
-            val succeededHistoryIds = claim.claimedHistoryIds - failedHistoryIds
+            val succeededHistoryIds = confirmedCompletedHistoryIds(claim.claimedHistoryIds, results)
             if (succeededHistoryIds.isNotEmpty()) {
-                PendingWorkoutHistorySyncTracker.dequeue(context, succeededHistoryIds)
+                results.forEach { it.acknowledge(context) }
             }
+            // An edit may have replaced a claimed revision during the transfer.
+            val remaining = PendingWorkoutHistorySyncTracker.getPendingIds(context)
+            val failedHistoryIds = (claim.claimedHistoryIds - succeededHistoryIds) +
+                succeededHistoryIds.intersect(remaining)
             val followUpDecision = WearOutboundWorkoutHistorySyncCoordinator.completeWorkerRetryBatch(
                 claim = claim,
                 failedHistoryIds = failedHistoryIds
@@ -78,6 +81,9 @@ class WorkoutHistorySyncWorker(
                     TAG,
                     "SYNC_TRACE event=worker_retry side=wear channel=history reason=${followUpDecision.reason.wireValue} failedHistoryCount=${failedHistoryIds.size}"
                 )
+                Result.retry()
+            } else if (unresolvedIds.isNotEmpty()) {
+                Log.w(TAG, "Retaining ${unresolvedIds.size} unresolved completed-history queue entries")
                 Result.retry()
             } else {
                 Result.success()

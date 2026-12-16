@@ -418,11 +418,12 @@ private fun LastSessionExercisesPreview() {
     val context = LocalContext.current
     val (viewModel, exercise) = remember { buildLastSessionPreviewFixture() }
     val hapticsViewModel = remember(context) { HapticsViewModel(context, HapticsHelper(context)) }
+    val workoutState by viewModel.workoutState.collectAsState()
     MyWorkoutAssistantTheme {
         ExercisesPage(
             selectedExercise = exercise,
             selectedRestPageId = null,
-            workoutState = viewModel.workoutState.value,
+            workoutState = workoutState,
             viewModel = viewModel,
             hapticsViewModel = hapticsViewModel,
             currentExercise = exercise,

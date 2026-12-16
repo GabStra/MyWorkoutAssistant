@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
+import androidx.room.Update
 import java.util.UUID
 
 data class SetHistoryIndexEntry(
@@ -16,6 +17,8 @@ data class SetHistoryIndexEntry(
 
 @Dao
 interface SetHistoryDao {
+    @Update
+    suspend fun update(row: SetHistory)
     @Query("SELECT * FROM set_history WHERE id = :id")
     suspend fun getSetHistoryById(id: UUID): SetHistory?
 

@@ -2,7 +2,6 @@ package com.gabstra.myworkoutassistant.screens.equipments
 
 import com.gabstra.myworkoutassistant.composables.BreadcrumbScaffold
 
-import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -58,9 +57,9 @@ fun AccessoryForm(
                 ),
                 title = {
                     Text(
+                        maxLines = 2,
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .basicMarquee(iterations = Int.MAX_VALUE),
+                            .fillMaxWidth(),
                         color = MaterialTheme.colorScheme.onBackground,
                         textAlign = TextAlign.Center,
                         text = if (accessory == null) stringResource(R.string.equipment_create_accessory) else stringResource(R.string.equipment_edit_accessory)

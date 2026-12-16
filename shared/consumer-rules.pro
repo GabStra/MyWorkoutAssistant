@@ -1,0 +1,14 @@
+-keep class com.gabstra.myworkoutassistant.shared.sync.CompletedHistoryDigest$Snapshot { *; }
+-keep class com.gabstra.myworkoutassistant.shared.WorkoutHistory { *; }
+-keep class com.gabstra.myworkoutassistant.shared.SetHistory { *; }
+-keep class com.gabstra.myworkoutassistant.shared.RestHistory { *; }
+-keep class com.gabstra.myworkoutassistant.shared.ExerciseSessionProgression { *; }
+-keep class com.gabstra.myworkoutassistant.shared.WorkoutHistoryOrigin { *; }
+-keep class com.gabstra.myworkoutassistant.shared.RestHistoryScope { *; }
+-keep class com.gabstra.myworkoutassistant.shared.setdata.** { *; }
+-keep class com.gabstra.myworkoutassistant.shared.running.** { *; }
+-keep class com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerHistorySample { *; }
+-keep class com.gabstra.myworkoutassistant.shared.utils.SimpleSet { *; }
+-keep class com.gabstra.myworkoutassistant.shared.utils.Ternary { *; }
+-keep class com.gabstra.myworkoutassistant.shared.workout.state.ProgressionState { *; }
+-keep class com.gabstra.myworkoutassistant.shared.workout.model.WorkoutSessionEndReason { *; }

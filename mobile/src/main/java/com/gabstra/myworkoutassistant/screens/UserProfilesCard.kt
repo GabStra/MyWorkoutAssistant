@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -27,9 +28,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import com.gabstra.myworkoutassistant.DataLayerListenerService
 import com.gabstra.myworkoutassistant.MainActivity
@@ -38,6 +40,7 @@ import com.gabstra.myworkoutassistant.Spacing
 import com.gabstra.myworkoutassistant.composables.AppPrimaryOutlinedButton
 import com.gabstra.myworkoutassistant.composables.ContentSubtitle
 import com.gabstra.myworkoutassistant.composables.StyledCard
+import com.gabstra.myworkoutassistant.composables.StandardDialog
 import com.gabstra.myworkoutassistant.shared.profile.Profiles
 import com.gabstra.myworkoutassistant.sync.pushProfileIndexToWatches
 import com.gabstra.myworkoutassistant.shared.profile.UserProfile
@@ -53,6 +56,7 @@ fun UserProfilesCard(
     onHealthConnectOwnerChanged: () -> Unit = {},
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     var profiles by remember { mutableStateOf(Profiles.profiles(context)) }
     var activeProfileId by remember { mutableStateOf(Profiles.activeProfileId(context)) }
@@ -82,7 +86,7 @@ fun UserProfilesCard(
                         when {
                             profile.id == activeProfileId -> Unit
                             isWorkoutInProgress(context) ->
-                                notice = context.getString(
+                                notice = resources.getString(
                                     R.string.profile_switch_blocked_workout_in_progress
                                 )
                             Profiles.setActiveProfile(context, profile.id) -> restartIntoActiveProfile(context)
@@ -248,14 +252,13 @@ private fun ProfileChoiceDialog(
     onDismiss: () -> Unit,
     onChoose: (String) -> Unit,
 ) {
-    Dialog(onDismissRequest = onDismiss) {
-        StyledCard {
-            Column(modifier = Modifier.padding(Spacing.lg)) {
-                Text(text = title, style = MaterialTheme.typography.titleMedium)
+    StandardDialog(onDismissRequest = onDismiss, title = title, dismissText = stringResource(R.string.common_cancel), body = {
+            Column {
                 profiles.forEach { profile ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .heightIn(min = 48.dp)
                             .clickable { onChoose(profile.id) }
                             .padding(vertical = Spacing.sm),
                         verticalAlignment = Alignment.CenterVertically,
@@ -280,14 +283,8 @@ private fun ProfileChoiceDialog(
                         )
                     }
                 }
-                AppPrimaryOutlinedButton(
-                    text = stringResource(R.string.common_cancel),
-                    onClick = onDismiss,
-                    modifier = Modifier.fillMaxWidth()
-                )
             }
-        }
-    }
+    })
 }
 
 @Composable
@@ -299,10 +296,11 @@ private fun ProfileNameDialog(
     onConfirm: (String) -> Unit,
 ) {
     var name by remember { mutableStateOf(initialName) }
-    Dialog(onDismissRequest = onDismiss) {
-        StyledCard {
-            Column(modifier = Modifier.padding(Spacing.lg)) {
-                Text(text = title, style = MaterialTheme.typography.titleMedium)
+    StandardDialog(
+        onDismissRequest = onDismiss, title = title,
+        dismissText = stringResource(R.string.common_cancel),
+        confirmText = confirmLabel, onConfirm = { onConfirm(name) }, confirmEnabled = name.isNotBlank(),
+        body = {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
@@ -310,27 +308,9 @@ private fun ProfileNameDialog(
                     label = { Text(stringResource(R.string.profile_name_label)) },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = Spacing.md)
                 )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
-                ) {
-                    AppPrimaryOutlinedButton(
-                        text = stringResource(R.string.common_cancel),
-                        onClick = onDismiss,
-                        modifier = Modifier.weight(1f)
-                    )
-                    AppPrimaryOutlinedButton(
-                        text = confirmLabel,
-                        onClick = { onConfirm(name) },
-                        enabled = name.isNotBlank(),
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-        }
-    }
+        },
+    )
 }
 
 @Composable
@@ -341,38 +321,15 @@ private fun MessageDialog(
     confirmLabel: String? = null,
     onConfirm: (() -> Unit)? = null,
 ) {
-    Dialog(onDismissRequest = onDismiss) {
-        StyledCard {
-            Column(modifier = Modifier.padding(Spacing.lg)) {
-                Text(text = title, style = MaterialTheme.typography.titleMedium)
-                ContentSubtitle(
-                    text = message,
-                    modifier = Modifier.padding(vertical = Spacing.md)
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
-                ) {
-                    AppPrimaryOutlinedButton(
-                        text = if (onConfirm == null) {
-                            stringResource(R.string.common_ok)
-                        } else {
-                            stringResource(R.string.common_cancel)
-                        },
-                        onClick = onDismiss,
-                        modifier = Modifier.weight(1f)
-                    )
-                    if (onConfirm != null && confirmLabel != null) {
-                        AppPrimaryOutlinedButton(
-                            text = confirmLabel,
-                            onClick = onConfirm,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
-            }
-        }
-    }
+    StandardDialog(
+        onDismissRequest = onDismiss,
+        title = title,
+        body = { ContentSubtitle(text = message) },
+        dismissText = stringResource(if (onConfirm == null) R.string.common_ok else R.string.common_cancel),
+        confirmText = confirmLabel,
+        onConfirm = onConfirm,
+        isConfirmDestructive = onConfirm != null,
+    )
 }
 
 private fun isWorkoutInProgress(context: Context): Boolean =

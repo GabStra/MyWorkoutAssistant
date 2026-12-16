@@ -1,5 +1,11 @@
 package com.gabstra.myworkoutassistant.screens
 
+import androidx.activity.compose.BackHandler
+import com.gabstra.myworkoutassistant.composables.WearTonalButton
+import com.gabstra.myworkoutassistant.composables.workout.pages.CompletedReview
+import com.gabstra.myworkoutassistant.composables.workout.pages.ExercisesPage
+import com.gabstra.myworkoutassistant.shared.SetHistory
+import com.gabstra.myworkoutassistant.shared.RestHistory
 import android.annotation.SuppressLint
 import android.content.Context
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -304,17 +310,79 @@ fun WorkoutCompleteScreen(
     // The comparison must keep calculating while the recap occupies the visible slot.
     // Previously the calculator lived in the progression display branch, so the recap
     // appearing disposed it and left the primary action stuck on the 4s "skip" fallback.
-    LaunchedEffect(Unit) {
-        viewModel.completionPushCompleted.first { it }
-        val infos = calculateWorkoutProgression(viewModel)
-        progressionInfos = infos
-        if (!progressionDataCalculated) {
-            progressionDataCalculated = true
-            progressionIsEmpty = infos.isEmpty()
+    var reviewRows by remember(succeededHistoryId) { mutableStateOf(emptyList<SetHistory>()) }
+    var reviewRests by remember(succeededHistoryId) { mutableStateOf(emptyList<RestHistory>()) }
+    var reviewing by remember(succeededHistoryId) { mutableStateOf(false) }
+    var editing by remember(succeededHistoryId) { mutableStateOf<SetHistory?>(null) }
+    var saving by remember { mutableStateOf(false) }
+    val completionExitSafe = completionExitIsSafe()
+    LaunchedEffect(completionExitSafe, succeededHistoryId) {
+        val id = succeededHistoryId ?: return@LaunchedEffect
+        if (!completionExitSafe) return@LaunchedEffect
+        try {
+            val (sets, rests) = withContext(Dispatchers.IO) {
+                val db = AppDatabase.getDatabase(context)
+                db.setHistoryDao().getSetHistoriesByWorkoutHistoryIdOrdered(id) to
+                    db.restHistoryDao().getByWorkoutHistoryIdOrdered(id)
+            }
+            reviewRests = rests
+            reviewRows = sets.filter { !it.skipped && it.exerciseId in viewModel.exercisesById }
+        } catch (error: Exception) {
+            if (error is kotlinx.coroutines.CancellationException) throw error
+            android.util.Log.e("WorkoutReview", "Cannot read completed sets", error)
         }
     }
 
-    val completionExitSafe = completionExitIsSafe()
+    LaunchedEffect(reviewRows) {
+        viewModel.completionPushCompleted.first { it }
+        val infos = calculateWorkoutProgression(viewModel)
+        progressionInfos = infos
+        progressionDataCalculated = true
+        progressionIsEmpty = infos.isEmpty()
+    }
+
+    if (reviewing && reviewRows.isNotEmpty()) {
+        val review = remember(reviewRows, reviewRests) {
+            CompletedReview(reviewRows, reviewRests) { editing = it }
+        }
+        val first = review.pages(viewModel).first().representativeExercise
+        var selected by remember { mutableStateOf(first) }
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            ExercisesPage(
+                selectedExercise = selected, currentExercise = first, workoutState = null,
+                viewModel = viewModel, hapticsViewModel = hapticsViewModel,
+                showAllAsCompleted = true, review = review,
+                onPageSelected = { exercise, _ -> selected = exercise }
+            )
+            editing?.let { row ->
+                CompletedSetEditor(row, saving, onSave = { data ->
+                    if (!saving) {
+                        saving = true
+                        scope.launch {
+                            try {
+                                val updated = viewModel.correctCompletedSet(context, row, data)
+                                reviewRows = updated.filter { !it.skipped && it.exerciseId in viewModel.exercisesById }
+                                editing = null
+                            } catch (error: Exception) {
+                                if (error is kotlinx.coroutines.CancellationException) throw error
+                                android.util.Log.e("WorkoutReview", "Cannot save set", error)
+                                android.widget.Toast.makeText(context, R.string.completed_set_editor_error,
+                                    android.widget.Toast.LENGTH_SHORT).show()
+                            } finally {
+                                saving = false
+                            }
+                        }
+                    }
+                }, onDismiss = { editing = null })
+            }
+        }
+        BackHandler {
+            if (!saving) {
+                if (editing != null) editing = null else reviewing = false
+            }
+        }
+        return
+    }
 
     WorkoutCompleteScreenContent(
         workoutName = workout.name,
@@ -329,6 +397,8 @@ fun WorkoutCompleteScreen(
         retrySaveAvailable = completionPushFailed,
         provisionalElapsedSeconds = provisionalElapsedSeconds,
         onDoneClick = ::returnToWorkoutSelection,
+        onReviewSets = if (reviewRows.isEmpty()) null else ({ reviewing = true }),
+        hasEditableSets = reviewRows.any(::canEditCompletedSet),
         onRetrySaveClick = { requestCompletionPush() },
         progressionContent = {
             ProgressionSectionContent(
@@ -449,6 +519,8 @@ internal fun WorkoutCompleteScreenContent(
     provisionalElapsedSeconds: Int? = null,
     onDoneClick: () -> Unit,
     onRetrySaveClick: () -> Unit = {},
+    onReviewSets: (() -> Unit)? = null,
+    hasEditableSets: Boolean = false,
     progressionContent: @Composable ColumnScope.() -> Unit
 ) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -535,6 +607,14 @@ internal fun WorkoutCompleteScreenContent(
                         WorkoutRecapStatsBlock(workoutName, recap, distanceUnit, compact)
                     } else {
                         progressionContent()
+                    }
+                    if (onReviewSets != null && !showingComparison) {
+                        WearTonalButton(
+                            modifier = Modifier.fillMaxWidth().testTag("reviewCompletedSets"),
+                            text = stringResource(R.string.completed_set_editor_review),
+                            supportingText = if (hasEditableSets) stringResource(R.string.completed_set_editor_hint) else null,
+                            onClick = onReviewSets
+                        )
                     }
                     WearPrimaryButton(
                         modifier = Modifier.widthIn(max = 150.dp).fillMaxWidth(if (compact) 0.9f else 1f)

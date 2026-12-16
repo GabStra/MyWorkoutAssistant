@@ -224,7 +224,7 @@ fun EquipmentAccessoryMetadata(
             )
         }
         if (accessories.isNotEmpty()) {
-            Text(
+            SeparatedText(
                 modifier = Modifier.fillMaxWidth(),
                 text = buildAnnotatedString {
                     withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) {

@@ -11,6 +11,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -29,13 +30,19 @@ fun SyncStatusBadge(
         enter = fadeIn(animationSpec = tween(durationMillis = 120)),
         exit = fadeOut(animationSpec = tween(durationMillis = 120)),
     ) {
-        LinearProgressIndicator(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(3.dp)
-                .semantics { contentDescription = syncingDescription },
-            color = MaterialTheme.colorScheme.primary,
-            trackColor = androidx.compose.ui.graphics.Color.Transparent,
-        )
+        val bar = Modifier
+            .fillMaxWidth()
+            .height(3.dp)
+            .semantics { contentDescription = syncingDescription }
+        val track = androidx.compose.ui.graphics.Color.Transparent
+        if (LocalInspectionMode.current) {
+            LinearProgressIndicator(progress = { 0.25f }, modifier = bar, trackColor = track)
+        } else {
+            LinearProgressIndicator(
+                modifier = bar,
+                color = MaterialTheme.colorScheme.primary,
+                trackColor = track,
+            )
+        }
     }
 }

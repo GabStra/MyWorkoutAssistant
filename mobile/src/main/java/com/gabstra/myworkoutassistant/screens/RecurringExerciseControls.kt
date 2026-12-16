@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -196,6 +197,7 @@ fun RecurringExerciseControls(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val supportsWeightHistory = exercise.exerciseType in setOf(ExerciseType.WEIGHT, ExerciseType.BODY_WEIGHT)
     if (!supportsWeightHistory) {
         FormSectionTitle(text = stringResource(R.string.loc_ex_weight_history))
@@ -229,13 +231,13 @@ fun RecurringExerciseControls(
         add(
             TrackOption(
                 RecurringTrackSelection(RecurringTrackMode.NEW_TRACK),
-                context.getString(R.string.loc_ex_create_new_weight_history_slot),
+                resources.getString(R.string.loc_ex_create_new_weight_history_slot),
             )
         )
         add(
             TrackOption(
                 RecurringTrackSelection(RecurringTrackMode.UNLINKED),
-                context.getString(R.string.loc_ex_no_history_link),
+                resources.getString(R.string.loc_ex_no_history_link),
             )
         )
         trackChoices.forEach { choice ->
@@ -274,28 +276,28 @@ fun RecurringExerciseControls(
             StandardFilterDropdown(
                 label = stringResource(R.string.loc_ex_weight_behavior),
                 selectedText = when (displayedLoadPolicy) {
-                    LoadHistoryPolicy.NONE -> context.getString(R.string.loc_ex_auto_existing_behavior)
-                    LoadHistoryPolicy.PRESCRIBED_WEIGHT -> context.getString(R.string.loc_ex_prescribed_weight)
-                    LoadHistoryPolicy.LAST_WORKING_LOAD -> context.getString(R.string.loc_ex_last_working_load)
+                    LoadHistoryPolicy.NONE -> resources.getString(R.string.loc_ex_auto_existing_behavior)
+                    LoadHistoryPolicy.PRESCRIBED_WEIGHT -> resources.getString(R.string.loc_ex_prescribed_weight)
+                    LoadHistoryPolicy.LAST_WORKING_LOAD -> resources.getString(R.string.loc_ex_last_working_load)
                 },
                 items = buildList {
                     add(
                         StandardFilterDropdownItem(
                             LoadHistoryPolicy.NONE,
-                            context.getString(R.string.loc_ex_auto_existing_behavior),
+                            resources.getString(R.string.loc_ex_auto_existing_behavior),
                         )
                     )
                     add(
                         StandardFilterDropdownItem(
                             LoadHistoryPolicy.PRESCRIBED_WEIGHT,
-                            context.getString(R.string.loc_ex_prescribed_weight),
+                            resources.getString(R.string.loc_ex_prescribed_weight),
                         )
                     )
                     if (canSelectLastWorkingLoad) {
                         add(
                             StandardFilterDropdownItem(
                                 LoadHistoryPolicy.LAST_WORKING_LOAD,
-                                context.getString(R.string.loc_ex_last_working_load),
+                                resources.getString(R.string.loc_ex_last_working_load),
                             )
                         )
                     }

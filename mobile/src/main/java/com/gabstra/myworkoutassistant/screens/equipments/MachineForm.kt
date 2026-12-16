@@ -1,9 +1,10 @@
 package com.gabstra.myworkoutassistant.screens.equipments
 
+import com.gabstra.myworkoutassistant.composables.styledMetricSuffixes
+import com.gabstra.myworkoutassistant.ui.theme.tertiaryContent
 import com.gabstra.myworkoutassistant.composables.BreadcrumbScaffold
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -42,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -100,9 +102,9 @@ fun MachineForm(
                 ),
                 title = {
                     Text(
+                        maxLines = 2,
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .basicMarquee(iterations = Int.MAX_VALUE),
+                            .fillMaxWidth(),
                         textAlign = TextAlign.Center,
                         color = MaterialTheme.colorScheme.onBackground,
                         text = if(machine == null) stringResource(R.string.equipment_insert_machine) else stringResource(R.string.equipment_edit_machine)
@@ -167,7 +169,7 @@ fun MachineForm(
 
             CollapsibleSection(
                 title = stringResource(R.string.equipment_available_weights),
-                summary = stringResource(R.string.equipment_weights_count, availableWeightsState.value.size),
+                summary = pluralStringResource(R.plurals.equipment_weight_count, availableWeightsState.value.size, availableWeightsState.value.size),
                 expanded = expandedAvailableWeights,
                 onToggle = { expandedAvailableWeights = !expandedAvailableWeights },
                 expandedContentSpacing = Spacing.sm,
@@ -185,7 +187,7 @@ fun MachineForm(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(stringResource(R.string.equipment_weight_entry, index + 1, weight.weight), style = MaterialTheme.typography.bodyMedium)
+                        Text(styledMetricSuffixes(stringResource(R.string.equipment_weight_entry, index + 1, weight.weight), MaterialTheme.colorScheme.tertiaryContent, "kg"), style = MaterialTheme.typography.bodyMedium)
                         IconButton(
                             modifier = Modifier.size(32.dp),
                             onClick = {
@@ -200,7 +202,7 @@ fun MachineForm(
 
             CollapsibleSection(
                 title = stringResource(R.string.equipment_extra_weights),
-                summary = stringResource(R.string.equipment_weights_count, extraWeightsState.value.size),
+                summary = pluralStringResource(R.plurals.equipment_weight_count, extraWeightsState.value.size, extraWeightsState.value.size),
                 expanded = expandedExtraWeights,
                 onToggle = { expandedExtraWeights = !expandedExtraWeights },
                 expandedContentSpacing = Spacing.sm,
@@ -218,7 +220,7 @@ fun MachineForm(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(stringResource(R.string.equipment_weight_entry, index + 1, plate.weight),
+                        Text(styledMetricSuffixes(stringResource(R.string.equipment_weight_entry, index + 1, plate.weight), MaterialTheme.colorScheme.tertiaryContent, "kg"),
                             style = MaterialTheme.typography.bodyMedium
                         )
                         IconButton(

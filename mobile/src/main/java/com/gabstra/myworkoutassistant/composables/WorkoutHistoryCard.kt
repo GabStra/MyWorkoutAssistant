@@ -27,8 +27,10 @@ import com.gabstra.myworkoutassistant.formatTime
 import com.gabstra.myworkoutassistant.AppViewModel
 import com.gabstra.myworkoutassistant.Spacing
 import com.gabstra.myworkoutassistant.ScreenData
-import com.gabstra.myworkoutassistant.shared.DisabledContentGray
+import com.gabstra.myworkoutassistant.ui.theme.inactiveItemContent
 import com.gabstra.myworkoutassistant.shared.Workout
+import com.gabstra.myworkoutassistant.shared.workout.presentation.sessionDisplayName
+import com.gabstra.myworkoutassistant.shared.workout.presentation.prescriptionDisplayLabel
 import com.gabstra.myworkoutassistant.shared.WorkoutHistory
 import com.gabstra.myworkoutassistant.shared.WorkoutHistoryOrigin
 import com.gabstra.myworkoutassistant.shared.workout.history.knownDurationSecondsOrNull
@@ -85,10 +87,13 @@ fun WorkoutHistoryCard(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Text(
+            SeparatedText(
                 modifier = Modifier.fillMaxWidth(),
-                text = workout.name,
-                color = if (workout.enabled) MaterialTheme.colorScheme.onBackground else DisabledContentGray,
+                text = listOfNotNull(
+                    workoutHistory.recordedWorkoutName ?: workout.sessionDisplayName(),
+                    workoutHistory.prescriptionDisplayLabel(workout, stringResource(R.string.prescription)),
+                ).joinToString(" · "),
+                color = if (workout.enabled) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.inactiveItemContent,
                 style = MaterialTheme.typography.bodyLarge,
             )
 
@@ -101,7 +106,7 @@ fun WorkoutHistoryCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
+                SeparatedText(
                     text = buildString {
                         append(workoutHistory.date.format(dateFormatter))
                         startTime?.let { start ->

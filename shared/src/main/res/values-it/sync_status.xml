@@ -1,0 +1,8 @@
+<resources>
+    <string name="sync_status_connecting">Connessione</string>
+    <string name="sync_status_transferring">Trasferimento dati</string>
+    <string name="sync_status_processing">Elaborazione dati</string>
+    <string name="sync_status_complete">Sincronizzazione completata</string>
+    <string name="sync_status_movement_error">Sincronizzazione interrotta</string>
+    <string name="sync_status_movement_error_guidance">Un file di movimento manca o non è valido. Ripristina i dati del movimento sul telefono, poi sincronizza di nuovo.</string>
+</resources>

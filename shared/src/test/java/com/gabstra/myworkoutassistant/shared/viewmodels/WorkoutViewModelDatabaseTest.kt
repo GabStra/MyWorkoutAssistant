@@ -39,6 +39,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
+import com.gabstra.myworkoutassistant.shared.HeartRateSource
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -75,6 +76,26 @@ class WorkoutViewModelDatabaseTest {
     private lateinit var testSet1Id: UUID
     private lateinit var testSet2Id: UUID
     private lateinit var testSet3Id: UUID
+
+    @Test
+    fun reconnectRestoresOnlyTheDroppedSourceOnItsFirstFreshBeat() {
+        val watch = HeartRateSource.WATCH_SENSOR
+        for (strap in listOf(HeartRateSource.POLAR_BLE, HeartRateSource.WHOOP_BLE)) {
+            viewModel.setActiveHrSource(strap)
+            viewModel.registerHeartBeat(120, source = strap)
+            viewModel.setHrSourceAvailable(strap, false)
+            viewModel.registerHeartBeat(90, source = watch)
+            viewModel.setHrSourceAvailable(strap, true)
+            assertEquals(watch, viewModel.activeHeartRateSource.value)
+            viewModel.registerHeartBeat(125, source = strap)
+            assertEquals(strap, viewModel.activeHeartRateSource.value)
+
+            viewModel.setHrSourceAvailable(strap, false)
+            viewModel.setActiveHrSource(watch)
+            viewModel.registerHeartBeat(130, source = strap)
+            assertEquals(watch, viewModel.activeHeartRateSource.value)
+        }
+    }
 
     private suspend fun joinViewModelJobs() {
         viewModel.viewModelScope.coroutineContext[Job]?.children?.toList()?.joinAll()

@@ -38,6 +38,7 @@ fun ExpandableContainer(
     content: @Composable () -> Unit,
     onOpen: () -> Unit = {},
     onClose: () -> Unit = {},
+    expandIconModifier: Modifier = Modifier.padding(horizontal = 14.dp),
 ){
     var openStatus by rememberSaveable {
         mutableStateOf(isOpen)
@@ -69,7 +70,7 @@ fun ExpandableContainer(
             }
             if(isExpandable){
                 Icon(
-                    modifier = Modifier.padding(horizontal = 14.dp),
+                    modifier = expandIconModifier,
                     imageVector = if (openStatus) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
                     contentDescription = stringResource(
                         if (openStatus) R.string.loc_collapse else R.string.loc_expand

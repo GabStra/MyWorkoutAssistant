@@ -1,9 +1,10 @@
 package com.gabstra.myworkoutassistant.screens.equipments
 
+import com.gabstra.myworkoutassistant.composables.styledMetricSuffixes
+import com.gabstra.myworkoutassistant.ui.theme.tertiaryContent
 import com.gabstra.myworkoutassistant.composables.BreadcrumbScaffold
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -41,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -91,9 +93,9 @@ fun WeightVestForm(
                 ),
                 title = {
                     Text(
+                        maxLines = 2,
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .basicMarquee(iterations = Int.MAX_VALUE),
+                            .fillMaxWidth(),
                         textAlign = TextAlign.Center,
                         color = MaterialTheme.colorScheme.onBackground,
                         text = if(weightVest == null) stringResource(R.string.equipment_insert_weight_vest) else stringResource(R.string.equipment_edit_weight_vest),
@@ -141,7 +143,7 @@ fun WeightVestForm(
 
             CollapsibleSection(
                 title = stringResource(R.string.equipment_available_weights),
-                summary = stringResource(R.string.equipment_weights_count, availableWeightsState.value.size),
+                summary = pluralStringResource(R.plurals.equipment_weight_count, availableWeightsState.value.size, availableWeightsState.value.size),
                 expanded = expandedWeights,
                 onToggle = { expandedWeights = !expandedWeights },
                 expandedContentSpacing = Spacing.sm,
@@ -159,7 +161,7 @@ fun WeightVestForm(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(stringResource(R.string.equipment_weight_entry, index + 1, weight.weight), style = MaterialTheme.typography.bodyMedium)
+                        Text(styledMetricSuffixes(stringResource(R.string.equipment_weight_entry, index + 1, weight.weight), MaterialTheme.colorScheme.tertiaryContent, "kg"), style = MaterialTheme.typography.bodyMedium)
                         IconButton(
                             modifier = Modifier.size(32.dp),
                             onClick = {

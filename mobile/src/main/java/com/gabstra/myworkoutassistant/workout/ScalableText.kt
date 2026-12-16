@@ -1,10 +1,10 @@
 package com.gabstra.myworkoutassistant.workout
 
+import com.gabstra.myworkoutassistant.composables.SeparatedText
 import android.R.attr.maxLines
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -88,7 +88,7 @@ fun ScalableText(
             best.sp
         }
 
-        Text(
+        SeparatedText(
             text = text,
             style = style.copy(
                 fontSize = fittedSize,

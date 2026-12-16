@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavController
 import androidx.wear.compose.material3.MaterialTheme
 import com.gabstra.myworkoutassistant.composables.HeartRateCircularChart
+import com.gabstra.myworkoutassistant.composables.workout.pages.ExercisesPage
 import com.gabstra.myworkoutassistant.data.AppViewModel
 import com.gabstra.myworkoutassistant.data.HapticsHelper
 import com.gabstra.myworkoutassistant.data.HapticsViewModel
@@ -452,6 +453,35 @@ internal fun AutoRegulationRirPreviewContent() {
             hearthRateChart = { modifier ->
                 CalibrationHeartRateOverlay(scenario.viewModel, hapticsViewModel, modifier)
             },
+        )
+    }
+}
+
+@WearDevicePreviews
+@Composable
+private fun CalibrationRowsLoadPreview() {
+    val scenario = remember { buildCalibrationLoadPreviewScenario() }
+    CalibrationRowsPreviewContent(scenario.viewModel, scenario.state, scenario.state.exerciseId)
+}
+
+@WearDevicePreviews
+@Composable
+private fun CalibrationRowsRirPreview() {
+    val scenario = remember { buildCalibrationRirPreviewScenario() }
+    CalibrationRowsPreviewContent(scenario.viewModel, scenario.state, scenario.state.exerciseId)
+}
+
+@Composable
+private fun CalibrationRowsPreviewContent(viewModel: AppViewModel, state: WorkoutState, exerciseId: UUID) {
+    val exercise = viewModel.exercisesById.getValue(exerciseId)
+    PreviewFrame(viewModel) { _, hapticsViewModel ->
+        ExercisesPage(
+            selectedExercise = exercise,
+            workoutState = state,
+            viewModel = viewModel,
+            hapticsViewModel = hapticsViewModel,
+            currentExercise = exercise,
+            onPageSelected = { _, _ -> },
         )
     }
 }

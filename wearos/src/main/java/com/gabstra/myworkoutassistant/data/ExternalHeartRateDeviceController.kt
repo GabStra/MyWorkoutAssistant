@@ -31,14 +31,13 @@ internal fun planHeartRateRecovery(
     connectionState: ExternalHeartRateConnectionState,
     hasEverConnectedThisSession: Boolean,
     heartRateIdleMs: Long?,
-    hasReceivedSampleSinceConnect: Boolean,
+    hasReceivedSampleThisSession: Boolean,
     retryDue: Boolean,
 ): HeartRateRecoveryAction = when {
-    // Only treat a link as stale if it was streaming and then went quiet. A strap that is
-    // connected but has never sent a sample (e.g. WHOOP with Broadcast HR off) would otherwise
-    // be torn down and rescanned every 20 s forever.
+    // A previously streaming strap must resume after reconnect. Do not repeatedly rescan
+    // a strap that never broadcast this session (e.g. WHOOP with Broadcast HR off).
     connectionState.isReady &&
-        hasReceivedSampleSinceConnect &&
+        hasReceivedSampleThisSession &&
         heartRateIdleMs != null &&
         heartRateIdleMs > HEART_RATE_STALE_AFTER_MS -> HeartRateRecoveryAction.DropStaleLink
 
@@ -109,14 +108,15 @@ interface ExternalHeartRateDeviceController {
 
 abstract class BaseExternalHeartRateViewModel(
     final override val source: HeartRateSource,
+    private val nowMs: () -> Long = { System.nanoTime() / 1_000_000 },
 ) : ViewModel(), ExternalHeartRateDeviceController {
     protected var applicationContext: Context? = null
     protected var currentConfig: ExternalHeartRateConfig? = null
 
     private var releaseInProgress = false
     private var connectionAttemptId = 0L
-    private var heartRateLastReceivedAtMs = 0L
-    private var receivedSampleSinceConnect = false
+    private var heartRateIdleSinceMs = 0L
+    private var receivedSampleThisSession = false
     private var nextRetryAtMs = 0L
     private var retryDelayMs = HEART_RATE_RETRY_BASE_DELAY_MS
 
@@ -222,8 +222,6 @@ abstract class BaseExternalHeartRateViewModel(
             _rrMs.value = emptyList()
         }
 
-        heartRateLastReceivedAtMs = nowMs()
-        receivedSampleSinceConnect = false
         val attemptId = ++connectionAttemptId
         connectToConfiguredDevice(config!!)
         viewModelScope.launch(appCeh) {
@@ -290,8 +288,9 @@ abstract class BaseExternalHeartRateViewModel(
 
     protected fun publishHeartRate(bpm: Int?) {
         if (bpm != null) {
-            heartRateLastReceivedAtMs = nowMs()
-            receivedSampleSinceConnect = true
+            heartRateIdleSinceMs = nowMs()
+            receivedSampleThisSession = true
+            retryDelayMs = HEART_RATE_RETRY_BASE_DELAY_MS
         }
         _hrBpm.value = bpm
         if (bpm != null) _samples.tryEmit(ExternalHrSample(bpm, _rrMs.value))
@@ -301,11 +300,8 @@ abstract class BaseExternalHeartRateViewModel(
         if (isReleaseInProgress || isSessionSkipped || !hasUsableConfig(currentConfig)) {
             return
         }
-        if (_connectionState.value.isReady) {
-            retryDelayMs = HEART_RATE_RETRY_BASE_DELAY_MS
-        }
         val now = nowMs()
-        val idleMs = heartRateLastReceivedAtMs
+        val idleMs = heartRateIdleSinceMs
             .takeIf { it != 0L }
             ?.let { now - it }
         when (
@@ -313,7 +309,7 @@ abstract class BaseExternalHeartRateViewModel(
                 connectionState = _connectionState.value,
                 hasEverConnectedThisSession = _hasEverConnectedThisSession.value,
                 heartRateIdleMs = idleMs,
-                hasReceivedSampleSinceConnect = receivedSampleSinceConnect,
+                hasReceivedSampleThisSession = receivedSampleThisSession,
                 retryDue = now >= nextRetryAtMs,
             )
         ) {
@@ -323,8 +319,7 @@ abstract class BaseExternalHeartRateViewModel(
                 // Link is up but the device stopped producing samples: tear it down so the
                 // retry below rebuilds it instead of streaming silence for the rest of the set.
                 releaseDeviceConnection()
-                heartRateLastReceivedAtMs = 0L
-                receivedSampleSinceConnect = false
+                heartRateIdleSinceMs = 0L
                 _connectionState.value = ExternalHeartRateConnectionState.Error(
                     source = source,
                     message = hrMessage(R.string.wear_hr_lost_signal, source.displayName()),
@@ -345,16 +340,19 @@ abstract class BaseExternalHeartRateViewModel(
     }
 
     private fun resetRecoverySchedule() {
-        heartRateLastReceivedAtMs = 0L
-        receivedSampleSinceConnect = false
+        heartRateIdleSinceMs = 0L
+        receivedSampleThisSession = false
         nextRetryAtMs = 0L
         retryDelayMs = HEART_RATE_RETRY_BASE_DELAY_MS
     }
 
-    private fun nowMs(): Long = System.nanoTime() / 1_000_000
-
     protected fun publishConnectionState(state: ExternalHeartRateConnectionState) {
         if (!isSessionSkipped || state is ExternalHeartRateConnectionState.Skipped) {
+            // Start the grace period on link-up, not during scanning. This also covers
+            // SDK-managed reconnects which bypass connectToDevice().
+            if (state.isReady && !_connectionState.value.isReady) {
+                heartRateIdleSinceMs = nowMs()
+            }
             _connectionState.value = state
         }
     }

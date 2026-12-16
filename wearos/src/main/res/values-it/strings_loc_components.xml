@@ -36,9 +36,9 @@
     <string name="components_table_time">TEMPO (HH:MM:SS)</string>
     <string name="components_table_time_only">TEMPO</string>
     <string name="components_value_tbd">D.D.</string>
-    <string name="components_calibration_warmup_label">R?</string>
+    <string name="components_calibration_warmup_label">RISC. IN ATTESA</string>
     <string name="components_calibration_pending_load">carico calibrazione in attesa</string>
-    <string name="components_row_select_load">SELEZIONA CARICO</string>
+    <string name="components_row_select_load">SCEGLI CARICO</string>
     <string name="components_row_set_rir">IMPOSTA RIR</string>
     <string name="components_rest_row">RECUPERO %1$s</string>
 

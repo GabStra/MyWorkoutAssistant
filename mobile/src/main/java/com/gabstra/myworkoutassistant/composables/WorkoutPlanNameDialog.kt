@@ -1,5 +1,6 @@
 package com.gabstra.myworkoutassistant.composables
 
+import com.gabstra.myworkoutassistant.ui.theme.errorContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -47,7 +48,7 @@ fun WorkoutPlanNameDialog(
                         singleLine = true,
                         isError = isReservedName,
                         supportingText = if (isReservedName) {
-                            { Text(stringResource(R.string.loc_plan_name_reserved)) }
+                            { Text(stringResource(R.string.loc_plan_name_reserved), color = MaterialTheme.colorScheme.errorContent) }
                         } else {
                             null
                         },
@@ -55,7 +56,7 @@ fun WorkoutPlanNameDialog(
                     if (errorMessage != null) {
                         Text(
                             text = errorMessage,
-                            color = MaterialTheme.colorScheme.error,
+                            color = MaterialTheme.colorScheme.errorContent,
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }

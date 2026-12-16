@@ -64,7 +64,6 @@ fun ExerciseDetail(
     // Hoisted: the timer-end callbacks below are not composable contexts.
     val timerFinishedTitle = stringResource(R.string.loc_set_timer_finished)
     val setFinishedTitle = stringResource(R.string.loc_set_finished)
-    val runFinishedTitle = stringResource(R.string.loc_run_finished)
     val timeForNextSetMessage = stringResource(R.string.workout_time_for_next_set)
 
     // Timer-end and running-completion entry point. Only the final set registers the
@@ -209,27 +208,10 @@ fun ExerciseDetail(
             customComponentWrapper = customComponentWrapper,
         )
 
-        is RunningSet -> EnduranceSetScreen(
-            viewModel = viewModel,
-            hapticsViewModel = hapticsViewModel,
+        is RunningSet -> RunningUnavailableScreen(
             modifier = modifier,
-            state = updatedState,
-            onTimerEnd = {
-                if (!isAppInForeground()) {
-                    showTimerCompletedNotification(
-                        context = context,
-                        title = runFinishedTitle,
-                        message = timeForNextSetMessage,
-                    )
-                }
-                viewModel.storeSetData()
-                advanceAfterSetPersistence(persistNonFinal = true)
-            },
-            onTimerDisabled = onTimerDisabled,
-            onTimerEnabled = onTimerEnabled,
-            extraInfo = extraInfo,
-            exerciseTitleComposable = { exerciseTitleComposable {} },
-            customComponentWrapper = customComponentWrapper,
+            exerciseTitle = { exerciseTitleComposable {} },
+            onSkip = { viewModel.skipCurrentExercise(context) { viewModel.lightScreenUp() } },
         )
 
         is EnduranceSet -> EnduranceSetScreen(

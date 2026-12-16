@@ -15,7 +15,10 @@ import com.gabstra.myworkoutassistant.ensureRestSeparatedBySets
 import com.gabstra.myworkoutassistant.sendAppBackup
 import com.gabstra.myworkoutassistant.shared.AppBackup
 import com.gabstra.myworkoutassistant.shared.AppDatabase
+import androidx.room.withTransaction
+import com.gabstra.myworkoutassistant.shared.sync.CompletedHistoryDigest
 import com.gabstra.myworkoutassistant.shared.datalayer.DataLayerPaths
+import com.gabstra.myworkoutassistant.shared.datalayer.syncProfileLabel
 import com.gabstra.myworkoutassistant.shared.datalayer.SyncHistoryRetention
 import com.gabstra.myworkoutassistant.shared.datalayer.WATCH_INSTALL_ID_KEY
 import com.gabstra.myworkoutassistant.shared.Workout
@@ -53,6 +56,7 @@ class MobileSyncToWatchWorker(
 
     override suspend fun doWork(): Result {
         val isManualSync = inputData.getBoolean(INPUT_IS_MANUAL_SYNC, false)
+        val profilePosition = inputData.getString(INPUT_PROFILE_POSITION)
         val isFinalJob = inputData.getBoolean(INPUT_IS_FINAL_JOB, true)
         val isGlobalSync = inputData.getBoolean(INPUT_IS_GLOBAL_SYNC, true)
         val capturedFingerprint = inputData.getString(INPUT_SYNC_FINGERPRINT)
@@ -114,13 +118,15 @@ class MobileSyncToWatchWorker(
                             PhoneToWatchSyncCoordinator.onTransactionStarted(
                                 startedTransactionId,
                                 hasFollowUp = !isFinalJob,
-                                profileName = targetProfile.name
+                                profileName = syncProfileLabel(targetProfile.name, profilePosition)
                             )
                         }
                     },
                     // Later profiles follow as separate transactions; the watch must not
                     // drop its sync overlay between them.
                     hasFollowUp = !isFinalJob,
+                    phoneDisplaysPhases = isGlobalSync,
+                    profilePosition = profilePosition,
                 )
                 if (isGlobalSync) {
                     transactionId?.let {
@@ -175,6 +181,7 @@ class MobileSyncToWatchWorker(
         const val SYNC_TAG = "mobile_sync_to_watch_work"
         private const val INPUT_IS_MANUAL_SYNC = "is_manual_sync"
         private const val INPUT_PROFILE_ID = "profile_id"
+        private const val INPUT_PROFILE_POSITION = "profile_position"
         private const val INPUT_IS_FINAL_JOB = "is_final_job"
         private const val INPUT_IS_GLOBAL_SYNC = "is_global_sync"
         private const val INPUT_SYNC_FINGERPRINT = "sync_fingerprint"
@@ -185,7 +192,7 @@ class MobileSyncToWatchWorker(
             enqueueInternal(context, ExistingWorkPolicy.KEEP, fingerprint = fingerprint)
         }
 
-        /** Manual sync checks the current watch confirmations before sending. */
+        /** Manual sync exchanges every profile, even those previously confirmed. */
         suspend fun enqueueManual(context: Context, fingerprint: String? = null) {
             enqueueInternal(
                 context,
@@ -237,12 +244,13 @@ class MobileSyncToWatchWorker(
                 }
                 return
             }
-            val requests = jobs.map { job ->
+            val requests = jobs.mapIndexed { index, job ->
                 OneTimeWorkRequestBuilder<MobileSyncToWatchWorker>()
                     .setInputData(
                         workDataOf(
                             INPUT_IS_MANUAL_SYNC to isManualSync,
                             INPUT_PROFILE_ID to job.profileId,
+                            INPUT_PROFILE_POSITION to "${index + 1}/${jobs.size}",
                             INPUT_IS_FINAL_JOB to job.isFinalJob,
                             INPUT_IS_GLOBAL_SYNC to true,
                             INPUT_SYNC_FINGERPRINT to fingerprint,
@@ -312,7 +320,26 @@ internal suspend fun buildPhoneProfileSyncPayload(
     val exerciseSessionProgressionDao = db.exerciseSessionProgressionDao()
     val errorLogDao = db.errorLogDao()
 
-    val workoutHistories = workoutHistoryDao.getAllWorkoutHistories()
+    val (historyState, historyChildren) = db.withTransaction {
+        val histories = workoutHistoryDao.getAllWorkoutHistories()
+        Pair(
+            Pair(histories, workoutHistoryDao.getWorkoutHistoryDeletionIds()),
+            Triple(setHistoryDao.getAllSetHistories(), restHistoryDao.getAll(), exerciseSessionProgressionDao.getAllExerciseSessionProgressions()),
+        )
+    }
+    val (workoutHistories, deletedHistoryIds) = historyState
+    val (capturedSets, capturedRests, capturedProgressions) = historyChildren
+    val setsByHistory = capturedSets.groupBy { it.workoutHistoryId }
+    val restsByHistory = capturedRests.groupBy { it.workoutHistoryId }
+    val progressionsByHistory = capturedProgressions.groupBy { it.workoutHistoryId }
+    val completed = workoutHistories.filter { it.isDone }
+    val completedHistoryDigests = completed.associate { history ->
+        history.id.toString() to CompletedHistoryDigest.of(history, setsByHistory[history.id].orEmpty(), restsByHistory[history.id].orEmpty(), progressionsByHistory[history.id].orEmpty())
+    }
+    val samplelessHistoryDigests = completed.associate { history ->
+        history.id.toString() to CompletedHistoryDigest.withoutSamples(history, setsByHistory[history.id].orEmpty(), restsByHistory[history.id].orEmpty(), progressionsByHistory[history.id].orEmpty())
+    }
+    val sampleComponents = completed.associate { it.id.toString() to CompletedHistoryDigest.sampleComponents(it) }
     val allowedWorkouts = workoutStore.workouts.filter { workout ->
         workout.isActive || (!workout.isActive && workoutHistories.any { it.workoutId == workout.id })
     }
@@ -329,7 +356,7 @@ internal suspend fun buildPhoneProfileSyncPayload(
     }.distinctBy { it.id }
 
     val workoutHistoryIdsByExercise = allExercises.mapNotNull { exercise ->
-        val setHistoriesForExercise = setHistoryDao.getSetHistoriesByExerciseId(exercise.id)
+        val setHistoriesForExercise = capturedSets.filter { it.exerciseId == exercise.id }
         val workoutHistoryIds = setHistoriesForExercise.mapNotNull { it.workoutHistoryId }.distinct()
         if (workoutHistoryIds.isEmpty()) null else exercise.id to workoutHistoryIds
     }.toMap()
@@ -371,17 +398,16 @@ internal suspend fun buildPhoneProfileSyncPayload(
     val validWorkoutHistoryIds = validWorkoutHistories
         .map { it.id }
         .toHashSet()
-    val setHistories = setHistoryDao.getAllSetHistories().filter { setHistory ->
+    val setHistories = capturedSets.filter { setHistory ->
         setHistory.workoutHistoryId != null &&
             setHistory.workoutHistoryId in validWorkoutHistoryIds
     }
-    val restHistories = restHistoryDao.getAll().filter { rest ->
+    val restHistories = capturedRests.filter { rest ->
         rest.workoutHistoryId != null && rest.workoutHistoryId in validWorkoutHistoryIds
     }
     val exerciseInfos = exerciseInfoDao.getAllExerciseInfos()
     val workoutSchedules = workoutScheduleDao.getAllSchedules()
-    val exerciseSessionProgressions = exerciseSessionProgressionDao
-        .getAllExerciseSessionProgressions()
+    val exerciseSessionProgressions = capturedProgressions
         .filter { progression -> progression.workoutHistoryId in validWorkoutHistoryIds }
     val errorLogs = errorLogDao.getAllErrorLogs().first()
 
@@ -408,6 +434,11 @@ internal suspend fun buildPhoneProfileSyncPayload(
         IncludeWorkoutStore = true,
         SyncSenderId = syncSenderId,
         SyncGeneration = syncGeneration,
+        PhoneCompletedHistoryIds = workoutHistories.asSequence().filter { it.isDone }.map { it.id }.toList(),
+        PhoneCompletedHistoryDigests = completedHistoryDigests,
+        PhoneCompletedHistorySamplelessDigests = samplelessHistoryDigests,
+        PhoneCompletedHistorySampleComponents = sampleComponents,
+        PhoneDeletedHistoryIds = deletedHistoryIds,
     )
     return PhoneProfileSyncPayload(targetProfile, appBackup)
 }
@@ -461,6 +492,10 @@ internal suspend fun planAutomaticProfileSyncJobs(
     profiles: List<UserProfile>,
     isManualSync: Boolean = false,
 ): List<ProfileSyncJob> = withContext(Dispatchers.IO) {
+    // A phone-side receipt proves what the watch received previously, not that the
+    // watch has no newer or previously unqueued history. A manual sync must exchange
+    // the inventory even if every phone-side digest is unchanged.
+    if (isManualSync) return@withContext planProfileSyncJobs(profiles.distinctBy { it.id })
     val targets = resolveWatchSyncTargets(context)
     val confirmationStore = ProfileSyncConfirmationStore.forContext(context)
     val digests = if (targets.isNullOrEmpty()) emptyMap() else profiles.associate { profile ->

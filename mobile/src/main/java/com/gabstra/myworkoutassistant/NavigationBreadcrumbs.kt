@@ -1,5 +1,6 @@
 package com.gabstra.myworkoutassistant
 
+import com.gabstra.myworkoutassistant.shared.workout.presentation.sessionDisplayName
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -145,15 +146,17 @@ private fun ScreenData.breadcrumbLabel(
     is ScreenData.Plans -> context.getString(R.string.loc_plans)
     is ScreenData.SessionPrescriptions -> store.workouts.firstOrNull {
         it.isActive && it.recurringSessionId == sessionId
-    }?.name ?: context.getString(R.string.loc_scr_recurring_session)
+    }?.sessionDisplayName() ?: context.getString(R.string.loc_scr_recurring_session)
     is ScreenData.Settings -> context.getString(R.string.loc_settings_cd)
     is ScreenData.ErrorLogs -> context.getString(R.string.loc_scr_error_logs)
     is ScreenData.NewWorkout -> context.getString(R.string.loc_scr_new_workout)
-    is ScreenData.Workout -> store.workouts.firstOrNull { it.id == workoutId }?.name
+    is ScreenData.Workout -> store.workouts.firstOrNull { it.id == workoutId }?.sessionDisplayName()
         ?: context.getString(R.string.loc_scr_workout)
     is ScreenData.EditWorkout -> context.getString(R.string.workout_form_edit_title)
     is ScreenData.WorkoutDetail -> store.workouts.firstOrNull { it.id == workoutId }?.let { workout ->
-        if (workout.recurringSessionId != null) {
+        if (selectedTabIndex in 1..2) {
+            context.getString(if (selectedTabIndex == 1) R.string.loc_scr_tab_charts else R.string.loc_scr_history)
+        } else if (workout.recurringSessionId != null) {
             workout.prescriptionLabel
                 ?: workout.prescriptionOrdinal?.let { context.getString(R.string.loc_scr_prescription_n, it) }
                 ?: context.getString(R.string.prescription)

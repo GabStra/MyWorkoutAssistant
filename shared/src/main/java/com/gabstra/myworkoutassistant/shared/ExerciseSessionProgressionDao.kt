@@ -5,10 +5,13 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
+import androidx.room.Update
 import java.util.UUID
 
 @Dao
 interface ExerciseSessionProgressionDao {
+    @Update
+    suspend fun update(row: ExerciseSessionProgression)
     @Query("SELECT * FROM exercise_session_progression WHERE id = :id")
     suspend fun getExerciseSessionProgressionById(id: UUID): ExerciseSessionProgression?
 

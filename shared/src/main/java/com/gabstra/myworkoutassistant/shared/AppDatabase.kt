@@ -50,9 +50,10 @@ import java.util.concurrent.ConcurrentHashMap
         CompletionRecovery::class,
         CompletionSyncJournal::class,
         IncomingSyncFence::class,
-        RetiredSyncSender::class
+        RetiredSyncSender::class,
+        WorkoutHistoryDeletion::class
     ],
-    version = 78,
+    version = 80,
     exportSchema = false
 )
 @TypeConverters(
@@ -94,6 +95,22 @@ abstract class AppDatabase : RoomDatabase() {
         internal val MIGRATION_77_78 = object : Migration(77, 78) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE workout_history ADD COLUMN cyclingPowerSamples TEXT NOT NULL DEFAULT '[]'")
+            }
+        }
+        internal val MIGRATION_79_80 = object : Migration(79, 80) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE workout_history ADD COLUMN recordedWorkoutName TEXT")
+                db.execSQL("ALTER TABLE workout_history ADD COLUMN recordedPrescriptionLabel TEXT")
+                db.execSQL("ALTER TABLE workout_history ADD COLUMN recordedPrescriptionOrdinal INTEGER")
+            }
+        }
+
+        internal val MIGRATION_78_79 = object : Migration(78, 79) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS workout_history_deletion " +
+                        "(historyId TEXT NOT NULL PRIMARY KEY)"
+                )
             }
         }
         internal val MIGRATION_76_77 = object : Migration(76, 77) {
@@ -387,7 +404,8 @@ abstract class AppDatabase : RoomDatabase() {
                     MIGRATION_60_61, MIGRATION_61_62, MIGRATION_62_63, MIGRATION_63_64,
                     MIGRATION_64_65, MIGRATION_65_66, MIGRATION_66_67, MIGRATION_67_68,
                     MIGRATION_68_69, MIGRATION_69_70, MIGRATION_70_71, MIGRATION_71_72,
-                    MIGRATION_72_73, MIGRATION_73_74, MIGRATION_74_75, MIGRATION_75_76, MIGRATION_76_77, MIGRATION_77_78
+                    MIGRATION_72_73, MIGRATION_73_74, MIGRATION_74_75, MIGRATION_75_76, MIGRATION_76_77, MIGRATION_77_78,
+                    MIGRATION_78_79, MIGRATION_79_80
                 )
                 .fallbackToDestructiveMigration(dropAllTables = true)
                 .addCallback(object : RoomDatabase.Callback() {

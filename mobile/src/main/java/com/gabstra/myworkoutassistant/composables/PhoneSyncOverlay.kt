@@ -1,11 +1,37 @@
 package com.gabstra.myworkoutassistant.composables
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.Preview
-import com.gabstra.myworkoutassistant.R
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.gabstra.myworkoutassistant.shared.datalayer.SyncFrameTrace
 import com.gabstra.myworkoutassistant.shared.datalayer.SyncPhase
-import com.gabstra.myworkoutassistant.ui.theme.MyWorkoutAssistantTheme
+import com.gabstra.myworkoutassistant.shared.datalayer.guidanceRes
+import com.gabstra.myworkoutassistant.shared.datalayer.labelRes
+import com.gabstra.myworkoutassistant.sync.PhoneToWatchSyncCoordinator
+import com.gabstra.myworkoutassistant.sync.PhoneToWatchSyncCoordinator.ManualSyncUiState
+
+@Composable
+internal fun PhoneSyncOverlay(state: () -> ManualSyncUiState?, onCancel: () -> Unit) {
+    val current = state()
+    if (current != null) {
+        LifecycleResumeEffect(Unit) {
+            PhoneToWatchSyncCoordinator.overlayResumed = true
+            onPauseOrDispose { PhoneToWatchSyncCoordinator.overlayResumed = false }
+        }
+    }
+    val animatedProgress by key(current?.profileName) {
+        animateFloatAsState(
+            targetValue = current?.progress ?: 0f,
+            animationSpec = tween(durationMillis = SyncPhase.PROGRESS_ANIMATION_MS),
+            label = "Wear-acknowledged sync progress",
+        )
+    }
+    PhoneSyncOverlay(current != null, current?.phase, animatedProgress, current?.profileName, onCancel)
+}
 
 @Composable
 fun PhoneSyncOverlay(
@@ -15,18 +41,13 @@ fun PhoneSyncOverlay(
     profileName: String?,
     onCancel: () -> Unit,
 ) {
-    val phaseText = when (phase) {
-        SyncPhase.CONNECTING, null -> stringResource(R.string.loc_scr_sync_connecting)
-        SyncPhase.TRANSFERRING -> stringResource(R.string.loc_scr_sync_transferring)
-        SyncPhase.PROCESSING -> stringResource(R.string.loc_scr_sync_processing)
-        SyncPhase.COMPLETED -> stringResource(R.string.loc_scr_sync_complete)
-        SyncPhase.MOVEMENT_ERROR -> stringResource(R.string.loc_scr_sync_movement_error)
-    }
+    val displayedPhase = phase ?: SyncPhase.CONNECTING
+    if (isSyncing) SyncFrameTrace.Observe(displayedPhase, progress)
     LoadingOverlay(
         isVisible = isSyncing || phase == SyncPhase.MOVEMENT_ERROR,
-        text = profileName?.let {
-            stringResource(R.string.loc_scr_sync_phase_with_profile, phaseText, it)
-        } ?: phaseText,
+        text = stringResource(displayedPhase.labelRes),
+        detailText = profileName,
+        failureGuidance = displayedPhase.guidanceRes?.let { stringResource(it) },
         useOpaqueBackground = true,
         animateText = false,
         progress = progress.takeIf { phase == SyncPhase.TRANSFERRING },
@@ -36,34 +57,3 @@ fun PhoneSyncOverlay(
         onErrorDismiss = onCancel.takeIf { phase == SyncPhase.MOVEMENT_ERROR },
     )
 }
-
-@Composable
-private fun PhoneSyncPreview(phase: SyncPhase, profileName: String? = "Jennifer") {
-    MyWorkoutAssistantTheme {
-        PhoneSyncOverlay(true, phase, 0.55f, profileName, onCancel = {})
-    }
-}
-
-@Preview(name = "Connecting", group = "Sync", locale = "it", showBackground = true)
-@Composable
-private fun SyncConnectingPreview() = PhoneSyncPreview(SyncPhase.CONNECTING)
-
-@Preview(name = "Transferring", group = "Sync", locale = "it", showBackground = true)
-@Composable
-private fun SyncTransferringPreview() = PhoneSyncPreview(SyncPhase.TRANSFERRING)
-
-@Preview(name = "Processing", group = "Sync", locale = "it", showBackground = true)
-@Composable
-private fun SyncProcessingPreview() = PhoneSyncPreview(SyncPhase.PROCESSING)
-
-@Preview(name = "Completed", group = "Sync", locale = "it", showBackground = true)
-@Composable
-private fun SyncCompletedPreview() = PhoneSyncPreview(SyncPhase.COMPLETED)
-
-@Preview(name = "Error", group = "Sync", locale = "it", showBackground = true)
-@Composable
-private fun SyncErrorPreview() = PhoneSyncPreview(SyncPhase.MOVEMENT_ERROR)
-
-@Preview(name = "Processing without profile", group = "Sync", locale = "it", showBackground = true)
-@Composable
-private fun SyncProcessingWithoutProfilePreview() = PhoneSyncPreview(SyncPhase.PROCESSING, null)

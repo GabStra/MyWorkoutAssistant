@@ -1,7 +1,5 @@
 package com.gabstra.myworkoutassistant.composables
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -13,10 +11,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.gabstra.myworkoutassistant.R
 import com.gabstra.myworkoutassistant.Spacing
 import com.gabstra.myworkoutassistant.shared.WorkoutPlan
+import com.gabstra.myworkoutassistant.ui.theme.errorContent
 import java.util.UUID
 
 @Composable
@@ -48,7 +46,7 @@ fun MoveWorkoutDialog(
                 if (errorMessage != null) {
                     Text(
                         text = errorMessage,
-                        color = MaterialTheme.colorScheme.error,
+                        color = MaterialTheme.colorScheme.errorContent,
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.padding(bottom = Spacing.sm)
                     )
@@ -91,17 +89,15 @@ fun MoveWorkoutDialog(
                     OutlinedCard(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(MaterialTheme.colorScheme.primaryContainer)
                             .clickable {
                                 onCreateNewPlan()
                             },
-                        border = BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
                     ) {
                         Text(
                             text = stringResource(R.string.loc_create_new_plan),
                             modifier = Modifier.padding(Spacing.md),
                             style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }

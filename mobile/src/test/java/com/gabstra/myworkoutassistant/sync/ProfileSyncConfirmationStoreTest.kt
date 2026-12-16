@@ -16,6 +16,16 @@ import kotlin.io.path.createTempDirectory
 class ProfileSyncConfirmationStoreTest {
     private lateinit var temporaryDirectory: File
 
+    @Test
+    fun `partial receipt revokes prior proof but cannot revoke a newer receipt`() {
+        val store = store(newFile())
+        assertTrue(store.acceptReceipt(receipt(generation = 3L)))
+        assertFalse(store.invalidateThroughGeneration(NODE, INSTALL, PROFILE, 2L))
+        assertTrue(store.isContentConfirmed(NODE, INSTALL, PROFILE, digest("payload-1")))
+        assertTrue(store.invalidateThroughGeneration(NODE, INSTALL, PROFILE, 3L))
+        assertFalse(store.isContentConfirmed(NODE, INSTALL, PROFILE, digest("payload-1")))
+    }
+
     @Before
     fun setUp() {
         temporaryDirectory = createTempDirectory("profile-sync-confirmations").toFile()

@@ -40,7 +40,8 @@ data class CyclingPowerMeasurement(
 
 /**
  * Cadence from successive crank events (1/1024 s), with 16-bit rollover.
- * No crank events, duplicate events, a reconnect or an ambiguous long gap mean unknown, not zero.
+ * Only distinct crank events advance the baseline. Power notifications can arrive
+ * between revolutions or omit the optional crank fields altogether.
  */
 class CyclingCadenceTracker {
     private var previous: CyclingPowerMeasurement? = null
@@ -52,12 +53,13 @@ class CyclingCadenceTracker {
     }
 
     fun update(measurement: CyclingPowerMeasurement, elapsedMs: Long): Float? {
+        val revolutions = measurement.crankRevolutions ?: return null
+        val ticks = measurement.crankEventTicks ?: return null
         val old = previous
+        if (old?.crankRevolutions == revolutions && old.crankEventTicks == ticks) return null
         val gap = elapsedMs - previousAtMs
         previous = measurement
         previousAtMs = elapsedMs
-        val revolutions = measurement.crankRevolutions ?: return null
-        val ticks = measurement.crankEventTicks ?: return null
         val oldRevolutions = old?.crankRevolutions ?: return null
         val oldTicks = old.crankEventTicks ?: return null
         if (gap !in 0..30_000) return null

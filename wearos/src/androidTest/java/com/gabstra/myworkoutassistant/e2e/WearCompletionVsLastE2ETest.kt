@@ -45,6 +45,58 @@ class WearCompletionVsLastE2ETest : WearBaseE2ETest() {
     }
 
     @Test
+    fun completionReview_correctsOneSetWithoutReplayingCompletion() {
+        scenario = CompletionVsLastScenario.Above
+        restartAppWithScenario()
+        completeWorkoutForScenario(scenario)
+        fun find(selector: androidx.test.uiautomator.BySelector) = requireNotNull(
+            workoutDriver.findWithScrollFallback(selector, initialWaitMs = 2500,
+                directions = listOf(Direction.DOWN, Direction.UP))
+        ) { "Not found: $selector" }
+        val db = AppDatabase.getDatabase(context)
+        val fixture = CompletionVsLastWorkoutStoreFixture
+        fun snapshot() = kotlinx.coroutines.runBlocking {
+            val history = requireNotNull(db.workoutHistoryDao().getLatestWorkoutHistoryByWorkoutId(fixture.WORKOUT_ID))
+            val set = db.setHistoryDao().getSetHistoriesByWorkoutHistoryId(history.id).single()
+            Triple(history, set, db.exerciseInfoDao().getExerciseInfoById(fixture.EXERCISE_ID))
+        }
+        val review = find(By.text(context.getString(com.gabstra.myworkoutassistant.R.string.completed_set_editor_review)))
+        val (original, performed, info) = snapshot()
+        fun awaitPhoneAck() {
+            if (context.packageName != "com.gabstra.myworkoutassistant.syncsafe") return
+            val until = android.os.SystemClock.elapsedRealtime() + 45000
+            while (original.id in com.gabstra.myworkoutassistant.sync.PendingWorkoutHistorySyncTracker.getPendingIds(context)) {
+                check(android.os.SystemClock.elapsedRealtime() < until) { "Phone did not acknowledge history" }
+                android.os.SystemClock.sleep(200)
+            }
+        }
+        awaitPhoneAck()
+        review.click()
+        val reps = (performed.setData as WeightSetData).actualReps
+        find(By.text(reps.toString())).longClick()
+        val increase = context.getString(com.gabstra.myworkoutassistant.R.string.completed_set_editor_increase)
+        val label = context.getString(com.gabstra.myworkoutassistant.R.string.completed_set_editor_reps)
+        find(By.desc("$increase $label")).click()
+        find(By.text(context.getString(com.gabstra.myworkoutassistant.R.string.completed_set_editor_save))).click()
+        device.waitForIdle()
+        val deadline = android.os.SystemClock.elapsedRealtime() + 5000
+        while (snapshot().first.version == original.version && android.os.SystemClock.elapsedRealtime() < deadline) {
+            android.os.SystemClock.sleep(100)
+        }
+        val (updated, edited, result) = snapshot()
+        check(updated == original.copy(version = original.version.inc()))
+        check(edited.id == performed.id && edited.version == performed.version.inc())
+        val data = edited.setData as WeightSetData
+        check(data.actualReps == reps + 1 && data.volume == data.calculateVolume())
+        check(info?.timesCompletedInAWeek == result?.timesCompletedInAWeek)
+        find(By.text((reps + 1).toString()))
+        awaitPhoneAck()
+        if (context.packageName == "com.gabstra.myworkoutassistant.syncsafe") {
+            context.filesDir.resolve("real-completion-history.txt").writeText(updated.id.toString())
+        }
+    }
+
+    @Test
     fun completionProgression_marksVsLastAbove_whenSetIsEditedOnWear() {
         scenario = CompletionVsLastScenario.Above
         restartAppWithScenario()
@@ -275,6 +327,21 @@ class WearCompletionVsLastE2ETest : WearBaseE2ETest() {
                     actualWeight = CompletionVsLastWorkoutStoreFixture.TEMPLATE_WEIGHT
                 )
             )
+        )
+    }
+}
+
+@RunWith(AndroidJUnit4::class)
+class ReviewFixtureSeedE2ETest {
+    @Test
+    fun seedReviewFixtureForPairedPhone() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        org.junit.Assume.assumeTrue(context.packageName == "com.gabstra.myworkoutassistant.syncsafe")
+        CompletionVsLastWorkoutStoreFixture.setupWorkoutStore(context)
+        val store = com.gabstra.myworkoutassistant.shared.WorkoutStoreRepository.forActiveProfile(context).getWorkoutStore()
+        check(store.workouts.single().id == CompletionVsLastWorkoutStoreFixture.WORKOUT_ID)
+        context.filesDir.resolve("real-completion-fixture.json").writeText(
+            com.gabstra.myworkoutassistant.shared.fromWorkoutStoreToJSON(store)
         )
     }
 }

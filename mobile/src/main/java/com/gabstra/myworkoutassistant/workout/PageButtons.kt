@@ -310,12 +310,9 @@ fun PageButtons(
                         )
                         Text(
                             text = keepScreenOnStatus,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(20.dp),
+                            modifier = Modifier.fillMaxWidth(),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.78f),
-                            maxLines = 1,
                         )
                     }
                     Switch(

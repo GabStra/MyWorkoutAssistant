@@ -57,6 +57,32 @@ fun sortWorkoutStatusSessions(
     )
     .map { it.value }
 
+/** Groups only chronological neighbours on the same day; uncertain timestamps stay separate. */
+fun groupAdjacentWorkoutStatusSessions(
+    sessions: List<WorkoutStatusSessionEntry>,
+): List<List<WorkoutStatusSessionEntry>> {
+    val groups = mutableListOf<MutableList<WorkoutStatusSessionEntry>>()
+    for (session in sortWorkoutStatusSessions(sessions)) {
+        val previous = groups.lastOrNull()?.lastOrNull()
+        val sameType = when {
+            previous is AppWorkoutStatusSessionEntry && session is AppWorkoutStatusSessionEntry ->
+                previous.workoutId == session.workoutId
+            previous is ExternalWorkoutStatusSessionEntry && session is ExternalWorkoutStatusSessionEntry ->
+                previous.session.exerciseType == session.session.exerciseType &&
+                    previous.session.exerciseTypeLabel == session.session.exerciseTypeLabel
+            else -> false
+        }
+        if (previous != null && previous.date == session.date && previous.startedAtKnown &&
+            session.startedAtKnown && sameType
+        ) {
+            groups.last().add(session)
+        } else {
+            groups.add(mutableListOf(session))
+        }
+    }
+    return groups
+}
+
 fun deduplicateWorkoutStatusSessions(
     sessions: List<WorkoutStatusSessionEntry>,
 ): List<WorkoutStatusSessionEntry> {
@@ -80,6 +106,7 @@ fun deduplicateWorkoutStatusSessions(
 
     return deduped
 }
+
 
 fun resolveWorkoutCalendarActivityKind(
     sessionsByDate: Map<LocalDate, List<WorkoutStatusSessionEntry>>?,

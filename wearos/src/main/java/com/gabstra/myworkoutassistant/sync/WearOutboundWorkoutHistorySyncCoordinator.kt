@@ -214,11 +214,9 @@ internal class WearOutboundWorkoutHistorySyncCoordinatorState {
 
         if (success) {
             claimedHistoryIds.removeAll(claimedIds)
-            pendingCompletedHistoryIds.removeAll(claimedIds)
             reservedWorkerRetryHistoryIds.removeAll(claimedIds)
         } else if (claimedIds.isNotEmpty()) {
             claimedHistoryIds.removeAll(claimedIds)
-            pendingCompletedHistoryIds.removeAll(claimedIds)
             reservedWorkerRetryHistoryIds += claimedIds
             decisions += WearWorkoutHistorySyncDecision.EnqueueWorker(
                 WearWorkoutHistorySyncReason.WorkerRetry
@@ -264,6 +262,7 @@ internal class WearOutboundWorkoutHistorySyncCoordinatorState {
             return null
         }
 
+        pendingCompletedHistoryIds.removeAll(claimableIds)
         reservedWorkerRetryHistoryIds.removeAll(claimableIds)
         claimedHistoryIds += claimableIds
         workerRetryInFlightIds = claimableIds
@@ -278,6 +277,13 @@ internal class WearOutboundWorkoutHistorySyncCoordinatorState {
         failedHistoryIds: Set<UUID>
     ): WearWorkoutHistorySyncDecision {
         workerRetryInFlightIds = emptySet()
+        val followUp = pendingCompletedHistoryIds.intersect(claim.claimedHistoryIds)
+        pendingCompletedHistoryIds.removeAll(followUp)
+        if (followUp.isNotEmpty()) {
+            claimedHistoryIds.removeAll(claim.claimedHistoryIds)
+            reservedWorkerRetryHistoryIds += failedHistoryIds + followUp
+            return WearWorkoutHistorySyncDecision.EnqueueWorker(WearWorkoutHistorySyncReason.WorkerRetry)
+        }
         val succeededHistoryIds = claim.claimedHistoryIds - failedHistoryIds
         claimedHistoryIds.removeAll(succeededHistoryIds)
         claimedHistoryIds.removeAll(failedHistoryIds)

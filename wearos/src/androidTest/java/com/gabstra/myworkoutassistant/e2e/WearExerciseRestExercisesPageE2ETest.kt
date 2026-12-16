@@ -3,6 +3,7 @@ package com.gabstra.myworkoutassistant.e2e
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Until
+import com.gabstra.myworkoutassistant.R
 import com.gabstra.myworkoutassistant.composables.workout.pages.ExercisesPageRestSemantics
 import com.gabstra.myworkoutassistant.e2e.driver.WearWorkoutDriver
 import com.gabstra.myworkoutassistant.e2e.fixtures.ExerciseToExerciseRestWorkoutStoreFixture
@@ -52,5 +53,69 @@ class WearExerciseRestExercisesPageE2ETest : WearBaseE2ETest() {
             3_000
         )
         require(nextExerciseVisible) { "Next exercise semantics were not visible on inter-exercise rest page" }
+    }
+
+    @Test
+    fun exercisesPage_pagesOnlyOnFreshSwipeAtListEdge() {
+        ExerciseToExerciseRestWorkoutStoreFixture.setupWorkoutStore(context, setsPerExercise = 8)
+        launchAppFromHome()
+        startWorkout(ExerciseToExerciseRestWorkoutStoreFixture.getWorkoutName())
+        require(workoutDriver.navigateToExercisesPage())
+
+        fun stepCenter(index: Int): Int {
+            device.waitForIdle()
+            val label = context.getString(R.string.page_exercises_step_indicator, index, 3)
+            val counter = requireNotNull(device.wait(Until.findObject(By.text(label)), 3_000)) {
+                "Expected $label"
+            }
+            return counter.visibleBounds.centerY()
+        }
+
+        fun assertSetVisible(number: Int) {
+            // The reps column can contain the same number as the expected set.
+            val visible = device.wait(Until.findObjects(By.text(number.toString())), 3_000)
+            require(visible.orEmpty().any { it.visibleBounds.centerX() < device.displayWidth / 3 }) {
+                "Set $number not visible in the set column"
+            }
+        }
+
+        val footerCenter = stepCenter(1)
+        fun assertStep(index: Int) {
+            require(stepCenter(index) == footerCenter) { "Step counter moved on page $index" }
+        }
+
+        fun scrollSets(up: Boolean) {
+            val x = device.displayWidth / 2
+            val start = device.displayHeight / 5
+            val end = device.displayHeight / 10
+            if (up) device.swipe(x, device.displayHeight - start, x, end, 32)
+            else device.swipe(x, start, x, device.displayHeight - end, 32)
+        }
+
+        fun turnPage(up: Boolean) {
+            // A short, slow drag should work without relying on fling velocity.
+            val x = device.displayWidth / 2
+            val center = device.displayHeight / 2
+            val delta = device.displayHeight / 8 * if (up) 1 else -1
+            device.swipe(x, center + delta, x, center - delta, 110)
+        }
+
+        scrollSets(up = true)
+        assertStep(1)
+        assertSetVisible(8)
+        turnPage(up = true)
+        assertStep(2)
+        turnPage(up = true)
+        assertStep(3)
+        scrollSets(up = true)
+        assertStep(3)
+        assertSetVisible(8)
+        scrollSets(up = false)
+        assertStep(3)
+        assertSetVisible(1)
+        turnPage(up = false)
+        assertStep(2)
+        turnPage(up = false)
+        assertStep(1)
     }
 }

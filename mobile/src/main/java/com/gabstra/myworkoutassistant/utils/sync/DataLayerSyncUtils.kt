@@ -70,6 +70,7 @@ import com.gabstra.myworkoutassistant.shared.datalayer.PROFILE_ID_KEY
 import com.gabstra.myworkoutassistant.shared.datalayer.PROFILE_INDEX_JSON_KEY
 import com.gabstra.myworkoutassistant.shared.datalayer.PAYLOAD_DIGEST_KEY
 import com.gabstra.myworkoutassistant.shared.datalayer.PROFILE_NAME_KEY
+import com.gabstra.myworkoutassistant.shared.datalayer.SYNC_PROFILE_POSITION_KEY
 import com.gabstra.myworkoutassistant.shared.profile.Profiles
 import com.gabstra.myworkoutassistant.shared.datalayer.SyncPhase
 import com.gabstra.myworkoutassistant.shared.equipments.AccessoryEquipment
@@ -335,6 +336,7 @@ suspend fun sendSyncRequest(
     hasFollowUp: Boolean = false,
     profileId: String? = null,
     profileName: String? = null,
+    profilePosition: String? = null,
 ): Boolean {
     val maxRetries = 3
     var attempt = 0
@@ -369,12 +371,14 @@ suspend fun sendSyncRequest(
                 dataMap.putString("timestamp", System.currentTimeMillis().toString())
                 // The watch keeps its sync overlay up while more profile transactions follow.
                 dataMap.putBoolean("hasFollowUp", hasFollowUp)
+                dataMap.putBoolean(DataLayerPaths.SYNC_SCHEDULED_PROGRESS_KEY, true)
                 dataMap.putBoolean(
                     DataLayerPaths.SYNC_PROGRESS_CAPABILITY_KEY,
                     true,
                 )
                 profileId?.let { dataMap.putString(PROFILE_ID_KEY, it) }
                 profileName?.let { dataMap.putString(PROFILE_NAME_KEY, it) }
+                profilePosition?.let { dataMap.putString(SYNC_PROFILE_POSITION_KEY, it) }
             }.asPutDataRequest().setUrgent()
             
             Log.d("DataLayerSync", "Sending sync request for transaction: $transactionId")
@@ -555,6 +559,10 @@ suspend fun checkWearSyncEndpoint(context: android.content.Context): Boolean {
     val dataClient = Wearable.getDataClient(appContext)
     return probeWearSyncEndpoint(
         sendRequest = { request -> Tasks.await(dataClient.putDataItem(request)) },
+        cleanupRequest = { path ->
+            val uri = Uri.Builder().scheme("wear").path(path).build()
+            Tasks.await(dataClient.deleteDataItems(uri, DataClient.FILTER_LITERAL), 3, java.util.concurrent.TimeUnit.SECONDS)
+        },
         connectionCheck = {
             // The capability listener is the coordinator's source of truth for reachability.
             // `connectedNodes` can lag right after the watch becomes reachable, so a node list
@@ -573,6 +581,7 @@ suspend fun checkWearSyncEndpoint(context: android.content.Context): Boolean {
 internal suspend fun probeWearSyncEndpoint(
     sendRequest: suspend (PutDataRequest) -> Unit,
     connectionCheck: suspend () -> Boolean,
+    cleanupRequest: suspend (String) -> Unit = {},
     transactionId: String = UUID.randomUUID().toString(),
     ackTimeoutMs: Long = 2 * DataLayerListenerService.HANDSHAKE_TIMEOUT_MS,
 ): Boolean = withContext(Dispatchers.IO) {
@@ -582,9 +591,8 @@ internal suspend fun probeWearSyncEndpoint(
     }
 
     val ackWaiter = SyncHandshakeManager.registerAckWaiter(transactionId)
+    val requestPath = DataLayerPaths.buildPath(DataLayerPaths.SYNC_REQUEST_PREFIX, transactionId)
     try {
-        val requestPath =
-            DataLayerPaths.buildPath(DataLayerPaths.SYNC_REQUEST_PREFIX, transactionId)
         val request = PutDataMapRequest.create(requestPath).apply {
             dataMap.putString("transactionId", transactionId)
             dataMap.putString("timestamp", System.currentTimeMillis().toString())
@@ -606,6 +614,15 @@ internal suspend fun probeWearSyncEndpoint(
         false
     } finally {
         SyncHandshakeManager.cleanup(transactionId)
+        // A probe is a durable DataItem, not an ephemeral message. Remove only this probe,
+        // including on cancellation, so it cannot be replayed as a stale handshake later.
+        withContext(NonCancellable) {
+            try {
+                cleanupRequest(requestPath)
+            } catch (exception: Exception) {
+                Log.w("DataLayerSync", "Could not remove endpoint probe $transactionId: ${exception.message}")
+            }
+        }
     }
 }
 
@@ -639,9 +656,7 @@ suspend fun sendExerciseMovement(
 
         val completionWaiter = SyncHandshakeManager.registerCompletionWaiter(transactionId)
         val errorWaiter = SyncHandshakeManager.registerErrorWaiter(transactionId)
-        val compressedData = compressString(movementJson)
-        val chunkSize = 90_000
-        val chunks = compressedData.asList().chunked(chunkSize).map { it.toByteArray() }
+        val chunks = compressedChunks(movementJson)
 
         val startPath = DataLayerPaths.buildPath(DataLayerPaths.EXERCISE_MOVEMENT_START_PREFIX, transactionId)
         val startRequest = PutDataMapRequest.create(startPath).apply {
@@ -751,6 +766,46 @@ private suspend fun cleanupExerciseMovementTransactionDataItems(
     }
 }
 
+private fun compressedChunks(json: String): List<ByteArray> {
+    val bytes = compressString(json)
+    val chunkSize = 90_000
+    return (bytes.indices step chunkSize).map { start ->
+        bytes.copyOfRange(start, minOf(start + chunkSize, bytes.size))
+    }
+}
+
+internal suspend fun awaitBackupOutcome(
+    completion: CompletableDeferred<Unit>,
+    error: CompletableDeferred<String>,
+    timeoutMs: Long,
+    probeAfterMs: Long = DataLayerListenerService.HANDSHAKE_TIMEOUT_MS,
+    probe: suspend () -> Unit,
+): Pair<Boolean, String?>? = withTimeoutOrNull(timeoutMs) {
+    // A receiver can disappear after acknowledging all bytes but before committing them.
+    // Wake its persisted-transaction recovery once, without resending the backup, stealing
+    // the original waiters, or treating a probe ACK as proof of a successful import.
+    val recovery = launch {
+        delay(probeAfterMs)
+        if (!completion.isCompleted && !error.isCompleted) {
+            try {
+                probe()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                Log.w("DataLayerSync", "Recovery probe unavailable; still awaiting original receipt", failure)
+            }
+        }
+    }
+    try {
+        select<Pair<Boolean, String?>> {
+            completion.onAwait { true to null }
+            error.onAwait { false to it }
+        }
+    } finally {
+        recovery.cancel()
+    }
+}
+
 suspend fun sendAppBackup(
     dataClient: DataClient,
     appBackup: AppBackup,
@@ -758,6 +813,8 @@ suspend fun sendAppBackup(
     onProgress: (SyncPhase, Float) -> Unit = { _, _ -> },
     onTransactionStarted: (String) -> Unit = {},
     hasFollowUp: Boolean = false,
+    profilePosition: String? = null,
+    phoneDisplaysPhases: Boolean = true,
 ) {
     val transactionId = UUID.randomUUID().toString()
     var transactionDataItemsMayExist = false
@@ -778,7 +835,6 @@ suspend fun sendAppBackup(
                 throw IllegalArgumentException(movementWire.reason)
         }
         transactionDataItemsMayExist = true
-        onTransactionStarted(transactionId)
         Log.d("DataLayerSync", "Starting app backup, transactionId=$transactionId")
         sendSnapshot.identity?.let { identity ->
             Log.d(
@@ -799,11 +855,12 @@ suspend fun sendAppBackup(
 
         SyncHandshakeManager.registerProgressListener(transactionId, onProgress)
         cleanupAbandonedAppBackupPayloadDataItems(dataClient)
+        onTransactionStarted(transactionId)
         
         // Send sync request and wait for acknowledgment
         val handshakeSuccess = sendSyncRequest(
             dataClient, transactionId, context, hasFollowUp,
-            sendSnapshot.profileId, sendSnapshot.profileName
+            sendSnapshot.profileId, sendSnapshot.profileName, profilePosition
         )
         if (!handshakeSuccess) {
             Log.e("DataLayerSync", "Failed to establish connection for app backup sync (transaction: $transactionId)")
@@ -813,10 +870,7 @@ suspend fun sendAppBackup(
         val completionWaiter = SyncHandshakeManager.registerCompletionWaiter(transactionId)
         val errorWaiter = SyncHandshakeManager.registerErrorWaiter(transactionId)
 
-        val jsonString = sendSnapshot.payloadJson
-        val chunkSize = 90_000
-        val compressedData = compressString(jsonString)
-        val chunks = compressedData.asList().chunked(chunkSize).map { it.toByteArray() }
+        val chunks = compressedChunks(sendSnapshot.payloadJson)
 
         val startPath = DataLayerPaths.buildPath(DataLayerPaths.APP_BACKUP_START_PREFIX, transactionId)
         val startRequest = PutDataMapRequest.create(startPath).apply {
@@ -828,10 +882,12 @@ suspend fun sendAppBackup(
             // flag alone is not enough: the receiver begins its per-transaction session here).
             // Without this marker it never publishes SYNC_PROGRESS, so the phone stays at 0%.
             dataMap.putBoolean(DataLayerPaths.SYNC_PROGRESS_CAPABILITY_KEY, true)
+            dataMap.putBoolean(DataLayerPaths.SYNC_PHASE_DISPLAY_KEY, phoneDisplaysPhases)
             // Pin the profile destination on the start item. Wear keeps the receiver's active
             // profile unchanged and applies the backup to this named profile's database/store.
             sendSnapshot.profileId?.let { dataMap.putString(PROFILE_ID_KEY, it) }
             sendSnapshot.profileName?.let { dataMap.putString(PROFILE_NAME_KEY, it) }
+            profilePosition?.let { dataMap.putString(SYNC_PROFILE_POSITION_KEY, it) }
             sendSnapshot.profileIndexJson?.let { dataMap.putString(PROFILE_INDEX_JSON_KEY, it) }
             // The watch echoes this only after applying the payload, so the phone can confirm
             // delivery of this exact content rather than guessing from a store hash. A digest that
@@ -887,19 +943,13 @@ suspend fun sendAppBackup(
         var currentErrorWaiter = errorWaiter
 
         while (retryAttempt <= maxRetries) {
-            // Use select which handles already-completed deferreds correctly
-            // onAwait will immediately return if the deferred is already completed
-            val result = withTimeoutOrNull(completionTimeout) {
-                select<Pair<Boolean, String?>> {
-                    currentCompletionWaiter.onAwait.invoke {
-                        Pair(true, null)
-                    }
-                    currentErrorWaiter.onAwait.invoke { errorMessage ->
-                        Pair(false, errorMessage)
-                    }
+            val result = awaitBackupOutcome(currentCompletionWaiter, currentErrorWaiter, completionTimeout) {
+                if (context != null) {
+                    Log.d("DataLayerSync", "Probing Wear while awaiting backup commit: $transactionId")
+                    checkWearSyncEndpoint(context)
                 }
             }
-            
+
             // Check if completion was already received (select handles this, but we check for logging)
             if (currentCompletionWaiter.isCompleted && result?.first != true) {
                 Log.d("DataLayerSync", "Completion waiter was already completed for backup transaction: $transactionId")

@@ -20,6 +20,8 @@ import com.gabstra.myworkoutassistant.sync.MobileSyncToWatchWorker
 import com.gabstra.myworkoutassistant.sync.PhoneToWatchSyncCoordinator
 import com.gabstra.myworkoutassistant.sync.pushProfileIndexToWatches
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
@@ -169,11 +171,33 @@ class MultiProfilePairedSyncE2ETest {
     fun triggerIsolatedManualSyncAndWait() {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         check(context.packageName == "com.gabstra.myworkoutassistant.syncsafe")
-        assertTrue(
-            "Manual sync must reach the Wear endpoint and enqueue work",
-            runBlocking { PhoneToWatchSyncCoordinator.requestManualSyncToWatch(context) },
-        )
-        waitForManualSyncCompletion()
+        runBlocking {
+            val profiles = Profiles.profiles(context).distinctBy { it.id }
+            val expected = profiles.mapIndexed { index, profile -> "${profile.name} · ${index + 1}/${profiles.size}" }
+            val observed = linkedMapOf<String, MutableList<Float>>()
+            val collector = launch {
+                PhoneToWatchSyncCoordinator.manualSyncUiState.collect { state ->
+                    if (state?.phase == SyncPhase.TRANSFERRING) {
+                        observed.getOrPut(requireNotNull(state.profileName)) { mutableListOf() }.add(state.progress)
+                    }
+                }
+            }
+            try {
+                assertTrue("Manual sync must reach Wear", PhoneToWatchSyncCoordinator.requestManualSyncToWatch(context))
+                waitForManualSyncCompletion()
+                withTimeout(15_000) {
+                    PhoneToWatchSyncCoordinator.manualSyncUiState.first { it?.phase == SyncPhase.COMPLETED }
+                }
+                println("PROFILE_PROGRESS $observed")
+                assertEquals(expected, observed.keys.toList())
+                observed.forEach { (name, ticks) ->
+                    assertEquals("Incomplete profile: $name, ticks=$ticks", 1f, ticks.last(), 0.0001f)
+                    assertTrue("Regressed within $name", ticks.zipWithNext().all { (a, b) -> b >= a })
+                }
+            } finally {
+                collector.cancelAndJoin()
+            }
+        }
     }
 
     @Test
@@ -310,7 +334,7 @@ class MultiProfilePairedSyncE2ETest {
     }
 
     private fun movementPayloadFile(context: android.content.Context, movementRef: ExerciseMovementRef) =
-        java.io.File(context.filesDir, "exercise_movements/${movementFileName(movementRef)}.json.gz")
+        java.io.File(context.filesDir, "exercise_movements/${movementRef.contentHash.lowercase()}.json.gz")
 
     private fun legacyMovementPayloadFile(context: android.content.Context, movementRef: ExerciseMovementRef) =
         java.io.File(context.filesDir, "exercise_movements/${movementFileName(movementRef)}.json")
@@ -322,7 +346,7 @@ class MultiProfilePairedSyncE2ETest {
             .trim('_', '.', '-')
             .take(80)
             .ifBlank { "movement" }
-        val suffix = ExerciseMovementRef.contentHashFor(movementRef.movementId).take(12)
+        val suffix = ExerciseMovementRef.contentHashFor("${movementRef.format}:${movementRef.movementId}").take(12)
         return "$safeName-$suffix"
     }
 

@@ -34,9 +34,11 @@ import com.gabstra.myworkoutassistant.R
 import androidx.compose.ui.unit.sp
 import com.gabstra.myworkoutassistant.HapticsViewModel
 import com.gabstra.myworkoutassistant.shared.ExerciseType
+import com.gabstra.myworkoutassistant.shared.formatWeight
 import com.gabstra.myworkoutassistant.shared.MediumGray
 import com.gabstra.myworkoutassistant.shared.setdata.BodyWeightSetData
 import com.gabstra.myworkoutassistant.shared.setdata.EnduranceSetData
+import com.gabstra.myworkoutassistant.shared.setdata.RunningSetData
 import com.gabstra.myworkoutassistant.shared.setdata.SetSubCategory
 import com.gabstra.myworkoutassistant.shared.setdata.TimedDurationSetData
 import com.gabstra.myworkoutassistant.shared.setdata.WeightSetData
@@ -80,6 +82,8 @@ fun SetTableRow(
     color: Color = MaterialTheme.colorScheme.onBackground,
     weightTextColor: Color? = null,
     hasUnconfirmedLoadSelectionForExercise: Boolean = false,
+    showTimedLoad: Boolean = false,
+    mixedSetTypes: Boolean = false,
 ) {
     val equipment = setState.equipmentId?.let { viewModel.getEquipmentById(it) }
 
@@ -185,8 +189,14 @@ fun SetTableRow(
                 is TimedDurationSetData -> {
                     val timedDurationSetData = (setState.currentSetData as TimedDurationSetData)
 
+                    if (showTimedLoad) ScalableText(
+                        modifier = Modifier.weight(if (mixedSetTypes) 2f else 1.5f),
+                        text = timedDurationSetData.actualWeight?.let { equipment?.formatWeight(it) ?: formatWeight(it) } ?: "–",
+                        style = itemStyle, textAlign = TextAlign.Center, color = actualWeightTextColor,
+                    )
+
                     ScalableText(
-                        modifier = Modifier.weight(3f),
+                        modifier = Modifier.weight(if (!showTimedLoad) 3f else if (mixedSetTypes) 1f else 1.5f),
                         text = FormatTime(timedDurationSetData.startTimer / 1000),
                         style = itemStyle,
                         textAlign = TextAlign.Center,
@@ -197,14 +207,28 @@ fun SetTableRow(
                 is EnduranceSetData -> {
                     val enduranceSetData = (setState.currentSetData as EnduranceSetData)
 
+                    if (showTimedLoad) ScalableText(
+                        modifier = Modifier.weight(if (mixedSetTypes) 2f else 1.5f),
+                        text = enduranceSetData.actualWeight?.let { equipment?.formatWeight(it) ?: formatWeight(it) } ?: "–",
+                        style = itemStyle, textAlign = TextAlign.Center, color = actualWeightTextColor,
+                    )
+
                     ScalableText(
-                        modifier = Modifier.weight(3f),
+                        modifier = Modifier.weight(if (!showTimedLoad) 3f else if (mixedSetTypes) 1f else 1.5f),
                         text = FormatTime(enduranceSetData.startTimer / 1000),
                         style = itemStyle,
                         textAlign = TextAlign.Center,
                         color = color
                     )
                 }
+
+                is RunningSetData -> ScalableText(
+                    modifier = Modifier.weight(3f),
+                    text = stringResource(R.string.history_running_fallback),
+                    style = itemStyle,
+                    textAlign = TextAlign.Center,
+                    color = color,
+                )
 
                 else -> throw RuntimeException("Unsupported set type")
             }
@@ -227,7 +251,7 @@ private fun mobileProgressRowAccentColor(
         MobileProgressState.CURRENT -> when {
             rowIndex == currentRowIndex -> MaterialTheme.colorScheme.primary
             rowIndex < currentRowIndex -> completedColor
-            else -> MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+            else -> MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
         }
         // Wear maps surfaceContainerHigh to MediumGray. Mobile intentionally uses a
         // darker value for that token globally, so use the shared Wear row color here.
@@ -279,6 +303,14 @@ fun ExerciseSetsViewer(
             buildExerciseSetDisplayRows(viewModel = viewModel, exerciseId = exercise.id)
         }
     }
+    val hasTimedLoad = displayRows.any { row ->
+        val data = (row as? ExerciseSetDisplayRow.SetRow)?.state?.currentSetData
+        (data is TimedDurationSetData && data.actualWeight != null) ||
+            (data is EnduranceSetData && data.actualWeight != null)
+    }
+    val mixedSetTypes = displayRows.any { (it as? ExerciseSetDisplayRow.SetRow)?.state?.currentSetData is WeightSetData || (it as? ExerciseSetDisplayRow.SetRow)?.state?.currentSetData is BodyWeightSetData } &&
+        displayRows.any { (it as? ExerciseSetDisplayRow.SetRow)?.state?.currentSetData is TimedDurationSetData || (it as? ExerciseSetDisplayRow.SetRow)?.state?.currentSetData is EnduranceSetData }
+    val showTimedLoad = hasTimedLoad || mixedSetTypes
 
     val currentWorkoutState by viewModel.workoutState.collectAsState()
     val setIndex = overrideSetIndex ?: findDisplayRowIndex(
@@ -383,6 +415,8 @@ fun ExerciseSetsViewer(
                     modifier = rowModifier,
                     viewModel = viewModel,
                     setState = displayRow.state,
+                    showTimedLoad = showTimedLoad,
+                    mixedSetTypes = mixedSetTypes,
                     setIdentifier = buildWorkoutSetDisplayIdentifier(
                         viewModel = viewModel,
                         exerciseId = displayRow.state.exerciseId,
@@ -436,7 +470,7 @@ fun ExerciseSetsViewer(
     }
 
     Column(modifier = modifier) {
-        if (exercise.exerciseType == ExerciseType.WEIGHT || exercise.exerciseType == ExerciseType.BODY_WEIGHT) {
+        if (mixedSetTypes || exercise.exerciseType == ExerciseType.WEIGHT || exercise.exerciseType == ExerciseType.BODY_WEIGHT) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -455,12 +489,21 @@ fun ExerciseSetsViewer(
                     style = headerStyle,
                     textAlign = TextAlign.Center
                 )
-                Text(
-                    modifier = Modifier.weight(1f),
-                    text = stringResource(R.string.loc_col_reps),
-                    style = headerStyle,
-                    textAlign = TextAlign.Center
-                )
+                if (mixedSetTypes) {
+                    ScalableText(
+                        modifier = Modifier.weight(1f).height(28.dp),
+                        text = stringResource(R.string.workout_reps_or_time),
+                        style = headerStyle,
+                        textAlign = TextAlign.Center,
+                    )
+                } else {
+                    Text(
+                        modifier = Modifier.weight(1f),
+                        text = stringResource(R.string.loc_col_reps),
+                        style = headerStyle,
+                        textAlign = TextAlign.Center,
+                    )
+                }
             }
 
             DynamicHeightColumn(
@@ -481,7 +524,7 @@ fun ExerciseSetsViewer(
             }
         }
 
-        if (exercise.exerciseType == ExerciseType.COUNTUP || exercise.exerciseType == ExerciseType.COUNTDOWN) {
+        if (!mixedSetTypes && (exercise.exerciseType == ExerciseType.COUNTUP || exercise.exerciseType == ExerciseType.COUNTDOWN || exercise.exerciseType == ExerciseType.RUNNING)) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -494,9 +537,15 @@ fun ExerciseSetsViewer(
                     style = headerStyle,
                     textAlign = TextAlign.Center
                 )
+                if (showTimedLoad) Text(
+                    modifier = Modifier.weight(1.5f),
+                    text = stringResource(R.string.loc_col_weight_kg),
+                    style = headerStyle,
+                    textAlign = TextAlign.Center,
+                )
                 Text(
-                    modifier = Modifier.weight(3f),
-                    text = stringResource(R.string.loc_col_time_hms),
+                    modifier = Modifier.weight(if (showTimedLoad) 1.5f else 3f),
+                    text = if (exercise.exerciseType == ExerciseType.RUNNING) "" else stringResource(R.string.loc_col_time_hms),
                     style = headerStyle,
                     textAlign = TextAlign.Center
                 )

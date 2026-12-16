@@ -1,5 +1,6 @@
 package com.gabstra.myworkoutassistant.screens
 
+import com.gabstra.myworkoutassistant.shared.workout.presentation.sessionDisplayName
 import com.gabstra.myworkoutassistant.presentation.theme.tertiaryContent
 import android.content.Context
 import androidx.activity.compose.BackHandler
@@ -70,7 +71,7 @@ import kotlinx.coroutines.delay
 @Composable
 private fun Workout.detailTitle(): String =
     if (recurringSessionId == null) name
-    else "${prescriptionLabel ?: prescriptionOrdinal?.let { stringResource(R.string.wear_prescription_with_ordinal, it) } ?: stringResource(R.string.wear_recurring_session)} · $name"
+    else "${prescriptionLabel ?: prescriptionOrdinal?.let { stringResource(R.string.wear_prescription_with_ordinal, it) } ?: stringResource(R.string.wear_recurring_session)} · ${sessionDisplayName()}"
 
 internal const val WORKOUT_DETAIL_LOADING_MINIMUM_MS = 300L
 
@@ -106,10 +107,14 @@ fun WorkoutDetailScreen(
     val startReadiness = remember(workout) {
         WorkoutStartReadinessEvaluator.evaluate(workout)
     }
-    val recurringPrescriptions = remember(workout.recurringSessionId, workouts) {
+    val visibleIds = viewModel.workoutStore.visibleWorkoutIds
+    val recurringPrescriptions = remember(workout, workouts, visibleIds) {
         workout.recurringSessionId?.let { sessionId ->
             orderWorkoutsForPresentation(
-                workouts.filter { it.enabled && it.isActive && it.recurringSessionId == sessionId }
+                workouts.filter {
+                    it.workoutPlanId == workout.workoutPlanId && it.recurringSessionId == sessionId &&
+                        (visibleIds == null || it.id in visibleIds) && it.hasEnabledExerciseWithSet()
+                }
             )
         }.orEmpty()
     }

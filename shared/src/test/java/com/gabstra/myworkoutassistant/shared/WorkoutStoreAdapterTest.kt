@@ -576,7 +576,7 @@ class WorkoutStoreAdapterTest {
     }
 
     @Test
-    fun cardioMachine_isParsedAndOnlyCompatibleWithTimedExercises() {
+    fun cardioMachine_isParsedAndEquipmentSupportsCompatibleExercises() {
         val equipmentId = UUID.randomUUID()
         val json = """
             {
@@ -604,6 +604,7 @@ class WorkoutStoreAdapterTest {
         val weightedEquipment = Generic(UUID.randomUUID(), "Generic")
         assertTrue(weightedEquipment.isCompatibleWith(ExerciseType.WEIGHT))
         assertTrue(weightedEquipment.isCompatibleWith(ExerciseType.BODY_WEIGHT))
-        assertTrue(!weightedEquipment.isCompatibleWith(ExerciseType.COUNTUP))
+        assertTrue(weightedEquipment.isCompatibleWith(ExerciseType.COUNTUP))
+        assertTrue(weightedEquipment.isCompatibleWith(ExerciseType.COUNTDOWN))
     }
 }

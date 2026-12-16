@@ -2,6 +2,7 @@
     <string-array name="android_wear_capabilities">
         <!-- Used so the watch can discover this app as the companion (Horologist connectedAndInstalledNodes). -->
         <item>data_layer_app_helper_device_phone</item>
+        <item>mwa_history_inventory_v2</item>
         <!-- Device type for Horologist discovery. -->
         <item>horologist_phone</item>
     </string-array>

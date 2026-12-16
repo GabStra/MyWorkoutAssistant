@@ -47,6 +47,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.unit.dp
@@ -94,6 +95,8 @@ import com.gabstra.myworkoutassistant.shared.duplicatePrescription
 import com.gabstra.myworkoutassistant.shared.effectiveFamilyId
 import com.gabstra.myworkoutassistant.shared.normalizeExerciseFamilyMovementOwnership
 import com.gabstra.myworkoutassistant.shared.normalizedForImport
+import com.gabstra.myworkoutassistant.shared.reconcileImport
+import com.gabstra.myworkoutassistant.shared.sharedContentOnly
 import com.gabstra.myworkoutassistant.shared.materializeDefinition
 import com.gabstra.myworkoutassistant.shared.resolveExerciseVariation
 import com.gabstra.myworkoutassistant.screens.HistoryChatScreen
@@ -109,7 +112,6 @@ import com.gabstra.myworkoutassistant.screens.SupersetForm
 import com.gabstra.myworkoutassistant.screens.WorkoutDetailScreen
 import com.gabstra.myworkoutassistant.screens.WorkoutForm
 import com.gabstra.myworkoutassistant.screens.formatScheduleConflictMessage
-import com.gabstra.myworkoutassistant.screens.recurringPrescriptionDisplayLabel
 import com.gabstra.myworkoutassistant.screens.WorkoutScreen
 import com.gabstra.myworkoutassistant.screens.WorkoutsScreen
 import com.gabstra.myworkoutassistant.screens.PlansScreen
@@ -122,19 +124,24 @@ import com.gabstra.myworkoutassistant.screens.equipments.MachineForm
 import com.gabstra.myworkoutassistant.screens.equipments.PlateLoadedCableForm
 import com.gabstra.myworkoutassistant.screens.equipments.WeightVestForm
 import com.gabstra.myworkoutassistant.shared.AppBackup
+import com.gabstra.myworkoutassistant.shared.FullBackupSettings
 import com.gabstra.myworkoutassistant.shared.mergedWithPersonalSettingsOf
 import com.gabstra.myworkoutassistant.shared.FullBackup
 import com.gabstra.myworkoutassistant.shared.writeFullBackupToJSON
-import com.gabstra.myworkoutassistant.shared.fromJSONToFullBackup
+import com.gabstra.myworkoutassistant.shared.isFullBackupDocument
+import com.gabstra.myworkoutassistant.shared.readFullBackup
 import com.gabstra.myworkoutassistant.shared.AppDatabase
 import com.gabstra.myworkoutassistant.shared.BackupFileType
 import com.gabstra.myworkoutassistant.shared.ExerciseInfoDao
 import com.gabstra.myworkoutassistant.shared.RestHistoryDao
 import com.gabstra.myworkoutassistant.shared.SetHistoryDao
 import com.gabstra.myworkoutassistant.shared.WorkoutHistoryDao
+import com.gabstra.myworkoutassistant.sync.restoreHistoryUnion
+import com.gabstra.myworkoutassistant.sync.validateHistoryUnionWithoutCommit
+import androidx.room.withTransaction
 import com.gabstra.myworkoutassistant.shared.workout.history.importing.WorkoutHistoryImportPackage
 import com.gabstra.myworkoutassistant.shared.workout.history.importing.WorkoutHistoryImportService
-import com.gabstra.myworkoutassistant.shared.workout.history.knownDurationSecondsOrNull
+import com.gabstra.myworkoutassistant.utils.storage.RestoreHistoryPreflight
 import com.gabstra.myworkoutassistant.shared.WorkoutPlan
 import com.gabstra.myworkoutassistant.shared.WorkoutRecordDao
 import com.gabstra.myworkoutassistant.shared.WorkoutScheduleDao
@@ -156,32 +163,32 @@ import com.gabstra.myworkoutassistant.shared.equipments.Machine
 import com.gabstra.myworkoutassistant.shared.equipments.PlateLoadedCable
 import com.gabstra.myworkoutassistant.shared.equipments.WeightVest
 import com.gabstra.myworkoutassistant.shared.export.WorkoutDataExportRange
-import com.gabstra.myworkoutassistant.shared.fromAppBackupToJSONPrettyPrint
+import com.gabstra.myworkoutassistant.shared.writePlanningExport
+import androidx.compose.runtime.saveable.rememberSaveable
 import com.gabstra.myworkoutassistant.shared.fromBackupJsonToAppBackup
 import com.gabstra.myworkoutassistant.shared.fromJSONToWorkoutPlanPackage
 import com.gabstra.myworkoutassistant.shared.fromWorkoutStoreToJSON
 import com.gabstra.myworkoutassistant.shared.motion.restoreExerciseMovementBackups
 import com.gabstra.myworkoutassistant.shared.motion.requireExerciseMovementPayloads
 import com.gabstra.myworkoutassistant.shared.sanitizeRestPlacementInSetHistoriesByWorkoutAndExercise
+import com.gabstra.myworkoutassistant.shared.workoutcomponents.Superset
 import com.gabstra.myworkoutassistant.shared.sets.RestSet
 import com.gabstra.myworkoutassistant.shared.validateWorkoutStoreForRuntimeUse
 import com.gabstra.myworkoutassistant.shared.utils.ScheduleConflictChecker
 import com.gabstra.myworkoutassistant.shared.viewmodels.WorkoutViewModel
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Exercise
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Rest
-import com.gabstra.myworkoutassistant.shared.workoutcomponents.Superset
 import com.gabstra.myworkoutassistant.sync.BackupCoordinator
 import com.gabstra.myworkoutassistant.sync.PhoneToWatchSyncCoordinator
 import com.gabstra.myworkoutassistant.ui.theme.MyWorkoutAssistantTheme
-import com.gabstra.myworkoutassistant.formatTime
 import com.google.android.gms.wearable.DataClient
 import com.google.android.gms.wearable.Wearable
+import com.google.android.gms.wearable.MessageClient
+import com.gabstra.myworkoutassistant.shared.datalayer.DataLayerPaths
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -194,8 +201,6 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 
 @Composable
 private fun PermissionRequirementRow(
@@ -362,14 +367,23 @@ class MainActivity : ComponentActivity() {
 
     private val healthConnectClient by lazy { HealthConnectClient.getOrCreate(this) }
 
-    /** Scope for restore operations; not tied to lifecycle so restore can complete even if activity is recreated (e.g. rotation). */
-    internal val restoreScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    // Foreground progress must not wait behind bulk DataItems on the service queue.
+    // The same monotonic transaction gate handles service and foreground delivery.
+    private val syncProgressListener = MessageClient.OnMessageReceivedListener { event ->
+        PhoneToWatchSyncCoordinator.receiveWearProgress(applicationContext, event)
+    }
 
     override fun onStart() {
         super.onStart()
         // App-wide rotation suppression: any visible app screen pins the display; the
         // launcher and other apps keep the user's normal auto-rotate behavior.
         DisplayRotationSuppression.acquire(this)
+        Wearable.getMessageClient(this).addListener(
+            syncProgressListener,
+            android.net.Uri.parse("wear://*${DataLayerPaths.SYNC_PROGRESS_PREFIX}/"),
+            MessageClient.FILTER_PREFIX,
+        )
     }
 
     override fun onPause() {
@@ -387,6 +401,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
+        Wearable.getMessageClient(this).removeListener(syncProgressListener)
         DisplayRotationSuppression.release(this)
         // Defensive flush on stop as well
         // Only saves if a save was actually scheduled (flushWorkoutSave is a no-op if no save is pending)
@@ -514,12 +529,13 @@ private fun applyInsightsSettingsFromBackup(appBackup: AppBackup, context: Conte
         appBackup.RemoteInsightsApiKey != null ||
         appBackup.RemoteInsightsModel != null
     ) {
+        val current = WorkoutInsightsSettingsStore.getRemoteConfig(context)
         WorkoutInsightsSettingsStore.setRemoteConfig(
             context,
             RemoteOpenAiConfig(
-                baseUrl = appBackup.RemoteInsightsBaseUrl.orEmpty(),
-                apiKey = appBackup.RemoteInsightsApiKey.orEmpty(),
-                model = appBackup.RemoteInsightsModel.orEmpty(),
+                baseUrl = appBackup.RemoteInsightsBaseUrl ?: current.baseUrl,
+                apiKey = appBackup.RemoteInsightsApiKey ?: current.apiKey,
+                model = appBackup.RemoteInsightsModel ?: current.model,
             )
         )
         appliedAny = true
@@ -545,6 +561,7 @@ fun MyWorkoutAssistantNavHost(
     healthConnectClient: HealthConnectClient
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val lifecycleOwner = LocalLifecycleOwner.current
 
     // Load workout store once and initialize DAOs only once, not on every recomposition
@@ -593,7 +610,7 @@ fun MyWorkoutAssistantNavHost(
             } catch (e: Exception) {
                 Toast.makeText(
                     context,
-                    context.getString(R.string.main_health_connect_remove_unfinished_error),
+                    resources.getString(R.string.main_health_connect_remove_unfinished_error),
                     Toast.LENGTH_SHORT
                 ).show()
             }
@@ -624,9 +641,11 @@ fun MyWorkoutAssistantNavHost(
     var showPrerequisitesDialog by remember { mutableStateOf(false) }
     var deferHealthPermissionPrompt by remember { mutableStateOf(true) }
     var showStartupRestorePickerPrompt by remember { mutableStateOf(false) }
-    var isRestoringBackup by remember { mutableStateOf(false) }
+    val backupOperation by appViewModel.backupOperation.collectAsState()
+    val backupBusy = backupOperation != null
     val manualSyncUiState by PhoneToWatchSyncCoordinator.manualSyncUiState.collectAsState()
-    val isSyncing = manualSyncUiState != null
+    // Only visibility affects the surrounding screen. Ring ticks belong to the overlay.
+    val isSyncing by remember { androidx.compose.runtime.derivedStateOf { manualSyncUiState != null } }
     val isSyncingToWatch by PhoneToWatchSyncCoordinator.isSyncingToWatch.collectAsState()
 
     suspend fun refreshPermissionState(showDialogWhenMissing: Boolean) {
@@ -686,6 +705,7 @@ fun MyWorkoutAssistantNavHost(
     val firstBackHandlerRegistrationTime = remember { System.currentTimeMillis() }
 
     BackHandler(enabled = true) {
+        if (backupBusy) return@BackHandler
         // #region agent log
         Log.d("WorkoutHistDebug", "BackHandler invoked ActivityId=${(context as? android.app.Activity)?.let { System.identityHashCode(it) } ?: -1}")
         // #endregion
@@ -710,20 +730,20 @@ fun MyWorkoutAssistantNavHost(
     }
 
     var isExportingWorkoutDataForLlm by remember { mutableStateOf(false) }
-    var workoutDataExportStatus by remember { mutableStateOf(context.getString(R.string.main_exporting_workout_data)) }
+    var workoutDataExportStatus by remember { mutableStateOf(resources.getString(R.string.main_exporting_workout_data)) }
 
     LaunchedEffect(
         hasHealthPermissions,
         deferHealthPermissionPrompt,
         showStartupRestorePickerPrompt,
-        isRestoringBackup,
+        backupBusy,
         isSyncing,
     ) {
         showPrerequisitesDialog = shouldShowStartupPrerequisitesDialog(
             hasHealthPermissions = hasHealthPermissions,
             deferHealthPermissionPrompt = deferHealthPermissionPrompt,
             isRestorePromptVisible = showStartupRestorePickerPrompt,
-            isRestoringBackup = isRestoringBackup,
+            isRestoringBackup = backupBusy,
             isSyncingWithWatch = isSyncing,
         )
     }
@@ -735,26 +755,26 @@ fun MyWorkoutAssistantNavHost(
             showWriteSettingsGrantPrompt = true
         }
     }
-    if (showWriteSettingsGrantPrompt) {
+    if (showWriteSettingsGrantPrompt && !backupBusy) {
         com.gabstra.myworkoutassistant.composables.WriteSettingsGrantPrompt(
             onDismiss = { showWriteSettingsGrantPrompt = false }
         )
     }
 
-    if (showPrerequisitesDialog && !isSyncing && !isRestoringBackup) {
+    if (showPrerequisitesDialog && !isSyncing && !backupBusy) {
         StandardDialog(
             onDismissRequest = {},
-            title = context.getString(R.string.main_permissions_required_title),
+            title = resources.getString(R.string.main_permissions_required_title),
             body = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(context.getString(R.string.main_permissions_required_body))
+                    Text(resources.getString(R.string.main_permissions_required_body))
                     PermissionRequirementRow(
-                        label = context.getString(R.string.main_health_connect_permissions),
+                        label = resources.getString(R.string.main_health_connect_permissions),
                         granted = hasHealthPermissions
                     )
                 }
             },
-            confirmText = context.getString(R.string.main_continue),
+            confirmText = resources.getString(R.string.main_continue),
             onConfirm = {
                 showPrerequisitesDialog = false
                 if (!hasHealthPermissions) {
@@ -764,8 +784,8 @@ fun MyWorkoutAssistantNavHost(
                         Toast.makeText(
                             context,
                             e.toMainActivityToastMessage(
-                                intro = context.getString(R.string.main_open_permission_prompt_error),
-                                fallbackDetail = context.getString(R.string.main_please_try_again)
+                                intro = resources.getString(R.string.main_open_permission_prompt_error),
+                                fallbackDetail = resources.getString(R.string.main_please_try_again)
                             ),
                             Toast.LENGTH_SHORT
                         ).show()
@@ -813,8 +833,8 @@ fun MyWorkoutAssistantNavHost(
                                     Toast.makeText(
                                         context,
                                         e.toMainActivityToastMessage(
-                                            intro = context.getString(R.string.main_review_history_error),
-                                            fallbackDetail = context.getString(R.string.main_choose_another_file)
+                                            intro = resources.getString(R.string.main_review_history_error),
+                                            fallbackDetail = resources.getString(R.string.main_choose_another_file)
                                         ),
                                         Toast.LENGTH_LONG
                                     ).show()
@@ -829,7 +849,7 @@ fun MyWorkoutAssistantNavHost(
                             BackupFileType.INCREMENTAL_APP_BACKUP -> {
                                 Toast.makeText(
                                     context,
-                                    context.getString(R.string.main_file_is_backup),
+                                    resources.getString(R.string.main_file_is_backup),
                                     Toast.LENGTH_SHORT
                                 ).show()
                                 return@let
@@ -837,7 +857,7 @@ fun MyWorkoutAssistantNavHost(
                             BackupFileType.WORKOUT_STORE -> {
                                 Toast.makeText(
                                     context,
-                                    context.getString(R.string.main_file_is_full_export_not_plan),
+                                    resources.getString(R.string.main_file_is_full_export_not_plan),
                                     Toast.LENGTH_SHORT
                                 ).show()
                                 return@let
@@ -845,7 +865,7 @@ fun MyWorkoutAssistantNavHost(
                             BackupFileType.EXERCISE_LIBRARY_PACKAGE -> {
                                 Toast.makeText(
                                     context,
-                                    context.getString(R.string.main_file_is_exercise_library),
+                                    resources.getString(R.string.main_file_is_exercise_library),
                                     Toast.LENGTH_SHORT
                                 ).show()
                                 return@let
@@ -853,7 +873,7 @@ fun MyWorkoutAssistantNavHost(
                             BackupFileType.UNKNOWN -> {
                                 Toast.makeText(
                                     context,
-                                    context.getString(R.string.main_file_not_valid_plan_package),
+                                    resources.getString(R.string.main_file_not_valid_plan_package),
                                     Toast.LENGTH_SHORT
                                 ).show()
                                 return@let
@@ -865,7 +885,7 @@ fun MyWorkoutAssistantNavHost(
                         if (importedWorkoutPlanPackage.name.isBlank()) {
                             Toast.makeText(
                                 context,
-                                context.getString(R.string.main_plan_package_missing_name),
+                                resources.getString(R.string.main_plan_package_missing_name),
                                 Toast.LENGTH_SHORT
                             ).show()
                             return@let
@@ -874,7 +894,7 @@ fun MyWorkoutAssistantNavHost(
                         if (importedWorkoutPlanPackage.workouts.isEmpty()) {
                             Toast.makeText(
                                 context,
-                                context.getString(R.string.main_file_no_workouts),
+                                resources.getString(R.string.main_file_no_workouts),
                                 Toast.LENGTH_SHORT
                             ).show()
                             return@let
@@ -902,8 +922,17 @@ fun MyWorkoutAssistantNavHost(
                                     workout.copy(workoutPlanId = newPlanId)
                                 }
                                 val currentWorkoutStore = appViewModel.workoutStore
-                                val importedDefinitions =
-                                    importedWorkoutPlanPackage.exerciseDefinitions.normalizedForImport()
+                                val incoming = currentWorkoutStore.reconcileImport(
+                                    currentWorkoutStore.copy(
+                                        workouts = workoutsWithPlanId,
+                                        workoutPlans = listOf(newPlan),
+                                        exerciseDefinitions = importedWorkoutPlanPackage.exerciseDefinitions.normalizedForImport(),
+                                        equipments = importedWorkoutPlanPackage.equipments,
+                                        accessoryEquipments = importedWorkoutPlanPackage.accessoryEquipments,
+                                    ),
+                                    planPackage = true,
+                                ).store
+                                val importedDefinitions = incoming.exerciseDefinitions
                                 val existingDefinitionsById = currentWorkoutStore.exerciseDefinitions.associateBy { it.id }
                                 importedDefinitions.forEach { importedDefinition ->
                                     val existingDefinition = existingDefinitionsById[importedDefinition.id]
@@ -915,21 +944,17 @@ fun MyWorkoutAssistantNavHost(
                                                 movementRef = importedDefinition.movementRef
                                             ) == importedDefinition
                                     ) {
-                                        context.getString(
+                                        resources.getString(
                                             R.string.main_definition_conflict,
                                             importedDefinition.id
                                         )
                                     }
                                 }
-                                val importedWorkoutStoreWithPlan = currentWorkoutStore.copy(
-                                    workouts = workoutsWithPlanId,
+                                val importedWorkoutStoreWithPlan = incoming.copy(
                                     exerciseDefinitions = (
                                         currentWorkoutStore.exerciseDefinitions +
                                             importedDefinitions
                                         ).distinctBy { it.id },
-                                    equipments = importedWorkoutPlanPackage.equipments,
-                                    accessoryEquipments = importedWorkoutPlanPackage.accessoryEquipments,
-                                    workoutPlans = listOf(newPlan)
                                 ).normalizeExerciseFamilyMovementOwnership()
 
                                 withContext(Dispatchers.IO) {
@@ -955,20 +980,20 @@ fun MyWorkoutAssistantNavHost(
 
                                 val message = buildString {
                                     append(
-                                        context.getString(
+                                        resources.getString(
                                             R.string.main_import_plan_result,
                                             importedWorkoutPlanPackage.name
                                         )
                                     )
                                     append(
-                                        context.getString(
+                                        resources.getString(
                                             R.string.main_import_plan_result_workouts,
                                             addedWorkouts
                                         )
                                     )
                                     if (addedEquipment > 0) {
                                         append(
-                                            context.getString(
+                                            resources.getString(
                                                 R.string.main_import_plan_result_equipment,
                                                 addedEquipment
                                             )
@@ -976,7 +1001,7 @@ fun MyWorkoutAssistantNavHost(
                                     }
                                     if (addedAccessories > 0) {
                                         append(
-                                            context.getString(
+                                            resources.getString(
                                                 R.string.main_import_plan_result_accessories,
                                                 addedAccessories
                                             )
@@ -984,7 +1009,7 @@ fun MyWorkoutAssistantNavHost(
                                     }
                                     if (importedMovementCount > 0) {
                                         append(
-                                            context.getString(
+                                            resources.getString(
                                                 R.string.main_import_plan_result_movements,
                                                 importedMovementCount
                                             )
@@ -997,8 +1022,8 @@ fun MyWorkoutAssistantNavHost(
                                 Toast.makeText(
                                     context,
                                     e.toMainActivityToastMessage(
-                                        intro = context.getString(R.string.main_import_plan_error),
-                                        fallbackDetail = context.getString(R.string.main_please_try_again)
+                                        intro = resources.getString(R.string.main_import_plan_error),
+                                        fallbackDetail = resources.getString(R.string.main_please_try_again)
                                     ),
                                     Toast.LENGTH_SHORT
                                 ).show()
@@ -1009,8 +1034,8 @@ fun MyWorkoutAssistantNavHost(
                     Toast.makeText(
                         context,
                         e.toMainActivityToastMessage(
-                            intro = context.getString(R.string.main_read_file_error),
-                            fallbackDetail = context.getString(R.string.main_choose_another_file)
+                            intro = resources.getString(R.string.main_read_file_error),
+                            fallbackDetail = resources.getString(R.string.main_choose_another_file)
                         ),
                         Toast.LENGTH_SHORT
                     ).show()
@@ -1021,9 +1046,9 @@ fun MyWorkoutAssistantNavHost(
     importPlanResultMessage?.let { message ->
         StandardDialog(
             onDismissRequest = { importPlanResultMessage = null },
-            title = context.getString(R.string.main_plan_imported_title),
+            title = resources.getString(R.string.main_plan_imported_title),
             body = { Text(message) },
-            confirmText = context.getString(R.string.common_ok),
+            confirmText = resources.getString(R.string.common_ok),
             onConfirm = { importPlanResultMessage = null },
             showDismiss = false
         )
@@ -1032,59 +1057,19 @@ fun MyWorkoutAssistantNavHost(
     pendingHistoryImport?.let { pending ->
         StandardDialog(
             onDismissRequest = { if (!isImportingHistory) pendingHistoryImport = null },
-            title = context.getString(R.string.main_import_history_title),
+            title = resources.getString(R.string.main_import_history_title),
             body = {
-                val dateFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
-                    .withLocale(Locale.getDefault())
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(pending.targetProfileName, style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        context.getString(
-                            R.string.main_import_history_sessions_sets,
-                            pending.payload.workoutHistories.size,
-                            pending.payload.setHistories.size
-                        )
-                    )
-                    pending.payload.workoutHistories.forEach { history ->
-                        val workout = appViewModel.workouts.firstOrNull {
-                            it.id == history.workoutId && it.globalId == history.globalId
-                        }
-                        val duration = history.knownDurationSecondsOrNull()
-                            ?.takeIf { it > 0 }
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                workout?.let {
-                                    if (it.recurringSessionId != null) {
-                                        "${recurringPrescriptionDisplayLabel(it, context.getString(R.string.prescription))} · ${it.name}"
-                                    } else {
-                                        it.name
-                                    }
-                                } ?: context.getString(R.string.main_workout_fallback),
-                                style = MaterialTheme.typography.bodyLarge,
-                            )
-                            Text(
-                                buildString {
-                                    append(history.date.format(dateFormatter))
-                                    duration?.let {
-                                        append(
-                                            context.getString(
-                                                R.string.main_import_history_duration,
-                                                formatTime(it)
-                                            )
-                                        )
-                                    }
-                                },
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
+                com.gabstra.myworkoutassistant.composables.HistoryImportSummary(
+                    profileName = pending.targetProfileName,
+                    histories = pending.payload.workoutHistories,
+                    setCount = pending.payload.setHistories.size,
+                    workouts = appViewModel.workouts,
+                )
             },
             confirmText = if (isImportingHistory) {
-                context.getString(R.string.main_importing)
+                resources.getString(R.string.main_importing)
             } else {
-                context.getString(R.string.main_import_history_title)
+                resources.getString(R.string.main_import_history_title)
             },
             onConfirm = {
                 if (!isImportingHistory) {
@@ -1093,7 +1078,7 @@ fun MyWorkoutAssistantNavHost(
                         try {
                             val activeProfileId = Profiles.activeProfileId(context)
                             require(activeProfileId == pending.targetProfileId) {
-                                context.getString(R.string.main_import_history_profile_changed)
+                                resources.getString(R.string.main_import_history_profile_changed)
                             }
                             val store = withContext(Dispatchers.IO) {
                                 WorkoutStoreRepository(
@@ -1116,7 +1101,7 @@ fun MyWorkoutAssistantNavHost(
                             pendingHistoryImport = null
                             Toast.makeText(
                                 context,
-                                context.getString(
+                                resources.getString(
                                     R.string.main_import_history_result,
                                     result.insertedHistories,
                                     result.insertedSets
@@ -1127,8 +1112,8 @@ fun MyWorkoutAssistantNavHost(
                             Toast.makeText(
                                 context,
                                 e.toMainActivityToastMessage(
-                                    intro = context.getString(R.string.main_import_history_error),
-                                    fallbackDetail = context.getString(R.string.main_review_profile_and_file)
+                                    intro = resources.getString(R.string.main_import_history_error),
+                                    fallbackDetail = resources.getString(R.string.main_review_profile_and_file)
                                 ),
                                 Toast.LENGTH_LONG
                             ).show()
@@ -1138,7 +1123,7 @@ fun MyWorkoutAssistantNavHost(
                     }
                 }
             },
-            dismissText = context.getString(R.string.common_cancel),
+            dismissText = resources.getString(R.string.common_cancel),
             onDismissButton = { if (!isImportingHistory) pendingHistoryImport = null },
             confirmEnabled = !isImportingHistory,
         )
@@ -1148,11 +1133,11 @@ fun MyWorkoutAssistantNavHost(
         if (confirmKeepCompletionWorkout) {
             StandardDialog(
                 onDismissRequest = { confirmKeepCompletionWorkout = false },
-                title = context.getString(R.string.completion_recovery_keep_title),
-                body = { Text(context.getString(R.string.completion_recovery_keep_message)) },
-                confirmText = context.getString(R.string.completion_recovery_keep),
+                title = resources.getString(R.string.completion_recovery_keep_title),
+                body = { Text(resources.getString(R.string.completion_recovery_keep_message)) },
+                confirmText = resources.getString(R.string.completion_recovery_keep),
                 onConfirm = { confirmKeepCompletionWorkout = false; appViewModel.resolveCompletionRecovery(true) },
-                dismissText = context.getString(R.string.common_cancel),
+                dismissText = resources.getString(R.string.common_cancel),
                 onDismissButton = { confirmKeepCompletionWorkout = false },
             )
         } else if (completionRecoveryNeedsExplicitApply) {
@@ -1160,21 +1145,21 @@ fun MyWorkoutAssistantNavHost(
             // Only an explicit, informed choice may apply it.
             StandardDialog(
                 onDismissRequest = {},
-                title = context.getString(R.string.completion_recovery_apply_title),
-                body = { Text(context.getString(R.string.completion_recovery_apply_message)) },
-                confirmText = context.getString(R.string.completion_recovery_apply),
+                title = resources.getString(R.string.completion_recovery_apply_title),
+                body = { Text(resources.getString(R.string.completion_recovery_apply_message)) },
+                confirmText = resources.getString(R.string.completion_recovery_apply),
                 onConfirm = { appViewModel.applyCompletionRecovery() },
-                dismissText = context.getString(R.string.completion_recovery_keep),
+                dismissText = resources.getString(R.string.completion_recovery_keep),
                 onDismissButton = { confirmKeepCompletionWorkout = true },
             )
         } else {
             StandardDialog(
                 onDismissRequest = {},
-                title = context.getString(R.string.completion_recovery_title),
-                body = { Text(context.getString(R.string.completion_recovery_message)) },
-                confirmText = context.getString(R.string.completion_recovery_retry),
+                title = resources.getString(R.string.completion_recovery_title),
+                body = { Text(resources.getString(R.string.completion_recovery_message)) },
+                confirmText = resources.getString(R.string.completion_recovery_retry),
                 onConfirm = { appViewModel.resolveCompletionRecovery(false) },
-                dismissText = context.getString(R.string.completion_recovery_keep),
+                dismissText = resources.getString(R.string.completion_recovery_keep),
                 onDismissButton = { confirmKeepCompletionWorkout = true },
             )
         }
@@ -1183,9 +1168,9 @@ fun MyWorkoutAssistantNavHost(
     workoutStoreValidationError?.let { validationError ->
         StandardDialog(
             onDismissRequest = { appViewModel.clearWorkoutStoreValidationError() },
-            title = context.getString(R.string.main_workout_data_error_title),
+            title = resources.getString(R.string.main_workout_data_error_title),
             body = { Text(validationError.toUserFacingMessage(context)) },
-            confirmText = context.getString(R.string.common_ok),
+            confirmText = resources.getString(R.string.common_ok),
             onConfirm = { appViewModel.clearWorkoutStoreValidationError() },
             showDismiss = false
         )
@@ -1265,6 +1250,78 @@ fun MyWorkoutAssistantNavHost(
                     )
                 }
 
+                val incomingDeviceSettings = FullBackupSettings(
+                    mobileLlmEnabled = appBackup.MobileLlmEnabled,
+                    workoutInsightsMode = appBackup.WorkoutInsightsMode,
+                    remoteBaseUrl = appBackup.RemoteInsightsBaseUrl,
+                    remoteApiKey = appBackup.RemoteInsightsApiKey,
+                    remoteModel = appBackup.RemoteInsightsModel,
+                    customInstructions = appBackup.WorkoutInsightsCustomInstructions,
+                )
+                if (applyToViewModels) {
+                    try {
+                        validateFullBackupSettingsRestore(collectFullBackupSettings(context), incomingDeviceSettings)
+                    } catch (e: Exception) {
+                        Log.w("BackupRestore", "Backup device settings conflict", e)
+                        withContext(Dispatchers.Main) {
+                            Toast.makeText(context, context.getString(R.string.main_restore_history_conflict), Toast.LENGTH_LONG).show()
+                        }
+                        return@withContext false
+                    }
+                }
+                val (newWorkoutStore, identity) = try {
+                    RestoreHistoryPreflight.prepareStores(
+                        workoutStoreRepository.getWorkoutStore(), appBackup.restoredWorkoutStore()
+                    )
+                } catch (e: Exception) {
+                    Log.w("BackupRestore", "Workout definitions or profile settings conflict", e)
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(context, context.getString(R.string.main_restore_history_conflict), Toast.LENGTH_LONG).show()
+                    }
+                    return@withContext false
+                }
+                val alignedBackup = identity.history(appBackup)
+                val localHistories = workoutHistoryDao.getAllWorkoutHistories()
+                val historyConflict = RestoreHistoryPreflight.conflict(
+                    localHistories = localHistories,
+                    backupHistories = alignedBackup.WorkoutHistories,
+                    localDeletionIds = workoutHistoryDao.getWorkoutHistoryDeletionIds().toSet(),
+                    backupDeletionIds = appBackup.PhoneDeletedHistoryIds.orEmpty().toSet(),
+                    localSets = setHistoryDao.getAllSetHistories(),
+                    backupSets = sanitizeRestPlacementInSetHistoriesByWorkoutAndExercise(alignedBackup.SetHistories),
+                    localRests = restHistoryDao.getAll(),
+                    backupRests = appBackup.RestHistories.orEmpty(),
+                    localProgressions = db.exerciseSessionProgressionDao().getAllExerciseSessionProgressions(),
+                    backupProgressions = appBackup.ExerciseSessionProgressions,
+                    localExerciseInfos = exerciseInfoDao.getAllExerciseInfos(),
+                    backupExerciseInfos = appBackup.ExerciseInfos,
+                    localSchedules = workoutScheduleDao.getAllSchedules(),
+                    backupSchedules = appBackup.WorkoutSchedules,
+                    localRecords = workoutRecordDao.getAll(),
+                    backupRecords = appBackup.WorkoutRecords,
+                    localErrorLogs = db.errorLogDao().getAllErrorLogsSnapshot(),
+                    backupErrorLogs = appBackup.ErrorLogs.orEmpty(),
+                    allowHistoryUnion = true,
+                )
+                if (historyConflict != null) {
+                    Log.w("BackupRestore", historyConflict)
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(context, context.getString(R.string.main_restore_history_conflict), Toast.LENGTH_LONG).show()
+                    }
+                    return@withContext false
+                }
+                try {
+                    validateHistoryUnionWithoutCommit(db, alignedBackup.copy(
+                        SetHistories = sanitizeRestPlacementInSetHistoriesByWorkoutAndExercise(alignedBackup.SetHistories),
+                    ))
+                } catch (e: Exception) {
+                    Log.w("BackupRestore", "History union preflight failed", e)
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(context, context.getString(R.string.main_restore_history_conflict), Toast.LENGTH_LONG).show()
+                    }
+                    return@withContext false
+                }
+
                 // A restore replaces the shared library for every profile on this device, so keep
                 // the previous copy before it is overwritten.
                 runCatching {
@@ -1279,8 +1336,6 @@ fun MyWorkoutAssistantNavHost(
 
                 // Keep every backup workout: an inactive template can still own schedules,
                 // records or a legacy "Unassigned" membership that must be converted, not dropped.
-                val newWorkoutStore = appBackup.restoredWorkoutStore()
-                val restoredWorkouts = newWorkoutStore.workouts
                 restoreExerciseMovementBackups(
                     context = context,
                     movementBackups = appBackup.ExerciseMovements.orEmpty()
@@ -1297,99 +1352,63 @@ fun MyWorkoutAssistantNavHost(
                 async {
                     try {
                         val BATCH_SIZE = 80
-                        var allWorkoutHistories = workoutHistoryDao.getAllWorkoutHistories()
-
-                        try {
-                            deleteWorkoutHistoriesFromHealthConnect(
-                                context,
-                                allWorkoutHistories,
-                                healthConnectClient
-                            )
-                        } catch (e: Exception) {
-                            withContext(Dispatchers.Main) {
-                                Toast.makeText(
-                                    context,
-                                    context.getString(R.string.main_remove_existing_history_error),
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            }
-                        }
-
-                        workoutHistoryDao.deleteAll()
-                        setHistoryDao.deleteAll()
-                        restHistoryDao.deleteAll()
-                        exerciseInfoDao.deleteAll()
-                        workoutScheduleDao.deleteAll()
-                        workoutRecordDao.deleteAll()
-                        db.exerciseSessionProgressionDao().deleteAll()
-                        db.errorLogDao().deleteAll()
-
-                        val validWorkoutHistories =
-                            appBackup.WorkoutHistories.filter { workoutHistory ->
-                                restoredWorkouts.any { workout -> workout.id == workoutHistory.workoutId }
-                            }
-
-                        validWorkoutHistories.chunked(BATCH_SIZE).forEach { chunk ->
-                            workoutHistoryDao.insertAll(*chunk.toTypedArray())
-                        }
-
-                        val validSetHistories = sanitizeRestPlacementInSetHistoriesByWorkoutAndExercise(
-                            appBackup.SetHistories.filter { setHistory ->
-                                validWorkoutHistories.any { workoutHistory -> workoutHistory.id == setHistory.workoutHistoryId }
-                            }
-                        )
-
-                        validSetHistories.chunked(BATCH_SIZE).forEach { chunk ->
-                            setHistoryDao.insertAll(*chunk.toTypedArray())
-                        }
-
-                        val validRestHistories = (appBackup.RestHistories ?: emptyList()).filter { rest ->
-                            rest.workoutHistoryId != null &&
-                                validWorkoutHistories.any { wh -> wh.id == rest.workoutHistoryId }
-                        }
-                        validRestHistories.chunked(BATCH_SIZE).forEach { chunk ->
-                            restHistoryDao.insertAll(*chunk.toTypedArray())
-                        }
-
-                        val allExercises = restoredWorkouts.flatMap { workout ->
-                            workout.workoutComponents.filterIsInstance<Exercise>() + workout.workoutComponents.filterIsInstance<Superset>()
-                                .flatMap { it.exercises }
-                        }
-
-                        val validExerciseInfos = appBackup.ExerciseInfos.filter { allExercises.any { exercise -> exercise.id == it.id } }
+                        val validSetHistories = sanitizeRestPlacementInSetHistoriesByWorkoutAndExercise(alignedBackup.SetHistories)
+                        // Health Connect is an independent store. Restoring an app backup must
+                        // not delete its records, especially if a later database write fails.
+                        db.withTransaction {
+                        check(RestoreHistoryPreflight.conflict(
+                            localHistories = workoutHistoryDao.getAllWorkoutHistories(),
+                            backupHistories = alignedBackup.WorkoutHistories,
+                            localDeletionIds = workoutHistoryDao.getWorkoutHistoryDeletionIds().toSet(),
+                            backupDeletionIds = appBackup.PhoneDeletedHistoryIds.orEmpty().toSet(),
+                            localSets = setHistoryDao.getAllSetHistories(),
+                            backupSets = validSetHistories,
+                            localRests = restHistoryDao.getAll(),
+                            backupRests = appBackup.RestHistories.orEmpty(),
+                            localProgressions = db.exerciseSessionProgressionDao().getAllExerciseSessionProgressions(),
+                            backupProgressions = appBackup.ExerciseSessionProgressions,
+                            localExerciseInfos = exerciseInfoDao.getAllExerciseInfos(),
+                            backupExerciseInfos = appBackup.ExerciseInfos,
+                            localSchedules = workoutScheduleDao.getAllSchedules(),
+                            backupSchedules = appBackup.WorkoutSchedules,
+                            localRecords = workoutRecordDao.getAll(),
+                            backupRecords = appBackup.WorkoutRecords,
+                            localErrorLogs = db.errorLogDao().getAllErrorLogsSnapshot(),
+                            backupErrorLogs = appBackup.ErrorLogs.orEmpty(),
+                            allowHistoryUnion = true,
+                        ) == null) { "Workout history changed during restore" }
+                        restoreHistoryUnion(db, alignedBackup.copy(SetHistories = validSetHistories))
+                        // Preflight rejects divergent identities; insert only missing rows so
+                        // newer local records and diagnostic logs are never cleared.
+                        val existingInfoIds = exerciseInfoDao.getAllExerciseInfos().mapTo(mutableSetOf()) { it.id }
+                        val validExerciseInfos = appBackup.ExerciseInfos.filter { it.id !in existingInfoIds }
 
                         validExerciseInfos.chunked(BATCH_SIZE).forEach { chunk ->
                             exerciseInfoDao.insertAll(*chunk.toTypedArray())
                         }
 
-                        val validWorkoutSchedules = appBackup.WorkoutSchedules.filter { restoredWorkouts.any { workout -> workout.globalId == it.workoutId } }
+                        val existingScheduleIds = workoutScheduleDao.getAllSchedules().mapTo(mutableSetOf()) { it.id }
+                        val validWorkoutSchedules = appBackup.WorkoutSchedules.filter { it.id !in existingScheduleIds }
 
                         validWorkoutSchedules.chunked(BATCH_SIZE).forEach { chunk ->
                             workoutScheduleDao.insertAll(*chunk.toTypedArray())
                         }
 
-                        val validWorkoutRecords =
-                            appBackup.WorkoutRecords.filter { restoredWorkouts.any { workout -> workout.id == it.workoutId } }
+                        val existingRecordIds = workoutRecordDao.getAll().mapTo(mutableSetOf()) { it.id }
+                        val validWorkoutRecords = appBackup.WorkoutRecords.filter { it.id !in existingRecordIds }
 
                         validWorkoutRecords.chunked(BATCH_SIZE).forEach { chunk ->
                             workoutRecordDao.insertAll(*chunk.toTypedArray())
                         }
 
-                        val validExerciseSessionProgressions =
-                            appBackup.ExerciseSessionProgressions.filter { progression ->
-                                validWorkoutHistories.any { it.id == progression.workoutHistoryId }
-                            }
-
-                        validExerciseSessionProgressions.chunked(BATCH_SIZE).forEach { chunk ->
-                            db.exerciseSessionProgressionDao().insertAll(*chunk.toTypedArray())
-                        }
-
                         // Restore error logs if present in backup
-                        val errorLogs = appBackup.ErrorLogs
-                        if (errorLogs != null && errorLogs.isNotEmpty()) {
+                        val existingErrorIds = db.errorLogDao().getAllErrorLogsSnapshot().mapTo(mutableSetOf()) { it.id }
+                        val errorLogs = appBackup.ErrorLogs.orEmpty().filter { it.id !in existingErrorIds }
+                        if (errorLogs.isNotEmpty()) {
                             errorLogs.chunked(BATCH_SIZE).forEach { chunk ->
                                 db.errorLogDao().insertAll(*chunk.toTypedArray())
                             }
+                        }
                         }
                         true
                     } catch (e: Exception) {
@@ -1418,7 +1437,10 @@ fun MyWorkoutAssistantNavHost(
             }
 
             if (restoreSuccess) {
-                if (applyToViewModels) applyInsightsSettingsFromBackup(appBackup, context)
+                if (applyToViewModels) {
+                    validateFullBackupSettingsRestore(collectFullBackupSettings(context), incomingDeviceSettings)
+                    applyInsightsSettingsFromBackup(appBackup, context)
+                }
 
                 // Backfill ExerciseSessionProgression entries for workouts that don't have them but should
                 /*backfillExerciseSessionProgressions(
@@ -1434,19 +1456,23 @@ fun MyWorkoutAssistantNavHost(
                 // already written the union shared library, so it writes this profile's personal
                 // half only and cannot drop another profile's workouts.
                 try {
-                    if (persistSharedContent) {
-                        workoutStoreRepository.saveWorkoutStore(planMigratedWorkoutStore)
+                    val persistedStore = if (persistSharedContent) {
+                        requireNotNull(workoutStoreRepository.updateWorkoutStoreAtomically { current ->
+                            RestoreHistoryPreflight.mergeStores(current, planMigratedWorkoutStore)
+                        })
                     } else {
-                        workoutStoreRepository.savePersonalSettings(planMigratedWorkoutStore)
+                        workoutStoreRepository.updatePersonalSettingsAtomically { current ->
+                            RestoreHistoryPreflight.mergeStores(current, planMigratedWorkoutStore)
+                        }
                     }
 
                     if (applyToViewModels) {
                         withContext(Dispatchers.Main) {
                             appViewModel.updateWorkoutStore(
-                                planMigratedWorkoutStore,
+                                persistedStore,
                                 repairPlanOnlyMembership = true,
                             )
-                            workoutViewModel.updateWorkoutStore(planMigratedWorkoutStore)
+                            workoutViewModel.updateWorkoutStore(persistedStore)
                             appViewModel.triggerUpdate()
 
                             // Show the success toast after all operations are complete
@@ -1521,12 +1547,132 @@ fun MyWorkoutAssistantNavHost(
      */
     suspend fun restoreFullBackup(
         fullBackup: FullBackup,
+        stagedFiles: File,
         context: Context,
         appViewModel: AppViewModel,
         workoutViewModel: WorkoutViewModel,
         healthConnectClient: HealthConnectClient,
     ): Boolean = withContext(Dispatchers.IO + NonCancellable) {
         if (fullBackup.profiles.isEmpty()) return@withContext false
+        val incomingSharedStore = fullBackup.sharedStoreForRestore()
+        val localStore: WorkoutStore
+        val (restoredSharedStore, identity) = try {
+            // On a fresh install no movement files are local yet. Never treat the
+            // incoming library as the on-disk one before its assets are staged.
+            localStore = WorkoutStoreRepository(context.filesDir, context.filesDir)
+                .getWorkoutStore().sharedContentOnly()
+            val replacements = fullBackup.planReplacements.orEmpty()
+            val retained = RestoreHistoryPreflight.withoutReplacedPlans(
+                localStore, incomingSharedStore, replacements,
+                if (replacements.isEmpty()) emptySet() else referencedWorkoutIds(context, fullBackup),
+            )
+            RestoreHistoryPreflight.prepareStores(retained, incomingSharedStore)
+        } catch (e: Exception) {
+            Log.w("BackupRestore", "Shared workout definitions conflict", e)
+            withContext(Dispatchers.Main) {
+                Toast.makeText(context, context.getString(R.string.main_restore_history_conflict), Toast.LENGTH_LONG).show()
+            }
+            return@withContext false
+        }
+
+        val alignedProfiles = fullBackup.profiles.map { it.copy(backup = identity.history(it.backup)) }
+        val restoredProfileIds = alignedProfiles.mapTo(mutableSetOf()) { it.profileId }
+        val originalActiveProfileId = Profiles.activeProfileId(context)
+
+        // Check every target profile before touching shared files, movement assets, Health
+        // Connect, profile metadata, or any database. This avoids partial full restores when
+        // one later profile contains a local-only history or deletion conflict.
+        val conflicts = alignedProfiles.mapNotNull { profile ->
+            val profileDb = AppDatabase.getDatabase(context, profile.profileId)
+            val historyDao = profileDb.workoutHistoryDao()
+            val localStore = WorkoutStoreRepository(
+                Profiles.directory(context, profile.profileId), context.filesDir
+            ).getWorkoutStore()
+            val incomingStore = restoredSharedStore.mergedWithPersonalSettingsOf(profile.backup.WorkoutStore)
+            if (RestoreHistoryPreflight.storeConflict(localStore, incomingStore)) {
+                return@mapNotNull "${profile.profileName}: local workout definitions or overrides differ"
+            }
+            RestoreHistoryPreflight.conflict(
+                localHistories = historyDao.getAllWorkoutHistories(),
+                backupHistories = profile.backup.WorkoutHistories,
+                localDeletionIds = historyDao.getWorkoutHistoryDeletionIds().toSet(),
+                backupDeletionIds = profile.backup.PhoneDeletedHistoryIds.orEmpty().toSet(),
+                localSets = profileDb.setHistoryDao().getAllSetHistories(),
+                backupSets = sanitizeRestPlacementInSetHistoriesByWorkoutAndExercise(profile.backup.SetHistories),
+                localRests = profileDb.restHistoryDao().getAll(),
+                backupRests = profile.backup.RestHistories.orEmpty(),
+                localProgressions = profileDb.exerciseSessionProgressionDao().getAllExerciseSessionProgressions(),
+                backupProgressions = profile.backup.ExerciseSessionProgressions,
+                localExerciseInfos = profileDb.exerciseInfoDao().getAllExerciseInfos(),
+                backupExerciseInfos = profile.backup.ExerciseInfos,
+                localSchedules = profileDb.workoutScheduleDao().getAllSchedules(),
+                backupSchedules = profile.backup.WorkoutSchedules,
+                localRecords = profileDb.workoutRecordDao().getAll(),
+                backupRecords = profile.backup.WorkoutRecords,
+                localErrorLogs = profileDb.errorLogDao().getAllErrorLogsSnapshot(),
+                backupErrorLogs = profile.backup.ErrorLogs.orEmpty(),
+                allowHistoryUnion = true,
+            )?.let { return@mapNotNull "${profile.profileName}: $it" }
+            try {
+                validateHistoryUnionWithoutCommit(profileDb, profile.backup.copy(
+                    SetHistories = sanitizeRestPlacementInSetHistoriesByWorkoutAndExercise(profile.backup.SetHistories),
+                ))
+                null
+            } catch (e: Exception) {
+                Log.w("BackupRestore", "History union preflight failed for profile", e)
+                "${profile.profileName}: history union could not be safely applied"
+            }
+        }
+        if (conflicts.isNotEmpty()) {
+            Log.w("BackupRestore", conflicts.joinToString("; "))
+            withContext(Dispatchers.Main) {
+                Toast.makeText(context, context.getString(R.string.main_restore_history_conflict), Toast.LENGTH_LONG).show()
+            }
+            return@withContext false
+        }
+
+        try {
+            validateFullBackupSettingsRestore(
+                local = collectFullBackupSettings(context),
+                incoming = fullBackup.settings,
+            )
+            fullBackup.settings?.healthConnectProfileId?.let { profileId ->
+                require(profileId in restoredProfileIds || Profiles.profiles(context).any { it.id == profileId }) {
+                    "Backup settings reference a profile that is not included in the restore."
+                }
+            }
+            requireExerciseMovementPayloads(context, localStore)
+            alignedProfiles.forEach { profile ->
+                val incomingStore =
+                    restoredSharedStore.mergedWithPersonalSettingsOf(profile.backup.WorkoutStore)
+                val repository = WorkoutStoreRepository(
+                    Profiles.directory(context, profile.profileId),
+                    context.filesDir,
+                )
+                validateWorkoutStoreForRuntimeUse(repository.migrateWorkoutStore(incomingStore))
+                RestoreHistoryPreflight.validateFullBackupMovements(
+                    localStore = localStore,
+                    incomingStore = incomingStore,
+                    incoming = fullBackup.exerciseMovements,
+                )
+            }
+        } catch (e: Exception) {
+            Log.w("BackupRestore", "Full backup contains conflicting settings or movement versions", e)
+            withContext(Dispatchers.Main) {
+                Toast.makeText(context, context.getString(R.string.main_restore_history_conflict), Toast.LENGTH_LONG).show()
+            }
+            return@withContext false
+        }
+
+        try {
+            validateMotionCaptureRestore(context.filesDir, stagedFiles)
+        } catch (e: Exception) {
+            Log.w("BackupRestore", "Motion recording restore conflict", e)
+            withContext(Dispatchers.Main) {
+                Toast.makeText(context, context.getString(R.string.main_restore_history_conflict), Toast.LENGTH_LONG).show()
+            }
+            return@withContext false
+        }
 
         // Shared content and payloads first: every profile below is restored on top of them.
         // This is the only write of the union shared library; each profile then saves just its
@@ -1534,14 +1680,13 @@ fun MyWorkoutAssistantNavHost(
         // Use the conservative repair because this is imported backup data: legacy one-sided
         // plan membership must survive until the repository sees and reconciles it. The
         // authoritative conversion is reserved for explicit user moves/deletes.
-        val restoredSharedStore = fullBackup.sharedStoreForRestore()
-        writeSharedStore(context, restoredSharedStore)
-        restoreFullBackupPayloads(context, fullBackup)
+        val persistedSharedStore = writeSharedStore(context, restoredSharedStore, localStore)
+        restoreFullBackupPayloads(context, fullBackup, stagedFiles)
 
         var allRestored = true
-        fullBackup.profiles.forEach { profileBackup ->
+        alignedProfiles.forEach { profileBackup ->
             Profiles.ensureProfile(context, profileBackup.profileId, profileBackup.profileName)
-            val merged = restoredSharedStore
+            val merged = persistedSharedStore
                 .mergedWithPersonalSettingsOf(profileBackup.backup.WorkoutStore)
             val restored = restoreFromAppBackup(
                 appBackup = profileBackup.backup.copy(WorkoutStore = merged),
@@ -1559,15 +1704,12 @@ fun MyWorkoutAssistantNavHost(
         }
         if (!allRestored) return@withContext false
 
-        // Deletions last: a failure above leaves the previous profiles untouched.
-        val keptIds = fullBackup.profiles.map { it.profileId }.toSet()
-        val targetActiveProfileId = fullBackup.activeProfileId
-            ?.takeIf { it in keptIds }
-            ?: keptIds.first()
-        Profiles.setActiveProfile(context, targetActiveProfileId)
-        Profiles.profiles(context)
-            .filter { it.id !in keptIds }
-            .forEach { Profiles.delete(context, it.id) }
+        // Existing profile names and profiles omitted from the backup are local data.
+        // ensureProfile created missing profiles above; never rename or delete existing ones.
+        if (Profiles.profiles(context).none { it.id == originalActiveProfileId }) {
+            val target = fullBackup.activeProfileId?.takeIf { it in restoredProfileIds } ?: restoredProfileIds.first()
+            Profiles.setActiveProfile(context, target)
+        }
 
         restoreFullBackupSettings(context, fullBackup.settings)
         true
@@ -1607,31 +1749,33 @@ fun MyWorkoutAssistantNavHost(
             return@LaunchedEffect
         }
 
-        val appBackup = loadLatestBackupFromDownloads(context)
-        if (appBackup == null) {
-            val alreadyPrompted = prefs.getBoolean("restore_picker_prompt_shown$suffix", false)
-            if (!alreadyPrompted) {
-                prefs.edit { putBoolean("restore_picker_prompt_shown$suffix", true) }
-                showStartupRestorePickerPrompt = true
-            } else {
-                resolveStartupRestoreGate()
+        appViewModel.launchBackup(BackupOperation.RESTORING) {
+            val appBackup = loadLatestBackupFromDownloads(context)
+            if (appBackup == null) {
+                val alreadyPrompted = prefs.getBoolean("restore_picker_prompt_shown$suffix", false)
+                if (!alreadyPrompted) {
+                    prefs.edit { putBoolean("restore_picker_prompt_shown$suffix", true) }
+                    showStartupRestorePickerPrompt = true
+                } else {
+                    resolveStartupRestoreGate()
+                }
+                return@launchBackup
             }
-            return@LaunchedEffect
-        }
 
-        val restored = restoreFromAppBackup(
-            appBackup = appBackup,
-            context = context,
-            appViewModel = appViewModel,
-            workoutViewModel = workoutViewModel,
-            profileId = Profiles.activeProfileId(context),
-            healthConnectClient = healthConnectClient,
-            successToastMessage = context.getString(R.string.main_backup_restored_auto)
-        )
-        if (restored) {
-            prefs.edit { putBoolean("auto_restore_checked", true) }
+            val restored = restoreFromAppBackup(
+                appBackup = appBackup,
+                context = context,
+                appViewModel = appViewModel,
+                workoutViewModel = workoutViewModel,
+                profileId = Profiles.activeProfileId(context),
+                healthConnectClient = healthConnectClient,
+                successToastMessage = resources.getString(R.string.main_backup_restored_auto)
+            )
+            if (restored) {
+                prefs.edit { putBoolean("auto_restore_checked", true) }
+            }
+            resolveStartupRestoreGate()
         }
-        resolveStartupRestoreGate()
     }
 
     val jsonPickerLauncher =
@@ -1640,98 +1784,40 @@ fun MyWorkoutAssistantNavHost(
                 resolveStartupRestoreGate()
                 return@rememberLauncherForActivityResult
             }
-            if (isRestoringBackup) return@rememberLauncherForActivityResult
-
-            // Use restoreScope so restore completes even if activity is destroyed/recreated (e.g. rotation).
-            val restoreScope = (context as? MainActivity)?.restoreScope ?: lifecycleOwner.lifecycleScope
-            restoreScope.launch {
-                isRestoringBackup = true
+            appViewModel.launchBackup(BackupOperation.RESTORING) {
                 try {
-                    val content = withContext(Dispatchers.IO) {
-                        context.contentResolver.openInputStream(selectedUri)?.use { inputStream ->
-                            inputStream.bufferedReader().readText()
-                        }
-                    } ?: throw IllegalStateException(
-                        context.getString(R.string.main_open_selected_file_error)
-                    )
+                    fun openReader() = context.contentResolver.openInputStream(selectedUri)
+                        ?.bufferedReader() ?: error(resources.getString(R.string.main_open_selected_file_error))
 
-                    // Validate file type before attempting to parse.
-                    val fileType = detectBackupFileType(content)
-                    when (fileType) {
-                        BackupFileType.WORKOUT_PLAN_PACKAGE -> {
-                            withContext(Dispatchers.Main) {
-                                Toast.makeText(
-                                    context,
-                                    context.getString(R.string.main_file_is_plan_package),
-                                    Toast.LENGTH_LONG
-                                ).show()
-                            }
-                            return@launch
-                        }
-
-                        BackupFileType.WORKOUT_STORE -> {
-                            withContext(Dispatchers.Main) {
-                                Toast.makeText(
-                                    context,
-                                    context.getString(R.string.main_file_is_workout_export_not_backup),
-                                    Toast.LENGTH_LONG
-                                ).show()
-                            }
-                            return@launch
-                        }
-
-                        BackupFileType.EXERCISE_LIBRARY_PACKAGE -> {
-                            withContext(Dispatchers.Main) {
-                                Toast.makeText(
-                                    context,
-                                    context.getString(R.string.main_file_is_exercise_library),
-                                    Toast.LENGTH_LONG
-                                ).show()
-                            }
-                            return@launch
-                        }
-
-                        BackupFileType.UNKNOWN -> {
-                            withContext(Dispatchers.Main) {
-                                Toast.makeText(
-                                    context,
-                                    context.getString(R.string.main_file_not_valid_backup),
-                                    Toast.LENGTH_LONG
-                                ).show()
-                            }
-                            return@launch
-                        }
-
-                        BackupFileType.APP_BACKUP,
-                        BackupFileType.INCREMENTAL_APP_BACKUP -> {
-                            // File type is valid, proceed with restore.
-                        }
-
-                        BackupFileType.FULL_BACKUP -> {
-                            // Valid; handled below, since it rebuilds every profile.
-                        }
+                    val isFullBackup = withContext(Dispatchers.IO) {
+                        openReader().use(::isFullBackupDocument)
                     }
-
-                    setAutomaticRestoreDocumentUri(context, selectedUri)
-
-                    if (fileType == BackupFileType.FULL_BACKUP) {
-                        val fullBackup = withContext(Dispatchers.IO) {
-                            fromJSONToFullBackup(content)
+                    if (isFullBackup) {
+                        val restored = withContext(Dispatchers.IO) {
+                            val staged = java.nio.file.Files.createTempDirectory(context.cacheDir.toPath(), "restore-").toFile()
+                            try {
+                                val fullBackup = openReader().use { reader ->
+                                    readFullBackup(reader) { entry -> stageRecording(staged, entry) }
+                                }
+                                restoreFullBackup(
+                                    fullBackup = fullBackup,
+                                    stagedFiles = staged,
+                                    context = context,
+                                    appViewModel = appViewModel,
+                                    workoutViewModel = workoutViewModel,
+                                    healthConnectClient = healthConnectClient,
+                                )
+                            } finally {
+                                staged.deleteRecursively()
+                            }
                         }
-                        val restored = restoreFullBackup(
-                            fullBackup = fullBackup,
-                            context = context,
-                            appViewModel = appViewModel,
-                            workoutViewModel = workoutViewModel,
-                            healthConnectClient = healthConnectClient,
-                        )
                         if (restored) {
                             // Profiles, databases and preferences all changed under the running
                             // app, so relaunch instead of patching live state.
                             withContext(Dispatchers.Main) {
                                 Toast.makeText(
                                     context,
-                                    context.getString(R.string.main_backup_restored_restarting),
+                                    resources.getString(R.string.main_backup_restored_restarting),
                                     Toast.LENGTH_SHORT
                                 ).show()
                                 val relaunch = Intent(context, MainActivity::class.java)
@@ -1742,15 +1828,74 @@ fun MyWorkoutAssistantNavHost(
                             withContext(Dispatchers.Main) {
                                 Toast.makeText(
                                     context,
-                                    context.getString(R.string.main_restore_backup_error),
+                                    resources.getString(R.string.main_restore_backup_error),
                                     Toast.LENGTH_LONG
                                 ).show()
                             }
                         }
-                        return@launch
+                        return@launchBackup
                     }
 
-                    val appBackup = fromBackupJsonToAppBackup(content)
+                    val content = withContext(Dispatchers.IO) { openReader().use { it.readText() } }
+
+                    // Validate file type before attempting to parse.
+                    val fileType = withContext(Dispatchers.IO) { detectBackupFileType(content) }
+                    when (fileType) {
+                        BackupFileType.WORKOUT_PLAN_PACKAGE -> {
+                            withContext(Dispatchers.Main) {
+                                Toast.makeText(
+                                    context,
+                                    resources.getString(R.string.main_file_is_plan_package),
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            }
+                            return@launchBackup
+                        }
+
+                        BackupFileType.WORKOUT_STORE -> {
+                            withContext(Dispatchers.Main) {
+                                Toast.makeText(
+                                    context,
+                                    resources.getString(R.string.main_file_is_workout_export_not_backup),
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            }
+                            return@launchBackup
+                        }
+
+                        BackupFileType.EXERCISE_LIBRARY_PACKAGE -> {
+                            withContext(Dispatchers.Main) {
+                                Toast.makeText(
+                                    context,
+                                    resources.getString(R.string.main_file_is_exercise_library),
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            }
+                            return@launchBackup
+                        }
+
+                        BackupFileType.UNKNOWN -> {
+                            withContext(Dispatchers.Main) {
+                                Toast.makeText(
+                                    context,
+                                    resources.getString(R.string.main_file_not_valid_backup),
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            }
+                            return@launchBackup
+                        }
+
+                        BackupFileType.APP_BACKUP,
+                        BackupFileType.INCREMENTAL_APP_BACKUP -> {
+                            // File type is valid, proceed with restore.
+                        }
+
+                        BackupFileType.FULL_BACKUP -> error("Backup changed while being opened")
+                    }
+
+                    setAutomaticRestoreDocumentUri(context, selectedUri)
+
+                    val appBackup = withContext(Dispatchers.IO) { fromBackupJsonToAppBackup(content) }
 
                     restoreFromAppBackup(
                         appBackup = appBackup,
@@ -1768,14 +1913,13 @@ fun MyWorkoutAssistantNavHost(
                         Toast.makeText(
                             context,
                             e.toMainActivityToastMessage(
-                                intro = context.getString(R.string.main_restore_backup_error),
-                                fallbackDetail = context.getString(R.string.main_choose_valid_backup)
+                                intro = resources.getString(R.string.main_restore_backup_error),
+                                fallbackDetail = resources.getString(R.string.main_choose_valid_backup)
                             ),
                             Toast.LENGTH_LONG
                         ).show()
                     }
                 } finally {
-                    isRestoringBackup = false
                     resolveStartupRestoreGate()
                 }
             }
@@ -1787,19 +1931,19 @@ fun MyWorkoutAssistantNavHost(
                 showStartupRestorePickerPrompt = false
                 resolveStartupRestoreGate()
             },
-            title = context.getString(R.string.main_restore_backup_prompt_title),
+            title = resources.getString(R.string.main_restore_backup_prompt_title),
             body = {
                 Text(
-                    text = context.getString(R.string.main_restore_backup_prompt_body),
+                    text = resources.getString(R.string.main_restore_backup_prompt_body),
                     style = MaterialTheme.typography.bodyLarge,
                 )
             },
-            confirmText = context.getString(R.string.main_choose_file),
+            confirmText = resources.getString(R.string.main_choose_file),
             onConfirm = {
                 showStartupRestorePickerPrompt = false
                 jsonPickerLauncher.launch(arrayOf("application/json"))
             },
-            dismissText = context.getString(R.string.main_not_now),
+            dismissText = resources.getString(R.string.main_not_now),
             onDismissButton = {
                 showStartupRestorePickerPrompt = false
                 resolveStartupRestoreGate()
@@ -1844,13 +1988,13 @@ fun MyWorkoutAssistantNavHost(
                     configuredLiteRtModelName = LiteRtLmModelStore.getConfiguredModelName(context)
                     Toast.makeText(
                         context,
-                        context.getString(R.string.main_model_imported, importedName),
+                        resources.getString(R.string.main_model_imported, importedName),
                         Toast.LENGTH_SHORT
                     ).show()
                 } catch (e: Exception) {
                     Toast.makeText(
                         context,
-                        e.message ?: context.getString(R.string.main_model_import_error),
+                        e.message ?: resources.getString(R.string.main_model_import_error),
                         Toast.LENGTH_SHORT
                     ).show()
                 } finally {
@@ -1860,62 +2004,79 @@ fun MyWorkoutAssistantNavHost(
         }
 
     var showBackupKindDialog by remember { mutableStateOf(false) }
-    var backupForGenerator by remember { mutableStateOf(false) }
+    var planningProfileId by rememberSaveable { mutableStateOf<String?>(null) }
+    val planningExportLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+            val selectedId = planningProfileId
+            planningProfileId = null
+            if (uri != null && selectedId != null) {
+                appViewModel.launchBackup(BackupOperation.SAVING) {
+                    try {
+                        val profile = Profiles.activeProfile(context)
+                        check(profile.id == selectedId)
+                        val store = appViewModel.workoutStore
+                        withContext(Dispatchers.IO) {
+                            val profileDb = AppDatabase.getDatabase(context, selectedId)
+                            val (sessions, sets) = profileDb.withTransaction {
+                                profileDb.workoutHistoryDao().getPlanningSessions() to
+                                    profileDb.setHistoryDao().getAllSetHistories()
+                            }
+                            requireNotNull(context.contentResolver.openOutputStream(uri, "wt"))
+                                .bufferedWriter(Charsets.UTF_8).use { writer ->
+                                    writePlanningExport(writer, profile.id, profile.name, store, sessions, sets)
+                                }
+                        }
+                        Toast.makeText(context, R.string.main_planning_export_saved, Toast.LENGTH_SHORT).show()
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Toast.makeText(context, e.toMainActivityToastMessage(
+                            intro = resources.getString(R.string.main_export_data_error),
+                            fallbackDetail = resources.getString(R.string.main_please_try_again)
+                        ), Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+        }
 
     val backupSaveLauncher =
         rememberLauncherForActivityResult(contract = ActivityResultContracts.CreateDocument("application/json")) { uri: Uri? ->
             uri?.let {
-                scope.launch {
+                appViewModel.launchBackup(BackupOperation.SAVING) {
                     try {
                         val saved = withContext(Dispatchers.IO) {
                             val nothingToBackUp: suspend () -> Unit = {
                                 withContext(Dispatchers.Main) {
                                     Toast.makeText(
                                         context,
-                                        context.getString(R.string.main_nothing_to_backup),
+                                        resources.getString(R.string.main_nothing_to_backup),
                                         Toast.LENGTH_SHORT
                                     ).show()
                                 }
                             }
 
-                            if (backupForGenerator) {
-                                // Single profile in the legacy AppBackup shape the workout
-                                // generator reads: shared library + this profile's history.
-                                val appBackup = createAppBackup(
-                                    appViewModel.workoutStore,
-                                    db,
-                                    context,
-                                )
-                                if (appBackup == null) {
-                                    nothingToBackUp()
-                                    return@withContext false
-                                }
-                                val jsonString = fromAppBackupToJSONPrettyPrint(appBackup)
-                                requireNotNull(context.contentResolver.openOutputStream(it)).use { outputStream ->
-                                    outputStream.write(jsonString.toByteArray(Charsets.UTF_8))
-                                }
-                            } else {
-                                val fullBackup = createFullBackupMetadata(context)
-                                if (fullBackup == null) {
-                                    nothingToBackUp()
-                                    return@withContext false
-                                }
-                                requireNotNull(context.contentResolver.openOutputStream(it)).bufferedWriter(Charsets.UTF_8).use { writer ->
-                                    writeFullBackupToJSON(fullBackup, writer) { output ->
-                                        writeMotionCaptureFiles(context.filesDir, output)
-                                    }
+                            val fullBackup = createFullBackupMetadata(context)
+                            if (fullBackup == null) {
+                                nothingToBackUp()
+                                return@withContext false
+                            }
+                            requireNotNull(context.contentResolver.openOutputStream(it)).bufferedWriter(Charsets.UTF_8).use { writer ->
+                                writeFullBackupToJSON(fullBackup, writer) { output ->
+                                    writeMotionCaptureFiles(context.filesDir, output)
                                 }
                             }
                             true
                         }
-                        if (saved) Toast.makeText(context, context.getString(R.string.main_backup_saved), Toast.LENGTH_SHORT).show()
+                        if (saved) Toast.makeText(context, resources.getString(R.string.main_backup_saved), Toast.LENGTH_SHORT).show()
+                    } catch (e: CancellationException) {
+                        throw e
                     } catch (e: Exception) {
                         e.printStackTrace()
                         Toast.makeText(
                             context,
                             e.toMainActivityToastMessage(
-                                intro = context.getString(R.string.main_save_backup_error),
-                                fallbackDetail = context.getString(R.string.main_please_try_again)
+                                intro = resources.getString(R.string.main_save_backup_error),
+                                fallbackDetail = resources.getString(R.string.main_please_try_again)
                             ),
                             Toast.LENGTH_LONG
                         ).show()
@@ -1929,36 +2090,32 @@ fun MyWorkoutAssistantNavHost(
     if (showBackupKindDialog) {
         StandardDialog(
             onDismissRequest = { showBackupKindDialog = false },
-            title = context.getString(R.string.main_save_backup_title),
+            title = resources.getString(R.string.main_save_backup_title),
             body = {
                 Column {
-                    ContentSubtitle(context.getString(R.string.main_whole_device_backup_desc))
+                    ContentSubtitle(resources.getString(R.string.main_whole_device_backup_desc))
                     AppPrimaryOutlinedButton(
-                        text = context.getString(R.string.main_whole_device_backup),
+                        text = resources.getString(R.string.main_whole_device_backup),
                         onClick = {
                             showBackupKindDialog = false
-                            backupForGenerator = false
                             backupSaveLauncher.launch(buildWorkoutStoreBackupFileName("_full"))
                         },
                         modifier = Modifier.fillMaxWidth()
                     )
                     ContentSubtitle(
-                        text = context.getString(R.string.main_generator_backup_desc),
+                        text = resources.getString(R.string.main_generator_backup_desc),
                         modifier = Modifier.padding(top = Spacing.sm)
                     )
                     AppPrimaryOutlinedButton(
-                        text = context.getString(
+                        text = resources.getString(
                             R.string.main_generator_backup,
                             Profiles.activeProfile(context).name
                         ),
                         onClick = {
                             showBackupKindDialog = false
-                            backupForGenerator = true
-                            backupSaveLauncher.launch(
-                                buildWorkoutStoreBackupFileName(
-                                    "_generator" + activeProfileNameFileSuffix(context)
-                                )
-                            )
+                            planningProfileId = Profiles.activeProfileId(context)
+                            val stamp = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.ROOT).format(java.util.Date())
+                            planningExportLauncher.launch("workout_mcp_$stamp.json")
                         },
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -1976,7 +2133,7 @@ fun MyWorkoutAssistantNavHost(
             if (!syncStarted) {
                 Toast.makeText(
                     context,
-                    context.getString(R.string.main_wear_not_installed),
+                    resources.getString(R.string.main_wear_not_installed),
                     Toast.LENGTH_SHORT
                 ).show()
             }
@@ -2016,7 +2173,14 @@ fun MyWorkoutAssistantNavHost(
     val saveableStateHolder = rememberSaveableStateHolder()
     val isInitialDataLoaded by appViewModel.isInitialDataLoaded.collectAsState()
 
-    if (!isInitialDataLoaded || isRestoringBackup) {
+    if (backupBusy) {
+        LoadingScreen(
+            message = resources.getString(
+                if (backupOperation == BackupOperation.SAVING) R.string.main_saving_backup
+                else R.string.main_restoring_backup
+            )
+        )
+    } else if (!isInitialDataLoaded) {
         LoadingScreen()
     } else {
         CompositionLocalProvider(
@@ -2048,10 +2212,7 @@ fun MyWorkoutAssistantNavHost(
                             setHistoryDao,
                             workoutScheduleDao,
                             healthConnectClient,
-                            isSyncing = isSyncing,
-                            syncPhase = manualSyncUiState?.phase,
-                            syncProgress = manualSyncUiState?.progress,
-                            syncProfileName = manualSyncUiState?.profileName,
+                            syncUiState = { manualSyncUiState },
                             isExportingWorkoutDataForLlm = isExportingWorkoutDataForLlm,
                             workoutDataExportStatus = workoutDataExportStatus,
                             onSyncClick = {
@@ -2079,7 +2240,7 @@ fun MyWorkoutAssistantNavHost(
                                 writeJsonToDownloadsFolder(context, filename, jsonString)
                                 Toast.makeText(
                                     context,
-                                    context.getString(R.string.main_workout_export_saved),
+                                    resources.getString(R.string.main_workout_export_saved),
                                     Toast.LENGTH_SHORT
                                 ).show()
                             },
@@ -2096,8 +2257,8 @@ fun MyWorkoutAssistantNavHost(
                                         Toast.makeText(
                                             context,
                                             e.toMainActivityToastMessage(
-                                                intro = context.getString(R.string.main_export_plan_error),
-                                                fallbackDetail = context.getString(R.string.main_please_try_again)
+                                                intro = resources.getString(R.string.main_export_plan_error),
+                                                fallbackDetail = resources.getString(R.string.main_please_try_again)
                                             ),
                                             Toast.LENGTH_SHORT
                                         ).show()
@@ -2106,7 +2267,7 @@ fun MyWorkoutAssistantNavHost(
                             },
                             onExportWorkoutDataForLlm = { exportRange: WorkoutDataExportRange ->
                                 scope.launch {
-                                    workoutDataExportStatus = context.getString(
+                                    workoutDataExportStatus = resources.getString(
                                         R.string.main_export_preparing,
                                         exportRange.label.lowercase(Locale.getDefault())
                                     )
@@ -2133,15 +2294,15 @@ fun MyWorkoutAssistantNavHost(
                                         Toast.makeText(
                                             context,
                                             e.toMainActivityToastMessage(
-                                                intro = context.getString(R.string.main_export_data_error),
-                                                fallbackDetail = context.getString(R.string.main_please_try_again)
+                                                intro = resources.getString(R.string.main_export_data_error),
+                                                fallbackDetail = resources.getString(R.string.main_please_try_again)
                                             ),
                                             Toast.LENGTH_SHORT
                                         ).show()
                                     } finally {
                                         isExportingWorkoutDataForLlm = false
                                         workoutDataExportStatus =
-                                            context.getString(R.string.main_exporting_workout_data)
+                                            resources.getString(R.string.main_exporting_workout_data)
                                     }
                                 }
                             },
@@ -2156,7 +2317,7 @@ fun MyWorkoutAssistantNavHost(
                                         }
                                         Toast.makeText(
                                             context,
-                                            context.getString(
+                                            resources.getString(
                                                 R.string.main_equipment_export_saved,
                                                 filename
                                             ),
@@ -2166,8 +2327,8 @@ fun MyWorkoutAssistantNavHost(
                                         Toast.makeText(
                                             context,
                                             e.toMainActivityToastMessage(
-                                                intro = context.getString(R.string.main_export_equipment_error),
-                                                fallbackDetail = context.getString(R.string.main_please_try_again)
+                                                intro = resources.getString(R.string.main_export_equipment_error),
+                                                fallbackDetail = resources.getString(R.string.main_please_try_again)
                                             ),
                                             Toast.LENGTH_SHORT
                                         ).show()
@@ -2188,17 +2349,17 @@ fun MyWorkoutAssistantNavHost(
                                         } catch (e: Exception) {
                                             Toast.makeText(
                                                 context,
-                                                context.getString(R.string.main_remove_history_error),
+                                                resources.getString(R.string.main_remove_history_error),
                                                 Toast.LENGTH_SHORT
                                             ).show()
                                         }
 
-                                        workoutHistoryDao.deleteAll()
+                                        workoutHistoryDao.deleteAllHistoriesWithCompletedTombstones()
                                         setHistoryDao.deleteAll()
                                     }
                                     Toast.makeText(
                                         context,
-                                        context.getString(R.string.main_history_cleared),
+                                        resources.getString(R.string.main_history_cleared),
                                         Toast.LENGTH_SHORT
                                     )
                                         .show()
@@ -2208,6 +2369,7 @@ fun MyWorkoutAssistantNavHost(
                                         repairPlanOnlyMembership = true,
                                     )
                                     appViewModel.triggerUpdate()
+                                    appViewModel.scheduleHistorySync(context)
                                 }
                             },
                             onSyncToHealthConnectClick = {
@@ -2234,13 +2396,13 @@ fun MyWorkoutAssistantNavHost(
                                         }
                                         Toast.makeText(
                                             context,
-                                            context.getString(R.string.main_synced_health_connect),
+                                            resources.getString(R.string.main_synced_health_connect),
                                             Toast.LENGTH_SHORT
                                         ).show()
                                     } catch (e: Exception) {
                                         Toast.makeText(
                                             context,
-                                            context.getString(R.string.main_sync_health_connect_error),
+                                            resources.getString(R.string.main_sync_health_connect_error),
                                             Toast.LENGTH_SHORT
                                         ).show()
                                     }
@@ -2253,7 +2415,7 @@ fun MyWorkoutAssistantNavHost(
                                     }
                                     Toast.makeText(
                                         context,
-                                        context.getString(R.string.main_exercise_info_cleared),
+                                        resources.getString(R.string.main_exercise_info_cleared),
                                         Toast.LENGTH_SHORT
                                     ).show()
                                 }
@@ -2294,7 +2456,7 @@ fun MyWorkoutAssistantNavHost(
                                         )
                                         Toast.makeText(
                                             context,
-                                            context.getString(R.string.main_settings_saved),
+                                            resources.getString(R.string.main_settings_saved),
                                             Toast.LENGTH_SHORT
                                         )
                                             .show()
@@ -2337,7 +2499,7 @@ fun MyWorkoutAssistantNavHost(
                                 configuredLiteRtModelName = null
                                 Toast.makeText(
                                     context,
-                                    context.getString(R.string.main_model_cleared),
+                                    resources.getString(R.string.main_model_cleared),
                                     Toast.LENGTH_SHORT
                                 )
                                     .show()
@@ -2674,6 +2836,7 @@ fun MyWorkoutAssistantNavHost(
                             exerciseInfoDao = exerciseInfoDao,
                             workoutScheduleDao = workoutScheduleDao,
                             workout = selectedWorkout,
+                            sessionHistoryOnly = selectedWorkout.recurringSessionId != null,
                             initialSelectedTabIndex = screenData.selectedTabIndex,
                             initialWorkoutHistoryId = screenData.workoutHistoryId,
                             onClearAllIncompleteSessions = clearAllIncompleteSessions
@@ -2910,7 +3073,7 @@ fun MyWorkoutAssistantNavHost(
                                         } catch (_: IllegalArgumentException) {
                                             Toast.makeText(
                                                 context,
-                                                context.getString(R.string.main_weight_slot_incompatible),
+                                                resources.getString(R.string.main_weight_slot_incompatible),
                                                 Toast.LENGTH_LONG,
                                             ).show()
                                             return@launch
@@ -3169,7 +3332,7 @@ fun MyWorkoutAssistantNavHost(
                                             } catch (_: IllegalArgumentException) {
                                                 Toast.makeText(
                                                     context,
-                                                    context.getString(R.string.main_weight_slot_incompatible),
+                                                    resources.getString(R.string.main_weight_slot_incompatible),
                                                     Toast.LENGTH_LONG,
                                                 ).show()
                                                 return@launch

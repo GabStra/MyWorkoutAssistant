@@ -7,9 +7,9 @@ import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureSampleRate
  * Splits [WorkoutStore] into the part shared by every profile on this install and the part
  * that belongs to one person.
  *
- * Shared: exercise library, workouts, equipment, plans and weekly progress overrides.
+ * Shared: exercise library, workouts, equipment, plans and legacy weekly defaults.
  * Personal: body metrics, heart-rate values, progression, deload, distance unit, HR straps and
- * the watch's plan/workout visibility selection.
+ * plan/workout visibility and weekly progress selections.
  */
 
 fun WorkoutStore.sharedContentOnly(): WorkoutStore = copy(
@@ -31,6 +31,7 @@ fun WorkoutStore.sharedContentOnly(): WorkoutStore = copy(
     distanceUnit = defaultDistanceUnit(),
     visibleWorkoutPlanIds = null,
     visibleWorkoutIds = null,
+    profileWeeklyProgressOverrides = null,
     motionCaptureSampleRate = MotionCaptureSampleRate.HZ_50,
 )
 
@@ -62,5 +63,6 @@ fun WorkoutStore.mergedWithPersonalSettingsOf(personal: WorkoutStore): WorkoutSt
     distanceUnit = personal.distanceUnit,
     visibleWorkoutPlanIds = personal.visibleWorkoutPlanIds,
     visibleWorkoutIds = personal.visibleWorkoutIds,
+    profileWeeklyProgressOverrides = personal.profileWeeklyProgressOverrides,
     motionCaptureSampleRate = personal.motionCaptureSampleRate,
 )

@@ -61,6 +61,7 @@
     <string name="loc_col_result">RISULTATO</string>
     <string name="loc_col_detail">DETTAGLIO</string>
     <string name="loc_col_load">CARICO</string>
+    <string name="history_load_with_unit">%1$s (kg)</string>
     <string name="loc_col_reps">RIP.</string>
     <string name="loc_col_duration">DURATA</string>
     <string name="loc_col_distance">DISTANZA</string>
@@ -117,7 +118,7 @@
     <string name="loc_clear_exercise_info_title">Cancella informazioni esercizi</string>
     <string name="loc_clear_exercise_info_message">Sei sicuro di voler cancellare tutte le informazioni sugli esercizi? Questa azione non può essere annullata.</string>
     <string name="loc_clear">Cancella</string>
-    <string name="loc_export_data_for_llm_title">Esporta dati per LLM</string>
+    <string name="loc_export_data_for_llm_title">Esporta dati per AI</string>
     <string name="loc_all_history">Tutta la cronologia</string>
     <string name="loc_custom_date_range">Intervallo di date personalizzato</string>
     <string name="loc_select_date_range">Seleziona intervallo date</string>

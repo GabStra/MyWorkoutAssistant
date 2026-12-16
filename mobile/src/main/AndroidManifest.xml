@@ -49,6 +49,11 @@
             android:exported="true">
             <intent-filter>
                 <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
+                <data android:scheme="wear" android:host="*" android:pathPrefix="/history/inventory/request" />
+                <data android:pathPrefix="/history/inventory/check-v2" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
                 <data android:scheme="wear" />
                 <data android:host="*" />
                 <data android:pathPrefix="/sync/phase" />
@@ -67,6 +72,8 @@
                 <data android:scheme="wear"/>
                 <data android:host="*"/>
                 <data android:pathPrefix="/workoutHistory/chunk"/>
+                <data android:pathPrefix="/workoutHistory/reconcile/start"/>
+                <data android:pathPrefix="/workoutHistory/reconcile/chunk"/>
                 <data android:scheme="wear"/>
                 <data android:host="*"/>
                 <data android:pathPrefix="/workoutHistory/discard"/>

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -38,6 +39,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -87,6 +89,7 @@ fun SetForm(
     exerciseType: ExerciseType,
     exercise: Exercise,
     isSaving: Boolean = false,
+    scrollState: ScrollState = rememberScrollState(),
 ) {
     val selectedSetType = remember { mutableStateOf(getSetTypeFromExerciseType(exerciseType)) }
     var cueInherits by rememberSaveable(set?.id) { mutableStateOf(set?.shortCue == null && set?.note == null) }
@@ -149,7 +152,6 @@ fun SetForm(
                 )
             },
         ) { paddingValues ->
-            val scrollState = rememberScrollState()
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -166,43 +168,41 @@ fun SetForm(
                             .padding(8.dp),
                     ) {
                         Text(text = stringResource(R.string.loc_scr_set_type))
-                        Box(modifier = Modifier.fillMaxWidth()) {
-                            Text(
-                                text = stringResource(selectedSetType.value.labelRes()),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(8.dp),
-                            )
-                        }
+                        Text(
+                            text = stringResource(selectedSetType.value.labelRes()),
+                            modifier = Modifier.weight(1f).padding(start = Spacing.sm),
+                        )
                     }
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(Spacing.sm))
                 }
 
-                Text(stringResource(R.string.exercise_short_cue_label), style = MaterialTheme.typography.titleSmall)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(checked = cueInherits, onCheckedChange = { cueInherits = it })
-                    Text(stringResource(R.string.set_inherit_exercise_cue))
-                }
-                if (!cueInherits) {
-                    OutlinedTextField(
-                        value = cueText,
-                        onValueChange = { cueText = it },
-                        label = { Text(stringResource(R.string.exercise_short_cue_label)) },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(checked = noteInherits, onCheckedChange = { noteInherits = it })
-                    Text(stringResource(R.string.set_inherit_exercise_note))
-                }
-                if (!noteInherits) {
-                    OutlinedTextField(
-                        value = fullNoteText,
-                        onValueChange = { fullNoteText = it },
-                        label = { Text(stringResource(R.string.set_full_note_label)) },
-                        modifier = Modifier.fillMaxWidth(),
-                        minLines = 2,
-                    )
+                Column(modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.sm)) {
+                    Text(stringResource(R.string.exercise_short_cue_label), style = MaterialTheme.typography.titleSmall)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = cueInherits, onCheckedChange = { cueInherits = it })
+                        Text(stringResource(R.string.set_inherit_exercise_cue))
+                    }
+                    if (!cueInherits) {
+                        OutlinedTextField(
+                            value = cueText,
+                            onValueChange = { cueText = it },
+                            label = { Text(stringResource(R.string.exercise_short_cue_label)) },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = noteInherits, onCheckedChange = { noteInherits = it })
+                        Text(stringResource(R.string.set_inherit_exercise_note))
+                    }
+                    if (!noteInherits) {
+                        OutlinedTextField(
+                            value = fullNoteText,
+                            onValueChange = { fullNoteText = it },
+                            label = { Text(stringResource(R.string.set_full_note_label)) },
+                            modifier = Modifier.fillMaxWidth(),
+                            minLines = 2,
+                        )
+                    }
                 }
 
                 if (set is RunningSet || set is WeightedEffortSet) {
@@ -213,9 +213,10 @@ fun SetForm(
                     SetType.WEIGHT_SET -> {
                         if (equipment == null) {
                             val context = LocalContext.current
+                            val resources = LocalResources.current
                             Toast.makeText(
                                 context,
-                                context.getString(R.string.loc_scr_add_equipment_before_weight_set),
+                                resources.getString(R.string.loc_scr_add_equipment_before_weight_set),
                                 Toast.LENGTH_LONG,
                             ).show()
                             onCancel()
@@ -263,9 +264,10 @@ fun SetForm(
                         // Running sets are created from the exercise's running
                         // prescription, not hand-edited here.
                         val context = LocalContext.current
+                        val resources = LocalResources.current
                         Toast.makeText(
                             context,
-                            context.getString(R.string.loc_scr_running_sets_managed),
+                            resources.getString(R.string.loc_scr_running_sets_managed),
                             Toast.LENGTH_LONG,
                         ).show()
                         onCancel()

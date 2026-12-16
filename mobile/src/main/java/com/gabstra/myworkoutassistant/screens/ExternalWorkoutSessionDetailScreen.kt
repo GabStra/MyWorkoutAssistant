@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -39,6 +38,7 @@ import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.gabstra.myworkoutassistant.AppViewModel
 import com.gabstra.myworkoutassistant.R
@@ -49,12 +49,19 @@ import com.gabstra.myworkoutassistant.composables.SecondarySurface
 import com.gabstra.myworkoutassistant.formatTime
 import com.gabstra.myworkoutassistant.healthconnect.external.ExternalHealthConnectSessionDatabase
 import com.gabstra.myworkoutassistant.healthconnect.external.ExternalHealthConnectSessionEntity
+import com.gabstra.myworkoutassistant.healthconnect.external.ExternalHeartRateSample
 import com.gabstra.myworkoutassistant.healthconnect.external.normalizeExternalHeartRateSamples
 import com.gabstra.myworkoutassistant.heart_rate.analyzeHeartRateSession
+import com.gabstra.myworkoutassistant.heart_rate.HeartRateSessionAnalysis
 import com.gabstra.myworkoutassistant.shared.MediumDarkGray
+import com.gabstra.myworkoutassistant.ui.theme.MyWorkoutAssistantTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -65,14 +72,6 @@ fun ExternalWorkoutSessionDetailScreen(
 ) {
     val context = LocalContext.current
     val database = remember(context) { ExternalHealthConnectSessionDatabase.getDatabase(context) }
-    val currentLocale = LocalLocale.current.platformLocale
-    val dateFormatter = remember(currentLocale) {
-        DateTimeFormatter.ofPattern("dd/MM/yy", currentLocale)
-    }
-    val timeFormatter = remember(currentLocale) {
-        DateTimeFormatter.ofPattern("HH:mm", currentLocale)
-    }
-
     var session by remember(sessionId) { mutableStateOf<ExternalHealthConnectSessionEntity?>(null) }
     var hasLoaded by remember(sessionId) { mutableStateOf(false) }
 
@@ -104,6 +103,36 @@ fun ExternalWorkoutSessionDetailScreen(
         }
     }
 
+    ExternalWorkoutSessionDetailScreenContent(
+        session = session,
+        analysis = analysis,
+        hasLoaded = hasLoaded,
+        userAge = appViewModel.userAge.value,
+        measuredMaxHeartRate = appViewModel.workoutStore.measuredMaxHeartRate,
+        restingHeartRate = appViewModel.workoutStore.restingHeartRate,
+        onGoBack = onGoBack,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ExternalWorkoutSessionDetailScreenContent(
+    session: ExternalHealthConnectSessionEntity?,
+    analysis: HeartRateSessionAnalysis?,
+    hasLoaded: Boolean,
+    userAge: Int,
+    measuredMaxHeartRate: Int?,
+    restingHeartRate: Int?,
+    onGoBack: () -> Unit,
+) {
+    val context = LocalContext.current
+    val currentLocale = LocalLocale.current.platformLocale
+    val dateFormatter = remember(currentLocale) {
+        DateTimeFormatter.ofLocalizedDate(FormatStyle.SHORT).withLocale(currentLocale)
+    }
+    val timeFormatter = remember(currentLocale) {
+        DateTimeFormatter.ofPattern("HH:mm", currentLocale)
+    }
     BreadcrumbScaffold(
         topBar = {
             TopAppBar(
@@ -183,11 +212,9 @@ fun ExternalWorkoutSessionDetailScreen(
                         .fillMaxSize()
                         .padding(paddingValues)
                         .verticalScroll(rememberScrollState())
-                        .padding(horizontal = Spacing.md),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                        .padding(horizontal = Spacing.md, vertical = Spacing.md),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.md),
                 ) {
-                    Spacer(modifier = Modifier.height(10.dp))
-
                     PrimarySurface {
                         Column(
                             modifier = Modifier
@@ -269,9 +296,9 @@ fun ExternalWorkoutSessionDetailScreen(
                         HeartRateSessionCard(
                             title = stringResource(R.string.history_hr_during_workout),
                             analysis = analysis,
-                            userAge = appViewModel.userAge.value,
-                            measuredMaxHeartRate = appViewModel.workoutStore.measuredMaxHeartRate,
-                            restingHeartRate = appViewModel.workoutStore.restingHeartRate,
+                            userAge = userAge,
+                            measuredMaxHeartRate = measuredMaxHeartRate,
+                            restingHeartRate = restingHeartRate,
                         )
                     } else {
                         PrimarySurface {
@@ -287,10 +314,112 @@ fun ExternalWorkoutSessionDetailScreen(
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(16.dp))
                 }
             }
         }
+    }
+}
+
+private val previewExternalSession = ExternalHealthConnectSessionEntity(
+    id = "preview-session",
+    startTime = LocalDateTime.of(2025, 6, 14, 18, 30),
+    endTime = LocalDateTime.of(2025, 6, 14, 19, 12),
+    date = LocalDate.of(2025, 6, 14),
+    time = LocalTime.of(18, 30),
+    durationSeconds = 2_520,
+    exerciseType = 0,
+    exerciseTypeLabel = "Running",
+    title = "Evening run",
+    sourcePackageName = "com.example.fitness",
+    sourceAppLabel = "Fitness",
+    isAppOwned = false,
+    lastSyncedAt = LocalDateTime.of(2025, 6, 14, 19, 13),
+    averageHeartRate = 146,
+    minHeartRate = 112,
+    maxHeartRate = 174,
+    heartRateSampleCount = 8,
+    hasHeartRateData = true,
+    heartRateSamples = listOf(
+        ExternalHeartRateSample(0, 112),
+        ExternalHeartRateSample(360, 132),
+        ExternalHeartRateSample(720, 148),
+        ExternalHeartRateSample(1_080, 156),
+        ExternalHeartRateSample(1_440, 162),
+        ExternalHeartRateSample(1_800, 174),
+        ExternalHeartRateSample(2_160, 151),
+        ExternalHeartRateSample(2_520, 128),
+    ),
+)
+
+@Preview(name = "External workout detail - populated - English", showBackground = true, device = "spec:width=1080px,height=2340px,dpi=480", locale = "en")
+@Preview(name = "Dettaglio allenamento esterno - completo - Italiano", showBackground = true, device = "spec:width=1080px,height=2340px,dpi=480", locale = "it")
+@Composable
+private fun ExternalWorkoutSessionDetailPopulatedPreview() {
+    MyWorkoutAssistantTheme {
+        val session = previewExternalSession
+        val analysis = remember {
+            analyzeHeartRateSession(
+                heartRateSeries = normalizeExternalHeartRateSamples(
+                    samples = session.heartRateSamples,
+                    durationSeconds = session.durationSeconds,
+                ),
+                durationSeconds = session.durationSeconds,
+                userAge = 35,
+                measuredMaxHeartRate = null,
+                restingHeartRate = null,
+            )
+        }
+        ExternalWorkoutSessionDetailScreenContent(
+            session = session,
+            analysis = analysis,
+            hasLoaded = true,
+            userAge = 35,
+            measuredMaxHeartRate = null,
+            restingHeartRate = null,
+            onGoBack = {},
+        )
+    }
+}
+
+@Preview(name = "External workout detail - no heart rate - English", showBackground = true, device = "spec:width=1080px,height=2340px,dpi=480", locale = "en")
+@Preview(name = "Dettaglio allenamento esterno - senza frequenza cardiaca - Italiano", showBackground = true, device = "spec:width=1080px,height=2340px,dpi=480", locale = "it")
+@Composable
+private fun ExternalWorkoutSessionDetailNoHeartRatePreview() {
+    MyWorkoutAssistantTheme {
+        ExternalWorkoutSessionDetailScreenContent(
+            session = previewExternalSession.copy(
+                title = null,
+                heartRateSamples = emptyList(),
+                heartRateSampleCount = 0,
+                hasHeartRateData = false,
+                averageHeartRate = null,
+                minHeartRate = null,
+                maxHeartRate = null,
+            ),
+            analysis = null,
+            hasLoaded = true,
+            userAge = 0,
+            measuredMaxHeartRate = null,
+            restingHeartRate = null,
+            onGoBack = {},
+        )
+    }
+}
+
+@Preview(name = "External workout detail - not found - English", showBackground = true, device = "spec:width=1080px,height=2340px,dpi=480", locale = "en")
+@Preview(name = "Dettaglio allenamento esterno - non trovato - Italiano", showBackground = true, device = "spec:width=1080px,height=2340px,dpi=480", locale = "it")
+@Composable
+private fun ExternalWorkoutSessionDetailNotFoundPreview() {
+    MyWorkoutAssistantTheme {
+        ExternalWorkoutSessionDetailScreenContent(
+            session = null,
+            analysis = null,
+            hasLoaded = true,
+            userAge = 0,
+            measuredMaxHeartRate = null,
+            restingHeartRate = null,
+            onGoBack = {},
+        )
     }
 }
 

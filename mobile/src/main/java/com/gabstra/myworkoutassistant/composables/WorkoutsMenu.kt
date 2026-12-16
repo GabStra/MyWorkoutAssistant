@@ -2,6 +2,7 @@ package com.gabstra.myworkoutassistant.composables
 
 import androidx.activity.compose.BackHandler
 import com.gabstra.myworkoutassistant.ui.theme.tertiaryContent
+import com.gabstra.myworkoutassistant.ui.theme.errorContent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -46,10 +47,7 @@ import androidx.compose.material.icons.filled.Storage
 import com.gabstra.myworkoutassistant.R
 import com.gabstra.myworkoutassistant.shared.export.WorkoutDataExportRange
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
-import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
-import java.time.ZoneOffset
 
 private enum class WorkoutsMenuPage {
     HOME,
@@ -277,7 +275,7 @@ private fun WorkoutDataExportRangeDialog(
     var selectedCustomEndMillis by remember { mutableStateOf<Long?>(null) }
     val today = remember { LocalDate.now() }
     val todayUtcMillis = remember(today) {
-        today.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+        pickerDateToMillis(today)
     }
     val selectableDates = remember(todayUtcMillis, today.year) {
         object : SelectableDates {
@@ -353,7 +351,7 @@ private fun WorkoutDataExportRangeDialog(
         DatePickerDialog(
             onDismissRequest = { showCustomRangePickerDialog = false },
             confirmButton = {
-                DialogOutlinedButton(
+                AppPrimaryButton(
                     text = stringResource(R.string.workout_ok),
                     onClick = {
                         selectedCustomStartMillis = dateRangePickerState.selectedStartDateMillis
@@ -416,16 +414,14 @@ private fun formatSelectedExportRange(
     val endDate = selectedEndMillis?.toLocalDate()
     return when {
         startDate != null && endDate != null ->
-            stringResource(R.string.loc_selected_range, startDate.toString(), endDate.toString())
-        startDate != null -> stringResource(R.string.loc_selected_start, startDate.toString())
+            stringResource(R.string.loc_selected_range, formatPickerDate(startDate), formatPickerDate(endDate))
+        startDate != null -> stringResource(R.string.loc_selected_start, formatPickerDate(startDate))
         else -> stringResource(R.string.loc_select_start_end_date)
     }
 }
 
 private fun Long.toLocalDate(): LocalDate {
-    return Instant.ofEpochMilli(this)
-        .atZone(ZoneId.systemDefault())
-        .toLocalDate()
+    return pickerMillisToDate(this)
 }
 
 @Composable
@@ -549,7 +545,7 @@ private fun MinimalMenuAction(
         text = label,
         style = MaterialTheme.typography.bodyLarge,
         color = if (isDestructive) {
-            MaterialTheme.colorScheme.error
+            MaterialTheme.colorScheme.errorContent
         } else {
             MaterialTheme.colorScheme.onSurface
         },

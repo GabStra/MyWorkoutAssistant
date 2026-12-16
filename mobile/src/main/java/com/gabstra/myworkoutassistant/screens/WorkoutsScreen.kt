@@ -1,11 +1,10 @@
 package com.gabstra.myworkoutassistant.screens
 
+import com.gabstra.myworkoutassistant.shared.workout.presentation.sessionDisplayName
 import com.gabstra.myworkoutassistant.composables.BreadcrumbScaffold
 import com.gabstra.myworkoutassistant.utils.sync.WatchConnectionMonitor
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -19,6 +18,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -33,6 +33,7 @@ import android.content.Intent
 import com.gabstra.myworkoutassistant.MainActivity
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
@@ -41,7 +42,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material.icons.filled.Watch
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material.icons.filled.Watch
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
@@ -59,7 +59,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -88,6 +90,7 @@ import com.gabstra.myworkoutassistant.composables.SwipeableTabs
 import com.gabstra.myworkoutassistant.composables.rememberMinimumLoadingVisibility
 import com.gabstra.myworkoutassistant.getEndOfWeek
 import com.gabstra.myworkoutassistant.getStartOfWeek
+import com.gabstra.myworkoutassistant.weeklyOverridesForLocale
 import com.gabstra.myworkoutassistant.healthconnect.external.ExternalHealthConnectSessionDatabase
 import com.gabstra.myworkoutassistant.healthconnect.external.ExternalHealthConnectSessionEntity
 import com.gabstra.myworkoutassistant.healthconnect.external.ExternalHealthConnectSessionSyncService
@@ -100,6 +103,7 @@ import com.gabstra.myworkoutassistant.shared.WorkoutHistory
 import com.gabstra.myworkoutassistant.shared.WorkoutHistoryDao
 import com.gabstra.myworkoutassistant.shared.WorkoutPlan
 import com.gabstra.myworkoutassistant.shared.RecurringWorkoutAuthoring
+import com.gabstra.myworkoutassistant.shared.weeklyProgressWorkouts
 import com.gabstra.myworkoutassistant.shared.WeeklyProgressResolver
 import com.gabstra.myworkoutassistant.shared.WeeklyProgressSnapshot
 import com.gabstra.myworkoutassistant.shared.validateWorkoutStoreForRuntimeUse
@@ -108,11 +112,13 @@ import com.gabstra.myworkoutassistant.shared.normalizedForImport
 import com.gabstra.myworkoutassistant.shared.motion.restoreExerciseMovementBackups
 import com.gabstra.myworkoutassistant.shared.motion.requireExerciseMovementPayloads
 import com.gabstra.myworkoutassistant.shared.profile.Profiles
-import com.gabstra.myworkoutassistant.shared.datalayer.SyncPhase
+import com.gabstra.myworkoutassistant.sync.HistorySyncConflictStore
+import com.gabstra.myworkoutassistant.sync.PhoneToWatchSyncCoordinator.ManualSyncUiState
 import com.gabstra.myworkoutassistant.shared.equipments.AccessoryEquipment
 import com.gabstra.myworkoutassistant.shared.equipments.WeightLoadedEquipment
 import com.gabstra.myworkoutassistant.shared.export.WorkoutDataExportRange
 import com.kizitonwose.calendar.compose.CalendarState
+import java.time.temporal.WeekFields
 import com.kizitonwose.calendar.core.CalendarDay
 import com.kizitonwose.calendar.core.DayPosition
 import com.kizitonwose.calendar.core.yearMonth
@@ -135,10 +141,7 @@ fun WorkoutsScreen(
     setHistoryDao: SetHistoryDao,
     workoutScheduleDao: com.gabstra.myworkoutassistant.shared.WorkoutScheduleDao,
     healthConnectClient: HealthConnectClient,
-    isSyncing: Boolean = false,
-    syncPhase: SyncPhase? = null,
-    syncProgress: Float? = null,
-    syncProfileName: String? = null,
+    syncUiState: () -> ManualSyncUiState? = { null },
     isExportingWorkoutDataForLlm: Boolean = false,
     workoutDataExportStatus: String = "",
     onSyncClick: () -> Unit,
@@ -159,14 +162,11 @@ fun WorkoutsScreen(
     selectedTabIndex: Int,
     focusedRecurringSessionId: UUID? = null,
 ) {
-    val animatedSyncProgress by animateFloatAsState(
-        targetValue = syncProgress ?: 0f,
-        animationSpec = tween(durationMillis = 100),
-        label = "Wear-acknowledged sync progress"
-    )
     val watchReachable by WatchConnectionMonitor.watchReachable.collectAsState()
+    val watchNames by WatchConnectionMonitor.watchNames.collectAsState()
     val updateMessage by appViewModel.updateNotificationFlow.collectAsState(initial = null)
     val context = LocalContext.current
+    val resources = LocalResources.current
     // Profile names come from a disk-backed index; resolve them once per screen entry and
     // only when the install actually has several profiles.
     val profilesForSwitcher = remember(context) {
@@ -211,7 +211,7 @@ fun WorkoutsScreen(
 
     // Group workouts by plan - keep reactive to workoutStore updates
     val allPlans by appViewModel.workoutPlansFlow.collectAsState()
-    val weeklyProgressOverrides by appViewModel.weeklyProgressOverridesFlow.collectAsState()
+    val weeklyProgressOverrides = workoutStore.effectiveWeeklyProgressOverrides
 
     // Filter state - use ViewModel state to persist across navigation
     val selectedPlanFilter by appViewModel.effectiveSelectedWorkoutPlanIdFlow.collectAsState()
@@ -240,14 +240,8 @@ fun WorkoutsScreen(
         filteredWorkouts.filter { it.enabled && it.isActive }.sortedBy { it.order }
     }
 
-    // Status tab always uses all workouts across plans.
-    val allEnabledWorkouts = remember(workouts) {
-        workouts.filter { it.enabled }
-    }
-
-    val allActiveAndEnabledWorkouts = remember(workouts) {
-        workouts.filter { it.enabled && it.isActive }.sortedBy { it.order }
-    }
+    // Independent of the plan currently open in the library.
+    val weeklyWorkouts = remember(workoutStore) { workoutStore.weeklyProgressWorkouts() }
 
     val activeWorkouts = remember(filteredWorkouts) {
         filteredWorkouts.filter { it.isActive }.sortedBy { it.order }
@@ -303,13 +297,9 @@ fun WorkoutsScreen(
         }
     }
 
-    val timesCompletedInAWeekObjective =
-        allEnabledWorkouts.filter { it.timesCompletedInAWeek != null && it.timesCompletedInAWeek != 0 }
-            .associate { workout ->
-                workout.id to (workout.timesCompletedInAWeek ?: 0)
-            }
-
-    val hasObjectives = timesCompletedInAWeekObjective.values.any { it > 0 }
+    val hasObjectives = weeklyWorkouts.any {
+        (it.timesCompletedInAWeek ?: 0) > 0 || (it.recurringSessionId != null && it.timesCompletedInAWeek == null)
+    }
 
     var selectedWorkouts by remember { mutableStateOf(listOf<Workout>()) }
     var isWorkoutSelectionModeActive by remember { mutableStateOf(false) }
@@ -371,25 +361,43 @@ fun WorkoutsScreen(
     }
 
     val groupedWorkoutsHistories by appViewModel.groupedWorkoutHistories.collectAsState(initial = null)
+    val historySyncConflicts by remember(context, activeProfileId) {
+        HistorySyncConflictStore.observe(context, activeProfileId)
+    }.collectAsState(initial = emptySet())
+    val deletedHistoryIds by remember(workoutHistoryDao) {
+        workoutHistoryDao.observeWorkoutHistoryDeletionIds()
+    }.collectAsState(initial = emptyList())
+    val unresolvedHistorySyncConflicts = remember(historySyncConflicts, deletedHistoryIds) {
+        historySyncConflicts - deletedHistoryIds.toSet()
+    }
     val workoutHistorySessionStatuses by appViewModel.workoutHistorySessionStatuses.collectAsState(
         initial = null
     )
     val workoutById by appViewModel.workoutByIdForHistories.collectAsState(initial = null)
+    val historyConflictToReview = remember(groupedWorkoutsHistories, workoutById, unresolvedHistorySyncConflicts) {
+        groupedWorkoutsHistories?.values?.asSequence()?.flatten()
+            ?.firstOrNull { it.id in unresolvedHistorySyncConflicts && workoutById?.containsKey(it.workoutId) == true }
+    }
     val isHistoryStateReady =
         groupedWorkoutsHistories != null &&
             workoutHistorySessionStatuses != null &&
             workoutById != null
     val isLoading = !isHistoryStateReady || isDaySelectionLoading
 
-    val selectedWeekStart = remember(selectedWeekAnchorDate) { getStartOfWeek(selectedWeekAnchorDate) }
-    val selectedWeekEnd = remember(selectedWeekAnchorDate) { getEndOfWeek(selectedWeekAnchorDate) }
+    val calendarLocale = LocalLocale.current.platformLocale
+    val firstDayOfWeek = remember(calendarLocale) { WeekFields.of(calendarLocale).firstDayOfWeek }
+    val displayedWeeklyOverrides = remember(weeklyProgressOverrides, firstDayOfWeek) {
+        weeklyOverridesForLocale(weeklyProgressOverrides, firstDayOfWeek)
+    }
+    val selectedWeekStart = remember(selectedWeekAnchorDate, firstDayOfWeek) { getStartOfWeek(selectedWeekAnchorDate, firstDayOfWeek) }
+    val selectedWeekEnd = remember(selectedWeekAnchorDate, firstDayOfWeek) { getEndOfWeek(selectedWeekAnchorDate, firstDayOfWeek) }
 
     fun computeWeekObjectiveSnapshot(weekStart: LocalDate): WeeklyProgressSnapshot {
-        if (allEnabledWorkouts.isEmpty()) {
+        if (weeklyWorkouts.isEmpty()) {
             return WeeklyProgressSnapshot()
         }
 
-        val endOfWeek = getEndOfWeek(weekStart)
+        val endOfWeek = weekStart.plusDays(6)
         val workoutHistoriesInWeek = generateSequence(weekStart) { current ->
             current.plusDays(1).takeIf { !it.isAfter(endOfWeek) }
         }
@@ -399,18 +407,18 @@ fun WorkoutsScreen(
             .toList()
 
         return WeeklyProgressResolver.resolveForWeek(
-            workouts = workouts,
+            workouts = weeklyWorkouts,
             workoutHistoriesInWeek = workoutHistoriesInWeek,
             weekStart = weekStart,
             weekEnd = endOfWeek,
-            weeklyProgressOverrides = weeklyProgressOverrides
+            weeklyProgressOverrides = displayedWeeklyOverrides
         )
     }
 
     val selectedWeekSnapshot = remember(
         groupedWorkoutsHistories,
-        workouts,
-        weeklyProgressOverrides,
+        weeklyWorkouts,
+        displayedWeeklyOverrides,
         selectedWeekStart
     ) {
         computeWeekObjectiveSnapshot(selectedWeekStart)
@@ -504,17 +512,17 @@ fun WorkoutsScreen(
 
     val completedWeekStarts = remember(
         groupedWorkoutsHistories,
-        allEnabledWorkouts,
-        workouts,
+        weeklyWorkouts,
         selectedWeekStart,
-        weeklyProgressOverrides
+        firstDayOfWeek,
+        displayedWeeklyOverrides
     ) {
         if (!hasObjectives) {
             emptySet()
         } else {
             val candidateWeekStarts = buildSet {
-                groupedWorkoutsHistories?.keys?.forEach { add(getStartOfWeek(it)) }
-                add(getStartOfWeek(LocalDate.now()))
+                groupedWorkoutsHistories?.keys?.forEach { add(getStartOfWeek(it, firstDayOfWeek)) }
+                add(getStartOfWeek(LocalDate.now(), firstDayOfWeek))
                 add(selectedWeekStart)
             }
 
@@ -947,7 +955,7 @@ fun WorkoutsScreen(
             }
         ) {
             BreadcrumbScaffold(
-                showTopBarDivider = false,
+                showTopBarDivider = focusedRecurringSessionId != null,
                 topBar = {
                     TopAppBar(
                         colors = TopAppBarDefaults.topAppBarColors(
@@ -961,14 +969,14 @@ fun WorkoutsScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clipToBounds(),
-                                text = focusedSessionWorkout?.name
+                                text = focusedSessionWorkout?.sessionDisplayName()
                                     ?: if (focusedRecurringSessionId != null) {
                                         stringResource(R.string.loc_scr_prescriptions)
                                     } else {
                                         stringResource(R.string.app_name)
                                     },
                                 textAlign = TextAlign.Center,
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                             )
                         },
@@ -1003,94 +1011,127 @@ fun WorkoutsScreen(
                             }
                         },
                         actions = {
-                            activeProfileName?.let { profileName ->
-                                // Every tab shows per-profile data, so the active profile is
-                                // named here and can be switched without leaving the screen.
-                                Box {
-                                    val switchProfileDescription =
-                                        stringResource(R.string.loc_scr_switch_profile_cd, profileName)
-                                    Row(
-                                        modifier = Modifier
-                                            .padding(end = Spacing.xs)
-                                            .clip(RoundedCornerShape(percent = 50))
-                                            .background(MaterialTheme.colorScheme.surfaceVariant)
-                                            .clickable { profileMenuExpanded = true }
-                                            .padding(start = Spacing.sm, end = 4.dp, top = 4.dp, bottom = 4.dp)
-                                            .semantics { contentDescription = switchProfileDescription },
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Text(
-                                            text = profileName,
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier.weight(1f, fill = false)
-                                        )
-                                        // Explicit affordance: without it the chip reads as a label.
-                                        Icon(
-                                            imageVector = Icons.Filled.ArrowDropDown,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    }
-                                    DropdownMenu(
-                                        expanded = profileMenuExpanded,
-                                        onDismissRequest = { profileMenuExpanded = false }
-                                    ) {
-                                        // Hoisted: the item's onClick is not a composable context.
-                                        val switchBlockedMessage = stringResource(
-                                            R.string.profile_switch_blocked_workout_in_progress
-                                        )
-                                        profilesForSwitcher.forEach { profile ->
-                                            DropdownMenuItem(
-                                                text = {
-                                                    Text(
-                                                        text = profile.name,
-                                                        color = if (profile.id == activeProfileId) {
-                                                            MaterialTheme.colorScheme.primary
-                                                        } else {
-                                                            MaterialTheme.colorScheme.onSurface
-                                                        }
-                                                    )
-                                                },
-                                                onClick = {
-                                                    profileMenuExpanded = false
-                                                    if (profile.id == activeProfileId) return@DropdownMenuItem
-                                                    if (workoutInProgress) {
-                                                        Toast.makeText(
-                                                            context,
-                                                            switchBlockedMessage,
-                                                            Toast.LENGTH_LONG
-                                                        ).show()
-                                                        return@DropdownMenuItem
-                                                    }
-                                                    Profiles.setActiveProfile(context, profile.id)
-                                                    restartApp(context)
-                                                }
+                            if (focusedRecurringSessionId == null) {
+                                activeProfileName?.let { profileName ->
+                                    // Every tab shows per-profile data, so the active profile is
+                                    // named here and can be switched without leaving the screen.
+                                    Box {
+                                        val switchProfileDescription =
+                                            stringResource(R.string.loc_scr_switch_profile_cd, profileName)
+                                        Row(
+                                            modifier = Modifier
+                                                .padding(end = Spacing.xs)
+                                                .clip(RoundedCornerShape(percent = 50))
+                                                .background(MaterialTheme.colorScheme.surfaceVariant)
+                                                .clickable { profileMenuExpanded = true }
+                                                .padding(start = Spacing.sm, end = 4.dp, top = 4.dp, bottom = 4.dp)
+                                                .semantics { contentDescription = switchProfileDescription },
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(
+                                                text = profileName,
+                                                style = MaterialTheme.typography.labelMedium,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.weight(1f, fill = false)
                                             )
+                                            // Explicit affordance: without it the chip reads as a label.
+                                            Icon(
+                                                imageVector = Icons.Filled.ArrowDropDown,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                        DropdownMenu(
+                                            expanded = profileMenuExpanded,
+                                            onDismissRequest = { profileMenuExpanded = false }
+                                        ) {
+                                            // Hoisted: the item's onClick is not a composable context.
+                                            val switchBlockedMessage = stringResource(
+                                                R.string.profile_switch_blocked_workout_in_progress
+                                            )
+                                            profilesForSwitcher.forEach { profile ->
+                                                DropdownMenuItem(
+                                                    text = {
+                                                        Text(
+                                                            text = profile.name,
+                                                            color = if (profile.id == activeProfileId) {
+                                                                MaterialTheme.colorScheme.primary
+                                                            } else {
+                                                                MaterialTheme.colorScheme.onSurface
+                                                            }
+                                                        )
+                                                    },
+                                                    onClick = {
+                                                        profileMenuExpanded = false
+                                                        if (profile.id == activeProfileId) return@DropdownMenuItem
+                                                        if (workoutInProgress) {
+                                                            Toast.makeText(
+                                                                context,
+                                                                switchBlockedMessage,
+                                                                Toast.LENGTH_LONG
+                                                            ).show()
+                                                            return@DropdownMenuItem
+                                                        }
+                                                        Profiles.setActiveProfile(context, profile.id)
+                                                        restartApp(context)
+                                                    }
+                                                )
+                                            }
                                         }
                                     }
                                 }
-                            }
-                            if (watchReachable) {
-                                // Visible only while the watch is detected; tapping
-                                // starts the same manual sync as the settings entry.
-                                IconButton(onClick = onSyncClick) {
-                                    Icon(
-                                        imageVector = Icons.Filled.Watch,
-                                        contentDescription = stringResource(R.string.loc_sync_with_watch)
-                                    )
+                                if (watchReachable) {
+                                    var watchMenuExpanded by remember { mutableStateOf(false) }
+                                    Box {
+                                        IconButton(onClick = { watchMenuExpanded = true }) {
+                                            Icon(
+                                                imageVector = Icons.Filled.Watch,
+                                                contentDescription = stringResource(R.string.connected_watches),
+                                            )
+                                        }
+                                        DropdownMenu(
+                                            expanded = watchMenuExpanded,
+                                            onDismissRequest = { watchMenuExpanded = false },
+                                        ) {
+                                            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                                                Text(
+                                                    text = stringResource(R.string.connected_watches),
+                                                    style = MaterialTheme.typography.labelMedium,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                )
+                                                watchNames.forEach { name ->
+                                                    Text(
+                                                        text = name,
+                                                        style = MaterialTheme.typography.bodyMedium,
+                                                        color = MaterialTheme.colorScheme.onSurface,
+                                                    )
+                                                }
+                                            }
+                                            HorizontalDivider()
+                                            DropdownMenuItem(
+                                                text = { Text(stringResource(R.string.loc_sync_with_watch)) },
+                                                onClick = {
+                                                    watchMenuExpanded = false
+                                                    onSyncClick()
+                                                },
+                                            )
+                                        }
+                                    }
+                                } else {
+                                    // Invisible placeholder keeps the title centered.
+                                    IconButton(modifier = Modifier.alpha(0f), onClick = {}) {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                            contentDescription = stringResource(R.string.common_back)
+                                        )
+                                    }
                                 }
                             } else {
-                                // Invisible placeholder keeps the title centered.
-                                IconButton(modifier = Modifier.alpha(0f), onClick = {}) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                        contentDescription = stringResource(R.string.common_back)
-                                    )
-                                }
+                                // Balance the back button so the detail title stays centered.
+                                Spacer(modifier = Modifier.size(48.dp))
                             }
                         }
                     )
@@ -1200,6 +1241,7 @@ fun WorkoutsScreen(
                                             completedWeekStarts = completedWeekStarts,
                                             selectedWeekSessionsByDate = selectedWeekSessionsByDate,
                                             weeklyProgressSnapshot = selectedWeekSnapshot,
+                                            workoutPlans = allPlans,
                                             appViewModel = appViewModel,
                                             onDayClicked = { calendarState, day ->
                                                 onDayClicked(
@@ -1211,16 +1253,24 @@ fun WorkoutsScreen(
                                             onSaveWeeklyProgressSelection = { includedWorkoutGlobalIds ->
                                                 appViewModel.setWeeklyProgressOverride(
                                                     weekStart = selectedWeekStart,
-                                                    includedWorkoutGlobalIds = includedWorkoutGlobalIds
+                                                    includedWorkoutGlobalIds = includedWorkoutGlobalIds,
+                                                    firstDayOfWeek = firstDayOfWeek,
                                                 )
                                                 appViewModel.scheduleWorkoutSave(context)
                                             },
                                             onClearWeeklyProgressSelection = {
-                                                appViewModel.clearWeeklyProgressOverride(selectedWeekStart)
+                                                appViewModel.clearWeeklyProgressOverride(selectedWeekStart, firstDayOfWeek)
                                                 appViewModel.scheduleWorkoutSave(context)
                                             },
                                             activityDates = activityDates,
-                                            workoutHistorySessionStatuses = workoutHistorySessionStatuses
+                                            workoutHistorySessionStatuses = workoutHistorySessionStatuses,
+                                            hasHistorySyncConflict = unresolvedHistorySyncConflicts.isNotEmpty(),
+                                            onReviewHistorySyncConflict = historyConflictToReview?.let { history ->
+                                                {
+                                                    val workout = workoutById?.get(history.workoutId)
+                                                    if (workout != null) appViewModel.setScreenData(ScreenData.WorkoutHistory(workout.id, history.id))
+                                                }
+                                            },
                                         )
                                     }
 
@@ -1306,13 +1356,13 @@ fun WorkoutsScreen(
                                                     }.onSuccess { addedDefinitions ->
                                                         Toast.makeText(
                                                             context,
-                                                            context.getString(R.string.loc_scr_imported_definitions, addedDefinitions),
+                                                            resources.getString(R.string.loc_scr_imported_definitions, addedDefinitions),
                                                             Toast.LENGTH_LONG,
                                                         ).show()
                                                     }.onFailure { error ->
                                                         Toast.makeText(
                                                             context,
-                                                            error.message ?: context.getString(R.string.loc_scr_import_library_error),
+                                                            error.message ?: resources.getString(R.string.loc_scr_import_library_error),
                                                             Toast.LENGTH_LONG,
                                                         ).show()
                                                     }
@@ -1448,13 +1498,7 @@ fun WorkoutsScreen(
         )
 
         LoadingOverlay(isVisible = rememberDebouncedSavingVisible(isSaving), text = stringResource(R.string.common_saving))
-        PhoneSyncOverlay(
-            isSyncing = isSyncing,
-            phase = syncPhase,
-            progress = animatedSyncProgress,
-            profileName = syncProfileName?.takeIf { profilesForSwitcher.isNotEmpty() },
-            onCancel = onCancelSync,
-        )
+        PhoneSyncOverlay(syncUiState, onCancelSync)
         LoadingOverlay(
             isVisible = rememberMinimumLoadingVisibility(
                 isLoading = isExportingWorkoutDataForLlm,

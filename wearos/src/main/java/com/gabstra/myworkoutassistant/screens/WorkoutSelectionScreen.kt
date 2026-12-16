@@ -1,5 +1,7 @@
 package com.gabstra.myworkoutassistant.screens
 
+import com.gabstra.myworkoutassistant.shared.workout.presentation.groupWorkoutsForPresentation
+import com.gabstra.myworkoutassistant.shared.workout.presentation.sessionDisplayName
 import android.Manifest
 import android.app.Activity
 import android.app.AlarmManager
@@ -35,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -95,7 +98,6 @@ import com.gabstra.myworkoutassistant.shared.workoutcomponents.Exercise
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Rest
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Superset
 import com.gabstra.myworkoutassistant.shared.workout.session.WorkoutExecutableSets
-import com.gabstra.myworkoutassistant.shared.workout.presentation.orderWorkoutsForPresentation
 import com.google.android.gms.wearable.DataClient
 import com.google.android.horologist.annotations.ExperimentalHorologistApi
 import com.google.android.horologist.datalayer.watch.WearDataLayerAppHelper
@@ -104,9 +106,9 @@ import kotlinx.coroutines.awaitCancellation
 import java.util.Calendar
 import java.util.UUID
 
-private fun Workout.hasEnabledExerciseWithSet(): Boolean {
+internal fun Workout.hasEnabledExerciseWithSet(): Boolean {
     // Workout must be active
-    if (!isActive) return false
+    if (!isActive || !enabled) return false
 
     return workoutComponents.any { component ->
         when (component) {
@@ -208,14 +210,14 @@ internal fun buildWorkoutSelectionSections(
 @Composable
 fun WorkoutListItem(
     modifier: Modifier,
-    workout: Workout,
+    title: String,
     onItemClick: () -> Unit,
     transformation: SurfaceTransformation,
 ) {
     ButtonWithText(
         modifier = modifier,
         transformation = transformation,
-        text = workout.name,
+        text = title,
         onClick = { onItemClick() }
     )
 }
@@ -223,6 +225,7 @@ fun WorkoutListItem(
 @Composable
 fun rememberNotificationPermissionState(): State<Boolean> {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val lifecycleOwner = LocalLifecycleOwner.current
 
     // Create mutable state to track permission status
@@ -258,6 +261,7 @@ fun rememberNotificationPermissionState(): State<Boolean> {
 @Composable
 fun NotificationPermissionHandler(content: @Composable (Boolean, () -> Unit) -> Unit) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val permissionState = rememberNotificationPermissionState().value
 
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -329,6 +333,7 @@ fun WorkoutSelectionScreen(
     appHelper: WearDataLayerAppHelper,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     var showSettings by remember { mutableStateOf(false) }
 
     // Handle back button press to close the app
@@ -437,7 +442,7 @@ fun WorkoutSelectionScreen(
         if (!viewModel.freeformRecordingUiState.value.isActive) {
             Toast.makeText(
                 context,
-                context.getString(R.string.freeform_recording_failed_generic),
+                resources.getString(R.string.freeform_recording_failed_generic),
                 Toast.LENGTH_SHORT,
             ).show()
             return false
@@ -487,7 +492,7 @@ fun WorkoutSelectionScreen(
             } else {
                 Toast.makeText(
                     context,
-                    context.getString(R.string.freeform_recording_failed_generic),
+                    resources.getString(R.string.freeform_recording_failed_generic),
                     Toast.LENGTH_SHORT,
                 ).show()
             }
@@ -541,7 +546,7 @@ fun WorkoutSelectionScreen(
                         startFreeformAfterPermissions = false
                         Toast.makeText(
                             context,
-                            context.getString(R.string.freeform_recording_failed_generic),
+                            resources.getString(R.string.freeform_recording_failed_generic),
                             Toast.LENGTH_SHORT,
                         ).show()
                     }
@@ -578,7 +583,7 @@ fun WorkoutSelectionScreen(
                 Toast
                     .makeText(
                         context,
-                        context.getString(R.string.wear_app_version_fmt, versionName),
+                        resources.getString(R.string.wear_app_version_fmt, versionName),
                         Toast.LENGTH_LONG
                     )
                     .show()
@@ -588,14 +593,14 @@ fun WorkoutSelectionScreen(
                 reminderSettingsRationale = Intent(
                     Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
                     "package:${context.packageName}".toUri(),
-                ) to context.getString(R.string.wear_exact_alarms_rationale)
+                ) to resources.getString(R.string.wear_exact_alarms_rationale)
             },
             onOpenFullScreenSettings = {
                 hapticsViewModel.doGentleVibration()
                 reminderSettingsRationale = Intent(
                     Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
                 ).setData("package:${context.packageName}".toUri()) to
-                    context.getString(R.string.wear_full_screen_alarms_rationale)
+                    resources.getString(R.string.wear_full_screen_alarms_rationale)
             },
             onOpenPhoneApp = {
                 hapticsViewModel.doGentleVibration()
@@ -650,7 +655,7 @@ fun WorkoutSelectionScreen(
                 Toast
                     .makeText(
                         context,
-                        context.getString(R.string.wear_all_data_reset),
+                        resources.getString(R.string.wear_all_data_reset),
                         Toast.LENGTH_SHORT
                     )
                     .show()
@@ -953,38 +958,25 @@ internal fun WorkoutSelectionContent(
                                     }
                                 }
                                 
-                                val orderedWorkouts = orderWorkoutsForPresentation(planWorkouts)
-                                val progressBySession = completedWorkoutHistories?.let { histories ->
-                                    resolveRecurringPrescriptionProgress(
-                                        workouts = orderedWorkouts.filter { it.enabled && it.isActive },
-                                        histories = histories,
-                                    )
+                                val progressBySession = completedWorkoutHistories?.takeIf {
+                                    plan?.suggestNextPrescription != false
+                                }?.let { histories ->
+                                    resolveRecurringPrescriptionProgress(planWorkouts, histories)
                                 }.orEmpty()
-                                val displayedWorkouts = orderWorkoutsForPresentation(
-                                    orderedWorkouts.filter { it.recurringSessionId == null } +
-                                        orderedWorkouts
-                                            .filter { it.recurringSessionId != null }
-                                            .distinctBy { it.recurringSessionId }
-                                            .map { first ->
-                                                val sessionId = first.recurringSessionId
-                                                val progress = sessionId?.let(progressBySession::get)
-                                                val representativeId = progress?.suggestedWorkoutId
-                                                    ?: progress?.firstWorkoutId
-                                                orderedWorkouts.firstOrNull { it.id == representativeId }
-                                                    ?: orderedWorkouts.firstOrNull {
-                                                        it.recurringSessionId == sessionId && it.enabled && it.isActive
-                                                    }
-                                                    ?: first
-                                            },
-                                )
-                                // Workouts in this plan
                                 items(
-                                    items = displayedWorkouts,
-                                    key = { workout -> workout.id }
-                                ) { workout ->
-                                    val openWorkoutCd = stringResource(R.string.wear_open_workout_cd, workout.name)
+                                    items = groupWorkoutsForPresentation(planWorkouts),
+                                    key = { session ->
+                                        val first = session.first()
+                                        first.recurringSessionId?.let { "${first.workoutPlanId}:$it" } ?: first.id
+                                    }
+                                ) { session ->
+                                    val first = session.first()
+                                    val suggestedId = first.recurringSessionId?.let(progressBySession::get)?.suggestedWorkoutId
+                                    val workout = session.find { it.id == suggestedId } ?: first
+                                    val title = first.sessionDisplayName()
+                                    val openWorkoutCd = stringResource(R.string.wear_open_workout_cd, title)
                                     WorkoutListItem(
-                                        workout = workout,
+                                        title = title,
                                         onItemClick = { onWorkoutClick(workout.id) },
                                         modifier = Modifier
                                             .semantics { contentDescription = openWorkoutCd }

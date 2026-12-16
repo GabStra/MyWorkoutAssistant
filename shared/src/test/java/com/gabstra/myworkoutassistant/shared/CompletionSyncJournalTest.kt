@@ -94,6 +94,31 @@ class CompletionSyncJournalTest {
     private fun workoutWithComponents(components: List<com.gabstra.myworkoutassistant.shared.workoutcomponents.WorkoutComponent>) =
         workout(0).copy(workoutComponents = components)
 
+    @Test fun retiredZeroWeightCountdownKeyRequiresMatchingStoresAndUnchangedPrescription() {
+        val definition = ExerciseDefinition(
+            id = UUID.randomUUID(), exerciseFamilyId = UUID.randomUUID(),
+            name = "Bike", exerciseType = ExerciseType.COUNTDOWN,
+        )
+        val exercise = (templateWorkout().workoutComponents.single() as Exercise).copy(
+            exerciseDefinitionId = definition.id, name = definition.name,
+            exerciseType = definition.exerciseType, sets = emptyList(),
+        )
+        val old = exercise.copy(
+            bodyWeightPercentage = 0.0,
+            exerciseDefinitionId = definition.copy(bodyWeightPercentage = 0.0).legacyDefinitionId(),
+        )
+        fun snapshot(e: Exercise) = store(workoutWithComponents(listOf(e))).copy(exerciseDefinitions = listOf(definition))
+        fun reconcile(saved: Exercise, local: Exercise, remote: Exercise) = validateIncomingCompletionSync(
+            null, "phone", 1, listOf(CompletionSyncJournal(entryId, backupGson().toJson(workoutWithComponents(listOf(saved))))),
+            snapshot(local), snapshot(remote), setOf(entryId),
+        )
+        assertEquals(listOf(entryId), reconcile(old, exercise, exercise))
+        assertThrows(IllegalStateException::class.java) { reconcile(old.copy(exerciseDefinitionId = UUID.randomUUID()), exercise, exercise) }
+        val edited = exercise.copy(keepScreenOn = true)
+        assertThrows(IllegalStateException::class.java) { reconcile(old, edited, edited) }
+        assertThrows(IllegalStateException::class.java) { reconcile(old, exercise, edited) }
+    }
+
     private fun history(actualReps: Int = 10, actualWeight: Double = 80.0) = SetHistory(
         id = UUID.randomUUID(), exerciseId = exerciseId, setId = setId, order = 0u,
         startTime = null, endTime = null, skipped = false,

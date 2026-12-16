@@ -1,5 +1,7 @@
 package com.gabstra.myworkoutassistant.shared.workout.persistence
 
+import com.gabstra.myworkoutassistant.shared.workout.presentation.sessionDisplayName
+
 import android.util.Log
 import com.gabstra.myworkoutassistant.shared.ExerciseInfoDao
 import com.gabstra.myworkoutassistant.shared.ExerciseSessionSnapshot
@@ -87,6 +89,22 @@ internal class WorkoutPersistenceCoordinator(
      * seconds, so two sessions of one workout can share it.
      */
     private var committedCompletionIdentity: CommittedCompletionIdentity? = null
+
+    /**
+     * The completion result is an incremental update to ExerciseInfo. Keep the exact pre-session
+     * values while this coordinator is alive so an immediate history edit can replace that
+     * session's contribution instead of incrementing counters a second time.
+     */
+    private data class CompletionBaseline(
+        val exercise: Exercise,
+        val info: com.gabstra.myworkoutassistant.shared.ExerciseInfo?,
+        val plan: Pair<DoubleProgressionHelper.Plan, ProgressionState>?,
+        val previous: List<SimpleSet>,
+        val date: LocalDate,
+        val store: WorkoutStore
+    )
+
+    private var completionBaselines = emptyMap<UUID, CompletionBaseline>()
 
     private data class CommittedCompletionIdentity(
         val historyId: UUID,
@@ -368,6 +386,260 @@ internal class WorkoutPersistenceCoordinator(
         pushWorkoutDataLocked(snapshot, isDone, updateWorkoutStore)
     }
 
+    /**
+     * Replaces the derived contribution of an already-finalized session after its set rows are
+     * edited. The caller owns the surrounding Room transaction and writes [after] separately.
+     * Corrections are intentionally in-memory scoped: without the original pre-completion
+     * baseline it is not safe to infer counter deltas from today's ExerciseInfo.
+     */
+    suspend fun applyCompletionCorrection(historyId: UUID, before: List<SetHistory>, after: List<SetHistory>) {
+        check(committedCompletionIdentity?.historyId == historyId)
+        val changed = after.zip(before).single { (new, old) -> new != old }.first
+        // Incomplete exercises did not contribute to progression at completion.
+        val baseline = completionBaselines[changed.exerciseId] ?: return
+        val exercise = baseline.exercise
+        val merge = ExerciseSessionReconstruction.mergeCompletedSession(
+            templateSets = exercise.sets,
+            rawSetHistoriesForExercise = after.filter { it.exerciseId == exercise.id },
+            allRestHistories = restHistoryDao().getByWorkoutHistoryId(historyId),
+            exerciseId = exercise.id,
+            preservePrescription = ExerciseSessionReconstruction.shouldPreservePrescription(exercise)
+        )
+        persistExerciseResult(historyId, baseline, merge, correcting = true)
+    }
+
+    private suspend fun persistExerciseResult(
+        historyId: UUID,
+        baseline: CompletionBaseline,
+        merge: com.gabstra.myworkoutassistant.shared.workout.history.CompletedExerciseSessionMerge,
+        correcting: Boolean = false
+    ) {
+        val (exercise, exerciseInfo, progressionData, _, today, workoutStoreForComparison) = baseline
+        val exerciseId = exercise.id
+        val exerciseProgression = progressionData?.first
+        val progressionState = progressionData?.second
+        val isDeloadSession = progressionState == ProgressionState.DELOAD
+        val currentSessionSnapshot = merge.snapshot
+        val preparedSetHistories = merge.preparedSetHistories
+        val exerciseSessionProgressionDaoRef = exerciseSessionProgressionDao()
+        val priorProgression = if (correcting) {
+            exerciseSessionProgressionDaoRef.getByWorkoutHistoryIdAndExerciseId(historyId, exerciseId)
+        } else null
+        suspend fun saveInfo(info: com.gabstra.myworkoutassistant.shared.ExerciseInfo) {
+            val dao = exerciseInfoDao()
+            val current = if (correcting) dao.getExerciseInfoById(exerciseId) else null
+            dao.insert(if (current == null) info else info.copy(version = current.version.inc()))
+        }
+
+        var weeklyCount = 0
+        if (exerciseInfo != null) {
+            val lastUpdate = exerciseInfo.weeklyCompletionUpdateDate
+            if (lastUpdate != null) {
+                val startOfThisWeek = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+                val startOfLastUpdateWeek = lastUpdate.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+                if (startOfThisWeek.isEqual(startOfLastUpdateWeek)) {
+                    weeklyCount = exerciseInfo.timesCompletedInAWeek
+                }
+            }
+        }
+        weeklyCount++
+
+        val executedSets = preparedSetHistories.mapNotNull { setHistory ->
+            if (isWarmupSetData(setHistory.setData)) return@mapNotNull null
+            when (val setData = setHistory.setData) {
+                is WeightSetData -> SimpleSet(setData.getWeight(), setData.actualReps)
+                is BodyWeightSetData -> SimpleSet(setData.getWeight(), setData.actualReps)
+                else -> null
+            }
+        }
+
+        val expectedSets = exerciseProgression?.sets ?: emptyList()
+        val vsExpected = if (exerciseProgression != null) {
+            compareProgressionAwareSetLists(
+                current = executedSets,
+                baseline = expectedSets,
+                exercise = exercise,
+                workoutStore = workoutStoreForComparison,
+                progressionState = progressionState
+            )
+        } else {
+            Ternary.EQUAL
+        }
+
+        val previousSessionSets =
+            baseline.previous
+
+        val vsPrevious = if (previousSessionSets.isNotEmpty()) {
+            compareProgressionAwareSetLists(
+                current = executedSets,
+                baseline = previousSessionSets,
+                exercise = exercise,
+                workoutStore = workoutStoreForComparison,
+                progressionState = progressionState
+            )
+        } else {
+            Ternary.EQUAL
+        }
+
+        val previousSessionVolume = previousSessionSets.sumOf { it.weight * it.reps }
+        val expectedVolume = expectedSets.sumOf { it.weight * it.reps }
+        val executedVolume = executedSets.sumOf { it.weight * it.reps }
+
+        if (exerciseInfo == null) {
+            val newExerciseInfo = com.gabstra.myworkoutassistant.shared.ExerciseInfo(
+                id = exerciseId,
+                bestSession = currentSessionSnapshot,
+                lastSuccessfulSession = currentSessionSnapshot,
+                successfulSessionCounter = if (isDeloadSession) 0u else 1u,
+                sessionFailedCounter = 0u,
+                completedSessionsSinceDeload = if (isDeloadSession) 0u else 1u,
+                timesCompletedInAWeek = weeklyCount,
+                weeklyCompletionUpdateDate = today,
+                lastSessionWasDeload = isDeloadSession,
+            )
+            saveInfo(newExerciseInfo)
+        } else {
+            var updatedInfo = exerciseInfo.copy(version = exerciseInfo.version + 1u)
+
+            if (isDeloadSession) {
+                updatedInfo = updatedInfo.copy(
+                    sessionFailedCounter = 0u,
+                    successfulSessionCounter = 0u,
+                    completedSessionsSinceDeload = 0u,
+                    lastSessionWasDeload = true
+                )
+            } else {
+                updatedInfo = updatedInfo.copy(
+                    lastSessionWasDeload = false,
+                    completedSessionsSinceDeload = updatedInfo.completedSessionsSinceDeload.inc()
+                )
+
+                val bestSessionSets = toExecutedWorkSets(updatedInfo.bestSession)
+
+                if (compareProgressionAwareSetLists(
+                        current = executedSets,
+                        baseline = bestSessionSets,
+                        exercise = exercise,
+                        workoutStore = workoutStoreForComparison,
+                        progressionState = progressionState
+                    ) == Ternary.ABOVE
+                ) {
+                    updatedInfo = updatedInfo.copy(bestSession = currentSessionSnapshot)
+                }
+
+                if (progressionState != null) {
+                    when (progressionState) {
+                        ProgressionState.PROGRESS -> {
+                            val isSuccess = exerciseProgression != null &&
+                                expectedSets.isNotEmpty() &&
+                                (vsExpected == Ternary.ABOVE || vsExpected == Ternary.EQUAL)
+                            updatedInfo = if (isSuccess) {
+                                updatedInfo.copy(
+                                    lastSuccessfulSession = currentSessionSnapshot,
+                                    successfulSessionCounter = updatedInfo.successfulSessionCounter.inc(),
+                                    sessionFailedCounter = 0u
+                                )
+                            } else {
+                                updatedInfo.copy(
+                                    successfulSessionCounter = 0u,
+                                    sessionFailedCounter = updatedInfo.sessionFailedCounter.inc()
+                                )
+                            }
+                        }
+                        ProgressionState.RETRY -> {
+                            updatedInfo = when (vsExpected) {
+                                Ternary.ABOVE -> updatedInfo.copy(
+                                    lastSuccessfulSession = currentSessionSnapshot,
+                                    successfulSessionCounter = updatedInfo.successfulSessionCounter.inc(),
+                                    sessionFailedCounter = 0u
+                                )
+                                Ternary.EQUAL -> updatedInfo.copy(
+                                    lastSuccessfulSession = currentSessionSnapshot,
+                                    successfulSessionCounter = 0u,
+                                    sessionFailedCounter = 0u
+                                )
+                                Ternary.BELOW, Ternary.MIXED -> updatedInfo
+                            }
+                        }
+                        ProgressionState.FAILED -> {
+                            updatedInfo = updatedInfo.copy(
+                                successfulSessionCounter = 0u,
+                                sessionFailedCounter = updatedInfo.sessionFailedCounter.inc()
+                            )
+                        }
+                        ProgressionState.DELOAD -> Unit
+                    }
+                } else {
+                    if (exerciseProgression != null && expectedSets.isNotEmpty()) {
+                        updatedInfo = when {
+                            vsExpected == Ternary.BELOW || vsExpected == Ternary.MIXED -> {
+                                updatedInfo.copy(
+                                    successfulSessionCounter = 0u,
+                                    sessionFailedCounter = updatedInfo.sessionFailedCounter.inc()
+                                )
+                            }
+                            vsExpected == Ternary.ABOVE || vsExpected == Ternary.EQUAL -> {
+                                updatedInfo.copy(
+                                    lastSuccessfulSession = currentSessionSnapshot,
+                                    successfulSessionCounter = updatedInfo.successfulSessionCounter.inc(),
+                                    sessionFailedCounter = 0u
+                                )
+                            }
+                            else -> updatedInfo
+                        }
+                    } else {
+                        val lastSessionSets = toExecutedWorkSets(updatedInfo.lastSuccessfulSession)
+                        updatedInfo = when (compareProgressionAwareSetLists(
+                            current = executedSets,
+                            baseline = lastSessionSets,
+                            exercise = exercise,
+                            workoutStore = workoutStoreForComparison,
+                            progressionState = progressionState
+                        )) {
+                            Ternary.ABOVE -> updatedInfo.copy(
+                                lastSuccessfulSession = currentSessionSnapshot,
+                                successfulSessionCounter = updatedInfo.successfulSessionCounter.inc(),
+                                sessionFailedCounter = 0u
+                            )
+                            Ternary.EQUAL -> updatedInfo.copy(
+                                lastSuccessfulSession = currentSessionSnapshot,
+                                successfulSessionCounter = 0u,
+                                sessionFailedCounter = 0u
+                            )
+                            Ternary.BELOW, Ternary.MIXED -> updatedInfo.copy(
+                                successfulSessionCounter = 0u,
+                                sessionFailedCounter = updatedInfo.sessionFailedCounter.inc()
+                            )
+                        }
+                    }
+                }
+            }
+
+            updatedInfo = updatedInfo.copy(
+                timesCompletedInAWeek = weeklyCount,
+                weeklyCompletionUpdateDate = today
+            )
+            saveInfo(updatedInfo)
+        }
+
+        if (progressionData != null && progressionState != null) {
+            val progressionEntry = ExerciseSessionProgression(
+                id = priorProgression?.id ?: UUID.randomUUID(),
+                workoutHistoryId = historyId,
+                exerciseId = exerciseId,
+                expectedSets = expectedSets,
+                progressionState = progressionState,
+                vsExpected = vsExpected,
+                vsPrevious = vsPrevious,
+                previousSessionVolume = previousSessionVolume,
+                expectedVolume = expectedVolume,
+                executedVolume = executedVolume,
+                version = priorProgression?.version?.inc() ?: 0u
+            )
+            exerciseSessionProgressionDaoRef.insert(progressionEntry)
+        }
+    }
+
     private suspend fun pushWorkoutDataLocked(
         snapshot: PushWorkoutDataSnapshot,
         isDone: Boolean,
@@ -434,6 +706,9 @@ internal class WorkoutPersistenceCoordinator(
                 hasBeenSentToHealth = false,
                 globalId = selectedWorkoutSnapshot.globalId,
                 recurringSessionId = selectedWorkoutSnapshot.recurringSessionId,
+                recordedWorkoutName = selectedWorkoutSnapshot.sessionDisplayName(),
+                recordedPrescriptionLabel = selectedWorkoutSnapshot.prescriptionLabel,
+                recordedPrescriptionOrdinal = selectedWorkoutSnapshot.prescriptionOrdinal,
                 completionSessionStart = if (isDone) snapshot.startWorkoutTime.toString() else null,
                 endReason = resolvedEndReason,
                 runningResults = snapshot.runningResults
@@ -570,6 +845,7 @@ internal class WorkoutPersistenceCoordinator(
                 // One DB-only transaction so a history row can never exist without its final
                 // set/rest rows, and so a retry never sees partially applied progression
                 // counters. No file or in-memory state is mutated inside this block.
+                val baselines = mutableMapOf<UUID, CompletionBaseline>()
                 runInTransaction {
                     val recovery = createCompletionRecovery(
                         historyId = workoutHistoryForThisPush.id,
@@ -586,247 +862,23 @@ internal class WorkoutPersistenceCoordinator(
                     writeHistoryAndSets()
                     workoutRecordDao().deleteByWorkoutId(selectedWorkoutSnapshot.id)
 
-            setHistoriesByExerciseId.forEach { entry ->
-                val exercise = exercises.firstOrNull { item -> item.id == entry.key }
-                if (exercise == null) {
-                    Log.e(tag, "Exercise with id ${entry.key} not found")
-                    return@forEach
-                }
-
-                val isTrackableExercise =
-                    exercise.exerciseType == ExerciseType.WEIGHT || exercise.exerciseType == ExerciseType.BODY_WEIGHT
-                if (!isTrackableExercise) return@forEach
-
-                val progressionData = progressionByExerciseIdSnapshot[entry.key]
-                val exerciseProgression = progressionData?.first
-                val progressionState = progressionData?.second
-                val isDeloadSession = progressionState == ProgressionState.DELOAD
-                val sessionMerge = mergeByExerciseId.getValue(exercise.id)
-                val currentSessionSnapshot = sessionMerge.snapshot
-                val preparedSetHistories = sessionMerge.preparedSetHistories
-
-                if (!hasCompletedAllTrackableWorkSets(currentSessionSnapshot)) {
-                    Log.d(
-                        tag,
-                        "Skipping progression update for incomplete exercise ${exercise.id} " +
-                            "in workout history ${workoutHistoryForThisPush.id}"
-                    )
-                    return@forEach
-                }
-
-                val exerciseId = entry.key
-                val exerciseInfo = exerciseInfoDaoRef.getExerciseInfoById(exerciseId)
-                val today = LocalDate.now()
-
-                var weeklyCount = 0
-                if (exerciseInfo != null) {
-                    val lastUpdate = exerciseInfo.weeklyCompletionUpdateDate
-                    if (lastUpdate != null) {
-                        val startOfThisWeek = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
-                        val startOfLastUpdateWeek = lastUpdate.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
-                        if (startOfThisWeek.isEqual(startOfLastUpdateWeek)) {
-                            weeklyCount = exerciseInfo.timesCompletedInAWeek
-                        }
-                    }
-                }
-                weeklyCount++
-
-                val executedSets = preparedSetHistories.mapNotNull { setHistory ->
-                    if (isWarmupSetData(setHistory.setData)) return@mapNotNull null
-                    when (val setData = setHistory.setData) {
-                        is WeightSetData -> SimpleSet(setData.getWeight(), setData.actualReps)
-                        is BodyWeightSetData -> SimpleSet(setData.getWeight(), setData.actualReps)
-                        else -> null
-                    }
-                }
-
-                val expectedSets = exerciseProgression?.sets ?: emptyList()
-                val vsExpected = if (exerciseProgression != null) {
-                    compareProgressionAwareSetLists(
-                        current = executedSets,
-                        baseline = expectedSets,
-                        exercise = exercise,
-                        workoutStore = workoutStoreForComparison,
-                        progressionState = progressionState
-                    )
-                } else {
-                    Ternary.EQUAL
-                }
-
-                val previousSessionSets =
-                    comparisonBaselineByExerciseIdSnapshot[exerciseId].orEmpty()
-
-                val vsPrevious = if (previousSessionSets.isNotEmpty()) {
-                    compareProgressionAwareSetLists(
-                        current = executedSets,
-                        baseline = previousSessionSets,
-                        exercise = exercise,
-                        workoutStore = workoutStoreForComparison,
-                        progressionState = progressionState
-                    )
-                } else {
-                    Ternary.EQUAL
-                }
-
-                val previousSessionVolume = previousSessionSets.sumOf { it.weight * it.reps }
-                val expectedVolume = expectedSets.sumOf { it.weight * it.reps }
-                val executedVolume = executedSets.sumOf { it.weight * it.reps }
-
-                if (exerciseInfo == null) {
-                    val newExerciseInfo = com.gabstra.myworkoutassistant.shared.ExerciseInfo(
-                        id = exerciseId,
-                        bestSession = currentSessionSnapshot,
-                        lastSuccessfulSession = currentSessionSnapshot,
-                        successfulSessionCounter = if (isDeloadSession) 0u else 1u,
-                        sessionFailedCounter = 0u,
-                        completedSessionsSinceDeload = if (isDeloadSession) 0u else 1u,
-                        timesCompletedInAWeek = weeklyCount,
-                        weeklyCompletionUpdateDate = today,
-                        lastSessionWasDeload = isDeloadSession,
-                    )
-                    exerciseInfoDaoRef.insert(newExerciseInfo)
-                } else {
-                    var updatedInfo = exerciseInfo.copy(version = exerciseInfo.version + 1u)
-
-                    if (isDeloadSession) {
-                        updatedInfo = updatedInfo.copy(
-                            sessionFailedCounter = 0u,
-                            successfulSessionCounter = 0u,
-                            completedSessionsSinceDeload = 0u,
-                            lastSessionWasDeload = true
+                    setHistoriesByExerciseId.keys.forEach { exerciseId ->
+                        val exercise = exercises.firstOrNull { it.id == exerciseId } ?: return@forEach
+                        if (exercise.exerciseType != ExerciseType.WEIGHT &&
+                            exercise.exerciseType != ExerciseType.BODY_WEIGHT) return@forEach
+                        val merge = mergeByExerciseId.getValue(exercise.id)
+                        if (!hasCompletedAllTrackableWorkSets(merge.snapshot)) return@forEach
+                        val baseline = CompletionBaseline(
+                            exercise, exerciseInfoDaoRef.getExerciseInfoById(exercise.id),
+                            progressionByExerciseIdSnapshot[exercise.id],
+                            comparisonBaselineByExerciseIdSnapshot[exercise.id].orEmpty(),
+                            LocalDate.now(), workoutStoreForComparison
                         )
-                    } else {
-                        updatedInfo = updatedInfo.copy(
-                            lastSessionWasDeload = false,
-                            completedSessionsSinceDeload = updatedInfo.completedSessionsSinceDeload.inc()
-                        )
-
-                        val bestSessionSets = toExecutedWorkSets(updatedInfo.bestSession)
-
-                        if (compareProgressionAwareSetLists(
-                                current = executedSets,
-                                baseline = bestSessionSets,
-                                exercise = exercise,
-                                workoutStore = workoutStoreForComparison,
-                                progressionState = progressionState
-                            ) == Ternary.ABOVE
-                        ) {
-                            updatedInfo = updatedInfo.copy(bestSession = currentSessionSnapshot)
-                        }
-
-                        if (progressionState != null) {
-                            when (progressionState) {
-                                ProgressionState.PROGRESS -> {
-                                    val isSuccess = exerciseProgression != null &&
-                                        expectedSets.isNotEmpty() &&
-                                        (vsExpected == Ternary.ABOVE || vsExpected == Ternary.EQUAL)
-                                    updatedInfo = if (isSuccess) {
-                                        updatedInfo.copy(
-                                            lastSuccessfulSession = currentSessionSnapshot,
-                                            successfulSessionCounter = updatedInfo.successfulSessionCounter.inc(),
-                                            sessionFailedCounter = 0u
-                                        )
-                                    } else {
-                                        updatedInfo.copy(
-                                            successfulSessionCounter = 0u,
-                                            sessionFailedCounter = updatedInfo.sessionFailedCounter.inc()
-                                        )
-                                    }
-                                }
-                                ProgressionState.RETRY -> {
-                                    updatedInfo = when (vsExpected) {
-                                        Ternary.ABOVE -> updatedInfo.copy(
-                                            lastSuccessfulSession = currentSessionSnapshot,
-                                            successfulSessionCounter = updatedInfo.successfulSessionCounter.inc(),
-                                            sessionFailedCounter = 0u
-                                        )
-                                        Ternary.EQUAL -> updatedInfo.copy(
-                                            lastSuccessfulSession = currentSessionSnapshot,
-                                            successfulSessionCounter = 0u,
-                                            sessionFailedCounter = 0u
-                                        )
-                                        Ternary.BELOW, Ternary.MIXED -> updatedInfo
-                                    }
-                                }
-                                ProgressionState.FAILED -> {
-                                    updatedInfo = updatedInfo.copy(
-                                        successfulSessionCounter = 0u,
-                                        sessionFailedCounter = updatedInfo.sessionFailedCounter.inc()
-                                    )
-                                }
-                                ProgressionState.DELOAD -> Unit
-                            }
-                        } else {
-                            if (exerciseProgression != null && expectedSets.isNotEmpty()) {
-                                updatedInfo = when {
-                                    vsExpected == Ternary.BELOW || vsExpected == Ternary.MIXED -> {
-                                        updatedInfo.copy(
-                                            successfulSessionCounter = 0u,
-                                            sessionFailedCounter = updatedInfo.sessionFailedCounter.inc()
-                                        )
-                                    }
-                                    vsExpected == Ternary.ABOVE || vsExpected == Ternary.EQUAL -> {
-                                        updatedInfo.copy(
-                                            lastSuccessfulSession = currentSessionSnapshot,
-                                            successfulSessionCounter = updatedInfo.successfulSessionCounter.inc(),
-                                            sessionFailedCounter = 0u
-                                        )
-                                    }
-                                    else -> updatedInfo
-                                }
-                            } else {
-                                val lastSessionSets = toExecutedWorkSets(updatedInfo.lastSuccessfulSession)
-                                updatedInfo = when (compareProgressionAwareSetLists(
-                                    current = executedSets,
-                                    baseline = lastSessionSets,
-                                    exercise = exercise,
-                                    workoutStore = workoutStoreForComparison,
-                                    progressionState = progressionState
-                                )) {
-                                    Ternary.ABOVE -> updatedInfo.copy(
-                                        lastSuccessfulSession = currentSessionSnapshot,
-                                        successfulSessionCounter = updatedInfo.successfulSessionCounter.inc(),
-                                        sessionFailedCounter = 0u
-                                    )
-                                    Ternary.EQUAL -> updatedInfo.copy(
-                                        lastSuccessfulSession = currentSessionSnapshot,
-                                        successfulSessionCounter = 0u,
-                                        sessionFailedCounter = 0u
-                                    )
-                                    Ternary.BELOW, Ternary.MIXED -> updatedInfo.copy(
-                                        successfulSessionCounter = 0u,
-                                        sessionFailedCounter = updatedInfo.sessionFailedCounter.inc()
-                                    )
-                                }
-                            }
-                        }
+                        baselines[exercise.id] = baseline
+                        persistExerciseResult(workoutHistoryForThisPush.id, baseline, merge)
                     }
-
-                    updatedInfo = updatedInfo.copy(
-                        timesCompletedInAWeek = weeklyCount,
-                        weeklyCompletionUpdateDate = today
-                    )
-                    exerciseInfoDaoRef.insert(updatedInfo)
-                }
-
-                if (progressionData != null && progressionState != null) {
-                    val progressionEntry = ExerciseSessionProgression(
-                        id = UUID.randomUUID(),
-                        workoutHistoryId = workoutHistoryForThisPush.id,
-                        exerciseId = exerciseId,
-                        expectedSets = expectedSets,
-                        progressionState = progressionState,
-                        vsExpected = vsExpected,
-                        vsPrevious = vsPrevious,
-                        previousSessionVolume = previousSessionVolume,
-                        expectedVolume = expectedVolume,
-                        executedVolume = executedVolume
-                    )
-                    exerciseSessionProgressionDaoRef.insert(progressionEntry)
-                }
-            }
-
                 } // end DB transaction
+                completionBaselines = baselines
 
                 // Remember the exact row this session committed so an in-process retry (for
                 // example a failed store file write) can reuse it without trusting the

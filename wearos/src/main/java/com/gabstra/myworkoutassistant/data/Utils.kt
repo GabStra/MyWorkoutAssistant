@@ -1016,7 +1016,8 @@ suspend fun sendWorkoutHistoryStore(
     context: android.content.Context? = null,
     transactionId: String? = null,
     profileId: String? = null,
-    batchPreflight: WorkoutHistoryBatchSendPreflight? = null
+    batchPreflight: WorkoutHistoryBatchSendPreflight? = null,
+    reconciliationOnly: Boolean = false
 ): Pair<Boolean, String> {
     val usedTransactionId = transactionId ?: UUID.randomUUID().toString()
     if (WorkoutHistoryTransferCoordinator.sendMutex.isLocked) {
@@ -1032,7 +1033,8 @@ suspend fun sendWorkoutHistoryStore(
             context = context,
             usedTransactionId = usedTransactionId,
             profileId = profileId,
-            batchPreflight = batchPreflight
+            batchPreflight = batchPreflight,
+            reconciliationOnly = reconciliationOnly
         )
     }
 }
@@ -1087,7 +1089,8 @@ private suspend fun sendWorkoutHistoryStoreInternal(
     context: android.content.Context?,
     usedTransactionId: String,
     profileId: String?,
-    batchPreflight: WorkoutHistoryBatchSendPreflight?
+    batchPreflight: WorkoutHistoryBatchSendPreflight?,
+    reconciliationOnly: Boolean
 ): Pair<Boolean, String> {
     try {
         if (batchPreflight == null) {
@@ -1140,15 +1143,23 @@ private suspend fun sendWorkoutHistoryStoreInternal(
         "SYNC_TRACE event=start side=wear direction=send tx=$usedTransactionId historyId=${workoutHistoryStore.WorkoutHistory.id} isDone=${workoutHistoryStore.WorkoutHistory.isDone} chunks=${chunks.size} bytes=${compressedData.size}"
     )
 
-        val startPath = DataLayerPaths.buildPath(DataLayerPaths.WORKOUT_HISTORY_START_PREFIX, usedTransactionId)
+        val startPrefix = if (reconciliationOnly) {
+            DataLayerPaths.WORKOUT_HISTORY_RECONCILE_START_PREFIX
+        } else {
+            DataLayerPaths.WORKOUT_HISTORY_START_PREFIX
+        }
+        val chunkPrefix = if (reconciliationOnly) DataLayerPaths.WORKOUT_HISTORY_RECONCILE_CHUNK_PREFIX
+            else DataLayerPaths.WORKOUT_HISTORY_CHUNK_PREFIX
+        val startPath = DataLayerPaths.buildPath(startPrefix, usedTransactionId)
         val startRequest = PutDataMapRequest.create(startPath).apply {
             dataMap.putBoolean("isStart", true)
             dataMap.putInt("chunksCount", chunks.size)
             dataMap.putString("timestamp", System.currentTimeMillis().toString())
             dataMap.putString("transactionId", usedTransactionId)
             // Which profile produced this session, so the phone files it with the right person.
-            (profileId ?: context?.let { Profiles.activeProfileId(it) })
+            (profileId ?: if (reconciliationOnly) null else context?.let { Profiles.activeProfileId(it) })
                 ?.let { dataMap.putString(PROFILE_ID_KEY, it) }
+            if (reconciliationOnly) dataMap.putBoolean("reconciliationOnly", true)
         }.asPutDataRequest().setUrgent()
 
         Tasks.await(dataClient.putDataItem(startRequest))
@@ -1161,7 +1172,7 @@ private suspend fun sendWorkoutHistoryStoreInternal(
                 chunkIndex = index,
                 chunksCount = chunks.size
             )
-            val chunkPath = DataLayerPaths.buildPath(DataLayerPaths.WORKOUT_HISTORY_CHUNK_PREFIX, usedTransactionId, index)
+            val chunkPath = DataLayerPaths.buildPath(chunkPrefix, usedTransactionId, index)
 
             val request = PutDataMapRequest.create(chunkPath).apply {
                 dataMap.putByteArray("chunk", chunk)
@@ -1247,7 +1258,8 @@ private suspend fun sendWorkoutHistoryStoreInternal(
                         dataClient = dataClient,
                         context = context,
                         transactionId = usedTransactionId,
-                        chunks = chunks
+                        chunks = chunks,
+                        chunkPrefix = chunkPrefix
                     )
                 }
                 else -> {
@@ -1272,7 +1284,8 @@ private suspend fun sendWorkoutHistoryStoreInternal(
                                     dataClient = dataClient,
                                     context = context,
                                     transactionId = usedTransactionId,
-                                    chunks = chunks
+                                    chunks = chunks,
+                                    chunkPrefix = chunkPrefix
                                 )
                             }
                             
@@ -1300,7 +1313,8 @@ private suspend fun sendWorkoutHistoryStoreInternal(
                                         dataClient = dataClient,
                                         context = context,
                                         transactionId = usedTransactionId,
-                                        chunks = chunks
+                                        chunks = chunks,
+                                        chunkPrefix = chunkPrefix
                                     )
                                 }
                                 
@@ -1309,7 +1323,8 @@ private suspend fun sendWorkoutHistoryStoreInternal(
                                     transactionId = usedTransactionId,
                                     missingIndices = missingIndices,
                                     chunks = chunks,
-                                    retryGeneration = retryGeneration
+                                    retryGeneration = retryGeneration,
+                                    chunkPrefix = chunkPrefix
                                 )
                                 retryAttempt++
                                 // Exponential backoff with jitter: 500ms, 1000ms, 2000ms, 4000ms, 8000ms
@@ -1325,7 +1340,8 @@ private suspend fun sendWorkoutHistoryStoreInternal(
                                         dataClient = dataClient,
                                         context = context,
                                         transactionId = usedTransactionId,
-                                        chunks = chunks
+                                        chunks = chunks,
+                                        chunkPrefix = chunkPrefix
                                     )
                                 }
                                 
@@ -1366,6 +1382,8 @@ private suspend fun sendWorkoutHistoryStoreInternal(
 internal suspend fun cleanupAbandonedWorkoutHistoryPayloadDataItems(dataClient: DataClient) {
     listOf(
         DataLayerPaths.WORKOUT_HISTORY_START_PREFIX,
+        DataLayerPaths.WORKOUT_HISTORY_RECONCILE_START_PREFIX,
+        DataLayerPaths.WORKOUT_HISTORY_RECONCILE_CHUNK_PREFIX,
         DataLayerPaths.WORKOUT_HISTORY_CHUNK_PREFIX
     ).forEach { pathPrefix ->
         try {
@@ -1398,6 +1416,8 @@ private suspend fun cleanupWorkoutHistoryTransactionDataItems(
     val transactionPaths = listOf(
         DataLayerPaths.buildPath(DataLayerPaths.SYNC_REQUEST_PREFIX, transactionId),
         DataLayerPaths.buildPath(DataLayerPaths.WORKOUT_HISTORY_START_PREFIX, transactionId),
+        DataLayerPaths.buildPath(DataLayerPaths.WORKOUT_HISTORY_RECONCILE_START_PREFIX, transactionId),
+        DataLayerPaths.buildPath(DataLayerPaths.WORKOUT_HISTORY_RECONCILE_CHUNK_PREFIX, transactionId),
         DataLayerPaths.buildPath(DataLayerPaths.WORKOUT_HISTORY_CHUNK_PREFIX, transactionId)
     )
 
@@ -1638,7 +1658,8 @@ private suspend fun retryMissingChunks(
     transactionId: String,
     missingIndices: List<Int>,
     chunks: List<ByteArray>,
-    retryGeneration: Int
+    retryGeneration: Int,
+    chunkPrefix: String
 ) {
     if (missingIndices.isEmpty()) {
         Log.w("DataLayerSync", "retryMissingChunks called with empty missing indices list")
@@ -1667,7 +1688,7 @@ private suspend fun retryMissingChunks(
         val isLastRetryChunk = retryIndex == missingIndices.size - 1
 
         val chunkPath = DataLayerPaths.buildPath(
-            DataLayerPaths.WORKOUT_HISTORY_CHUNK_PREFIX,
+            chunkPrefix,
             transactionId,
             chunkIndex
         )
@@ -1704,13 +1725,15 @@ private suspend fun finishSuccessfulWorkoutHistorySend(
     dataClient: DataClient,
     context: android.content.Context?,
     transactionId: String,
-    chunks: List<ByteArray>
+    chunks: List<ByteArray>,
+    chunkPrefix: String
 ): Pair<Boolean, String> {
     sendLateStaleRetryAfterCompletionIfConfigured(
         dataClient = dataClient,
         context = context,
         transactionId = transactionId,
-        chunks = chunks
+        chunks = chunks,
+        chunkPrefix = chunkPrefix
     )
     SyncHandshakeManager.cleanup(transactionId)
     return Pair(true, transactionId)
@@ -1720,7 +1743,8 @@ private suspend fun sendLateStaleRetryAfterCompletionIfConfigured(
     dataClient: DataClient,
     context: android.content.Context?,
     transactionId: String,
-    chunks: List<ByteArray>
+    chunks: List<ByteArray>,
+    chunkPrefix: String
 ) {
     val targetChunkIndex = WorkoutHistorySyncFaultInjection.consumeLateStaleRetryAfterCompletionSpec(
         context = context,
@@ -1731,7 +1755,7 @@ private suspend fun sendLateStaleRetryAfterCompletionIfConfigured(
 
     delay(1_000)
     val chunkPath = DataLayerPaths.buildPath(
-        DataLayerPaths.WORKOUT_HISTORY_CHUNK_PREFIX,
+        chunkPrefix,
         transactionId,
         targetChunkIndex
     )

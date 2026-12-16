@@ -5,38 +5,40 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/** Compact outlined control for dialog action rows (not a [androidx.compose.material3.TextButton]). */
+/** Neutral dialog action; retains the old name for existing picker callers. */
 @Composable
 fun DialogOutlinedButton(
     modifier: Modifier = Modifier,
     text: String,
     onClick: () -> Unit,
     enabled: Boolean = true,
-    minHeight: Dp = 32.dp
+    minHeight: Dp = 48.dp
 ) {
-    AppPrimaryOutlinedButton(
+    AppSecondaryButton(
         modifier = modifier,
         text = text,
         onClick = onClick,
         enabled = enabled,
-        minHeight = minHeight
+        minHeight = maxOf(minHeight, 48.dp),
+        containerColor = DialogSecondaryContainer,
     )
 }
 
-/** Low-emphasis dismiss action for dialog rows. */
+/** Neutral dismiss action matching the height and shape of dialog confirmation buttons. */
 @Composable
 fun DialogDismissButton(
     modifier: Modifier = Modifier,
     text: String,
     onClick: () -> Unit,
     enabled: Boolean = true,
-    minHeight: Dp = 32.dp
+    minHeight: Dp = 48.dp
 ) {
-    AppTextButton(
+    AppSecondaryButton(
         modifier = modifier,
         text = text,
         onClick = onClick,
         enabled = enabled,
-        minHeight = minHeight
+        minHeight = maxOf(minHeight, 48.dp),
+        containerColor = DialogSecondaryContainer,
     )
 }

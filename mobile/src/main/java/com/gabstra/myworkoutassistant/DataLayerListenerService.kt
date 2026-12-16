@@ -1,5 +1,7 @@
 package com.gabstra.myworkoutassistant
 
+import androidx.room.withTransaction
+
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -17,6 +19,10 @@ import com.gabstra.myworkoutassistant.shared.SetHistoryDao
 import com.gabstra.myworkoutassistant.shared.WorkoutHistory
 import com.gabstra.myworkoutassistant.shared.WorkoutHistoryDao
 import com.gabstra.myworkoutassistant.shared.WorkoutHistoryStore
+import com.gabstra.myworkoutassistant.sync.appendHistoricalWatchHistory
+import com.gabstra.myworkoutassistant.sync.historyExactlyMatches
+import com.gabstra.myworkoutassistant.sync.HistorySyncConflictException
+import com.gabstra.myworkoutassistant.sync.HistorySyncConflictStore
 import com.gabstra.myworkoutassistant.shared.adapters.WorkoutHistoryAdapter
 import com.gabstra.myworkoutassistant.shared.adapters.UIntAdapter
 import com.gabstra.myworkoutassistant.shared.WorkoutManager.Companion.updateWorkoutOld
@@ -36,6 +42,7 @@ import com.gabstra.myworkoutassistant.shared.datalayer.PAYLOAD_DIGEST_KEY
 import com.gabstra.myworkoutassistant.shared.datalayer.WATCH_INSTALL_ID_KEY
 import com.gabstra.myworkoutassistant.shared.datalayer.SYNC_GENERATION_KEY
 import com.gabstra.myworkoutassistant.shared.datalayer.SYNC_OUTCOME_APPLIED
+import com.gabstra.myworkoutassistant.shared.datalayer.SYNC_OUTCOME_PARTIAL
 import com.gabstra.myworkoutassistant.shared.datalayer.SYNC_OUTCOME_KEY
 import com.gabstra.myworkoutassistant.shared.datalayer.WORKOUT_DEFINITION_EDIT_KEY
 import com.gabstra.myworkoutassistant.shared.datalayer.WatchWorkoutDefinitionEditCodec
@@ -44,7 +51,6 @@ import com.gabstra.myworkoutassistant.shared.datalayer.applyWatchWorkoutDefiniti
 import com.gabstra.myworkoutassistant.shared.datalayer.mergeWatchWorkoutDefinitionUpdate
 import com.gabstra.myworkoutassistant.shared.profile.Profiles
 import com.gabstra.myworkoutassistant.shared.datalayer.SyncPhase
-import com.gabstra.myworkoutassistant.shared.datalayer.SyncProgressUpdate
 import com.gabstra.myworkoutassistant.shared.datalayer.WorkoutSessionHeartbeat
 import com.gabstra.myworkoutassistant.shared.datalayer.WorkoutSessionHeartbeatKeys
 import com.gabstra.myworkoutassistant.shared.datalayer.decideWorkoutSessionHeartbeatApply
@@ -77,6 +83,8 @@ import com.gabstra.myworkoutassistant.sync.PhoneToWatchSyncCoordinator
 import com.gabstra.myworkoutassistant.sync.PhoneSyncToWatchSuppressor
 import com.gabstra.myworkoutassistant.sync.SensorSessionInboundReceiver
 import com.gabstra.myworkoutassistant.sync.ProfileSyncConfirmationStore
+import com.gabstra.myworkoutassistant.sync.sendConfirmedHistoryInventory
+import com.gabstra.myworkoutassistant.sync.historyInventoryResponseScope
 import com.gabstra.myworkoutassistant.sync.WatchSyncOutcome
 import com.gabstra.myworkoutassistant.sync.WatchSyncReceipt
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Exercise
@@ -252,41 +260,6 @@ class DataLayerListenerService : WearableListenerService() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    private suspend fun acknowledgeSyncPhaseAfterDisplay(
-        transactionId: String,
-        phase: SyncPhase,
-        nodeIds: List<String>? = null,
-    ) {
-        try {
-            if (!PhoneToWatchSyncCoordinator.awaitManualSyncPhaseDisplayed(transactionId, phase)) {
-                return
-            }
-            val targetNodeIds = nodeIds ?: Tasks.await(Wearable.getNodeClient(this).connectedNodes)
-                .map { it.id }
-            val path = DataLayerPaths.buildPath(
-                DataLayerPaths.SYNC_PHASE_ACK_PREFIX,
-                transactionId
-            )
-            val payload = phase.name.toByteArray(Charsets.UTF_8)
-            targetNodeIds.forEach { nodeId ->
-                Tasks.await(
-                    Wearable.getMessageClient(this@DataLayerListenerService)
-                        .sendMessage(nodeId, path, payload)
-                )
-            }
-            Log.d(
-                "DataLayerSync",
-                "Acknowledged displayed phase=$phase transaction=$transactionId to nodes=$targetNodeIds"
-            )
-        } catch (exception: Exception) {
-            Log.w(
-                "DataLayerSync",
-                "Failed to acknowledge displayed phase=$phase transaction=$transactionId",
-                exception
-            )
-        }
-    }
-
     private lateinit var workoutHistoryDao: WorkoutHistoryDao
     private lateinit var setHistoryDao: SetHistoryDao
     private lateinit var restHistoryDao: RestHistoryDao
@@ -297,6 +270,7 @@ class DataLayerListenerService : WearableListenerService() {
 
     /** Profile the inbound workout-history transaction belongs to; null means the active one. */
     private var inboundHistoryProfileId: String? = null
+    private var inboundHistoryReconciliationOnly = false
 
     private val historyProcessingMutex = Mutex()
     /** Serializes watch-originated workout-store apply/save cycles in this process. */
@@ -582,6 +556,7 @@ class DataLayerListenerService : WearableListenerService() {
         ignoreUntilStartOrEnd = false
         currentTransactionId = null
         currentTransactionState = WorkoutHistoryInboundState.Idle
+        inboundHistoryReconciliationOnly = false
         cancelPendingWorkoutHistoryProcessing()
     }
 
@@ -658,7 +633,9 @@ class DataLayerListenerService : WearableListenerService() {
     private suspend fun processReceivedWorkoutHistoryLocked(transactionId: String?) {
         PhoneSyncToWatchSuppressor.enterWearInboundApply()
         // Resolve the session's profile once: the store and the DAOs must agree for the whole run.
-        val sessionProfileId = Profiles.resolvePayloadProfile(this, inboundHistoryProfileId)
+        val reconciliationOnly = inboundHistoryReconciliationOnly
+        val sessionProfileId = if (reconciliationOnly && inboundHistoryProfileId == null) null
+            else Profiles.resolvePayloadProfile(this, inboundHistoryProfileId)
         if (sessionProfileId == null) {
             Log.w(
                 "WorkoutSync",
@@ -666,8 +643,13 @@ class DataLayerListenerService : WearableListenerService() {
             )
             inboundHistoryProfileId = null
             clearActiveWorkoutHistoryTransactionState()
-            transactionId?.let { sendSyncComplete(it, "profile no longer exists") }
-            PhoneSyncToWatchSuppressor.exitWearInboundApply()
+            try {
+                transactionId?.let {
+                    sendSyncError(it, "Workout history profile is missing or unknown")
+                }
+            } finally {
+                PhoneSyncToWatchSuppressor.exitWearInboundApply()
+            }
             return
         }
         bindDaosToProfile(sessionProfileId)
@@ -828,7 +810,50 @@ class DataLayerListenerService : WearableListenerService() {
                     "Processing workout history for transaction: $transactionId"
                 )
 
+                if (reconciliationOnly) {
+                    // A legacy or missing watch session is imported without replaying its
+                    // completion into the current phone workout definition or active record.
+                    withContext(NonCancellable) {
+                        try {
+                            appendHistoricalWatchHistory(
+                                AppDatabase.getDatabase(this@DataLayerListenerService, sessionProfileId),
+                                workoutHistoryStore,
+                            )
+                        } catch (conflict: HistorySyncConflictException) {
+                            HistorySyncConflictStore.mark(this@DataLayerListenerService, sessionProfileId, workoutHistoryStore.WorkoutHistory.id)
+                            throw conflict
+                        }
+                        if (historyExactlyMatches(AppDatabase.getDatabase(this@DataLayerListenerService, sessionProfileId), workoutHistoryStore)) {
+                            HistorySyncConflictStore.clear(this@DataLayerListenerService, sessionProfileId, workoutHistoryStore.WorkoutHistory.id)
+                        }
+                        markTerminalTransaction(transactionId)
+                        clearActiveWorkoutHistoryTransactionState()
+                        transactionId?.let { tid ->
+                            sendWorkoutHistorySyncComplete(tid, workoutHistoryStore.WorkoutHistory, workoutHistoryStore.SetHistories.size)
+                        }
+                    }
+                    sendBroadcast(Intent(INTENT_ID).apply {
+                        putExtra(UPDATE_WORKOUTS, UPDATE_WORKOUTS)
+                        setPackage(packageName)
+                    })
+                    runCatching {
+                        BackupCoordinator.onWorkoutStorePersisted(
+                            context = this@DataLayerListenerService,
+                            trigger = BackupCoordinator.Trigger.WEAR_PERSIST,
+                        )
+                        PhoneToWatchSyncCoordinator.onPhoneDataPersisted(
+                            this@DataLayerListenerService, explicitHistoryChange = true,
+                        )
+                    }.onFailure { Log.e("WorkoutSync", "Could not schedule follow-up after history recovery", it) }
+                    return
+                }
+
                 val incomingHistoryId = workoutHistoryStore.WorkoutHistory.id
+                // A late watch upload must not resurrect a session the user deliberately
+                // deleted on this profile. The watch will receive the deletion in a backup.
+                check(incomingHistoryId !in workoutHistoryDao.getWorkoutHistoryDeletionIds()) {
+                    "Workout history was deliberately deleted on the phone"
+                }
                 if (
                     WorkoutDiscardTombstones.shouldIgnoreIncomingHistory(
                         context = this,
@@ -873,6 +898,32 @@ class DataLayerListenerService : WearableListenerService() {
                 }
 
                 withContext(NonCancellable) {
+                    AppDatabase.getDatabase(this@DataLayerListenerService, sessionProfileId).withTransaction {
+                    check(incomingHistoryId !in workoutHistoryDao.getWorkoutHistoryDeletionIds()) {
+                        "Workout history was deliberately deleted on the phone"
+                    }
+                    // A replay of an already-completed ID must never use the generic
+                    // incoming-wins version check: independent devices can have the same
+                    // version number with different content. Merge only the lossless cases;
+                    // a real conflict remains on the watch for retry until it can be resolved.
+                    val alreadyCompleted = workoutHistoryDao.getWorkoutHistoryById(incomingHistoryId)?.isDone == true &&
+                        workoutHistoryStore.WorkoutHistory.isDone
+                    if (alreadyCompleted) {
+                        try {
+                            appendHistoricalWatchHistory(
+                                AppDatabase.getDatabase(this@DataLayerListenerService, sessionProfileId),
+                                workoutHistoryStore,
+                            )
+                        } catch (conflict: HistorySyncConflictException) {
+                            HistorySyncConflictStore.mark(this@DataLayerListenerService, sessionProfileId, incomingHistoryId)
+                            throw conflict
+                        }
+                    }
+                    // A correction (including an exact retry) only revises this history.
+                    // Never clear a newer workout record or apply the template merge twice.
+                    if (alreadyCompleted && !workoutHistoryStore.correctionBaseDigests.isNullOrEmpty()) {
+                        return@withTransaction
+                    }
                     val normalizedIncomingRecord = workoutHistoryStore.WorkoutRecord?.let { incomingRecord ->
                         normalizeIncomingWorkoutRecordForPhone(
                             incomingRecord = incomingRecord,
@@ -880,13 +931,15 @@ class DataLayerListenerService : WearableListenerService() {
                         )
                     }
                     workoutHistoryDao.insertWithVersionCheck(
-                        workoutHistoryStore.WorkoutHistory,
+                        if (alreadyCompleted) requireNotNull(workoutHistoryDao.getWorkoutHistoryById(incomingHistoryId))
+                        else workoutHistoryStore.WorkoutHistory,
                         preserveMissingSamples = true,
                     )
-                    setHistoryDao.deleteByWorkoutHistoryId(workoutHistoryStore.WorkoutHistory.id)
-                    setHistoryDao.insertAllWithVersionCheck(*workoutHistoryStore.SetHistories.toTypedArray())
-                    restHistoryDao.deleteByWorkoutHistoryId(workoutHistoryStore.WorkoutHistory.id)
-                    restHistoryDao.insertAllWithVersionCheck(*workoutHistoryStore.RestHistories.toTypedArray())
+                    // Incoming payloads may be partial or older; absence is not a deletion.
+                    if (!alreadyCompleted) {
+                        setHistoryDao.insertAllWithVersionCheck(*workoutHistoryStore.SetHistories.toTypedArray())
+                        restHistoryDao.insertAllWithVersionCheck(*workoutHistoryStore.RestHistories.toTypedArray())
+                    }
 
                     if (
                         shouldApplyIncomingWorkoutRecord(
@@ -901,9 +954,11 @@ class DataLayerListenerService : WearableListenerService() {
 
                     if (workoutHistoryStore.WorkoutHistory.isDone) {
                         exerciseInfoDao.insertAllWithVersionCheck(*workoutHistoryStore.ExerciseInfos.toTypedArray())
-                        exerciseSessionProgressionDao.insertAllWithVersionCheck(
-                            *workoutHistoryStore.ExerciseSessionProgressions.toTypedArray()
-                        )
+                        if (!alreadyCompleted) {
+                            exerciseSessionProgressionDao.insertAllWithVersionCheck(
+                                *workoutHistoryStore.ExerciseSessionProgressions.toTypedArray()
+                            )
+                        }
                         workoutRecordDao.deleteByWorkoutId(workout.id)
 
                         val setHistoriesByExerciseId =
@@ -945,11 +1000,14 @@ class DataLayerListenerService : WearableListenerService() {
                             )
                         }
                     }
-
                     if (workoutHistoryStore.ErrorLogs.isNotEmpty()) {
                         errorLogDao.insertAll(*workoutHistoryStore.ErrorLogs.toTypedArray())
                     }
+                    }
 
+                    if (historyExactlyMatches(AppDatabase.getDatabase(this@DataLayerListenerService, sessionProfileId), workoutHistoryStore)) {
+                        HistorySyncConflictStore.clear(this@DataLayerListenerService, sessionProfileId, incomingHistoryId)
+                    }
                     // Persist the terminal state before publishing completion. The completion
                     // observer may immediately finish instrumentation or otherwise stop this
                     // process; leaving "Processing" persisted would make the restarted service
@@ -1310,7 +1368,7 @@ class DataLayerListenerService : WearableListenerService() {
         }
 
         val requestJson = dataMap.getString(PhoneLlmDataMapKeys.REQUEST_JSON)
-                    scope.launch(Dispatchers.IO) {
+        scope.launch(Dispatchers.IO) {
             val result = if (requestJson.isNullOrBlank()) {
                 PhoneLlmOperationResult.error(
                     requestId = requestId,
@@ -1476,6 +1534,28 @@ class DataLayerListenerService : WearableListenerService() {
 
     override fun onMessageReceived(messageEvent: MessageEvent) {
         try {
+            if (DataLayerPaths.matchesPrefix(messageEvent.path, DataLayerPaths.HISTORY_INVENTORY_CHECK_PATH)) {
+                val profileId = messageEvent.data?.toString(Charsets.UTF_8)?.takeIf { it.isNotBlank() }
+                val profile = Profiles.profiles(this).firstOrNull { it.id == profileId }
+                if (profile != null) {
+                    val nodeId = messageEvent.sourceNodeId
+                    historyInventoryResponseScope.launch {
+                        val sent = runCatching { sendConfirmedHistoryInventory(this@DataLayerListenerService, profile, nodeId) }
+                            .getOrElse { Log.w("HistoryRecovery", "Compact inventory unavailable", it); false }
+                        if (!sent) MobileSyncToWatchWorker.enqueueForProfile(this@DataLayerListenerService, profile.id)
+                    }
+                }
+                return
+            }
+            if (DataLayerPaths.matchesPrefix(messageEvent.path, DataLayerPaths.HISTORY_INVENTORY_REQUEST_PATH)) {
+                val profileId = messageEvent.data?.toString(Charsets.UTF_8)?.takeIf { it.isNotBlank() }
+                if (profileId != null && Profiles.profiles(this).any { it.id == profileId }) {
+                    MobileSyncToWatchWorker.enqueueForProfile(this, profileId)
+                } else {
+                    Log.w("HistoryRecovery", "Ignoring inventory request for missing or unknown profile")
+                }
+                return
+            }
             if (DataLayerPaths.matchesPrefix(
                     messageEvent.path,
                     DataLayerPaths.PROFILE_REQUEST_PATH
@@ -1511,41 +1591,7 @@ class DataLayerListenerService : WearableListenerService() {
                     DataLayerPaths.SYNC_PROGRESS_PREFIX
                 )
             ) {
-                val transactionId = DataLayerPaths.parseTransactionId(
-                    messageEvent.path,
-                    DataLayerPaths.SYNC_PROGRESS_PREFIX
-                ) ?: return
-                val update = SyncProgressUpdate.fromByteArray(messageEvent.data) ?: return
-                // acceptWearProgress maps the watch's per-profile receipt into the whole-sync
-                // range exactly once and publishes that aggregate to the phone UI. Do not also
-                // feed it through the worker's raw-progress path, which would map it again.
-                val accepted = PhoneToWatchSyncCoordinator.acceptWearProgress(
-                    transactionId,
-                    update.phase,
-                    update.progress,
-                ) ?: return
-                scope.launch(Dispatchers.IO) {
-                    try {
-                        val ackPath = DataLayerPaths.buildPath(
-                            DataLayerPaths.SYNC_PROGRESS_ACK_PREFIX,
-                            transactionId
-                        )
-                        val ackPayload = accepted.toByteArray()
-                        val nodeIds = listOfNotNull(messageEvent.sourceNodeId)
-                        nodeIds.forEach { nodeId ->
-                            Tasks.await(
-                                Wearable.getMessageClient(this@DataLayerListenerService)
-                                    .sendMessage(nodeId, ackPath, ackPayload)
-                            )
-                        }
-                    } catch (exception: Exception) {
-                        Log.w("DataLayerSync", "Failed to acknowledge sync progress transaction=$transactionId", exception)
-                    }
-                }
-                Log.d(
-                    "DataLayerSync",
-                    "Received acknowledged progress ${update.progress} for transaction $transactionId"
-                )
+                PhoneToWatchSyncCoordinator.receiveWearProgress(applicationContext, messageEvent)
                 return
             }
 
@@ -1574,13 +1620,9 @@ class DataLayerListenerService : WearableListenerService() {
 
             SyncHandshakeManager.reportProgress(transactionId, phase, progress)
             if (phase == SyncPhase.PROCESSING) {
-                scope.launch {
-                    acknowledgeSyncPhaseAfterDisplay(
-                        transactionId = transactionId,
-                        phase = phase,
-                        nodeIds = listOf(messageEvent.sourceNodeId),
-                    )
-                }
+                PhoneToWatchSyncCoordinator.acknowledgeSyncPhaseAfterDisplay(
+                    applicationContext, transactionId, phase, messageEvent.sourceNodeId
+                )
             }
             Log.d(
                 "DataLayerSync",
@@ -1602,12 +1644,17 @@ class DataLayerListenerService : WearableListenerService() {
         dataEvent: com.google.android.gms.wearable.DataEvent,
         dataMap: com.google.android.gms.wearable.DataMap,
     ) {
-        if (dataMap.getString(SYNC_OUTCOME_KEY) != SYNC_OUTCOME_APPLIED) return
+        val outcome = dataMap.getString(SYNC_OUTCOME_KEY)
+        if (outcome != SYNC_OUTCOME_APPLIED && outcome != SYNC_OUTCOME_PARTIAL) return
         val nodeId = dataEvent.dataItem.uri.host?.takeIf { it.isNotBlank() } ?: return
         val installId = dataMap.getString(WATCH_INSTALL_ID_KEY)?.takeIf { it.isNotBlank() } ?: return
         val profileId = dataMap.getString(PROFILE_ID_KEY)?.takeIf { it.isNotBlank() } ?: return
-        val payloadDigest = dataMap.getString(PAYLOAD_DIGEST_KEY)?.takeIf { it.isNotBlank() } ?: return
         val generation = dataMap.getLong(SYNC_GENERATION_KEY, -1L).takeIf { it >= 0L } ?: return
+        if (outcome == SYNC_OUTCOME_PARTIAL) {
+            ProfileSyncConfirmationStore.forContext(this).invalidateThroughGeneration(nodeId, installId, profileId, generation)
+            return
+        }
+        val payloadDigest = dataMap.getString(PAYLOAD_DIGEST_KEY)?.takeIf { it.isNotBlank() } ?: return
         val receipt = WatchSyncReceipt(
             nodeId = nodeId,
             installId = installId,
@@ -1661,6 +1708,10 @@ class DataLayerListenerService : WearableListenerService() {
                         }
 
                         Log.d("DataLayerSync", "Received SYNC_ACK for transaction: $transactionId")
+                        if (DataMapItem.fromDataItem(dataEvent.dataItem).dataMap
+                                .getBoolean(DataLayerPaths.SYNC_SCHEDULED_PROGRESS_KEY, false)) {
+                            PhoneToWatchSyncCoordinator.expectWearTransferStart(transactionId)
+                        }
                         SyncHandshakeManager.completeAck(transactionId)
                     }
 
@@ -1689,8 +1740,11 @@ class DataLayerListenerService : WearableListenerService() {
                                 "DataLayerSync",
                                 "Completed completion waiter for transaction: $tid"
                             )
-                            // Show success toast
-                            if (!dataMap.getBoolean("moreComing", false)) {
+                            // The foreground loader owns success. Do not cover its processing
+                            // step with an early completion toast from the transport.
+                            if (!dataMap.getBoolean("moreComing", false) &&
+                                !PhoneToWatchSyncCoordinator.showsCompletionFor(tid)
+                            ) {
                                 scope.launch(Dispatchers.Main) {
                                     Toast.makeText(
                                         this@DataLayerListenerService,
@@ -2113,18 +2167,28 @@ class DataLayerListenerService : WearableListenerService() {
                     DataLayerPaths.matchesPrefix(
                         path,
                         DataLayerPaths.WORKOUT_HISTORY_START_PREFIX
-                    ) ||
-                            DataLayerPaths.matchesPrefix(
-                                path,
-                                DataLayerPaths.WORKOUT_HISTORY_CHUNK_PREFIX
-                            ) -> {
-                        val isStartPath = DataLayerPaths.matchesPrefix(
+                    ) || DataLayerPaths.matchesPrefix(
+                        path,
+                        DataLayerPaths.WORKOUT_HISTORY_RECONCILE_START_PREFIX
+                    ) || DataLayerPaths.matchesPrefix(
+                        path,
+                        DataLayerPaths.WORKOUT_HISTORY_RECONCILE_CHUNK_PREFIX
+                    ) || DataLayerPaths.matchesPrefix(
+                        path,
+                        DataLayerPaths.WORKOUT_HISTORY_CHUNK_PREFIX
+                    ) -> {
+                        val isReconcileStart = DataLayerPaths.matchesPrefix(
+                            path, DataLayerPaths.WORKOUT_HISTORY_RECONCILE_START_PREFIX
+                        )
+                        val isStartPath = isReconcileStart || DataLayerPaths.matchesPrefix(
                             path,
                             DataLayerPaths.WORKOUT_HISTORY_START_PREFIX
                         )
-                        val isChunkPath = DataLayerPaths.matchesPrefix(
-                            path,
-                            DataLayerPaths.WORKOUT_HISTORY_CHUNK_PREFIX
+                        val isReconcileChunk = DataLayerPaths.matchesPrefix(
+                            path, DataLayerPaths.WORKOUT_HISTORY_RECONCILE_CHUNK_PREFIX
+                        )
+                        val isChunkPath = isReconcileChunk || DataLayerPaths.matchesPrefix(
+                            path, DataLayerPaths.WORKOUT_HISTORY_CHUNK_PREFIX
                         )
 
                         if (isStartPath || isChunkPath) {
@@ -2134,12 +2198,14 @@ class DataLayerListenerService : WearableListenerService() {
                             val transactionIdFromPath = if (isStartPath) {
                                 DataLayerPaths.parseTransactionId(
                                     path,
-                                    DataLayerPaths.WORKOUT_HISTORY_START_PREFIX
+                                    if (isReconcileStart) DataLayerPaths.WORKOUT_HISTORY_RECONCILE_START_PREFIX
+                                    else DataLayerPaths.WORKOUT_HISTORY_START_PREFIX
                                 )
                             } else {
                                 DataLayerPaths.parseTransactionId(
                                     path,
-                                    DataLayerPaths.WORKOUT_HISTORY_CHUNK_PREFIX
+                                    if (isReconcileChunk) DataLayerPaths.WORKOUT_HISTORY_RECONCILE_CHUNK_PREFIX
+                                    else DataLayerPaths.WORKOUT_HISTORY_CHUNK_PREFIX
                                 )
                             }
 
@@ -2147,7 +2213,8 @@ class DataLayerListenerService : WearableListenerService() {
                             val chunkIndexFromPath = if (isChunkPath) {
                                 DataLayerPaths.parseChunkIndex(
                                     path,
-                                    DataLayerPaths.WORKOUT_HISTORY_CHUNK_PREFIX
+                                    if (isReconcileChunk) DataLayerPaths.WORKOUT_HISTORY_RECONCILE_CHUNK_PREFIX
+                                    else DataLayerPaths.WORKOUT_HISTORY_CHUNK_PREFIX
                                 )
                             } else {
                                 null
@@ -2174,6 +2241,13 @@ class DataLayerListenerService : WearableListenerService() {
                             }
                             val hasActiveTransaction = WorkoutHistoryInboundStatePolicy
                                 .hasActiveTransaction(currentTransactionState)
+
+                            if (isChunkPath && hasActiveTransaction &&
+                                isReconcileChunk != inboundHistoryReconciliationOnly
+                            ) {
+                                Log.w("WorkoutSync", "Ignoring history chunk from a different transfer mode")
+                                return@forEach
+                            }
 
                             if (
                                 WorkoutHistoryInboundStatePolicy.shouldIgnoreTerminalReplay(
@@ -2246,6 +2320,7 @@ class DataLayerListenerService : WearableListenerService() {
                                 // Session profile travels with the start item; absent means the
                                 // watch predates profiles. Kept raw; resolved when processing.
                                 inboundHistoryProfileId = dataMap.getString(PROFILE_ID_KEY)
+                                inboundHistoryReconciliationOnly = isReconcileStart
 
                                 Log.d(
                                     "WorkoutSync",

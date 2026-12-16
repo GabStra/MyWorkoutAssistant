@@ -1,5 +1,6 @@
 package com.gabstra.myworkoutassistant.workout
 
+import com.gabstra.myworkoutassistant.composables.SeparatedText
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
@@ -258,7 +259,7 @@ fun ExerciseScreen(
                         textAlign = TextAlign.Center,
                     )
                     activeExerciseContext?.let { contextLabel ->
-                        Text(
+                        SeparatedText(
                             text = contextLabel,
                             modifier = Modifier.fillMaxWidth(),
                             style = MaterialTheme.typography.bodyMedium,

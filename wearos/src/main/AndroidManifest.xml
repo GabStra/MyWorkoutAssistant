@@ -9,7 +9,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
         <uses-permission android:name="android.permission.WAKE_LOCK" />
-        <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
+        <!-- Optional adb-granted permission for the ambient-mode workaround. -->
+        <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" tools:ignore="ProtectedPermissions" />
         <!-- Samsung One UI Watch runs with ignoreOrientationRequest=true (verified on SM-R860
         and SM-L310): the system drops every app orientation request (locked, nosensor and
         portrait all arrive as UNSPECIFIED) and rotates from the wrist sensor, so NO manifest
@@ -78,6 +79,10 @@
             android:name=".DataLayerListenerService"
             android:exported="true"
             android:foregroundServiceType="dataSync">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
+                <data android:scheme="wear" android:host="*" android:pathPrefix="/history/inventory/response-v2" />
+            </intent-filter>
             <intent-filter>
                 <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
                 <data android:scheme="wear" />

@@ -123,7 +123,7 @@ fun WearTonalButton(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text(
+                SeparatedText(
                     modifier = Modifier.fillMaxWidth().heightIn(min = 20.dp),
                     text = text,
                     style = MaterialTheme.typography.labelMedium,
@@ -139,7 +139,7 @@ fun WearTonalButton(
                 )
             }
         } else {
-            Text(
+            SeparatedText(
                 modifier = Modifier.fillMaxWidth(),
                 text = text,
                 textAlign = TextAlign.Center,

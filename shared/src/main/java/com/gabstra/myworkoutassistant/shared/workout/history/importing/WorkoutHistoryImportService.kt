@@ -94,6 +94,9 @@ object WorkoutHistoryImportService {
                     require(existing == incoming) { "Set-history ID ${incoming.id} already exists with different data." }
                 }
             }
+            if (payload.workoutHistories.isNotEmpty()) {
+                historyDao.deleteDeletionTombstones(payload.workoutHistories.map { it.id })
+            }
             ImportResult(insertedHistories, insertedSets)
         }
     }
