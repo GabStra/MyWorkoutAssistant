@@ -78,6 +78,12 @@
     <string name="wear_open_phone_sync">Apri l\'app del telefono e sincronizza per connetterti</string>
     <string name="wear_open_phone_app">Apri app del telefono</string>
     <string name="wear_no_workouts">Nessun allenamento disponibile</string>
+    <string name="wear_dim_brightness">Luminosità attenuata</string>
+    <string name="wear_dim_brightness_lower">Riduci luminosità attenuata</string>
+    <string name="wear_dim_brightness_raise">Aumenta luminosità attenuata</string>
+    <string name="wear_dim_delay">Attenua dopo</string>
+    <string name="wear_dim_delay_shorter">Riduci il tempo prima di attenuare lo schermo</string>
+    <string name="wear_dim_delay_longer">Aumenta il tempo prima di attenuare lo schermo</string>
     <string name="wear_settings">Impostazioni</string>
     <string name="wear_freeform_sensors_header">Sensori per la registrazione libera</string>
     <string name="wear_freeform_sensors_description">I sensori selezionati e le fonti della frequenza cardiaca verranno salvati con la prossima registrazione.</string>

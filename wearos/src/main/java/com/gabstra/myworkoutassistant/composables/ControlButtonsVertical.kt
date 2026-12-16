@@ -131,22 +131,21 @@ fun ControlButtonsVertical(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
                 ) {
-                    // Tighter hit-box than the standard 62.5dp so the edited value keeps its height.
-                    ControlButton(
-                        Icons.Filled.Remove, subtractDescription, Red, isMinusEnabled,
-                        onMinusTap, onMinusLongPress, onMinusCoarse,
-                        iconTint = Color.White,
-                        hitBoxSize = 56.dp,
-                        buttonSize = WearStandardIconButtonSize,
-                        iconSize = WearStandardIconButtonIconSize,
+                    StepControlButton(
+                        increment = false,
+                        contentDescription = subtractDescription,
+                        enabled = isMinusEnabled,
+                        onTap = onMinusTap,
+                        onLongPress = onMinusLongPress,
+                        onCoarse = onMinusCoarse,
                     )
-                    ControlButton(
-                        Icons.Filled.Add, addDescription, Green, isPlusEnabled,
-                        onPlusTap, onPlusLongPress, onPlusCoarse,
-                        iconTint = Color.White,
-                        hitBoxSize = 56.dp,
-                        buttonSize = WearStandardIconButtonSize,
-                        iconSize = WearStandardIconButtonIconSize,
+                    StepControlButton(
+                        increment = true,
+                        contentDescription = addDescription,
+                        enabled = isPlusEnabled,
+                        onTap = onPlusTap,
+                        onLongPress = onPlusLongPress,
+                        onCoarse = onPlusCoarse,
                     )
                 }
                 if (hasSecondaryControls) {
@@ -173,6 +172,30 @@ fun ControlButtonsVertical(
             }
         }
     }
+}
+
+@Composable
+internal fun StepControlButton(
+    increment: Boolean,
+    contentDescription: String,
+    enabled: Boolean,
+    onTap: () -> Unit,
+    onLongPress: () -> Unit = onTap,
+    onCoarse: (() -> Unit)? = null,
+) {
+    ControlButton(
+        icon = if (increment) Icons.Filled.Add else Icons.Filled.Remove,
+        contentDescription = contentDescription,
+        backgroundColor = if (increment) Green else Red,
+        enabled = enabled,
+        onTap = onTap,
+        onLongPress = onLongPress,
+        onCoarse = onCoarse,
+        iconTint = Color.White,
+        hitBoxSize = 56.dp,
+        buttonSize = WearStandardIconButtonSize,
+        iconSize = WearStandardIconButtonIconSize,
+    )
 }
 
 @Composable

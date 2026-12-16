@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import com.gabstra.myworkoutassistant.data.AppViewModel
+import com.gabstra.myworkoutassistant.data.DimmingPreferences
 import com.gabstra.myworkoutassistant.services.ScreenWakeService
 import com.gabstra.myworkoutassistant.data.findActivity
 import kotlinx.coroutines.Job
@@ -30,7 +31,7 @@ import kotlinx.coroutines.launch
  * Window brightness in 0..1 from [Settings.System.SCREEN_BRIGHTNESS] (user/slider value),
  * or [WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE] if unavailable.
  */
-private fun readSystemBrightnessAsWindowOverride(context: Context): Float {
+internal fun readSystemBrightnessAsWindowOverride(context: Context): Float {
     return try {
         val raw = Settings.System.getInt(
             context.contentResolver,
@@ -44,6 +45,12 @@ private fun readSystemBrightnessAsWindowOverride(context: Context): Float {
     }
 }
 
+internal fun dimmedWindowBrightness(percent: Int, awakeBrightness: Float): Float {
+    val target = percent / 100f
+    // A negative override means the system level was unavailable.
+    return if (awakeBrightness >= 0f) minOf(target, awakeBrightness) else target
+}
+
 private val ManagedWindowFlags =
     WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON or
         WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON or
@@ -55,7 +62,6 @@ fun KeepOn(
     appViewModel: AppViewModel,
     keepInteractive: Boolean = true,
     enableDimming: Boolean = false,
-    dimDelay: Long = 30000L, // Delay before dimming the screen
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
@@ -68,7 +74,6 @@ fun KeepOn(
     var dimmingJob by remember { mutableStateOf<Job?>(null) }
 
     val updatedEnableDimming by rememberUpdatedState(enableDimming)
-    val updatedDimDelay by rememberUpdatedState(dimDelay)
     val updatedKeepInteractive by rememberUpdatedState(keepInteractive)
 
     // MainActivity owns show-when-locked/turn-screen-on for the whole activity. KeepOn must
@@ -83,11 +88,6 @@ fun KeepOn(
                 screenBrightness = brightness
             }
         }
-    }
-
-    /** Lock brightness to the current system slider level until in-app dim kicks in. */
-    fun applyAwakeBrightness() {
-        setScreenBrightness(readSystemBrightnessAsWindowOverride(context))
     }
 
     fun applyWindowFlags() {
@@ -155,16 +155,15 @@ fun KeepOn(
             return
         }
 
+        val awakeBrightness = readSystemBrightnessAsWindowOverride(context)
+        setScreenBrightness(awakeBrightness)
         if (updatedEnableDimming) {
-            applyAwakeBrightness()
             dimmingJob = scope.launch {
-                delay(updatedDimDelay)
-                // Keep the display alive but visibly dimmed instead of completely off
-                setScreenBrightness(0.05f)
+                delay(DimmingPreferences.delaySeconds.get(context) * 1_000L)
+                val percent = DimmingPreferences.brightnessPercent.get(context)
+                setScreenBrightness(dimmedWindowBrightness(percent, awakeBrightness))
                 isDimmed = true
             }
-        } else {
-            applyAwakeBrightness()
         }
     }
 

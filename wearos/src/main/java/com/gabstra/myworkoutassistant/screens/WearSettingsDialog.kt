@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,8 +17,10 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -24,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -34,6 +39,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnScope
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnItemScope
@@ -53,7 +59,11 @@ import androidx.wear.compose.material3.lazy.transformedHeight
 import com.gabstra.myworkoutassistant.R
 import com.gabstra.myworkoutassistant.samsung.rememberSamsungHeartRateAvailable
 import com.gabstra.myworkoutassistant.composables.ButtonWithText
+import com.gabstra.myworkoutassistant.composables.StepControlButton
 import com.gabstra.myworkoutassistant.composables.WearTonalContentButton
+import com.gabstra.myworkoutassistant.composables.dimmedWindowBrightness
+import com.gabstra.myworkoutassistant.composables.readSystemBrightnessAsWindowOverride
+import com.gabstra.myworkoutassistant.data.DimmingPreferences
 import com.gabstra.myworkoutassistant.data.FreeformHeartRateSource
 import com.gabstra.myworkoutassistant.data.FreeformHeartRateSourceCatalog
 import com.gabstra.myworkoutassistant.data.FreeformSensorPreferences
@@ -62,6 +72,7 @@ import com.gabstra.myworkoutassistant.repository.MotionSensorRepository
 import com.gabstra.myworkoutassistant.shared.MediumDarkGray
 import com.gabstra.myworkoutassistant.shared.motion.MotionSensorType
 import com.gabstra.myworkoutassistant.shared.profile.Profiles
+import kotlinx.coroutines.delay
 
 /**
  * Outer horizontal inset for the settings list. This deliberately stays below the scaffold's
@@ -282,6 +293,20 @@ fun WearSettingsDialog(
                     }
 
                     item {
+                        DimBrightnessControl(Modifier.fillMaxWidth().transformedSettingsItem(this, spec))
+                    }
+                    item {
+                        DimmingSettingControl(
+                            modifier = Modifier.fillMaxWidth().transformedSettingsItem(this, spec),
+                            setting = DimmingPreferences.delaySeconds,
+                            title = stringResource(R.string.wear_dim_delay),
+                            decreaseDescription = stringResource(R.string.wear_dim_delay_shorter),
+                            increaseDescription = stringResource(R.string.wear_dim_delay_longer),
+                            formatValue = { "${it}s" },
+                        )
+                    }
+
+                    item {
                         Text(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -412,6 +437,94 @@ fun WearSettingsDialog(
         ProfilePickerDialog(
             onDismiss = { showProfilePicker = false },
         )
+    }
+}
+
+@Composable
+private fun DimBrightnessControl(modifier: Modifier) {
+    val context = LocalContext.current
+    var previewPercent by remember { mutableStateOf<Int?>(null) }
+
+    // The settings dialog owns the visible window, not the workout activity.
+    val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+    previewPercent?.let { selected ->
+        if (window != null) {
+            DisposableEffect(window) {
+                val previous = window.attributes.screenBrightness
+                onDispose {
+                    window.attributes = window.attributes.apply { screenBrightness = previous }
+                }
+            }
+            LaunchedEffect(window, selected) {
+                val awake = readSystemBrightnessAsWindowOverride(context)
+                window.attributes = window.attributes.apply {
+                    screenBrightness = dimmedWindowBrightness(selected, awake)
+                }
+                delay(3_000L)
+                previewPercent = null
+            }
+        }
+    }
+
+    DimmingSettingControl(
+        modifier = modifier,
+        setting = DimmingPreferences.brightnessPercent,
+        title = stringResource(R.string.wear_dim_brightness),
+        decreaseDescription = stringResource(R.string.wear_dim_brightness_lower),
+        increaseDescription = stringResource(R.string.wear_dim_brightness_raise),
+        formatValue = { "$it%" },
+        onChanged = { previewPercent = it },
+    )
+}
+
+@Composable
+private fun DimmingSettingControl(
+    modifier: Modifier,
+    setting: DimmingPreferences.Setting,
+    title: String,
+    decreaseDescription: String,
+    increaseDescription: String,
+    formatValue: (Int) -> String,
+    onChanged: (Int) -> Unit = {},
+) {
+    val context = LocalContext.current
+    val levels = setting.levels
+    var value by remember(context, setting) { mutableIntStateOf(setting.get(context)) }
+
+    fun adjust(delta: Int) {
+        val next = value + delta
+        if (next !in levels) return
+        setting.set(context, next)
+        value = next
+        onChanged(next)
+    }
+
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall,
+            textAlign = TextAlign.Center,
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            StepControlButton(
+                increment = false,
+                contentDescription = decreaseDescription,
+                enabled = value > levels.first,
+                onTap = { adjust(-levels.step) },
+            )
+            Text(
+                modifier = Modifier.widthIn(min = 54.dp),
+                text = formatValue(value),
+                style = MaterialTheme.typography.labelLarge,
+                textAlign = TextAlign.Center,
+            )
+            StepControlButton(
+                increment = true,
+                contentDescription = increaseDescription,
+                enabled = value < levels.last,
+                onTap = { adjust(levels.step) },
+            )
+        }
     }
 }
 

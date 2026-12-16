@@ -77,6 +77,12 @@
 <string name="wear_open_phone_sync">Open the phone app and sync to connect</string>
 <string name="wear_open_phone_app">Open phone app</string>
 <string name="wear_no_workouts">No workouts available</string>
+<string name="wear_dim_brightness">Dimmed brightness</string>
+<string name="wear_dim_brightness_lower">Decrease dimmed brightness</string>
+<string name="wear_dim_brightness_raise">Increase dimmed brightness</string>
+<string name="wear_dim_delay">Dim after</string>
+<string name="wear_dim_delay_shorter">Shorten dimming delay</string>
+<string name="wear_dim_delay_longer">Lengthen dimming delay</string>
 <string name="wear_settings">Settings</string>
 <string name="wear_freeform_sensors_header">Freeform recording sensors</string>
 <string name="wear_freeform_sensors_description">Selected sensors and heart-rate sources are saved with the next recording.</string>
