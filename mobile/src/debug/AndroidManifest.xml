@@ -6,6 +6,8 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application>
+        <activity android:name="com.gabstra.myworkoutassistant.preview.PhonePopupPreviewActivity"
+            android:exported="true" />
         <service
             android:name="com.gabstra.myworkoutassistant.insights.InsightProbeService"
             android:exported="false"
