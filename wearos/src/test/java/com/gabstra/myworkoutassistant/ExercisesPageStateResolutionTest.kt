@@ -7,7 +7,6 @@ import com.gabstra.myworkoutassistant.composables.workout.pages.buildExercisesPa
 import com.gabstra.myworkoutassistant.composables.workout.pages.resolveExercisesPageActiveState
 import com.gabstra.myworkoutassistant.composables.workout.pages.resolveExercisesPageCurrentItemIndex
 import com.gabstra.myworkoutassistant.composables.workout.pages.resolveExercisesPageDisplayCounter
-import com.gabstra.myworkoutassistant.composables.workout.pages.resolveExercisesPageFirstSetListItemIndex
 import com.gabstra.myworkoutassistant.composables.workout.pages.resolveExercisesPageScrollTargetIndex
 import com.gabstra.myworkoutassistant.composables.workout.pages.resolveExercisesPageItemIndex
 import com.gabstra.myworkoutassistant.shared.workout.display.toExerciseSetDisplayRowOrNull
@@ -36,24 +35,9 @@ import java.util.UUID
 class ExercisesPageStateResolutionTest {
 
     @Test
-    fun `superset member item shifts first set list index`() {
-        assertEquals(0, resolveExercisesPageScrollTargetIndex(firstSetListItemIndex = 1, selectedSetIndex = 0))
-        assertEquals(1, resolveExercisesPageFirstSetListItemIndex(hasSupersetMemberNamesItem = false))
-        assertEquals(2, resolveExercisesPageFirstSetListItemIndex(hasSupersetMemberNamesItem = true))
-        assertEquals(
-            1,
-            resolveExercisesPageScrollTargetIndex(
-                firstSetListItemIndex = 2,
-                selectedSetIndex = 0,
-            ),
-        )
-        assertEquals(
-            3,
-            resolveExercisesPageScrollTargetIndex(
-                firstSetListItemIndex = 2,
-                selectedSetIndex = 1,
-            ),
-        )
+    fun `first set shows the scrolling header and later sets target their own row`() {
+        assertEquals(0, resolveExercisesPageScrollTargetIndex(selectedSetIndex = 0))
+        assertEquals(2, resolveExercisesPageScrollTargetIndex(selectedSetIndex = 1))
     }
 
     @Test

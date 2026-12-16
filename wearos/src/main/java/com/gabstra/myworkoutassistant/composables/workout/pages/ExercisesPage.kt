@@ -127,17 +127,9 @@ import kotlin.math.sqrt
 private fun resolveExerciseOrSupersetId(viewModel: AppViewModel, exerciseId: UUID): UUID =
     viewModel.supersetIdByExerciseId[exerciseId] ?: exerciseId
 
-internal fun resolveExercisesPageFirstSetListItemIndex(hasSupersetMemberNamesItem: Boolean): Int =
-    1 + if (hasSupersetMemberNamesItem) 1 else 0
-
-internal fun resolveExercisesPageScrollTargetIndex(
-    firstSetListItemIndex: Int,
-    selectedSetIndex: Int,
-): Int = if (selectedSetIndex <= 0) {
-    firstSetListItemIndex - 1
-} else {
-    firstSetListItemIndex + selectedSetIndex
-}
+// Both single exercises and supersets start with one scrolling title and table header item.
+internal fun resolveExercisesPageScrollTargetIndex(selectedSetIndex: Int): Int =
+    if (selectedSetIndex <= 0) 0 else selectedSetIndex + 1
 
 private fun getRepresentativeExercise(viewModel: AppViewModel, exerciseOrSupersetId: UUID): Exercise {
     val supersetExercises = viewModel.exercisesBySupersetId[exerciseOrSupersetId]
@@ -808,9 +800,6 @@ private fun ExerciseStep(
                 exerciseId = pageItem.representativeExercise.id,
             ).isNotEmpty()
     }
-    // The names and table header share the item immediately before the first set.
-    val hasSupersetMemberNamesItem = selectedPageItem is ExercisesPageItem.SupersetPage
-    val firstSetListItemIndex = resolveExercisesPageFirstSetListItemIndex(hasSupersetMemberNamesItem)
     val selectedPageCurrentSet = resolvePageCurrentSet(selectedPageItem, activeWorkoutState)
     val selectedPagePreparedRowsKey = remember(
         selectedPageItem,
@@ -851,20 +840,10 @@ private fun ExerciseStep(
             null
         }
     }
-    val targetItemIndex = remember(
-        selectedPageItem,
-        selectedPagePreparedRows,
-        firstSetListItemIndex,
-        selectedPageHasDisplayableRows,
-    ) {
-        when {
-            selectedPageItem is ExercisesPageItem.RestPage -> firstSetListItemIndex
-            !selectedPageHasDisplayableRows || selectedPagePreparedRows == null -> null
-            else -> resolveExercisesPageScrollTargetIndex(
-                firstSetListItemIndex = firstSetListItemIndex,
-                selectedSetIndex = selectedPagePreparedRows.setIndex,
-            )
-        }
+    val targetItemIndex = when {
+        selectedPageItem is ExercisesPageItem.RestPage -> 1 // After the fixed header spacer.
+        !selectedPageHasDisplayableRows || selectedPagePreparedRows == null -> null
+        else -> resolveExercisesPageScrollTargetIndex(selectedPagePreparedRows.setIndex)
     }
     val transformationSpec = rememberTransformationSpec(
         ResponsiveTransformationSpec.smallScreen(
@@ -893,10 +872,10 @@ private fun ExerciseStep(
     val isSelectedPageScrollable = selectedPageItem !is ExercisesPageItem.RestPage
     val titleStyle = exercisePageTitleStyle()
     val titleHeightDp = rememberTitleHeight(titleStyle)
-    val headerOverlayHeightDp = when (selectedPageItem) {
-        is ExercisesPageItem.ExercisePage -> 0.dp
-        is ExercisesPageItem.SupersetPage -> titleHeightDp
-        is ExercisesPageItem.RestPage -> titleHeightDp + 18.dp
+    val headerOverlayHeightDp = if (selectedPageItem is ExercisesPageItem.RestPage) {
+        titleHeightDp + 18.dp
+    } else {
+        0.dp
     }
     val setsViewerDescription = stringResource(R.string.page_exercises_cd_sets_viewer)
 
@@ -1050,22 +1029,24 @@ private fun ExerciseStep(
                     verticalArrangement = Arrangement.spacedBy(itemSpacingDp, Alignment.Top),
                     contentPadding = listContentPadding
                 ) {
-                    if (hasSupersetMemberNamesItem) {
-                        InvisibleListSpacer(headerOverlayHeightDp)
-                    }
                     item {
                         Column(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            if (selectedPageItem is ExercisesPageItem.ExercisePage) {
-                                ExerciseNameText(
-                                    text = selectedPageItem.exercise.name,
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = titleInset),
-                                    style = titleStyle,
-                                    maxLines = Int.MAX_VALUE,
-                                )
-                            } else if (selectedPageItem is ExercisesPageItem.SupersetPage) {
+                            val title = if (selectedPageItem is ExercisesPageItem.SupersetPage) {
+                                stringResource(R.string.page_exercises_superset)
+                            } else {
+                                selectedPageItem.representativeExercise.name
+                            }
+                            ExerciseNameText(
+                                text = title,
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = titleInset),
+                                style = titleStyle,
+                                maxLines = Int.MAX_VALUE,
+                            )
+                            if (selectedPageItem is ExercisesPageItem.SupersetPage) {
+                                Spacer(Modifier.height(itemSpacingDp))
                                 selectedPageItem.exercises.forEach { exercise ->
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
@@ -1115,7 +1096,7 @@ private fun ExerciseStep(
             }
         }
 
-        if (selectedPageItem !is ExercisesPageItem.ExercisePage) {
+        if (selectedPageItem is ExercisesPageItem.RestPage) {
             Column(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
@@ -1128,13 +1109,8 @@ private fun ExerciseStep(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
-                val title = if (selectedPageItem is ExercisesPageItem.SupersetPage) {
-                    stringResource(R.string.page_exercises_superset)
-                } else {
-                    stringResource(R.string.page_exercises_rest_title)
-                }
                 ScalableFadingText(
-                    text = title,
+                    text = stringResource(R.string.page_exercises_rest_title),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = titleInset)
@@ -1142,9 +1118,7 @@ private fun ExerciseStep(
                     style = titleStyle,
                     minTextSize = titleStyle.fontSize * 0.8f,
                 )
-                if (selectedPageItem is ExercisesPageItem.RestPage) {
-                    RestSetsTableHeader(modifier = Modifier)
-                }
+                RestSetsTableHeader(modifier = Modifier)
             }
         }
     }
