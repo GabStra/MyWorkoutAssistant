@@ -966,18 +966,13 @@ private fun ExerciseStep(
         val listViewportModifier = Modifier
             .fillMaxSize()
             .drawWithCache {
-                // Fade only overflowing rows, never the pinned controls or the scroll track.
-                val top = topSection.toPx()
+                // Fade overflowing rows only where they meet the footer.
                 val bottom = size.height - footerMaskHeight.toPx()
                 val fade = 9.dp.toPx()
                 val band = Size(size.width, fade)
-                val upper = Brush.verticalGradient(listOf(surface, Color.Transparent), top, top + fade)
                 val lower = Brush.verticalGradient(listOf(Color.Transparent, surface), bottom - fade, bottom)
                 onDrawWithContent {
                     drawContent()
-                    if (transformingLazyColumnState.canScrollBackward) {
-                        drawRect(upper, topLeft = Offset(0f, top), size = band)
-                    }
                     if (transformingLazyColumnState.canScrollForward) {
                         drawRect(lower, topLeft = Offset(0f, bottom - fade), size = band)
                     }
