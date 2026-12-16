@@ -15,7 +15,10 @@ check(versionPropsFile.isFile) {
 }
 val versionProps = Properties().apply { load(versionPropsFile.inputStream()) }
 extra["appVersionCode"] = versionProps.getProperty("VERSION_CODE").toInt()
-extra["appVersionName"] = versionProps.getProperty("VERSION_NAME")
+val commitHash = providers.exec {
+    commandLine("git", "rev-parse", "--short", "HEAD")
+}.standardOutput.asText.get().trim()
+extra["appVersionName"] = "${versionProps.getProperty("VERSION_NAME")}-$commitHash"
 
 val keystorePropsFile = rootProject.file("keystore.properties")
 val keystoreProps = Properties().apply {
