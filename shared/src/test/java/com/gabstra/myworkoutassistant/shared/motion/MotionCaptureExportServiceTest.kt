@@ -15,6 +15,7 @@ class MotionCaptureExportServiceTest {
         val root = Files.createTempDirectory("motion-export-test").toFile()
         val sessionDirectory = File(root, "session").apply { mkdirs() }
         File(sessionDirectory, "chunk_00001.csv").writeText("sensorType\nACCELEROMETER\n")
+        File(sessionDirectory, SHADOW_REPS_FILE).writeText("estimated,confirmed\n8,9\n")
         File(sessionDirectory, "events.csv").writeText(
             "eventType,epochTimeMs,elapsedRealtimeNanos,stateName,exerciseId,exerciseName," +
                 "setId,setIndex,exerciseType,noRepExpected,segmentId,reviewStatus,notes\n" +
@@ -78,6 +79,7 @@ class MotionCaptureExportServiceTest {
 
         assertTrue(File(exportDirectory, "metadata.json").exists())
         assertTrue(File(exportDirectory, "events.csv").exists())
+        assertEquals("estimated,confirmed\n8,9\n", File(exportDirectory, SHADOW_REPS_FILE).readText())
         assertTrue(File(exportDirectory, "chunk_00001.csv").exists())
         assertEquals(2, metadata.schemaVersion)
         assertEquals("events.csv", metadata.eventsFile)

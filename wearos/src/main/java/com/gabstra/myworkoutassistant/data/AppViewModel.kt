@@ -554,6 +554,25 @@ open class AppViewModel : WorkoutViewModel() {
         motionCaptureCoordinator?.onPaused()
     }
 
+    /** Only explicit confirmations, not lifecycle flushes or add-set actions, are labels. */
+    fun storeConfirmedSet() {
+        val state = workoutState.value as? WorkoutState.Set
+        if (state != null) recordShadowConfirmation(state)
+        storeSetData()
+    }
+
+    private fun recordShadowConfirmation(state: WorkoutState.Set) {
+        try {
+            val exercise = exercisesById[state.exerciseId] ?: return
+            val history = latestSetHistoriesByExerciseId[state.exerciseId].orEmpty()
+                .firstOrNull { !it.skipped && it.workoutHistoryId != currentWorkoutHistory?.id &&
+                    (it.setId == state.set.id || it.order == state.setIndex) }
+            motionCaptureCoordinator?.recordShadowConfirmation(state, exercise, history?.setData)
+        } catch (error: Exception) {
+            Log.w(TAG, "Shadow recording unavailable", error)
+        }
+    }
+
     suspend fun stopMotionCaptureForExit() {
         motionCaptureCoordinator?.onWorkoutExited()
     }

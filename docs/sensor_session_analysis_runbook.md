@@ -14,6 +14,35 @@ Optional: "Motion dataset: On/Off" on the workout detail screen disables capture
 marks a session as deliberately started (stored as `userInitiated` in the session
 metadata). Turning it off stops capture mid-workout (session is marked ABANDONED).
 
+## Shadow rep comparisons
+
+With workout motion capture enabled, confirm weight and bodyweight sets as usual.
+Wear queues estimation locally when you confirm. It does not display a suggestion,
+prefill reps, change progression, or start additional sensors. Warm-ups, calibration
+sets, skips, timers and freeform recordings aren't training examples. Full detail
+offers the most sensor views; Core uses the available subset.
+
+The optional `shadow_reps.csv` in the session export records the original confirmation,
+not any later history edits. `cycles` is the wrist count; `estimated` interprets it
+using earlier history and exercise cues. `inferred_alternation` is not an observation
+of the opposite arm. Error is estimated minus confirmed. Blank estimates mean
+abstention (window outside 1–600 seconds, missing coverage or no stable sequence).
+The watch matches strokes on a movement-progress grid rather than assuming a
+cadence. Timestamps still matter for recording coverage, and at least four
+repeatable strokes are needed. An incomplete or noisy signal can still miscount.
+The profile-local watch journal retains up to 96 confirmations per exercise and
+scores sensor views against up to 24 earlier examples, excluding the current workout
+and session. The journal is separate from workout history and is not restored from
+the phone's backup. Use matching Wear and phone builds to retain the report in sync.
+
+From the checkout, extract predictions from a **new full backup** (requires the
+Python analysis dependencies). Without `--shadow-only`, the offline estimator
+instead reconstructs counts, which can differ from the watch.
+
+```powershell
+python -m motion_annotation_pkg.backup_reps "C:\path\to\backup.json" "build\watch-comparisons.csv" --shadow-only
+```
+
 ## Getting the session off the phone
 
 1. Phone → drawer menu → **Advanced → Sensor sessions** — confirm the session arrived

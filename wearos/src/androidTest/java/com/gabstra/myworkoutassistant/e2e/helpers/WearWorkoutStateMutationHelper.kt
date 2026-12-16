@@ -111,8 +111,8 @@ object WearWorkoutStateMutationHelper {
         var invoked = false
 
         withResumedViewModel { viewModel ->
-            val currentState = viewModel.workoutState.value as? WorkoutState.Set ?: return@withResumedViewModel
-            viewModel.storeSetData()
+            if (viewModel.workoutState.value !is WorkoutState.Set) return@withResumedViewModel
+            viewModel.storeConfirmedSet()
             val isDone = viewModel.isNextStateCompleted()
             viewModel.pushAndStoreWorkoutData(
                 isDone = isDone,

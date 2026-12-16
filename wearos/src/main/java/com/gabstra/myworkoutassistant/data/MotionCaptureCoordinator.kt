@@ -38,6 +38,13 @@ import com.gabstra.myworkoutassistant.shared.setdata.BodyWeightSetData
 import com.gabstra.myworkoutassistant.shared.setdata.WeightSetData
 import com.gabstra.myworkoutassistant.shared.workout.state.WorkoutState
 import com.gabstra.myworkoutassistant.reps.RepDetector
+import com.gabstra.myworkoutassistant.reps.ShadowConfirmation
+import com.gabstra.myworkoutassistant.reps.ShadowJournal
+import com.gabstra.myworkoutassistant.reps.ShadowWindow
+import com.gabstra.myworkoutassistant.shared.profile.Profiles
+import com.gabstra.myworkoutassistant.shared.setdata.SetData
+import com.gabstra.myworkoutassistant.shared.workoutcomponents.Exercise
+import java.time.ZoneId
 import com.gabstra.myworkoutassistant.reps.StillnessTracker
 import com.gabstra.myworkoutassistant.repository.MotionSensorRepository
 import com.gabstra.myworkoutassistant.sync.SensorSessionSyncWorker
@@ -387,6 +394,42 @@ class MotionCaptureCoordinator(
      * launched on [scope] could be cancelled before its NonCancellable body starts.
      */
     private val finalizationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    @Volatile private var shadow: ShadowSession? = null
+
+    private inner class ShadowSession(val session: MotionCaptureSessionRecord, profile: File) {
+        val window = ShadowWindow()
+        val confirmations = Channel<ShadowConfirmation>(Channel.UNLIMITED)
+        val worker = finalizationScope.launch {
+            val journal = ShadowJournal(profile, sessionsRootDirectory().resolve(session.sessionDirectoryName))
+            for (input in confirmations) {
+                try {
+                    journal.record(input, window.snapshot(input.start, input.end))
+                } catch (error: Exception) {
+                    Log.w(TAG, "Could not record shadow comparison", error)
+                }
+            }
+        }
+    }
+
+    internal fun recordShadowConfirmation(state: WorkoutState.Set, exercise: Exercise, historical: SetData?) {
+        val current = shadow ?: return
+        if (state.skipped || state.isWarmupSet || state.isCalibrationSet) return
+        val confirmed = repCount(state.currentSetData)?.takeIf { it > 0 } ?: return
+        val segment = activeSegment?.takeIf {
+            it.sessionId == current.session.id && it.autoLabel.setId == state.set.id
+        }
+        val start = state.startTime?.atZone(ZoneId.systemDefault())?.toInstant()?.toEpochMilli()
+            ?: segment?.startedAtEpochMs ?: return
+        val notes = listOfNotNull(exercise.placementNotes, exercise.notes).joinToString(" ")
+        val perSide = state.intraSetTotal == null &&
+            Regex("\\b(per side|each side|per lato)\\b", RegexOption.IGNORE_CASE).containsMatchIn(notes)
+        current.confirmations.trySend(ShadowConfirmation(
+            activeWorkoutHistoryIdProvider() ?: current.session.id, state.exerciseId,
+            exercise.exerciseDefinitionId ?: exercise.recurringExerciseId ?: state.exerciseId,
+            state.set.id, state.setIndex, state.intraSetCounter, start, System.currentTimeMillis(),
+            perSide, repCount(historical), confirmed
+        ))
+    }
     /** Samples buffered for the in-progress chunk; serialized to a binary chunk file on flush. */
     private val pendingChunkSamples = PendingSampleBuffer()
     /** Serializes snapshots, chunk writes and commits so one flush cannot drop another's samples. */
@@ -1289,6 +1332,12 @@ class MotionCaptureCoordinator(
         withContext(Dispatchers.IO) {
             val sessionDirectory = sessionsRootDirectory().resolve(sessionDirectoryName).apply { mkdirs() }
             initializeEventsFile(sessionDirectory)
+            shadow = try {
+                ShadowSession(session, Profiles.activeDirectory(context))
+            } catch (error: Exception) {
+                Log.w(TAG, "Shadow recording unavailable; continuing raw capture", error)
+                null
+            }
         }
         startSensorCollection(session)
         return true
@@ -1376,6 +1425,11 @@ class MotionCaptureCoordinator(
                 stillnessTracker.reset()
                 notifyStillness(true)
                 val sessionBeforeStop = activeSession
+                shadow?.let { current ->
+                    shadow = null
+                    current.confirmations.close()
+                    current.worker.join()
+                }
                 if (sessionBeforeStop != null) {
                     // Flush while the last segment is still open so the final chunk is attached.
                     flushPendingChunk(sessionBeforeStop)
@@ -1718,6 +1772,7 @@ class MotionCaptureCoordinator(
 
     private suspend fun writeSample(sample: MotionSensorSample) {
         val session = activeSession ?: return
+        shadow?.window?.add(sample)
         if (sample.sensorType == repDetectorSensor) {
             repDetector?.addSample(sample.elapsedRealtimeNanos, sample.x, sample.y, sample.z)
             notifyStillness(stillnessTracker.addSample(sample.elapsedRealtimeNanos, sample.x, sample.y, sample.z))
@@ -2039,6 +2094,10 @@ class MotionCaptureCoordinator(
     /** Reps entered for the set that just completed; null for timed sets, skipped data, or non-set states. */
     private fun completedSetReps(state: WorkoutState?): Int? {
         val setData = (state as? WorkoutState.Set)?.currentSetData ?: return null
+        return repCount(setData)
+    }
+
+    private fun repCount(setData: SetData?): Int? {
         return when (setData) {
             is WeightSetData -> setData.actualReps
             is BodyWeightSetData -> setData.actualReps

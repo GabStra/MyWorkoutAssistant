@@ -10,6 +10,7 @@ import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureLabelKind
 import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureSessionEntity
 import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureSessionStatus
 import com.gabstra.myworkoutassistant.shared.motion.MotionSensorType
+import com.gabstra.myworkoutassistant.shared.motion.SHADOW_REPS_FILE
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.delay
@@ -57,6 +58,11 @@ class WearMotionCaptureAutoStartE2ETest : WearBaseE2ETest() {
             ?: error("Motion capture session did not reach COMPLETED after the workout finished")
 
         awaitGzippedChunks(completedSession.sessionDirectoryName, timeoutMs = 15_000)
+        val report = File(context.filesDir, "motion_capture/sessions/${completedSession.sessionDirectoryName}/$SHADOW_REPS_FILE")
+        val lines = report.readLines()
+        val comparison = lines.first().split(',').zip(lines.drop(1).single().split(',')).toMap()
+        require(comparison["confirmed"] == "10" && comparison["session"] == completedSession.id.toString())
+        require(comparison["estimated"].isNullOrEmpty() == comparison["error"].isNullOrEmpty())
         assertObservedSensorsPersisted(completedSession.sensorConfigJson)
     }
 

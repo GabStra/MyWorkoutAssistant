@@ -12,6 +12,7 @@ import com.gabstra.myworkoutassistant.shared.datalayer.MotionCaptureSyncMappings
 import com.gabstra.myworkoutassistant.shared.datalayer.SensorSessionPayloadCodec
 import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureExportMetadata
 import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureSessionFiles
+import com.gabstra.myworkoutassistant.shared.motion.SHADOW_REPS_FILE
 import com.google.android.gms.tasks.Tasks
 import com.google.android.gms.wearable.DataClient
 import com.google.android.gms.wearable.DataMap
@@ -426,7 +427,8 @@ class SensorSessionInboundReceiver(
             val referencedFiles = (
                 metadata.exportedChunkFiles +
                     metadata.coarseReviewedSegments.flatMap { it.chunkFileNames } +
-                    listOf(metadata.eventsFile)
+                    listOf(metadata.eventsFile) +
+                    listOfNotNull(SHADOW_REPS_FILE.takeIf { File(payloadDirectory, it).isFile })
                 ).distinct()
             MotionCaptureSessionFiles.materialize(
                 payloadDirectory = payloadDirectory,

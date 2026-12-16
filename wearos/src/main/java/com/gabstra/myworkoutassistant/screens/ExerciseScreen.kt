@@ -768,7 +768,7 @@ fun ExerciseScreen(
                 shouldResumeTimerAfterDialog = false
 
                 hapticsViewModel.doGentleVibration()
-                viewModel.storeSetData()
+                viewModel.storeConfirmedSet()
 
                 when {
                     state.isAutoRegulationWorkSet -> {

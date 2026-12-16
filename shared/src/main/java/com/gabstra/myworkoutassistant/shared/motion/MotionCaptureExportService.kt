@@ -3,6 +3,8 @@ package com.gabstra.myworkoutassistant.shared.motion
 import com.google.gson.GsonBuilder
 import java.io.File
 
+const val SHADOW_REPS_FILE = "shadow_reps.csv"
+
 data class MotionCaptureExportMetadata(
     val schemaVersion: Int = 2,
     val session: MotionCaptureSessionRecord,
@@ -46,6 +48,10 @@ class MotionCaptureExportService {
                     "setId,setIndex,exerciseType,noRepExpected,segmentId,reviewStatus,notes,actualReps\n"
             )
         }
+        val shadow = File(sessionDirectory, SHADOW_REPS_FILE)
+        val exportedShadow = File(exportDirectory, SHADOW_REPS_FILE)
+        if (shadow.isFile) shadow.copyTo(exportedShadow, overwrite = true)
+        else if (exportedShadow.exists()) exportedShadow.delete()
         val metadata = MotionCaptureExportMetadata(
             session = session,
             sensorConfig = session.sensorConfig,

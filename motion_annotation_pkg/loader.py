@@ -93,8 +93,12 @@ def _load_chunk(path: Path) -> dict[str, np.ndarray]:
             return _decode_binary_chunk(handle.read())
     opener = gzip.open if path.suffix == ".gz" else open
     with opener(path, "rt", encoding="utf-8", newline="") as handle:  # type: ignore[call-overload]
-        reader = csv.DictReader(handle)
-        parsed = [row for row in (_parse_sample_row(raw) for raw in reader) if row is not None]
+        return _decode_csv_chunk(handle)
+
+
+def _decode_csv_chunk(handle):
+    reader = csv.DictReader(handle)
+    parsed = [row for row in (_parse_sample_row(raw) for raw in reader) if row is not None]
     return {
         "sensorType": np.array([row[0] for row in parsed], dtype=str),
         "epochTimeMs": np.array([row[1] for row in parsed], dtype=np.int64),
