@@ -49,7 +49,7 @@ class WearProgressionComparisonPageE2ETest {
         }
 
         assertEquals("82.50", fixture.priorWeightText)
-        assertEquals("85.00", fixture.currentWeightText)
+        assertEquals("85", fixture.currentWeightText)
         assertEquals("8", fixture.priorRepsText)
         assertEquals("9", fixture.currentRepsText)
 

@@ -133,17 +133,17 @@ class WearNoteLimitsVisualE2ETest {
     }
     @Test fun weightWithoutCue() = targetWithoutCue(ExercisePreviewSetType.WEIGHT, "weight-no-cue.png")
     @Test fun bodyWeightWithoutCue() = targetWithoutCue(ExercisePreviewSetType.BODY_WEIGHT, "bodyweight-no-cue.png")
-    private fun editWeightKeepsDecimals(type: ExercisePreviewSetType, initial: String, next: String) {
+    private fun editWeightUsesCompactWholeWeights(type: ExercisePreviewSetType, initial: String, next: String) {
         composeRule.setContent { ExerciseScreenPreviewScenario(ExercisePreviewScenario("edit_$type", type)) }
         composeRule.onNodeWithContentDescription("Weight value: $initial", substring = true)
             .performTouchInput { longClick() }
-        composeRule.onNode(hasText("$initial.00") and hasAnyAncestor(isDialog()), useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNode(hasText(initial) and hasAnyAncestor(isDialog()), useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Add").performClick()
-        composeRule.onNode(hasText("$next.00") and hasAnyAncestor(isDialog()), useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNode(hasText(next) and hasAnyAncestor(isDialog()), useUnmergedTree = true).assertIsDisplayed()
         assertTrue(device.takeScreenshot(File(directory, "weight-edit-$type.png")))
     }
-    @Test fun weightEditingKeepsDecimals() = editWeightKeepsDecimals(ExercisePreviewSetType.WEIGHT, "80", "85")
-    @Test fun bodyWeightEditingKeepsDecimals() = editWeightKeepsDecimals(ExercisePreviewSetType.BODY_WEIGHT, "20", "25")
+    @Test fun weightEditingUsesCompactWholeWeights() = editWeightUsesCompactWholeWeights(ExercisePreviewSetType.WEIGHT, "80", "85")
+    @Test fun bodyWeightEditingUsesCompactWholeWeights() = editWeightUsesCompactWholeWeights(ExercisePreviewSetType.BODY_WEIGHT, "20", "25")
     @Test fun largerScreenKeepsStrengthValuesLargeWithCue() {
         if (device.displayWidth < 430) return
         val showCue = mutableStateOf(false)

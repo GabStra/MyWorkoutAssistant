@@ -66,7 +66,7 @@ class WearWorkoutHorizontalPageBackE2ETest : WearBaseE2ETest() {
     }
 
     private fun assertExerciseDetailVisible() {
-        require(device.wait(Until.hasObject(By.text("100.00")), 3_000)) {
+        require(device.wait(Until.hasObject(By.text("100")), 3_000)) {
             "Exercise detail did not reappear after Back"
         }
     }

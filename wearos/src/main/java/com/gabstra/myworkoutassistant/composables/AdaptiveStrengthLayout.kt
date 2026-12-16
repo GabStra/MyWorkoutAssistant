@@ -15,12 +15,6 @@ import androidx.compose.ui.unit.sp
 import androidx.wear.compose.material3.MaterialTheme
 import java.util.UUID
 
-private val WholeWeightFraction = Regex("(?<=\\d)\\.00(?=\\s|$)")
-
-/** Preserve equipment-specific suffixes and keep fixed precision while editing. */
-internal fun strengthWeightLabel(formattedWeight: String, isEditing: Boolean): String =
-    if (isEditing) formattedWeight else formattedWeight.replace(WholeWeightFraction, "")
-
 /** Use the largest value size that fits the available cue-constrained viewport. */
 @Composable
 internal fun rememberAdaptiveStrengthLayout(setId: UUID, hasCue: Boolean): Pair<ScrollState, Int> {

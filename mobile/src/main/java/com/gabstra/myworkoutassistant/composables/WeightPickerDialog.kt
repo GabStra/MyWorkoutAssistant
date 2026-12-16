@@ -24,7 +24,7 @@ import com.gabstra.myworkoutassistant.R
 import com.gabstra.myworkoutassistant.Spacing
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.font.FontWeight
-import java.util.Locale
+import com.gabstra.myworkoutassistant.shared.formatWeight
 
 @Composable
 fun WeightPickerDialog(
@@ -44,7 +44,7 @@ fun WeightPickerDialog(
                     Text(
                         text = stringResource(
                             R.string.picker_current_weight,
-                            String.format(Locale.US, "%.2f", selectedWeight)
+                            formatWeight(selectedWeight)
                         ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.tertiaryContent
@@ -89,7 +89,7 @@ fun WeightPickerDialog(
                             val isSelected = selectedWeight != null && selectedWeight == weight
                             val weightText = stringResource(
                                 R.string.picker_weight_kg,
-                                String.format(Locale.US, "%.2f", weight)
+                                formatWeight(weight)
                             )
                             val showsDistinctWeightText = label.trim() != weightText
 

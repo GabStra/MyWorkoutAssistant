@@ -62,6 +62,7 @@ import java.security.MessageDigest
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.util.Locale
 import java.util.UUID
 import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
@@ -1402,12 +1403,9 @@ fun List<Double>.coefficientOfVariation(): Double {
 }
 
 
-fun formatWeight(weight:Double): String {
-/*    if (weight % 1.0 == 0.0) {
-        return weight.toInt().toString()
-    }*/
-
-    return "%.2f".format(weight).replace(",", ".")
+fun formatWeight(weight: Double): String {
+    val label = String.format(Locale.US, "%.2f", weight).removeSuffix(".00")
+    return if (label == "-0") "0" else label
 }
 
 fun <T> removeRestAndRestPause(

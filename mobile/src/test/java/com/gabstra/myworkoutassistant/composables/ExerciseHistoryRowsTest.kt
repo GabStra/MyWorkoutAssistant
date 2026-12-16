@@ -25,8 +25,8 @@ class ExerciseHistoryRowsTest {
             equipment = null,
         )
         assertEquals("—", display(0.0))
-        assertEquals("5.00", display(5.0))
-        assertEquals("-5.00", display(-5.0))
+        assertEquals("5", display(5.0))
+        assertEquals("-5", display(-5.0))
     }
 
     @Test

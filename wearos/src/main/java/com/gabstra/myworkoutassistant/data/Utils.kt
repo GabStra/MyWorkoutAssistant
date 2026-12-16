@@ -41,6 +41,7 @@ import androidx.wear.compose.material3.MaterialTheme
 import com.gabstra.myworkoutassistant.DataLayerListenerService
 import com.gabstra.myworkoutassistant.R
 import com.gabstra.myworkoutassistant.composables.rememberWearCoroutineScope
+import com.gabstra.myworkoutassistant.shared.formatWeight
 import com.gabstra.myworkoutassistant.shared.ErrorLog
 import com.gabstra.myworkoutassistant.shared.MediumDarkGray
 import com.gabstra.myworkoutassistant.shared.WorkoutHistoryStore
@@ -1884,14 +1885,6 @@ fun getValueInRange(startAngle: Float, endAngle: Float, percentage: Float): Floa
 
 fun FormatWeightForSetScreen(equipment: WeightLoadedEquipment, weight: Double): String {
     if(weight <= 0) return "-"
-
-    fun formatWeight(weight:Double): String {
-        if (weight % 1.0 == 0.0) {
-            return weight.toInt().toString()
-        }
-
-        return "%.2f".format(weight).replace(",", ".")
-    }
 
     return when (equipment) {
         is Barbell -> {

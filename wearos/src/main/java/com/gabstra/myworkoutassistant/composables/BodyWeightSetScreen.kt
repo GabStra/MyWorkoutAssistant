@@ -388,7 +388,7 @@ fun BodyWeightSetScreen(
     fun WeightRow(modifier: Modifier = Modifier, style: TextStyle, text: String? = null) {
         val weightValueDescription = stringResource(R.string.components_semantics_weight_value)
         val weightText = text ?: if (currentSetData.additionalWeight != 0.0) {
-            strengthWeightLabel(equipment!!.formatWeight(currentSetData.additionalWeight), isEditing = isInEditMode)
+            equipment!!.formatWeight(currentSetData.additionalWeight)
         } else {
             stringResource(R.string.set_body_weight_abbrev)
         }
@@ -471,7 +471,7 @@ fun BodyWeightSetScreen(
         val repsHeader = stringResource(R.string.set_label_reps)
         val bodyWeightAbbrev = stringResource(R.string.set_body_weight_abbrev)
         val weightText = if (shouldShowWeights && currentSetData.additionalWeight != 0.0) {
-            strengthWeightLabel(equipment!!.formatWeight(currentSetData.additionalWeight), isEditing = isInEditMode)
+            equipment!!.formatWeight(currentSetData.additionalWeight)
         } else {
             bodyWeightAbbrev
         }

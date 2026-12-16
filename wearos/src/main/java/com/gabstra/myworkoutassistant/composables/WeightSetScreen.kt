@@ -391,10 +391,8 @@ fun WeightSetScreen(
     fun WeightRow(modifier: Modifier = Modifier, style: TextStyle, text: String? = null) {
         // Synced phone exercises may have no equipment assigned. Fall back to the plain
         // kilogram value instead of crashing when the set screen opens.
-        val weightText = text ?: strengthWeightLabel(
-            equipment?.formatWeight(currentSetData.getWeight())
-                ?: formatWeight(currentSetData.getWeight()), isEditing = isInEditMode,
-        )
+        val weightText = text ?: equipment?.formatWeight(currentSetData.getWeight())
+            ?: formatWeight(currentSetData.getWeight())
         val weightDeltaText = historicalSetDifference.weightText
         val weightValueDescription = stringResource(R.string.components_semantics_weight_value)
         val focusWeightLabel = stringResource(R.string.set_action_focus_weight)
@@ -466,10 +464,8 @@ fun WeightSetScreen(
         val compactScreen = LocalConfiguration.current.screenWidthDp <= 200
         val weightHeader = stringResource(R.string.set_label_weight_kg)
         val repsHeader = stringResource(R.string.set_label_reps)
-        val weightText = strengthWeightLabel(
-            equipment?.formatWeight(currentSetData.getWeight()) ?: formatWeight(currentSetData.getWeight()),
-            isEditing = isInEditMode,
-        )
+        val weightText = equipment?.formatWeight(currentSetData.getWeight())
+            ?: formatWeight(currentSetData.getWeight())
         val repsText = "${currentSetData.actualReps}"
         val columnSpacing = if (compactScreen) 12.dp else 16.dp
         Column (
