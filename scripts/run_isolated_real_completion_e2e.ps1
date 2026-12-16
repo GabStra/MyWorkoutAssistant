@@ -1,4 +1,5 @@
 param(
+ [switch]$ReviewCorrection,
  [Parameter(Mandatory)][string]$PhoneEmulatorSerial,
  [Parameter(Mandatory)][string]$WearEmulatorSerial,
  [Parameter(Mandatory)][string]$ExpectedPhoneAvdName,
@@ -56,11 +57,23 @@ Install-Test $PhoneEmulatorSerial 'mobile-debug.apk'
 Install-Test $PhoneEmulatorSerial 'mobile-debug-androidTest.apk'
 Install-Test $WearEmulatorSerial 'wearos-debug.apk'
 Install-Test $WearEmulatorSerial 'wearos-debug-androidTest.apk'
-Wear-Test 'WearRealCompletionSyncSeedE2ETest' 'seedIsolatedWorkout'
+if ($ReviewCorrection) {
+ Wear-Test 'ReviewFixtureSeedE2ETest' 'seedReviewFixtureForPairedPhone'
+} else {
+ Wear-Test 'WearRealCompletionSyncSeedE2ETest' 'seedIsolatedWorkout'
+}
 $json = Read-WearFixture 'real-completion-fixture.json'
 if (!$json) { throw 'Isolated workout fixture could not be read' }
 $b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($json)).TrimEnd('=').Replace('+','-').Replace('/','_')
 Phone-Test 'PhoneRealCompletionSyncE2ETest' 'seedIsolatedWorkout' @('-e','fixture_b64',$b64)
+if ($ReviewCorrection) {
+ Wear-Test 'WearCompletionVsLastE2ETest' 'completionReview_correctsOneSetWithoutReplayingCompletion'
+ $history = (Read-WearFixture 'real-completion-history.txt').Trim()
+ if ($history -notmatch '^[0-9a-fA-F-]{36}$') { throw 'Missing corrected history ID' }
+ Phone-Test 'PhoneRealCompletionSyncE2ETest' 'verifyCorrectedCompletion' @('-e','history_id',$history)
+ Write-Output "Verified corrected history on paired phone. Evidence: $evidence"
+ return
+}
 Wear-Test 'WearRealCompletionSyncE2ETest' 'completeWorkoutAndVerifyJournal'
 $history = (Read-WearFixture 'real-completion-history.txt').Trim()
 if ($history -notmatch '^[0-9a-fA-F-]{36}$') { throw 'Missing real completed history ID' }
@@ -70,5 +83,34 @@ Phone-Test 'PhoneRealCompletionSyncE2ETest' 'verifyCompletedHistoryArrived' @('-
 Phone-Test 'MultiProfilePairedSyncE2ETest' 'captureManualSyncWorkBaseline'
 Phone-Test 'MultiProfilePairedSyncE2ETest' 'triggerIsolatedManualSyncAndWait'
 Wear-Test 'WearRealCompletionSyncSeedE2ETest' 'verifyCompletionJournalRetired'
+Phone-Test 'PhoneRealCompletionSyncE2ETest' 'recordBaselineBeforeHistoricalRecovery'
+Wear-Test 'WearRealCompletionSyncSeedE2ETest' 'createUnqueuedHistoricalWorkout'
+foreach ($serial in @($PhoneEmulatorSerial, $WearEmulatorSerial)) {
+ & $adb -s $serial shell log -t HistoryRecovery "inventory-e2e-$runId"
+ if ($LASTEXITCODE -ne 0) { throw 'Could not mark compact-inventory log baseline' }
+}
+Wear-Test 'WearRealCompletionSyncSeedE2ETest' 'requestHistoricalInventory'
+Phone-Test 'PhoneRealCompletionSyncE2ETest' 'verifyUnqueuedHistoricalRecovery'
+foreach ($entry in @(@($PhoneEmulatorSerial, 'Sent compact history inventory'), @($WearEmulatorSerial, 'Received compact history inventory'))) {
+ $lines = @(& $adb -s $entry[0] logcat -d -v brief 'HistoryRecovery:D' '*:S')
+ $marker = -1
+ for ($i = 0; $i -lt $lines.Count; $i++) { if ($lines[$i] -match "inventory-e2e-$runId") { $marker = $i } }
+ if ($marker -lt 0 -or -not (@($lines | Select-Object -Skip ($marker + 1)) -match [regex]::Escape($entry[1]))) {
+  throw "Compact history inventory was not observed on $($entry[0])"
+ }
+}
+Phone-Test 'PhoneRealCompletionSyncE2ETest' 'removeHistoricalDetailsForRecoveryTest'
+Phone-Test 'MultiProfilePairedSyncE2ETest' 'captureManualSyncWorkBaseline'
+Phone-Test 'MultiProfilePairedSyncE2ETest' 'triggerIsolatedManualSyncAndWait'
+Phone-Test 'PhoneRealCompletionSyncE2ETest' 'verifyUnqueuedHistoricalRecovery'
+Wear-Test 'WearRealCompletionSyncSeedE2ETest' 'rememberHistoricalConflictBaseline'
+Phone-Test 'PhoneRealCompletionSyncE2ETest' 'seedHistoricalConflict'
+Wear-Test 'WearRealCompletionSyncSeedE2ETest' 'requestHistoricalInventoryDirect'
+Phone-Test 'PhoneRealCompletionSyncE2ETest' 'verifyHistoricalConflictFlagged'
+Wear-Test 'WearRealCompletionSyncSeedE2ETest' 'verifyHistoricalConflictUnchanged'
+Phone-Test 'PhoneRealCompletionSyncE2ETest' 'deleteHistoricalWorkoutWithTombstone'
+Phone-Test 'MultiProfilePairedSyncE2ETest' 'captureManualSyncWorkBaseline'
+Phone-Test 'MultiProfilePairedSyncE2ETest' 'triggerIsolatedManualSyncAndWait'
+Wear-Test 'WearRealCompletionSyncSeedE2ETest' 'verifyHistoricalDeletion'
 "history_id=$history" | Set-Content -LiteralPath (Join-Path $evidence 'completed-history.txt')
 Write-Host "REAL_COMPLETION_SYNC_PASS run_id=$runId evidence=$evidence visual_phases=not_tested"

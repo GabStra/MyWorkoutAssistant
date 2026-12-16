@@ -28,8 +28,10 @@ Param(
     [switch]$UseWearGpsInjectionMarkers = $false,
     [switch]$RevokeWearLocationPermissionsBeforeProducer = $false,
     [switch]$RecurringIsolatedMode = $false,
+    [switch]$RecurringLiveMode = $false,
     [switch]$IsolatedPairedMode = $false,
     [switch]$RealCompletionIsolatedMode = $false,
+    [switch]$ReviewCorrectionIsolatedMode = $false,
     [switch]$EndpointAckIsolatedMode = $false,
     [string]$RecurringRunId,
     [string]$WearTestMethod,
@@ -44,10 +46,15 @@ $repoRoot = Split-Path -Parent $scriptRoot
 . (Join-Path $scriptRoot "android_environment.ps1")
 Initialize-AndroidE2EEnvironment -RepoRoot $repoRoot | Out-Null
 
+if ($RecurringLiveMode) {
+    & (Join-Path $scriptRoot 'run_recurring_live_sync.ps1') -Phone $PhoneEmulatorSerial -Watch $WearEmulatorSerial
+    return
+}
+
 # The general cross-device scenario below intentionally resets device history and may uninstall
 # apps on retry. Recurring-data verification uses a separate emulator-only path that preserves
 # all device app data and cleans only its run-scoped profile/rows.
-if ($IsolatedPairedMode -or $RealCompletionIsolatedMode -or $EndpointAckIsolatedMode) {
+if ($ReviewCorrectionIsolatedMode -or $IsolatedPairedMode -or $RealCompletionIsolatedMode -or $EndpointAckIsolatedMode) {
     if ($AppPackage -ne 'com.gabstra.myworkoutassistant.syncsafe' -or !$PhoneEmulatorSerial -or !$WearEmulatorSerial -or !$PhoneAvdName -or !$WearAvdName) {
         throw 'Isolated paired mode requires the syncsafe package and explicit emulator serials and AVD names.'
     }
@@ -82,8 +89,8 @@ if ($IsolatedPairedMode -or $RealCompletionIsolatedMode -or $EndpointAckIsolated
     }
     if ($EndpointAckIsolatedMode) {
         & pwsh -NoProfile -File (Join-Path $scriptRoot 'run_isolated_endpoint_ack_e2e.ps1') -PhoneEmulatorSerial $PhoneEmulatorSerial -WearEmulatorSerial $WearEmulatorSerial -ExpectedPhoneAvdName $PhoneAvdName -ExpectedWearAvdName $WearAvdName -ApkDirectory $isolatedApkDirectory
-    } elseif ($RealCompletionIsolatedMode) {
-        & pwsh -NoProfile -File (Join-Path $scriptRoot 'run_isolated_real_completion_e2e.ps1') -PhoneEmulatorSerial $PhoneEmulatorSerial -WearEmulatorSerial $WearEmulatorSerial -ExpectedPhoneAvdName $PhoneAvdName -ExpectedWearAvdName $WearAvdName -ApkDirectory $isolatedApkDirectory
+    } elseif ($RealCompletionIsolatedMode -or $ReviewCorrectionIsolatedMode) {
+        & pwsh -NoProfile -File (Join-Path $scriptRoot 'run_isolated_real_completion_e2e.ps1') -ReviewCorrection:$ReviewCorrectionIsolatedMode -PhoneEmulatorSerial $PhoneEmulatorSerial -WearEmulatorSerial $WearEmulatorSerial -ExpectedPhoneAvdName $PhoneAvdName -ExpectedWearAvdName $WearAvdName -ApkDirectory $isolatedApkDirectory
     } else {
         & pwsh -NoProfile -File (Join-Path $scriptRoot 'run_multi_profile_paired_sync_e2e.ps1') -PhoneEmulatorSerial $PhoneEmulatorSerial -WearEmulatorSerial $WearEmulatorSerial -ExpectedPhoneAvdName $PhoneAvdName -ExpectedWearAvdName $WearAvdName -AppPackage $AppPackage -ApkDirectory $isolatedApkDirectory
     }

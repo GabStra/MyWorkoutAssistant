@@ -2,6 +2,7 @@ Param(
     [switch]$SmokeOnly,
     [switch]$IsolatedPackage,
     [switch]$IsolatedTimedPackage,
+    [switch]$RecurringLivePackage,
     [string]$TestClass,
     [string]$TestMethod,
     [string]$WearEmulatorSerial,
@@ -77,6 +78,10 @@ function Get-BuildTypePascalCase([string]$buildType) {
 }
 
 function Get-AppPackageForBuildType([string]$buildType) {
+    if ($RecurringLivePackage) {
+        if ($buildType -ne "debug" -or !$SkipAssemble -or !$SkipInstall) { throw 'Live sync requires preinstalled debug APKs.' }
+        return "com.gabstra.myworkoutassistant.rxcheck"
+    }
     if ($IsolatedTimedPackage) {
         if ($buildType -ne "debug" -or !$SkipAssemble -or !$SkipInstall) { throw 'IsolatedTimedPackage requires debug, SkipAssemble and SkipInstall.' }
         return "com.gabstra.myworkoutassistant.timedtest"
@@ -526,10 +531,10 @@ try {
         $timings["assembleSeconds"] = 0.0
     }
 
-    if (-not (Test-Path $appApk)) {
+    if (!$RecurringLivePackage -and -not (Test-Path $appApk)) {
         throw "Missing app APK: $appApk"
     }
-    if (-not (Test-Path $testApk)) {
+    if (!$RecurringLivePackage -and -not (Test-Path $testApk)) {
         throw "Missing androidTest APK: $testApk"
     }
 
@@ -553,7 +558,7 @@ try {
     $exitCode = $result.ExitCode
     $timings["testTimings"] = $result.TestTimings
 
-    if ($exitCode -ne 0 -and $SkipInstall -and $result.MissingInstrumentation) {
+    if (!$RecurringLivePackage -and $exitCode -ne 0 -and $SkipInstall -and $result.MissingInstrumentation) {
         Write-Host "Instrumentation target missing; retrying once with APK install fallback..." -ForegroundColor Yellow
         $retryInstallPhase = [System.Diagnostics.Stopwatch]::StartNew()
         Install-WearApks -serial $targetWearSerial -appApk $appApk -testApk $testApk

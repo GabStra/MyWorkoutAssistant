@@ -1,0 +1,7 @@
+allprojects { project ->
+    project.pluginManager.withPlugin("com.android.application") {
+        project.androidComponents.finalizeDsl { dsl ->
+            dsl.buildTypes.getByName("debug").applicationIdSuffix = ".rxcheck"
+        }
+    }
+}
