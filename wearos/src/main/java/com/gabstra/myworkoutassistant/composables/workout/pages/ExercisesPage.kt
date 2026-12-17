@@ -22,9 +22,14 @@ import androidx.compose.ui.window.DialogProperties
 import com.gabstra.myworkoutassistant.screens.CompletedSetEditor
 import com.gabstra.myworkoutassistant.screens.canEditCompletedSet
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.FlingBehavior
+import androidx.compose.foundation.gestures.ScrollScope
+import androidx.compose.foundation.gestures.ScrollableDefaults
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -51,11 +56,15 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -67,6 +76,8 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -86,6 +97,7 @@ import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnScope
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnState
+import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.ScrollIndicator
@@ -420,11 +432,15 @@ private fun rememberTitleHeight(style: TextStyle): Dp {
     }
 }
 
+private const val PageSnapFraction = 0.04f
+private val PageSnapAnimation = spring<Float>(stiffness = 1200f, visibilityThreshold = 1f)
+
 // Keep a drag and its fling with the list if it started away from the requested edge.
 // Otherwise the pager receives the leftover distance when the final row comes into view.
 private class SetListGestureBoundary(
     private val state: TransformingLazyColumnState,
-) : NestedScrollConnection {
+    private val listFling: FlingBehavior,
+) : NestedScrollConnection, FlingBehavior {
     private var atStart = false
     private var atEnd = false
     private var listMoved = false
@@ -435,10 +451,19 @@ private class SetListGestureBoundary(
         listMoved = false
     }
 
+    fun canPage(deltaY: Float): Boolean = !listMoved && if (deltaY < 0f) atEnd else atStart
+
+    override suspend fun ScrollScope.performFling(initialVelocity: Float): Float {
+        // List velocity is positive towards the end; pointer deltas have the opposite sign.
+        // Return outward velocity immediately. Otherwise the list runs its entire decay
+        // against the consumed side-effect deltas below before the pager can snap.
+        if (canPage(-initialVelocity)) return initialVelocity
+        return with(listFling) { performFling(initialVelocity) }
+    }
+
     override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
         if (consumed.y != 0f) listMoved = true
-        val canPage = if (available.y < 0f) atEnd else atStart
-        return if (listMoved || !canPage || source != NestedScrollSource.UserInput) {
+        return if (!canPage(available.y) || source != NestedScrollSource.UserInput) {
             Offset(0f, available.y)
         } else {
             Offset.Zero
@@ -446,8 +471,7 @@ private class SetListGestureBoundary(
     }
 
     override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
-        val canPage = if (available.y < 0f) atEnd else atStart
-        return if (listMoved || !canPage) Velocity(0f, available.y) else Velocity.Zero
+        return if (canPage(available.y)) Velocity.Zero else Velocity(0f, available.y)
     }
 }
 
@@ -671,6 +695,43 @@ internal fun ExercisesPage(
     LaunchedEffect(selectedPageIndex.value) {
         if (pager.settledPage != selectedPageIndex.value) pager.scrollToPage(selectedPageIndex.value)
     }
+    val settled = pager.settledPage
+    LaunchedEffect(settled) {
+        val page = pageItems.getOrNull(settled) ?: return@LaunchedEffect
+        if (settled != selectedPageIndex.value) {
+            onPageSelected(page.representativeExercise, (page as? ExercisesPageItem.RestPage)?.restState?.set?.id)
+        }
+    }
+
+    // A short flick can have only one move sample before finger-up. Start the
+    // vertical scroll sooner, without changing the horizontal workout pager.
+    val configuration = LocalViewConfiguration.current
+    val flickConfiguration = remember(configuration) {
+        object : ViewConfiguration by configuration {
+            override val touchSlop = configuration.touchSlop / 2f
+        }
+    }
+    CompositionLocalProvider(LocalViewConfiguration provides flickConfiguration) {
+        ExercisePagerContent(
+            pager, pageItems, currentPageIndex.value, workoutState, activeWorkoutState,
+            viewModel, review, showAllAsCompleted,
+        )
+    }
+}
+
+// The host echoes selection back after each snap. Keep that state out of the
+// table composition: only a change in the actual workout should update rows.
+@Composable
+private fun ExercisePagerContent(
+    pager: PagerState,
+    pageItems: List<ExercisesPageItem>,
+    currentPageIndex: Int,
+    workoutState: WorkoutState?,
+    activeWorkoutState: WorkoutState?,
+    viewModel: AppViewModel,
+    review: CompletedReview?,
+    showAllAsCompleted: Boolean,
+) {
     // Keep the pager's direction-reversal handling, but let its scrollable receive
     // edge flicks. SetListGestureBoundary already consumes flings that moved rows.
     val defaultConnection = PagerDefaults.pageNestedScrollConnection(pager, Orientation.Vertical)
@@ -728,26 +789,43 @@ internal fun ExercisesPage(
         val isHostPagePadded =
             (availableHeight - maxHeight) >= (hostPageInsetHeight - 0.5.dp)
         val footerMaskHeight = if (isHostPagePadded) 18.dp else 32.dp
+        // A rest is a page too. Keep the exercise on its far side ready so landing
+        // on rest never synchronously builds (or discards) the next table.
+        val radius = minOf(2, pageItems.lastIndex)
+        var warmPages by remember(pager, pageItems) {
+            val start = pager.settledPage
+            mutableStateOf(start - 1..start + 1)
+        }
+        LaunchedEffect(pager, pageItems) {
+            snapshotFlow { if (pager.isScrollInProgress) null else pager.settledPage }
+                .collectLatest { page ->
+                    if (page == null) return@collectLatest
+                    val target = page - radius..page + radius
+                    if (target == warmPages) return@collectLatest
+                    // Let the footer settle and another flick interrupt speculative work.
+                    delay(200)
+                    warmPages = target
+                }
+        }
+        val scope = rememberCoroutineScope()
         VerticalPager(
             state = pager,
             modifier = Modifier.fillMaxSize(),
             pageNestedScrollConnection = pageConnection,
-            beyondViewportPageCount = 1,
+            beyondViewportPageCount = radius,
             flingBehavior = PagerDefaults.flingBehavior(
                 state = pager,
                 // Short watch flicks can end with little measured velocity.
-                snapPositionalThreshold = 0.04f,
-                snapAnimationSpec = spring(stiffness = 1200f, visibilityThreshold = 1f),
+                snapPositionalThreshold = PageSnapFraction,
+                snapAnimationSpec = PageSnapAnimation,
             ),
             overscrollEffect = null,
         ) { index ->
-            // Beyond-viewport pages are counted from the *visible* range. As soon as
-            // the next page peeks in, the pager measures another page beyond it.
-            // Keep both neighbours ready, but don't build a fourth table mid-drag.
-            // A continuous drag past one page must still reveal real content.
-            val renderStep by remember(pager, index) {
+            // Pager measures beyond both visible pages during a drag. Avoid promoting
+            // that extra slot until idle, but never show an empty page on a continuous drag.
+            val renderStep by remember(pager, index, pageItems) {
                 derivedStateOf {
-                    abs(index - pager.settledPage) <= 1 ||
+                    index in warmPages ||
                         abs(index - pager.currentPage - pager.currentPageOffsetFraction) < 1f
                 }
             }
@@ -756,6 +834,14 @@ internal fun ExercisesPage(
                 return@VerticalPager
             }
             ExerciseStep(
+                onEdgeFlick = { direction ->
+                    val target = index + direction
+                    if (target in pageItems.indices && pager.currentPage == index && !pager.isScrollInProgress) {
+                        scope.launch {
+                            pager.animateScrollToPage(target, animationSpec = PageSnapAnimation)
+                        }
+                    }
+                },
                 pageOffsetPx = {
                     pager.layoutInfo.visiblePagesInfo.firstOrNull { it.index == index }?.offset
                 },
@@ -771,12 +857,12 @@ internal fun ExercisesPage(
                 isHostPagePadded = isHostPagePadded,
                 footerMaskHeight = footerMaskHeight,
                 selectedProgressState = when {
-                    showAllAsCompleted || index < currentPageIndex.value -> ProgressState.PAST
-                    index > currentPageIndex.value -> ProgressState.FUTURE
+                    showAllAsCompleted || index < currentPageIndex -> ProgressState.PAST
+                    index > currentPageIndex -> ProgressState.FUTURE
                     else -> ProgressState.CURRENT
                 },
                 activeWorkoutState = activeWorkoutState,
-                selectedSetStateToMatch = if (index == currentPageIndex.value && !showAllAsCompleted) {
+                selectedSetStateToMatch = if (index == currentPageIndex && !showAllAsCompleted) {
                     workoutState ?: liveWorkoutState
                 } else liveWorkoutState,
                 viewModel = viewModel,
@@ -792,12 +878,7 @@ internal fun ExercisesPage(
                 .height(footerMaskHeight)
                 .background(MaterialTheme.colorScheme.background)
                 .wrapContentHeight(Alignment.Top),
-        ) { index ->
-            val page = pageItems.getOrNull(index) ?: return@ExercisePageFooter
-            if (index != selectedPageIndex.value) {
-                onPageSelected(page.representativeExercise, (page as? ExercisesPageItem.RestPage)?.restState?.set?.id)
-            }
-        }
+        )
         if (pageItems.size > 1) {
             ExercisePageDots(
                 pager = pager,
@@ -849,10 +930,8 @@ private fun ExercisePageFooter(
     saving: Boolean,
     previousSession: Boolean,
     modifier: Modifier,
-    onSettled: (Int) -> Unit,
 ) {
     val settled = pager.settledPage
-    LaunchedEffect(settled) { onSettled(settled) }
     WorkoutStepIndicatorText(
         stepLabel = if (saving) {
             stringResource(R.string.completed_set_editor_saving)
@@ -867,36 +946,36 @@ private fun ExercisePageFooter(
 
 @Composable
 private fun ExercisePageDots(pager: PagerState, count: Int, modifier: Modifier) {
-    val current = pager.currentPage
-    // Limit the strip to the round face's widest band. Small end dots signal more pages.
+    val selectedColor = MaterialTheme.colorScheme.onSurface
     val visible = minOf(count, 5)
-    val first = (current - visible / 2).coerceIn(0, count - visible)
-    Column(
-        modifier = modifier.width(6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        repeat(visible) { position ->
-            val index = first + position
-            val selected = index == current
-            val continues = (position == 0 && first > 0) ||
-                (position == visible - 1 && index < count - 1)
-            val diameter = if (continues) 3.dp else 5.dp
-            Box(
-                Modifier
-                    .width(diameter)
-                    .height(if (selected) 10.dp else diameter)
-                    .background(
-                        if (selected) MaterialTheme.colorScheme.onSurface else MediumDarkGray,
-                        androidx.compose.foundation.shape.CircleShape,
-                    )
-            )
+    // Only the paint changes at the midpoint. Do not remeasure a column of dots.
+    Box(
+        modifier.width(6.dp).height((10 + (visible - 1) * 9).dp).drawBehind {
+            val current = pager.currentPage
+            val first = (current - visible / 2).coerceIn(0, count - visible)
+            val clippedStart = first > 0
+            val clippedEnd = first + visible < count
+            var y = (if (clippedStart) 1.dp.toPx() else 0f) + (if (clippedEnd) 1.dp.toPx() else 0f)
+            repeat(visible) { position ->
+                val selected = first + position == current
+                val continues = (position == 0 && clippedStart) || (position == visible - 1 && clippedEnd)
+                val width = (if (continues) 3.dp else 5.dp).toPx()
+                val height = if (selected) 10.dp.toPx() else width
+                drawRoundRect(
+                    color = if (selected) selectedColor else MediumDarkGray,
+                    topLeft = Offset((size.width - width) / 2f, y),
+                    size = Size(width, height),
+                    cornerRadius = CornerRadius(width / 2f),
+                )
+                y += height + 4.dp.toPx()
+            }
         }
-    }
+    )
 }
 
 @Composable
 private fun ExerciseStep(
+    onEdgeFlick: (Int) -> Unit,
     pageOffsetPx: () -> Int?,
     rowLabels: ExercisesPageRowLabels,
     tables: ExerciseTableCache,
@@ -1028,16 +1107,19 @@ private fun ExerciseStep(
         val selectedScrollTargetOffsetPx =
             if (targetItemIndex != null) -visibleBandCenterShiftPx else 0
         val initialAnchorItemIndex = targetItemIndex ?: 0
-        val transformingLazyColumnState: TransformingLazyColumnState = remember(
+        val transformingLazyColumnState = key(
             initialAnchorItemIndex,
             selectedScrollTargetOffsetPx,
         ) {
-            TransformingLazyColumnState(
+            rememberTransformingLazyColumnState(
                 initialAnchorItemIndex = initialAnchorItemIndex,
                 initialAnchorItemScrollOffset = selectedScrollTargetOffsetPx
             )
         }
-        val boundary = remember(transformingLazyColumnState) { SetListGestureBoundary(transformingLazyColumnState) }
+        val listFling = ScrollableDefaults.flingBehavior()
+        val boundary = remember(transformingLazyColumnState, listFling) {
+            SetListGestureBoundary(transformingLazyColumnState, listFling)
+        }
         val surface = MaterialTheme.colorScheme.background
         val listViewportModifier = Modifier
             .fillMaxSize()
@@ -1072,10 +1154,27 @@ private fun ExerciseStep(
                     }
                 }
             }
-            .pointerInput(boundary) {
+            .pointerInput(boundary, onEdgeFlick) {
                 awaitEachGesture {
-                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                     boundary.beginGesture()
+                    // On a very quick flick the first sample past touch slop can be UP.
+                    // Scrollable needs a MOVE to start a drag. Observe, never consume,
+                    // and let any native drag or row scroll own the gesture.
+                    while (true) {
+                        val change = awaitPointerEvent(PointerEventPass.Final).changes.singleOrNull()
+                            ?: break
+                        if (change.id != down.id || change.uptimeMillis - down.uptimeMillis > 220L) break
+                        val delta = change.position - down.position
+                        if (abs(delta.x) > viewConfiguration.touchSlop && abs(delta.x) >= abs(delta.y)) break
+                        if (change.pressed) continue
+                        if (abs(delta.y) >= size.height * PageSnapFraction &&
+                            abs(delta.y) > abs(delta.x) && boundary.canPage(delta.y)
+                        ) {
+                            onEdgeFlick(if (delta.y < 0f) 1 else -1)
+                        }
+                        break
+                    }
                 }
             }
             .nestedScroll(boundary)
@@ -1125,6 +1224,7 @@ private fun ExerciseStep(
                 TransformingLazyColumn(
                     modifier = listViewportModifier,
                     state = transformingLazyColumnState,
+                    flingBehavior = boundary,
                     overscrollEffect = null,
                     verticalArrangement = Arrangement.spacedBy(itemSpacingDp, Alignment.Top),
                     contentPadding = listContentPadding

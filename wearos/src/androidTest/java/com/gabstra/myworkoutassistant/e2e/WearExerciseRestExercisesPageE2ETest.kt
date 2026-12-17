@@ -152,13 +152,17 @@ class WearExerciseRestExercisesPageE2ETest : WearBaseE2ETest() {
             device.swipe(x, center + delta, x, center - delta, 110)
         }
 
+        fun flick(up: Boolean, steps: Int = 7) {
+            val x = device.displayWidth / 2
+            val y = device.displayHeight / 2
+            val delta = device.displayHeight / 16 * if (up) -1 else 1
+            device.swipe(x, y, x, y + delta, steps)
+        }
+
         scrollSets(up = true)
         assertStep(1)
         assertSetVisible(8)
-        // A short outward swipe at the edge should advance exactly one page.
-        val centerX = device.displayWidth / 2
-        val centerY = device.displayHeight / 2
-        device.swipe(centerX, centerY, centerX, centerY - device.displayHeight / 16, 7)
+        flick(up = true)
         assertStep(2)
         turnPage(up = false)
         assertStep(1)
@@ -172,9 +176,12 @@ class WearExerciseRestExercisesPageE2ETest : WearBaseE2ETest() {
         scrollSets(up = false)
         assertStep(3)
         assertSetVisible(1)
-        turnPage(up = false)
+        flick(up = false)
         assertStep(2)
-        turnPage(up = false)
+        // One step injects DOWN and UP with no intermediate MOVE.
+        flick(up = false, steps = 1)
         assertStep(1)
+        // Returning through rest should preserve the edge, not reset to the first set.
+        assertSetVisible(8)
     }
 }
