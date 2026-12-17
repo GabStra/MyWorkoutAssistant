@@ -38,6 +38,14 @@ class FullBackupStreamingTest {
         }
     }
 
+    @Test fun missingHistoriesAreNotAnEmptyReplacementSnapshot() {
+        val incomplete = """{"format":"myworkoutassistant.fullBackup","formatVersion":1,
+            "sharedStore":{"workouts":[]},"profiles":[{"backup":{"WorkoutStore":{},"SetHistories":[]}}]}"""
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            readFullBackup(incomplete.reader()) {}
+        }
+    }
+
     @Test fun streamedBackupRoundTripsRecordingFiles() {
         val root = kotlin.io.path.createTempDirectory("full-backup").toFile()
         try {

@@ -763,4 +763,8 @@
     <string name="clear_session_history_message">Delete all recorded sessions across all prescriptions, including those outside the current filters? This cannot be undone.</string>
     <string name="remove_prescriptions_keep_history">Remove the selected prescriptions? Recorded sessions and sets will stay in History.</string>
     <string name="delete_prescription_count">Delete %1$d prescriptions?</string>
+    <string name="main_operation_error_title">Error</string>
+    <string name="main_restore_replace_title">Replace data from backup?</string>
+    <string name="main_restore_replace_body">The selected backup replaces the shared workout library and the included profiles’ settings and history. Local changes and sessions missing from the backup will be lost. Other profiles are not deleted. Save a current backup first if you need to keep those changes.</string>
+    <string name="main_restore_replace_confirm">Restore and replace</string>
 </resources>

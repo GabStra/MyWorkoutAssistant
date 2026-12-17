@@ -770,4 +770,8 @@
     <string name="clear_session_history_message">Eliminare tutte le sessioni registrate per tutte le prescrizioni, anche quelle escluse dai filtri? Questa azione non può essere annullata.</string>
     <string name="remove_prescriptions_keep_history">Rimuovere le prescrizioni selezionate? Le sessioni e le serie registrate resteranno nella cronologia.</string>
     <string name="delete_prescription_count">Eliminare %1$d prescrizioni?</string>
+    <string name="main_operation_error_title">Errore</string>
+    <string name="main_restore_replace_title">Sostituire i dati con il backup?</string>
+    <string name="main_restore_replace_body">Il backup selezionato sostituisce la raccolta condivisa degli allenamenti, le impostazioni e la cronologia dei profili inclusi. Le modifiche locali e le sessioni assenti dal backup andranno perse. Gli altri profili non verranno eliminati. Se vuoi conservare le modifiche, salva prima un backup aggiornato.</string>
+    <string name="main_restore_replace_confirm">Ripristina e sostituisci</string>
 </resources>

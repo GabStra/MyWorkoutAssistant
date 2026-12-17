@@ -381,6 +381,16 @@ class AppViewModel(
     }
 
     private val _state = MutableStateFlow(AppState())
+    private val _operationError = MutableStateFlow<String?>(null)
+    val operationError = _operationError.asStateFlow()
+
+    fun showOperationError(message: String?) {
+        _operationError.value = message
+    }
+
+    /** Finish pending edits without scheduling a watch push of the outgoing snapshot. */
+    suspend fun flushBeforeRestore() = saveDebouncer.flush()
+
     private val _backupOperation = MutableStateFlow<BackupOperation?>(null)
     val backupOperation = _backupOperation.asStateFlow()
 

@@ -1,6 +1,7 @@
 package com.gabstra.myworkoutassistant.sync
 
 import android.content.Context
+import com.gabstra.myworkoutassistant.replaceProfileSnapshot
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.gabstra.myworkoutassistant.shared.*
@@ -140,6 +141,24 @@ class RestoreHistoryUnionTest {
         assertEquals(listOf(source), db.workoutHistoryDao().getAllWorkoutHistories())
         restoreHistoryUnion(db, data)
         assertEquals(2, db.workoutHistoryDao().getAllWorkoutHistories().size)
+    }
+
+    @Test fun confirmedSnapshotReplacesDivergentRowsOnlyAfterSuccessfulPreview() = runBlocking {
+        val local = history()
+        val old = set(UUID.randomUUID(), local.id)
+        val omitted = history()
+        restoreHistoryUnion(db, backup(listOf(local, omitted), listOf(old)))
+        val corrected = old.copy(endTime = local.startTime.plusSeconds(10))
+        val replacement = backup(listOf(local), listOf(corrected))
+        replaceProfileSnapshot(db, replacement, preview = true)
+        assertEquals(old, db.setHistoryDao().getSetHistoryById(old.id))
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { replaceProfileSnapshot(db, backup(emptyList(), listOf(old))) }
+        }
+        assertEquals(2, db.workoutHistoryDao().getAllWorkoutHistories().size)
+        repeat(2) { replaceProfileSnapshot(db, replacement) }
+        assertEquals(listOf(local), db.workoutHistoryDao().getAllWorkoutHistories())
+        assertEquals(corrected, db.setHistoryDao().getSetHistoryById(old.id))
     }
 
     private fun backup(

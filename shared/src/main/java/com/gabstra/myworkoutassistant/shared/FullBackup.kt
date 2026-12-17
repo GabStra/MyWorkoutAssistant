@@ -139,5 +139,20 @@ fun readFullBackup(input: Reader, stageRecording: (MotionCaptureFileBackup) -> U
     require(reader.peek() == JsonToken.END_DOCUMENT)
     require(metadata.get("format")?.asString == FULL_BACKUP_FORMAT)
     require(metadata.get("formatVersion")?.asInt == FULL_BACKUP_FORMAT_VERSION)
+    require(metadata.getAsJsonObject("sharedStore")?.get("workouts")?.isJsonArray == true) {
+        "Missing shared workout library."
+    }
+    metadata.getAsJsonArray("profiles").forEach { profile ->
+        requireRestoreSnapshotFields(profile.asJsonObject.getAsJsonObject("backup"))
+    }
     return gson.fromJson(metadata, FullBackup::class.java)
+}
+
+/** Deserializers default missing lists to empty for sync. A replacement must distinguish the two. */
+fun requireRestoreSnapshotFields(snapshot: JsonObject) {
+    require(snapshot.get("WorkoutStore")?.isJsonObject == true &&
+        snapshot.get("WorkoutHistories")?.isJsonArray == true &&
+        snapshot.get("SetHistories")?.isJsonArray == true) {
+        "Missing workout store, workout history or set history in backup."
+    }
 }

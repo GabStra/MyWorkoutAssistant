@@ -142,17 +142,20 @@ fun restoreFullBackupPayloads(
     context: Context,
     fullBackup: FullBackup,
     stagedFiles: File,
+    replaceExisting: Boolean = false,
 ) {
-    validateMotionCaptureRestore(filesDir = context.filesDir, stagedFiles = stagedFiles)
+    validateMotionCaptureRestore(context.filesDir, stagedFiles, replaceExisting)
     val stagedMovements = stageExerciseMovementBackups(fullBackup.exerciseMovements)
     val root = File(context.filesDir, MOTION_CAPTURE_ROOT).canonicalFile.toPath()
     // All parsing, decompression, validation and conflict checks finish before the first
-    // live write. Movement files are content-addressed, and existing recordings are kept.
+    // live write. Only a confirmed snapshot may replace a recording at the same path.
     stagedMovements.forEach { (ref, json) -> ExerciseMovementStorage.writeMovementJson(context, ref, json) }
     stagedFiles.walkTopDown().onFail { _, error -> throw error }.filter { it.isFile }.forEach { file ->
         val target = File(context.filesDir, file.relativeTo(stagedFiles).path).canonicalFile
         require(target.toPath().startsWith(root))
-        if (!target.exists()) {
+        if (replaceExisting && target.exists()) {
+            java.nio.file.Files.move(file.toPath(), target.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+        } else if (!target.exists()) {
             target.parentFile?.mkdirs()
             java.nio.file.Files.move(file.toPath(), target.toPath())
         }
@@ -172,13 +175,13 @@ internal fun stageExerciseMovementBackups(
 }
 
 /** Fail before restore writes if an incoming recording would overwrite different local data. */
-internal fun validateMotionCaptureRestore(filesDir: File, stagedFiles: File) {
+internal fun validateMotionCaptureRestore(filesDir: File, stagedFiles: File, replaceExisting: Boolean = false) {
     val root = File(filesDir, MOTION_CAPTURE_ROOT).canonicalFile.toPath()
     stagedFiles.walkTopDown().onFail { _, error -> throw error }.filter { it.isFile }.forEach { incoming ->
         val target = File(filesDir, incoming.relativeTo(stagedFiles).path).canonicalFile
         require(target.toPath().startsWith(root) && target.toPath() != root) { "Invalid motion capture path" }
         if (target.exists()) {
-            require(target.isFile && incoming.length() == target.length() && streamsEqual(incoming, target)) {
+            require(target.isFile && (replaceExisting || incoming.length() == target.length() && streamsEqual(incoming, target))) {
                 "Restore would overwrite a different motion recording"
             }
         }
