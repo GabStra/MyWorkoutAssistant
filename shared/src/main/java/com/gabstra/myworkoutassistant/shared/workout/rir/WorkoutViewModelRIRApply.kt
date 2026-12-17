@@ -78,14 +78,14 @@ internal fun WorkoutViewModel.updateWorkSetStateData(
     is WeightSetData -> {
         val ws = updatedSet as? WeightSet
         if (ws != null) {
-            val newData = setData.copy(actualWeight = ws.weight)
+            val newData = setData.copy(actualWeight = ws.weight, subCategory = ws.subCategory)
             newData.copy(volume = newData.calculateVolume())
         } else setData
     }
     is BodyWeightSetData -> {
         val bws = updatedSet as? BodyWeightSet
         if (bws != null) {
-            val newData = setData.copy(additionalWeight = bws.additionalWeight)
+            val newData = setData.copy(additionalWeight = bws.additionalWeight, subCategory = bws.subCategory)
             newData.copy(volume = newData.calculateVolume())
         } else setData
     }

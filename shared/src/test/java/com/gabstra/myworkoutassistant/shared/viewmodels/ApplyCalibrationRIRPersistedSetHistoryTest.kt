@@ -120,6 +120,12 @@ class ApplyCalibrationRIRPersistedSetHistoryTest {
         assertNotNull(sd.calibrationRIR)
         assertTrue("calibrationRIR should match selected RIR", abs(sd.calibrationRIR!! - scenario.selectedRir) < 1e-9)
         assertTrue("actualWeight should match calibration load", abs(sd.actualWeight - scenario.calibrationWeight) < 1e-9)
+
+        viewModel.goToNextState()
+        viewModel.storeSetData()
+        advanceUntilIdle()
+        val work = viewModel.executedSetsHistory.single { it.setId == workSetId }
+        assertEquals(SetSubCategory.WorkSet, (work.setData as WeightSetData).subCategory)
     }
 
     @Test
@@ -178,7 +184,7 @@ class ApplyCalibrationRIRPersistedSetHistoryTest {
             sets = listOf(
                 WeightSet(calibrationSetId, reps = 8, weight = calibrationWeight, subCategory = SetSubCategory.CalibrationSet),
                 RestSet(UUID.randomUUID(), 90),
-                WeightSet(workSetId, reps = 8, weight = initialWorkWeight)
+                WeightSet(workSetId, reps = 8, weight = initialWorkWeight, subCategory = SetSubCategory.CalibrationPendingSet)
             ),
             exerciseType = ExerciseType.WEIGHT,
             minReps = 5,
@@ -255,10 +261,10 @@ class ApplyCalibrationRIRPersistedSetHistoryTest {
 
         val workSetState = WorkoutState.Set(
             exerciseId = exerciseId,
-            set = WeightSet(workSetId, reps = 8, weight = initialWorkWeight),
+            set = WeightSet(workSetId, reps = 8, weight = initialWorkWeight, subCategory = SetSubCategory.CalibrationPendingSet),
             setIndex = 2u,
             previousSetData = null,
-            currentSetDataState = mutableStateOf(WeightSetData(8, initialWorkWeight, initialWorkWeight * 8)),
+            currentSetDataState = mutableStateOf(WeightSetData(8, initialWorkWeight, initialWorkWeight * 8, subCategory = SetSubCategory.CalibrationPendingSet)),
             hasNoHistory = true,
             startTime = null,
             skipped = false,
