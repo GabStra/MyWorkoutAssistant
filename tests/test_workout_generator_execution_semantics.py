@@ -43,18 +43,29 @@ def test_set_count_basis_is_independent_of_limb_count(limb_mode, set_mode, paire
     assert execution_semantics_problem(exercise, definition) is None
 
 
-def test_unknown_direction_and_alternating_counting_cannot_be_inferred_or_forged():
+def test_unknown_direction_cannot_be_inferred_or_forged():
     exercise = _exercise(satisfiesCoverage=['rotational_core'],
                          reviewedExecution={'setMode': 'single_sequence'})
     definition = {'reviewedExecution': {'limbMode': 'bilateral'}}
     assert execution_set_mode(exercise, definition) is None
     assert 'direction or rep/time counting' in execution_semantics_problem(exercise, definition)
     assert execution_semantics_problem(exercise, {})
-    alternating = _exercise(reviewedExecution={'limbMode': 'alternating'})
-    assert not _exercise_requires_unilateral_rest(alternating)
-    assert 'total or repeated per side' in execution_semantics_problem(alternating)
     assert execution_semantics_problem(_exercise()) is None
     assert execution_semantics_problem(_exercise(satisfiesCoverage=['transverse_plane'])) is None
+
+
+@pytest.mark.parametrize('variant', [
+    {'reviewedExecution': {'limbMode': 'alternating'}},
+    {'nameOverride': 'Alternating Single-Arm Press'},
+    {'name': 'Alternating Reverse Lunge'},
+])
+def test_alternating_work_is_one_sequence_and_cannot_emit_a_side_switch(variant):
+    exercise = _exercise(**variant)
+    assert execution_set_mode(exercise) == 'single_sequence'
+    assert not _exercise_requires_unilateral_rest(exercise)
+    assert execution_semantics_problem(exercise) is None
+    with pytest.raises(ValueError, match='single_sequence'):
+        _materialize_exercise_definition(dict(exercise, intraSetRestInSeconds=0))
 
 
 def test_plan_and_materialization_block_unknown_counting_without_changing_prescription():

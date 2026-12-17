@@ -1,6 +1,6 @@
 """Source-relative probes for compact straight-set programs."""
 from collections import Counter
-from .weekly_refinement import session_recovery_seconds, session_work
+from .weekly_refinement import session_recovery_seconds, session_work, movement_multiplier
 from .programming_guidelines import block_recovery_bounds
 
 
@@ -122,7 +122,7 @@ def compact_goals(model, days, items, counts, present, weekly, policy, definitio
         for ref in refs:
             item, n, used = items[i, ref], counts[i, ref], present[i, ref]
             switch = item.get('intraSetRestInSeconds')
-            sides = 2 if switch is not None else 1
+            sides = movement_multiplier(item)
             measures[0].append(int(switch is not None) * n)
             measures[1].append(int(item['generateWarmUpSets']) * used)
             alternate = (ranges or {}).get(ref)

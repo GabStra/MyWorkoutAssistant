@@ -371,7 +371,7 @@ def _compact_programming_selection_facts(summary):
                 'programmingDemandFacts',
                 'primaryMuscles', 'secondaryMuscles', 'roles', 'prescribedReps',
                 'prescribedDurationSeconds', 'effortAcceptance', 'restBetweenSetsSeconds',
-                'restAfterExerciseSeconds', 'intraSetRestInSeconds', 'weeklyMuscleCredits',
+                'restAfterExerciseSeconds', 'intraSetRestInSeconds', 'repCountingMode', 'weeklyMuscleCredits',
                 'capacityEvidenceStatus', 'loadCeilingKg')
                              if key in occurrence}
                             for occurrence in occurrences if isinstance(occurrence, dict)],

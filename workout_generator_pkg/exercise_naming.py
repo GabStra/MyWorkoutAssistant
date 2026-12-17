@@ -85,39 +85,56 @@ _VARIANTS = (
     ("Single-Arm", "Double-Arm"),
     ("Single-Leg", "Double-Leg"),
     ("Supinated", "Pronated", "Neutral-Grip"),
+    ("Incline", "Decline", "Flat"),
 )
 
 
-def _variant_label(label, source):
-    source = re.sub(r"\b(Single|Double|Neutral) (Arm|Leg|Grip)\b", r"\1-\2", source)
-    additions = []
-    for group in _VARIANTS:
-        spoken = [value for value in group if value in source.split()]
-        if not spoken:
-            continue
-        if len(spoken) > 1 or any(value in label.split() and value not in spoken for value in group):
-            return label
-        if spoken[0] not in label.split():
-            additions.append(spoken[0])
-    if not additions:
-        return label
-    words = [word for word in source.split() if word not in additions]
+def movement_variant(label, source):
+    """Recognize explicit technique changes, independent of qualifier order."""
+    if not isinstance(label, str) or not isinstance(source, str) or contains_programming(source):
+        return None
 
-    # "Curl" and "Biceps Curl" are equivalent here, not Hammer/Reverse Curl.
-    def base(text):
-        return re.sub(r"\bBiceps Curl$", "Curl", text)
+    def parts(value):
+        words = re.sub(r"\b(Single|Double|Neutral) (Arm|Leg|Grip)\b", r"\1-\2",
+                       definition_name(value)).split()
+        traits = [tuple(term for term in group if term in words) for group in _VARIANTS]
+        qualifiers = {term for group in traits for term in group}
+        base = " ".join(word for word in words if word not in qualifiers)
+        return re.sub(r"\bBiceps Curl$", "Curl", base), traits
 
-    if base(" ".join(words)) != base(label):
-        return label
-    if {"Supinated", "Pronated", "Neutral-Grip"}.intersection(additions):
-        label = base(label)
-    return " ".join([*additions, label])
+    base, selected = parts(label)
+    requested_base, requested = parts(source)
+    # A mapped heading can omit the implement, but cannot swap it.
+    if not base or (base != requested_base and
+                    re.sub(r"^(Dumbbell|Barbell|Cable|Kettlebell) ", "", base) != requested_base):
+        return None
+    if any(len(group) > 1 for group in requested):
+        raise ValueError(f"Conflicting movement qualifiers: {source}")
+    if not any(wanted and wanted != current for current, wanted in zip(selected, requested)):
+        return None
+    return " ".join([*(term for group in requested for term in group), base])
+
+
+def resolve_prescribed_matches(source, hits, definitions):
+    """A mapping may identify the base, but cannot erase explicit execution."""
+    if len(hits) != 1 or not source:
+        return hits, None
+    base = hits[0]
+    variant = movement_variant(base["name"], source)
+    if not variant:
+        return hits, None
+    matches = [item for item in definitions if name_key(item["name"]) == name_key(variant)
+               and item.get("exerciseType") == base.get("exerciseType")
+               and item.get("equipmentId") == base.get("equipmentId")
+               and set(item.get("requiredAccessoryEquipmentIds") or ()) ==
+                   set(base.get("requiredAccessoryEquipmentIds") or ())]
+    return matches, variant
 
 
 def prescription_fields(definition, source_name=None):
-    """Keep library identity intact. Only use variant evidence from a movement heading."""
+    """Display overrides are only for spelling and formatting of this definition."""
     original = definition["name"]
     label = definition_name(original)
-    if source_name:
-        label = _variant_label(label, definition_name(source_name))
+    if source_name and movement_variant(original, source_name):
+        raise ValueError(f"Resolve the movement variant before prescribing {source_name}")
     return {"nameOverride": label} if label != original else {}

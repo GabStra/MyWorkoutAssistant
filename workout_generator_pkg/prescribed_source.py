@@ -11,7 +11,8 @@ from pathlib import Path
 from typing import Any, Callable
 
 from .api_client import chat_call
-from .exercise_naming import alias_matches, prescription_fields
+from .exercise_naming import alias_matches, prescription_fields, resolve_prescribed_matches
+from .exercise_contracts import prescribed_counting
 from .plan_contract import validate_plan_index_contract
 from .prescribed_recurrence import (
     LOAD_HISTORY_POLICY,
@@ -164,6 +165,9 @@ def _parse_rest(text: str, source_key: str) -> tuple[int | None, dict[str, Any] 
     return int(seconds), None
 
 
+_PER_SIDE = r'(?:/\s*|\b(?:per|each)\s+)(?:side|lato|arm|leg|braccio|gamba)\b'
+
+
 def _source_exercise_name(line: str) -> str | None:
     """Return the whole exercise name before the supported prescription quantities."""
     text = line.strip()
@@ -172,7 +176,7 @@ def _source_exercise_name(line: str) -> str | None:
     if prescription:
         name = text[:prescription.start()]
     else:
-        leading = re.match(r"^\s*\d+(?:\s*[-–]\s*\d+)?\s*(?:/\s*(?:side|lato))?\s+(.+)$", text, re.I)
+        leading = re.match(rf"^\s*\d+(?:\s*[-–]\s*\d+)?\s*(?:{_PER_SIDE})?\s+(.+)$", text, re.I)
         if not leading:
             return None
         name = leading.group(1)
@@ -204,7 +208,7 @@ def _parse_exercise(member: dict[str, Any], lines: list[str], definition: dict[s
     raw = lines[0] if lines else ""
     # Supported quantity grammar: `3 x 8-10`, `8-10 Exercise`, and explicit `8/side` forms.
     mx = re.search(r"(?<![\d.\-])(\d+)\s*[x×]\s*(\d+)(?:\s*[-–]\s*(\d+))?(?![.\d])", raw, re.I)
-    lead = re.search(r"^\s*(\d+)(?:\s*[-–]\s*(\d+))?\s*(?:/\s*(?:side|lato))?\s+", raw, re.I)
+    lead = re.search(rf"^\s*(\d+)(?:\s*[-–]\s*(\d+))?\s*(?:{_PER_SIDE})?\s+", raw, re.I)
     if re.search(r"(?:^|\s)-\s*\d+(?:\.\d+)?\s*(?:kg|lb|lbs)\b", raw, re.I):
         unresolved.append({"sourceKey": member.get("sourceKey"), "reason": "negative_load_not_supported"})
         return None, unresolved
@@ -224,8 +228,11 @@ def _parse_exercise(member: dict[str, Any], lines: list[str], definition: dict[s
         return None, unresolved
     if rounds and mx is None:
         sets = rounds
-    per_side = bool(re.search(r"/\s*(?:side|lato)|\bper\s+side\b", raw, re.I))
-    intra = 0 if per_side else None
+    # Bind the unit to the rep count, not to a later load or technique cue.
+    per_side = (bool(re.match(_PER_SIDE, raw[mx.end():].lstrip(), re.I)) if mx
+                else bool(re.search(_PER_SIDE, lead[0], re.I)))
+    heading = definition['name'] if recalibrate else member.get('rawName')
+    counting = prescribed_counting(definition, heading, per_side)
     load_match = re.search(r"(?<![A-Za-z0-9.,+\-])\+?(\d+(?:\.\d+)?)(?![\d.,])\s*(kg|lb|lbs)(?![A-Za-z])(?:\s*(per\s*hand|each\s*hand|/\s*hand))?", raw, re.I)
     load = None
     if recalibrate:
@@ -256,15 +263,15 @@ def _parse_exercise(member: dict[str, Any], lines: list[str], definition: dict[s
         tail = tail.replace(rpe[0], "", 1)
     note_parts = [f"RPE {rpe[1]}"] if rpe else []
     if not recalibrate:
-        tail = re.sub(r"/\s*(?:side|lato)\b|\bper\s+side\b", "", tail, flags=re.I)
+        tail = re.sub(_PER_SIDE, "", tail, flags=re.I)
         note_parts.extend([tail, *lines[1:]])
     exercise = {
         "id": ids["exercise"], "libraryDefinitionId": definition["id"],
-        "name": definition["name"], **prescription_fields(definition, definition['name'] if recalibrate else member.get("rawName")),
+        "name": definition["name"], **prescription_fields(definition, heading),
         "equipmentId": definition.get("equipmentId"),
         "exerciseType": definition.get("exerciseType"),
         "bodyWeightPercentage": definition.get("bodyWeightPercentage"),
-        "intraSetRestInSeconds": intra,
+        **counting,
         "muscleGroups": definition.get("muscleGroups", []),
         "secondaryMuscleGroups": definition.get("secondaryMuscleGroups", []),
         "requiredAccessoryEquipmentIds": definition.get("requiredAccessoryEquipmentIds", []),
@@ -275,7 +282,7 @@ def _parse_exercise(member: dict[str, Any], lines: list[str], definition: dict[s
     }
     if recalibrate and exercise['exerciseType'] == 'WEIGHT':
         exercise['requiresLoadCalibration'] = True
-    if per_side:
+    if counting['intraSetRestInSeconds'] is not None:
         exercise["reviewedExecution"] = {"setMode": "paired_sides"}
     if load is not None:
         field = "additionalWeight" if exercise["exerciseType"] == "BODY_WEIGHT" else "weight"
@@ -342,18 +349,22 @@ def map_prescribed_facts(extracted: dict[str, Any], library: dict[str, Any], *, 
                 unresolved.append({"sourceKey": source_key, "reason": "operator_mapping_definition_unknown",
                                    "sourceRawName": member.get("rawName"), "definitionId": definition_id})
                 continue
-            selected[source_key] = definition
-            continue
-        raw_name = member.get("rawName", "")
-        target = options.get('mappings', {}).get(raw_name, raw_name)
-        hits = by_name.get(_norm_name(target)) or alias_matches(
-            target, definitions, library.get('equipments', []), source=raw_name)
+            hits = [definition]
+        else:
+            raw_name = member.get("rawName", "")
+            target = options.get('mappings', {}).get(raw_name, raw_name)
+            hits = by_name.get(_norm_name(target)) or alias_matches(
+                target, definitions, library.get('equipments', []), source=raw_name)
+        variant = None
+        if member.get("rawName") not in options.get("approved", {}):
+            hits, variant = resolve_prescribed_matches(member.get("rawName"), hits, definitions)
         if len(hits) != 1:
             close_names = difflib.get_close_matches(_norm_name(member.get("rawName", "")), list(by_name), n=4, cutoff=0.35)
             candidates = [definition for name in close_names for definition in by_name[name]]
             unresolved.append({"sourceKey": source_key,
                 "reason": "library_definition_missing" if not hits else "library_definition_ambiguous",
                 "sourceRawName": member.get("rawName"),
+                **({"requiredDefinitionName": variant} if variant else {}),
                 "candidates": [{"id": definition["id"], "name": definition.get("name")}
                                for definition in (hits if hits else candidates)]})
             continue

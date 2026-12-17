@@ -29,6 +29,7 @@ FIELD_REPAIR_DIMENSIONS = {
     'durationSeconds': {'prescription'},
     'repDurationSeconds': {'prescription'},
     'intraSetRestInSeconds': {'prescription'},
+    'repCountingMode': {'prescription'},
     'timesCompletedInAWeek': {'prescription'},
     'superset': {'superset'},
     'restAfterSupersetExerciseSeconds': {'superset'},

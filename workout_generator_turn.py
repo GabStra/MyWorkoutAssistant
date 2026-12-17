@@ -8,6 +8,7 @@ import sys
 def _prescribed_load_preview(package):
     """Report the actual exported work sets, including superset members."""
     from workout_generator_pkg.domain_ops import _iter_exercise_components
+    from workout_generator_pkg.exercise_contracts import is_alternating
 
     pairs = {item['id'] for item in package.get('equipments', []) if item['type'] == 'DUMBBELLS'}
     lines = []
@@ -18,6 +19,16 @@ def _prescribed_load_preview(package):
                 raise ValueError(f"Unexpected automatic progression in prescription: {exercise['name']}")
             weights = [s.get('weight', s.get('additionalWeight', 0)) for s in exercise['sets']
                        if s.get('subCategory') == 'WorkSet' and s['type'] != 'RestSet']
+            if exercise.get('timedPerSide'):
+                durations = [f"{s['timeInMillis'] / 1000:g} s" for s in exercise['sets']
+                             if s['type'] in ('TimedDurationSet', 'EnduranceSet')]
+                dose = (f'{len(durations)} × {durations[0]}' if len(set(durations)) == 1
+                        else ', '.join(durations))
+                name = exercise.get('nameOverride') or exercise['name']
+                starts = {s['autoStart'] for s in exercise['sets'] if s['type'] in ('TimedDurationSet', 'EnduranceSet')}
+                start = 'manual start' if starts == {False} else 'auto-start' if starts == {True} else 'mixed start'
+                rows.append(f'| {name} ({dose} per side, {start}) | — |')
+                continue
             if exercise.get('requiresLoadCalibration'):
                 load = 'Calibrate'
             elif any(weights):
@@ -28,9 +39,18 @@ def _prescribed_load_preview(package):
                                  for kg in weights)
                 if exercise.get('loadHistoryPolicy') == 'LAST_WORKING_LOAD':
                     load = 'Last working load, otherwise ' + load
+            elif exercise.get('repCountingMode') == 'PER_SIDE':
+                load = '—'
             else:
                 continue
             name = exercise.get('nameOverride') or exercise['name']
+            per_side = exercise.get('repCountingMode') == 'PER_SIDE'
+            if (per_side or is_alternating(exercise)) and exercise.get('minReps'):
+                low, high = exercise['minReps'], exercise.get('maxReps')
+                reps = f'{low}–{high}' if high and high != low else str(low)
+                unit = '/side' if per_side else ' total reps'
+                sequence = ', alternating' if exercise.get('intraSetRestInSeconds') is None else ''
+                name += f' ({reps}{unit}{sequence})'
             rows.append(f'| {name} | {load} |')
         if rows:
             lines.extend([workout['name'], '', '| Exercise | Load |', '|---|---|', *rows, ''])

@@ -14,6 +14,7 @@ from .youtube import (
     normalize_demonstration_members,
     normalize_body_support_requirements,
 )
+from workout_generator_pkg.exercise_variants import resolve_exercise_variants
 
 
 def _digest(value):
@@ -46,7 +47,7 @@ def _exercise_nodes(node, target):
 
 
 def _target_fingerprint(plan_path, target):
-    plan = json.loads(plan_path.read_text(encoding="utf-8-sig"))
+    plan = resolve_exercise_variants(json.loads(plan_path.read_text(encoding="utf-8-sig")))
     nodes = list(_exercise_nodes(plan, target))
     if not nodes:
         raise ValueError("No writable exercise with this explicit id was found in the plan")
@@ -111,20 +112,7 @@ def export_definition_review(*, plan_path: Path, candidates_path: Path | None = 
     return review
 
 
-def approve_definition_review(*, plan_path: Path, exercise_id: str,
-                              review_path: Path, output_path: Path,
-                              equipment_path: Path | None = None):
-    from .bake_and_rank import write_json_atomic
-
-    if output_path.resolve() == plan_path.resolve() or output_path.exists():
-        raise FileExistsError("Choose a new output plan; the original plan is preserved")
-    target = _target(plan_path, exercise_id, equipment_path)
-    review = json.loads(review_path.read_text(encoding="utf-8-sig"))
-    if (review.get("schemaVersion") != 1 or review.get("exerciseId") != exercise_id
-            or review.get("exerciseName") != target.name
-            or review.get("targetFingerprint") != _target_fingerprint(plan_path, target)):
-        raise ValueError("Review does not match the current exercise configuration; export a fresh review")
-    raw = review.get("definition")
+def validate_review_definition(raw):
     if not isinstance(raw, dict):
         raise ValueError("Review needs a definition object")
     if set(raw) - {"definingAction", "completionMode", "variantQualifiers", "requiredPhases", "bilateralExecution", "bodySupportRequirements", "demonstrationMembers"}:
@@ -161,13 +149,30 @@ def approve_definition_review(*, plan_path: Path, exercise_id: str,
             raw["demonstrationMembers"])
     if "bodySupportRequirements" in raw:
         definition["bodySupportRequirements"] = normalized["bodySupportRequirements"]
+    return definition
+
+
+def approve_definition_review(*, plan_path: Path, exercise_id: str,
+                              review_path: Path, output_path: Path,
+                              equipment_path: Path | None = None):
+    from .bake_and_rank import write_json_atomic
+
+    if output_path.resolve() == plan_path.resolve() or output_path.exists():
+        raise FileExistsError("Choose a new output plan; the original plan is preserved")
+    target = _target(plan_path, exercise_id, equipment_path)
+    review = json.loads(review_path.read_text(encoding="utf-8-sig"))
+    if (review.get("schemaVersion") != 1 or review.get("exerciseId") != exercise_id
+            or review.get("exerciseName") != target.name
+            or review.get("targetFingerprint") != _target_fingerprint(plan_path, target)):
+        raise ValueError("Review does not match the current exercise configuration; export a fresh review")
+    definition = validate_review_definition(review.get("definition"))
     definition["review"] = {
         "status": "approved",
         "approvedAtUtc": datetime.now(timezone.utc).isoformat(),
         "reviewArtifactSha256": hashlib.sha256(review_path.read_bytes()).hexdigest(),
         "proposalContractSha256": review.get("proposalContractSha256"),
     }
-    plan = json.loads(plan_path.read_text(encoding="utf-8-sig"))
+    plan = resolve_exercise_variants(json.loads(plan_path.read_text(encoding="utf-8-sig")))
     nodes = list(_exercise_nodes(plan, target))
     if not nodes:
         raise ValueError("No writable exercise with this explicit id was found in the plan")

@@ -277,6 +277,8 @@ JSON_SCHEMA = {
                 "keepScreenOn": {"type": "boolean"},                                                                                                                                                                                             
                 "showCountDownTimer": {"type": "boolean"},                                                                                                                                                                                       
                 "intraSetRestInSeconds": {"type": ["integer", "null"]},                                                                                                                                                                          
+                "timedPerSide": {"type": "boolean"},
+                "repCountingMode": {"type": "string", "enum": ["TOTAL", "PER_SIDE"]},
                 "loadJumpDefaultPct": {"type": ["number", "null"]},                                                                                                                                                                              
                 "loadJumpMaxPct": {"type": ["number", "null"]},                                                                                                                                                                                  
                 "loadJumpOvercapUntil": {"type": ["integer", "null"]},                                                                                                                                                                           

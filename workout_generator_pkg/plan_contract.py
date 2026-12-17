@@ -8,7 +8,8 @@ import math
 import re
 from typing import Any, Dict, List, Optional, Tuple
 
-from .exercise_contracts import execution_set_mode, execution_semantics_problem
+from .exercise_naming import movement_variant
+from .exercise_contracts import execution_set_mode, execution_semantics_problem, rep_counting_mode
 from .muscle_roles import project_training_muscles
 from .prescribed_recurrence import recurring_prescription_issues
 from .domain_ops import (
@@ -600,8 +601,26 @@ def _collect_contract_issues_plan_index(
             issues.append(ContractIssue("missing_exercise_type", f"Exercise '{ex_name}' is missing exerciseType."))
         if not ex.get("name"):
             issues.append(ContractIssue("missing_exercise_name", f"Exercise '{ex_id or 'Unknown'}' is missing name."))
+        try:
+            rep_counting_mode(ex)
+        except ValueError as exc:
+            issues.append(ContractIssue('invalid_rep_counting_mode', str(exc),
+                                        exercise_id=ex_id, field='repCountingMode'))
         intra_set_rest_in_seconds = ex.get("intraSetRestInSeconds")
         definition = library_definitions_by_id.get(ex.get('libraryDefinitionId'))
+        # Check the catalog, not just the (possibly edited) display name.
+        canonical_name = (definition or {}).get("name") or ex_name
+        for field in ("name", "nameOverride"):
+            try:
+                mismatch = movement_variant(canonical_name, ex.get(field))
+            except ValueError as exc:
+                mismatch = str(exc)
+            if mismatch:
+                issues.append(ContractIssue(
+                    "exercise_variant_mismatch",
+                    f"{ex_id}: {field} requires {mismatch}, not {canonical_name}. Select a distinct exercise definition.",
+                    exercise_id=ex_id, field=field))
+                break
         execution_problem = execution_semantics_problem(ex, definition)
         if execution_problem:
             issues.append(ContractIssue('execution_semantics_unresolved',
@@ -1104,7 +1123,7 @@ def validate_exercise_definitions_contract(plan_index: Dict[str, Any], exercise_
 
     if issues:
         lines = [f"- [{it.code}] {it.message}" for it in issues]
-        raise ContractValidationError("Plan contract validation failed at Step 3:\n" + "\n".join(lines))
+        raise ContractValidationError("Plan contract validation failed at Step 3:\n" + "\n".join(lines), issues=issues)
 
 
 def _collect_contract_issues_for_exercise(plan_ex: Dict[str, Any], actual: Dict[str, Any]) -> List[ContractIssue]:
@@ -1180,6 +1199,14 @@ def _collect_contract_issues_for_exercise(plan_ex: Dict[str, Any], actual: Dict[
                 )
             )
 
+    try:
+        if rep_counting_mode(plan_ex) != rep_counting_mode(actual):
+            issues.append(ContractIssue('rep_counting_mode_mismatch',
+                f"Exercise '{ex_id}' must preserve the prescribed rep unit.",
+                exercise_id=ex_id, field='repCountingMode'))
+    except ValueError as exc:
+        issues.append(ContractIssue('invalid_rep_counting_mode', str(exc),
+                                    exercise_id=ex_id, field='repCountingMode'))
     planned_intra_set_rest = plan_ex.get("intraSetRestInSeconds")
     actual_intra_set_rest = actual.get("intraSetRestInSeconds")
     execution_problem = execution_semantics_problem(plan_ex)
@@ -1424,7 +1451,7 @@ def validate_single_exercise_definition_contract(plan_entry: Dict[str, Any], exe
     issues = _collect_contract_issues_for_exercise(plan_entry, exercise_definition)
     if issues:
         lines = [f"- [{it.code}] {it.message}" for it in issues]
-        raise ContractValidationError("Plan contract validation failed at Step 3:\n" + "\n".join(lines))
+        raise ContractValidationError("Plan contract validation failed at Step 3:\n" + "\n".join(lines), issues=issues)
 
 
 def _collect_referenced_exercise_ids_from_structure(workout_structure: Dict[str, Any]) -> List[str]:

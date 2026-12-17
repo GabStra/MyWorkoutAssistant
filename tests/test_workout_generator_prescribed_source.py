@@ -389,23 +389,91 @@ ROW 2 x 11/lato @RPE 6-7 2 x 10-12/lato @RPE 7"""
         weekly_tables('\n'.join(lines[:-1]))
 
 
-def test_mapped_source_variant_reaches_review_without_rewriting_the_definition():
+def test_mapped_source_variant_requires_distinct_definition_before_review(tmp_path):
+    import pytest
     from workout_generator_pkg.domain_ops import reviewable_workout_artifact
+    from workout_generator_pkg.plan_contract import ContractValidationError, validate_plan_index_contract
+    from workout_generator_pkg.session_library import SessionLibrary
 
     heading = "ALTERNATING DB SUPINATED CURL"
     text = f"{heading} 3 x 8, 8 kg per hand\nREST 60s"
     extracted = {"facts": _facts(text, name=heading), "source": {"spans": _spans(text)}}
     library = _library("DUMBBELLS", "Dumbbell Biceps Curl")
     result = map_prescribed_facts(extracted, library, options={"mappings": {heading: "Dumbbell Bicep Curl"}})
+    variant = "Alternating Supinated Dumbbell Curl"
+    assert result["unresolved"][0]["requiredDefinitionName"] == variant
+    session = SessionLibrary(tmp_path)
+    requests = []
+    session.complete = lambda rows: requests.extend(rows)
+    session.complete_prescribed(extracted, {"mappings": {heading: "Dumbbell Bicep Curl"}}, result["unresolved"])
+    assert [row["name"] for row in requests] == [variant]
+    library["exerciseDefinitions"].append(dict(library["exerciseDefinitions"][0], id="def-2", name=variant))
+    result = map_prescribed_facts(extracted, library, options={"mappings": {heading: "Dumbbell Bicep Curl"}})
     assert not result["unresolved"]
     plan = result["planIndex"]
     entry = plan["exercises"][0]
-    assert entry["libraryDefinitionId"] == "def-1"
-    assert entry["name"] == library["exerciseDefinitions"][0]["name"] == "Dumbbell Biceps Curl"
-    assert entry["nameOverride"] == "Alternating Supinated Dumbbell Curl"
+    assert entry["libraryDefinitionId"] == "def-2"
+    assert entry["name"] == variant and "nameOverride" not in entry
+    assert library["exerciseDefinitions"][0]["name"] == "Dumbbell Biceps Curl"
     reviewed = reviewable_workout_artifact(plan, "Guidance")
     entry["nameOverride"] = "Dumbbell Curl"
     assert reviewed != reviewable_workout_artifact(plan, "Guidance")
+    entry.update(name="Dumbbell Biceps Curl", nameOverride=variant, libraryDefinitionId="def-1")
+    with pytest.raises(ContractValidationError, match="exercise_variant_mismatch"):
+        validate_plan_index_contract(plan)
+
+
+def test_alternating_variant_preserves_per_side_volume_without_repeating_the_set():
+    from workout_generator_pkg.prescribed_tables import _entry, _members
+    from workout_generator_pkg.prescribed_source import _parse_exercise
+
+    library = _library("DUMBBELLS", "Alternating Supinated Dumbbell Curl")
+    definition = library["exerciseDefinitions"][0]
+    block = dict(restText="REST 60s", rest=60)
+    member, = _members("ALTERNATING DB SUPINATED CURL 3 x 10-12/lato @RPE 8", "2x8 kg")
+    entry = _entry(member, definition, block, 1, "ex", "slot", {}, "", library["equipments"][0])
+    assert entry["intraSetRestInSeconds"] is None
+    assert (entry["minReps"], entry["maxReps"]) == (10, 12)
+    assert entry["repCountingMode"] == "PER_SIDE" and "shortCue" not in entry
+    assert [(t["reps"], t["weight"]) for t in entry["targetSetPrescriptions"]] == [(10, 16)] * 3
+    assert member["doses"][0]["low"] == 10  # Retained source stays per side.
+
+    for name, unit, expected, intra in [
+        ("Alternating Curl", " per arm", 10, None),
+        ("Alternating Curl", "", 10, None),
+        ("Single-Arm Curl", "/side", 10, 0),
+    ]:
+        entry, issues = _parse_exercise({"rawName": name}, [f"{name} 3 x 10{unit}, 16 kg"],
+            dict(definition, name=name), None, 60, {"exercise": "ex"}, pair_load=True)
+        assert not issues and entry["intraSetRestInSeconds"] == intra
+        assert (entry.get("repCountingMode") == "PER_SIDE") == bool(unit)
+        assert "shortCue" not in entry
+        assert [t["reps"] for t in entry["targetSetPrescriptions"]] == [expected] * 3
+
+
+def test_timed_per_side_uses_single_side_duration_and_explicit_timer_pair():
+    from workout_generator_pkg.domain_ops import _materialize_exercise_definition
+    from workout_generator_pkg.prescribed_tables import _entry
+    from workout_generator_turn import _prescribed_load_preview
+
+    def materialize(name, side):
+        definition = dict(_library(exercise_name=name)["exerciseDefinitions"][0],
+                          exerciseType="COUNTDOWN", equipmentId=None)
+        dose = dict(low=25, high=25, sets=2, side=side, timed=True, rpe="")
+        entry = _entry(dict(name=name, doses=[dose], cue=""), definition,
+                       dict(restText="REST 45s", rest=45), 1, "EXERCISE_1", "slot", {}, "", None)
+        return _materialize_exercise_definition({**definition, **entry})
+
+    paired = materialize("Static Hold", True)
+    assert paired["timedPerSide"] and paired["intraSetRestInSeconds"] == 0
+    assert [s.get("timeInMillis", s.get("timeInSeconds")) for s in paired["sets"]] == [25000, 45, 25000]
+    preview = _prescribed_load_preview({"workouts": [{"name": "A", "workoutComponents": [paired]}]})
+    assert "2 × 25 s per side, manual start" in preview
+    assert all(not s["autoStart"] and s["autoStop"] for s in paired["sets"] if s["type"] != "RestSet")
+    for name, side, duration in [("Hold", False, 25000), ("Alternating Hold", True, 50000)]:
+        timer = materialize(name, side)
+        assert not timer.get("timedPerSide") and timer["intraSetRestInSeconds"] is None
+        assert timer["sets"][0]["timeInMillis"] == duration
 
 
 def test_weekly_loads_use_available_pair_totals_and_keep_substitutions_unloaded():

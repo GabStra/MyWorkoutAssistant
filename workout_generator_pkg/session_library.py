@@ -140,7 +140,7 @@ class SessionLibrary:
         for problem in unresolved:
             name = problem['sourceRawName']
             member = members.get(name)
-            requests.append({'name': options.get('mappings', {}).get(name, name),
+            requests.append({'name': problem.get('requiredDefinitionName') or options.get('mappings', {}).get(name, name),
                              'source': name, 'timed': member['doses'][0]['timed'] if member else None,
                              'evidence': member['cue'] if member else
                                  extracted['source']['spans'][problem['sourceKey']]})

@@ -78,7 +78,7 @@ def exercise_coaching_notes(item, definition, working_set_rir=None):
     parts = [effort] if effort else []
     if item.get('intraSetRestInSeconds') is not None:
         parts.append('Log both sides as one set.')
-    elif definition.get('reviewedExecution', {}).get('setMode') == 'single_sequence':
+    elif item.get('repCountingMode') != 'PER_SIDE' and definition.get('reviewedExecution', {}).get('setMode') == 'single_sequence':
         parts.append('Count the full sequence, not each side separately.')
     return ' · '.join(dict.fromkeys(parts))
 
@@ -1031,6 +1031,8 @@ _EXERCISE = {"type": "object", "properties": {
     "restAfterExerciseSeconds": {"type": "integer", "minimum": 0, "maximum": 1800, "description": "Transition after the complete exercise/block, not between superset rounds. Must be 0 on non-final superset members."},
     "superset": {"type": ["string", "null"], "minLength": 1},
     "restAfterSupersetExerciseSeconds": {"type": "integer", "minimum": 0, "maximum": 1800, "description": "Rest after this member every superset round: A-to-B on A, round recovery on the final member (omitted after the last round). Must be 0 for straight sets. Zero transition is allowed only when intended."},
+    "repCountingMode": {"type": "string", "enum": ["TOTAL", "PER_SIDE"],
+        "description": "Use PER_SIDE for reps prescribed per limb, including alternating sets. Keep the rep count per side. Only use side rest for separate executions."},
     "intraSetRestInSeconds": {"type": ["integer", "null"], "minimum": 0, "maximum": 300, "description": "Seconds between sides of a paired-side set; 0 means no pause, null for bilateral or single-sequence work. Complete both sides before logging the physical working set once for volume."},
     "generateWarmUpSets": {"type": "boolean"},
     "repDurationSeconds": {"type": ["number", "null"], "exclusiveMinimum": 0,
@@ -1809,11 +1811,13 @@ def _normalize_replacement_exercise(item, source, reference, task, *, error_path
         needs_warmup or source.get('generateWarmUpSets')))
     if replacement_definition and _exercise_requires_unilateral_rest(replacement_definition):
         side_rest = item.get('intraSetRestInSeconds')
-        item['intraSetRestInSeconds'] = (side_rest if type(side_rest) is int and side_rest <= 0
+        item['intraSetRestInSeconds'] = (side_rest if type(side_rest) is int and side_rest >= 0
             else _UNILATERAL_SIDE_REST_DEFAULT_SECONDS)
     else:
         item['intraSetRestInSeconds'] = None
     explicit_fields = set(explicit_fields)
+    if 'repCountingMode' not in explicit_fields:
+        item.pop('repCountingMode', None)
     if 'workSetTemplate' not in explicit_fields and isinstance(item.get('workSetTemplate'), dict):
         item['workSetTemplate'].pop('weight', None)
         item['workSetTemplate'].pop('additionalWeight', None)
@@ -2187,7 +2191,7 @@ def compile_coordinated_repair(arguments, task, current_draft, *, return_referen
         _normalize_replacement_exercise(replacement, source, reference, task,
                                         explicit_fields=set(set_fields))
         removals = set(update.get('removeOptionalFields', []))
-        for field in ('generateWarmUpSets', 'intraSetRestInSeconds', 'effortAcceptance',
+        for field in ('generateWarmUpSets', 'intraSetRestInSeconds', 'repCountingMode', 'effortAcceptance',
                       'workSetTemplate', 'targetSetPrescriptions'):
             if field in replacement:
                 set_fields[field] = copy.deepcopy(replacement[field])
@@ -4005,6 +4009,8 @@ def _filter_unsupported_warmup_candidates(workouts, equipment, requirements):
 
 def _normalize_definition_dependent_fields(arguments, equipment, requirements=None, *, execution_definitions=None,
                                          complete_session=True):
+    from .exercise_contracts import execution_set_mode
+
     definitions = {f'LIBRARY_{index}': (execution_definitions or {}).get(definition['id'], definition)
         for index, definition in enumerate(
             sorted(equipment.get('exerciseDefinitions', []), key=lambda item: item['id']))}
@@ -4015,7 +4021,14 @@ def _normalize_definition_dependent_fields(arguments, equipment, requirements=No
                 continue
             if definition['exerciseType'] not in ('WEIGHT', 'BODY_WEIGHT') or not definition.get('equipmentId'):
                 item['generateWarmUpSets'] = False
-            if _exercise_requires_unilateral_rest(definition):
+            # A draft can explicitly prescribe sides for an unannotated timer.
+            # Never inherit this from a library's legacy rest field.
+            execution = definition.get('reviewedExecution') or {}
+            explicit_timer = (definition['exerciseType'] in ('COUNTDOWN', 'COUNTUP')
+                              and item.get('intraSetRestInSeconds') is not None
+                              and execution_set_mode(definition) is None
+                              and isinstance(execution, dict) and not execution.get('limbMode'))
+            if _exercise_requires_unilateral_rest(definition) or explicit_timer:
                 if item.get('intraSetRestInSeconds') is None or type(item['intraSetRestInSeconds']) is not int:
                     item['intraSetRestInSeconds'] = _UNILATERAL_SIDE_REST_DEFAULT_SECONDS
             else:
@@ -4201,6 +4214,8 @@ def build_draft_plan(arguments, equipment, requirements, restriction_policy=None
             exercise['satisfiesCoverage'] = copy.deepcopy(item.get('satisfiesCoverage', []))
             if 'allocationBounds' in item:
                 exercise['allocationBounds'] = copy.deepcopy(item['allocationBounds'])
+            if item.get('repCountingMode') is not None:
+                exercise['repCountingMode'] = item['repCountingMode']
             if 'shortCue' in item:
                 exercise['shortCue'] = copy.deepcopy(item['shortCue'])
             exercise['notes'] = exercise_coaching_notes(item, definition, requirements.get('workingSetRIR'))
@@ -4338,10 +4353,14 @@ def render_draft(plan, requirements, report, restriction_policy=None, source_dra
                 reps = f"{e['timeInMillis'] / 1000:g}s"
             else:
                 reps = "—"
+            if e.get("intraSetRestInSeconds") is not None or e.get("repCountingMode") == "PER_SIDE":
+                if e.get('minReps') and e['minReps'] == e.get('maxReps'):
+                    reps = str(e['minReps'])
+                reps += '/side'
             if e.get('repDurationSeconds') is not None:
                 reps += f"; {e['repDurationSeconds']:g}s/rep"
             if e.get("intraSetRestInSeconds") is not None:
-                reps += f" per side; {e['intraSetRestInSeconds']}s between sides"
+                reps += f"; {e['intraSetRestInSeconds']}s between sides"
             pair = groups.get(reference)
             between = "—" if pair else f"{e['restBetweenSetsSeconds']}s"
             round_rest = f"Group {pair[0]}: {pair[1]['restSecondsByExercise'][reference]}s" if pair else "—"

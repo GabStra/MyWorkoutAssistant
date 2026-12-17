@@ -3387,7 +3387,7 @@ def refine_group_arrangements(sessions, requirements, equipment, restriction_pol
 
     dose_fields = ('definition_id', 'minReps', 'maxReps', 'durationSeconds',
         'workSetTemplate', 'targetSetPrescriptions', 'effortAcceptance',
-        'requiresLoadCalibration', 'generateWarmUpSets', 'intraSetRestInSeconds',
+        'requiresLoadCalibration', 'generateWarmUpSets', 'intraSetRestInSeconds', 'repCountingMode',
         'repDurationSeconds')
 
     def straight_source(item, token):

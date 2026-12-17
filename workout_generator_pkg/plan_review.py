@@ -897,7 +897,7 @@ def _compact_evidence(item, include_related_records=True):
               'matchType', 'relevanceScore', 'familyEvidence') if key in item}
     for field in ('sessions', 'otherSetupSessions'):
         result[field] = [{key: session.get(key) for key in ('date', 'endReason')} | {
-            'performances': [{key: p[key] for key in ('order', 'executionSequence', 'prescribedRestSeconds', 'intraSetRestInSeconds', 'executionContext',
+            'performances': [{key: p[key] for key in ('order', 'executionSequence', 'prescribedRestSeconds', 'intraSetRestInSeconds', 'repCountingMode', 'executionContext',
                 'exerciseType', 'equipmentContext', 'requiredAccessoryNames', 'accessoryContextSource', 'bodyWeightPercentage',
                 'bodyWeightPercentageSource', 'comparisonLimitations') if key in p} | {
                 'record': {key: value for key, value in p['record'].items() if key != 'setHistoryId'}}

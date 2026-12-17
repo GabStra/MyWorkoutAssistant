@@ -1,5 +1,13 @@
 {
   "byDefinitionId": {
+    "a980eb1e-a8c0-575d-b74f-d1a9571e84b9": {
+      "execution": {
+        "limbMode": "alternating",
+        "setMode": "single_sequence",
+        "source": "https://gonuvela.com/guides/dead-bug-exercise",
+        "basis": "The two-hand single-dumbbell variation alternates leg extensions within a set. This is distinct from the single-arm variation."
+      }
+    },
     "336e1e9f-e6fd-5ec2-b9cf-afe06b7957b0": {
       "exerciseFamilyId": "6984c8fd-d5b1-5dad-9761-b89620f36209",
       "source": "https://pubmed.ncbi.nlm.nih.gov/36026487/",

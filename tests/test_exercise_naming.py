@@ -54,11 +54,17 @@ def test_preview_preserves_library_binding_and_uses_prescription_label():
     ("Barbell Calf Raise", None, None),
     ("Dumbbell Farmer's Carry", None, None),
     ("Barbell Calf Raise", "STANDING BARBELL CALF RAISE", "Standing Barbell Calf Raise"),
-    ("Seated Dumbbell Press", "STANDING DB PRESS", None),
+    ("Seated Dumbbell Press", "STANDING DB PRESS", "Standing Dumbbell Press"),
     ("Dumbbell Lateral Raise (Single Dumbbell)", None, "Single-Dumbbell Lateral Raise"),
     ("Weighted Vest Nordic Curl", None, "Weighted Vest Nordic Hamstring Curl"),
     ("Reverse Nordic Curl", None, None),
     ("Dumbbell Woodchopper", None, "Dumbbell Woodchop"),
 ])
 def test_labels_use_only_compatible_movement_evidence(library, source, expected):
-    assert prescription_fields({"name": library}, source).get("nameOverride") == expected
+    from workout_generator_pkg.exercise_naming import movement_variant
+    if source and movement_variant(library, source):
+        assert movement_variant(library, source) == expected
+        with pytest.raises(ValueError, match="movement variant"):
+            prescription_fields({"name": library}, source)
+    else:
+        assert prescription_fields({"name": library}, source).get("nameOverride") == expected

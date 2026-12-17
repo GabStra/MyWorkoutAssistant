@@ -992,9 +992,26 @@ def test_reviewed_limb_mode_controls_unilateral_rest_without_name_inference():
         {'reviewedExecution': {'limbMode': 'unilateral'}}) is True
 
 
-def test_plan_index_prompt_requires_llm_selected_unilateral_rest():
-    assert "never rely on a generator default" in PLAN_INDEX_SYSTEM_PROMPT
-    assert "null, 0, and omission are invalid" in PLAN_INDEX_SYSTEM_PROMPT
+def test_plan_index_preserves_per_side_reps_without_repeating_alternating_sets():
+    from workout_generator_pkg.domain_ops import _materialize_exercise_definition
+    from workout_generator_pkg.plan_contract import validate_single_exercise_definition_contract
+    from workout_generator_pkg.weekly_refinement import session_work
+
+    entry = dict(id='EXERCISE_0', name='Alternating Curl', exerciseType='WEIGHT',
+                 equipmentId='EQUIPMENT_0', bodyWeightPercentage=None, requiredAccessoryEquipmentIds=[],
+                 muscleGroups=['BICEPS'], secondaryMuscleGroups=[], exerciseCategory='ISOLATION',
+                 numWorkSets=2, minReps=10, maxReps=10, generateWarmUpSets=False,
+                 restBetweenSetsSeconds=45, intraSetRestInSeconds=None, repCountingMode='PER_SIDE')
+    emitted = _materialize_exercise_definition(entry)
+    assert emitted['repCountingMode'] == 'PER_SIDE' and emitted['intraSetRestInSeconds'] is None
+    assert [s['reps'] for s in emitted['sets'] if 'reps' in s] == [10, 10]
+    work = session_work({'exercises': [entry]})
+    assert work['pairedSets'] == 0 and work['repRangeIncludingBothSides'] == [40, 40]
+    validate_single_exercise_definition_contract(entry, emitted)
+    emitted.pop('repCountingMode')
+    with pytest.raises(ContractValidationError) as caught:
+        validate_single_exercise_definition_contract(entry, emitted)
+    assert any(issue.code == 'rep_counting_mode_mismatch' for issue in caught.value.issues)
 
 
 def test_plan_index_accepts_exercise_ids_and_rest_on_workout_entries():

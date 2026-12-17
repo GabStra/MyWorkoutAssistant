@@ -6,7 +6,7 @@ from statistics import median
 from .muscle_roles import REGIONAL_MUSCLE_PARENT
 from .profile_selection import signals
 from .progression_runway import progression_evidence
-from .weekly_refinement import session_recovery_seconds
+from .weekly_refinement import session_recovery_seconds, movement_multiplier
 
 
 SETUP_SECONDS = 20
@@ -54,7 +54,7 @@ def timing_samples(row, records):
             continue
         samples = []
         for p in session.get('performances', []):
-            if p.get('executionContext', {}).get('type') != 'straightSets' or p.get('intraSetRestInSeconds'):
+            if p.get('executionContext', {}).get('type') != 'straightSets' or movement_multiplier(p) != 1:
                 continue
             record = p['record']
             key = record.get('setHistoryId')
@@ -75,11 +75,11 @@ def timing_samples(row, records):
 def time_terms(item, row):
     """Low/high rep scenarios; estimate logged set windows, not physiological tempo."""
     timing = row.get('timingEvidence', {})
-    sides = 2 if item.get('intraSetRestInSeconds') is not None else 1
+    sides = movement_multiplier(item)
     def seconds(reps):
         if timing.get('secondsPerSet') and sides == 1:
             return max(1, round(timing['secondsPerSet'] + (reps - timing['reps']) * 3))
-        return sides * (reps * 3 + 10)
+        return sides * reps * 3 + (20 if item.get('intraSetRestInSeconds') is not None else 10)
     return (seconds(item['minReps']), seconds(item['maxReps']),
             timing.get('rampSeconds', 120) if item.get('generateWarmUpSets') else 0)
 
@@ -106,7 +106,7 @@ def elapsed(day, definitions, evidence, policy):
         high += b * count
         ramps += ramp
         samples = row.get('timingEvidence', {})
-        if samples.get('secondsPerSet') and x.get('intraSetRestInSeconds') is None:
+        if samples.get('secondsPerSet') and movement_multiplier(x) == 1:
             measured += count
         measured_ramps += int(bool(ramp and samples.get('rampSeconds')))
         key = equipment_key(definitions[ref])

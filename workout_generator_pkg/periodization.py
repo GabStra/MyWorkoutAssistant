@@ -151,6 +151,8 @@ def observations(backup, prescription, start, through):
                     continue
                 key = (ref, p['equipmentId'], tuple(sorted(p['requiredAccessoryEquipmentIds'] or [])),
                        p['equipmentContext']['loadConvention'], p['intraSetRestInSeconds'], kg)
+                if p.get('repCountingMode') == 'PER_SIDE' and p['intraSetRestInSeconds'] is None:
+                    key = (*key[:-1], 'PER_SIDE', kg)
                 if reps <= 12:
                     # A performance index only, never a prescribed or tested maximum.
                     daily_index = strength[key[:-1]]

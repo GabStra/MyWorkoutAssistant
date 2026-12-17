@@ -13,8 +13,9 @@ from itertools import zip_longest
 from datetime import date, datetime
 from typing import Any, Dict, List, Optional
 
+from .exercise_variants import build_exercise_definition_id, resolve_exercise_variants
 from .constants import JSON_SCHEMA, MUSCLE_GROUP_FIXES
-from .exercise_contracts import get_exercise_emission_profile, execution_semantics_problem, execution_set_mode
+from .exercise_contracts import get_exercise_emission_profile, execution_semantics_problem, execution_set_mode, rep_counting_mode
 from .muscle_roles import project_training_muscles
 from .json_patching import build_allowed_patch_scope, collect_changed_json_paths, validate_changed_paths_scope
 
@@ -200,7 +201,7 @@ def reviewable_workout_artifact(plan, guidance, workout_store=None, id_map=None)
     def exercise_view(item):
         fields = ('name', 'nameOverride', 'enabled', 'exerciseType', 'equipmentId', 'requiredAccessoryEquipmentIds', 'bodyWeightPercentage', 'exerciseCategory',
             'notes', 'minReps', 'maxReps', 'generateWarmUpSets', 'requiresLoadCalibration',
-            'progressionMode', 'intraSetRestInSeconds', 'runningPrescription', 'muscleGroups', 'secondaryMuscleGroups')
+            'progressionMode', 'intraSetRestInSeconds', 'timedPerSide', 'repCountingMode', 'runningPrescription', 'muscleGroups', 'secondaryMuscleGroups')
         view = {'type': 'Exercise', 'id': reverse_ids.get(item['id'], item['id']),
             **{key: normalize(item[key]) for key in fields if key in item}}
         set_fields = ('type', 'subCategory', 'reps', 'weight', 'additionalWeight', 'timeInSeconds',
@@ -1683,19 +1684,6 @@ DEFINITION_OWNED_FIELDS = (
 )
 
 
-def build_exercise_definition_id(definition):
-    """Return the deterministic schema-v2 ID for definition-owned content."""
-    content = {
-        key: copy.deepcopy(value)
-        for key, value in definition.items()
-        if key != "id"
-    }
-    stable_content = json.dumps(content, sort_keys=True, separators=(",", ":"))
-    return str(
-        uuid.uuid5(uuid.NAMESPACE_URL, f"mwa-exercise-definition-v2:{stable_content}")
-    )
-
-
 def apply_exercise_library_schema_v2(
     workout_package,
     supplied_definitions=None,
@@ -1805,6 +1793,8 @@ def apply_exercise_library_schema_v2(
 
     workout_package["schemaVersion"] = 2
     workout_package["exerciseDefinitions"] = definitions
+    resolve_exercise_variants(workout_package, in_place=True)
+    definitions = workout_package["exerciseDefinitions"]
     referenced_movement_refs = {
         json.dumps(definition.get("movementRef"), sort_keys=True, separators=(",", ":"))
         for definition in definitions
@@ -2451,6 +2441,8 @@ def sync_exercises_from_definitions(workout_store, exercise_definitions):
 
     fields_to_sync = [
         "notes",
+        "timedPerSide",
+        "repCountingMode",
         "intraSetRestInSeconds",
         "exerciseCategory",
         "requiredAccessoryEquipmentIds",
@@ -2531,6 +2523,26 @@ def sync_exercises_from_plan_index(workout_store, plan_index):
     return workout_store
 
 
+def _sync_rep_counting(exercise, plan_entry):
+    mode = rep_counting_mode({**exercise, 'repCountingMode': plan_entry.get('repCountingMode')})
+    if mode == "PER_SIDE":
+        exercise["repCountingMode"] = "PER_SIDE"
+    else:
+        exercise.pop("repCountingMode", None)
+
+
+def _sync_timer_pairing(exercise):
+    # Apply only when compiling a new plan, not when reading older backups:
+    # some legacy warm-ups carry zero side rest but have just one timer.
+    side_rest = exercise.get("intraSetRestInSeconds")
+    if exercise.get("exerciseType") in ("COUNTDOWN", "COUNTUP") and side_rest is not None:
+        if type(side_rest) is not int or side_rest < 0:
+            raise ValueError("Timed side rest must be a non-negative integer.")
+        exercise["timedPerSide"] = True
+    else:
+        exercise.pop("timedPerSide", None)
+
+
 def sync_plan_owned_exercise_fields(exercise, plan_entry):
     """
     Synchronize exercise fields that are structurally owned by the PlanIndex.
@@ -2569,6 +2581,10 @@ def sync_plan_owned_exercise_fields(exercise, plan_entry):
             if field in ("minReps", "maxReps") and value is None:
                 continue
             exercise[field] = copy.deepcopy(value)
+    if "intraSetRestInSeconds" in plan_entry:
+        _sync_timer_pairing(exercise)
+    if "repCountingMode" in plan_entry or "intraSetRestInSeconds" in plan_entry:
+        _sync_rep_counting(exercise, plan_entry)
     return exercise
 
 
@@ -3544,7 +3560,9 @@ def _materialize_exercise_definition(exercise_entry, *, should_reapply_history_t
                 duration = exercise_entry["durationSeconds"] * 1000
             if not isinstance(duration, int) or isinstance(duration, bool) or duration < 0:
                 raise ValueError(f"Deterministic exercise materialization for {exercise_id} requires timeInMillis or durationSeconds.")
-            auto_start = exercise_entry.get("autoStart", True)
+            # A duration specifies when to finish, not permission to start.
+            # Match the app's manual-start default for each timer, including side switches.
+            auto_start = exercise_entry.get("autoStart", False)
             auto_stop = exercise_entry.get("autoStop", duration > 0)
             timed_targets = [{"timeInMillis": duration, "autoStart": auto_start, "autoStop": auto_stop} for _ in range(count)]
         if not isinstance(timed_targets, list) or len(timed_targets) != count:
@@ -3625,6 +3643,8 @@ def _materialize_exercise_definition(exercise_entry, *, should_reapply_history_t
     }
     if "nameOverride" in exercise_entry:
         item["nameOverride"] = exercise_entry["nameOverride"]
+    _sync_timer_pairing(item)
+    _sync_rep_counting(item, exercise_entry)
     if "shortCue" in exercise_entry:
         item["shortCue"] = copy.deepcopy(exercise_entry["shortCue"])
     # Keep the exercise's authored full notes untouched; shortCue is an

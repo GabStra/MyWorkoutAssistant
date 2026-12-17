@@ -125,7 +125,9 @@ def test_deterministic_timed_materialization_uses_app_timer_defaults(
     work_sets = [s for s in result["sets"] if s["type"] != "RestSet"]
     assert [s["type"] for s in work_sets] == [expected_type, expected_type]
     assert [s["timeInMillis"] for s in work_sets] == [duration_seconds * 1000] * 2
-    assert all(s["autoStart"] is True and s["autoStop"] is expected_auto_stop for s in work_sets)
+    assert all(s["autoStart"] is False and s["autoStop"] is expected_auto_stop for s in work_sets)
+    opted_in = _emit(monkeypatch, _plan_entry(exercise_type, durationSeconds=duration_seconds, autoStart=True))
+    assert all(s["autoStart"] is True for s in opted_in["sets"] if s["type"] != "RestSet")
     assert len([s for s in result["sets"] if s["type"] == "RestSet"]) == 1
 
 

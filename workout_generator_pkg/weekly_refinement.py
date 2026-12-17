@@ -38,14 +38,19 @@ def weekly_timers(days):
     return max(timers), sum(value * day.get('timesCompletedInAWeek', 1) for value, day in zip(timers, days))
 
 
+def movement_multiplier(item):
+    """Alternating reps per side double movement count, not sets or rests."""
+    return 2 if item.get('intraSetRestInSeconds') is not None or item.get('repCountingMode') == 'PER_SIDE' else 1
+
+
 def session_work(day):
     """Report execution volume separately from physical sets and measured elapsed time."""
     low = high = paired = untimed = 0
     seconds_low = seconds_high = 0
     for item in day['exercises']:
         sets = item['numWorkSets']
-        sides = 2 if item.get('intraSetRestInSeconds') is not None else 1
-        paired += sets if sides == 2 else 0
+        sides = movement_multiplier(item)
+        paired += sets if item.get('intraSetRestInSeconds') is not None else 0
         if item.get('durationSeconds'):
             duration = sets * sides * item['durationSeconds']
             seconds_low += duration

@@ -2,6 +2,7 @@
 
 import copy
 import math
+import re
 
 from .constants import JSON_SCHEMA, PLACEHOLDER_OR_UUID_PATTERN
 from .muscle_roles import MUSCLE_LABELS
@@ -52,8 +53,43 @@ def validate_setup_configuration(facts, resource_ids=None):
     return copy.deepcopy(facts)
 
 
+_ALTERNATING = re.compile(r'\b(?:alternating|alternat[oaie]|alternando)\b', re.I)
+
+
+def is_alternating(exercise, definition=None):
+    """Use movement headings and execution facts, never free-form coaching notes."""
+    movement = definition if definition is not None else exercise
+    execution = movement.get('reviewedExecution') or {}
+    return (isinstance(execution, dict) and execution.get('limbMode') == 'alternating'
+            or any(isinstance(name, str) and _ALTERNATING.search(name) for name in
+                   (exercise.get('nameOverride'), exercise.get('name'), movement.get('name'))))
+
+
+def rep_counting_mode(entry):
+    """Resolve the approved unit, including legacy paired strength work."""
+    strength = entry.get('exerciseType') in ('WEIGHT', 'BODY_WEIGHT')
+    paired = strength and entry.get('intraSetRestInSeconds') is not None
+    mode = entry.get('repCountingMode')
+    if mode not in (None, 'TOTAL', 'PER_SIDE'):
+        raise ValueError('Invalid repCountingMode.')
+    if (mode == 'PER_SIDE' and not strength) or (mode == 'TOTAL' and paired):
+        raise ValueError('Rep counting mode conflicts with the exercise type or paired execution.')
+    return 'PER_SIDE' if paired or mode == 'PER_SIDE' else 'TOTAL'
+
+
+def prescribed_counting(definition, source_name, per_side):
+    """Rep unit and execution sequence are independent; never multiply the source count."""
+    paired = per_side and not is_alternating({'nameOverride': source_name}, definition)
+    fields = {'intraSetRestInSeconds': 0 if paired else None}
+    if per_side and definition['exerciseType'] in ('WEIGHT', 'BODY_WEIGHT'):
+        fields['repCountingMode'] = 'PER_SIDE'
+    return fields
+
+
 def execution_set_mode(exercise, definition=None):
-    """single_sequence counts total reps/time; paired_sides repeats it on each side/direction."""
+    """Single sequences run once, even when alternating reps are counted per side."""
+    if is_alternating(exercise, definition):
+        return 'single_sequence'
     execution = (definition if definition is not None else exercise).get('reviewedExecution') or {}
     return execution.get('setMode') if isinstance(execution, dict) else None
 
@@ -65,10 +101,6 @@ def execution_semantics_problem(exercise, definition=None):
         if mode not in ('single_sequence', 'paired_sides'):
             return 'Reviewed execution setMode must be single_sequence or paired_sides.'
         return None
-    execution = (definition if definition is not None else exercise).get('reviewedExecution') or {}
-    if isinstance(execution, dict) and execution.get('limbMode') == 'alternating':
-        return ('Alternating limb execution does not establish whether the prescribed reps/time '
-                'are total or repeated per side; source-backed setMode is required.')
     roles = set(exercise.get('satisfiesCoverage') or ())
     if 'rotational_core' in roles:
         return ('Rotational or anti-rotational coverage does not establish direction or rep/time '
@@ -118,6 +150,8 @@ def _build_type_specific_exercise_schema(
         "keepScreenOn": {"type": "boolean"},
         "showCountDownTimer": show_countdown_schema,
         "intraSetRestInSeconds": {"type": ["integer", "null"]},
+        "timedPerSide": {"type": "boolean"},
+        "repCountingMode": {"type": "string", "enum": ["TOTAL", "PER_SIDE"]},
         "loadJumpDefaultPct": {"type": ["number", "null"]},
         "loadJumpMaxPct": {"type": ["number", "null"]},
         "loadJumpOvercapUntil": {"type": ["integer", "null"]},

@@ -190,7 +190,8 @@ def prepare_workout_plan_definition_readiness(
     Pending proposal documents are exposed as review queue items only.
     """
     plan_path = Path(plan_path)
-    plan = _load_json(plan_path)
+    from workout_generator_pkg.exercise_variants import resolve_exercise_variants
+    plan = resolve_exercise_variants(_load_json(plan_path))
     if not isinstance(plan, (dict, list)):
         raise ValueError("Workout plan must contain a JSON object or array")
     effective_plan = deepcopy(plan)

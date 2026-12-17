@@ -1146,6 +1146,7 @@ def build_programming_summary(report, emitted_report, source_draft, plan_index, 
             'restBetweenSetsSeconds': source.get('restBetweenSetsSeconds'),
             'restAfterExerciseSeconds': source.get('restAfterExerciseSeconds'),
             'intraSetRestInSeconds': source.get('intraSetRestInSeconds'),
+            'repCountingMode': source.get('repCountingMode'),
             'weeklyMuscleCredits': {muscle: {role: value * plan_day['timesCompletedInAWeek']
                 for role, value in credits.items()} for muscle, credits in contribution.get('credits', {}).items()},
             'regionalMuscleEvidence': occurrence_regional,

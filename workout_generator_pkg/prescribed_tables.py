@@ -3,16 +3,17 @@ import re
 from collections import defaultdict
 from pathlib import Path
 
-from .exercise_naming import alias_matches, prescription_fields
+from .exercise_naming import alias_matches, prescription_fields, resolve_prescribed_matches
+from .exercise_contracts import prescribed_counting
 
 from .plan_contract import hydrate_plan_index_from_exercise_library, validate_plan_index_contract
 from .prescribed_recurrence import normalize_recurring_prescription_fields, scope_generated_program
-from .prescribed_source import PrescribedSourceError, _norm_name, _parse_rest, _validation_library
+from .prescribed_source import PrescribedSourceError, _PER_SIDE, _norm_name, _parse_rest, _validation_library
 
 _SESSION = re.compile(r'^SETTIMANA\s+1\s*[-–]\s*ALLENAMENTO\s+(.+)$', re.I | re.M)
 _BLOCK = re.compile(r'^([A-Z])\)\s+(.+)$', re.M)
-_CELL = re.compile(r'(\d+)\s*[x×]\s*(\d+)(?:[-–](\d+))?([’″"]{1,2})?\s*(/lato)?\s*(?:@RPE\s*(\d+(?:[-–]\d+)?))?', re.I)
-_MEMBER = re.compile(r'^(\d+(?:[-–]\d+)?(?:/lato)?)\s+(.+?)\s+(@RPE\s*\d+(?:[-–]\d+)?)(.*)$', re.I)
+_CELL = re.compile(rf'(\d+)\s*[x×]\s*(\d+)(?:[-–](\d+))?([’″"]{{1,2}})?\s*({_PER_SIDE})?\s*(?:@RPE\s*(\d+(?:[-–]\d+)?))?', re.I)
+_MEMBER = re.compile(rf'^(\d+(?:[-–]\d+)?(?:\s*{_PER_SIDE})?)\s+(.+?)\s+(@RPE\s*\d+(?:[-–]\d+)?)(.*)$', re.I)
 _HEADER = re.compile(r'^(?:ESERCIZIO\s+)?(SETT\s+\d+(?:\s+SETT\s+\d+)*)$', re.I | re.M)
 
 
@@ -163,20 +164,24 @@ def _entry(member, definition, block, week, identifier, slot, units, guidance, e
         if rest_range:
             unit = 'min' if rest_range[3].lower() == 'min' else 's'
             notes.append(f'Recupero {rest_range[1]}–{rest_range[2]} {unit}')
+    low, high = dose['low'], dose['high']
+    counting = prescribed_counting(definition, name, dose['side'])
     entry = dict(**prescription_fields(definition, name), id=identifier, libraryDefinitionId=definition['id'], name=definition['name'],
                  exerciseType=kind, recurringExerciseKey=slot, numWorkSets=dose['sets'],
-                 generateWarmUpSets=False, intraSetRestInSeconds=0 if dose['side'] else None,
+                 generateWarmUpSets=False, **counting,
                  restBetweenSetsSeconds=block['rest'], placementNotes='\n'.join(filter(None, notes)))
     if dose['timed']:
         _require(load is None, 'timed load needs clarification for ' + name)
         _require(dose['low'] == dose['high'], 'duration range needs clarification')
-        entry['timeInMillis'] = dose['low'] * 1000
+        # A continuous alternating timer still covers both sides.
+        alternating_timer = dose['side'] and counting['intraSetRestInSeconds'] is None
+        entry['timeInMillis'] = low * 1000 * (2 if alternating_timer else 1)
     else:
-        entry.update(minReps=dose['low'], maxReps=dose['high'])
+        entry.update(minReps=low, maxReps=high)
         if load is not None:
             field = 'weight' if kind == 'WEIGHT' else 'additionalWeight'
             entry['targetSetPrescriptions'] = [
-                {'workSetIndex': index, 'reps': dose['low'], field: load}
+                {'workSetIndex': index, 'reps': low, field: load}
                 for index in range(dose['sets'])
             ]
             entry['requiresLoadCalibration'] = False
@@ -197,13 +202,19 @@ def map_weekly_tables(tables, source, library, options):
     raw_names = {m['name'] for blocks in tables['sessions'].values() for b in blocks for m in b['members']}
     unknown = (set(mappings) | set(units)) - raw_names
     _require(not unknown, 'unknown source names: ' + ', '.join(sorted(unknown)))
-    matches = {}
+    matches, unresolved = {}, []
     for name in sorted(raw_names):
         target = mappings.get(name, name)
         matches[name] = names[_norm_name(target)] or alias_matches(
             target, library['exerciseDefinitions'], library.get('equipments', []), source=name)
-    unresolved = [{'sourceRawName': name, 'reason': 'library_definition_ambiguous' if hits else 'library_definition_missing'}
-                  for name, hits in matches.items() if len(hits) != 1]
+        if name not in options.get('approved', {}):
+            matches[name], variant = resolve_prescribed_matches(name, matches[name], library['exerciseDefinitions'])
+        else:
+            variant = None
+        if len(matches[name]) != 1:
+            unresolved.append({'sourceRawName': name,
+                               **({'requiredDefinitionName': variant} if variant else {}),
+                               'reason': 'library_definition_ambiguous' if matches[name] else 'library_definition_missing'})
     if unresolved:
         return dict(planIndex=None, source=source, unresolved=unresolved)
     plan = dict(planName=options.get('name') or Path(source['path']).stem,

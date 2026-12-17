@@ -10,6 +10,7 @@ from datetime import date
 from jsonschema import validate
 from workout_history_mcp.loader import WorkoutHistoryStore, load_backup, _is_active_set, _sort_number
 from .domain_ops import get_selectable_weights_for_exercise
+from .exercise_contracts import rep_counting_mode
 from .planning_tools import library_fingerprint
 from .cancellation import check_cancelled
 
@@ -365,7 +366,7 @@ def selection_training_evidence(evidence, catalog=None):
                 observation = {key: copy.deepcopy(performance[key]) for key in (
                     'exerciseType', 'equipmentContext', 'equipmentContextRef', 'requiredAccessoryNames',
                     'accessoryContextSource', 'bodyWeightPercentage', 'bodyWeightPercentageSource',
-                    'comparisonLimitations', 'prescribedRestSeconds', 'intraSetRestInSeconds',
+                    'comparisonLimitations', 'prescribedRestSeconds', 'intraSetRestInSeconds', 'repCountingMode',
                     'executionContextRef') if key in performance}
                 if 'executionContext' in performance:
                     observation['executionContext'] = {key: copy.deepcopy(value)
@@ -693,7 +694,8 @@ class TrainingHistory:
                 'startTime': record.get('startTime'),
                 'prescribedRestSeconds': self._rest_seconds(exercise) if execution_context['type'] == 'straightSets' else [],
                 'executionContext': execution_context,
-                'intraSetRestInSeconds': exercise.get('intraSetRestInSeconds'), 'record': item,
+                'intraSetRestInSeconds': exercise.get('intraSetRestInSeconds'),
+                'repCountingMode': rep_counting_mode(exercise), 'record': item,
             })
         self.sessions = {key: sorted(values.values(), key=lambda s: (s.get('date') or '', s.get('time') or ''), reverse=True)
                          for key, values in grouped.items()}
