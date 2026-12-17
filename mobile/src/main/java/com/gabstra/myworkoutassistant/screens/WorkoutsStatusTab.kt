@@ -59,7 +59,7 @@ import com.gabstra.myworkoutassistant.shared.WeeklyProgressSnapshot
 import com.gabstra.myworkoutassistant.shared.Workout
 import com.gabstra.myworkoutassistant.shared.WorkoutHistory
 import com.gabstra.myworkoutassistant.shared.WorkoutPlan
-import com.gabstra.myworkoutassistant.shared.WorkoutHistoryOrigin
+import com.gabstra.myworkoutassistant.composables.labelRes
 import com.gabstra.myworkoutassistant.shared.Yellow
 import com.gabstra.myworkoutassistant.shared.workout.model.WorkoutSessionStatus
 import com.kizitonwose.calendar.compose.CalendarState
@@ -311,12 +311,13 @@ fun WorkoutsStatusTab(
                     )
                 }
             } else {
+                val sectionModifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = Spacing.md, vertical = Spacing.sm)
                 if (hasObjectives) {
                     StyledCard {
                         Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = Spacing.lg, vertical = Spacing.md),
+                            modifier = sectionModifier,
                             verticalArrangement = Arrangement.spacedBy(Spacing.xs),
                         ) {
                             Text(
@@ -413,27 +414,14 @@ fun WorkoutsStatusTab(
 
                 StyledCard {
                     Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = Spacing.md, vertical = Spacing.sm),
+                        modifier = sectionModifier,
                         verticalArrangement = Arrangement.spacedBy(Spacing.xs)
                     ) {
-                        val currentWeekStartMonth = selectedWeekStart
-                            .format(DateTimeFormatter.ofPattern("MMM", currentLocale))
-                        val currentWeekEndMonth = selectedWeekEnd
-                            .format(DateTimeFormatter.ofPattern("MMM", currentLocale))
-                        val currentWeekText = if (currentWeekStartMonth == currentWeekEndMonth) {
-                            "${selectedWeekStart.dayOfMonth} - ${selectedWeekEnd.dayOfMonth} $currentWeekStartMonth"
-                        } else {
-                            "${selectedWeekStart.dayOfMonth} $currentWeekStartMonth - ${selectedWeekEnd.dayOfMonth} $currentWeekEndMonth"
-                        }
-
                         Text(
                             modifier = Modifier.fillMaxWidth(),
-                            text = stringResource(R.string.loc_scr_workout_history_title, currentWeekText),
+                            text = stringResource(R.string.loc_scr_workout_history_title, selectedWeekLabel),
                             style = MaterialTheme.typography.titleMedium,
-                            textAlign = TextAlign.Start,
-                            color = MaterialTheme.colorScheme.onBackground
+                            color = MaterialTheme.colorScheme.onBackground,
                         )
 
                         if (selectedWeekSessionsByDate.isNullOrEmpty()) {
@@ -521,10 +509,9 @@ private fun WorkoutHistoriesByWorkoutGroup(
                                     val sourceLabels = group.map { session ->
                                         when (session) {
                                             is ExternalWorkoutStatusSessionEntry -> stringResource(R.string.loc_scr_health_connect)
-                                            is AppWorkoutStatusSessionEntry -> when (session.weeklyStatusWorkoutHistory.workoutHistory.origin) {
-                                                WorkoutHistoryOrigin.RECORDED -> stringResource(R.string.loc_recorded)
-                                                WorkoutHistoryOrigin.USER_IMPORTED -> stringResource(R.string.loc_user_imported)
-                                            }
+                                            is AppWorkoutStatusSessionEntry -> stringResource(
+                                                session.weeklyStatusWorkoutHistory.workoutHistory.origin.labelRes()
+                                            )
                                         }
                                     }.distinct()
                                     sourceLabels.forEach { label ->

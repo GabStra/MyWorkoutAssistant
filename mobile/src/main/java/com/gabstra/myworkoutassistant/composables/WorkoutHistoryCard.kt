@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -99,59 +100,56 @@ fun WorkoutHistoryCard(
 
             val startTime = workoutHistory.knownStartTimeOrNull()
             val durationSeconds = workoutHistory.knownDurationSecondsOrNull()
-            val dateFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
-                .withLocale(timeFormatter.locale)
+            // The day heading already identifies the date for these sessions.
+            val timeLabel = when {
+                startTime != null -> buildString {
+                    append(startTime.toLocalTime().format(timeFormatter))
+                    if (workoutHistory.isDone && durationSeconds != null) {
+                        append("–")
+                        append(startTime.plusSeconds(durationSeconds.toLong()).toLocalTime().format(timeFormatter))
+                    }
+                }
+                durationSeconds != null -> stringResource(R.string.loc_duration_value, formatTime(durationSeconds))
+                else -> workoutHistory.date.format(
+                    DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(timeFormatter.locale)
+                )
+            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                SeparatedText(
-                    text = buildString {
-                        append(workoutHistory.date.format(dateFormatter))
-                        startTime?.let { start ->
-                            append(" · ")
-                            append(start.toLocalTime().format(timeFormatter))
-                            if (workoutHistory.isDone && durationSeconds != null) {
-                                append("–")
-                                append(start.plusSeconds(durationSeconds.toLong()).toLocalTime().format(timeFormatter))
-                            }
-                        }
-                    },
+                Text(
+                    text = timeLabel,
                     modifier = Modifier.weight(1f),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodyMedium,
                 )
-                durationSeconds?.takeIf { startTime == null }?.let { duration ->
-                    SessionInfoPill(
-                        text = stringResource(R.string.loc_duration_value, formatTime(duration)),
-                        backgroundColor = MaterialTheme.colorScheme.surfaceVariant,
-                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                workoutSessionDisplayLabel(sessionStatus)?.let { label ->
-                    SessionInfoPill(
-                        text = stringResource(label.labelRes()),
-                        backgroundColor = MaterialTheme.colorScheme.surfaceVariant,
-                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                completedWorkoutEndDisplayLabel(workoutHistory)?.let { label ->
-                    SessionInfoPill(
-                        text = stringResource(label.labelRes()),
-                        backgroundColor = MaterialTheme.colorScheme.surfaceVariant,
-                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                if (statusBadgeText != null) {
-                    SessionInfoPill(
-                        text = statusBadgeText,
-                        backgroundColor = MaterialTheme.colorScheme.surfaceVariant,
-                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                SessionInfoPill(
+                    text = stringResource(workoutHistory.origin.labelRes()),
+                    backgroundColor = MaterialTheme.colorScheme.tertiaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                )
+            }
+            val badges = listOfNotNull(
+                workoutSessionDisplayLabel(sessionStatus)?.let { stringResource(it.labelRes()) },
+                completedWorkoutEndDisplayLabel(workoutHistory)?.let { stringResource(it.labelRes()) },
+                statusBadgeText,
+            )
+            if (badges.isNotEmpty()) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+                ) {
+                    badges.forEach { label ->
+                        SessionInfoPill(
+                            text = label,
+                            backgroundColor = MaterialTheme.colorScheme.surfaceVariant,
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
-            WorkoutHistoryOriginDetails(workoutHistory)
         }
     }
 }
@@ -168,16 +166,19 @@ fun workoutHistoryDateTimeLabel(
     }
 }
 
+@StringRes
+internal fun WorkoutHistoryOrigin.labelRes(): Int = when (this) {
+    WorkoutHistoryOrigin.RECORDED -> R.string.loc_recorded
+    WorkoutHistoryOrigin.USER_IMPORTED -> R.string.loc_user_imported
+}
+
 @Composable
 fun WorkoutHistoryOriginDetails(
     workoutHistory: WorkoutHistory,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         SessionInfoPill(
-            text = when (workoutHistory.origin) {
-                WorkoutHistoryOrigin.RECORDED -> stringResource(R.string.loc_recorded)
-                WorkoutHistoryOrigin.USER_IMPORTED -> stringResource(R.string.loc_user_imported)
-            },
+            text = stringResource(workoutHistory.origin.labelRes()),
             backgroundColor = MaterialTheme.colorScheme.surfaceVariant,
             contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
         )
