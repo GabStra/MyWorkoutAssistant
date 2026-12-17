@@ -10,6 +10,10 @@ import java.util.UUID
 internal class WorkoutRecoveryCheckpointStore(context: Context) {
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
+    // Timer-only ticks refresh the recovery prompt's activity cutoff. Keep this tiny
+    // write separate from the (potentially large) serialized state machine.
+    private val activity = context.getSharedPreferences("workout_recovery_activity", Context.MODE_PRIVATE)
+
     // A dismissal belongs to a history, not to the single replaceable checkpoint.
     fun isDismissed(profile: String, historyId: UUID): Boolean =
         prefs.getBoolean("dismissed:$profile:$historyId", false)
@@ -36,7 +40,31 @@ internal class WorkoutRecoveryCheckpointStore(context: Context) {
         }
     }
 
+    fun saveTimerTick(checkpoint: WorkoutRecoveryCheckpoint) {
+        val base = loadBase()
+        if (base == null || base.copy(updatedAtEpochMs = checkpoint.updatedAtEpochMs) != checkpoint) {
+            save(checkpoint)
+            return
+        }
+        activity.edit {
+            putString(KEY_BASE, base.activityKey())
+            putLong(KEY_UPDATED_AT, checkpoint.updatedAtEpochMs)
+        }
+    }
+
+    // A stale or interrupted sidecar write must never refresh a different checkpoint.
+    private fun WorkoutRecoveryCheckpoint.activityKey(): String =
+        "$workoutId:$workoutHistoryId:$updatedAtEpochMs"
+
     fun load(): WorkoutRecoveryCheckpoint? {
+        val base = loadBase() ?: return null
+        val tick = activity.all
+        if (tick[KEY_BASE] != base.activityKey()) return base
+        val updatedAt = tick[KEY_UPDATED_AT] as? Long ?: return base
+        return base.copy(updatedAtEpochMs = updatedAt)
+    }
+
+    private fun loadBase(): WorkoutRecoveryCheckpoint? {
         val workoutId = prefs.getString(KEY_WORKOUT_ID, null)?.toUuidOrNull() ?: return null
         val historyId = prefs.getString(KEY_WORKOUT_HISTORY_ID, null)?.toUuidOrNull()
         val stateType = prefs.getString(KEY_STATE_TYPE, null)
@@ -78,6 +106,7 @@ internal class WorkoutRecoveryCheckpointStore(context: Context) {
             remove(KEY_UPDATED_AT)
             remove(KEY_RUNTIME_SNAPSHOT_JSON)
         }
+        activity.edit(commit = synchronous) { clear() }
     }
 
     fun saveRuntimeSnapshotJson(snapshotJson: String, synchronous: Boolean = false): Boolean {
@@ -121,6 +150,7 @@ internal class WorkoutRecoveryCheckpointStore(context: Context) {
         const val KEY_SET_INDEX = "setIndex"
         const val KEY_REST_ORDER = "restOrder"
         const val KEY_SET_START_EPOCH_MS = "setStartEpochMs"
+        const val KEY_BASE = "base"
         const val KEY_UPDATED_AT = "updatedAt"
         const val KEY_RUNTIME_SNAPSHOT_JSON = "runtimeSnapshotJson"
     }

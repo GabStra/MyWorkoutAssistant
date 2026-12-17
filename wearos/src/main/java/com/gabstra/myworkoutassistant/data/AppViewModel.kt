@@ -1747,18 +1747,18 @@ open class AppViewModel : WorkoutViewModel() {
         )
 
         val checkpointStore = WorkoutRecoveryCheckpointStore(context)
-        // Only force a synchronous commit when explicitly requested; timer ticks use apply().
-        val checkpointSaved =
-            checkpointStore.save(checkpoint, synchronous = forceSyncRecoveryWrite)
-        lastCheckpointFingerprint = fingerprint
-
         val isTimerOnlyChange = lastRuntimeSnapshotFingerprintBase == fingerprintBase &&
             lastRuntimeSnapshotPersistedAtMs > 0L &&
             nowMs - lastRuntimeSnapshotPersistedAtMs < RUNTIME_SNAPSHOT_TIMER_DEBOUNCE_MS
         if (!forceSyncRecoveryWrite && isTimerOnlyChange) {
+            checkpointStore.saveTimerTick(checkpoint)
+            lastCheckpointFingerprint = fingerprint
             return
         }
 
+        // Save the fallback before encoding, even when a snapshot cannot be produced.
+        val checkpointSaved = checkpointStore.save(checkpoint, synchronous = forceSyncRecoveryWrite)
+        lastCheckpointFingerprint = fingerprint
         stateMachineSnapshot?.let { (sequence, currentIndex) ->
             val runtimeSnapshotJson = WorkoutRecoverySnapshotCodec.encode(
                 workoutId = selectedWorkoutId,
