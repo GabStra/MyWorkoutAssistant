@@ -13,6 +13,7 @@ import tempfile
 import threading
 import time
 import traceback
+from contextlib import contextmanager, nullcontext
 from copy import deepcopy
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import asdict, dataclass, field, replace as dataclass_replace
@@ -1638,6 +1639,8 @@ def extract_workout_plan_exercises(
     include_disabled: bool = False,
     equipment_payload: Any | None = None,
 ) -> list[ExerciseEntry]:
+    from workout_generator_pkg.exercise_variants import resolve_exercise_variants
+    payload = resolve_exercise_variants(payload)
     store = payload.get("WorkoutStore", payload) if isinstance(payload, dict) else {}
     definitions_by_id: dict[str, dict[str, Any]] = {}
     for definition in store.get("exerciseDefinitions", []) if isinstance(store, dict) else []:
@@ -2869,6 +2872,7 @@ def search_youtube(
     timeout_seconds: float = DEFAULT_YOUTUBE_SEARCH_TIMEOUT_SECONDS,
     cookies_path: Path | None = None,
     cache_dir: Path | None = None,
+    speculative: bool = False,
 ) -> list[YouTubeCandidate]:
     query = normalize_search_query(strip_youtube_negative_search_terms(query))
     if not query:
@@ -2933,7 +2937,7 @@ def search_youtube(
                 with InterProcessFileLock(
                     Path(tempfile.gettempdir()) / "myworkoutassistant-youtube-search.lock",
                     stage="youtube_search",
-                    timeout_seconds=YOUTUBE_SEARCH_LOCK_TIMEOUT_SECONDS,
+                    timeout_seconds=0 if speculative else YOUTUBE_SEARCH_LOCK_TIMEOUT_SECONDS,
                     stale_after_seconds=YOUTUBE_SEARCH_LOCK_STALE_SECONDS,
                 ):
                     completed = subprocess.run(
@@ -2954,7 +2958,7 @@ def search_youtube(
                 break
             error = truncate_text(completed.stderr or completed.stdout or "yt-dlp failed", 400)
             transient = youtube_search_error_is_transient(error)
-            if not transient or attempt >= YOUTUBE_SEARCH_MAX_ATTEMPTS:
+            if speculative or not transient or attempt >= YOUTUBE_SEARCH_MAX_ATTEMPTS:
                 if transient and stale_cached_info is not None:
                     return merge_youtube_candidate_lists(
                         cached_variant_candidates,
@@ -7570,6 +7574,11 @@ def run_youtube_candidate_review_pass(
         active_vision_ranker = vision_ranker
         owned_vision_ranker: LlamaCppVisionRanker | None = None
         if active_vision_ranker is None:
+            # llama.cpp divides the total context between parallel slots. A
+            # one-video pass has no competing video and needs all its frames.
+            if (len(vision_candidates) == 1 and settings.llama_cpp_auto_start_server
+                    and not settings.llama_cpp_shared_server and not settings.keep_llama_cpp_server):
+                settings = dataclass_replace(settings, llama_cpp_parallel=1, vision_llm_workers=1)
             owned_vision_ranker = LlamaCppVisionRanker(settings)
             active_vision_ranker = owned_vision_ranker
         try:
@@ -7916,6 +7925,49 @@ def demote_candidates_missing_required_review(
     ]
 
 
+def _semantic_window(gate: LlamaCppSemanticGate, candidates: list[YouTubeCandidate]) -> SemanticGateFn:
+    """Share one text-model load across consecutive single-candidate reviews.
+
+    Keep independent prompts and consume each result only at its normal turn.
+    Never checkpoint speculative answers or hold the text model during pose work.
+    """
+    answers = {}
+    downloads = {}
+
+    def score(exercise, candidate, settings):
+        if not answers:
+            try:
+                with ThreadPoolExecutor(max_workers=len(candidates)) as pool:
+                    for item in candidates:
+                        if candidate_is_duration_eligible_for_review(item, settings):
+                            answers[item.key()] = pool.submit(gate, exercise, item, settings)
+            finally:
+                gate.close(force_stop_server=True)
+            # Overlap one eligible next download with current pose/vision.
+            # Answers remain private until their actual review turn.
+            if settings.youtube_preview_cache_dir and settings.pose_prefilter_enabled and settings.vision_download_workers > 1:
+                for item in candidates[1:]:
+                    future = answers.get(item.key())
+                    if future is None or future.exception() is not None:
+                        continue
+                    value, reasons, payload = normalize_semantic_gate_result(future.result())
+                    peek = apply_semantic_gate_score(
+                        item, exercise=exercise, semantic_score=value, semantic_reasons=reasons,
+                        semantic_payload=payload, settings=settings)
+                    if candidate_is_semantic_visual_review_candidate(peek, settings=settings):
+                        pool = ThreadPoolExecutor(max_workers=1)
+                        downloads[item.key()] = pool.submit(prefetch_youtube_previews_parallel, [item], settings)
+                        pool.shutdown(wait=False)
+                        break
+        if candidate.key() in downloads:
+            # Join before the ordinary cache lookup; a failed speculative
+            # download is not a review and the normal path can still retry.
+            downloads.pop(candidate.key()).exception()
+        return answers[candidate.key()].result()
+
+    return score
+
+
 def run_youtube_candidate_review_batches(
     *,
     exercise: ExerciseEntry,
@@ -7963,6 +8015,22 @@ def run_youtube_candidate_review_batches(
     bounded_ranked = prioritize_semantic_review_query_coverage(pending_ranked)[
         : youtube_candidate_review_hard_cap(settings)
     ]
+    if budget is not None and budget.reviewed:
+        # A failed download is not a quality judgment. Keep the same bounded
+        # pool, but try fresh sources before paying for the same failed URLs.
+        def failed_preview(candidate: YouTubeCandidate) -> bool:
+            previous = budget.reviewed.get(candidate.key()) or {}
+            pose = (previous.get("vision_payload") or {}).get("posePrefilter") or {}
+            return (pose_prefilter_review_incomplete(pose)
+                    and str(pose.get("error")).startswith("Preview download failed for "))
+
+        bounded_ranked.sort(key=failed_preview)
+    semantic_width = 1
+    if batch_size == 1 and settings.semantic_gate_enabled and isinstance(semantic_gate, LlamaCppSemanticGate):
+        semantic_width = min(settings.resolved_semantic_gate_llm_workers(), settings.llama_cpp_parallel or 1,
+                             settings.resolved_semantic_gate_candidates_per_exercise(), 3)
+    window_end = 0
+    batch_gate = semantic_gate
     for batch_index, start in enumerate(range(0, len(bounded_ranked), batch_size), start=1):
         if youtube_suitable_candidate_count(list(reviewed_by_key.values()), settings) >= configured_target_suitable_count:
             break
@@ -7972,12 +8040,18 @@ def run_youtube_candidate_review_batches(
         batch = bounded_ranked[start : start + allowed]
         if not batch:
             continue
+        if semantic_width > 1 and start >= window_end:
+            width = budget.remaining(semantic_width) if budget is not None else semantic_width
+            if width <= 0:
+                break
+            window_end = start + width
+            batch_gate = _semantic_window(semantic_gate, bounded_ranked[start:window_end])
         pass_result = run_youtube_candidate_review_pass(
             exercise=exercise,
             ranked=batch,
             settings=settings,
             debug_candidates_by_key=debug_by_key,
-            semantic_gate=semantic_gate,
+            semantic_gate=batch_gate,
             pose_ranker=pose_ranker,
             vision_ranker=vision_ranker,
             exercise_motion_contract=exercise_motion_contract,
@@ -8913,6 +8987,57 @@ def llama_cpp_server_mtp_conflict(command_line: str, *, expected_model: str | No
     return None
 
 
+def _warm_next_search(workspace: Path, exercise_id: str, settings: YouTubeRankingSettings,
+                      stop: threading.Event) -> None:
+    """Warm only raw search responses, never a reduced or pre-ranked candidate pool."""
+    try:
+        schedule = json.loads((workspace / "search_lookahead.json").read_text(encoding="utf-8"))
+        summary = json.loads((workspace / "workout_motion_generation_summary.json").read_text(encoding="utf-8-sig"))
+        if schedule["runId"] != summary["runId"] or summary["outcome"] != "running":
+            return
+        ids = schedule["exerciseIds"]
+        index = ids.index(exercise_id) + 1
+        if index >= len(ids):
+            return
+        report = json.loads((workspace / "exercise_motion_contract_prefetch_report.json").read_text(
+            encoding="utf-8-sig"))
+        target = next(row for row in report["exercises"] if row["exerciseId"] == ids[index])
+        contract = target["exerciseMotionContract"]
+        if exercise_motion_action_definition_review_reason(contract) is not None:
+            return
+        queries = build_youtube_queries_with_contract_aliases(target["exerciseName"], contract)
+        started = time.monotonic()
+        count = 0
+        for query in queries:
+            if stop.is_set() or time.monotonic() - started >= 90:
+                break
+            raise_if_youtube_rate_limit_cooldown_active()
+            search_youtube(query, settings.results_per_query, cache_dir=settings.youtube_preview_cache_dir,
+                           timeout_seconds=min(10, settings.youtube_search_timeout_seconds), speculative=True)
+            count += 1
+        print(f"[search lookahead] {target['exerciseName']}: {count}/{len(queries)} queries "
+              f"in {time.monotonic() - started:.2f}s", flush=True)
+    except (OSError, RuntimeError, ValueError, TypeError, KeyError, StopIteration, AttributeError) as exc:
+        # A busy global search lock, offline provider or incomplete cache is not a review failure.
+        print(f"[search lookahead] deferred to foreground: {type(exc).__name__}", flush=True)
+
+
+@contextmanager
+def _search_lookahead(workspace: Path, exercise_id: str, settings: YouTubeRankingSettings):
+    if (not settings.youtube_preview_cache_dir or settings.youtube_cookies
+            or settings.single_exercise_name_query or not (workspace / "search_lookahead.json").is_file()):
+        yield
+        return
+    stop = threading.Event()
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        future = pool.submit(_warm_next_search, workspace, exercise_id, settings, stop)
+        try:
+            yield
+        finally:
+            stop.set()
+            future.result()
+
+
 def discover_and_rank_youtube_candidates(
     *,
     workout_plan_json: Path,
@@ -8929,6 +9054,9 @@ def discover_and_rank_youtube_candidates(
     exercise_motion_contract_provider: ExerciseMotionContractProviderFn | None = None,
     exercise_ids: set[str] | None = None,
 ) -> dict[str, Any]:
+    if settings.rank_with_vision and vision_ranker is None:
+        from .runtime_preflight import scene_backend
+        scene_backend()
     run_started = time.monotonic()
     review_budget: DiscoveryBudget | None = None
     def budgeted_search(query: str, results_per_query: int) -> list[YouTubeCandidate]:
@@ -9473,18 +9601,22 @@ def discover_and_rank_youtube_candidates(
 
                 return _log
 
-            review_result = run_youtube_candidate_review_batches(
-                exercise=exercise,
-                ranked=review_pool_ranked,
-                settings=settings,
-                debug_candidates_by_key=debug_candidates_by_key,
-                semantic_gate=semantic_gate,
-                pose_ranker=pose_ranker,
-                vision_ranker=vision_ranker,
-                exercise_motion_contract=review_motion_contract,
-                progress_callback=log_review_batch("initial"),
-                budget=review_budget,
-            )
+            # Search and GPU review use different resources. Stop lookahead before
+            # any foreground expansion, and never speculate with injected providers.
+            with (_search_lookahead(out_json.parent.parent, exercise.exercise_id, settings)
+                  if search_fn is None and not review_budget.exhausted else nullcontext()):
+                review_result = run_youtube_candidate_review_batches(
+                    exercise=exercise,
+                    ranked=review_pool_ranked,
+                    settings=settings,
+                    debug_candidates_by_key=debug_candidates_by_key,
+                    semantic_gate=semantic_gate,
+                    pose_ranker=pose_ranker,
+                    vision_ranker=vision_ranker,
+                    exercise_motion_contract=review_motion_contract,
+                    progress_callback=log_review_batch("initial"),
+                    budget=review_budget,
+                )
             ranked = review_result.ranked
             debug_candidates_by_key = review_result.debug_candidates_by_key
             by_key.update(debug_candidates_by_key)
@@ -11626,6 +11758,9 @@ def score_prepared_vision_review(
             if review_order >= len(chunk_indexes) - 1:
                 early_stop_reason = "all_planned_chunks_near_duplicate"
             continue
+        # Temporal checks need the original exposures; the model prompt instead
+        # describes the labeled contact sheets produced by this same render.
+        chunk_paths = source_review_images(chunk_paths)
         vlm_started = time.monotonic()
         contradiction_review = None
         json_repair_attempted = False
@@ -11903,6 +12038,11 @@ def score_prepared_vision_review(
         )
     )
     return final_score, dedupe_reasons(best_reasons + evidence_reasons + ["chunked_source_video_review"]), compact_payload
+
+
+def source_review_images(frames: list[Path]) -> list[Path]:
+    from .segment_detection import source_review_images as resolve_images
+    return resolve_images(frames)
 
 
 def source_review_temporal_frame_paths(frame_paths: list[Path]) -> list[Path]:

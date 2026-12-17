@@ -107,7 +107,7 @@ class PreparedJob:
                     pass
                 finally:
                     self.process.kill()
-                    self.process.wait()
+                    self.process.wait(timeout=5)
         if self.temp:
             self.temp.cleanup()
             self.temp = None
@@ -116,15 +116,14 @@ class PreparedJob:
         stage = self.inputs.parent
         shutil.copyfile(video, self.inputs/video.name)
         try:
-            self.process.communicate(json.dumps(dict(file=video.name, static=static)).encode()+b'\n',
-                                     timeout=timeout)
+            from .reconstruction_runner import wait_for_container
+            self.process.stdin.write(json.dumps(dict(file=video.name, static=static)).encode()+b'\n')
+            self.process.stdin.close()
+            wait_for_container(self.process, self.name, timeout)
             if self.process.returncode == 0:
                 for folder in ('demo', video.stem):
                     shutil.copytree(self.outputs/folder, root/folder, dirs_exist_ok=True)
             return self.process.returncode
-        except subprocess.TimeoutExpired as exc:
-            self.close()
-            raise TimeoutError('Prepared GVHMR job exceeded reconstruction budget') from exc
         finally:
             if stage.exists():
                 for path, target in [(stage/'out', stdout), (stage/'err', stderr)]:

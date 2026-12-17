@@ -221,6 +221,11 @@ if ($ReselectExisting) {
 }
 
 $pythonCommand = Get-PythonCommand
+$runtimeChecks = @("-m", "exercise_motion_pkg.runtime_preflight", "--skip-pose")
+$runtimeChecks += @("--docker-image", $ReconstructionDockerImage)
+if ($SkipPreReconstructionSourceValidation) { $runtimeChecks += "--skip-scene" }
+& $pythonCommand @runtimeChecks
+if ($LASTEXITCODE -ne 0) { throw "Motion runtime preflight failed: $pythonCommand" }
 
 if ([string]::IsNullOrWhiteSpace($BodyModelRoot)) {
     $BodyModelRoot = Join-Path $repoRoot "third_party\GVHMR\inputs\checkpoints\body_models"

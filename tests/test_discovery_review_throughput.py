@@ -105,3 +105,114 @@ def test_source_draft_is_scoped_and_changes_review_identity(monkeypatch):
                     dict(llama_cpp_temperature=0.3), dict(llama_cpp_auto_start_server=False)):
         other = replace(settings, **changes)
         assert other.for_source_review() == other
+
+
+def test_semantic_window_preserves_serial_evidence_and_turn_limit():
+    from exercise_motion_pkg.discovery_budget import DiscoveryBudget
+
+    exercise = youtube.ExerciseEntry("curl", "Curl", "curl")
+    candidates = [youtube.YouTubeCandidate(f"https://youtu.be/{i}", str(i), f"Curl {i}",
+                                          "Coach", 20, 10, None, None, None) for i in range(5)]
+
+    class Gate(youtube.LlamaCppSemanticGate):
+        def __init__(self):
+            self.calls = []
+            self.releases = 0
+
+        def __call__(self, exercise, candidate, settings):
+            self.calls.append(candidate.key())
+            return 0.1, ["semantic_text_mismatch"], {"wrongExercise": True, "reason": candidate.title}
+
+        def close(self, **kwargs):
+            self.releases += 1
+
+    def review(width):
+        gate = Gate()
+        budget = DiscoveryBudget(candidate_limit=4)
+        settings = youtube.YouTubeRankingSettings(
+            semantic_gate_enabled=True, rank_with_vision=False, candidate_review_batch_size=1,
+            semantic_gate_llm_workers=3, llama_cpp_parallel=width)
+        youtube.run_youtube_candidate_review_batches(
+            exercise=exercise, ranked=candidates, debug_candidates_by_key={}, settings=settings,
+            semantic_gate=gate, pose_ranker=None, vision_ranker=None, budget=budget)
+        assert sorted(gate.calls) == sorted(c.key() for c in candidates[:4])
+        assert budget.consumed == 4
+        return budget.reviewed, gate.releases
+
+    serial, serial_releases = review(1)
+    parallel, parallel_releases = review(3)
+    assert parallel == serial
+    assert parallel_releases < serial_releases
+
+
+def test_unavailable_preview_yields_to_fresh_source_without_losing_retry():
+    from exercise_motion_pkg.discovery_budget import DiscoveryBudget
+    exercise = youtube.ExerciseEntry("curl", "Curl", "curl")
+    candidates = [youtube.YouTubeCandidate(f"https://youtu.be/{i}", str(i), f"Curl {i}",
+                                          "Coach", 20, 10, None, None, None) for i in range(2)]
+    prior = youtube.asdict(candidates[0])
+    prior["vision_payload"] = {"posePrefilter": {"reviewStatus": "incomplete",
+                                                 "error": "Preview download failed for test"}}
+    budget = DiscoveryBudget(candidate_limit=2, reviewed={candidates[0].key(): prior})
+    calls = []
+
+    def reject(exercise, candidate, settings):
+        calls.append(candidate.video_id)
+        return 0.1, ["semantic_text_mismatch"], {"wrongExercise": True}
+
+    youtube.run_youtube_candidate_review_batches(
+        exercise=exercise, ranked=candidates, debug_candidates_by_key={},
+        settings=youtube.YouTubeRankingSettings(semantic_gate_enabled=True, rank_with_vision=False,
+                                                candidate_review_batch_size=1),
+        semantic_gate=reject, pose_ranker=None, vision_ranker=None, budget=budget)
+    assert calls == ["1", "0"]
+
+
+def test_search_lookahead_only_warms_next_target_in_current_attempt(tmp_path, monkeypatch):
+    import json
+    import threading
+
+    def save(name, value):
+        (tmp_path / name).write_text(json.dumps(value), encoding="utf-8")
+
+    save("search_lookahead.json", {"runId": "active", "exerciseIds": ["a", "b", "c"]})
+    save("exercise_motion_contract_prefetch_report.json", {"exercises": [
+        {"exerciseId": key, "exerciseName": key, "exerciseMotionContract": {}} for key in "cab"]})
+    calls = []
+    monkeypatch.setattr(youtube, "exercise_motion_action_definition_review_reason", lambda _: None)
+    monkeypatch.setattr(youtube, "raise_if_youtube_rate_limit_cooldown_active", lambda: None)
+    monkeypatch.setattr(youtube, "build_youtube_queries_with_contract_aliases", lambda name, _: [name])
+    monkeypatch.setattr(youtube, "search_youtube", lambda q, n, **kwargs: calls.append((q, n)))
+    settings = youtube.YouTubeRankingSettings(youtube_preview_cache_dir=tmp_path)
+    for run_id in ("previous", "active"):
+        save("workout_motion_generation_summary.json", {"runId": run_id, "outcome": "running"})
+        youtube._warm_next_search(tmp_path, "a", settings, threading.Event())
+        youtube._warm_next_search(tmp_path, "c", settings, threading.Event())
+    assert calls == [("b", settings.results_per_query)]
+
+
+def test_review_sheets_preserve_order_and_fall_back_on_incomplete_evidence(tmp_path):
+    import hashlib
+    import json
+
+    frames = [tmp_path / f"frame_{i:02d}.jpg" for i in range(1, 5)]
+    sheets = [tmp_path / f"contact_sheet_{i:02d}.jpg" for i in (1, 2)]
+    manifest = {}
+    for frame in frames:
+        frame.write_bytes(b"frame")
+    for i, path in enumerate(sheets):
+        path.write_bytes(bytes([i]))
+        manifest[path.name] = {"sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+                               "frames": [{"number": 2 * i + n} for n in (1, 2)]}
+    (tmp_path / "contact_sheet_evidence.json").write_text(json.dumps({"sheets": manifest}))
+    assert youtube.source_review_images(frames) == sheets
+    with_client = segment.LlamaCppVisionClient("http://localhost", "test")
+    try:
+        with_client._caption_images_via_server = lambda **kwargs: kwargs["frame_paths"]
+        assert with_client.caption_images(frame_paths=frames, prompt="detect") == sheets
+    finally:
+        with_client.close()
+    assert youtube.source_review_images(frames[:-1]) == frames[:-1]
+    assert youtube.source_review_images(frames[::-1]) == frames[::-1]
+    sheets[1].write_bytes(b"stale")
+    assert youtube.source_review_images(frames) == frames

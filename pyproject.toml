@@ -28,6 +28,8 @@ analysis = [
     "matplotlib>=3.8",
 ]
 motion = [
+    "packaging>=23",
+    "tomli>=2; python_version < '3.11'",
     "mediapipe>=1.0.1,<2",
     "imageio-ffmpeg>=0.5",
     "joblib>=1.4",

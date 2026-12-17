@@ -113,6 +113,7 @@ param(
     [int]$CandidateWorkers = 1,
     [Alias("Resume")]
     [switch]$ReuseExistingSelected,
+    [switch]$RetainedSelectionsOnly,
     [switch]$DisableStageResume,
     [switch]$DisableMotionProcessingResume,
     [switch]$AllowDirtyWorktree,
@@ -267,6 +268,39 @@ $script:SchedulerTimelineRunStartedAtUtc = (Get-Date).ToUniversalTime().ToString
 $script:SchedulerTimelinePath = $null
 $script:SchedulerTimelineItemsBySlug = @{}
 $script:SchedulerTimelineWaves = @()
+
+function Assert-MotionRuntimeHealthy {
+    $path = $env:EXERCISE_MOTION_RUNTIME_ERROR
+    if ($path -and (Test-Path -LiteralPath $path -PathType Leaf)) {
+        $failure = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+        throw "Fatal $($failure.stage) error: $($failure.error)"
+    }
+}
+
+function Invoke-BoundedMotionDocker {
+    param([string[]]$Arguments, [int]$TimeoutSeconds = 10)
+    $global:LASTEXITCODE = -1
+    $info = [System.Diagnostics.ProcessStartInfo]::new("docker")
+    $info.UseShellExecute = $false
+    $info.CreateNoWindow = $true
+    $info.RedirectStandardOutput = $true
+    $info.RedirectStandardError = $true
+    foreach ($argument in $Arguments) { $info.ArgumentList.Add($argument) }
+    $process = [System.Diagnostics.Process]::Start($info)
+    try {
+        $output = $process.StandardOutput.ReadToEndAsync()
+        $errors = $process.StandardError.ReadToEndAsync()
+        if (-not $process.WaitForExit($TimeoutSeconds * 1000)) {
+            $process.Kill($true)
+            throw "Docker $($Arguments[0]) timed out after ${TimeoutSeconds}s. Check Docker Desktop and disk space before resuming."
+        }
+        $global:LASTEXITCODE = $process.ExitCode
+        if ($output.Result) { $output.Result.TrimEnd() }
+        if ($errors.Result) { Write-Error -Message $errors.Result.TrimEnd() -ErrorAction Continue }
+    } finally {
+        $process.Dispose()
+    }
+}
 
 function Get-RepoRoot {
     return (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot "..")).Path
@@ -2057,7 +2091,7 @@ function Get-MotionServiceRuntimeState {
                 $running = $null
                 $inspectExitCode = -1
                 try {
-                    $running = (& docker inspect -f "{{.State.Running}}" $identifier 2>$null)
+                    $running = (Invoke-BoundedMotionDocker -Arguments @("inspect", "-f", "{{.State.Running}}", $identifier) 2>$null)
                     $inspectExitCode = $LASTEXITCODE
                 } catch {
                     # Some hosts promote native nonzero exits to terminating
@@ -2076,7 +2110,7 @@ function Get-MotionServiceRuntimeState {
                 $listed = $null
                 $listExitCode = -1
                 try {
-                    $listed = (& docker ps --all --filter $selector --format "{{.ID}}" 2>$null)
+                    $listed = (Invoke-BoundedMotionDocker -Arguments @("ps", "--all", "--filter", $selector, "--format", "{{.ID}}") 2>$null)
                     $listExitCode = $LASTEXITCODE
                 } catch {
                     if ($null -ne $LASTEXITCODE) {
@@ -2839,7 +2873,7 @@ function Start-GvhmrWarmWorkerSingle {
 
     # Resolve before acquiring a lease. Run the ID itself so a moved tag
     # cannot give the cache a different identity than the loaded model.
-    $workerImageIdentity = (& docker image inspect '--format={{.Id}}' $ReconstructionDockerImage 2>$null)
+    $workerImageIdentity = (Invoke-BoundedMotionDocker -Arguments @("image", "inspect", "--format={{.Id}}", $ReconstructionDockerImage) 2>$null)
     if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace([string]$workerImageIdentity)) {
         throw "Cannot resolve immutable Docker image identity for the GVHMR $StageMode worker."
     }
@@ -2956,7 +2990,7 @@ function Start-GvhmrWarmWorkerSingle {
         $script:GvhmrWorkerStartedOnce = $true
     }
     $launchRequestedAt = [DateTimeOffset]::UtcNow
-    $containerId = (& docker @dockerArgs 2>&1)
+    $containerId = (Invoke-BoundedMotionDocker -Arguments $dockerArgs -TimeoutSeconds 45 2>&1)
     $dockerReturnedAt = [DateTimeOffset]::UtcNow
     if ($LASTEXITCODE -ne 0) {
         throw "Failed to start warm GVHMR worker container: $containerId"
@@ -3016,7 +3050,7 @@ function Start-GvhmrWarmWorkerSingle {
         if (Test-Path -LiteralPath $startupErrorPath) {
             $errorPayload = Get-Content -LiteralPath $startupErrorPath -Raw
             try {
-                & docker logs $containerName 2>&1 | Add-Content -LiteralPath (Join-Path $SessionDir "container.log") -Encoding UTF8
+                Invoke-BoundedMotionDocker -Arguments @("logs", $containerName) 2>&1 | Add-Content -LiteralPath (Join-Path $SessionDir "container.log") -Encoding UTF8
             } catch {
             }
             Stop-GvhmrWarmWorker -Worker ([pscustomobject]@{
@@ -3028,9 +3062,9 @@ function Start-GvhmrWarmWorkerSingle {
             })
             throw "Warm GVHMR worker failed during startup: $errorPayload"
         }
-        $running = (& docker inspect -f "{{.State.Running}}" $containerName 2>$null)
+        $running = (Invoke-BoundedMotionDocker -Arguments @("inspect", "-f", "{{.State.Running}}", $containerName) 2>$null)
         if ($LASTEXITCODE -ne 0 -or "$running".Trim().ToLowerInvariant() -ne "true") {
-            $logs = (& docker logs $containerName 2>&1)
+            $logs = (Invoke-BoundedMotionDocker -Arguments @("logs", $containerName) 2>&1)
             Stop-GvhmrWarmWorker -Worker ([pscustomobject]@{
                 containerName = $containerName
                 containerId = $containerId
@@ -3043,7 +3077,7 @@ function Start-GvhmrWarmWorkerSingle {
         Start-Sleep -Seconds 2
     }
     try {
-        & docker logs $containerName 2>&1 | Add-Content -LiteralPath (Join-Path $SessionDir "container.log") -Encoding UTF8
+        Invoke-BoundedMotionDocker -Arguments @("logs", $containerName) 2>&1 | Add-Content -LiteralPath (Join-Path $SessionDir "container.log") -Encoding UTF8
     } catch {
     }
     Stop-GvhmrWarmWorker -Worker ([pscustomobject]@{
@@ -3136,7 +3170,7 @@ function Stop-GvhmrWarmWorker {
     } catch {
     }
     try {
-        & docker stop --time 10 $Worker.containerName | Out-Null
+        Invoke-BoundedMotionDocker -Arguments @("stop", "--time", "10", $Worker.containerName) -TimeoutSeconds 25 | Out-Null
     } catch {
         Write-Warning "Failed to stop warm RECONSTRUCTION worker container '$($Worker.containerName)': $($_.Exception.Message)"
     }
@@ -4287,7 +4321,7 @@ function Test-DiscoveryStageReady {
         $yieldRequestPath = Join-Path (Split-Path -Parent $WorkItem.exerciseCandidatesPath) 'discovery_yield.request'
         $yieldedTurns = @($payload.exercises | Where-Object {
             $turn = $_.candidateExpansion.discoveryTurn
-            $turn.stopReason -eq 'scheduler_yield' -or (
+            $turn.stopReason -in @('scheduler_yield', 'time_budget_exhausted') -or (
                 [string]::IsNullOrWhiteSpace([string]$turn.stopReason) -and
                 $turn.budgetExhausted -and (Test-Path -LiteralPath $yieldRequestPath) -and
                 ([int]$turn.candidateBudget -le 0 -or [int]$turn.reviewedThisTurn -lt [int]$turn.candidateBudget)
@@ -7932,6 +7966,13 @@ $posePrefilterEnabled = $PosePrefilter -or -not $SkipPosePrefilter
 if ($posePrefilterEnabled -and $hasSelectedReadySourceReviewTargets) {
     $PosePrefilterDevice = Resolve-CudaPosePrefilterDevice $PosePrefilterDevice
 }
+if ($hasSelectedReadySourceReviewTargets) {
+    $runtimeChecks = @("-m", "exercise_motion_pkg.runtime_preflight")
+    if (-not $RequireReconstructionCache) { $runtimeChecks += @("--docker-image", $ReconstructionDockerImage) }
+    if (-not $posePrefilterEnabled) { $runtimeChecks += "--skip-pose" }
+    if ($SkipPreReconstructionSourceValidation -and $SkipVisionRanking) { $runtimeChecks += "--skip-scene" }
+    Invoke-PythonModule -Arguments $runtimeChecks
+}
 $posePrefilterUsesGpu = $posePrefilterEnabled
 $effectiveLlamaCppBackend = if ([string]::IsNullOrWhiteSpace($LlamaCppBackend)) { "gpu" } else { $LlamaCppBackend.Trim().ToLowerInvariant() }
 $llamaCppDiscoveryUsesGpu = (
@@ -9543,6 +9584,9 @@ foreach ($workItem in $workItems) {
         $completedCount += 1
         continue
     }
+    if ($RetainedSelectionsOnly) {
+        throw "Retained selection is missing or not approved for $($workItem.exerciseName). See $($workItem.exerciseWorkspace)\selected\revalidation.json. No new discovery or reconstruction started."
+    }
     # Prepared candidates bypass discovery, prefetch, and source downloads
     # entirely: install the fixed source list and enqueue straight into bake.
     if ($preparedCandidatesBySlug.ContainsKey($workItem.exerciseSlug)) {
@@ -9703,6 +9747,7 @@ if ($pendingPrefetchItems.Count -gt 0 -or $pendingDiscoveryItems.Count -gt 0 -or
             if (Test-MotionRunCancelRequested) {
                 break
             }
+            Assert-MotionRuntimeHealthy
             if ($null -ne $warmGvhmrWorkerInstance) {
                 $workersToCheck = if ($warmGvhmrWorkerInstance.PSObject.Properties.Name -contains "workers") {
                     @($warmGvhmrWorkerInstance.workers)
@@ -9711,7 +9756,7 @@ if ($pendingPrefetchItems.Count -gt 0 -or $pendingDiscoveryItems.Count -gt 0 -or
                 }
                 $workerFailure = $false
                 foreach ($workerToCheck in $workersToCheck) {
-                    $workerRunning = (& docker inspect -f "{{.State.Running}}" $workerToCheck.containerName 2>$null)
+                    $workerRunning = (Invoke-BoundedMotionDocker -Arguments @("inspect", "-f", "{{.State.Running}}", $workerToCheck.containerName) 2>$null)
                     if ($LASTEXITCODE -ne 0 -or "$workerRunning".Trim().ToLowerInvariant() -ne "true") {
                         $workerFailure = $true
                         break
@@ -10030,6 +10075,7 @@ if ($pendingPrefetchItems.Count -gt 0 -or $pendingDiscoveryItems.Count -gt 0 -or
             if (Test-MotionRunCancelRequested) {
                 break
             }
+            Assert-MotionRuntimeHealthy
             if ($finishedJobs.Count -eq 0) {
                 continue
             }
@@ -10610,6 +10656,7 @@ if ($pendingPrefetchItems.Count -gt 0 -or $pendingDiscoveryItems.Count -gt 0 -or
             Write-ProgressCheckpoint
         }
         if (-not (Test-MotionRunCancelRequested)) {
+            Assert-MotionRuntimeHealthy
             $schedulerCompleted = $true
         }
     } finally {

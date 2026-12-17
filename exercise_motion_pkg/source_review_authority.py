@@ -162,6 +162,14 @@ def rejection_needs_authority_replay(payload: dict[str, Any]) -> bool:
         or SOURCE_REVIEW_REQUIRED in ranking.get("reasons", [])
     ):
         return True
+    # Older workers converted an unavailable detector into a terminal
+    # rejection for every window. Retry only when there was no selection.
+    if payload.get("selectedSpan") is None and any(
+        ((row.get("visualIntegrity") or {}).get("sceneDetection") or {}).get("status")
+        in {"dependency_unavailable", "analysis_failed"}
+        for row in details.get("sourceCutCandidates") or [] if isinstance(row, dict)
+    ):
+        return True
     if details.get("sourceReviewAuthorityVersion") == SOURCE_REVIEW_AUTHORITY_VERSION:
         return False
     return (

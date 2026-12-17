@@ -727,10 +727,15 @@ def _run_gvhmr_locally_queued(
                     )
     elapsed = time.perf_counter() - started
     if returncode != 0:
-        raise RuntimeError(
-            "GVHMR run failed. Check logs:\n"
-            f"- {stdout_log}\n- {stderr_log}"
-        )
+        with stderr_log.open("rb") as stream:
+            stream.seek(max(0, stderr_log.stat().st_size - 1200))
+            detail = stream.read().decode("utf-8", errors="replace").strip()
+        failure = RuntimeError(f"GVHMR failed (exit {returncode}): {detail}\n"
+                               f"Check logs: {stdout_log}, {stderr_log}")
+        if returncode in (125, 126, 127):
+            from .docker_health import report_runtime_failure
+            report_runtime_failure("reconstruction", failure)
+        raise failure
     sequence_dir = output_root / input_video.stem
     results_pkl = sequence_dir / "reconstruction_output.pkl"
     if not results_pkl.exists():

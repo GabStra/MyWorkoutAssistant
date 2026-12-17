@@ -1108,7 +1108,7 @@ class CaptionImagesDetectionClient:
         top_k: int | None = None,
     ) -> str:
         return self._caption_images(
-            frame_paths=frame_paths,
+            frame_paths=source_review_images(frame_paths),
             prompt=prompt,
             max_tokens=self.max_tokens if max_tokens is None else max(1, int(max_tokens)),
             request_timeout_seconds=(
@@ -2559,6 +2559,41 @@ def extract_window_frames_with_ffmpeg(
     return frame_paths
 
 
+def source_review_images(frames: list[Path]) -> list[Path]:
+    """Use the numbered sheets only when they cover this exact frame sequence."""
+    if not frames:
+        return frames
+    directory = frames[0].parent
+    if any(path != directory / f"frame_{i:02d}.jpg" for i, path in enumerate(frames, 1)):
+        return frames
+    try:
+        sheets = json.loads((directory / "contact_sheet_evidence.json").read_text(encoding="utf-8"))["sheets"]
+        paths = []
+        numbers = []
+        for i in range(1, len(sheets) + 1):
+            path = directory / f"contact_sheet_{i:02d}.jpg"
+            evidence = sheets[path.name]
+            if hashlib.sha256(path.read_bytes()).hexdigest() != evidence["sha256"]:
+                return frames
+            for row in evidence["frames"]:
+                numbers.append(row["number"])
+                if len(numbers) > len(frames):
+                    return frames
+                frame = frames[len(numbers) - 1]
+                digest = row.get("sourceSha256")
+                if digest:
+                    if hashlib.sha256(frame.read_bytes()).hexdigest() != digest:
+                        return frames
+                elif frame.stat().st_mtime_ns > path.stat().st_mtime_ns:
+                    return frames
+            paths.append(path)
+        if numbers == list(range(1, len(frames) + 1)):
+            return paths
+    except (OSError, KeyError, TypeError, ValueError):
+        pass
+    return frames
+
+
 def build_frame_contact_sheets(
     *,
     frame_paths: list[Path],
@@ -2684,7 +2719,8 @@ def build_frame_contact_sheet(
                 manifest = {'schemaVersion': 1, 'sheets': {}}
             manifest['sheets'][output_path.name] = {
                 'sha256': hashlib.sha256(output_path.read_bytes()).hexdigest(),
-                'frames': [{'number': sequence_label_offset + index + 1, 'timestampSeconds': timestamp}
+                'frames': [{'number': sequence_label_offset + index + 1, 'timestampSeconds': timestamp,
+                            'sourceSha256': hashlib.sha256(frame_paths[index].read_bytes()).hexdigest()}
                            for index, timestamp in enumerate(timestamps)],
             }
             temporary = manifest_path.with_suffix('.tmp')
@@ -2911,7 +2947,7 @@ class LlamaCppVisionClient:
             timeout_seconds=request_timeout
         ):
             return self._caption_images_via_server(
-                frame_paths=frame_paths,
+                frame_paths=source_review_images(frame_paths),
                 prompt=prompt,
                 max_tokens=max_tokens,
                 request_timeout_seconds=request_timeout_seconds,

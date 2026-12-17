@@ -2011,6 +2011,9 @@ def run_staged_bake_wave(
     accelerator_phase: Callable | None = None,
     source_review_input_supersessions: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
+    if items:
+        from .runtime_preflight import scene_backend
+        scene_backend()
     wave_started = time.perf_counter()
     if accelerator_phase is None:
         from .staged_wave_service import WaveGpuGate

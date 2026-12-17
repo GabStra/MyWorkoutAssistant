@@ -26488,6 +26488,9 @@ def run_bake_and_rank_pipeline(
     prepared_candidates: Sequence[RankedCandidate] | None = None,
     prepared_candidate_video_paths: Mapping[str, Path] | None = None,
 ) -> dict[str, Any]:
+    if request.pre_reconstruction_source_validation and preview_baker is None:
+        from .runtime_preflight import scene_backend
+        scene_backend()
     pipeline_started = time.perf_counter()
     pipeline_timings: dict[str, Any] = {
         "candidateWorkers": request.candidate_workers,
@@ -54247,18 +54250,8 @@ def detect_source_scene_boundaries(
         }
         write_source_scene_analysis_cache(cache_path, result)
         return result
-    try:
-        from scenedetect import AdaptiveDetector, SceneManager, ThresholdDetector, open_video  # type: ignore
-        from .source_dissolve import DissolveDetector
-    except ImportError as exc:
-        return {
-            **base_payload,
-            "status": "dependency_unavailable",
-            "boundarySeconds": [],
-            "sceneCount": 0,
-            "error": str(exc)[:500],
-            "elapsedSeconds": elapsed_seconds(started),
-        }
+    from .runtime_preflight import scene_backend
+    AdaptiveDetector, SceneManager, ThresholdDetector, open_video, DissolveDetector = scene_backend()
 
     try:
         video = open_video(str(video_path))
@@ -63484,6 +63477,12 @@ def rank_source_video_cut_candidates_with_caption_images(
         timeline_window=timeline_window,
         cache_path=output_dir / "source_scene_analysis.json",
     )
+    if scene_detection.get("status") in {"dependency_unavailable", "analysis_failed"}:
+        from .runtime_preflight import MotionRuntimeError
+        raise MotionRuntimeError(
+            f"Scene analysis {scene_detection['status']} for {video_path}: "
+            f"{scene_detection.get('error', 'no diagnostic')}. Source quality not evaluated."
+        )
     scene_detection = add_source_scene_camera_stability(
         video_path,
         timeline_window=timeline_window,

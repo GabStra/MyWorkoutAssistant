@@ -200,6 +200,11 @@ def candidate_result_has_incomplete_source_validation(result: dict[str, Any]) ->
     nested validation explicitly says its review is incomplete. Preserve that
     evidence distinction when routing and when updating source-quality history.
     """
+    if (result.get("status") == "skipped_pre_reconstruction_source_validation"
+            and result.get("candidateWorkspace")):
+        from .source_review_authority import candidate_needs_authority_replay
+        if candidate_needs_authority_replay(Path(result["candidateWorkspace"])):
+            return True
     failures = result.get("failures")
     if isinstance(failures, dict):
         failures = [failures]

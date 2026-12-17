@@ -50,3 +50,41 @@ def test_source_dissolve_excludes_blend_but_not_continuous_motion(tmp_path: Path
     assert integrity["overlappingTransitionIntervals"] == [interval]
     windows = bake.cut_free_source_scene_windows(analysis, timeline_window=timeline)
     assert [(w.start_seconds, w.end_seconds) for w in windows] == [(0, start), (end, 3)]
+
+def test_missing_scene_runtime_cannot_be_recorded_as_a_bad_source(tmp_path, monkeypatch):
+    import sys
+    from exercise_motion_pkg.runtime_preflight import MotionRuntimeError
+
+    monkeypatch.setitem(sys.modules, "scenedetect", None)
+    video = tmp_path / "source.mp4"
+    video.write_bytes(b"retained input")
+    cache = tmp_path / "analysis.json"
+    with pytest.raises(MotionRuntimeError, match="Scene detection unavailable"):
+        bake.detect_source_scene_boundaries(
+            video, timeline_window=bake.DetectionWindow(0, 0, 5), cache_path=cache)
+    assert not cache.exists()
+
+
+def test_unavailable_scene_evidence_reopens_only_unresolved_sources(tmp_path):
+    import json
+    from exercise_motion_pkg import source_review_authority as authority, source_outcomes
+
+    path = tmp_path / "segment_detection" / "segment_selection.json"
+    path.parent.mkdir()
+    scene = {"status": "dependency_unavailable", "passed": False}
+    payload = {"selectedSpan": None, "sourceCutRanking": {"payload": {
+        "sourceReviewAuthorityVersion": authority.SOURCE_REVIEW_AUTHORITY_VERSION,
+        "sourceCutCandidates": [{"visualIntegrity": {"sceneDetection": scene}}],
+    }}}
+    path.write_text(json.dumps(payload))
+    result = {"candidateWorkspace": str(tmp_path), "candidate": {"videoId": "clip"},
+              "status": "skipped_pre_reconstruction_source_validation"}
+    assert authority.candidate_needs_authority_replay(tmp_path)
+    assert source_outcomes.update_source_outcome_index(tmp_path / "stats.json", [result]) is None
+    payload["selectedSpan"] = {"startSeconds": 0, "endSeconds": 3}
+    assert not authority.rejection_needs_authority_replay(payload)
+    payload["selectedSpan"] = None
+    scene.update(status="ok", internalBoundarySeconds=[2.5])
+    path.write_text(json.dumps(payload))
+    assert not authority.candidate_needs_authority_replay(tmp_path)
+    assert source_outcomes.update_source_outcome_index(tmp_path / "stats.json", [result])

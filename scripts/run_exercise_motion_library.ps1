@@ -121,6 +121,10 @@ function Resolve-MotionPythonCommand {
     if (-not [string]::IsNullOrWhiteSpace($env:EXERCISE_MOTION_PYTHON)) {
         return $env:EXERCISE_MOTION_PYTHON
     }
+    $localCudaPython = Join-Path (Split-Path -Parent $PSScriptRoot) '.scratch/exercise-motion-cuda-venv/Scripts/python.exe'
+    if (Test-Path -LiteralPath $localCudaPython) {
+        return $localCudaPython
+    }
     $cudaPython = "C:\Users\gabri\miniconda3\envs\mwa-motion-cuda\python.exe"
     if (Test-Path -LiteralPath $cudaPython) {
         return $cudaPython

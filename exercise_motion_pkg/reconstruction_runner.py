@@ -82,38 +82,54 @@ def run_reconstruction_process(
     timeout_seconds: float | None,
     docker_container_name: str | None = None,
 ) -> int:
-    process = subprocess.Popen(
-        command,
-        cwd=cwd,
-        stdout=stdout,
-        stderr=stderr,
-        text=True,
-    )
+    if docker_container_name is None:
+        return subprocess.run(command, cwd=cwd, stdout=stdout, stderr=stderr,
+                              text=True, timeout=timeout_seconds, check=False).returncode
+    from .docker_health import require_reconstruction_engine, report_runtime_failure
     try:
-        return process.wait(timeout=timeout_seconds)
-    except subprocess.TimeoutExpired as exc:
-        if docker_container_name is not None:
-            try:
-                subprocess.run(
-                    ["docker", "rm", "-f", docker_container_name],
-                    stdout=stderr,
-                    stderr=stderr,
-                    text=True,
-                    check=False,
-                    timeout=20,
-                )
-            except (OSError, subprocess.TimeoutExpired):
-                pass
-        try:
-            process.kill()
-        except OSError:
-            pass
-        process.wait()
-        raise TimeoutError(
-            f"GVHMR run exceeded the {timeout_seconds:.0f}s timeout. "
-            f"Logs may contain partial output for command: {' '.join(command)}"
-        ) from exc
+        require_reconstruction_engine()
+        process = subprocess.Popen(command, cwd=cwd, stdout=stdout, stderr=stderr, text=True)
+    except (RuntimeError, OSError) as exc:
+        report_runtime_failure("reconstruction", exc)
+        raise
+    return wait_for_container(process, docker_container_name, timeout_seconds)
 
+
+def wait_for_container(process, name: str, timeout_seconds: float | None) -> int:
+    """Check engine liveness independently of the much longer inference budget."""
+    from .docker_health import DockerUnavailable, docker_probe, report_runtime_failure
+    deadline = None if timeout_seconds is None else time.monotonic() + timeout_seconds
+    try:
+        while True:
+            remaining = 30 if deadline is None else max(0, deadline - time.monotonic())
+            try:
+                return process.wait(timeout=min(30, remaining))
+            except subprocess.TimeoutExpired:
+                if deadline is not None and time.monotonic() >= deadline:
+                    raise TimeoutError(f"GVHMR container {name} exceeded {timeout_seconds:g}s. "
+                                       "Inspect reconstruction logs before resuming.") from None
+            for attempt in range(2):
+                try:
+                    state = docker_probe("inspect", "--format", "{{.State.Status}}", name, timeout=5)
+                    if state != "running":
+                        raise DockerUnavailable(f"Container {name} is {state}; inspect Docker logs.")
+                    break
+                except DockerUnavailable:
+                    if process.poll() is not None:
+                        return process.returncode
+                    if attempt:
+                        raise
+                    time.sleep(1)
+    except (DockerUnavailable, TimeoutError) as exc:
+        report_runtime_failure("reconstruction", exc)
+        try:
+            subprocess.run(["docker", "rm", "-f", name], capture_output=True, timeout=15, check=False)
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+        if process.poll() is None:
+            process.kill()
+            process.wait(timeout=5)
+        raise
 
 
 def path_inside_worker_mount(path: Path, *, mount_root: Path) -> str:

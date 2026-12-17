@@ -597,6 +597,12 @@ function Get-LlamaCppParallelSlots {
 
 $repoRoot = Get-RepoRoot
 $PythonCommand = Resolve-MotionPythonCommand $PythonCommand
+$runtimeChecks = @("-m", "exercise_motion_pkg.runtime_preflight")
+$runtimeChecks += @("--docker-image", $ReconstructionDockerImage)
+if ($SkipPosePrefilter -and -not $PosePrefilter) { $runtimeChecks += "--skip-pose" }
+if ($SkipPreReconstructionSourceValidation -and $SkipVisionRanking) { $runtimeChecks += "--skip-scene" }
+& $PythonCommand @runtimeChecks
+if ($LASTEXITCODE -ne 0) { throw "Motion runtime preflight failed: $PythonCommand" }
 $slug = ConvertTo-Slug $ExerciseName
 if ([string]::IsNullOrWhiteSpace($ExerciseId)) {
     $ExerciseId = $slug
