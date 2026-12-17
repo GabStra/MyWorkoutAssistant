@@ -173,5 +173,6 @@
         <item quantity="one">%1$d sessione</item>
         <item quantity="other">%1$d sessioni</item>
     </plurals>
+    <string name="watch_sync_action">Sincronizza</string>
     <string name="connected_watches">Orologi connessi</string>
 </resources>

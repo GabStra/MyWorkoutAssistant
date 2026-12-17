@@ -12,9 +12,15 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.gabstra.myworkoutassistant.AppViewModel
+import com.gabstra.myworkoutassistant.composables.ConnectedWatchesDialog
+import com.gabstra.myworkoutassistant.composables.ProfilePickerDialog
 import com.gabstra.myworkoutassistant.screens.WorkoutsScreen
+import com.gabstra.myworkoutassistant.screens.WorkoutsTopBar
+import com.gabstra.myworkoutassistant.shared.profile.UserProfile
 import com.gabstra.myworkoutassistant.shared.AppDatabase
 import com.gabstra.myworkoutassistant.shared.Workout
+import com.gabstra.myworkoutassistant.shared.sets.WeightSet
+import com.gabstra.myworkoutassistant.shared.workoutcomponents.Exercise
 import com.gabstra.myworkoutassistant.shared.ExerciseDefinition
 import com.gabstra.myworkoutassistant.shared.ExerciseType
 import com.gabstra.myworkoutassistant.shared.MuscleGroup
@@ -68,7 +74,7 @@ private fun previewStore(): WorkoutStore {
 }
 
 @Composable
-private fun HomeScreenFixture(tabIndex: Int, populatedAlarms: Boolean = false, recurring: Boolean = false, populatedLibrary: Boolean = false, populatedEquipment: Boolean = false, oneDisabled: Boolean = false, weeklyObjectives: Boolean = false) {
+private fun HomeScreenFixture(tabIndex: Int, populatedAlarms: Boolean = false, recurring: Boolean = false, populatedLibrary: Boolean = false, populatedEquipment: Boolean = false, oneDisabled: Boolean = false, weeklyObjectives: Boolean = false, recurringList: Boolean = false) {
     val application = ApplicationProvider.getApplicationContext<Application>()
     val database = remember {
         Room.inMemoryDatabaseBuilder(application, AppDatabase::class.java)
@@ -118,9 +124,22 @@ private fun HomeScreenFixture(tabIndex: Int, populatedAlarms: Boolean = false, r
         val displayStore = if (oneDisabled) objectiveStore.copy(workouts = objectiveStore.workouts.mapIndexed { index, workout ->
             if (index == 0) workout.copy(enabled = false) else workout
         }) else objectiveStore
-        updateWorkoutStore(if (recurring) displayStore.copy(workouts = store.workouts.mapIndexed { index, workout ->
-            workout.copy(name = "Weekly strength", recurringSessionId = previewRecurringSessionId, prescriptionOrdinal = index + 1)
-        }) else displayStore, triggerSend = false)
+        val sessionStore = if (recurring || recurringList) displayStore.copy(
+            workouts = displayStore.workouts.mapIndexed { index, workout ->
+                val exercise = Exercise(
+                    id = UUID.randomUUID(), enabled = true, name = "Bench press", notes = "",
+                    exerciseType = ExerciseType.WEIGHT, minReps = 6, maxReps = 10,
+                    lowerBoundMaxHRPercent = null, upperBoundMaxHRPercent = null,
+                    equipmentId = null, bodyWeightPercentage = null,
+                    sets = listOf(WeightSet(UUID.randomUUID(), reps = 8, weight = 60.0)),
+                )
+                workout.copy(
+                    name = "Weekly strength", recurringSessionId = previewRecurringSessionId,
+                    prescriptionOrdinal = index + 1, workoutComponents = listOf(exercise),
+                )
+            },
+        ) else displayStore
+        updateWorkoutStore(sessionStore, triggerSend = false)
         setSelectedWorkoutPlanId(previewPlanId)
     } }
     val healthClient = remember { previewHealthConnectClient() }
@@ -218,3 +237,50 @@ private fun PopulatedLibraryTabPreview() = HomeScreenFixture(2, populatedLibrary
 @Preview(name = "Populated equipment IT", device = "spec:width=1080px,height=2340px,dpi=480", locale = "it")
 @Composable
 private fun PopulatedEquipmentTabPreview() = HomeScreenFixture(4, populatedEquipment = true)
+
+@Preview(name = "Home with profiles and watch")
+@Composable
+private fun ConnectedProfileHeaderPreview() {
+    MyWorkoutAssistantTheme {
+        WorkoutsTopBar(
+            sessionTitle = null,
+            profiles = listOf(UserProfile("1", "Alessandra Rossi Bianchi"), UserProfile("2", "Marco")),
+            activeProfileId = "1",
+            connectedWatches = listOf("Galaxy Watch"),
+            onNavigationClick = {},
+            onProfileSelected = {},
+            onSyncClick = {},
+        )
+    }
+}
+
+@Preview(name = "Recurring session in workout list")
+@Composable
+private fun RecurringWorkoutListPreview() = HomeScreenFixture(1, recurringList = true)
+
+@Preview(name = "Home profile picker")
+@Composable
+private fun HomeDialogProfilesPreview() {
+    HomeScreenFixture(1)
+    MyWorkoutAssistantTheme {
+        ProfilePickerDialog(
+            profiles = listOf(UserProfile("1", "Alessandra Rossi Bianchi"), UserProfile("2", "Marco")),
+            activeProfileId = "1",
+            onDismiss = {},
+            onSelect = {},
+        )
+    }
+}
+
+@Preview(name = "Home connected watches")
+@Composable
+private fun HomeDialogWatchesPreview() {
+    HomeScreenFixture(1)
+    MyWorkoutAssistantTheme {
+        ConnectedWatchesDialog(
+            watchNames = listOf("Galaxy Watch4", "Galaxy Watch7"),
+            onDismiss = {},
+            onSync = {},
+        )
+    }
+}

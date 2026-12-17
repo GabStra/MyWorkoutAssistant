@@ -44,6 +44,7 @@ fun StandardDialog(
     usePlatformDefaultWidth: Boolean = true,
     contentHorizontalPadding: Dp = 20.dp,
     contentVerticalPadding: Dp = 14.dp,
+    modifier: Modifier = Modifier,
 ) {
     val hasConfirmButton = showConfirm && confirmText != null && onConfirm != null
     val hasDismissButton = showDismiss && dismissText != null
@@ -54,7 +55,7 @@ fun StandardDialog(
     ) {
         CompositionLocalProvider(LocalDialogButtonStyle provides true) {
         Surface(
-            modifier = Modifier
+            modifier = modifier
                 .fillMaxWidth()
                 .widthIn(max = maxWidth),
             shape = MaterialTheme.shapes.small,

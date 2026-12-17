@@ -17,6 +17,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material3.IconButton
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Icon
@@ -46,13 +49,8 @@ import com.gabstra.myworkoutassistant.composables.AppAddButton
 import com.gabstra.myworkoutassistant.composables.GenericSelectableList
 import com.gabstra.myworkoutassistant.composables.StyledCard
 import com.gabstra.myworkoutassistant.shared.Workout
-import com.gabstra.myworkoutassistant.shared.workout.model.isNormallyCompleted
-import com.gabstra.myworkoutassistant.shared.sortedLatestFirst
-import com.gabstra.myworkoutassistant.shared.workout.presentation.prescriptionDisplayLabel
-import com.gabstra.myworkoutassistant.shared.WorkoutHistory
 import com.gabstra.myworkoutassistant.ui.theme.inactiveItemContent
 import com.gabstra.myworkoutassistant.shared.workout.presentation.orderWorkoutsForPresentation
-import com.gabstra.myworkoutassistant.shared.workout.presentation.resolveRecurringPrescriptionProgress
 import java.util.UUID
 
 internal fun workoutsRepresentedByCard(card: Workout, currentWorkouts: List<Workout>): List<Workout> {
@@ -90,8 +88,6 @@ fun WorkoutsListTab(
     onHideDisabledWorkoutsChange: (Boolean) -> Unit,
     onReorderRecurring: (List<Workout>, List<UUID>) -> Unit = { _, _ -> },
     onAddNextPrescription: (Workout, List<Workout>) -> Unit = { _, _ -> },
-    workoutHistories: List<WorkoutHistory>? = null,
-    suggestionEnabledByPlan: Map<UUID, Boolean> = emptyMap(),
     focusedRecurringSessionId: UUID? = null,
     onOpenRecurringSession: (UUID) -> Unit = {},
 ) {
@@ -171,14 +167,6 @@ fun WorkoutsListTab(
             ?: focusedRecurringSessionId?.let { sessionId ->
                 displayedWorkouts.firstOrNull { it.recurringSessionId == sessionId }?.sessionDisplayName()
             }
-        val progressBySession = remember(displayedWorkouts, workoutHistories) {
-            workoutHistories?.let { histories ->
-                resolveRecurringPrescriptionProgress(
-                    workouts = displayedWorkouts.filter { it.isActive && it.enabled },
-                    histories = histories,
-                )
-            }.orEmpty()
-        }
 
         if (workouts.isEmpty() && focusedRecurringSessionId == null) {
             Row(
@@ -205,61 +193,25 @@ fun WorkoutsListTab(
             }
         } else {
             if (focusedRecurringSessionId != null) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    val suggestionsEnabled = focusedFamily.firstOrNull()?.workoutPlanId
-                        ?.let { suggestionEnabledByPlan[it] } == true
-                    val progress = progressBySession[focusedRecurringSessionId]
-                        .takeIf { workoutHistories != null }
-                    val lastExecution = remember(workoutHistories, focusedFamily) {
-                        val globalIds = focusedFamily.mapTo(mutableSetOf()) { it.globalId }
-                        workoutHistories.orEmpty().filter {
-                            it.isNormallyCompleted() && (it.recurringSessionId == focusedRecurringSessionId ||
-                                (it.recurringSessionId == null && it.recordedWorkoutName == null && it.globalId in globalIds))
-                        }.sortedLatestFirst().firstOrNull()
-                    }
-                    lastExecution?.let { history ->
-                        val version = appViewModel.workouts.find { it.id == history.workoutId }
-                        val word = stringResource(R.string.prescription)
-                        Text(stringResource(R.string.workout_last_completed, history.prescriptionDisplayLabel(version, word) ?: word))
-                    }
-                    focusedFamily.firstOrNull()?.let { anchor ->
-                        Row {
-                            listOf(2 to R.string.loc_scr_history, 1 to R.string.loc_scr_tab_charts).forEach { (tab, title) ->
-                                TextButton(onClick = {
-                                    appViewModel.setScreenData(ScreenData.WorkoutHistory(anchor.id, selectedTabIndex = tab))
-                                }) { Text(stringResource(title)) }
-                            }
-                        }
-                    }
-                    if (suggestionsEnabled) {
-                        progress?.suggestedWorkoutId?.let { suggestedId ->
-                            focusedFamily.firstOrNull { it.id == suggestedId }?.let { suggested ->
-                                TextButton(
-                                    modifier = Modifier.testTag("suggested_next_prescription"),
-                                    onClick = { onWorkoutClick(suggested) },
-                                ) {
-                                    Text(stringResource(R.string.workout_suggested_next, recurringPrescriptionDisplayLabel(suggested, stringResource(R.string.prescription))))
-                                }
-                            }
-                        }
-                        if (progress?.reachedEnd == true) {
-                            Text(stringResource(R.string.workout_end_of_sequence))
-                            focusedFamily.firstOrNull { it.id == progress.firstWorkoutId }?.let { firstWorkout ->
-                                TextButton(onClick = { onWorkoutClick(firstWorkout) }) {
-                                    Text(stringResource(R.string.workout_repeat_sequence))
-                                }
-                            }
-                        }
-                    }
-                    Text(
+                    ContentTitle(
                         text = stringResource(R.string.loc_scr_prescriptions),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f),
                     )
+                    focusedFamily.firstOrNull()?.let { anchor ->
+                        fun openHistory(tab: Int) {
+                            appViewModel.setScreenData(ScreenData.WorkoutHistory(anchor.id, selectedTabIndex = tab))
+                        }
+                        IconButton(onClick = { openHistory(2) }) {
+                            Icon(Icons.Default.History, stringResource(R.string.loc_scr_history))
+                        }
+                        IconButton(onClick = { openHistory(1) }) {
+                            Icon(Icons.Default.BarChart, stringResource(R.string.loc_scr_tab_charts))
+                        }
+                    }
                 }
                 Spacer(Modifier.height(Spacing.xs))
             }
@@ -333,6 +285,7 @@ fun WorkoutsListTab(
                     val sessionFamily = sessionId?.let { activeFamiliesBySession[it] }
                         ?: sessionId?.let { id -> displayedWorkouts.filter { it.recurringSessionId == id } }
                         ?: emptyList()
+                    val cardEnabled = if (isRootSessionCard) sessionFamily.any { it.enabled } else workout.enabled
                     val prescriptionText = recurringPrescriptionDisplayLabel(workout, stringResource(R.string.prescription))
                     val sessionName = workout.sessionDisplayName()
                     val itemContentDescription = when {
@@ -362,7 +315,7 @@ fun WorkoutsListTab(
                                     onItemLongClick()
                                 }
                             ),
-                        enabled = workout.enabled
+                        enabled = cardEnabled
                     ) {
                         Column(
                             modifier = Modifier
@@ -375,7 +328,7 @@ fun WorkoutsListTab(
                                 Text(
                                     modifier = Modifier.fillMaxWidth(),
                                     text = sessionName,
-                                    color = if (workout.enabled) MaterialTheme.colorScheme.onSurface else disabledWorkoutTextColor,
+                                    color = if (cardEnabled) MaterialTheme.colorScheme.onSurface else disabledWorkoutTextColor,
                                     style = MaterialTheme.typography.bodyLarge,
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
@@ -385,31 +338,17 @@ fun WorkoutsListTab(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     style = MaterialTheme.typography.bodySmall,
                                 )
-                            } else if (focusedRecurringSessionId != null && sessionId != null) {
-                                Text(
-                                    text = prescriptionText,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    style = MaterialTheme.typography.bodyLarge,
-                                )
-                                if (workout.description.isNotBlank()) {
-                                    Text(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        text = workout.description,
-                                        color = if (workout.enabled) MaterialTheme.colorScheme.onSurfaceVariant else disabledWorkoutTextColor,
-                                        style = MaterialTheme.typography.bodySmall,
-                                    )
-                                }
                             } else {
                                 Text(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .basicMarquee(iterations = Int.MAX_VALUE),
-                                    text = workout.name,
+                                    text = if (focusedRecurringSessionId != null) prescriptionText else workout.name,
                                     color = if (workout.enabled) MaterialTheme.colorScheme.onSurface else disabledWorkoutTextColor,
                                     style = MaterialTheme.typography.bodyLarge,
                                     maxLines = 2
                                 )
-                                if (workout.description.isNotEmpty()) {
+                                if (workout.description.isNotBlank()) {
                                     Text(
                                         modifier = Modifier.fillMaxWidth(),
                                         text = workout.description,
@@ -433,9 +372,9 @@ fun WorkoutsListTab(
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (focusedRecurringSessionId != null) {
+                val addDescription = stringResource(R.string.workout_add_prescription)
                 AppAddButton(
-                    modifier = Modifier.testTag("add_prescription"),
-                    label = stringResource(R.string.workout_add_prescription),
+                    modifier = Modifier.testTag("add_prescription").semantics { contentDescription = addDescription },
                     onClick = {
                         focusedFamily.lastOrNull()?.let { onAddNextPrescription(it, focusedFamily) }
                     },

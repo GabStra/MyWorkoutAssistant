@@ -6,7 +6,6 @@ import com.gabstra.myworkoutassistant.utils.sync.WatchConnectionMonitor
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,32 +15,33 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.platform.testTag
 import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import com.gabstra.myworkoutassistant.MainActivity
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material.icons.filled.Watch
-import androidx.compose.material3.TopAppBar
+import com.gabstra.myworkoutassistant.composables.ConnectedWatchesDialog
+import com.gabstra.myworkoutassistant.composables.ProfilePickerDialog
+import androidx.compose.material3.CenterAlignedTopAppBar
+import com.gabstra.myworkoutassistant.shared.profile.UserProfile
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
@@ -56,9 +56,6 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewModelScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLocale
@@ -167,16 +164,11 @@ fun WorkoutsScreen(
     val updateMessage by appViewModel.updateNotificationFlow.collectAsState(initial = null)
     val context = LocalContext.current
     val resources = LocalResources.current
-    // Profile names come from a disk-backed index; resolve them once per screen entry and
-    // only when the install actually has several profiles.
+    // Read the disk-backed profile index once per screen entry.
     val profilesForSwitcher = remember(context) {
-        Profiles.profiles(context).takeIf { it.size > 1 }.orEmpty()
+        Profiles.profiles(context)
     }
     val activeProfileId = remember(context) { Profiles.activeProfileId(context) }
-    val activeProfileName = remember(context) {
-        profilesForSwitcher.firstOrNull { it.id == activeProfileId }?.name
-    }
-    var profileMenuExpanded by remember { mutableStateOf(false) }
     val workoutInProgress = remember(context) {
         context.getSharedPreferences("workout_state", Context.MODE_PRIVATE)
             .getBoolean("isWorkoutInProgress", false)
@@ -904,8 +896,6 @@ fun WorkoutsScreen(
                 onHideDisabledWorkoutsChange = { hideDisabledWorkouts = it },
                 onReorderRecurring = ::reorderRecurringSession,
                 onAddNextPrescription = ::addNextRecurringPrescription,
-                workoutHistories = groupedWorkoutsHistories?.values?.flatten(),
-                suggestionEnabledByPlan = allPlans.associate { it.id to it.suggestNextPrescription },
                 onWorkoutClick = { workout ->
                     appViewModel.setScreenData(ScreenData.WorkoutDetail(workout.id))
                 },
@@ -957,183 +947,38 @@ fun WorkoutsScreen(
             BreadcrumbScaffold(
                 showTopBarDivider = focusedRecurringSessionId != null,
                 topBar = {
-                    TopAppBar(
-                        colors = TopAppBarDefaults.topAppBarColors(
-                            containerColor = MaterialTheme.colorScheme.background,
-                            titleContentColor = MaterialTheme.colorScheme.onBackground,
-                            navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
-                            actionIconContentColor = MaterialTheme.colorScheme.onBackground
-                        ),
-                        title = {
-                            Text(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clipToBounds(),
-                                text = focusedSessionWorkout?.sessionDisplayName()
-                                    ?: if (focusedRecurringSessionId != null) {
-                                        stringResource(R.string.loc_scr_prescriptions)
-                                    } else {
-                                        stringResource(R.string.app_name)
-                                    },
-                                textAlign = TextAlign.Center,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
+                    WorkoutsTopBar(
+                        sessionTitle = focusedRecurringSessionId?.let {
+                            focusedSessionWorkout?.sessionDisplayName()
+                                ?: stringResource(R.string.loc_scr_prescriptions)
                         },
-                        navigationIcon = {
+                        profiles = profilesForSwitcher,
+                        activeProfileId = activeProfileId,
+                        connectedWatches = watchNames.takeIf { watchReachable },
+                        onNavigationClick = {
                             if (focusedRecurringSessionId != null) {
-                                IconButton(
-                                    modifier = Modifier.testTag("session_back_to_workouts"),
-                                    onClick = {
-                                        if (!appViewModel.goBack()) {
-                                            appViewModel.setScreenData(ScreenData.Workouts(1))
-                                        }
-                                    },
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                        contentDescription = stringResource(R.string.loc_scr_back_to_workouts_cd),
-                                    )
+                                if (!appViewModel.goBack()) {
+                                    appViewModel.setScreenData(ScreenData.Workouts(1))
                                 }
                             } else {
-                                IconButton(onClick = {
-                                    scope.launch {
-                                        drawerState.apply {
-                                            if (isClosed) open() else close()
-                                        }
-                                    }
-                                }) {
-                                    Icon(
-                                        imageVector = Icons.Default.Menu,
-                                        contentDescription = stringResource(R.string.loc_menu)
-                                    )
+                                scope.launch {
+                                    if (drawerState.isClosed) drawerState.open() else drawerState.close()
                                 }
                             }
                         },
-                        actions = {
-                            if (focusedRecurringSessionId == null) {
-                                activeProfileName?.let { profileName ->
-                                    // Every tab shows per-profile data, so the active profile is
-                                    // named here and can be switched without leaving the screen.
-                                    Box {
-                                        val switchProfileDescription =
-                                            stringResource(R.string.loc_scr_switch_profile_cd, profileName)
-                                        Row(
-                                            modifier = Modifier
-                                                .padding(end = Spacing.xs)
-                                                .clip(RoundedCornerShape(percent = 50))
-                                                .background(MaterialTheme.colorScheme.surfaceVariant)
-                                                .clickable { profileMenuExpanded = true }
-                                                .padding(start = Spacing.sm, end = 4.dp, top = 4.dp, bottom = 4.dp)
-                                                .semantics { contentDescription = switchProfileDescription },
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Text(
-                                                text = profileName,
-                                                style = MaterialTheme.typography.labelMedium,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                                modifier = Modifier.weight(1f, fill = false)
-                                            )
-                                            // Explicit affordance: without it the chip reads as a label.
-                                            Icon(
-                                                imageVector = Icons.Filled.ArrowDropDown,
-                                                contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier.size(18.dp)
-                                            )
-                                        }
-                                        DropdownMenu(
-                                            expanded = profileMenuExpanded,
-                                            onDismissRequest = { profileMenuExpanded = false }
-                                        ) {
-                                            // Hoisted: the item's onClick is not a composable context.
-                                            val switchBlockedMessage = stringResource(
-                                                R.string.profile_switch_blocked_workout_in_progress
-                                            )
-                                            profilesForSwitcher.forEach { profile ->
-                                                DropdownMenuItem(
-                                                    text = {
-                                                        Text(
-                                                            text = profile.name,
-                                                            color = if (profile.id == activeProfileId) {
-                                                                MaterialTheme.colorScheme.primary
-                                                            } else {
-                                                                MaterialTheme.colorScheme.onSurface
-                                                            }
-                                                        )
-                                                    },
-                                                    onClick = {
-                                                        profileMenuExpanded = false
-                                                        if (profile.id == activeProfileId) return@DropdownMenuItem
-                                                        if (workoutInProgress) {
-                                                            Toast.makeText(
-                                                                context,
-                                                                switchBlockedMessage,
-                                                                Toast.LENGTH_LONG
-                                                            ).show()
-                                                            return@DropdownMenuItem
-                                                        }
-                                                        Profiles.setActiveProfile(context, profile.id)
-                                                        restartApp(context)
-                                                    }
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                                if (watchReachable) {
-                                    var watchMenuExpanded by remember { mutableStateOf(false) }
-                                    Box {
-                                        IconButton(onClick = { watchMenuExpanded = true }) {
-                                            Icon(
-                                                imageVector = Icons.Filled.Watch,
-                                                contentDescription = stringResource(R.string.connected_watches),
-                                            )
-                                        }
-                                        DropdownMenu(
-                                            expanded = watchMenuExpanded,
-                                            onDismissRequest = { watchMenuExpanded = false },
-                                        ) {
-                                            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                                                Text(
-                                                    text = stringResource(R.string.connected_watches),
-                                                    style = MaterialTheme.typography.labelMedium,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                )
-                                                watchNames.forEach { name ->
-                                                    Text(
-                                                        text = name,
-                                                        style = MaterialTheme.typography.bodyMedium,
-                                                        color = MaterialTheme.colorScheme.onSurface,
-                                                    )
-                                                }
-                                            }
-                                            HorizontalDivider()
-                                            DropdownMenuItem(
-                                                text = { Text(stringResource(R.string.loc_sync_with_watch)) },
-                                                onClick = {
-                                                    watchMenuExpanded = false
-                                                    onSyncClick()
-                                                },
-                                            )
-                                        }
-                                    }
-                                } else {
-                                    // Invisible placeholder keeps the title centered.
-                                    IconButton(modifier = Modifier.alpha(0f), onClick = {}) {
-                                        Icon(
-                                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                            contentDescription = stringResource(R.string.common_back)
-                                        )
-                                    }
-                                }
+                        onProfileSelected = { profile ->
+                            if (workoutInProgress) {
+                                Toast.makeText(
+                                    context,
+                                    R.string.profile_switch_blocked_workout_in_progress,
+                                    Toast.LENGTH_LONG,
+                                ).show()
                             } else {
-                                // Balance the back button so the detail title stays centered.
-                                Spacer(modifier = Modifier.size(48.dp))
+                                Profiles.setActiveProfile(context, profile.id)
+                                restartApp(context)
                             }
-                        }
+                        },
+                        onSyncClick = onSyncClick,
                     )
                 },
                 bottomBar = {
@@ -1575,4 +1420,107 @@ private fun restartApp(context: Context) {
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
     (context as? Activity)?.finish()
     context.startActivity(intent)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun WorkoutsTopBar(
+    sessionTitle: String?,
+    profiles: List<UserProfile>,
+    activeProfileId: String,
+    connectedWatches: List<String>?,
+    onNavigationClick: () -> Unit,
+    onProfileSelected: (UserProfile) -> Unit,
+    onSyncClick: () -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        CenterAlignedTopAppBar(
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+            navigationIcon = {
+                if (sessionTitle != null) {
+                    IconButton(
+                        modifier = Modifier.testTag("session_back_to_workouts"),
+                        onClick = onNavigationClick,
+                    ) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.loc_scr_back_to_workouts_cd))
+                    }
+                } else {
+                    IconButton(onClick = onNavigationClick) {
+                        Icon(Icons.Default.Menu, stringResource(R.string.loc_menu))
+                    }
+                }
+            },
+            title = {
+                Text(
+                    text = sessionTitle ?: stringResource(R.string.app_name),
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = if (sessionTitle == null) 1 else 2,
+                    textAlign = TextAlign.Center,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
+            actions = {
+                if (sessionTitle == null && connectedWatches != null) {
+                    var showWatches by remember { mutableStateOf(false) }
+                    IconButton(onClick = { showWatches = true }) {
+                        Icon(Icons.Filled.Watch, stringResource(R.string.connected_watches))
+                    }
+                    if (showWatches) {
+                        ConnectedWatchesDialog(
+                            watchNames = connectedWatches,
+                            onDismiss = { showWatches = false },
+                            onSync = {
+                                showWatches = false
+                                onSyncClick()
+                            },
+                        )
+                    }
+                }
+            },
+        )
+        val activeProfile = profiles.firstOrNull { it.id == activeProfileId }
+        if (sessionTitle == null && profiles.size > 1 && activeProfile != null) {
+            var showProfiles by remember { mutableStateOf(false) }
+            val description = stringResource(R.string.loc_scr_switch_profile_cd, activeProfile.name)
+            Box(modifier = Modifier.padding(horizontal = Spacing.md)) {
+                Surface(
+                    onClick = { showProfiles = true },
+                    shape = RoundedCornerShape(percent = 50),
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.semantics { contentDescription = description },
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.sm),
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(Icons.Filled.Person, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Text(
+                            text = activeProfile.name,
+                            modifier = Modifier.weight(1f, fill = false),
+                            style = MaterialTheme.typography.labelLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
+                    }
+                }
+            }
+            if (showProfiles) {
+                ProfilePickerDialog(
+                    profiles = profiles,
+                    activeProfileId = activeProfileId,
+                    onDismiss = { showProfiles = false },
+                    onSelect = { profile ->
+                        showProfiles = false
+                        if (profile.id != activeProfileId) onProfileSelected(profile)
+                    },
+                )
+            }
+        }
+    }
 }

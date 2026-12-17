@@ -172,5 +172,6 @@
         <item quantity="one">%1$d session</item>
         <item quantity="other">%1$d sessions</item>
     </plurals>
+    <string name="watch_sync_action">Sync</string>
     <string name="connected_watches">Connected watches</string>
 </resources>
