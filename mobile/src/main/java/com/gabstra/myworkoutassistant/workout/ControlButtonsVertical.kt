@@ -44,21 +44,23 @@ private val SecondaryControlButtonHitBoxSize = 64.dp
 private val SecondaryControlButtonSize = 56.dp
 private val SecondaryControlButtonIconSize = 28.dp
 
+internal val setHeaderStyle: TextStyle
+    @Composable get() = MaterialTheme.typography.bodySmall
+
 @Composable
 fun SetValueSection(
     label: String,
-    headerStyle: TextStyle,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.5.dp),
     ) {
         Text(
             text = label,
-            style = headerStyle,
+            style = setHeaderStyle,
+            maxLines = 1,
             color = MaterialTheme.colorScheme.onBackground,
             textAlign = TextAlign.Center,
         )

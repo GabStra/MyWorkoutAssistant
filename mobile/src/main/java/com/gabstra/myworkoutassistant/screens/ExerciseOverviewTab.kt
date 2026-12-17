@@ -1,5 +1,6 @@
 package com.gabstra.myworkoutassistant.screens
 
+import com.gabstra.myworkoutassistant.shared.workoutcomponents.formatRepTarget
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -45,11 +46,9 @@ import com.gabstra.myworkoutassistant.composables.formatTargetRepRange
 import com.gabstra.myworkoutassistant.composables.inferSetTableHeader
 import com.gabstra.myworkoutassistant.ensureRestSeparatedBySets
 import com.gabstra.myworkoutassistant.shared.equipments.WeightLoadedEquipment
-import com.gabstra.myworkoutassistant.shared.ExerciseType
 import com.gabstra.myworkoutassistant.shared.sets.RestSet
 import com.gabstra.myworkoutassistant.shared.sets.RunningSet
 import com.gabstra.myworkoutassistant.shared.sets.Set
-import com.gabstra.myworkoutassistant.shared.utils.CalibrationHelper
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Exercise
 import java.util.UUID
 
@@ -88,7 +87,7 @@ fun ExerciseOverviewTab(
         }
 
         val selectedEquipment = selectedEquipmentId
-            ?.let { equipmentId -> equipments.find { it.id == equipmentId } }
+            ?.let { id -> equipments.find { it.id == id } ?: appViewModel.getEquipmentById(id) }
         val accessoryNames = (exercise.requiredAccessoryEquipmentIds ?: emptyList())
             .mapNotNull { id -> appViewModel.getLinkedSupportName(id) }
         val linkedDefinitionName = exercise.exerciseDefinitionId
@@ -100,18 +99,17 @@ fun ExerciseOverviewTab(
         ExerciseVariationInfo(
             modifier = Modifier.padding(bottom = Spacing.md),
             exerciseType = exercise.exerciseType,
-            targetRepRange = formatTargetRepRange(exercise.minReps, exercise.maxReps),
+            targetRepRange = formatTargetRepRange(exercise.minReps, exercise.maxReps)?.let { exercise.formatRepTarget(it) },
             equipmentName = selectedEquipment?.name,
             accessoryNames = accessoryNames,
             definitionName = linkedDefinitionName,
             displayName = exercise.name,
         )
 
-        val isRunning = exercise.exerciseType == ExerciseType.RUNNING
-        val canAddRunningRests = isRunning && sets.count { it !is RestSet } > 1
-        if (sets.isEmpty() && isRunning) {
+        val setOptions = SetFormCapabilities(exercise, null, selectedEquipment)
+        if (sets.isEmpty() && setOptions.unavailableReason != null) {
             Text(
-                text = stringResource(R.string.loc_scr_running_sets_managed),
+                text = stringResource(setOptions.unavailableReason),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -131,14 +129,14 @@ fun ExerciseOverviewTab(
                 )
             }
         } else {
-            AppListFilterToggle(
-                label = stringResource(R.string.loc_scr_show_rests),
-                checked = showRest,
-                onCheckedChange = onShowRestChange,
-            )
-            if (exercise.requiresLoadCalibration &&
-                CalibrationHelper.supportsCalibrationForExercise(exercise)
-            ) {
+            if (setOptions.canAddRest || sets.any { it is RestSet }) {
+                AppListFilterToggle(
+                    label = stringResource(R.string.loc_scr_show_rests),
+                    checked = showRest,
+                    onCheckedChange = onShowRestChange,
+                )
+            }
+            if (setOptions.calibration) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -232,6 +230,7 @@ fun ExerciseOverviewTab(
                             val previewItem = previewItemBySetId[set.id] ?: return@Column
                             SetPreviewItemCard(
                                 item = previewItem,
+                                header = tableHeader,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .combinedClickable(
@@ -270,27 +269,27 @@ fun ExerciseOverviewTab(
 
             Spacer(Modifier.height(Spacing.md))
 
-            if (isRunning) {
+            if (setOptions.unavailableReason != null) {
                 Text(
-                    text = stringResource(R.string.loc_scr_running_sets_managed),
+                    text = stringResource(setOptions.unavailableReason),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                if (canAddRunningRests) Spacer(Modifier.height(Spacing.md))
+                if (setOptions.canAddRest) Spacer(Modifier.height(Spacing.md))
             }
-            if (!isRunning || canAddRunningRests) Row(
+            if (setOptions.canAddSet || setOptions.canAddRest) Row(
                 modifier = Modifier.fillMaxSize(),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 GenericButtonWithMenu(
                     menuItems = buildList {
-                        if (!isRunning) add(MenuItem(stringResource(R.string.loc_ex_add_set)) {
+                        if (setOptions.canAddSet) add(MenuItem(stringResource(R.string.loc_ex_add_set)) {
                             appViewModel.setScreenData(ScreenData.NewSet(workoutId, exercise.id))
                         })
-                        add(MenuItem(
+                        if (setOptions.canAddRest) add(MenuItem(
                             label = stringResource(R.string.loc_scr_rest_between_all_sets),
-                            description = stringResource(R.string.loc_scr_rest_between_all_exercises_desc)
+                            description = stringResource(R.string.loc_scr_rest_between_all_sets_hint)
                         ) {
                             appViewModel.setScreenData(ScreenData.NewRestSet(workoutId, exercise.id))
                         })

@@ -28,28 +28,24 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.gabstra.myworkoutassistant.R
+import com.gabstra.myworkoutassistant.screens.SetFormCapabilities
 import com.gabstra.myworkoutassistant.Spacing
 import com.gabstra.myworkoutassistant.shared.MediumDarkGray
 import com.gabstra.myworkoutassistant.shared.equipments.Barbell
-import com.gabstra.myworkoutassistant.shared.equipments.WeightLoadedEquipment
-import com.gabstra.myworkoutassistant.shared.setdata.SetSubCategory
 import com.gabstra.myworkoutassistant.shared.sets.MAX_SET_REPS
 import com.gabstra.myworkoutassistant.shared.sets.BodyWeightSet
 import com.gabstra.myworkoutassistant.shared.sets.Set
-import com.gabstra.myworkoutassistant.shared.utils.CalibrationHelper
-import com.gabstra.myworkoutassistant.shared.workoutcomponents.Exercise
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BodyWeightSetForm(
+internal fun BodyWeightSetForm(
     onSetUpsert: (Set) -> Unit,
     onCancel: () -> Unit,
     bodyWeightSet: BodyWeightSet? = null,
-    equipment: WeightLoadedEquipment?,
-    exercise: Exercise
+    capabilities: SetFormCapabilities
 ) {
     val repsState = remember { mutableStateOf(bodyWeightSet?.reps?.toString() ?: "") }
     val additionalWeightState =
@@ -57,19 +53,16 @@ fun BodyWeightSetForm(
     val shouldReapplyHistoryState = remember {
         mutableStateOf(bodyWeightSet?.shouldReapplyHistoryToSet ?: true)
     }
-    val isCalibrationExercise = exercise.requiresLoadCalibration &&
-        CalibrationHelper.supportsCalibrationForExercise(exercise)
-    val shouldLockAdditionalWeightSelection = (bodyWeightSet?.subCategory in setOf(
-        SetSubCategory.CalibrationPendingSet,
-        SetSubCategory.CalibrationSet
-    )) || (isCalibrationExercise && (bodyWeightSet == null || bodyWeightSet.subCategory == SetSubCategory.WorkSet))
+    val shouldLockAdditionalWeightSelection = capabilities.lockLoad
+    val equipment = capabilities.loadEquipment
     val bodyWeightLabel = stringResource(R.string.loc_body_weight_short)
     Column(modifier = Modifier.fillMaxWidth()) {
         if (equipment != null) {
             var possibleCombinations by remember { mutableStateOf<kotlin.collections.Set<Pair<Double, String>>>(emptySet()) }
             var isLoadingCombinations by remember { mutableStateOf(true) }
 
-            LaunchedEffect(Unit) {
+            LaunchedEffect(equipment.id, capabilities.lockLoad) {
+                if (capabilities.lockLoad) return@LaunchedEffect
                 withContext(Dispatchers.IO) {
                     val combinationsFromEquipment = equipment.getWeightsCombinationsWithLabels().toSet()
                     val nonZeroCombinations = combinationsFromEquipment.filter { it.first != 0.0 }.toSet()
@@ -142,7 +135,7 @@ fun BodyWeightSetForm(
                     )
                 }
 
-                if (isLoadingCombinations) {
+                if (isLoadingCombinations && !capabilities.lockLoad) {
                     CircularProgressIndicator(
                         modifier = Modifier
                             .align(Alignment.CenterEnd)
@@ -204,11 +197,13 @@ fun BodyWeightSetForm(
                 .fillMaxWidth()
                 .padding(8.dp)
         )
-        SetHistoryReapplySetting(
-            checked = shouldReapplyHistoryState.value,
-            onCheckedChange = { shouldReapplyHistoryState.value = it },
-            subtitle = stringResource(R.string.form_reapply_history_subtitle)
-        )
+        if (capabilities.showHistory()) {
+            SetHistoryReapplySetting(
+                checked = shouldReapplyHistoryState.value,
+                onCheckedChange = { shouldReapplyHistoryState.value = it },
+                subtitle = stringResource(R.string.form_reapply_history_subtitle)
+            )
+        }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -228,24 +223,18 @@ fun BodyWeightSetForm(
                     // Existing values above the cap are preserved; the input filter limits new
                     // entries without migrating stored legacy data.
                     val reps = repsState.value.toIntOrNull() ?: 0
-                    var additionalWeight = additionalWeightState.value.toDoubleOrNull() ?: 0.0
-                    if (equipment == null || shouldLockAdditionalWeightSelection) {
-                        additionalWeight = 0.0
+                    val additionalWeight = when {
+                        equipment == null -> 0.0
+                        shouldLockAdditionalWeightSelection -> bodyWeightSet?.additionalWeight ?: 0.0
+                        else -> additionalWeightState.value.toDoubleOrNull() ?: 0.0
                     }
 
                     val newBodyWeightSet = BodyWeightSet(
                         id = bodyWeightSet?.id ?: UUID.randomUUID(),
                         reps = if (reps >= 0) reps else 0,
                         additionalWeight = additionalWeight,
-                        subCategory = bodyWeightSet?.subCategory ?: if (
-                            exercise.requiresLoadCalibration &&
-                            CalibrationHelper.supportsCalibrationForExercise(exercise)
-                        ) {
-                            SetSubCategory.CalibrationPendingSet
-                        } else {
-                            SetSubCategory.WorkSet
-                        },
-                        shouldReapplyHistoryToSet = shouldReapplyHistoryState.value
+                        subCategory = capabilities.savedCategory,
+                        shouldReapplyHistoryToSet = capabilities.historyForSave(shouldReapplyHistoryState.value),
                     )
 
                     onSetUpsert(newBodyWeightSet)

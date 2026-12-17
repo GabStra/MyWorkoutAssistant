@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -25,12 +26,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.gabstra.myworkoutassistant.R
 import com.gabstra.myworkoutassistant.shared.DisabledContentGray
 import com.gabstra.myworkoutassistant.workout.ScalableText
+import com.gabstra.myworkoutassistant.workout.setHeaderStyle
 import java.util.UUID
 import java.util.regex.Pattern
 
@@ -61,7 +64,15 @@ data class SetTableHeaderUiModel(
     val setLabel: String = "SET",
     val primaryLabel: String,
     val secondaryLabel: String? = null,
-)
+) {
+    // Match Wear's 1:2:1 grid. A second timed/distance value needs more room than reps.
+    internal val detailWeight = when (secondaryLabel) {
+        "DURATION", "DISTANCE", "DISTANCE_TIME" -> 1.5f
+        null -> if (primaryLabel == "DURATION") 1f else 0f
+        else -> 1f
+    }
+    internal val valueWeight = 3f - detailWeight
+}
 
 enum class SetTablePresentation {
     COMPACT,
@@ -69,20 +80,26 @@ enum class SetTablePresentation {
     WORKOUT,
 }
 
-private val DefaultSetTableHeader = SetTableHeaderUiModel(
+internal val MixedSetTableHeader = SetTableHeaderUiModel(
     primaryLabel = "RESULT",
     secondaryLabel = "DETAIL",
 )
 
 private const val SetColumnWeight = 1f
-private const val WeightColumnWeight = 2f
-private const val RepsColumnWeight = 1f
-private const val TimeColumnWeight = 3f
+internal val StrengthSetTableHeader = SetTableHeaderUiModel(primaryLabel = "LOAD", secondaryLabel = "REPS")
+internal val TimedSetTableHeader = SetTableHeaderUiModel(primaryLabel = "DURATION")
+internal val LoadedTimerHeader = SetTableHeaderUiModel(primaryLabel = "LOAD", secondaryLabel = "DURATION")
+internal val RestTableHeader = SetTableHeaderUiModel(primaryLabel = "TIME_ONLY")
 
 private val RestLinePattern = Pattern.compile("^REST (.+)$")
 private val RestElapsedPattern = Pattern.compile("^REST (\\S+) elapsed$")
 private val RestElapsedPlannedPattern = Pattern.compile("^REST (\\S+) elapsed \\((\\S+) planned\\)$")
-private val WeightUnitPattern = Regex("\\s+kg\\b")
+private val WeightUnitPattern = Regex("""(?<=\d)[\s\p{Zs}]*kg\b""", RegexOption.IGNORE_CASE)
+
+internal fun String.withoutWeightUnit(): String = replace(WeightUnitPattern, "")
+
+private fun SetTableRowUiModel.Data.primaryText(headerIncludesKg: Boolean): String =
+    if (headerIncludesKg) primaryValue.withoutWeightUnit() else primaryValue
 
 @Composable
 internal fun localizedSetRowText(text: String): String {
@@ -119,41 +136,33 @@ internal fun localizedSetColumnLabel(label: String): String = when (label) {
     "SET" -> stringResource(R.string.loc_col_set)
     "RESULT" -> stringResource(R.string.loc_col_result)
     "DETAIL" -> stringResource(R.string.loc_col_detail)
-    "LOAD" -> stringResource(R.string.loc_col_load)
+    "LOAD" -> stringResource(R.string.loc_col_weight_kg)
     "REPS" -> stringResource(R.string.loc_col_reps)
-    "DURATION" -> stringResource(R.string.loc_col_duration)
+    "DURATION" -> stringResource(R.string.loc_col_time_hms)
+    "TIME_ONLY" -> stringResource(R.string.loc_col_time_only)
     "DISTANCE" -> stringResource(R.string.loc_col_distance)
     "RUN" -> stringResource(R.string.loc_col_run)
+    "RUN_DISTANCE" -> stringResource(R.string.history_running_distance, "KM")
+    "DISTANCE_TIME" -> stringResource(R.string.loc_col_distance_time)
     else -> label
 }
 
 fun inferSetTableHeader(rows: List<SetTableRowUiModel>): SetTableHeaderUiModel {
-    val dataRows = rows.filterIsInstance<SetTableRowUiModel.Data>()
-    if (dataRows.isEmpty()) return DefaultSetTableHeader
-
-    val hasSecondary = dataRows.any { !it.secondaryValue.isNullOrBlank() }
-    val hasPrimaryOnly = dataRows.any { it.secondaryValue.isNullOrBlank() }
-    val explicitPrimaryLabel = dataRows.mapNotNull { it.primaryLabel }.distinct().singleOrNull()
-    val explicitSecondaryLabel = dataRows.mapNotNull { it.secondaryLabel }.distinct().singleOrNull()
-
-    if (explicitPrimaryLabel != null) {
-        return SetTableHeaderUiModel(
-            primaryLabel = explicitPrimaryLabel,
-            secondaryLabel = explicitSecondaryLabel,
-        )
+    var header: SetTableHeaderUiModel? = null
+    for (row in rows) {
+        if (row !is SetTableRowUiModel.Data) continue
+        val candidate = when {
+            row.primaryLabel != null -> SetTableHeaderUiModel(
+                primaryLabel = row.primaryLabel,
+                secondaryLabel = row.secondaryLabel,
+            )
+            row.secondaryValue.isNullOrBlank() -> TimedSetTableHeader
+            else -> StrengthSetTableHeader
+        }
+        if (header != null && header != candidate) return MixedSetTableHeader
+        header = candidate
     }
-
-    return when {
-        hasSecondary && !hasPrimaryOnly -> SetTableHeaderUiModel(
-            primaryLabel = "LOAD",
-            secondaryLabel = "REPS"
-        )
-        !hasSecondary -> SetTableHeaderUiModel(
-            primaryLabel = "DURATION",
-            secondaryLabel = null
-        )
-        else -> DefaultSetTableHeader
-    }
+    return header ?: RestTableHeader
 }
 
 @Composable
@@ -196,6 +205,7 @@ fun SetTable(
                 when (row) {
                     is SetTableRowUiModel.Data -> SetTableDataRow(
                         row = row,
+                        header = header,
                         textColor = contentColor,
                     )
 
@@ -239,9 +249,9 @@ private fun ReviewSetTableContent(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        SetTableHeaderRow(header = header, headerColor = headerColor, showLoadUnit = true)
+        SetTableHeaderRow(header = header, headerColor = headerColor)
         rows.forEach { row ->
-            ReviewSetRow(row = row, contentColor = contentColor, hideWeightUnit = header.primaryLabel == "LOAD")
+            ReviewSetRow(row = row, contentColor = contentColor, header = header)
         }
     }
 }
@@ -251,7 +261,7 @@ private fun ReviewSetRow(
     row: SetTableRowUiModel,
     contentColor: androidx.compose.ui.graphics.Color,
     modifier: Modifier = Modifier,
-    hideWeightUnit: Boolean = false,
+    header: SetTableHeaderUiModel? = null,
 ) {
     val shape = RoundedCornerShape(12.dp)
     val baseModifier = modifier
@@ -265,7 +275,7 @@ private fun ReviewSetRow(
             row = row,
             textColor = contentColor,
             modifier = baseModifier,
-            hideWeightUnit = hideWeightUnit,
+            header = header,
         )
 
         is SetTableRowUiModel.Rest -> Box(
@@ -295,7 +305,7 @@ private fun WorkoutSetTableContent(
     contentColor: androidx.compose.ui.graphics.Color,
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
-        WorkoutSetTableHeaderRow(header = header, headerColor = headerColor)
+        SetTableHeaderRow(header, headerColor, horizontalPadding = 2.dp, verticalPadding = 0.dp)
         rows.forEach { row ->
             Row(
                 modifier = Modifier
@@ -316,6 +326,7 @@ private fun WorkoutSetTableContent(
                 when (row) {
                     is SetTableRowUiModel.Data -> WorkoutSetDataRow(
                         row = row,
+                        header = header,
                         modifier = rowModifier,
                         textColor = contentColor,
                     )
@@ -336,58 +347,12 @@ private fun WorkoutSetTableContent(
 }
 
 @Composable
-private fun WorkoutSetTableHeaderRow(
-    header: SetTableHeaderUiModel,
-    headerColor: androidx.compose.ui.graphics.Color,
-) {
-    val hasSecondaryColumn = header.secondaryLabel != null
-    val primaryColumnWeight = if (hasSecondaryColumn) WeightColumnWeight else TimeColumnWeight
-    val headerStyle = MaterialTheme.typography.titleSmall.copy(lineHeight = 18.sp)
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = stringResource(R.string.loc_col_set),
-            modifier = Modifier.weight(SetColumnWeight),
-            style = headerStyle,
-            color = headerColor,
-            textAlign = TextAlign.Center,
-        )
-        Text(
-            text = if (hasSecondaryColumn) {
-                stringResource(R.string.loc_col_weight_kg)
-            } else {
-                stringResource(R.string.loc_col_time_hms)
-            },
-            modifier = Modifier.weight(primaryColumnWeight),
-            style = headerStyle,
-            color = headerColor,
-            textAlign = TextAlign.Center,
-        )
-        if (hasSecondaryColumn) {
-            Text(
-                text = stringResource(R.string.loc_col_reps),
-                modifier = Modifier.weight(RepsColumnWeight),
-                style = headerStyle,
-                color = headerColor,
-                textAlign = TextAlign.Center,
-            )
-        }
-    }
-}
-
-@Composable
 private fun WorkoutSetDataRow(
     row: SetTableRowUiModel.Data,
+    header: SetTableHeaderUiModel,
     modifier: Modifier,
     textColor: androidx.compose.ui.graphics.Color,
 ) {
-    val hasSecondaryColumn = !row.secondaryValue.isNullOrBlank()
-    val primaryColumnWeight = if (hasSecondaryColumn) WeightColumnWeight else TimeColumnWeight
     val baseStyle = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold)
     val primaryStyle = if (row.monospacePrimary) {
         baseStyle.copy(fontFamily = FontFamily.Monospace)
@@ -408,20 +373,22 @@ private fun WorkoutSetDataRow(
             textAlign = TextAlign.Center,
         )
         ScalableText(
-            text = localizedSetRowText(row.primaryValue),
-            modifier = Modifier.weight(primaryColumnWeight),
+            text = localizedSetRowText(row.primaryText(header.primaryLabel == "LOAD")),
+            modifier = Modifier.weight(header.valueWeight),
             style = primaryStyle,
             color = textColor,
             textAlign = TextAlign.Center,
         )
-        if (hasSecondaryColumn) {
+        if (header.secondaryLabel != null) {
             ScalableText(
                 text = localizedSetRowText(row.secondaryValue.orEmpty()),
-                modifier = Modifier.weight(RepsColumnWeight),
+                modifier = Modifier.weight(header.detailWeight),
                 style = baseStyle,
                 color = textColor,
                 textAlign = TextAlign.Center,
             )
+        } else if (header.detailWeight > 0f) {
+            Spacer(Modifier.weight(header.detailWeight))
         }
     }
 }
@@ -430,45 +397,36 @@ private fun WorkoutSetDataRow(
 fun SetTableHeaderRow(
     header: SetTableHeaderUiModel,
     headerColor: androidx.compose.ui.graphics.Color,
-    showLoadUnit: Boolean = false,
+    horizontalPadding: Dp = 14.dp,
+    verticalPadding: Dp = 8.dp,
 ) {
-    val hasSecondaryColumn = header.secondaryLabel != null
-    val primaryColumnWeight = if (hasSecondaryColumn) WeightColumnWeight else TimeColumnWeight
-    val labelStyle = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
+    @Composable
+    fun HeaderCell(label: String, modifier: Modifier) {
+        ScalableText(
+            text = localizedSetColumnLabel(label),
+            modifier = modifier.height(16.dp).padding(horizontal = 2.dp),
+            style = setHeaderStyle,
+            maxLines = 1,
+            minTextSize = 8.sp,
+            color = headerColor,
+            textAlign = TextAlign.Center,
+        )
+    }
 
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = horizontalPadding, vertical = verticalPadding),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = localizedSetColumnLabel(header.setLabel),
-            modifier = Modifier.weight(SetColumnWeight),
-            style = labelStyle,
-            color = headerColor,
-            textAlign = TextAlign.Center,
-        )
-        val primaryLabel = localizedSetColumnLabel(header.primaryLabel)
-        Text(
-            text = if (showLoadUnit && header.primaryLabel == "LOAD") {
-                styledMetricSuffixes(stringResource(R.string.history_load_with_unit, primaryLabel), MaterialTheme.colorScheme.tertiaryContent, "kg")
-            } else {
-                androidx.compose.ui.text.AnnotatedString(primaryLabel)
-            },
-            modifier = Modifier.weight(primaryColumnWeight),
-            style = labelStyle,
-            color = headerColor,
-            textAlign = TextAlign.Center,
-        )
-        val secondaryLabel = header.secondaryLabel
-        if (secondaryLabel != null) {
-            Text(
-                text = localizedSetColumnLabel(secondaryLabel),
-                modifier = Modifier.weight(RepsColumnWeight),
-                style = labelStyle,
-                color = headerColor,
-                textAlign = TextAlign.Center,
-            )
+        if (header == RestTableHeader) {
+            HeaderCell(header.primaryLabel, Modifier.weight(1f))
+        } else {
+            HeaderCell(header.setLabel, Modifier.weight(SetColumnWeight))
+            HeaderCell(header.primaryLabel, Modifier.weight(header.valueWeight))
+            if (header.secondaryLabel != null) {
+                HeaderCell(header.secondaryLabel, Modifier.weight(header.detailWeight))
+            } else if (header.detailWeight > 0f) {
+                Spacer(Modifier.weight(header.detailWeight))
+            }
         }
     }
 }
@@ -478,11 +436,10 @@ private fun SetTableDataRow(
     row: SetTableRowUiModel.Data,
     textColor: androidx.compose.ui.graphics.Color,
     modifier: Modifier = Modifier,
-    hideWeightUnit: Boolean = false,
+    header: SetTableHeaderUiModel? = null,
 ) {
-    val hasSecondaryColumn = !row.secondaryValue.isNullOrBlank()
-    val primaryColumnWeight = if (hasSecondaryColumn) WeightColumnWeight else TimeColumnWeight
 
+    val detailWeight = header?.detailWeight ?: if (row.secondaryValue.isNullOrBlank()) 0f else 1f
     val rowModifier = if (row.onClick != null) {
         modifier
             .fillMaxWidth()
@@ -509,26 +466,27 @@ private fun SetTableDataRow(
             )
             Text(
                 text = styledMetricSuffixes(
-                    localizedSetRowText(if (hideWeightUnit) row.primaryValue.replace(WeightUnitPattern, "") else row.primaryValue),
+                    localizedSetRowText(row.primaryText(header?.primaryLabel == "LOAD")),
                     MaterialTheme.colorScheme.tertiaryContent,
                     "kg", "km",
                 ),
-                modifier = Modifier.weight(primaryColumnWeight),
+                modifier = Modifier.weight(3f - detailWeight),
                 style = primaryStyle,
                 color = textColor,
                 textAlign = TextAlign.Center,
             )
-            if (hasSecondaryColumn) {
+            if (!row.secondaryValue.isNullOrBlank() && detailWeight > 0f) {
                 Text(
                     text = localizedSetRowText(row.secondaryValue.orEmpty()),
-                    modifier = Modifier.weight(RepsColumnWeight),
+                    modifier = Modifier.weight(detailWeight),
                     style = MaterialTheme.typography.bodyLarge,
                     color = textColor,
                     textAlign = TextAlign.Center,
                 )
+            } else if (detailWeight > 0f) {
+                Spacer(Modifier.weight(detailWeight))
             }
         }
-
     }
 }
 
@@ -550,6 +508,7 @@ private fun SetTableRestRow(
 
 @Composable
 private fun SetPreviewRowsContent(
+    header: SetTableHeaderUiModel?,
     rows: List<SetTableRowUiModel>,
     enabled: Boolean,
 ) {
@@ -566,7 +525,7 @@ private fun SetPreviewRowsContent(
             when (row) {
                 is SetTableRowUiModel.Data -> {
                     val rowForDisplay = if (row.onClick != null) row.copy(onClick = null) else row
-                    ReviewSetRow(row = rowForDisplay, contentColor = contentColor)
+                    ReviewSetRow(row = rowForDisplay, contentColor = contentColor, header = header)
                 }
 
                 is SetTableRowUiModel.Rest -> ReviewSetRow(row = row, contentColor = contentColor)
@@ -581,6 +540,7 @@ fun SetPreviewItemCard(
     item: SetPreviewItemUiModel,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    header: SetTableHeaderUiModel? = null,
 ) {
     val surfaceModifier = modifier.fillMaxWidth()
     if (item.usesDashedContainer) {
@@ -588,11 +548,11 @@ fun SetPreviewItemCard(
             modifier = surfaceModifier,
             enabled = enabled,
         ) {
-            SetPreviewRowsContent(rows = item.rows, enabled = enabled)
+            SetPreviewRowsContent(header = header, rows = item.rows, enabled = enabled)
         }
     } else {
         Column(modifier = surfaceModifier) {
-            SetPreviewRowsContent(rows = item.rows, enabled = enabled)
+            SetPreviewRowsContent(header = header, rows = item.rows, enabled = enabled)
         }
     }
 }

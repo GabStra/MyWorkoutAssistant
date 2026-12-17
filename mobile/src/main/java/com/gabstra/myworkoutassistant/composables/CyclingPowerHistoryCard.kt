@@ -1,7 +1,5 @@
 package com.gabstra.myworkoutassistant.composables
 
-import com.gabstra.myworkoutassistant.ui.theme.tertiaryContent
-
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -55,7 +53,7 @@ internal fun CyclingPowerHistoryCard(
             title = stringResource(R.string.cycling_power_chart_title),
             minValue = minOf(0.0, samples.minOf { it.watts }.toDouble() - 1.0),
             maxValue = maxOf(1.0, samples.maxOf { it.watts }.toDouble() + 1.0),
-            markerTextFormatter = { "${it.toInt()} W" },
+            markerTextFormatter = { it.toInt().toString() },
             startAxisValueFormatter = CartesianValueFormatter { _, value, _ -> value.toInt().toString() },
             bottomAxisValueFormatter = CartesianValueFormatter { _, value, _ -> formatTime(value.toInt()) },
             onInteractionChange = onInteractionChange,
@@ -79,10 +77,12 @@ private fun CyclingPowerSummary(samples: List<CyclingPowerHistorySample>, showTi
             )
         }
         Text(
-            text = styledMetricSuffixes(
-                pluralStringResource(R.plurals.cycling_power_history_summary, samples.size,
-                    samples.map { it.watts }.average().toInt(), samples.maxOf { it.watts }, samples.size),
-                MaterialTheme.colorScheme.tertiaryContent, "W"
+            text = pluralStringResource(
+                R.plurals.cycling_power_history_summary,
+                samples.size,
+                samples.map { it.watts }.average().toInt(),
+                samples.maxOf { it.watts },
+                samples.size,
             ),
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
             style = MaterialTheme.typography.bodyMedium,

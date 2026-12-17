@@ -28,28 +28,26 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.gabstra.myworkoutassistant.R
+import com.gabstra.myworkoutassistant.screens.SetFormCapabilities
 import com.gabstra.myworkoutassistant.Spacing
 import com.gabstra.myworkoutassistant.shared.MediumDarkGray
 import com.gabstra.myworkoutassistant.shared.equipments.Barbell
 import com.gabstra.myworkoutassistant.shared.equipments.WeightLoadedEquipment
-import com.gabstra.myworkoutassistant.shared.setdata.SetSubCategory
 import com.gabstra.myworkoutassistant.shared.sets.MAX_SET_REPS
 import com.gabstra.myworkoutassistant.shared.sets.Set
 import com.gabstra.myworkoutassistant.shared.sets.WeightSet
-import com.gabstra.myworkoutassistant.shared.utils.CalibrationHelper
-import com.gabstra.myworkoutassistant.shared.workoutcomponents.Exercise
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun WeightSetForm(
+internal fun WeightSetForm(
     onSetUpsert: (Set) -> Unit,
     onCancel: () -> Unit,
     weightSet: WeightSet? = null,
     equipment: WeightLoadedEquipment,
-    exercise: Exercise
+    capabilities: SetFormCapabilities
 ) {
     val repsState = remember { mutableStateOf(weightSet?.reps?.toString() ?: "") }
     val weightState = remember { mutableStateOf(weightSet?.weight?.toString() ?: "0") }
@@ -60,7 +58,8 @@ fun WeightSetForm(
     var possibleCombinations by remember { mutableStateOf<kotlin.collections.Set<Pair<Double, String>>>(emptySet()) }
     var isLoadingCombinations by remember { mutableStateOf(true) }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(equipment.id, capabilities.lockLoad) {
+        if (capabilities.lockLoad) return@LaunchedEffect
         withContext(Dispatchers.IO) {
             possibleCombinations = equipment.getWeightsCombinationsWithLabels()
         }
@@ -79,12 +78,7 @@ fun WeightSetForm(
     }
 
     val expandedWeights = remember { mutableStateOf(false) }
-    val isCalibrationExercise = exercise.requiresLoadCalibration &&
-        CalibrationHelper.supportsCalibrationForExercise(exercise)
-    val shouldLockWeightSelection = (weightSet?.subCategory in setOf(
-        SetSubCategory.CalibrationPendingSet,
-        SetSubCategory.CalibrationSet
-    )) || (isCalibrationExercise && (weightSet == null || weightSet.subCategory == SetSubCategory.WorkSet))
+    val shouldLockWeightSelection = capabilities.lockLoad
     val isWeightSelectionReady = !isLoadingCombinations
     val selectedWeight = weightState.value.toDoubleOrNull() ?: 0.0
     val weightLabel = if (equipment is Barbell) {
@@ -137,7 +131,7 @@ fun WeightSetForm(
                 }
             }
 
-            if (isLoadingCombinations) {
+            if (isLoadingCombinations && !capabilities.lockLoad) {
                 CircularProgressIndicator(
                     modifier = Modifier
                         .align(Alignment.CenterEnd)
@@ -198,11 +192,13 @@ fun WeightSetForm(
                 .fillMaxWidth()
                 .padding(8.dp)
         )
-        SetHistoryReapplySetting(
-            checked = shouldReapplyHistoryState.value,
-            onCheckedChange = { shouldReapplyHistoryState.value = it },
-            subtitle = stringResource(R.string.form_reapply_history_subtitle)
-        )
+        if (capabilities.showHistory()) {
+            SetHistoryReapplySetting(
+                checked = shouldReapplyHistoryState.value,
+                onCheckedChange = { shouldReapplyHistoryState.value = it },
+                subtitle = stringResource(R.string.form_reapply_history_subtitle)
+            )
+        }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -227,21 +223,14 @@ fun WeightSetForm(
                         id = weightSet?.id ?: UUID.randomUUID(),
                         reps = if (reps >= 0) reps else 0,
                         weight = if (shouldLockWeightSelection) {
-                            0.0
+                            weightSet?.weight ?: 0.0
                         } else if (weight >= 0.0) {
                             weight
                         } else {
                             0.0
                         },
-                        subCategory = weightSet?.subCategory ?: if (
-                            exercise.requiresLoadCalibration &&
-                            CalibrationHelper.supportsCalibrationForExercise(exercise)
-                        ) {
-                            SetSubCategory.CalibrationPendingSet
-                        } else {
-                            SetSubCategory.WorkSet
-                        },
-                        shouldReapplyHistoryToSet = shouldReapplyHistoryState.value
+                        subCategory = capabilities.savedCategory,
+                        shouldReapplyHistoryToSet = capabilities.historyForSave(shouldReapplyHistoryState.value),
                     )
 
                     onSetUpsert(newWeightSet)

@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -67,7 +65,7 @@ internal fun initialRecurringLoadPolicy(
 ): LoadHistoryPolicy = if (
     isNewPrescription &&
     isRecurringWorkout &&
-    exerciseType in setOf(ExerciseType.WEIGHT, ExerciseType.BODY_WEIGHT)
+    exerciseType.usesReps
 ) {
     LoadHistoryPolicy.PRESCRIBED_WEIGHT
 } else {
@@ -91,6 +89,15 @@ internal fun normalizeRecurringTrackSelection(
         ?: RecurringTrackSelection(RecurringTrackMode.NEW_TRACK)
 }
 
+internal fun Exercise.hasLoadableWorkingSets(): Boolean {
+    val workingSets = sets.filterNot { it is RestSet }
+    return workingSets.isNotEmpty() && when (exerciseType) {
+        ExerciseType.WEIGHT -> workingSets.all { it is WeightSet }
+        ExerciseType.BODY_WEIGHT -> workingSets.all { it is BodyWeightSet }
+        else -> false
+    }
+}
+
 internal fun recurringLoadPolicyFor(
     requestedPolicy: LoadHistoryPolicy,
     exerciseType: ExerciseType,
@@ -98,12 +105,12 @@ internal fun recurringLoadPolicyFor(
     hasLoadableWorkingSet: Boolean,
 ): LoadHistoryPolicy = if (
     requestedPolicy == LoadHistoryPolicy.PRESCRIBED_WEIGHT &&
-    exerciseType in setOf(ExerciseType.WEIGHT, ExerciseType.BODY_WEIGHT)
+    exerciseType.usesReps
 ) {
     LoadHistoryPolicy.PRESCRIBED_WEIGHT
 } else if (
     requestedPolicy == LoadHistoryPolicy.LAST_WORKING_LOAD &&
-    exerciseType in setOf(ExerciseType.WEIGHT, ExerciseType.BODY_WEIGHT) &&
+    exerciseType.usesReps &&
     hasLoadableWorkingSet &&
     trackSelection.mode != RecurringTrackMode.UNLINKED
 ) {
@@ -144,12 +151,8 @@ internal fun sanitizeRecurringTrackMetadata(
 ): Exercise {
     if (!isRecurringWorkout) return exercise
 
-    val originalSupportsWeightHistory = originalExercise?.exerciseType == ExerciseType.WEIGHT ||
-        originalExercise?.exerciseType == ExerciseType.BODY_WEIGHT
-    val supportsWeightHistory = exercise.exerciseType in setOf(
-        ExerciseType.WEIGHT,
-        ExerciseType.BODY_WEIGHT,
-    )
+    val originalSupportsWeightHistory = originalExercise?.exerciseType?.usesReps == true
+    val supportsWeightHistory = exercise.exerciseType.usesReps
     if (originalSupportsWeightHistory && !supportsWeightHistory) {
         return exercise.copy(recurringExerciseId = null, loadHistoryPolicy = LoadHistoryPolicy.NONE)
     }
@@ -198,30 +201,12 @@ fun RecurringExerciseControls(
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
-    val supportsWeightHistory = exercise.exerciseType in setOf(ExerciseType.WEIGHT, ExerciseType.BODY_WEIGHT)
-    if (!supportsWeightHistory) {
-        FormSectionTitle(text = stringResource(R.string.loc_ex_weight_history))
-        StyledCard(modifier = modifier.fillMaxWidth()) {
-            Text(
-                stringResource(R.string.loc_ex_weight_history_unsupported),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        }
-        Spacer(Modifier.height(Spacing.md))
-        return
-    }
-
     val trackChoices = remember(exercise, family) {
         RecurringWorkoutAuthoring.compatibleTrackChoices(exercise, family)
     }
     val availableTrackIds = trackChoices.mapTo(mutableSetOf()) { it.trackId }
     val normalizedSelection = normalizeRecurringTrackSelection(trackSelection, availableTrackIds)
-    val workingSets = exercise.sets.filterNot { it is RestSet }
-    val hasLoadableWorkingSet = workingSets.isNotEmpty() && when (exercise.exerciseType) {
-        ExerciseType.WEIGHT -> workingSets.all { it is WeightSet }
-        ExerciseType.BODY_WEIGHT -> workingSets.all { it is BodyWeightSet }
-        else -> false
-    }
+    val hasLoadableWorkingSet = exercise.hasLoadableWorkingSets()
 
     LaunchedEffect(normalizedSelection) {
         if (normalizedSelection != trackSelection) onTrackSelectionChange(normalizedSelection)
@@ -256,6 +241,7 @@ fun RecurringExerciseControls(
         hasLoadableWorkingSet,
     )
 
+    Spacer(Modifier.height(Spacing.md))
     FormSectionTitle(text = stringResource(R.string.loc_ex_recurring_weight_history))
     StyledCard(modifier = modifier.fillMaxWidth()) {
         Column(
@@ -314,7 +300,7 @@ fun RecurringExerciseControls(
                     LoadHistoryPolicy.NONE ->
                         stringResource(R.string.loc_ex_automatic_behavior_hint)
                     LoadHistoryPolicy.LAST_WORKING_LOAD -> when {
-                        workingSets.isEmpty() -> stringResource(R.string.loc_ex_add_work_set_hint)
+                        exercise.sets.all { it is RestSet } -> stringResource(R.string.loc_ex_add_work_set_hint)
                         !hasLoadableWorkingSet -> stringResource(R.string.loc_ex_last_load_requires_supported_sets)
                         !canSelectLastWorkingLoad -> stringResource(R.string.loc_ex_choose_history_slot_hint)
                         requiresLoadCalibration || progressionMode != ProgressionMode.OFF ->
@@ -326,7 +312,6 @@ fun RecurringExerciseControls(
             )
         }
     }
-    Spacer(Modifier.height(Spacing.md))
 }
 
 private fun RecurringTrackChoice.displayLabel(context: Context): String {

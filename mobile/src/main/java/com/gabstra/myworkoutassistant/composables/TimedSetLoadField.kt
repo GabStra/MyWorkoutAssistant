@@ -22,19 +22,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.gabstra.myworkoutassistant.R
+import com.gabstra.myworkoutassistant.workout.SetValueSection
 import com.gabstra.myworkoutassistant.shared.equipments.CardioMachine
 import com.gabstra.myworkoutassistant.shared.equipments.WeightLoadedEquipment
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @Composable
-fun TimedSetLoadField(
-    equipment: WeightLoadedEquipment?,
+internal fun TimedSetLoadField(
+    equipment: WeightLoadedEquipment,
     selectedWeight: Double?,
     onWeightSelected: (Double?) -> Unit,
 ) {
-    if (equipment == null || equipment is CardioMachine) return
-
     var combinations by remember(equipment.id) {
         mutableStateOf<Set<Pair<Double, String>>>(emptySet())
     }
@@ -118,18 +117,19 @@ fun TimedSetExecutionLoadLabel(
         }
     }
 
-    Text(
-        text = stringResource(
-            R.string.form_load_value,
-            "${equipment.formatWeight(selectedWeight)} ${stringResource(R.string.loc_scr_unit_kg)}"
-        ),
-        style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    SetValueSection(
+        label = stringResource(R.string.set_label_load),
         modifier = Modifier.combinedClickable(
             onClick = {},
             onLongClick = { if (editable && combinations.isNotEmpty()) pickerVisible = true },
         ),
-    )
+    ) {
+        Text(
+            text = "${equipment.formatWeight(selectedWeight)} ${stringResource(R.string.loc_scr_unit_kg)}",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 
     if (pickerVisible) {
         WeightPickerDialog(

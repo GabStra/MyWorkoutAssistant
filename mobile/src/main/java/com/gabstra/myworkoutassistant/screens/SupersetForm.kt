@@ -1,5 +1,6 @@
 package com.gabstra.myworkoutassistant.screens // Or your appropriate package
 
+import com.gabstra.myworkoutassistant.shared.workoutcomponents.formatReps
 import com.gabstra.myworkoutassistant.ui.theme.errorContent
 import com.gabstra.myworkoutassistant.composables.BreadcrumbScaffold
 
@@ -589,12 +590,12 @@ private fun SupersetExecutionPreview(
                         is WeightSet -> SetTableRowUiModel.Data(
                             identifier = identifier,
                             primaryValue = "${set.weight} $weightUnit",
-                            secondaryValue = set.reps.toString()
+                            secondaryValue = superset.exercises[exerciseIndex].formatReps(set.reps)
                         )
                         is BodyWeightSet -> SetTableRowUiModel.Data(
                             identifier = identifier,
                             primaryValue = if (set.additionalWeight > 0) "${set.additionalWeight} $weightUnit" else emptyValue,
-                            secondaryValue = set.reps.toString()
+                            secondaryValue = superset.exercises[exerciseIndex].formatReps(set.reps)
                         )
                         is TimedDurationSet -> SetTableRowUiModel.Data(
                             identifier = identifier,

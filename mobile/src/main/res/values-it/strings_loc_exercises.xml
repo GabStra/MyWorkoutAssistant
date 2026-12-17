@@ -14,8 +14,8 @@
     <!-- Cronologia esercizio -->
     <string name="loc_ex_no_history_found">Nessuna cronologia trovata</string>
     <string name="loc_ex_no_history_in_selected_range">Nessuna cronologia nell\'intervallo selezionato.</string>
-    <string name="loc_ex_volume_kg">Volume (kg)</string>
-    <string name="loc_ex_estimated_1rm_session_kg">1RM stimato / sessione (kg)</string>
+    <string name="loc_ex_volume_kg">Volume (KG)</string>
+    <string name="loc_ex_estimated_1rm_session_kg">1RM stimato / sessione (KG)</string>
     <string name="loc_ex_session_performance">Prestazione della sessione</string>
     <string name="loc_ex_performed_named">Eseguito: %1$s</string>
 
@@ -33,24 +33,22 @@
     <string name="loc_ex_insights_title">Insight esercizio</string>
 
     <!-- Controlli esercizio ricorrente -->
-    <string name="loc_ex_weight_history">Cronologia pesi</string>
-    <string name="loc_ex_weight_history_unsupported">Gli slot della cronologia pesi e il recupero del carico iniziale sono disponibili per esercizi con pesi e a corpo libero.</string>
-    <string name="loc_ex_create_new_weight_history_slot">Crea nuovo slot cronologia pesi</string>
-    <string name="loc_ex_no_history_link">Nessun collegamento alla cronologia</string>
-    <string name="loc_ex_recurring_weight_history">Cronologia pesi ricorrente</string>
-    <string name="loc_ex_weight_history_slot">Slot cronologia pesi</string>
-    <string name="loc_ex_recurring_slots_hint">Ogni nuovo slot mantiene una cronologia separata. Scollegare o scegliere il peso prescritto non elimina la cronologia registrata.</string>
-    <string name="loc_ex_weight_behavior">Comportamento del peso</string>
-    <string name="loc_ex_auto_existing_behavior">Automatico (comportamento esistente)</string>
+    <string name="loc_ex_create_new_weight_history_slot">Crea una cronologia separata</string>
+    <string name="loc_ex_no_history_link">Non collegare una cronologia</string>
+    <string name="loc_ex_recurring_weight_history">Peso iniziale</string>
+    <string name="loc_ex_weight_history_slot">Cronologia dei carichi</string>
+    <string name="loc_ex_recurring_slots_hint">Scegli un esercizio per condividerne la cronologia dei carichi oppure creane una separata. Se rimuovi il collegamento, i dati restano salvati.</string>
+    <string name="loc_ex_weight_behavior">Come scegliere il peso</string>
+    <string name="loc_ex_auto_existing_behavior">Automatico</string>
     <string name="loc_ex_prescribed_weight">Peso prescritto</string>
     <string name="loc_ex_last_working_load">Ultimo carico di lavoro</string>
     <string name="loc_ex_prescribed_weight_hint">I pesi prescritti restano fissi; cronologia, progressione e calibrazione non li sostituiscono.</string>
-    <string name="loc_ex_automatic_behavior_hint">Automatico mantiene il comportamento esistente di cronologia, progressione e calibrazione.</string>
+    <string name="loc_ex_automatic_behavior_hint">L’app usa le impostazioni di cronologia, progressione e calibrazione.</string>
     <string name="loc_ex_add_work_set_hint">Aggiungi una serie di lavoro con pesi o a corpo libero per abilitare l\'ultimo carico di lavoro.</string>
     <string name="loc_ex_last_load_requires_supported_sets">L\'ultimo carico di lavoro richiede serie di lavoro supportate con pesi o a corpo libero.</string>
-    <string name="loc_ex_choose_history_slot_hint">Scegli uno slot della cronologia per usare il suo ultimo carico di lavoro.</string>
+    <string name="loc_ex_choose_history_slot_hint">Collega una cronologia per riutilizzare l’ultimo carico di lavoro.</string>
     <string name="loc_ex_calibration_precedence_hint">La calibrazione o una progressione attiva è abilitata e può avere precedenza sul carico trasferito.</string>
-    <string name="loc_ex_last_load_explanation">Se selezionato, l\'ultima sessione corrispondente completata fornisce il peso iniziale. La calibrazione o una progressione attiva possono avere precedenza.</string>
+    <string name="loc_ex_last_load_explanation">Usa il peso dell’ultima sessione completata con serie corrispondenti. La calibrazione o la progressione possono modificarlo.</string>
     <string name="loc_ex_prescription_unknown">Prescrizione ?</string>
     <string name="loc_ex_exercise_n">Esercizio %1$d</string>
     <string name="loc_ex_track_label">%1$s · %2$s · %3$s · %4$s</string>

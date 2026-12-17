@@ -128,7 +128,6 @@ fun TimedDurationSetScreen(
     val updateInteractionTime = { lastInteractionTime = SystemClock.elapsedRealtime() }
 
     val typography = MaterialTheme.typography
-    val headerStyle = MaterialTheme.typography.titleMedium
     val itemStyle = remember(typography) { typography.displayLarge }
 
     LaunchedEffect(isTimerInEditMode) {
@@ -328,7 +327,7 @@ fun TimedDurationSetScreen(
                 ) {
                     Text(
                         text = stringResource(R.string.loc_timer),
-                        style = headerStyle,
+                        style = setHeaderStyle,
                         textAlign = TextAlign.Center,
                     )
                     if (isTimerInEditMode) {
@@ -427,7 +426,6 @@ fun TimedDurationSetScreen(
                     content = {
                         SetValueSection(
                             label = stringResource(R.string.loc_timer),
-                            headerStyle = headerStyle
                         ) {
                             textComposable()
                         }

@@ -31,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
@@ -235,7 +236,7 @@ private fun PulsingHeart(
     bpm: Int,
     tint: Color,
 ) {
-    val scale = if (bpm > 0) {
+    val scale = if (bpm > 0 && !LocalInspectionMode.current) {
         val beatDuration = 60_000 / bpm
         val systoleDuration = (beatDuration * 0.33f).toInt()
         rememberInfiniteTransition(label = "heart-transition").animateFloat(

@@ -1,5 +1,6 @@
 package com.gabstra.myworkoutassistant.screens
 
+import com.gabstra.myworkoutassistant.shared.workoutcomponents.RepCountingMode
 import com.gabstra.myworkoutassistant.ui.theme.errorContent
 import com.gabstra.myworkoutassistant.composables.BreadcrumbScaffold
 import com.gabstra.myworkoutassistant.ui.theme.tertiaryContent
@@ -146,12 +147,8 @@ internal fun <T> nullableSelectionForSave(
     selectedValue.takeUnless { it == emptySelection }
 }
 
-/**
- * Mirrors [Exercise.supportsPairedSideExecution]. Paired-side execution is a
- * strength-only concept; timed/cardio exercise types must never persist it.
- */
 internal fun exerciseTypeSupportsPairedSideExecution(exerciseType: ExerciseType): Boolean =
-    exerciseType == ExerciseType.WEIGHT || exerciseType == ExerciseType.BODY_WEIGHT
+    exerciseType.supportsPairedSides
 
 /**
  * Returns the intra-set rest to persist for paired-side execution, or null when
@@ -212,7 +209,7 @@ fun ExerciseForm(
     onCancel: () -> Unit,
     exercise: Exercise? = null,
     isNewPrescription: Boolean = false,
-    recurringWorkout: Workout? = null,
+    workout: Workout? = null,
     recurringFamily: List<Workout> = emptyList(),
     isSaving: Boolean = false
 ) {
@@ -249,9 +246,9 @@ fun ExerciseForm(
         ExerciseType.entries.associateWith { type -> type.localizedLabel(context) }
     }
     val selectedExerciseType = rememberSaveable { mutableStateOf(exercise?.exerciseType ?: ExerciseType.WEIGHT) }
-    val recurringContext = recurringWorkout?.takeIf { it.recurringSessionId != null }
+    val recurringContext = workout?.takeIf { it.recurringSessionId != null }
     val recurringStateKey = listOf(
-        recurringWorkout?.id?.toString(),
+        workout?.id?.toString(),
         exercise?.id?.toString(),
         recurringContext?.recurringSessionId?.toString(),
         exercise?.recurringExerciseId?.toString(),
@@ -327,14 +324,8 @@ fun ExerciseForm(
     val isUnilateral = rememberSaveable {
         mutableStateOf(exercise?.hasPairedSideExecution ?: false)
     }
-    val isPairedSideSupported = exerciseTypeSupportsPairedSideExecution(selectedExerciseType.value)
-    val isPairedSideEnabled = isPairedSideSupported && isUnilateral.value
-    // Drop stale paired-side state when the exercise type can no longer use it,
-    // so switching back to a strength type does not revive hidden state.
-    LaunchedEffect(selectedExerciseType.value) {
-        if (!isPairedSideSupported) {
-            isUnilateral.value = false
-        }
+    val perSideReps = rememberSaveable(exercise?.id) {
+        mutableStateOf(exercise?.repCountingMode == RepCountingMode.PER_SIDE && !exercise.hasPairedSideExecution)
     }
 
     val bodyWeightPercentage = rememberSaveable { mutableStateOf(exercise?.bodyWeightPercentage?.toString() ?: "") }
@@ -396,7 +387,7 @@ fun ExerciseForm(
     // Map HR custom/zone selection to menu indices. Derived once from the
     // stored exercise; afterwards the picker owns this state. Do NOT key this
     // on the bounds: re-deriving on every bounds change discards the menu
-    // selection and snaps Custom (seeded at 50–60, identical to Zone 1's
+    // selection and snaps Custom (seeded at 50Ã¢â‚¬â€œ60, identical to Zone 1's
     // range, which the picker does not offer) straight back to None.
     val savedLowerBoundMaxHRPercent = exercise?.lowerBoundMaxHRPercent
     val savedUpperBoundMaxHRPercent = exercise?.upperBoundMaxHRPercent
@@ -410,7 +401,7 @@ fun ExerciseForm(
                     }
                     when {
                         index == -1 -> -1 // custom
-                        index <= 1 -> null // 0–50% / Zone 1: not offered by the picker
+                        index <= 1 -> null // 0Ã¢â‚¬â€œ50% / Zone 1: not offered by the picker
                         else -> index - 1 // menu indices 1..4 (Zone 2..5)
                     }
                 }
@@ -427,9 +418,31 @@ fun ExerciseForm(
 
     val selectedEquipmentId = rememberSaveable { 
         mutableStateOf<UUID?>(
-            exercise?.equipmentId ?: (if (exercise?.exerciseType == ExerciseType.WEIGHT) viewModel.GENERIC_ID else null)
+            exercise?.equipmentId ?: (if (selectedExerciseType.value == ExerciseType.WEIGHT) viewModel.GENERIC_ID else null)
         )
     }
+    val selectedEquipment = equipments.firstOrNull {
+        it.id == selectedEquipmentId.value && it.isCompatibleWith(selectedExerciseType.value)
+    }
+    val capabilities = ExerciseFormCapabilities(
+        type = selectedExerciseType.value,
+        hasEquipment = selectedEquipment != null,
+        recurring = recurringContext != null,
+        cyclingPowerEnabled = workout?.cyclingPowerEnabled == true,
+        loadPolicy = recurringLoadPolicy.value,
+        progressionMode = progressionMode.value,
+        paired = isUnilateral.value,
+        fromLibrary = isNewPrescription && linkedDefinition != null,
+    )
+    val isPairedSideEnabled = capabilities.pairedSides && isUnilateral.value
+    val useCalibration = capabilities.calibration && requiresLoadCalibration.value
+    val activeCues = if (capabilities.timer) timedCueDrafts else emptyList()
+    val minimumWatts = powerMinimum.value.toIntOrNull()
+    val maximumWatts = powerMaximum.value.toIntOrNull()
+    val invalidPower = capabilities.cyclingPower &&
+        (powerMinimum.value.isNotEmpty() || powerMaximum.value.isNotEmpty()) &&
+        (minimumWatts == null || maximumWatts == null || maximumWatts < minimumWatts)
+
     val genericEquipmentLabel = stringResource(R.string.loc_audit_equipment_generic)
     val equipmentItems: List<StandardFilterDropdownItem<UUID?>> = remember(
         equipments,
@@ -512,21 +525,9 @@ fun ExerciseForm(
         )
     }
 
-    // Validate equipment ID exists whenever equipments list changes
-    LaunchedEffect(equipments, exercise?.id) {
-        val currentEquipmentId = selectedEquipmentId.value
-        if (currentEquipmentId != null) {
-            val equipmentIsCompatible = equipments.any {
-                it.id == currentEquipmentId && it.isCompatibleWith(selectedExerciseType.value)
-            }
-            if (!equipmentIsCompatible) {
-                // Equipment was deleted, reset to appropriate default
-                selectedEquipmentId.value = if (selectedExerciseType.value == ExerciseType.WEIGHT) {
-                    viewModel.GENERIC_ID
-                } else {
-                    null
-                }
-            }
+    LaunchedEffect(equipments, exercise?.id, selectedExerciseType.value) {
+        if (selectedEquipmentId.value != null && selectedEquipment == null) {
+            selectedEquipmentId.value = if (capabilities.equipmentRequired) viewModel.GENERIC_ID else null
         }
     }
 
@@ -627,6 +628,7 @@ fun ExerciseForm(
                             selectedText = exerciseTypeLabels.getValue(selectedExerciseType.value),
                             items = exerciseTypeItems,
                             onItemSelected = { type ->
+                                if (!type.supportsPairedSides) isUnilateral.value = false
                                 selectedExerciseType.value = type
                                 selectedEquipmentId.value =
                                     if (type == ExerciseType.WEIGHT) viewModel.GENERIC_ID else null
@@ -664,11 +666,11 @@ fun ExerciseForm(
                 }
             }
 
-            if (recurringContext != null) {
+            if (capabilities.weightHistory) {
                 val pendingEquipmentSets = reconcileSetsForEquipmentChange(
                     sets = exercise?.sets ?: emptyList(),
                     previousEquipmentId = exercise?.equipmentId,
-                    selectedEquipment = selectedEquipmentId.value?.let(viewModel::getEquipmentById),
+                    selectedEquipment = selectedEquipment,
                 )
                 val trackCandidate = exercise?.copy(
                     name = nameState.value,
@@ -704,14 +706,14 @@ fun ExerciseForm(
                     },
                     loadHistoryPolicy = recurringLoadPolicy.value,
                     onLoadHistoryPolicyChange = { recurringLoadPolicy.value = it },
-                    requiresLoadCalibration = requiresLoadCalibration.value,
+                    requiresLoadCalibration = useCalibration,
                     progressionMode = progressionMode.value,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
 
-            Spacer(Modifier.height(Spacing.md))
-            if (selectedExerciseType.value == ExerciseType.RUNNING) {
+            if (capabilities.running) {
+                Spacer(Modifier.height(Spacing.md))
                 FormSectionTitle(text = stringResource(R.string.exercise_running_target))
                 StyledCard(modifier = Modifier.fillMaxWidth()) {
                     Column(
@@ -778,26 +780,27 @@ fun ExerciseForm(
                         )
                     }
                 }
-                Spacer(Modifier.height(Spacing.md))
             }
-            CollapsibleSection(
-                title = stringResource(R.string.exercise_movement),
-                summary = exercise?.movementRef?.movementId?.let { stringResource(R.string.exercise_movement_summary_with_id, it) }
-                    ?: stringResource(R.string.exercise_no_movement),
-                expanded = expandedMovement,
-                onToggle = { expandedMovement = !expandedMovement }
-            ) {
-                ExerciseMovementPreviewPage(
-                    movementRef = exercise?.movementRef,
-                    modifier = Modifier.fillMaxWidth().height(240.dp),
-                )
+            exercise?.movementRef?.let { movement ->
+                Spacer(Modifier.height(Spacing.md))
+                CollapsibleSection(
+                    title = stringResource(R.string.exercise_movement),
+                    summary = stringResource(R.string.exercise_movement_summary_with_id, movement.movementId),
+                    expanded = expandedMovement,
+                    onToggle = { expandedMovement = !expandedMovement }
+                ) {
+                    ExerciseMovementPreviewPage(
+                        movementRef = movement,
+                        modifier = Modifier.fillMaxWidth().height(240.dp),
+                    )
+                }
             }
 
             if (nameState.value.isNotBlank()) {
                 Spacer(Modifier.height(Spacing.md))
 
                 FormSectionTitle(text = stringResource(R.string.exercise_training_setup))
-                if (selectedExerciseType.value == ExerciseType.COUNTDOWN || selectedExerciseType.value == ExerciseType.COUNTUP) {
+                if (capabilities.timer) {
                     StyledCard(modifier = Modifier.fillMaxWidth()) {
                         Column(modifier = Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                             Text(stringResource(R.string.exercise_timed_cues), style = MaterialTheme.typography.titleMedium)
@@ -827,41 +830,40 @@ fun ExerciseForm(
                     }
                     Spacer(Modifier.height(Spacing.md))
                 }
-                StyledCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-                        Text(stringResource(R.string.cycling_power_target), style = MaterialTheme.typography.titleMedium)
-                        Text(stringResource(R.string.cycling_power_target_hint), style = MaterialTheme.typography.bodySmall)
-                        OutlinedTextField(
-                            value = powerMinimum.value,
-                            onValueChange = { if (it.all(Char::isDigit)) powerMinimum.value = it },
-                            label = { Text(stringResource(R.string.cycling_power_target_min)) },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        OutlinedTextField(
-                            value = powerMaximum.value,
-                            onValueChange = { if (it.all(Char::isDigit)) powerMaximum.value = it },
-                            label = { Text(stringResource(R.string.cycling_power_target_max)) },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        val minimum = powerMinimum.value.toIntOrNull()
-                        val maximum = powerMaximum.value.toIntOrNull()
-                        if ((powerMinimum.value.isNotEmpty() || powerMaximum.value.isNotEmpty()) &&
-                            (minimum == null || maximum == null || maximum < minimum)) {
-                            Text(stringResource(R.string.cycling_power_target_invalid), color = MaterialTheme.colorScheme.errorContent)
+                if (capabilities.cyclingPower) {
+                    StyledCard(modifier = Modifier.fillMaxWidth()) {
+                        Column(modifier = Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                            Text(stringResource(R.string.cycling_power_target), style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(R.string.cycling_power_target_hint), style = MaterialTheme.typography.bodySmall)
+                            OutlinedTextField(
+                                value = powerMinimum.value,
+                                onValueChange = { if (it.all(Char::isDigit)) powerMinimum.value = it },
+                                label = { Text(stringResource(R.string.cycling_power_target_min)) },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            OutlinedTextField(
+                                value = powerMaximum.value,
+                                onValueChange = { if (it.all(Char::isDigit)) powerMaximum.value = it },
+                                label = { Text(stringResource(R.string.cycling_power_target_max)) },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            if (invalidPower) {
+                                Text(stringResource(R.string.cycling_power_target_invalid), color = MaterialTheme.colorScheme.errorContent)
+                            }
                         }
                     }
+                    Spacer(Modifier.height(Spacing.md))
                 }
-                Spacer(Modifier.height(Spacing.md))
                 // ----- Display -----
-                if (selectedExerciseType.value == ExerciseType.COUNTDOWN || selectedExerciseType.value == ExerciseType.COUNTUP) {
+                if (capabilities.timer) {
                     StyledCard(modifier = Modifier.fillMaxWidth()) {
                         Column(
                             modifier = Modifier.padding(Spacing.md),
                             verticalArrangement = Arrangement.spacedBy(Spacing.md)
                         ) {
-                            if (recurringContext == null && selectedExerciseType.value == ExerciseType.COUNTDOWN) {
+                            if (capabilities.durationProgression) {
                                 SwitchSettingRow(
                                     title = stringResource(R.string.exercise_duration_progression),
                                     checked = durationProgressionEnabled.value,
@@ -895,13 +897,7 @@ fun ExerciseForm(
                 }
 
                 // ----- Equipment -----
-                if (selectedExerciseType.value in setOf(
-                        ExerciseType.WEIGHT,
-                        ExerciseType.BODY_WEIGHT,
-                        ExerciseType.COUNTUP,
-                        ExerciseType.COUNTDOWN,
-                    )
-                ) {
+                if (capabilities.editEquipment) {
                     val selectedEquipmentName = remember(equipmentItems, selectedEquipmentId.value) {
                         equipmentItems.firstOrNull { it.value == selectedEquipmentId.value }?.label
                             ?: resources.getString(R.string.common_none)
@@ -927,18 +923,12 @@ fun ExerciseForm(
                                 modifier = Modifier.fillMaxWidth(),
                                 isItemSelected = { it == selectedEquipmentId.value }
                             )
-                            Text(
-                                text = stringResource(R.string.exercise_accessories),
-                                style = MaterialTheme.typography.titleMedium,
-                                modifier = Modifier.padding(bottom = Spacing.sm)
-                            )
-                            if (accessories.isEmpty()) {
+                            if (accessories.isNotEmpty()) {
                                 Text(
-                                    text = stringResource(R.string.exercise_no_accessories),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    text = stringResource(R.string.exercise_accessories),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    modifier = Modifier.padding(bottom = Spacing.sm)
                                 )
-                            } else {
                                 accessories.forEach { accessory ->
                                     val checked = selectedAccessoryIds.value.contains(accessory.id)
                                     AccessorySelectionRow(accessory.name, checked) { selected ->
@@ -955,115 +945,115 @@ fun ExerciseForm(
                     Spacer(Modifier.height(Spacing.md))
                 }
 
-                // ----- Target muscles -----
-                val primaryCount = selectedMuscleGroups.value.size
-                val secondaryCount = selectedSecondaryMuscleGroups.value.size
-                val targetMusclesSummary = when {
-                    primaryCount == 0 && secondaryCount == 0 ->
-                        stringResource(R.string.exercise_no_target_muscles)
-                    secondaryCount == 0 ->
-                        stringResource(R.string.exercise_target_muscles_summary, primaryCount, 0)
-                    primaryCount == 0 ->
-                        stringResource(R.string.exercise_target_muscles_summary, 0, secondaryCount)
-                    else ->
-                        stringResource(R.string.exercise_target_muscles_summary, primaryCount, secondaryCount)
-                }
-                CollapsibleSection(
-                    title = stringResource(R.string.exercise_target_muscles),
-                    summary = targetMusclesSummary,
-                    expanded = expandedTargetMuscles,
-                    onToggle = { expandedTargetMuscles = !expandedTargetMuscles }
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.End
-                        ) {
-                            AppPrimaryOutlinedButton(
-                                text = stringResource(R.string.exercise_reset_zoom),
-                                onClick = { resetMuscleMapTrigger++ },
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-
-                        ZoomableMuscleHeatMap(
-                            selectedMuscles = selectedMuscleGroups.value,
-                            selectedSecondaryMuscles = selectedSecondaryMuscleGroups.value,
-                            onMuscleToggled = { muscle ->
-                                if (isSelectingSecondary) {
-                                    selectedMuscleGroups.value = selectedMuscleGroups.value - muscle
-                                    selectedSecondaryMuscleGroups.value = if (selectedSecondaryMuscleGroups.value.contains(muscle)) {
-                                        selectedSecondaryMuscleGroups.value - muscle
-                                    } else {
-                                        selectedSecondaryMuscleGroups.value + muscle
-                                    }
-                                } else {
-                                    selectedSecondaryMuscleGroups.value = selectedSecondaryMuscleGroups.value - muscle
-                                    selectedMuscleGroups.value = if (selectedMuscleGroups.value.contains(muscle)) {
-                                        selectedMuscleGroups.value - muscle
-                                    } else {
-                                        selectedMuscleGroups.value + muscle
-                                    }
-                                }
-                            },
-                            onSecondaryMuscleToggled = if (isSelectingSecondary) {
-                                { muscle ->
-                                    selectedMuscleGroups.value = selectedMuscleGroups.value - muscle
-                                    selectedSecondaryMuscleGroups.value = if (selectedSecondaryMuscleGroups.value.contains(muscle)) {
-                                        selectedSecondaryMuscleGroups.value - muscle
-                                    } else {
-                                        selectedSecondaryMuscleGroups.value + muscle
-                                    }
-                                }
-                            } else null,
-                            resetTrigger = resetMuscleMapTrigger
-                        )
-
-                        Text(
-                            text = stringResource(R.string.exercise_map_tap_hint),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.tertiaryContent
-                        )
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(Spacing.md)
-                        ) {
-                            if (!isSelectingSecondary) AppPrimaryButton(
-                                text = stringResource(R.string.exercise_primary_muscles),
-                                onClick = { isSelectingSecondary = false },
-                                modifier = Modifier.weight(1f),
-                                textAlign = TextAlign.Center,
-                            ) else AppSecondaryButton(
-                                text = stringResource(R.string.exercise_primary_muscles),
-                                onClick = { isSelectingSecondary = false },
-                                modifier = Modifier.weight(1f),
-                                textAlign = TextAlign.Center,
-                            )
-                            if (isSelectingSecondary) AppPrimaryButton(
-                                text = stringResource(R.string.exercise_secondary_muscles),
-                                onClick = { isSelectingSecondary = true },
-                                modifier = Modifier.weight(1f),
-                                textAlign = TextAlign.Center,
-                            ) else AppSecondaryButton(
-                                text = stringResource(R.string.exercise_secondary_muscles),
-                                onClick = { isSelectingSecondary = true },
-                                modifier = Modifier.weight(1f),
-                                textAlign = TextAlign.Center,
-                            )
-                        }
-                        Text(
-                            text = stringResource(R.string.exercise_muscles_explanation),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.tertiaryContent
-                        )
+                if (capabilities.editMuscles) {
+                    // ----- Target muscles -----
+                    val primaryCount = selectedMuscleGroups.value.size
+                    val secondaryCount = selectedSecondaryMuscleGroups.value.size
+                    val targetMusclesSummary = when {
+                        primaryCount == 0 && secondaryCount == 0 ->
+                            stringResource(R.string.exercise_no_target_muscles)
+                        secondaryCount == 0 ->
+                            stringResource(R.string.exercise_target_muscles_summary, primaryCount, 0)
+                        primaryCount == 0 ->
+                            stringResource(R.string.exercise_target_muscles_summary, 0, secondaryCount)
+                        else ->
+                            stringResource(R.string.exercise_target_muscles_summary, primaryCount, secondaryCount)
                     }
-                }
+                    CollapsibleSection(
+                        title = stringResource(R.string.exercise_target_muscles),
+                        summary = targetMusclesSummary,
+                        expanded = expandedTargetMuscles,
+                        onToggle = { expandedTargetMuscles = !expandedTargetMuscles }
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.End
+                            ) {
+                                AppPrimaryOutlinedButton(
+                                    text = stringResource(R.string.exercise_reset_zoom),
+                                    onClick = { resetMuscleMapTrigger++ },
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
 
-                Spacer(Modifier.height(Spacing.md))
+                            ZoomableMuscleHeatMap(
+                                selectedMuscles = selectedMuscleGroups.value,
+                                selectedSecondaryMuscles = selectedSecondaryMuscleGroups.value,
+                                onMuscleToggled = { muscle ->
+                                    if (isSelectingSecondary) {
+                                        selectedMuscleGroups.value = selectedMuscleGroups.value - muscle
+                                        selectedSecondaryMuscleGroups.value = if (selectedSecondaryMuscleGroups.value.contains(muscle)) {
+                                            selectedSecondaryMuscleGroups.value - muscle
+                                        } else {
+                                            selectedSecondaryMuscleGroups.value + muscle
+                                        }
+                                    } else {
+                                        selectedSecondaryMuscleGroups.value = selectedSecondaryMuscleGroups.value - muscle
+                                        selectedMuscleGroups.value = if (selectedMuscleGroups.value.contains(muscle)) {
+                                            selectedMuscleGroups.value - muscle
+                                        } else {
+                                            selectedMuscleGroups.value + muscle
+                                        }
+                                    }
+                                },
+                                onSecondaryMuscleToggled = if (isSelectingSecondary) {
+                                    { muscle ->
+                                        selectedMuscleGroups.value = selectedMuscleGroups.value - muscle
+                                        selectedSecondaryMuscleGroups.value = if (selectedSecondaryMuscleGroups.value.contains(muscle)) {
+                                            selectedSecondaryMuscleGroups.value - muscle
+                                        } else {
+                                            selectedSecondaryMuscleGroups.value + muscle
+                                        }
+                                    }
+                                } else null,
+                                resetTrigger = resetMuscleMapTrigger
+                            )
+
+                            Text(
+                                text = stringResource(R.string.exercise_map_tap_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.tertiaryContent
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(Spacing.md)
+                            ) {
+                                if (!isSelectingSecondary) AppPrimaryButton(
+                                    text = stringResource(R.string.exercise_primary_muscles),
+                                    onClick = { isSelectingSecondary = false },
+                                    modifier = Modifier.weight(1f),
+                                    textAlign = TextAlign.Center,
+                                ) else AppSecondaryButton(
+                                    text = stringResource(R.string.exercise_primary_muscles),
+                                    onClick = { isSelectingSecondary = false },
+                                    modifier = Modifier.weight(1f),
+                                    textAlign = TextAlign.Center,
+                                )
+                                if (isSelectingSecondary) AppPrimaryButton(
+                                    text = stringResource(R.string.exercise_secondary_muscles),
+                                    onClick = { isSelectingSecondary = true },
+                                    modifier = Modifier.weight(1f),
+                                    textAlign = TextAlign.Center,
+                                ) else AppSecondaryButton(
+                                    text = stringResource(R.string.exercise_secondary_muscles),
+                                    onClick = { isSelectingSecondary = true },
+                                    modifier = Modifier.weight(1f),
+                                    textAlign = TextAlign.Center,
+                                )
+                            }
+                            Text(
+                                text = stringResource(R.string.exercise_muscles_explanation),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.tertiaryContent
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(Spacing.md))
+                }
                 // ----- Reps (& bodyweight) -----
-                if (selectedExerciseType.value == ExerciseType.WEIGHT ||
-                    (selectedExerciseType.value == ExerciseType.BODY_WEIGHT && selectedEquipmentId.value != null)
-                ) {
+                if (capabilities.reps) {
                     StyledCard(modifier = Modifier.fillMaxWidth()) {
                         Column(
                             modifier = Modifier.padding(Spacing.md),
@@ -1089,7 +1079,7 @@ fun ExerciseForm(
                                 )
                             }
 
-                            if (selectedExerciseType.value == ExerciseType.BODY_WEIGHT) {
+                            if (capabilities.editBodyWeight) {
                                 OutlinedTextField(
                                     value = bodyWeightPercentage.value,
                                     onValueChange = { input ->
@@ -1108,241 +1098,251 @@ fun ExerciseForm(
                     Spacer(Modifier.height(Spacing.md))
                 }
 
-            if (selectedExerciseType.value == ExerciseType.BODY_WEIGHT || selectedExerciseType.value == ExerciseType.WEIGHT) {
-                // ----- Warm-up & progression -----
-                val warmupProgressionSummary = remember(
-                    generateWarmupSets.value,
-                    selectedExerciseCategory.value,
-                    progressionMode.value,
-                    exerciseCategoryOptions
-                ) {
-                    val catLabel = exerciseCategoryOptions.firstOrNull { it.value == selectedExerciseCategory.value }?.label
-                        ?: resources.getString(R.string.common_not_set)
-                    val progLabel = progressionModeOptions.firstOrNull { it.value == progressionMode.value }?.label
-                        ?: resources.getString(R.string.common_off)
-                    resources.getString(
-                        R.string.exercise_warmup_summary,
-                        if (generateWarmupSets.value) resources.getString(R.string.common_on) else resources.getString(R.string.common_off),
-                        catLabel,
-                        progLabel
-                    )
-                }
-                CollapsibleSection(
-                    title = stringResource(R.string.exercise_warmup_progression),
-                    summary = warmupProgressionSummary,
-                    expanded = expandedWarmupProgression,
-                    onToggle = { expandedWarmupProgression = !expandedWarmupProgression }
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-                        SwitchSettingRow(
-                            title = stringResource(R.string.exercise_generate_warmup_sets),
-                            checked = generateWarmupSets.value,
-                            onCheckedChange = { generateWarmupSets.value = it }
-                        )
-
-                        val selectedExerciseCategoryLabel =
-                            remember(exerciseCategoryOptions, selectedExerciseCategory.value) {
-                                exerciseCategoryOptions.firstOrNull {
-                                    it.value == selectedExerciseCategory.value
-                                }?.label ?: resources.getString(R.string.common_not_set)
+                if (capabilities.warmup || capabilities.progression) {
+                    val sectionTitle = when {
+                        !capabilities.warmup -> R.string.exercise_progression_mode
+                        !capabilities.progression -> R.string.exercise_generate_warmup_sets
+                        else -> R.string.exercise_warmup_progression
+                    }
+                    val summary = buildList {
+                        if (capabilities.warmup) {
+                            val enabledLabel = if (generateWarmupSets.value) R.string.common_on else R.string.common_off
+                            add(resources.getString(R.string.exercise_generate_warmup_sets) + ": " + resources.getString(enabledLabel))
+                            if (capabilities.editCategory) {
+                                val category = exerciseCategoryOptions.first { it.value == selectedExerciseCategory.value }
+                                add(resources.getString(R.string.exercise_exercise_category) + ": " + category.label)
                             }
-                        StandardFilterDropdown<ExerciseCategory?>(
-                            label = stringResource(R.string.exercise_exercise_category),
-                            selectedText = selectedExerciseCategoryLabel,
-                            items = exerciseCategoryOptions,
-                            onItemSelected = { selectedExerciseCategory.value = it },
-                            selectedValue = selectedExerciseCategory.value,
-                            modifier = Modifier.fillMaxWidth(),
-                            isItemSelected = { it == selectedExerciseCategory.value }
-                        )
+                        }
+                        if (capabilities.progression) {
+                            val mode = progressionModeOptions.first { it.value == progressionMode.value }
+                            add(resources.getString(R.string.exercise_progression_mode) + ": " + mode.label)
+                        }
+                    }.joinToString("\n")
+                    CollapsibleSection(
+                        title = stringResource(sectionTitle),
+                        summary = summary,
+                        expanded = expandedWarmupProgression,
+                        onToggle = { expandedWarmupProgression = !expandedWarmupProgression }
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                            if (capabilities.warmup) {
+                                SwitchSettingRow(
+                                    title = stringResource(R.string.exercise_generate_warmup_sets),
+                                    checked = generateWarmupSets.value,
+                                    onCheckedChange = { generateWarmupSets.value = it }
+                                )
 
-                        if (recurringContext == null) {
-                            val selectedProgressionModeLabel =
-                                remember(progressionModeOptions, progressionMode.value) {
-                                    progressionModeOptions.firstOrNull { it.value == progressionMode.value }?.label
-                                        ?: resources.getString(R.string.common_off)
+                                if (capabilities.editCategory) {
+                                    val selectedExerciseCategoryLabel =
+                                        remember(exerciseCategoryOptions, selectedExerciseCategory.value) {
+                                            exerciseCategoryOptions.firstOrNull {
+                                                it.value == selectedExerciseCategory.value
+                                            }?.label ?: resources.getString(R.string.common_not_set)
+                                        }
+                                    StandardFilterDropdown<ExerciseCategory?>(
+                                        label = stringResource(R.string.exercise_exercise_category),
+                                        selectedText = selectedExerciseCategoryLabel,
+                                        items = exerciseCategoryOptions,
+                                        onItemSelected = { selectedExerciseCategory.value = it },
+                                        selectedValue = selectedExerciseCategory.value,
+                                        modifier = Modifier.fillMaxWidth(),
+                                        isItemSelected = { it == selectedExerciseCategory.value }
+                                    )
                                 }
-                            StandardFilterDropdown<ProgressionMode>(
-                                label = stringResource(R.string.exercise_progression_mode),
-                                selectedText = selectedProgressionModeLabel,
-                                items = progressionModeOptions,
-                                onItemSelected = { mode ->
-                                    progressionMode.value = mode
-                                    if (mode != ProgressionMode.OFF) {
-                                        requiresLoadCalibration.value = false
+                            }
+
+                            if (capabilities.progression) {
+                                val selectedProgressionModeLabel =
+                                    remember(progressionModeOptions, progressionMode.value) {
+                                        progressionModeOptions.firstOrNull { it.value == progressionMode.value }?.label
+                                            ?: resources.getString(R.string.common_off)
+                                    }
+                                StandardFilterDropdown<ProgressionMode>(
+                                    label = stringResource(R.string.exercise_progression_mode),
+                                    selectedText = selectedProgressionModeLabel,
+                                    items = progressionModeOptions,
+                                    onItemSelected = { mode ->
+                                        progressionMode.value = mode
+                                        if (mode != ProgressionMode.OFF) {
+                                            requiresLoadCalibration.value = false
+                                        }
+                                    },
+                                    selectedValue = progressionMode.value,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    isItemSelected = { it == progressionMode.value }
+                                )
+                            }
+
+                            if (capabilities.progressionActive) {
+                                if (capabilities.loadIncrements) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                                        Text(
+                                            text = stringResource(
+                                                R.string.exercise_default_load_increase,
+                                                (loadJumpDefaultPctState.floatValue * 100).toInt()
+                                            ),
+                                            style = MaterialTheme.typography.bodyLarge
+                                        )
+                                        SingleValueStepperRow(
+                                            value = (loadJumpDefaultPctState.floatValue * 100).toInt(),
+                                            onValueChange = { loadJumpDefaultPctState.floatValue = (it / 100f).coerceIn(0f, 0.10f) },
+                                            minBound = 0,
+                                            maxBound = 10,
+                                            step = 1
+                                        )
+                                    }
+
+                                    val maxLower = loadJumpDefaultPctState.floatValue
+                                    if (loadJumpMaxPctState.floatValue < maxLower) {
+                                        loadJumpMaxPctState.floatValue = maxLower
+                                    }
+
+                                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                                        Text(
+                                            text = stringResource(
+                                                R.string.exercise_max_load_increase,
+                                                (loadJumpMaxPctState.floatValue * 100).toInt()
+                                            ),
+                                            style = MaterialTheme.typography.bodyLarge
+                                        )
+                                        SingleValueStepperRow(
+                                            value = (loadJumpMaxPctState.floatValue * 100).toInt(),
+                                            onValueChange = { loadJumpMaxPctState.floatValue = (it / 100f).coerceIn(maxLower, 0.25f) },
+                                            minBound = (maxLower * 100).toInt(),
+                                            maxBound = 25,
+                                            step = 1
+                                        )
+                                    }
+                                }
+
+                                Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                                    Text(
+                                        text = stringResource(R.string.exercise_overcap_reps_threshold),
+                                        style = MaterialTheme.typography.bodyLarge
+                                    )
+                                    SingleValueStepperRow(
+                                        value = loadJumpOvercapUntilState.intValue,
+                                        onValueChange = { loadJumpOvercapUntilState.intValue = it.coerceIn(0, 5) },
+                                        minBound = 0,
+                                        maxBound = 5,
+                                        step = 1
+                                    )
+                                }
+
+                            }
+                        }
+                    }
+
+                    Spacer(Modifier.height(Spacing.md))
+                }
+
+                if (capabilities.heartRate) {
+                    // ----- Heart rate (cardio) -----
+                    val selectedHeartRateZoneIndex = when (selectedTargetZone.value) {
+                        null -> 0
+                        -1 -> 5
+                        else -> selectedTargetZone.value!! + 1 // 1..4 -> Zone 2..5
+                    }
+                    StyledCard(modifier = Modifier.fillMaxWidth()) {
+                        Column(
+                            modifier = Modifier.padding(Spacing.md),
+                            verticalArrangement = Arrangement.spacedBy(Spacing.md)
+                        ) {
+                            StandardFilterDropdown(
+                                label = stringResource(R.string.exercise_target_hr_zone),
+                                selectedText = heartRateZones[selectedHeartRateZoneIndex],
+                                items = heartRateZoneItems,
+                                onItemSelected = { index ->
+                                    when (index) {
+                                        0 -> { // None
+                                            selectedLowerBoundMaxHRPercent.value = null
+                                            selectedUpperBoundMaxHRPercent.value = null
+                                            selectedTargetZone.value = null
+                                        }
+                                        in 1..4 -> { // Zone 2..5
+                                            val (lower, upper) = zoneRanges[index + 1]
+                                            selectedLowerBoundMaxHRPercent.value = lower
+                                            selectedUpperBoundMaxHRPercent.value = upper
+                                            selectedTargetZone.value = index
+                                        }
+                                        5 -> { // Custom
+                                            selectedLowerBoundMaxHRPercent.value = 50f
+                                            selectedUpperBoundMaxHRPercent.value = 60f
+                                            selectedTargetZone.value = -1
+                                        }
                                     }
                                 },
-                                selectedValue = progressionMode.value,
+                                selectedValue = selectedHeartRateZoneIndex,
                                 modifier = Modifier.fillMaxWidth(),
-                                isItemSelected = { it == progressionMode.value }
+                                isItemSelected = { it == selectedHeartRateZoneIndex }
                             )
-                        }
 
-                        if (progressionMode.value != ProgressionMode.OFF) {
-                            Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                            if (showCustomTargetZone) {
+                                val lb = selectedLowerBoundMaxHRPercent.value ?: 50f
+                                val ub = selectedUpperBoundMaxHRPercent.value ?: 60f
                                 Text(
-                                    text = stringResource(
-                                        R.string.exercise_default_load_increase,
-                                        (loadJumpDefaultPctState.floatValue * 100).toInt()
-                                    ),
-                                    style = MaterialTheme.typography.bodyLarge
+                                    text = stringResource(R.string.exercise_custom_hr_zone, lb.toInt(), ub.toInt()),
+                                    style = MaterialTheme.typography.titleMedium
                                 )
-                                SingleValueStepperRow(
-                                    value = (loadJumpDefaultPctState.floatValue * 100).toInt(),
-                                    onValueChange = { loadJumpDefaultPctState.floatValue = (it / 100f).coerceIn(0f, 0.10f) },
-                                    minBound = 0,
-                                    maxBound = 10,
-                                    step = 1
-                                )
-                            }
-
-                            val maxLower = loadJumpDefaultPctState.floatValue
-                            if (loadJumpMaxPctState.floatValue < maxLower) {
-                                loadJumpMaxPctState.floatValue = maxLower
-                            }
-
-                            Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-                                Text(
-                                    text = stringResource(
-                                        R.string.exercise_max_load_increase,
-                                        (loadJumpMaxPctState.floatValue * 100).toInt()
-                                    ),
-                                    style = MaterialTheme.typography.bodyLarge
-                                )
-                                SingleValueStepperRow(
-                                    value = (loadJumpMaxPctState.floatValue * 100).toInt(),
-                                    onValueChange = { loadJumpMaxPctState.floatValue = (it / 100f).coerceIn(maxLower, 0.25f) },
-                                    minBound = (maxLower * 100).toInt(),
-                                    maxBound = 25,
-                                    step = 1
+                                MinMaxStepperRow(
+                                    minValue = lb.toInt(),
+                                    maxValue = ub.toInt(),
+                                    onMinChange = { selectedLowerBoundMaxHRPercent.value = it.toFloat() },
+                                    onMaxChange = { selectedUpperBoundMaxHRPercent.value = it.toFloat() },
+                                    minBound = 1,
+                                    maxBound = 100,
+                                    step = 5
                                 )
                             }
-
-                            Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-                                Text(
-                                    text = stringResource(R.string.exercise_overcap_reps_threshold),
-                                    style = MaterialTheme.typography.bodyLarge
-                                )
-                                SingleValueStepperRow(
-                                    value = loadJumpOvercapUntilState.intValue,
-                                    onValueChange = { loadJumpOvercapUntilState.intValue = it.coerceIn(0, 5) },
-                                    minBound = 0,
-                                    maxBound = 5,
-                                    step = 1
-                                )
-                            }
-
                         }
                     }
+                    Spacer(Modifier.height(Spacing.md))
                 }
 
-                Spacer(Modifier.height(Spacing.md))
-
-                // ----- Unilateral -----
-                StyledCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(
-                        modifier = Modifier.padding(Spacing.md),
-                        verticalArrangement = Arrangement.spacedBy(Spacing.md)
-                    ) {
-                        SwitchSettingRow(
-                            title = stringResource(R.string.exercise_unilateral_title),
-                            subtitle = stringResource(R.string.exercise_unilateral_subtitle),
-                            checked = isPairedSideEnabled,
-                            onCheckedChange = { isUnilateral.value = it }
-                        )
-
-                        if (isPairedSideEnabled) {
-                            Text(stringResource(R.string.exercise_rest_between_sides), style = MaterialTheme.typography.titleMedium)
-                            CustomTimePicker(
-                                initialHour = hours,
-                                initialMinute = minutes,
-                                initialSecond = seconds,
-                                onTimeChange = { h, m, s -> hms.value = Triple(h, m, s) }
+                if (capabilities.pairedSides) {
+                    // ----- Unilateral -----
+                    StyledCard(modifier = Modifier.fillMaxWidth()) {
+                        Column(
+                            modifier = Modifier.padding(Spacing.md),
+                            verticalArrangement = Arrangement.spacedBy(Spacing.md)
+                        ) {
+                            SwitchSettingRow(
+                                title = stringResource(R.string.exercise_unilateral_title),
+                                subtitle = stringResource(R.string.exercise_unilateral_subtitle),
+                                checked = isPairedSideEnabled,
+                                onCheckedChange = { isUnilateral.value = it }
                             )
+
+                            if (capabilities.perSideReps) {
+                                SwitchSettingRow(
+                                    title = stringResource(R.string.exercise_per_side_reps),
+                                    subtitle = stringResource(R.string.exercise_per_side_reps_hint),
+                                    checked = perSideReps.value,
+                                    onCheckedChange = { perSideReps.value = it }
+                                )
+                            }
+
+                            if (isPairedSideEnabled) {
+                                Text(stringResource(R.string.exercise_rest_between_sides), style = MaterialTheme.typography.titleMedium)
+                                CustomTimePicker(
+                                    initialHour = hours,
+                                    initialMinute = minutes,
+                                    initialSecond = seconds,
+                                    onTimeChange = { h, m, s -> hms.value = Triple(h, m, s) }
+                                )
+                            }
                         }
                     }
+
+                    Spacer(Modifier.height(Spacing.md))
                 }
 
-                Spacer(Modifier.height(Spacing.md))
-            } else {
-                // ----- Heart rate (cardio) -----
-                val selectedHeartRateZoneIndex = when (selectedTargetZone.value) {
-                    null -> 0
-                    -1 -> 5
-                    else -> selectedTargetZone.value!! + 1 // 1..4 -> Zone 2..5
-                }
-                StyledCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(
-                        modifier = Modifier.padding(Spacing.md),
-                        verticalArrangement = Arrangement.spacedBy(Spacing.md)
-                    ) {
-                        StandardFilterDropdown(
-                            label = stringResource(R.string.exercise_target_hr_zone),
-                            selectedText = heartRateZones[selectedHeartRateZoneIndex],
-                            items = heartRateZoneItems,
-                            onItemSelected = { index ->
-                                when (index) {
-                                    0 -> { // None
-                                        selectedLowerBoundMaxHRPercent.value = null
-                                        selectedUpperBoundMaxHRPercent.value = null
-                                        selectedTargetZone.value = null
-                                    }
-                                    in 1..4 -> { // Zone 2..5
-                                        val (lower, upper) = zoneRanges[index + 1]
-                                        selectedLowerBoundMaxHRPercent.value = lower
-                                        selectedUpperBoundMaxHRPercent.value = upper
-                                        selectedTargetZone.value = index
-                                    }
-                                    5 -> { // Custom
-                                        selectedLowerBoundMaxHRPercent.value = 50f
-                                        selectedUpperBoundMaxHRPercent.value = 60f
-                                        selectedTargetZone.value = -1
-                                    }
-                                }
-                            },
-                            selectedValue = selectedHeartRateZoneIndex,
-                            modifier = Modifier.fillMaxWidth(),
-                            isItemSelected = { it == selectedHeartRateZoneIndex }
-                        )
-
-                        if (showCustomTargetZone) {
-                            val lb = selectedLowerBoundMaxHRPercent.value ?: 50f
-                            val ub = selectedUpperBoundMaxHRPercent.value ?: 60f
-                            Text(
-                                text = stringResource(R.string.exercise_custom_hr_zone, lb.toInt(), ub.toInt()),
-                                style = MaterialTheme.typography.titleMedium
-                            )
-                            MinMaxStepperRow(
-                                minValue = lb.toInt(),
-                                maxValue = ub.toInt(),
-                                onMinChange = { selectedLowerBoundMaxHRPercent.value = it.toFloat() },
-                                onMaxChange = { selectedUpperBoundMaxHRPercent.value = it.toFloat() },
-                                minBound = 1,
-                                maxBound = 100,
-                                step = 5
-                            )
-                        }
-                    }
-                }
-                Spacer(Modifier.height(Spacing.md))
-            }
-
-                val showDeloadOverrides =
-                    progressionMode.value != ProgressionMode.OFF &&
-                        (selectedExerciseType.value == ExerciseType.WEIGHT ||
-                            selectedExerciseType.value == ExerciseType.BODY_WEIGHT)
-                val showCalibration =
-                    selectedExerciseType.value == ExerciseType.WEIGHT ||
-                        (selectedExerciseType.value == ExerciseType.BODY_WEIGHT &&
-                            selectedEquipmentId.value != null &&
-                            selectedEquipmentId.value != viewModel.GENERIC_ID)
-
-                if (showDeloadOverrides || showCalibration) {
+                if (capabilities.advanced) {
                     FormSectionTitle(text = stringResource(R.string.exercise_advanced))
                     Spacer(Modifier.height(Spacing.xs))
                 }
 
-                if (showDeloadOverrides) {
+                if (capabilities.deload) {
                     val deloadSummary =
                         stringResource(
                             R.string.exercise_deload_failed_before,
@@ -1352,10 +1352,12 @@ fun ExerciseForm(
                                 R.string.exercise_deload_completed_between,
                                 resolvedDeloadConfig.completedSessionsInterval ?: resources.getString(R.string.common_off)
                             ) + "\n" +
-                            stringResource(
-                                R.string.exercise_deload_weight_line,
-                                formatPercentage(resolvedDeloadConfig.weightFactor * 100)
-                            ) + "\n" +
+                            (if (capabilities.load) {
+                                stringResource(
+                                    R.string.exercise_deload_weight_line,
+                                    formatPercentage(resolvedDeloadConfig.weightFactor * 100)
+                                ) + "\n"
+                            } else "") +
                             stringResource(R.string.exercise_deload_reps_removed, resolvedDeloadConfig.repsDrop) + "\n" +
                             stringResource(
                                 R.string.exercise_deload_work_sets,
@@ -1432,35 +1434,37 @@ fun ExerciseForm(
                                 style = MaterialTheme.typography.titleMedium
                             )
 
-                            SwitchSettingRow(
-                                title = stringResource(R.string.exercise_use_global_default),
-                                subtitle = stringResource(
-                                    R.string.exercise_deload_weight_line,
-                                    formatPercentage(globalDeloadConfig.weightFactor * 100)
-                                ),
-                                checked = useGlobalDeloadWeightFactor.value,
-                                onCheckedChange = { useGlobalDeloadWeightFactor.value = it }
-                            )
-                            if (!useGlobalDeloadWeightFactor.value) {
-                                OutlinedTextField(
-                                    value = deloadWeightFactorState.value,
-                                    onValueChange = { input ->
-                                        val normalized = input.replace(',', '.')
-                                        if (
-                                            normalized.isEmpty() ||
-                                            (normalized.count { it == '.' } <= 1 &&
-                                                normalized.all { it.isDigit() || it == '.' } &&
-                                                !normalized.startsWith(".") &&
-                                                (normalized.toDoubleOrNull() ?: 0.0) <= 100.0)
-                                        ) {
-                                            deloadWeightFactorState.value = normalized
-                                        }
-                                    },
-                                    label = { Text(stringResource(R.string.exercise_deload_weight_label)) },
-                                    supportingText = { Text(stringResource(R.string.exercise_deload_weight_support)) },
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                    modifier = Modifier.fillMaxWidth()
+                            if (capabilities.load) {
+                                SwitchSettingRow(
+                                    title = stringResource(R.string.exercise_use_global_default),
+                                    subtitle = stringResource(
+                                        R.string.exercise_deload_weight_line,
+                                        formatPercentage(globalDeloadConfig.weightFactor * 100)
+                                    ),
+                                    checked = useGlobalDeloadWeightFactor.value,
+                                    onCheckedChange = { useGlobalDeloadWeightFactor.value = it }
                                 )
+                                if (!useGlobalDeloadWeightFactor.value) {
+                                    OutlinedTextField(
+                                        value = deloadWeightFactorState.value,
+                                        onValueChange = { input ->
+                                            val normalized = input.replace(',', '.')
+                                            if (
+                                                normalized.isEmpty() ||
+                                                (normalized.count { it == '.' } <= 1 &&
+                                                    normalized.all { it.isDigit() || it == '.' } &&
+                                                    !normalized.startsWith(".") &&
+                                                    (normalized.toDoubleOrNull() ?: 0.0) <= 100.0)
+                                            ) {
+                                                deloadWeightFactorState.value = normalized
+                                            }
+                                        },
+                                        label = { Text(stringResource(R.string.exercise_deload_weight_label)) },
+                                        supportingText = { Text(stringResource(R.string.exercise_deload_weight_support)) },
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                }
                             }
 
                             SwitchSettingRow(
@@ -1517,7 +1521,7 @@ fun ExerciseForm(
                 }
 
                 // ----- Calibration -----
-                if (showCalibration) {
+                if (capabilities.calibration) {
                     CollapsibleSection(
                         title = stringResource(R.string.exercise_calibration),
                         summary = stringResource(
@@ -1550,7 +1554,7 @@ fun ExerciseForm(
                 }
             } // end gating: nameState.value.isNotBlank()
 
-            if (!nameState.value.isNotBlank()) {
+            if (nameState.value.isBlank()) {
                 Text(
                     text = stringResource(R.string.exercise_name_required_hint),
                     style = MaterialTheme.typography.bodySmall,
@@ -1569,14 +1573,10 @@ fun ExerciseForm(
             )
             val canBeSaved =
                 nameState.value.isNotBlank() &&
-                        timedCueDrafts.all { parseTimedCueTime(it.time) != null && it.text.isNotBlank() } &&
-                        ((powerMinimum.value.isEmpty() && powerMaximum.value.isEmpty()) ||
-                            (powerMinimum.value.toIntOrNull()?.let { minimum ->
-                                powerMaximum.value.toIntOrNull()?.let { maximum -> maximum >= minimum }
-                            } == true)) &&
-                        (if (selectedExerciseType.value == ExerciseType.WEIGHT) selectedEquipmentId.value != null else true) &&
-                        (selectedExerciseType.value != ExerciseType.RUNNING ||
-                            (runningTargetInput.value.toDoubleOrNull()?.let { it > 0.0 } == true))
+                    activeCues.all { parseTimedCueTime(it.time) != null && it.text.isNotBlank() } &&
+                    !invalidPower &&
+                    (!capabilities.equipmentRequired || capabilities.load) &&
+                    (!capabilities.running || (runningTargetInput.value.toDoubleOrNull()?.let { it > 0.0 } == true))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1612,13 +1612,8 @@ fun ExerciseForm(
                             selectedAccessoryIds.value,
                             emptyList(),
                         )
-                        val supportsCalibrationForExercise =
-                            selectedExerciseType.value == ExerciseType.WEIGHT ||
-                                (selectedExerciseType.value == ExerciseType.BODY_WEIGHT && selectedEquipmentId.value != null)
-                        val shouldUseCalibrationSubcategories =
-                            requiresLoadCalibration.value && supportsCalibrationForExercise
                         fun normalizeSetSubCategory(subCategory: SetSubCategory): SetSubCategory {
-                            return if (shouldUseCalibrationSubcategories) {
+                            return if (useCalibration) {
                                 when (subCategory) {
                                     SetSubCategory.WorkSet,
                                     SetSubCategory.CalibrationSet -> SetSubCategory.CalibrationPendingSet
@@ -1632,14 +1627,14 @@ fun ExerciseForm(
                                 }
                             }
                         }
-                        val durationProgressionConfig = if (durationProgressionEnabled.value && selectedExerciseType.value == ExerciseType.COUNTDOWN) {
+                        val durationProgressionConfig = if (durationProgressionEnabled.value && capabilities.durationProgression) {
                             DurationProgressionConfig(durationIncrement.intValue, durationMaximum.intValue,
                                 durationSuccesses.intValue, durationZonePercent.intValue, durationCoveragePercent.intValue)
                         } else null
                         val equipmentAdjustedSets = reconcileSetsForEquipmentChange(
                             sets = exercise?.sets ?: emptyList(),
                             previousEquipmentId = exercise?.equipmentId,
-                            selectedEquipment = selectedEquipmentId.value?.let(viewModel::getEquipmentById)
+                            selectedEquipment = selectedEquipment
                         )
                         val normalizedSets = equipmentAdjustedSets.map { set ->
                             when (set) {
@@ -1656,7 +1651,7 @@ fun ExerciseForm(
                                 else -> set
                             }
                         }.ifEmpty {
-                            if (selectedExerciseType.value == ExerciseType.RUNNING) {
+                            if (capabilities.running) {
                                 listOf(
                                     RunningSet(
                                         id = UUID.randomUUID(),
@@ -1704,47 +1699,54 @@ fun ExerciseForm(
                             shortCue = shortCueState.value.trim().takeIf { it.isNotEmpty() },
                             sets = normalizedSets,
                             exerciseType = selectedExerciseType.value,
-                            minReps = minReps.floatValue.toInt(),
-                            maxReps = maxReps.floatValue.toInt(),
-                            lowerBoundMaxHRPercent = selectedLowerBoundMaxHRPercent.value?.round(2),
-                            upperBoundMaxHRPercent = selectedUpperBoundMaxHRPercent.value?.round(2),
-                            timedCues = timedCueDrafts.map { cue ->
+                            minReps = if (capabilities.reps) minReps.floatValue.toInt() else exercise?.minReps ?: 6,
+                            maxReps = if (capabilities.reps) maxReps.floatValue.toInt() else exercise?.maxReps ?: 12,
+                            lowerBoundMaxHRPercent = selectedLowerBoundMaxHRPercent.value?.takeIf { capabilities.heartRate }?.round(2),
+                            upperBoundMaxHRPercent = selectedUpperBoundMaxHRPercent.value?.takeIf { capabilities.heartRate }?.round(2),
+                            timedCues = activeCues.map { cue ->
                                 com.gabstra.myworkoutassistant.shared.workout.TimedExerciseCue(parseTimedCueTime(cue.time)!!, cue.text.trim())
                             },
-                            cyclingPowerTarget = powerMinimum.value.toIntOrNull()?.let { minimum ->
-                                powerMaximum.value.toIntOrNull()?.let { maximum ->
-                                    com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerTarget(minimum, maximum)
-                                }
+                            cyclingPowerTarget = when {
+                                !capabilities.cyclingPower -> exercise?.cyclingPowerTarget
+                                minimumWatts != null && maximumWatts != null ->
+                                    com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerTarget(minimumWatts, maximumWatts)
+                                else -> null
                             },
-                            equipmentId = selectedEquipmentId.value?.takeIf { selectedId ->
-                                equipments.any {
-                                    it.id == selectedId && it.isCompatibleWith(selectedExerciseType.value)
-                                }
-                            },
-                            bodyWeightPercentage = bodyWeightPercentageValue,
-                            generateWarmUpSets = generateWarmupSets.value,
-                            progressionMode = progressionMode.value,
+                            equipmentId = selectedEquipment?.id,
+                            // Preserve inactive definition fields: changing null to zero (or vice
+                            // versa) would create a new library variation on an unrelated edit.
+                            bodyWeightPercentage = if (capabilities.editBodyWeight) {
+                                bodyWeightPercentageValue
+                            } else exercise?.bodyWeightPercentage,
+                            generateWarmUpSets = capabilities.warmup && generateWarmupSets.value,
+                            progressionMode = if (capabilities.progression) progressionMode.value else ProgressionMode.OFF,
                             durationProgression = durationProgressionConfig,
                             keepScreenOn = keepScreenOn.value,
-                            showCountDownTimer = showCountDownTimer.value,
+                            showCountDownTimer = capabilities.timer && showCountDownTimer.value,
                             intraSetRestInSeconds = pairedSideRestSeconds,
-                            loadJumpDefaultPct = loadJumpDefaultPctState.floatValue.toDouble().round(2),
-                            loadJumpMaxPct = loadJumpMaxPctState.floatValue.toDouble().round(2),
-                            loadJumpOvercapUntil = loadJumpOvercapUntilState.intValue,
+                            repCountingMode = if (capabilities.reps &&
+                                (isPairedSideEnabled || perSideReps.value)
+                            ) RepCountingMode.PER_SIDE else RepCountingMode.TOTAL,
+                            timedPerSide = capabilities.timer && pairedSideRestSeconds != null,
+                            loadJumpDefaultPct = if (capabilities.loadIncrements) loadJumpDefaultPctState.floatValue.toDouble().round(2) else exercise?.loadJumpDefaultPct,
+                            loadJumpMaxPct = if (capabilities.loadIncrements) loadJumpMaxPctState.floatValue.toDouble().round(2) else exercise?.loadJumpMaxPct,
+                            loadJumpOvercapUntil = if (capabilities.deload) loadJumpOvercapUntilState.intValue else exercise?.loadJumpOvercapUntil,
                             muscleGroups = savedMuscleGroups,
                             secondaryMuscleGroups = savedSecondaryMuscleGroups,
-                            requiredAccessoryEquipmentIds = savedAccessoryEquipmentIds,
-                            requiresLoadCalibration = requiresLoadCalibration.value,
+                            requiredAccessoryEquipmentIds = if (capabilities.editEquipment) {
+                                savedAccessoryEquipmentIds
+                            } else exercise?.requiredAccessoryEquipmentIds,
+                            requiresLoadCalibration = useCalibration,
                             recurringExerciseId = exercise?.recurringExerciseId,
                             loadHistoryPolicy = exercise?.loadHistoryPolicy ?: LoadHistoryPolicy.NONE,
-                            exerciseCategory = selectedExerciseCategory.value,
-                            deloadFailedSessionsThreshold = deloadFailedSessionsThreshold,
-                            deloadCompletedSessionsInterval = deloadCompletedSessionsInterval,
-                            deloadWeightFactor = deloadWeightFactor,
-                            deloadRepsDrop = deloadRepsDrop,
-                            deloadCutSetsTo = deloadCutSetsTo,
+                            exerciseCategory = if (capabilities.editCategory) selectedExerciseCategory.value else exercise?.exerciseCategory,
+                            deloadFailedSessionsThreshold = if (capabilities.deload) deloadFailedSessionsThreshold else exercise?.deloadFailedSessionsThreshold,
+                            deloadCompletedSessionsInterval = if (capabilities.deload) deloadCompletedSessionsInterval else exercise?.deloadCompletedSessionsInterval,
+                            deloadWeightFactor = if (capabilities.loadIncrements) deloadWeightFactor else exercise?.deloadWeightFactor,
+                            deloadRepsDrop = if (capabilities.deload) deloadRepsDrop else exercise?.deloadRepsDrop,
+                            deloadCutSetsTo = if (capabilities.deload) deloadCutSetsTo else exercise?.deloadCutSetsTo,
                             movementRef = exercise?.movementRef,
-                            runningPrescription = if (selectedExerciseType.value == ExerciseType.RUNNING) {
+                            runningPrescription = if (capabilities.running) {
                                 val enteredTarget = runningTargetInput.value.toDoubleOrNull() ?: 0.0
                                 val canonicalValue = when (runningTargetType.value) {
                                     RunningTargetType.TIME -> enteredTarget * 60.0
@@ -1773,37 +1775,27 @@ fun ExerciseForm(
                             isRecurringWorkout = recurringContext != null,
                             family = recurringFamily,
                         )
-                        val recurringEdit = recurringContext?.let {
-                            if (savedExercise.exerciseType !in setOf(ExerciseType.WEIGHT, ExerciseType.BODY_WEIGHT)) {
-                                null
-                            } else {
-                                val selection = normalizeRecurringTrackSelection(
-                                    RecurringTrackSelection(
-                                        recurringTrackMode.value,
-                                        recurringTrackId.value?.let { value ->
-                                            runCatching { UUID.fromString(value) }.getOrNull()
-                                        },
-                                    ),
-                                    RecurringWorkoutAuthoring.compatibleTrackChoices(savedExercise, recurringFamily)
-                                        .mapTo(mutableSetOf()) { choice -> choice.trackId },
-                                )
-                                val loadableSets = savedExercise.sets.filterNot { it is com.gabstra.myworkoutassistant.shared.sets.RestSet }
-                                val hasLoadableWorkingSet = loadableSets.isNotEmpty() && when (savedExercise.exerciseType) {
-                                    ExerciseType.WEIGHT -> loadableSets.all { it is WeightSet }
-                                    ExerciseType.BODY_WEIGHT -> loadableSets.all { it is BodyWeightSet }
-                                    else -> false
-                                }
-                                RecurringExerciseEdit(
-                                    trackSelection = selection,
-                                    loadHistoryPolicy = recurringLoadPolicyFor(
-                                        recurringLoadPolicy.value,
-                                        savedExercise.exerciseType,
-                                        selection,
-                                        hasLoadableWorkingSet,
-                                    ),
-                                )
-                            }
-                        }
+                        val recurringEdit = if (capabilities.weightHistory) {
+                            val selection = normalizeRecurringTrackSelection(
+                                RecurringTrackSelection(
+                                    recurringTrackMode.value,
+                                    recurringTrackId.value?.let { value ->
+                                        runCatching { UUID.fromString(value) }.getOrNull()
+                                    },
+                                ),
+                                RecurringWorkoutAuthoring.compatibleTrackChoices(savedExercise, recurringFamily)
+                                    .mapTo(mutableSetOf()) { choice -> choice.trackId },
+                            )
+                            RecurringExerciseEdit(
+                                trackSelection = selection,
+                                loadHistoryPolicy = recurringLoadPolicyFor(
+                                    recurringLoadPolicy.value,
+                                    savedExercise.exerciseType,
+                                    selection,
+                                    savedExercise.hasLoadableWorkingSets(),
+                                ),
+                            )
+                        } else null
                         onExerciseUpsert(savedExercise, recurringEdit)
                     },
                     enabled = canBeSaved,

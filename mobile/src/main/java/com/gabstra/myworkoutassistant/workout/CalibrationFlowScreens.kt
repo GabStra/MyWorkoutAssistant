@@ -150,7 +150,7 @@ fun CalibrationLoadScreen(
 
         Text(
             text = stringResource(R.string.loc_col_weight_kg),
-            style = MaterialTheme.typography.titleMedium,
+            style = setHeaderStyle,
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth()
         )

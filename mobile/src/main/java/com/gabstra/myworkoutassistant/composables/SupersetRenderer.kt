@@ -1,5 +1,7 @@
 package com.gabstra.myworkoutassistant.composables
 
+import com.gabstra.myworkoutassistant.shared.workoutcomponents.formatReps
+import com.gabstra.myworkoutassistant.shared.workoutcomponents.formatRepTarget
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -139,7 +141,7 @@ fun SupersetRenderer(
                                 )
                                 ExerciseVariationInfo(
                                     exerciseType = exercise.exerciseType,
-                                    targetRepRange = formatTargetRepRange(exercise.minReps, exercise.maxReps),
+                                    targetRepRange = formatTargetRepRange(exercise.minReps, exercise.maxReps)?.let { exercise.formatRepTarget(it) },
                                     equipmentName = equipment?.name,
                                     accessoryNames = accessoryNames,
                                     definitionName = linkedDefinitionName,
@@ -171,7 +173,7 @@ fun SupersetRenderer(
                                     rows += SetTableRowUiModel.Data(
                                         identifier = step.identifier,
                                         primaryValue = equipment?.formatWeight(step.set.weight) ?: "${step.set.weight} kg",
-                                        secondaryValue = "${step.set.reps}",
+                                        secondaryValue = exercise.formatReps(step.set.reps),
                                         onClick = onClick,
                                     )
                                 }
@@ -186,7 +188,7 @@ fun SupersetRenderer(
                                     rows += SetTableRowUiModel.Data(
                                         identifier = step.identifier,
                                         primaryValue = weightText,
-                                        secondaryValue = "${step.set.reps}",
+                                        secondaryValue = exercise.formatReps(step.set.reps),
                                         onClick = onClick,
                                     )
                                 }

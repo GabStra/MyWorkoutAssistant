@@ -8,8 +8,8 @@
     <string name="cycling_power_live">%1$d W · %2$s rpm · sinistra %3$s%%</string>
     <string name="cycling_power_waiting">In attesa della potenza</string>
     <plurals name="cycling_power_history_summary">
-        <item quantity="one">Media %1$d W · Picco %2$d W · %3$d lettura</item>
-        <item quantity="other">Media %1$d W · Picco %2$d W · %3$d letture</item>
+        <item quantity="one">Media %1$d · Picco %2$d · %3$d lettura</item>
+        <item quantity="other">Media %1$d · Picco %2$d · %3$d letture</item>
     </plurals>
     <string name="cycling_power_chart_title">Potenza ciclismo (W)</string>
     <string name="cycling_power_chart_time_origin">Tempo dalla prima lettura di potenza</string>

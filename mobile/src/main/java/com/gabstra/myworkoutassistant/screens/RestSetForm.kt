@@ -42,7 +42,6 @@ import com.gabstra.myworkoutassistant.composables.AppPrimaryButton
 import com.gabstra.myworkoutassistant.composables.AppSecondaryButton
 import com.gabstra.myworkoutassistant.composables.ContentTitle
 import com.gabstra.myworkoutassistant.composables.LoadingOverlay
-import com.gabstra.myworkoutassistant.composables.SetHistoryReapplySetting
 import com.gabstra.myworkoutassistant.composables.TimeConverter
 import com.gabstra.myworkoutassistant.composables.rememberDebouncedSavingVisible
 import com.gabstra.myworkoutassistant.shared.sets.RestSet
@@ -61,9 +60,6 @@ fun RestSetForm(
 ) {
     val hms = remember { mutableStateOf(TimeConverter.secondsToHms(restSet?.timeInSeconds ?: 0)) }
     val (hours, minutes, seconds) = hms.value
-    val shouldReapplyHistoryState = remember {
-        mutableStateOf(restSet?.shouldReapplyHistoryToSet ?: false)
-    }
 
     val outlineVariant = MaterialTheme.colorScheme.outlineVariant
     Box(modifier = Modifier.fillMaxSize()) {
@@ -147,12 +143,6 @@ fun RestSetForm(
                 )
             }
 
-            SetHistoryReapplySetting(
-                checked = shouldReapplyHistoryState.value,
-                onCheckedChange = { shouldReapplyHistoryState.value = it },
-                subtitle = stringResource(R.string.loc_scr_rest_history_reapply_hint)
-            )
-
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -171,12 +161,9 @@ fun RestSetForm(
                 AppPrimaryButton(
                     text = stringResource(R.string.common_save),
                     onClick = {
-                        val newRest = RestSet(
-                            id = restSet?.id ?: UUID.randomUUID(),
-                            timeInSeconds = TimeConverter.hmsToTotalSeconds(hours, minutes, seconds),
-                            shouldReapplyHistoryToSet = shouldReapplyHistoryState.value
-                        )
-
+                        val duration = TimeConverter.hmsToTotalSeconds(hours, minutes, seconds)
+                        val newRest = restSet?.copy(timeInSeconds = duration)
+                            ?: RestSet(id = UUID.randomUUID(), timeInSeconds = duration)
                         onRestSetUpsert(newRest)
                     },
                     modifier = Modifier.weight(1f)

@@ -155,35 +155,7 @@ fun HeartRateSessionCard(
                             }
                         } else {
                             Text(
-                                text = styledMetricSuffixes(
-                                    stringResource(R.string.loc_average_bpm, analysis.averageHeartRate),
-                                    MaterialTheme.colorScheme.tertiaryContent, "bpm"
-                                ),
-                                color = MaterialTheme.colorScheme.onBackground,
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                        }
-                        sweatLossMl?.let { lossMl ->
-                            Text(
-                                text = stringResource(R.string.loc_sweat_loss, lossMl),
-                                color = MaterialTheme.colorScheme.onBackground,
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                        }
-                        if (skinTempStartC != null && skinTempMaxC != null) {
-                            Text(
-                                text = stringResource(
-                                    R.string.loc_skin_temp,
-                                    "%.1f".format(skinTempStartC),
-                                    "%.1f".format(skinTempMaxC)
-                                ),
-                                color = MaterialTheme.colorScheme.onBackground,
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                        }
-                        fluidsToReplaceMl?.let { targetMl ->
-                            Text(
-                                text = stringResource(R.string.loc_fluids_to_replace, targetMl),
+                                text = stringResource(R.string.loc_average_bpm, analysis.averageHeartRate),
                                 color = MaterialTheme.colorScheme.onBackground,
                                 style = MaterialTheme.typography.bodyMedium,
                             )
@@ -196,24 +168,43 @@ fun HeartRateSessionCard(
                         if (!showSources) {
                             HeartRateMetricRow(
                                 label = stringResource(R.string.loc_min),
-                                value = "${analysis.minHeartRate} bpm"
+                                value = analysis.minHeartRate.toString()
                             )
                             HeartRateMetricRow(
                                 label = stringResource(R.string.loc_max),
-                                value = "${analysis.maxHeartRate} bpm"
+                                value = analysis.maxHeartRate.toString()
                             )
                         }
                         caloriesBurned?.let { kcal ->
                             HeartRateMetricRow(
                                 label = stringResource(R.string.loc_calories),
-                                value = "$kcal kcal"
+                                value = kcal.toString()
                             )
                         }
                         hrvRmssdMs?.let { hrv ->
                             HeartRateMetricRow(
                                 label = stringResource(R.string.loc_hrv),
-                                value = "${hrv.roundToInt()} ms"
+                                value = hrv.roundToInt().toString()
                             )
+                        }
+                    }
+                }
+                if (sweatLossMl != null || fluidsToReplaceMl != null || (skinTempStartC != null && skinTempMaxC != null)) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 10.dp).padding(bottom = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        sweatLossMl?.let {
+                            HeartRateMetricRow(stringResource(R.string.loc_sweat_loss), it.toString())
+                        }
+                        if (skinTempStartC != null && skinTempMaxC != null) {
+                            HeartRateMetricRow(
+                                stringResource(R.string.loc_skin_temp),
+                                "%.1f → %.1f".format(skinTempStartC, skinTempMaxC),
+                            )
+                        }
+                        fluidsToReplaceMl?.let {
+                            HeartRateMetricRow(stringResource(R.string.loc_fluids_to_replace), it.toString())
                         }
                     }
                 }
@@ -240,7 +231,7 @@ fun HeartRateSessionCard(
                                 Spacer(Modifier.height(5.dp))
                                 Row(modifier = Modifier.fillMaxWidth()) {
                                     Text(
-                                        text = styledMetricSuffixes(if (zone == 0) {
+                                        text = if (zone == 0) {
                                             stringResource(
                                                 R.string.loc_zone_below_range,
                                                 zoneBounds[1].first
@@ -251,7 +242,7 @@ fun HeartRateSessionCard(
                                                 zoneRange.first,
                                                 zoneRange.last
                                             )
-                                        }, MaterialTheme.colorScheme.tertiaryContent, "bpm"),
+                                        },
                                         modifier = Modifier.weight(1f),
                                         color = MaterialTheme.colorScheme.onBackground,
                                         style = MaterialTheme.typography.bodySmall,
@@ -351,7 +342,7 @@ private fun HeartRateMetricRow(
             color = MaterialTheme.colorScheme.onBackground,
         )
         Text(
-            text = styledMetricSuffixes(value, MaterialTheme.colorScheme.tertiaryContent, "bpm", "ms", "kcal"),
+            text = value,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onBackground,
             textAlign = TextAlign.End,

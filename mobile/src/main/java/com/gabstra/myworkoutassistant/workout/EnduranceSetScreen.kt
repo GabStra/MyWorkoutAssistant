@@ -122,7 +122,6 @@ fun EnduranceSetScreen (
     val updateInteractionTime = { lastInteractionTime = SystemClock.elapsedRealtime() }
 
     val typography = MaterialTheme.typography
-    val headerStyle = MaterialTheme.typography.titleMedium
     val itemStyle = remember(typography) { typography.displayLarge.copy(fontWeight = FontWeight.Bold) }
 
     LaunchedEffect(isTimerInEditMode) {
@@ -330,7 +329,7 @@ fun EnduranceSetScreen (
                 ) {
                     Text(
                         text = stringResource(R.string.loc_timer),
-                        style = headerStyle,
+                        style = setHeaderStyle,
                         textAlign = TextAlign.Center,
                     )
                     if (isTimerInEditMode) {
@@ -424,7 +423,6 @@ fun EnduranceSetScreen (
                     content = {
                         SetValueSection(
                             label = stringResource(R.string.loc_timer),
-                            headerStyle = headerStyle
                         ) {
                             textComposable()
                         }

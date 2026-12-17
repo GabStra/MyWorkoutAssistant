@@ -1,7 +1,7 @@
 <resources>
     <string name="exercise_timed_cues">Timed notes</string>
     <string name="exercise_timed_cues_hint">Shown with a vibration at elapsed time in each timed set. Use minutes:seconds, for example 5:00.</string>
-    <string name="exercise_timed_cue_time">Elapsed time (m:ss)</string>
+    <string name="exercise_timed_cue_time">Elapsed time (M:SS)</string>
     <string name="exercise_timed_cue_text">Note</string>
     <string name="exercise_timed_cue_add">Add timed note</string>
     <string name="exercise_timed_cue_remove">Remove timed note</string>

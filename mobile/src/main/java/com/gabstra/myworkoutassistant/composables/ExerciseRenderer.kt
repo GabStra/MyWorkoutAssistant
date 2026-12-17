@@ -1,5 +1,8 @@
 package com.gabstra.myworkoutassistant.composables
 
+import com.gabstra.myworkoutassistant.shared.formatWeight
+import com.gabstra.myworkoutassistant.shared.workoutcomponents.formatReps
+import com.gabstra.myworkoutassistant.shared.workoutcomponents.formatRepTarget
 import android.content.res.Resources
 import androidx.compose.foundation.basicMarquee
 import com.gabstra.myworkoutassistant.ui.theme.tertiaryContent
@@ -116,7 +119,7 @@ fun buildExerciseTemplatePreviewItems(
                     row = SetTableRowUiModel.Data(
                         identifier = identifierCounter.nextIdentifier(subCategory),
                         primaryValue = weightText,
-                        secondaryValue = "${set.reps}",
+                        secondaryValue = exercise.formatReps(set.reps),
                     ),
                 )
             }
@@ -140,39 +143,46 @@ fun buildExerciseTemplatePreviewItems(
                     row = SetTableRowUiModel.Data(
                         identifier = identifierCounter.nextIdentifier(subCategory),
                         primaryValue = weightText,
-                        secondaryValue = "${set.reps}",
+                        secondaryValue = exercise.formatReps(set.reps),
                     ),
                 )
             }
 
             is TimedDurationSet -> {
                 val targetWeightText = set.targetWeight?.let { equipment?.formatWeight(it) ?: "$it kg" }
-                previewItems += SetPreviewItemUiModel(
-                    setId = set.id,
-                    rows = listOf(
-                        SetTableRowUiModel.Data(
-                            identifier = identifierCounter.nextIdentifier(null),
-                            primaryValue = targetWeightText ?: formatTime(set.timeInMillis / 1000),
-                            secondaryValue = targetWeightText?.let { formatTime(set.timeInMillis / 1000) },
-                            primaryLabel = if (targetWeightText != null) "LOAD" else "DURATION",
-                            secondaryLabel = if (targetWeightText != null) "DURATION" else null,
-                        )
+                previewItems += buildTemplatePreviewItem(
+                    set = set,
+                    exercise = exercise,
+                    restRowFormat = restRowFormat,
+                    row = SetTableRowUiModel.Data(
+                        identifier = identifierCounter.nextIdentifier(null),
+                        primaryValue = targetWeightText ?: formatTime(set.timeInMillis / 1000),
+                        secondaryValue = targetWeightText?.let { formatTime(set.timeInMillis / 1000) },
+                        primaryLabel = if (targetWeightText != null) "LOAD" else "DURATION",
+                        secondaryLabel = if (targetWeightText != null) "DURATION" else null,
                     ),
                 )
             }
 
             is WeightedEffortSet -> {
-                val distanceText = set.targetDistanceMeters?.let { "${it.toInt()} m" }
-                val targetWeightText = set.targetWeight?.let { equipment?.formatWeight(it) ?: "$it kg" }
+                val distance = set.targetDistanceMeters?.toString()?.removeSuffix(".0")
+                val duration = set.timeInMillis?.let { formatTime(it / 1000) }
+                val load = set.targetWeight?.let { equipment?.formatWeight(it) ?: formatWeight(it) }
+                val effort = listOfNotNull(distance, duration).joinToString(" / ").ifEmpty { null }
+                val effortLabel = when {
+                    distance != null && duration != null -> "DISTANCE_TIME"
+                    distance != null -> "DISTANCE"
+                    else -> "DURATION"
+                }
                 previewItems += SetPreviewItemUiModel(
                     setId = set.id,
                     rows = listOf(
                         SetTableRowUiModel.Data(
                             identifier = identifierCounter.nextIdentifier(null),
-                            primaryValue = distanceText ?: targetWeightText ?: formatTime((set.timeInMillis ?: 0) / 1000),
-                            secondaryValue = listOfNotNull(targetWeightText, set.timeInMillis?.let { formatTime(it / 1000) }).joinToString(" / ").ifEmpty { null },
-                            primaryLabel = "LOAD",
-                            secondaryLabel = if (targetWeightText != null) "DISTANCE" else null,
+                            primaryValue = load ?: effort ?: "-",
+                            secondaryValue = if (load != null) effort else null,
+                            primaryLabel = if (load != null) "LOAD" else effortLabel,
+                            secondaryLabel = if (load != null && effort != null) effortLabel else null,
                         )
                     ),
                 )
@@ -180,26 +190,27 @@ fun buildExerciseTemplatePreviewItems(
 
             is EnduranceSet -> {
                 val targetWeightText = set.targetWeight?.let { equipment?.formatWeight(it) ?: "$it kg" }
-                previewItems += SetPreviewItemUiModel(
-                    setId = set.id,
-                    rows = listOf(
-                        SetTableRowUiModel.Data(
-                            identifier = identifierCounter.nextIdentifier(null),
-                            primaryValue = targetWeightText ?: formatTime(set.timeInMillis / 1000),
-                            secondaryValue = targetWeightText?.let { formatTime(set.timeInMillis / 1000) },
-                            primaryLabel = if (targetWeightText != null) "LOAD" else "DURATION",
-                            secondaryLabel = if (targetWeightText != null) "DURATION" else null,
-                        )
+                previewItems += buildTemplatePreviewItem(
+                    set = set,
+                    exercise = exercise,
+                    restRowFormat = restRowFormat,
+                    row = SetTableRowUiModel.Data(
+                        identifier = identifierCounter.nextIdentifier(null),
+                        primaryValue = targetWeightText ?: formatTime(set.timeInMillis / 1000),
+                        secondaryValue = targetWeightText?.let { formatTime(set.timeInMillis / 1000) },
+                        primaryLabel = if (targetWeightText != null) "LOAD" else "DURATION",
+                        secondaryLabel = if (targetWeightText != null) "DURATION" else null,
                     ),
                 )
             }
 
             is RunningSet -> {
                 val prescription = exercise.runningPrescription
+                val isDistance = prescription?.targetType == com.gabstra.myworkoutassistant.shared.running.RunningTargetType.DISTANCE
                 val goalText = when {
                     prescription == null -> "RUN"
-                    prescription.targetType == com.gabstra.myworkoutassistant.shared.running.RunningTargetType.DISTANCE ->
-                        String.format(java.util.Locale.US, "%.2f km", prescription.targetValue / 1000)
+                    isDistance ->
+                        String.format(java.util.Locale.US, "%.2f", prescription.targetValue / 1000)
                     else -> formatTime(prescription.targetValue.toInt())
                 }
                 previewItems += SetPreviewItemUiModel(
@@ -208,7 +219,7 @@ fun buildExerciseTemplatePreviewItems(
                         SetTableRowUiModel.Data(
                             identifier = identifierCounter.nextIdentifier(null),
                             primaryValue = goalText,
-                            primaryLabel = "RUN",
+                            primaryLabel = if (isDistance) "RUN_DISTANCE" else "RUN",
                         )
                     ),
                 )
@@ -312,9 +323,9 @@ internal fun buildExerciseHistoryRows(
                         val weightText = equipment?.formatWeight(setData.actualWeight)
                             ?: "${setData.actualWeight} kg"
                         val secondaryReps = if (isCalibrationSet && setData.calibrationRIR != null) {
-                            "${setData.actualReps} (RIR ${setData.calibrationRIR})"
+                            "${exercise.formatReps(setData.actualReps)} (RIR ${setData.calibrationRIR})"
                         } else {
-                            "${setData.actualReps}"
+                            exercise.formatReps(setData.actualReps)
                         }
                         appendHistoricalDataRows(
                             rows = rows,
@@ -338,9 +349,9 @@ internal fun buildExerciseHistoryRows(
                             equipment = equipment
                         )
                         val secondaryReps = if (isCalibrationSet && setData.calibrationRIR != null) {
-                            "${setData.actualReps} (RIR ${setData.calibrationRIR})"
+                            "${exercise.formatReps(setData.actualReps)} (RIR ${setData.calibrationRIR})"
                         } else {
-                            "${setData.actualReps}"
+                            exercise.formatReps(setData.actualReps)
                         }
                         appendHistoricalDataRows(
                             rows = rows,
@@ -477,7 +488,7 @@ private fun shouldDuplicateUnilateralTemplateRow(
     set: Set,
 ): Boolean {
     if (!exercise.hasPairedSideExecution) return false
-    return set is WeightSet || set is BodyWeightSet
+    return set is WeightSet || set is BodyWeightSet || set is TimedDurationSet || set is EnduranceSet
 }
 
 @Composable
@@ -580,7 +591,7 @@ private fun ExerciseExpandableSetTableBody(
                 val accessoryNames = (exercise.requiredAccessoryEquipmentIds ?: emptyList()).mapNotNull { id ->
                     appViewModel.getLinkedSupportName(id)
                 }
-                val repRange = formatTargetRepRange(exercise.minReps, exercise.maxReps)
+                val repRange = formatTargetRepRange(exercise.minReps, exercise.maxReps)?.let { exercise.formatRepTarget(it) }
 
                 if (showHistorySections) {
                     contentBeforeMetadata?.let { targetContent ->

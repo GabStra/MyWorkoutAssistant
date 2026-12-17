@@ -1,7 +1,6 @@
 package com.gabstra.myworkoutassistant.workout
 
 import com.gabstra.myworkoutassistant.composables.SeparatedText
-import android.R.attr.maxLines
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -31,7 +30,8 @@ fun ScalableText(
     textAlign: TextAlign? = TextAlign.Center,
     minTextSize: TextUnit = 12.sp,
     contentAlignment: Alignment = Alignment.Center,
-    scaleDownOnly: Boolean = true
+    scaleDownOnly: Boolean = true,
+    maxLines: Int = Int.MAX_VALUE,
 ) {
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
@@ -44,7 +44,7 @@ fun ScalableText(
         val upperBound = if (scaleDownOnly) baseSize
         else if (baseSize.value >= 32f) baseSize else 32.sp
 
-        val fittedSize = remember(text, maxWidthPx, maxHeightPx, minTextSize, upperBound, style, maxLines) {
+        val fittedSize = remember(text, maxWidthPx, maxHeightPx, minTextSize, upperBound, style) {
             fun fits(size: TextUnit): Boolean {
                 val r = measurer.measure(
                     text = text,

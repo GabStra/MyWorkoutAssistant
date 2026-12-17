@@ -3123,7 +3123,7 @@ fun MyWorkoutAssistantNavHost(
                             },
                             exercise = definitionTemplate,
                             isNewPrescription = true,
-                            recurringWorkout = selectedWorkout.takeIf { it.recurringSessionId != null },
+                            workout = selectedWorkout,
                             recurringFamily = recurringFamily,
                             isSaving = isSaving
                         )
@@ -3364,7 +3364,7 @@ fun MyWorkoutAssistantNavHost(
                                     appViewModel.goBack()
                                 },
                                 exercise = selectedExercise,
-                                recurringWorkout = selectedWorkout.takeIf { it.recurringSessionId != null },
+                                workout = selectedWorkout,
                                 recurringFamily = recurringFamily,
                                 isSaving = isSaving
                             )
@@ -3524,7 +3524,6 @@ fun MyWorkoutAssistantNavHost(
                                         appViewModel.goBack()
                                     }
                                 },
-                                exerciseType = parentExercise.exerciseType,
                                 viewModel = appViewModel,
                                 exercise = parentExercise,
                                 isSaving = isSaving
@@ -4087,7 +4086,6 @@ fun MyWorkoutAssistantNavHost(
                                     appViewModel.goBack()
                                 },
                                 set = screenData.selectedSet,
-                                exerciseType = parentExercise.exerciseType,
                                 viewModel = appViewModel,
                                 exercise = parentExercise,
                                 isSaving = isSaving

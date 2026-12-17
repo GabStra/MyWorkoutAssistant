@@ -1488,7 +1488,7 @@ private fun RunningHistoryCard(
     }
     val unitLabel = stringResource(
         if (distanceUnit == DistanceUnit.KILOMETERS) R.string.loc_scr_unit_km else R.string.loc_scr_unit_mi
-    )
+    ).uppercase()
     val averagePace = result.averagePaceSecondsPerKilometer?.let {
         val secondsPerUnit = if (distanceUnit == DistanceUnit.KILOMETERS) it else it * 1.609344
         formatTime(secondsPerUnit.toInt())

@@ -1,5 +1,6 @@
 package com.gabstra.myworkoutassistant.workout
 
+import com.gabstra.myworkoutassistant.shared.workoutcomponents.formatReps
 import android.annotation.SuppressLint
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
@@ -110,7 +111,6 @@ fun BodyWeightSetScreen(
     val isInEditMode = isRepsInEditMode || isWeightInEditMode
 
     val typography = MaterialTheme.typography
-    val headerStyle = MaterialTheme.typography.titleMedium
     val itemStyle = remember(typography) { typography.displayLarge.copy(fontWeight = FontWeight.Bold) }
 
     LaunchedEffect(currentSetData) {
@@ -259,7 +259,7 @@ fun BodyWeightSetScreen(
         ) {
             ScalableText(
                 modifier = Modifier.height(68.dp),
-                text = "${currentSetData.actualReps}",
+                text = viewModel.exercisesById[state.exerciseId].formatReps(currentSetData.actualReps),
                 style = style,
                 color = MaterialTheme.colorScheme.onBackground,
                 textAlign = TextAlign.Center
@@ -334,14 +334,12 @@ fun BodyWeightSetScreen(
                 if(shouldShowWeights) {
                     SetValueSection(
                         label = stringResource(R.string.loc_col_weight_kg),
-                        headerStyle = headerStyle
                     ) {
                         WeightRow(style = itemStyle)
                     }
                 }
                 SetValueSection(
                     label = stringResource(R.string.loc_col_reps),
-                    headerStyle = headerStyle
                 ) {
                     RepsRow(style = itemStyle)
                 }
@@ -400,7 +398,6 @@ fun BodyWeightSetScreen(
                             if (isWeightInEditMode) {
                                 SetValueSection(
                                     label = stringResource(R.string.loc_col_weight_kg),
-                                    headerStyle = headerStyle
                                 ) {
                                     WeightRow(style = itemStyle)
                                 }
@@ -408,7 +405,6 @@ fun BodyWeightSetScreen(
                             if (isRepsInEditMode) {
                                 SetValueSection(
                                     label = stringResource(R.string.loc_col_reps),
-                                    headerStyle = headerStyle
                                 ) {
                                     RepsRow(style = itemStyle)
                                 }

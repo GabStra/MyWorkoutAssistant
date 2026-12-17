@@ -8,8 +8,8 @@
     <string name="cycling_power_live">%1$d W · %2$s rpm · left %3$s%%</string>
     <string name="cycling_power_waiting">Waiting for cycling power</string>
     <plurals name="cycling_power_history_summary">
-        <item quantity="one">Average %1$d W · Peak %2$d W · %3$d reading</item>
-        <item quantity="other">Average %1$d W · Peak %2$d W · %3$d readings</item>
+        <item quantity="one">Average %1$d · Peak %2$d · %3$d reading</item>
+        <item quantity="other">Average %1$d · Peak %2$d · %3$d readings</item>
     </plurals>
     <string name="cycling_power_chart_title">Cycling power (W)</string>
     <string name="cycling_power_chart_time_origin">Time since first power reading</string>

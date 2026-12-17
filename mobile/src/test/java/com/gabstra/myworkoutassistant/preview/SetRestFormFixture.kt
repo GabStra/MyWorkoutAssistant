@@ -65,7 +65,6 @@ private fun SetFormFixture(type: ExerciseType, editing: Boolean, scrollOffset: I
             onSetUpsert = {},
             onCancel = {},
             set = set,
-            exerciseType = type,
             exercise = exercise,
             scrollState = rememberScrollState(scrollOffset),
         )

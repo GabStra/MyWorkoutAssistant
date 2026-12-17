@@ -103,6 +103,10 @@ fun ExerciseDefinitionForm(
 
     val context = LocalContext.current
     val currentLocales = LocalConfiguration.current.locales
+    val capabilities = ExerciseFormCapabilities(
+        exerciseType,
+        hasEquipment = equipments.any { it.id == equipmentId && it.isCompatibleWith(exerciseType) },
+    )
     val noneLabel = stringResource(R.string.common_none)
     val typeItems = remember(currentLocales, context) {
         ExerciseType.entries.map { type ->
@@ -184,11 +188,10 @@ fun ExerciseDefinitionForm(
                         label = stringResource(R.string.exercise_type_label),
                         selectedText = typeItems.first { it.value == exerciseType }.label,
                         items = typeItems,
-                        onItemSelected = {
-                            exerciseType = it
-                            if (it != ExerciseType.WEIGHT && it != ExerciseType.BODY_WEIGHT) {
-                                equipmentId = null
-                                selectedAccessoryIds = emptyList()
+                        onItemSelected = { type ->
+                            exerciseType = type
+                            equipmentId = equipmentId?.takeIf { id ->
+                                equipments.any { equipment -> equipment.id == id && equipment.isCompatibleWith(type) }
                             }
                         },
                         selectedValue = exerciseType,
@@ -196,16 +199,18 @@ fun ExerciseDefinitionForm(
                         enabled = !isReferenced,
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    StandardFilterDropdown<ExerciseCategory?>(
-                        label = stringResource(R.string.exercise_exercise_category),
-                        selectedText = categoryItems.first { it.value == exerciseCategory }.label,
-                        items = categoryItems,
-                        onItemSelected = { exerciseCategory = it },
-                        selectedValue = exerciseCategory,
-                        isItemSelected = { it == exerciseCategory },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    if (exerciseType == ExerciseType.BODY_WEIGHT) {
+                    if (capabilities.editCategory) {
+                        StandardFilterDropdown<ExerciseCategory?>(
+                            label = stringResource(R.string.exercise_exercise_category),
+                            selectedText = categoryItems.first { it.value == exerciseCategory }.label,
+                            items = categoryItems,
+                            onItemSelected = { exerciseCategory = it },
+                            selectedValue = exerciseCategory,
+                            isItemSelected = { it == exerciseCategory },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                    if (capabilities.editBodyWeight) {
                         OutlinedTextField(
                             value = bodyWeightPercentage,
                             onValueChange = { input ->
@@ -226,13 +231,7 @@ fun ExerciseDefinitionForm(
                 }
             }
 
-            if (exerciseType in setOf(
-                    ExerciseType.WEIGHT,
-                    ExerciseType.BODY_WEIGHT,
-                    ExerciseType.COUNTUP,
-                    ExerciseType.COUNTDOWN,
-                )
-            ) {
+            if (capabilities.editEquipment) {
                 Spacer(Modifier.height(Spacing.md))
                 val selectedEquipmentName = equipmentItems
                     .firstOrNull { it.value == equipmentId }?.label ?: noneLabel
@@ -257,10 +256,8 @@ fun ExerciseDefinitionForm(
                             enabled = !isReferenced,
                             modifier = Modifier.fillMaxWidth(),
                         )
-                        Text(stringResource(R.string.exercise_required_accessories), style = MaterialTheme.typography.titleMedium)
-                        if (accessories.isEmpty()) {
-                            ContentSubtitle(stringResource(R.string.exercise_no_accessories_gear))
-                        } else {
+                        if (accessories.isNotEmpty()) {
+                            Text(stringResource(R.string.exercise_required_accessories), style = MaterialTheme.typography.titleMedium)
                             accessories.forEach { accessory ->
                                 val checked = accessory.id in selectedAccessoryIds
                                 AccessorySelectionRow(accessory.name, checked) { selected ->
@@ -339,18 +336,19 @@ fun ExerciseDefinitionForm(
                 }
             }
 
-            Spacer(Modifier.height(Spacing.md))
-            CollapsibleSection(
-                title = stringResource(R.string.exercise_movement),
-                summary = definition?.movementRef?.movementId?.let { stringResource(R.string.exercise_movement_summary_with_id, it) }
-                    ?: stringResource(R.string.exercise_no_movement),
-                expanded = movementExpanded,
-                onToggle = { movementExpanded = !movementExpanded },
-            ) {
-                ExerciseMovementPreviewPage(
-                    movementRef = definition?.movementRef,
-                    modifier = Modifier.fillMaxWidth().height(240.dp),
-                )
+            definition?.movementRef?.let { movement ->
+                Spacer(Modifier.height(Spacing.md))
+                CollapsibleSection(
+                    title = stringResource(R.string.exercise_movement),
+                    summary = stringResource(R.string.exercise_movement_summary_with_id, movement.movementId),
+                    expanded = movementExpanded,
+                    onToggle = { movementExpanded = !movementExpanded },
+                ) {
+                    ExerciseMovementPreviewPage(
+                        movementRef = movement,
+                        modifier = Modifier.fillMaxWidth().height(240.dp),
+                    )
+                }
             }
 
             Spacer(Modifier.height(Spacing.xl))
@@ -381,11 +379,11 @@ fun ExerciseDefinitionForm(
                                         it.id == selectedId && it.isCompatibleWith(exerciseType)
                                     }
                                 },
-                                bodyWeightPercentage = bodyWeightPercentage.toDoubleOrNull(),
+                                bodyWeightPercentage = bodyWeightPercentage.toDoubleOrNull().takeIf { capabilities.bodyWeight },
                                 muscleGroups = selectedMuscles,
                                 secondaryMuscleGroups = selectedSecondaryMuscles,
-                                requiredAccessoryEquipmentIds = selectedAccessoryIds,
-                                exerciseCategory = exerciseCategory,
+                                requiredAccessoryEquipmentIds = if (capabilities.equipment) selectedAccessoryIds else emptyList(),
+                                exerciseCategory = if (capabilities.editCategory) exerciseCategory else definition?.exerciseCategory?.takeIf { capabilities.reps },
                             )
                         )
                     },
@@ -422,7 +420,7 @@ private fun ExerciseDefinitionFormPreview() {
             onCancel = {},
             breadcrumbContent = {
                 Text(
-                    text = "Library  ›  Barbell bench press",
+                    text = "Library  â€º  Barbell bench press",
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 12.dp, vertical = 7.dp),

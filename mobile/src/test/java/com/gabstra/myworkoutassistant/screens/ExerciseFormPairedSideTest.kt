@@ -9,9 +9,10 @@ import java.util.UUID
 
 class ExerciseFormPairedSideTest {
     @Test
-    fun timedExerciseTypesNeverPersistPairedSideRest() {
-        assertNull(pairedSideRestForSave(ExerciseType.COUNTDOWN, isUnilateral = true, intraSetRestSeconds = 30))
-        assertNull(pairedSideRestForSave(ExerciseType.COUNTUP, isUnilateral = true, intraSetRestSeconds = 30))
+    fun onlyExplicitlyPairedTimersPersistSideRest() {
+        assertEquals(30, pairedSideRestForSave(ExerciseType.COUNTDOWN, isUnilateral = true, intraSetRestSeconds = 30))
+        assertEquals(30, pairedSideRestForSave(ExerciseType.COUNTUP, isUnilateral = true, intraSetRestSeconds = 30))
+        assertNull(pairedSideRestForSave(ExerciseType.COUNTDOWN, isUnilateral = false, intraSetRestSeconds = 0))
         assertNull(pairedSideRestForSave(ExerciseType.RUNNING, isUnilateral = true, intraSetRestSeconds = 0))
     }
 

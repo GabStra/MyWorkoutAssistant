@@ -1,5 +1,6 @@
 package com.gabstra.myworkoutassistant.composables
 
+import com.gabstra.myworkoutassistant.shared.workoutcomponents.formatReps
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -99,7 +100,7 @@ fun SupersetSetHistoriesRenderer(
                     val equipment = history.equipmentIdSnapshot
                         ?.let(getEquipmentById)
                         ?: exercise.equipmentId?.let(getEquipmentById)
-                    add(createHistoricalSupersetDataRow(history, equipment, identifier))
+                    add(createHistoricalSupersetDataRow(exercise, history, equipment, identifier))
                 }
             }
         }
@@ -197,6 +198,7 @@ private fun buildHistoricalSupersetIdentifier(
 }
 
 private fun createHistoricalSupersetDataRow(
+    exercise: Exercise,
     history: SetHistory,
     equipment: WeightLoadedEquipment?,
     identifier: String,
@@ -205,13 +207,13 @@ private fun createHistoricalSupersetDataRow(
         is WeightSetData -> SetTableRowUiModel.Data(
             identifier = identifier,
             primaryValue = equipment?.formatWeight(setData.actualWeight) ?: "${setData.actualWeight} kg",
-            secondaryValue = buildRepsAndRir(setData.actualReps, setData.calibrationRIR),
+            secondaryValue = buildRepsAndRir(exercise.formatReps(setData.actualReps), setData.calibrationRIR),
         )
 
         is BodyWeightSetData -> SetTableRowUiModel.Data(
             identifier = identifier,
             primaryValue = formatHistoricalBodyWeightSetValue(setData, equipment),
-            secondaryValue = buildRepsAndRir(setData.actualReps, setData.calibrationRIR),
+            secondaryValue = buildRepsAndRir(exercise.formatReps(setData.actualReps), setData.calibrationRIR),
         )
 
         is TimedDurationSetData -> SetTableRowUiModel.Data(
@@ -256,9 +258,9 @@ private fun createHistoricalSupersetDataRow(
     }
 }
 
-private fun buildRepsAndRir(actualReps: Int, calibrationRir: Double?): String {
+private fun buildRepsAndRir(actualReps: String, calibrationRir: Double?): String {
     return if (calibrationRir == null) {
-        actualReps.toString()
+        actualReps
     } else {
         "$actualReps (RIR $calibrationRir)"
     }
