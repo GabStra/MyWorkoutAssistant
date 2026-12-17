@@ -739,6 +739,45 @@ class WorkoutViewModelDatabaseTest {
     }
 
     @Test
+    fun correctRecordedSetDuringRestPreservesCursorAndInterval() = runTest(testDispatcher) {
+        viewModel.updateWorkoutStore(createTestWorkoutStore())
+        viewModel.setSelectedWorkoutId(testWorkoutId)
+        advanceUntilIdle()
+        assertTrue(viewModel.startWorkout())
+        advanceUntilIdle()
+        joinViewModelJobs()
+        viewModel.setWorkoutStart()
+        val first = viewModel.workoutState.value as WorkoutState.Set
+        first.startTime = LocalDateTime.now().minusMinutes(1)
+        viewModel.storeSetData()
+        advanceUntilIdle()
+        assertNull(viewModel.recordedSetForEdit(first))
+        viewModel.goToNextState()
+        val rest = viewModel.workoutState.value as WorkoutState.Rest
+        val original = requireNotNull(viewModel.recordedSetForEdit(first))
+        viewModel.pushAndStoreWorkoutData(isDone = false, context = context)
+        advanceUntilIdle()
+        joinViewModelJobs()
+        val id = database.workoutHistoryDao().getAllWorkoutHistories().single().id
+        val persisted = database.setHistoryDao().getSetHistoriesByWorkoutHistoryId(id).single()
+        val corrected = WeightSetData(9, 100.0, 900.0)
+        viewModel.correctActiveWorkoutSet(original, corrected, context)
+        advanceUntilIdle()
+        joinViewModelJobs()
+
+        assertTrue(viewModel.workoutState.value === rest)
+        assertEquals(corrected, first.currentSetData)
+        val updated = original.copy(setData = corrected, version = original.version.inc())
+        assertEquals(updated, viewModel.executedSetsHistory.single())
+        val history = database.workoutHistoryDao().getAllWorkoutHistories().single()
+        assertTrue(!history.isDone)
+        assertEquals(
+            persisted.copy(setData = corrected, version = updated.version),
+            database.setHistoryDao().getSetHistoriesByWorkoutHistoryId(history.id).single()
+        )
+    }
+
+    @Test
     fun revisitingSetPreservesOriginalIntervalAndRestWhileApplyingEdits() = runTest(testDispatcher) {
         viewModel.updateWorkoutStore(createTestWorkoutStore())
         viewModel.setSelectedWorkoutId(testWorkoutId)

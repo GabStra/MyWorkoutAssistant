@@ -14,7 +14,15 @@ import com.gabstra.myworkoutassistant.shared.workout.display.displayCounterKindF
 import com.gabstra.myworkoutassistant.shared.workout.display.toSupersetLetter
 import com.gabstra.myworkoutassistant.composables.ExercisesPagePreparedRows
 import com.gabstra.myworkoutassistant.composables.ExercisesPageRowModel
+import android.widget.Toast
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.gabstra.myworkoutassistant.screens.CompletedSetEditor
 import com.gabstra.myworkoutassistant.screens.canEditCompletedSet
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
@@ -649,6 +657,14 @@ internal fun ExercisesPage(
         }
     }
     val liveWorkoutState by viewModel.workoutState.collectAsState()
+    var editing by remember(viewModel) { mutableStateOf<SetHistory?>(null) }
+    val recordedSet: ((WorkoutState.Set) -> SetHistory?)? = if (!showAllAsCompleted && review == null) {
+        val history by viewModel.executedSetsHistoryFlow.collectAsState()
+        // Resolve eligibility separately from cached table measurements, including after Back.
+        remember(viewModel, history, liveWorkoutState) {
+            { state: WorkoutState.Set -> viewModel.recordedSetForEdit(state)?.takeIf(::canEditCompletedSet) }
+        }
+    } else null
     val selectedPageRowLabels = exerciseRowLabels()
 
     // Keep tables only for this pager and rendering environment. The measurer follows
@@ -720,6 +736,8 @@ internal fun ExercisesPage(
                     pager.layoutInfo.visiblePagesInfo.firstOrNull { it.index == index }?.offset
                 },
                 review = review,
+                recordedSet = recordedSet,
+                onEdit = if (review != null) review.onEdit else { row -> editing = row },
                 selectedPageItem = pageItems[index],
                 rowLabels = selectedPageRowLabels,
                 tables = tables,
@@ -762,6 +780,41 @@ internal fun ExercisesPage(
                 modifier = Modifier.align(Alignment.CenterEnd).padding(end = 7.dp),
             )
         }
+    }
+    editing?.let { row ->
+        ActiveSetEditor(viewModel, row, onDismiss = { editing = null })
+    }
+}
+
+@Composable
+private fun ActiveSetEditor(viewModel: AppViewModel, row: SetHistory, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var saving by remember(row.id) { mutableStateOf(false) }
+    Dialog(
+        onDismissRequest = { if (!saving) onDismiss() },
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        CompletedSetEditor(
+            row = row,
+            saving = saving,
+            exercise = viewModel.exercisesById[row.exerciseId],
+            onSave = { data ->
+                saving = true
+                scope.launch {
+                    try {
+                        viewModel.correctActiveWorkoutSet(row, data, context)
+                        onDismiss()
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (error: Exception) {
+                        saving = false
+                        Toast.makeText(context, R.string.completed_set_editor_error, Toast.LENGTH_SHORT).show()
+                    }
+                }
+            },
+            onDismiss = onDismiss,
+        )
     }
 }
 
@@ -823,6 +876,8 @@ private fun ExerciseStep(
     maxWidth: Dp,
     maxHeight: Dp,
     review: CompletedReview?,
+    recordedSet: ((WorkoutState.Set) -> SetHistory?)?,
+    onEdit: ((SetHistory) -> Unit)?,
     selectedPageItem: ExercisesPageItem,
     isHostPagePadded: Boolean,
     footerMaskHeight: Dp,
@@ -1081,7 +1136,8 @@ private fun ExerciseStep(
                     } else {
                         ExerciseSetsViewer(
                             transformationSpec = transformationSpec,
-                            onEdit = review?.onEdit,
+                            onEdit = onEdit,
+                            recordedSet = recordedSet,
                             progressState = selectedProgressState,
                             fittedRows = fittedRows,
                         )

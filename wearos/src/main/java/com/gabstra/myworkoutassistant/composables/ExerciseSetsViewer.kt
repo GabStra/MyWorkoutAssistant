@@ -1001,6 +1001,7 @@ internal data class ExercisesPageRowModel(
     val centeredText: String? = null,
     val restSeconds: Int? = null,
     val editableSet: SetHistory? = null,
+    val liveSet: WorkoutState.Set? = null,
 )
 
 /** Localized labels used by the set-row builders, which are not composable. */
@@ -1202,6 +1203,7 @@ private fun buildExercisesPageRowModel(
                 setIdentifier = setIdentifier,
                 semanticsLabel = rowSetContentDescription,
                 setText = rowSetContentDescription.orEmpty(),
+                liveSet = setState,
                 valueText = rowTexts.valueText,
                 repsText = rowTexts.repsText,
             )
@@ -1363,6 +1365,7 @@ internal fun MeasuredSetTableRow(
 internal fun TransformingLazyColumnScope.ExerciseSetsViewer(
     transformationSpec: TransformationSpec,
     onEdit: ((SetHistory) -> Unit)?,
+    recordedSet: ((WorkoutState.Set) -> SetHistory?)? = null,
     progressState: ProgressState = ProgressState.CURRENT,
     fittedRows: ExercisesPageFittedRows,
     hideSetListRowText: Boolean = false,
@@ -1379,11 +1382,12 @@ internal fun TransformingLazyColumnScope.ExerciseSetsViewer(
             .transformedHeight(this, transformationSpec)
             .graphicsLayer { with(transformationSpec) { applyContainerTransformation(scrollProgress) } }
 
+        val editableSet = rowModel.editableSet ?: rowModel.liveSet?.let { recordedSet?.invoke(it) }
         Box(
-            modifier = if (rowModel.editableSet != null && onEdit != null) {
+            modifier = if (editableSet != null && onEdit != null) {
                 rowModifier.testTag("completedSetRow").combinedClickable(
                     onLongClickLabel = stringResource(R.string.completed_set_editor_title),
-                    onLongClick = { onEdit(rowModel.editableSet) },
+                    onLongClick = { onEdit(editableSet) },
                     onClick = {}
                 )
             } else rowModifier,

@@ -2513,6 +2513,42 @@ open class WorkoutViewModel(
     }
 
 
+    fun recordedSetForEdit(state: WorkoutState.Set): SetHistory? {
+        val active = workoutState.value
+        if (active is WorkoutState.Completed || active is WorkoutState.Preparing) return null
+        if (active is WorkoutState.Set && active.currentSetDataState === state.currentSetDataState) return null
+        return executedSetsHistory.singleOrNull { row ->
+            !row.skipped && WorkoutStateQueries.matchesSetHistory(
+                row, state.set.id, state.setIndex, state.exerciseId, state.supersetRound
+            )
+        }
+    }
+
+    /** Correct the recorded interval without replaying it or advancing the workout cursor. */
+    suspend fun correctActiveWorkoutSet(expected: SetHistory, data: SetData, context: Context) {
+        require(
+            data is WeightSetData || data is BodyWeightSetData ||
+                (data is EnduranceSetData && data.hasBeenExecuted && data.endTimer > 0) ||
+                (data is TimedDurationSetData && data.hasBeenExecuted && data.endTimer in 0 until data.startTimer)
+        )
+        require(data::class == expected.setData::class && data != expected.setData)
+        withContext(dispatchers.main) {
+            sessionLifecycleMutex.withLock {
+                workoutPersistenceMutex.withLock {
+                    storeSetDataJob.get()?.join()
+                    check(currentWorkoutHistory?.isDone != true)
+                    val state = allWorkoutStates.filterIsInstance<WorkoutState.Set>().single {
+                        it.exerciseId == expected.exerciseId && it.set.id == expected.setId &&
+                            recordedSetForEdit(it) == expected
+                    }
+                    executedSetStore.upsert(expected.copy(setData = data)) { it.id == expected.id }
+                    state.currentSetData = copySetData(data)
+                }
+                pushAndStoreWorkoutData(isDone = false, context = context)
+            }
+        }
+    }
+
     fun getAllExecutedSetsByExerciseId(exerciseId: UUID): List<SetHistory> {
         // Use store's convenience method which returns an immutable snapshot
         return executedSetStore.getAllByExerciseId(exerciseId)
