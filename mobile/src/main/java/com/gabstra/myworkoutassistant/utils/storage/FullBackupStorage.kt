@@ -59,6 +59,7 @@ suspend fun createFullBackupMetadata(context: Context): FullBackup? = withContex
         val db = AppDatabase.getDatabase(context, profile.id)
         val backup = requireNotNull(createAppBackup(
             merged, db, context, allowEmpty = true, throwOnError = true, includeExerciseMovements = false,
+            owner = profile,
         ))
         ProfileBackup(
             profileId = profile.id,

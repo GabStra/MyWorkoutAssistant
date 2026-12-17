@@ -73,6 +73,7 @@ import com.gabstra.myworkoutassistant.shared.WorkoutPlan
 import com.gabstra.myworkoutassistant.shared.WorkoutStore
 import com.gabstra.myworkoutassistant.shared.WorkoutStoreRepository
 import com.gabstra.myworkoutassistant.shared.profile.Profiles
+import com.gabstra.myworkoutassistant.shared.profile.UserProfile
 import com.gabstra.myworkoutassistant.shared.compressString
 import com.gabstra.myworkoutassistant.shared.compactAppBackupArchive
 import com.gabstra.myworkoutassistant.shared.createAppBackupArchive
@@ -1006,6 +1007,7 @@ suspend fun createAppBackup(
     allowEmpty: Boolean = false,
     throwOnError: Boolean = false,
     includeExerciseMovements: Boolean = true,
+    owner: UserProfile? = null,
 ): AppBackup? {
     return withContext(Dispatchers.IO + NonCancellable) {
         try {
@@ -1037,7 +1039,8 @@ suspend fun createAppBackup(
 
             val remoteInsightsConfig = context?.let { WorkoutInsightsSettingsStore.getRemoteConfig(it) }
 
-            // Create AppBackup
+            // A full export iterates every database, not just the active profile.
+            val profile = owner ?: context?.let(Profiles::activeProfile)
             val appBackup = AppBackup(
                 workoutStore,
                 validWorkoutHistories,
@@ -1059,8 +1062,8 @@ suspend fun createAppBackup(
                     WorkoutInsightsSettingsStore.getCustomInstructions(it).trim().ifEmpty { null }
                 },
                 // Whose data this is: the id is exact, the name survives a reinstall.
-                ProfileId = context?.let { Profiles.activeProfileId(it) },
-                ProfileName = context?.let { Profiles.activeProfile(it).name },
+                ProfileId = profile?.id,
+                ProfileName = profile?.name,
                 // Deletions are durable sync state, not an omission from a compact payload.
                 PhoneDeletedHistoryIds = deletedHistoryIds
             )
