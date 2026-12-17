@@ -84,6 +84,16 @@ def _transform_scene(payload, *, placement_override=None):
                         rotation = Rotation.from_rotvec(axis / np.linalg.norm(axis) * tilt)
                     reason = 'consistent_extended_supported_stance'
         rotated = rotation.apply(points.reshape(-1, 3)).reshape(points.shape)
+        # Compose before centering. A second pass sees scenePlacement and must
+        # be a no-op. Axis-aligned support bounds cannot be yawed losslessly.
+        support = (payload.get('sourceFootSupportEvidence') or {}).get('bodySupport') or {}
+        if (not payload.get('elevatedSupportSurfaces') and not support.get('materialRegionContacts')
+                and (payload.get('canonicalExecution') or {}).get('torso') == 'sagittal'):
+            snap = _heading_snap(rotated, names)
+            if snap is not None:
+                rotation = snap * rotation
+                rotated = snap.apply(rotated.reshape(-1, 3)).reshape(points.shape)
+                reason += '+torso_lateral_snapped_to_world_axis'
     else:
         if not isinstance(placement_override, dict) or placement_override.get('version') != 1:
             raise ValueError('placement override must be a version-1 scene placement')
@@ -227,48 +237,55 @@ def _transform_scene(payload, *, placement_override=None):
 WORLD_AXIS_SNAP_TOLERANCE_DEGREES = 10.0
 
 
-def align_heading_to_world_axis(payload):
-    """Rigidly yaw a finished clip so its torso lateral lies on a world axis.
-
-    Heading is presentation, not articulation: a rotation about vertical with
-    no recentering or floor inference changes no pose, contact or timing
-    relation, and the placement record lets every fit-gauge consumer undo it.
-    The torso lateral is the pooled hip/collar/shoulder consensus; it snaps to
-    the nearest signed X or Z axis only within the tolerance. Anything else,
-    including an existing placement, is returned unchanged.
-    """
-    if payload.get('scenePlacement', {}).get('version') == 1:
-        return payload
-    if not payload.get('fixedRig') or not payload.get('frames'):
-        return payload
-    names = payload['jointNames']
+def _heading_snap(points, names):
+    """Choose one presentation yaw for the clip, never a per-frame camera."""
     lateral = []
     for part in ('hip', 'collar', 'shoulder'):
         left, right = f'left_{part}', f'right_{part}'
         if left not in names or right not in names:
             continue
-        vectors = np.array([np.subtract(f['joints'][right], f['joints'][left])
-                            for f in payload['frames']], dtype=float)
+        vectors = points[:, names.index(right)] - points[:, names.index(left)]
         vectors[:, 1] = 0.0
         lengths = np.linalg.norm(vectors, axis=1)
         vectors = vectors[lengths > 1e-9] / lengths[lengths > 1e-9, None]
         if len(vectors):
             lateral.append(vectors)
     if not lateral:
-        return payload
+        return None
     reference = np.median(lateral[0], axis=0)
     pooled = np.vstack([v * np.where(v @ reference < 0.0, -1.0, 1.0)[:, None] for v in lateral])
     consensus = np.median(pooled, axis=0)
     if np.linalg.norm(consensus) <= 1e-9:
-        return payload
+        return None
     consensus /= np.linalg.norm(consensus)
     axes = np.array([[1., 0., 0.], [-1., 0., 0.], [0., 0., 1.], [0., 0., -1.]])
     target = axes[int(np.argmax(axes @ consensus))]
     offset = np.degrees(np.arccos(np.clip(target @ consensus, -1.0, 1.0)))
     if not 1e-3 < offset <= WORLD_AXIS_SNAP_TOLERANCE_DEGREES:
-        return payload
-    yaw = np.arctan2(*(np.cross(consensus, target)[1], consensus @ target))
-    return normalize_scene_placement(payload, placement_override={
-        'version': 1, 'rotationVector': [0.0, float(yaw), 0.0],
-        'originAfterRotation': [0.0, 0.0, 0.0], 'referenceFrames': len(payload['frames']),
-        'orientationReason': 'torso_lateral_snapped_to_world_axis', 'floorInferred': False})
+        return None
+    yaw = np.arctan2(np.cross(consensus, target)[1], consensus @ target)
+    return Rotation.from_rotvec([0., yaw, 0.])
+
+
+def stationary_support_yaw(payload, points, names):
+    """Remove small common yaw drift only for a visibly supported symmetric torso."""
+    execution = payload.get('canonicalExecution') or {}
+    evidence = (payload.get('sourceFootSupportEvidence') or {}).get('bodySupportObservation') or {}
+    observed = evidence.get('observation') or {}
+    if (execution.get('torso') != 'sagittal' or execution.get('arms') != 'mirrored'
+            or execution.get('legs') != 'mirrored' or evidence.get('status') != 'observed'
+            or any(observed.get(part) != 'stationary_support' for part in ('pelvis', 'upperBack'))):
+        return None
+    angles_by_pair = []
+    for part in ('hip', 'shoulder'):
+        axis = points[:, names.index('right_' + part)] - points[:, names.index('left_' + part)]
+        if not np.isfinite(axis).all() or np.any(np.hypot(axis[:, 0], axis[:, 2]) < 1e-8):
+            return None
+        angles_by_pair.append(np.arctan2(axis[:, 0], axis[:, 2]))
+    angles = np.asarray(angles_by_pair)
+    relative = angles - angles[0, 0]
+    relative = np.arctan2(np.sin(relative), np.cos(relative))
+    if (np.ptp(relative) > np.deg2rad(3.) or
+            np.max(np.abs(relative[0] - relative[1])) > np.deg2rad(.1)):
+        return None
+    return np.median(relative) - relative.mean(axis=0)

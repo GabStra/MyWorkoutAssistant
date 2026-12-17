@@ -20,12 +20,13 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 if str(REPOSITORY_ROOT) not in sys.path:
     sys.path.insert(0, str(REPOSITORY_ROOT))
 
+from workout_generator_pkg.exercise_variants import resolve_exercise_variants
 from exercise_motion_pkg.artifact_state import (
     build_packaged_artifact_state,
     validate_artifact_state,
 )
 from exercise_motion_pkg.review_window import validate_final_output_review_window
-from exercise_motion_pkg.acceptance import source_selection_clearance_is_current
+from exercise_motion_pkg.acceptance import postprocess_geometry_rejections, source_selection_clearance_is_current
 from exercise_motion_pkg.bake_and_rank import (
     SOURCE_SELECTION_POLICY_VERSION,
     source_selection_clearance_for_workspace,
@@ -320,6 +321,14 @@ def _validated_selected_movement_snapshot(
             f"{observed_policy_version!r} is not current "
             f"(expected {EXERCISE_MOTION_CONTRACT_POLICY_VERSION})"
         )
+    failures = postprocess_geometry_rejections(movement_payload, selected_contract)
+    if failures:
+        raise ValueError(f"Selected movement failed final geometry checks: {failures}: {selected_path}")
+    if movement_payload.get("nativeFootGeometry"):
+        from exercise_motion_pkg.bake_and_rank import _selected_section_bake_code_digest
+        from exercise_motion_pkg.acceptance import selected_bake_code_problem
+        if selected_bake_code_problem(movement_payload, _selected_section_bake_code_digest()["sha256"]):
+            raise ValueError(f"Selected movement requires current post-processing: {selected_path}")
     clearance = selected.get("sourceSelectionClearance")
     selected_source_value = selected.get("selectedInputVideoPath")
     selected_source_path = Path(str(selected_source_value)) if selected_source_value else None
@@ -695,7 +704,7 @@ def main() -> int:
     summary_path = Path(args.motion_summary_json).resolve()
     output_path = Path(args.output_json).resolve()
 
-    workout_plan_package = load_json_file(package_path)
+    workout_plan_package = resolve_exercise_variants(load_json_file(package_path), in_place=True)
     if not isinstance(workout_plan_package, dict):
         raise ValueError("Workout-plan package JSON root must be an object.")
 

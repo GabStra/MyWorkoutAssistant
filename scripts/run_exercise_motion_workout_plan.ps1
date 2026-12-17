@@ -3417,6 +3417,19 @@ function Get-ExpectedSourceClearanceContractSha256 {
     return [string]$WorkItem.currentContractSha256
 }
 
+function Test-RetainedReviewBinding {
+    param([object]$Marker, [object]$Artifacts)
+
+    if (-not $Marker.selectedManifestSha256 -or
+        $Marker.selectedManifestSha256 -ne (Get-FileHash -LiteralPath $Artifacts.SelectionPath -Algorithm SHA256).Hash) {
+        return $false
+    }
+    # A rejected selection need not have an exportable skeleton.
+    if ($Marker.status -ne 'valid') { return $true }
+    return $Marker.artifactIdentity.skeletonSha256 -and
+        $Marker.artifactIdentity.skeletonSha256 -eq (Get-FileHash -LiteralPath $Artifacts.WearSkeletonFiles[0].FullName -Algorithm SHA256).Hash
+}
+
 function Get-ExistingSelectedSummary {
     param([object]$WorkItem)
 
@@ -3447,8 +3460,7 @@ function Get-ExistingSelectedSummary {
     if (Test-Path -LiteralPath $revalidationPath) {
         try {
             $candidateRevalidation = Get-Content -LiteralPath $revalidationPath -Raw | ConvertFrom-ReconstructionJson
-            $matchesSelection = -not ($candidateRevalidation.PSObject.Properties.Name -contains 'selectedManifestSha256') -or
-                $candidateRevalidation.selectedManifestSha256 -eq (Get-FileHash -LiteralPath $selectionPath -Algorithm SHA256).Hash
+            $matchesSelection = Test-RetainedReviewBinding -Marker $candidateRevalidation -Artifacts $artifacts
             if (-not $matchesSelection) { return $null }
             if (
                 $matchesSelection -and
@@ -3464,7 +3476,7 @@ function Get-ExistingSelectedSummary {
     if ((Test-Path -LiteralPath $revalidationPath) -and $null -eq $currentRevalidation) {
         return $null
     }
-    if ($currentRevalidation -and $currentRevalidation.status -ne "valid") {
+    if (-not $currentRevalidation -or $currentRevalidation.status -ne "valid") {
         return $null
     }
     $bakeSelectionManifestPath = Join-Path $WorkItem.exerciseWorkspace "bake\selection_manifest.json"
@@ -3503,6 +3515,21 @@ function Get-ExistingSelectedSummary {
         @()
     }
 
+    # Apply the same source, fit, render and byte-identity checks at resume
+    # as at publication. A stale selection must not count as a completed job.
+    $verifySelection = @'
+import sys
+from pathlib import Path
+from scripts.build_workout_plan_movement_package import _validated_selected_movement_snapshot
+manifest, skeleton = map(Path, sys.argv[1:])
+_validated_selected_movement_snapshot(skeleton, {"selectionManifestPath": str(manifest)},
+                                      summary_path=manifest, summary={})
+'@
+    & $PythonCommand -c $verifySelection $selectionPath $wearSkeletonFiles[0].FullName
+    if ($LASTEXITCODE -ne 0) {
+        Write-Warning "Retained movement failed current package validation: $selectionPath"
+        return $null
+    }
     $selectedResultOutputs = @()
     for ($index = 0; $index -lt $wearSkeletonFiles.Count; $index += 1) {
         $manifestOption = if ($index -lt $manifestSelectedOptions.Count) { $manifestSelectedOptions[$index] } else { $null }
@@ -3571,12 +3598,11 @@ function Test-SelectionNeedsPolicyReaudit {
         [int]$selection.selectionValidationPolicyVersion -ge $SelectionValidationPolicyVersion
     $revalidationPath = Join-Path $artifacts.SelectedOutputDir "revalidation.json"
     if (-not (Test-Path -LiteralPath $revalidationPath)) {
-        return -not $manifestCurrent
+        return $true
     }
     try {
         $marker = Get-Content -LiteralPath $revalidationPath -Raw | ConvertFrom-ReconstructionJson
-        $shaOk = -not ($marker.PSObject.Properties.Name -contains "selectedManifestSha256") -or
-            $marker.selectedManifestSha256 -eq (Get-FileHash -LiteralPath $artifacts.SelectionPath -Algorithm SHA256).Hash
+        $shaOk = Test-RetainedReviewBinding -Marker $marker -Artifacts $artifacts
         if (-not $shaOk) {
             return $true
         }
@@ -3636,9 +3662,7 @@ function Invoke-SelectionPolicyReaudit {
 
     # Refresh stale selection session state by re-auditing the retained
     # artifacts under the current quality policy (the shared library
-    # revalidation flow), so reuse is decided by a current audit instead of
-    # silently discarding validated selections. Failures fall back to the
-    # recorded markers, which is never worse than skipping the re-audit.
+    # revalidation flow). Never reuse stale markers after an audit failure.
     $reportPath = Join-Path $resolvedWorkspaceRoot "exercise_library_reuse_revalidation_report.json"
     Write-Host ("Revalidating {0} retained selection(s) under the current quality policy before reuse." -f $ExerciseSlugs.Count)
     $reauditArguments = [string[]]@(
@@ -3661,7 +3685,7 @@ function Invoke-SelectionPolicyReaudit {
         exit 130
     }
     if ($reauditExitCode -ne 0) {
-        Write-Warning ("Selection re-audit exited with code {0}; reuse falls back to the recorded markers." -f $reauditExitCode)
+        throw ("Selection re-audit failed with code {0}; retained artifacts preserved, reuse blocked." -f $reauditExitCode)
     }
 }
 

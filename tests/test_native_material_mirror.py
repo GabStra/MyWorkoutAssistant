@@ -164,3 +164,22 @@ def test_real_asymmetry_and_shared_ownership_are_untouched():
             rig, rig['contactFootTracks'], payload['canonicalExecution'])
         assert changed is False
         assert rig['materialFrames'] == before
+
+
+def test_bilateral_image_rays_do_not_observe_roll_of_uncalibrated_shoe():
+    payload = _payload(left_axis=(.2, .98, 0), right_active=False)
+    rig = payload['fixedRig']
+    evidence = {'footPatchEvidence': {'feet': {
+        'left': {'rayObservations': [{}], 'reason': 'no_observed_stance_calibration',
+                 'states': ['unknown'] * 3},
+        'right': {'rayObservations': [{}], 'observedSolePlane': {'available': True}},
+    }}}
+    original = copy.deepcopy(evidence)
+    assert apply_canonical_material_reference_mirror(
+        rig, {}, payload['canonicalExecution'], support_evidence=evidence)
+    assert evidence == original
+    axes = material_axes(rig, np.arange(3))
+    np.testing.assert_allclose(axes['left'][0], _mirrored_right_axis(axes['right'][0], [1., 0., 0.]))
+    evidence['contacts'] = [{'jointName': 'left_foot'}]
+    assert not apply_canonical_material_reference_mirror(
+        rig, {}, payload['canonicalExecution'], support_evidence=evidence)

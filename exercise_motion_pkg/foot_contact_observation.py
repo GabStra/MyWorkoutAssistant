@@ -742,6 +742,86 @@ def _materialize_foot_patch_contacts(
     return contacts
 
 
+def recover_missing_heel_vectors(patch, pose, video):
+    """Retry missing heel landmarks on a person crop without inferring contact."""
+    feet = patch.get('feet') or {}
+    missing = [side for side, data in feet.items()
+               if side in ('left', 'right') and isinstance(data, dict) and data.get('rayObservations')
+               and data.get('states') and len(data['states']) == len(patch.get('sourceTimesSec') or ())
+               and not data.get('heelImageObservations')
+               and data.get('reason') == 'no_observed_stance_calibration']
+    if (not missing or not video or not pose or not _model_asset_path().is_file()
+            or patch.get('sourceTimeOriginSec') != 0
+            or foot_patch_pose_binding_failure(patch, pose)
+            or _sha256_file(video) != patch.get('sourceVideoSha256')):
+        return patch
+    width, height = patch['imageWidth'], patch['imageHeight']
+    xs = [joint[0] for frame in pose['frames'] for joint in frame['joints'].values()
+          if joint and np.isfinite(joint[0])]
+    if not xs or width <= height:
+        return patch
+    import copy
+    import cv2
+    import mediapipe as mp
+    left = max(0, min(round(width * (min(xs) + max(xs)) / 2 - height / 2), width - height))
+    model = _model_asset_path()
+    options = mp.tasks.vision.PoseLandmarkerOptions(
+        base_options=mp.tasks.BaseOptions(model_asset_path=str(model)),
+        running_mode=mp.tasks.vision.RunningMode.IMAGE, num_poses=1)
+    times = patch['sourceTimesSec']
+    needed = {row['sourceFrameIndex'] for side in missing for row in feet[side]['rayObservations']}
+    frames = [{'timeSeconds': t, 'joints': {}} for t in times]
+    capture = cv2.VideoCapture(str(video))
+    try:
+        fps = capture.get(cv2.CAP_PROP_FPS)
+        if fps <= 0 or not np.allclose(times, np.arange(len(times)) / fps, rtol=0, atol=1e-6):
+            return patch
+        with mp.tasks.vision.PoseLandmarker.create_from_options(options) as detector:
+            for index in range(len(times)):
+                ok, image = capture.read()
+                if not ok or image.shape[:2] != (height, width):
+                    return patch
+                if index not in needed:
+                    continue
+                rgb = cv2.cvtColor(image[:, left:left + height], cv2.COLOR_BGR2RGB)
+                result = detector.detect(mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb))
+                if result.pose_landmarks:
+                    for name, landmark in LANDMARKS.items():
+                        point = result.pose_landmarks[0][landmark]
+                        frames[index]['joints'][name] = {
+                            'image': [(left + height * point.x) / width, point.y],
+                            'confidence': min(point.visibility, point.presence)}
+    finally:
+        capture.release()
+    recovered = copy.deepcopy(patch)
+    model_digest = _sha256_file(model)
+    for side in missing:
+        rays = {row['sourceFrameIndex']: row for row in feet[side]['rayObservations']}
+        rows = _heel_image_observations(frames=frames, side=side, source_origin=0.,
+            image_width=width, image_height=height, states=feet[side]['states'])
+        for row in rows:
+            index = row['sourceFrameIndex']
+            ray = rays.get(index)
+            joints = frames[index]['joints']
+            ankle, toe = joints[side + '_ankle'], joints[side + '_toe']
+            if (not ray or ankle['confidence'] < .8
+                    or abs(ray['sourceTimeSec'] - times[index]) > 1e-6):
+                continue
+            axes = np.array([width, height])
+            matches = [_source_pose_ankle_association(
+                ankle['image'], toe['image'], ray.get(key), axes)
+                for key in ('referenceAnkleImagePoint', 'sourceAnkleImagePoint')]
+            matches.append(_source_pose_ankle_association(
+                toe['image'], ankle['image'], ray.get('sourceToeImagePoint'), axes))
+            if not all(match and match['passed'] for match in matches):
+                continue
+            row['measurementBasis'] = 'mediapipe_person_crop'
+            row['cropPixels'] = [left, 0, height, height]
+            row['modelSha256'] = model_digest
+            recovered['feet'][side].setdefault('heelImageObservations', []).append(row)
+    return recovered
+
+
 def _heel_image_observations(
     *, frames, side, source_origin, image_width, image_height, states,
     stationary_groups_by_frame=None,

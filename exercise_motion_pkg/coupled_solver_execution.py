@@ -2619,6 +2619,12 @@ def supervise_observed_solve(problem, initial, bounds, deadline, subdivisions,
                       infeasibilityProven=False,
                       stopReason="worker_failure" if outcome == "completed" else outcome,
                       workerReturnCode=code, admission="not_completed")
+        if outcome == "completed" and code:
+            log = directory / "worker.log"
+            if log.is_file():
+                with log.open("rb") as stream:
+                    stream.seek(max(0, stream.seek(0, 2) - 1200))
+                    report["workerError"] = stream.read().decode("utf-8", errors="replace").strip()
         # A terminated process cannot return its aggregate timings. Recover
         # completed phases from the journal, without deserializing a pose as
         # a result or treating a partial phase as complete.

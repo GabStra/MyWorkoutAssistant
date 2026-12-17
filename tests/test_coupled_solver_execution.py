@@ -1314,6 +1314,7 @@ _main()
         assert report["stopReason"] == "worker_failure"
         assert report["workerReturnCode"] != 0
         assert "deliberate worker failure" in (tmp_path / "worker.log").read_text()
+        assert "deliberate worker failure" in report["workerError"]
 
 
 def _production_dependency_fixture(cyclic):

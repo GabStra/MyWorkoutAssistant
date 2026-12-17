@@ -1804,6 +1804,13 @@ def validate_rig_playback(payload, *, subdivisions=4, dense_margins_out=None,
         payload, points, cursors, floor_limit=PLAYBACK_FLOOR_LIMIT_METERS,
         contact_limit=PLAYBACK_CONTACT_LIMIT_METERS, dense_margins_out=dense_margins,
         _sampled_geometry=dense_material_geometry)
+    feco = (payload.get('sourceFootSupportEvidence') or {}).get('fecoContact')
+    if feco:
+        from .feco_contact import validate_contact
+        contact = validate_contact(payload, points, cursors, feco, PLAYBACK_CONTACT_LIMIT_METERS,
+                                   native_side_axes)
+        material_shoes['fecoContact'] = contact
+        material_shoes['passed'] = material_shoes['passed'] and contact['passed']
     native_stationary_material = {'applicable': False, 'passed': True}
     if native_side_axes is not None:
         from .contact_interpolation import (

@@ -1447,7 +1447,7 @@ def _region_material_states_for_frames(evidence, side, frame_count):
     return [str(state).casefold() for state in states]
 
 
-def _material_region_episodes(evidence, side):
+def _material_region_episodes(evidence, side, *, toe_anchors=False, refuted=None):
     """Collect verified region material episodes for one side from their owners."""
     from .source_support_tracking import material_episode_scene_registered
 
@@ -1463,12 +1463,23 @@ def _material_region_episodes(evidence, side):
         if not isinstance(container, dict):
             continue
         container_digest = str(container.get('sourceVideoSha256') or '').casefold()
+        if digest and container_digest and digest != container_digest:
+            continue
         for row in container.get('episodes') or ():
             if not isinstance(row, dict):
                 continue
             role = str(row.get('regionRole') or '')
             if role not in {'forefoot', 'heel'} or row.get('side') != side:
                 continue
+            if toe_anchors:
+                if (role != 'forefoot' or row.get('contactState') != 'toe_only'
+                        or not digest or digest != container_digest
+                        or row.get('sourceVideoSha256') != digest):
+                    continue
+                if row.get('status') == 'failed' or row.get('passed') is False:
+                    if refuted is not None:
+                        refuted.append(row)
+                    continue
             if row.get('status') != 'verified' or row.get('passed') is not True:
                 continue
             if row.get('regionStationary') is not True:
@@ -1604,7 +1615,7 @@ def infer_source_guided_material_trajectory(
     }
 
 
-def _material_region_support_runs(evidence, side, count):
+def _material_region_support_runs(evidence, side, count, *, episodes=None):
     """Infer region runs whose registered shoe texture stayed approximately planted.
 
     This is independent of ankle stationarity: a rolling foot moves the ankle
@@ -1624,7 +1635,8 @@ def _material_region_support_runs(evidence, side, count):
     if frame_count <= 0:
         diagnostic['reason'] = 'frame_count_invalid'
         return [], diagnostic
-    episodes = _material_region_episodes(evidence, side)
+    if episodes is None:
+        episodes = _material_region_episodes(evidence, side)
     if not episodes:
         diagnostic['reason'] = 'no_verified_region_material_episode'
         return [], diagnostic
@@ -1636,6 +1648,13 @@ def _material_region_support_runs(evidence, side, count):
         'forefoot': {'toe_only', 'forefoot', 'full_sole'},
         'heel': {'heel_only', 'full_sole'},
     }
+    # Episode bounds are on the detector clock, not the selected loop's
+    # clock. Crops, repeated exposures and synthetic gaps must not acquire
+    # support from a numerically coincident source frame.
+    indices = evidence.get('_fitFrameStateIndices')
+    if indices is not None and (not isinstance(indices, list) or len(indices) != frame_count):
+        diagnostic['reason'] = 'invalid_material_frame_mapping'
+        return [], diagnostic
     intervals = []
     for row in episodes:
         try:
@@ -1644,14 +1663,18 @@ def _material_region_support_runs(evidence, side, count):
         except (KeyError, TypeError, ValueError, OverflowError):
             continue
         role = str(row['regionRole'])
-        if not (0 <= start <= end < frame_count):
+        if start < 0 or end - start + 1 < REGION_MATERIAL_MIN_FRAMES:
             continue
-        if end - start + 1 < REGION_MATERIAL_MIN_FRAMES:
-            continue
-        window = states[start:end + 1]
-        if 'airborne' in window or not any(state in naming[role] for state in window):
-            continue
-        intervals.append((start, end, role, row))
+        if indices is None:
+            spans = [(start, end)] if end < frame_count else []
+        else:
+            spans = _contiguous_runs([
+                type(index) is int and start <= index <= end for index in indices])
+        for first, last in spans:
+            window = states[first:last + 1]
+            if 'airborne' in window or not any(state in naming[role] for state in window):
+                continue
+            intervals.append((first, last, role, row))
     if not intervals:
         diagnostic['reason'] = 'no_qualified_region_material_interval'
         return [], diagnostic
@@ -1715,6 +1738,34 @@ def _material_region_support_runs(evidence, side, count):
     if not runs:
         diagnostic['reason'] = 'no_qualified_region_material_run'
     return runs, diagnostic
+
+
+def registered_forefoot_coverage(evidence, side):
+    """Fit frames with matching scene-registered toe material, never ankle pins."""
+    count = evidence.get('_fitFrameCount')
+    patch = evidence.get('footPatchEvidence') or {}
+    digest = evidence.get('sourceVideoSha256')
+    indices = evidence.get('_fitFrameStateIndices')
+    if (side not in ('left', 'right') or not digest or digest != patch.get('sourceVideoSha256')
+            or not isinstance(indices, list) or not indices or len(indices) != count):
+        return None
+    # Require explicit source identity on both the measurement and its owner.
+    # An unregistered or refuted measurement cannot be rescued by overlap.
+    confirmed = np.zeros(count, dtype=bool)
+    refuted = np.zeros(count, dtype=bool)
+    states = _region_material_states_for_frames(evidence, side, count)
+    if not states:
+        return None
+    failed = []
+    episodes = _material_region_episodes(evidence, side, toe_anchors=True, refuted=failed)
+    runs, _ = _material_region_support_runs(evidence, side, count, episodes=episodes)
+    for run in runs:
+        confirmed[run['startFrame']:run['endFrame'] + 1] = True
+    for row in failed:
+        first, last = row.get('startFrame'), row.get('endFrame')
+        if type(first) is int and type(last) is int:
+            refuted |= np.array([type(i) is int and first <= i <= last for i in indices])
+    return confirmed & ~refuted & (np.asarray(states) == 'toe_only')
 
 
 def qualified_stationary_support_runs(evidence, side, count):

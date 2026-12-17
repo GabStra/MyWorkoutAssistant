@@ -1,0 +1,79 @@
+from exercise_motion_pkg.body_support_observation import _contact_timeline_candidates
+from exercise_motion_pkg.feco_review import dense_review_evidence
+
+
+def test_dense_disagreement_adds_only_a_review_point_without_claiming_stationarity():
+    times = [i / 30 for i in range(7)]
+    pose = {"coordinateSpace": "normalized_image_xy", "frames": [
+        {"sourceTimeSec": t, "joints": {"left_ankle": [.4, .8], "left_heel": [.38, .82],
+                                        "left_toe": [.46, .82]},
+         "jointConfidence": {"left_ankle": .95, "left_heel": .95, "left_toe": .95}}
+        for t in times]}
+    patch = {"sourceTimesSec": times, "sourceTimeBasis": "absolute_source_video",
+             "feet": {"left": {"states": ["unknown"] + ["full_sole"] * 6}}}
+    evidence = {"footPatchEvidence": patch}
+    rows = [{"heel": 30, "toes": 91, "sole": 35} for _ in times]
+    dense = {"feet": {"left": rows}, "regionSizes": {"heel": 30, "toes": 91, "sole": 35}}
+    baseline = _contact_timeline_candidates(pose, evidence)
+    assert [r["poseFrameIndex"] for r in baseline] == [0]
+    rows[2]["heel"] = 0
+    rows[3] = None
+    rows[4]["heel"] = 1
+    assert _contact_timeline_candidates(pose, evidence, dense=dense) == baseline
+    rows[5]["heel"] = 2
+    augmented = _contact_timeline_candidates(pose, evidence, dense=dense)
+    assert augmented[:-1] == baseline
+    assert augmented[-1]["poseFrameIndex"] == 4
+    assert augmented[-1]["sourceTrackStationary"] is False
+    assert augmented[-1]["reviewOnly"] is True
+
+
+def test_dense_receipt_cannot_cross_source_identity(tmp_path, monkeypatch):
+    monkeypatch.setenv("MWA_FECO_HOME", str(tmp_path))
+    steps = []
+    pose = {"sourceVideoSha256": "another", "coordinateSpace": "normalized_image_xy"}
+    assert dense_review_evidence(tmp_path / "source.mp4", pose, "actual", steps) is None
+    assert steps == ["feco_unbound_pose"]
+
+
+def test_bilateral_contact_preserves_release_and_requires_evidence_on_each_side(monkeypatch):
+    import pytest
+    from exercise_motion_pkg import feco_contact
+
+    full = {'heel': 30, 'sole': 35, 'toes': 91}
+    dense = {'regionSizes': full, 'feet': {
+        'left': [full, full, dict(full, heel=0), full],
+        'right': [full] * 4}}
+    monkeypatch.setattr(feco_contact, 'dense_review_evidence', lambda *args: dense)
+    pose = {'sourceVideoSha256': 'source', 'frames': [
+        {'sourceTimeSec': index / 30., 'jointConfidence': {'right_ankle': 1.},
+         'joints': {'right_ankle': [.2, .7]}} for index in range(4)]}
+    receipt = feco_contact.measure_contact(None, pose, {}, {'legs': 'mirrored'})
+    assert receipt['fullSole'] == {'right': 'dense_full_contact'}
+    assert receipt['sides']['left']['fullFrames'] == 3
+    assert not feco_contact.validate_contact({}, None, None, receipt, .003)['passed']
+    dense['feet']['left'] = [None] * 4
+    with pytest.raises(ValueError, match='feco_left_foot_unobserved'):
+        feco_contact.measure_contact(None, pose, {}, {})
+
+
+def test_contact_requires_heel_and_forefoot_at_each_sample_and_rejects_sliding(monkeypatch):
+    import numpy as np
+    from exercise_motion_pkg import feco_contact
+
+    payload = {'fixedRig': {'materialFrames': {}}, 'jointNames': [],
+               'renderFloorY': 0., 'nativeFootGeometry': {}}
+    evidence = {'fullSole': {'left': 'dense_full_contact', 'right': 'dense_full_contact'},
+                'stationary': ['left', 'right']}
+    vertices = {side: np.zeros((8, 6, 3)) for side in ('left', 'right')}
+    monkeypatch.setattr(feco_contact, 'sole_vertices', lambda *args: vertices[args[-1]])
+
+    def check():
+        return feco_contact.validate_contact(payload, np.zeros(8), None, evidence, .003, axes={})
+
+    assert check()['passed']
+    vertices['right'][3, 0, 1] = .04
+    assert not check()['passed']
+    vertices['right'].fill(0.)
+    vertices['left'][4, :, 2] = .01
+    assert not check()['passed']

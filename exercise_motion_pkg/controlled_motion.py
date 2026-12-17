@@ -3715,6 +3715,9 @@ def invalidate_changed_controlled_motion_receipt(payload):
 
 
 def can_reuse_controlled_motion(payload):
+    from .feco_contact import missing_bilateral_evidence
+    if missing_bilateral_evidence(payload):
+        return False
     from .support_geometry import validate_support_geometry, validate_supported_shoe_orientation
     from .support_alignment import validate_payload_alignment
     from .contact_constraints import source_support_mapping_unresolved
@@ -19513,6 +19516,7 @@ def _prepare_source_projection_fit_constraints(
                     stationary_sides.add(str(joint_name).split('_', 1)[0])
         if (payload.get('canonicalExecution') or {}).get('stance') == 'stationary_bilateral':
             stationary_sides.update(('left', 'right'))
+        feco = (payload.get('sourceFootSupportEvidence') or {}).get('fecoContact') or {}
         stationary_ray_groups = {}
         side_has_dynamic_state = any(
             item['state'] in ('toe_only', 'heel_only', 'airborne')
@@ -19527,7 +19531,7 @@ def _prepare_source_projection_fit_constraints(
             group_key = ray.get('stationaryAnchorGroupId')
             if group_key is not None and ray['state'] != 'full_sole':
                 group_key = None
-            if group_key is None and side_is_stationary_stance:
+            if group_key is None and (side_is_stationary_stance or motion_side in feco.get('stationary', ())):
                 group_key = f'__stationary_full_sole__:{motion_side}'
             if group_key is not None:
                 stationary_ray_groups.setdefault(group_key, []).append(ray)
@@ -19581,12 +19585,22 @@ def _prepare_source_projection_fit_constraints(
                     sole_normal = np.asarray(contact['normal'], dtype=float)
                     break
             flat_sole_normal = np.asarray([0., 1., 0.], dtype=float) if sole_normal is None else sole_normal
+        # Continuous material contact fixes pitch, not heading. Calibrate
+        # against the same flat source shoe, never against a fitted pose.
+        if motion_side in feco.get('fullSole', {}) and flat_sole_normal is None:
+            flat_sole_normal = np.array([0., 1., 0.])
+            full_sole_rays_for_gauge = side_rays
         from .native_foot_geometry import promote_native_foot_geometry
         resolved_foot_geometry = (
             payload.get('nativeFootGeometry') or promote_native_foot_geometry(payload) or {}
         )
+        gauge_frames = frames
+        if (set(feco.get('stationary', ())) == {'left', 'right'}
+                and (payload.get('canonicalExecution') or {}).get('legs') == 'mirrored'):
+            from .feco_contact import mirrored_source_gauge
+            gauge_frames = mirrored_source_gauge(frames)
         gauge = _source_material_gauge_bias(
-            frames, names,
+            gauge_frames, names,
             full_sole_rays_for_gauge if flat_sole_normal is not None else side_rays,
             projection,
             resolved_foot_geometry.get('sides'),
@@ -19624,7 +19638,8 @@ def _prepare_source_projection_fit_constraints(
                     and interval.get('contactMotion') == 'stationary'
                     for interval in intervals
                 )
-                if unreliable and not has_stance_reference:
+                if (unreliable and not has_stance_reference
+                        and motion_side not in feco.get('fullSole', {})):
                     source_foot_ray_observations[:] = [
                         ray for ray in source_foot_ray_observations
                         if id(ray) not in unreliable]
@@ -27916,23 +27931,23 @@ def _fit_controlled_motion(payload, *, max_evaluations=None, timeout_seconds=Non
 def _qualify_toe_only_fit_anchors(evidence):
     """Keep toe-only support height without inventing a fixed world-space point.
 
-    A toe patch identifies the supported shoe region, but image-space patch
-    stationarity alone does not establish that the toe stayed at one world
-    position. Only a scene-registered material-stationarity proof attached to
-    that exact contact may authorize an XYZ anchor. The fit-local downgrade
-    leaves contact timing, floor height, and independent articulation intact.
+    Stationary toe contacts require either inline scene registration or
+    matching registered forefoot tracks on the selected source clock. These
+    authorize a fit constraint, not an observation of world coordinates.
     """
     if not isinstance(evidence, dict):
         return evidence
     from copy import deepcopy
     from .source_support_tracking import material_episode_scene_registered
+    from .contact_constraints import registered_forefoot_coverage, _contiguous_runs
 
     result = deepcopy(evidence)
+    coverage = {}
     for key in ('contacts', 'supportContacts'):
         contacts = result.get(key)
         if not isinstance(contacts, list):
             continue
-        for contact in contacts:
+        for contact in list(contacts):
             if (not isinstance(contact, dict)
                     or contact.get('supportKind') != 'observed_foot_patch'
                     or contact.get('contactState') != 'toe_only'
@@ -27943,6 +27958,32 @@ def _qualify_toe_only_fit_anchors(evidence):
                     and material.get('passed') is True
                     and material_episode_scene_registered(material)):
                 continue
+            joint = contact.get('jointName')
+            if (joint in ('left_foot', 'right_foot') and material is None
+                    and contact.get('contactMotion') == 'stationary'
+                    and not contact.get('allowSliding') and not contact.get('reviewOnly')
+                    and contact.get('surfaceKind') == 'ground'
+                    and contact.get('_fitFrameRuns')
+                    and contact.get('_fitFrameCount') == evidence.get('_fitFrameCount')):
+                side = joint.split('_')[0]
+                if side not in coverage:
+                    coverage[side] = registered_forefoot_coverage(evidence, side)
+                verified = coverage[side]
+                if verified is not None:
+                    active = np.zeros_like(verified)
+                    for first, last in contact['_fitFrameRuns']:
+                        if 0 <= first <= last < len(active):
+                            active[first:last + 1] = True
+                    supported = _contiguous_runs(active & verified)
+                    if supported:
+                        remaining = _contiguous_runs(active & ~verified)
+                        if remaining:
+                            contacts.append({**contact, '_fitFrameRuns': remaining,
+                                             'verticalOnly': True, '_fitStationarityAuthority':
+                                             'toe_only_height_without_scene_registered_material_anchor'})
+                        contact['_fitFrameRuns'] = supported
+                        contact['_fitStationarityAuthority'] = 'registered_forefoot_material'
+                        continue
             contact['verticalOnly'] = True
             contact['_fitStationarityAuthority'] = (
                 'toe_only_height_without_scene_registered_material_anchor')
@@ -30333,6 +30374,12 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         report['supportInitializationStrategy'] = 'immutable_candidate_no_seed_repair'
     # Angular authority remains the immutable, explicitly contact-conditioned source.
     # Support placement owns separate anatomy/material reference geometry.
+    feco_support = (payload.get('sourceFootSupportEvidence') or {}).get('fecoContact') or {}
+    if feco_support.get('fullSole') and native_foot_tracks is None and not np.any(pinned):
+        from .feco_contact import condition_reference
+        support_articulation_reference = condition_reference(
+            support_articulation_reference, names, payload['nativeFootGeometry'], feco_support['fullSole'])
+        report['fecoArticulationReference'] = feco_support['fullSole']
     gate_articulation_reference = support_articulation_reference.copy()
     if (payload.get('loop') or {}).get('enabled'):
         from .loop_cycles import cycle_boundary_motion_metrics
@@ -37744,6 +37791,38 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                                  'reason': 'mirrored_arm_construction_unavailable',
                                  'mirroredArmConstructionError': str(error)}
         result = rig.decode(rig.initial)
+        if (canonical_projection_applied and validation_candidate is None
+                and not np.any(pinned) and native_foot_tracks is None
+                and not support_gauge_anchors):
+            from .scene_placement import stationary_support_yaw
+            yaw = stationary_support_yaw(payload, result, names)
+            if yaw is not None:
+                # The root is the pelvis. Leave every local joint, root
+                # translation and sample time untouched before full validation.
+                slot = 3 + 3 * fixed_rig_payload['rotationJointNames'].index('pelvis')
+                from scipy.spatial.transform import Rotation
+                root_rotations = Rotation.from_rotvec(rig.initial[:, slot:slot+3])
+                rig.initial[:, slot:slot+3] = (
+                    Rotation.from_euler('y', yaw[:, None]) * root_rotations).as_rotvec()
+                result = rig.decode(rig.initial)
+                report['stationarySupportYawRangeDegrees'] = float(np.rad2deg(np.ptp(yaw)))
+        feco_sides = ((payload.get('sourceFootSupportEvidence') or {}).get('fecoContact')
+                      or {}).get('fullSole')
+        if (feco_sides and allow_repairs and validation_candidate is None
+                and native_foot_tracks is None and not np.any(pinned)
+                and 'materialFrames' in fixed_rig_payload):
+            from .feco_contact import level_soles, plant_ankles
+            fixed_rig_payload['coordinates'] = rig.initial.tolist()
+            stationary = feco_support.get('stationary', ())
+            if stationary:
+                rig.initial[:] = plant_ankles(
+                    fixed_rig_payload, result, stationary,
+                    (payload.get('canonicalExecution') or {}).get('legs') == 'mirrored')
+                result = rig.decode(rig.initial)
+                fixed_rig_payload['coordinates'] = rig.initial.tolist()
+            rig.initial[:] = level_soles(
+                fixed_rig_payload, result, payload['nativeFootGeometry'], feco_sides, stationary)
+            result = rig.decode(rig.initial)
         if canonical_projection_applied:
             contact_targets, _, inferred_target_report = (
                 _propagate_inferred_mirrored_contact_targets(
@@ -38885,6 +38964,10 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         mirrored_shoe_sides = finalize_candidate_pose(
             candidate, candidate_points,
             canonicalize_reference=(validation_candidate is None or candidate_repair))
+        if (feco_sides and validation_candidate is None and candidate.get('renderFloorY') is None
+                and not candidate.get('elevatedSupportSurfaces')):
+            from .feco_contact import infer_contact_floor
+            candidate['renderFloorY'] = infer_contact_floor(candidate, candidate_points, feco_sides)
         if mirrored_shoe_sides:
             report['canonicalShoeOrientation'] = {
                 'modelAuthority': True,
@@ -38916,8 +38999,6 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 candidate, placement_override=retained_placement)
         elif validation_candidate is None:
             candidate = normalize_scene_placement(candidate)
-            from .scene_placement import align_heading_to_world_axis
-            candidate = align_heading_to_world_axis(candidate)
         # Absence of scenePlacement is itself the immutable candidate's gauge.
         # Choosing a new bounds-centred placement here changes its coordinates,
         # floor and source bindings after the exact proposal was measured.

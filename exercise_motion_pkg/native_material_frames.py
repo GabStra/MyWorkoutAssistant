@@ -313,6 +313,22 @@ def _mirrored_model_side(tracks, support_evidence=None):
         side: len((feet.get(side) or {}).get('rayObservations') or ())
         for side in ('left', 'right')
     }
+    # An ankle-to-toe image ray constrains heading, not roll around that
+    # axis. For an uncalibrated side with no contact ownership, infer only
+    # the material basis from the opposite observed patch. Keep both sets
+    # of rays and all inferred/observed contact facts for final validation.
+    for model, observed in (('left', 'right'), ('right', 'left')):
+        unknown = feet.get(model) or {}
+        opposite = feet.get(observed) or {}
+        if (unknown.get('reason') == 'no_observed_stance_calibration'
+                and unknown.get('states') and set(unknown['states']) == {'unknown'}
+                and not unknown.get('observedSolePlane')
+                and opposite.get('observedSolePlane')
+                and ray_counts[observed] and ray_counts[model]
+                and not any(row.get('jointName') in (model + '_ankle', model + '_foot')
+                            for key in ('contacts', 'supportContacts')
+                            for row in support_evidence.get(key) or ())):
+            return model, observed
     if ray_counts['left'] > 0 and ray_counts['right'] == 0:
         return 'right', 'left'
     if ray_counts['right'] > 0 and ray_counts['left'] == 0:

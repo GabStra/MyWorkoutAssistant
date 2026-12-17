@@ -1128,7 +1128,7 @@ def _review_only_samples_matching_the_stationary_support_pose(samples, pose):
     return kept
 
 
-def _contact_timeline_candidates(source_pose, evidence):
+def _contact_timeline_candidates(source_pose, evidence, *, dense=None):
     """Select bounded observations where patch contact authority is unresolved."""
     from .contact_constraints import contact_frame_bounds, is_stationary_contact, motion_support_contacts
     pose = (source_pose.get('pose') if isinstance(source_pose, dict)
@@ -1183,6 +1183,15 @@ def _contact_timeline_candidates(source_pose, evidence):
                               'sourceTimeBasis': patch.get('sourceTimeBasis'),
                               'sourceStartTimeSec': times[run[0]],
                               'sourceEndTimeSec': times[run[-1]]})
+        regional_interval = None
+        if dense is not None and states and len(states) == len(times):
+            from .feco_review import regional_review_time
+            target = regional_review_time(pose, patch, side, dense)
+            if target is not None:
+                regional_interval = {'contactMotion': 'review_only',
+                                     'sourceTimeBasis': patch.get('sourceTimeBasis'),
+                                     'sourceStartTimeSec': target, 'sourceEndTimeSec': target}
+                intervals.append(regional_interval)
         unknown_intervals = []
         for interval_index, interval in enumerate(intervals):
             if (interval.get('contactMotion') not in {'stationary', 'review_only'}
@@ -1247,9 +1256,9 @@ def _contact_timeline_candidates(source_pose, evidence):
                                for value in (heel, toe))):
                     continue
                 state = str(states[patch_index]).casefold()
-                if interval.get('contactMotion') == 'review_only' and state != 'unknown':
-                    continue
-                if (state != 'unknown' and (state not in {'full_sole', 'toe_only', 'heel_only'}
+                if (interval is not regional_interval and state != 'unknown' and (
+                        interval.get('contactMotion') == 'review_only'
+                        or state not in {'full_sole', 'toe_only', 'heel_only'}
                         or any(first <= patch_index <= last for first, last in stationary_ranges))):
                     continue
                 pose_samples.append({
@@ -2288,7 +2297,8 @@ def _project_complete_contact_timeline(prior, prior_candidates, candidates, *,
 
 
 def observe_foot_contact_timeline(video_path, source_pose, source_foot_support_evidence,
-                                  caption_images, cache_dir, *, prior_request_evidence=None):
+                                  caption_images, cache_dir, *, prior_request_evidence=None,
+                                  review_steps=None):
     """Visually label bounded pose-selected foot crops at exact source times.
 
     Vision owns only visible contact state for each code-selected target crop.
@@ -2330,6 +2340,18 @@ def observe_foot_contact_timeline(video_path, source_pose, source_foot_support_e
                 'sourceVideoSha256': digest, 'sourceClock': 'video_frame_zero_seconds',
                 'status': 'unknown', 'reason': 'no_bounded_unknown_stationary_contact_samples',
                 'samples': [], 'reviewIdentity': review_identity}
+    # This reviewer decodes video-zero timestamps, not absolute parent-clip times.
+    if pose_origin == 0 and any(row.get("landmark") == "foot" for row in candidates):
+        from .feco_review import dense_review_evidence
+        steps = review_steps if review_steps is not None else []
+        dense = dense_review_evidence(video_path, pose, digest, steps)
+        if dense is not None:
+            augmented = _contact_timeline_candidates(pose, evidence, dense=dense)
+            baseline_ids = {row["sampleId"] for row in candidates}
+            extra = [row for row in augmented if row["sampleId"] not in baseline_ids]
+            if extra:
+                steps.append("feco_regional_review_added")
+                candidates = sorted(candidates + extra, key=lambda row: (row["sourceTimeSec"], row["side"]))
     all_candidates = list(candidates)
     request_candidates = deepcopy(candidates)
     request_sha = _contact_timeline_request_fingerprint(candidates, digest, review_identity)

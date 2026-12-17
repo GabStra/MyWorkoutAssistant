@@ -1221,3 +1221,21 @@ def test_retained_production_fit_rejects_bad_playback_and_source_clock():
         with pytest.raises(ValueError, match=message):
             ProductionTrajectory.from_retained_payload(
                 candidate, source_pose=candidate["sourcePoseReference"])
+
+
+def test_physical_derivatives_use_playback_not_duplicate_camera_exposures():
+    from types import SimpleNamespace
+    import pytest
+    from exercise_motion_pkg.coupled_trajectory_initialization import (
+        _trajectory_playback_clock, _physical_acceleration)
+    source = [2., 2., 2.04, 2.08]
+    playback = [0., .03, .07, .11]
+    problem = SimpleNamespace(count=4, observations=dict(sourceTimesSec=source, playbackTimesSec=playback))
+    clock = _trajectory_playback_clock(problem)
+    with np.errstate(divide='raise', invalid='raise'):
+        acceleration = _physical_acceleration(np.asarray(playback), clock, cyclic=False, period=.15)
+    np.testing.assert_allclose(acceleration, 0., atol=1e-10)
+    assert problem.observations['sourceTimesSec'] == source
+    problem.observations['playbackTimesSec'] = source
+    with pytest.raises(ValueError, match='playback'):
+        _trajectory_playback_clock(problem)

@@ -317,21 +317,21 @@ def selected_artifact_identity(
         return None
     # Cache location and elapsed timings are bookkeeping, not requirements.
     active_contract = {k: v for k, v in (active_contract or {}).items()
-                       if k not in {"cachePath", "cacheStatus", "generatedAt", "elapsedSeconds"}}
+                       if k not in {"cachePath", "cacheStatus", "generatedAt", "elapsedSeconds", "generationElapsedSeconds"}}
     try:
         expected_fit_strategy = policies.get("controlledMotionFit")
+        skeleton_payload = json.loads(skeletons[0].read_text(encoding="utf-8"))
+        if not isinstance(skeleton_payload, dict):
+            return None
+        expected_bake = policies.get("bakeCode")
+        if (isinstance(expected_bake, str) and skeleton_payload.get("nativeFootGeometry")
+                and selected_bake_code_problem(skeleton_payload, expected_bake)):
+            return None
         if isinstance(expected_fit_strategy, str):
-            skeleton_payload = json.loads(skeletons[0].read_text(encoding="utf-8"))
-            if not isinstance(skeleton_payload, dict):
+            if selected_fit_receipt_problem(skeleton_payload, expected_fit_strategy, active_contract):
                 return None
-            if isinstance(expected_fit_strategy, str) and selected_fit_receipt_problem(
-                skeleton_payload, expected_fit_strategy,
-            ) is not None:
-                return None
-        else:
-            skeleton_payload = json.loads(skeletons[0].read_text(encoding="utf-8"))
-            if not isinstance(skeleton_payload, dict):
-                return None
+        elif postprocess_geometry_rejections(skeleton_payload, active_contract):
+            return None
         return {
             "schemaVersion": 1,
             "sourceSha256": content_hash(sources[0]),
@@ -349,23 +349,67 @@ def selected_artifact_identity(
         return None
 
 
+def postprocess_geometry_rejections(payload, contract=None, *, reusable=None):
+    """Validate the actual output, not the pre-correction fit or a cached verdict."""
+    from .bake_and_rank import controlled_motion_execution_policy
+    from .controlled_motion import can_reuse_controlled_motion
+    from .rig_playback import canonical_execution_policy_evidence
+    from .feco_contact import missing_bilateral_evidence
+
+    if missing_bilateral_evidence(payload):
+        return ["bilateral_feco_source_or_receipt_missing"]
+    contract = contract or payload.get("exerciseMotionContract")
+    execution = controlled_motion_execution_policy(payload, contract)
+    expected = {**(payload.get("canonicalExecution") or {}), **execution}
+    corrected = (payload.get("sourceContactSequenceCorrection") or {}).get("applied")
+    if not expected and not corrected and not payload.get("fixedRig"):
+        return []
+    if reusable is None:
+        reusable = can_reuse_controlled_motion(payload)
+    # A reusable digest-bound fit already validated the exact dense policy.
+    if reusable and expected == (payload.get("canonicalExecution") or {}):
+        return []
+    reasons = []
+    if expected:
+        # Legacy joint-only outputs still need a useful diagnosis. They cannot
+        # substitute keyframe symmetry for validated fixed-rig playback.
+        points = None
+        if not payload.get("fixedRig"):
+            try:
+                points = [[frame["joints"][name] for name in payload["jointNames"]]
+                          for frame in payload["frames"]]
+            except (KeyError, TypeError):
+                return ["canonical_execution_mismatch"]
+        verdict = canonical_execution_policy_evidence(
+            {**payload, "canonicalExecution": expected}, points=points)
+        if not verdict.get("passed") or expected != payload.get("canonicalExecution"):
+            reasons.append("canonical_execution_mismatch")
+    if not reusable:
+        reasons.append("postprocess_fit_unverified")
+    return reasons
+
+
 def selected_fit_receipt_problem(
-    payload: dict[str, Any], expected_strategy: str,
+    payload: dict[str, Any], expected_strategy: str, contract=None,
 ) -> str | None:
-    """Reject applied selected fits whose current strategy receipt is stale or invalid."""
+    """Reject missing, stale or invalid proof on retained final geometry."""
     report = payload.get("controlledMotionFit")
     if isinstance(report, dict) and report.get("reason") in {
         "post_fit_pose_requires_validation", "immutable_validation_binding_mismatch",
     }:
         return "controlled_motion_fit_receipt_invalid"
     if not isinstance(report, dict) or report.get("applied") is not True:
-        return None
+        failures = postprocess_geometry_rejections(payload, contract, reusable=False)
+        return failures[0] if failures else None
     if report.get("strategy") != expected_strategy:
         return "controlled_motion_fit_strategy_mismatch"
     try:
         from .controlled_motion import can_reuse_controlled_motion
 
-        return None if can_reuse_controlled_motion(payload) else "controlled_motion_fit_receipt_invalid"
+        if not can_reuse_controlled_motion(payload):
+            return "controlled_motion_fit_receipt_invalid"
+        failures = postprocess_geometry_rejections(payload, contract, reusable=True)
+        return failures[0] if failures else None
     except (KeyError, TypeError, ValueError):
         return "controlled_motion_fit_receipt_invalid"
 

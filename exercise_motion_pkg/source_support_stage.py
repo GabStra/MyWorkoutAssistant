@@ -26,6 +26,7 @@ from pathlib import Path
 from typing import Any, Callable, Sequence
 
 from .reconstruction_compat import loads_reconstruction_metadata
+from .feco_review import configured_home as feco_home
 from .storage import is_storage_failure, require_storage_reserve
 
 SOURCE_SUPPORT_STAGE_POLICY_VERSION = 1
@@ -1618,6 +1619,7 @@ _DISPOSITION_CODE_MODULES = (
     "inferred_foot_support.py", "sole_transition.py",
 )
 _TRANSIENT_STEPS = frozenset({
+    "feco_unavailable",
     "foot_landmarks_unavailable", "foot_endpoint_review_unavailable",
     "foot_endpoint_review_blocked_missing_landmarks",
 })
@@ -1649,7 +1651,10 @@ def support_dependency_fingerprint(
         for path in landmark_dir.glob(f"{cut}*.json")) if landmark_dir.is_dir() else []
     package = Path(__file__).resolve().parent
     code = {}
-    for name in _DISPOSITION_CODE_MODULES:
+    modules = _DISPOSITION_CODE_MODULES
+    if feco_home():
+        modules += ("feco_review.py", "feco_inference.py")
+    for name in modules:
         try:
             code[name] = sha256_file(package / name)
         except OSError:
@@ -2056,6 +2061,7 @@ def _observe_source_support_stage_impl(
                 evidence,
                 caption_images,
                 body_support_dir,
+                **({"review_steps": steps} if feco_home() else {}),
                 **({"prior_request_evidence": prior_timeline_request_evidence}
                    if prior_timeline_request_evidence is not None else {}),
             )

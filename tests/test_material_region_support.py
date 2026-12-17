@@ -156,3 +156,28 @@ def test_region_material_run_routes_through_native_binder():
     assert episodes[0]['regionRole'] == 'forefoot'
     assert episodes[0]['mode'] == 'stationary'
     assert episodes[0]['anchorId'].startswith('inferred-qualified-stationary:left')
+
+
+def test_registered_toe_qualification_tracks_selected_clock_without_pinning_gaps():
+    from copy import deepcopy
+    from exercise_motion_pkg.controlled_motion import _qualify_toe_only_fit_anchors
+    from exercise_motion_pkg.sequence_stabilization import contact_mask
+    from exercise_motion_pkg.contact_constraints import vertical_only_contact_mask
+
+    rows = [dict(_episode(start=21, end=26), contactState='toe_only'),
+            dict(_episode(start=24, end=26, passed=False, status='failed'), contactState='toe_only'),
+            dict(_episode(start=27, end=30, digest='b' * 64), contactState='toe_only')]
+    evidence = _evidence(rows)
+    evidence.update(_fitFrameCount=10, _fitFrameStateIndices=[20, 21, 21, 22, -1, 23, 24, 25, 26, 27],
+                    footPatchEvidence={'sourceVideoSha256': DIGEST},
+                    contacts=[dict(jointName='right_foot', supportKind='observed_foot_patch',
+                                   contactState='toe_only', contactMotion='stationary',
+                                   surfaceKind='ground', anchorGroupId='right:toe:0',
+                                   verticalOnly=False, _fitFrameCount=10, _fitFrameRuns=[[0, 9]])])
+    original = deepcopy(evidence)
+    fit = _qualify_toe_only_fit_anchors(evidence)
+    assert original == evidence
+    names = ['right_foot']
+    pins = contact_mask({'jointNames': names}, names, 10, support_evidence=fit)
+    assert pins[:, 0].tolist() == [False, True, True, True, False, True, False, False, False, False]
+    assert (vertical_only_contact_mask(fit, names, 10) == ~pins).all()

@@ -149,10 +149,25 @@ def source_region_observations(payload):
         return None
     from .physical_validation import immutable_articulation_context
     names = payload.get("jointNames") or list(payload["frames"][0]["joints"])
+    playback = [frame.get("timeSec") for frame in frames]
+    if all(t is None for t in playback):
+        playback = clock
     return dict(regions=retained_regions, projection=projection, sourceTimesSec=clock,
+                playbackTimesSec=np.asarray(playback, dtype=float),
                 admissionContext=immutable_articulation_context(payload, names),
                 admissionJointNames=list(names),
                 inferredGeometryIntent=deepcopy(payload.get("inferredGeometryIntent")))
+
+
+def _trajectory_playback_clock(problem):
+    """Derivatives use elapsed playback time, not camera exposure identities."""
+    observations = problem.observations
+    clock = np.asarray(observations.get("playbackTimesSec", observations["sourceTimesSec"]),
+                       dtype=float)
+    if (clock.shape != (problem.count,) or not np.isfinite(clock).all()
+            or np.any(np.diff(clock) <= 0.)):
+        raise ValueError("trajectory requires strictly increasing playback times")
+    return clock
 
 
 def _physical_acceleration(values, times, *, cyclic, period):
@@ -657,7 +672,8 @@ class ProductionTrajectory:
         context = immutable_articulation_context(payload, rig.names)
         if context["sourceField"] == "joints":
             raise ValueError("retained rig requires an immutable articulation reference")
-        observations = dict(sourceTimesSec=clock, admissionContext=context,
+        observations = dict(sourceTimesSec=clock, playbackTimesSec=playback_clock,
+                            admissionContext=context,
                             admissionJointNames=rig.names,
                             inferredGeometryIntent=deepcopy(payload.get("inferredGeometryIntent")))
         points = rig.decode(rig.initial)
@@ -722,6 +738,11 @@ class ProductionTrajectory:
             if not np.array_equal(source_observations["sourceTimesSec"],
                                   region_observations["sourceTimesSec"]):
                 raise ValueError("source and material-region clocks differ")
+            if "playbackTimesSec" in region_observations:
+                playback = region_observations["playbackTimesSec"]
+                if not np.array_equal(self.observations.get("playbackTimesSec", playback), playback):
+                    raise ValueError("playback and material-region clocks differ")
+                self.observations["playbackTimesSec"] = deepcopy(playback)
             self.observations.update(
                 regions=deepcopy(region_observations["regions"]),
                 projection=deepcopy(region_observations["projection"]))
@@ -1317,7 +1338,7 @@ class ProductionTrajectory:
         """Physical/image feasibility and temporal quality share one iterate."""
         state = self.evaluate(value, subdivisions)
         margins, coordinates, positions, meshes, axes, cursors = state
-        key_clock = np.asarray(self.observations["sourceTimesSec"])
+        key_clock = _trajectory_playback_clock(self)
         period = key_clock[-1]-key_clock[0]+1/self.fps
         clock_cursors = np.arange(self.count*subdivisions)/subdivisions
         times = np.interp(clock_cursors, np.arange(self.count+1),
@@ -4461,7 +4482,7 @@ def _native_phase_local_direction(problem, active, current, jac, step):
     leverage = np.bincount(phase, weights=improvement[pose], minlength=problem.count)
     if not np.any(leverage > 0.):
         return None
-    clock = np.asarray(problem.observations["sourceTimesSec"], dtype=float)
+    clock = _trajectory_playback_clock(problem)
     spacing = float(np.median(np.diff(clock)))
     radius = min(12.*spacing, (clock[-1] - clock[0]) / 3.)
     if radius <= 0.:
@@ -4500,7 +4521,7 @@ def _temporal_restoration_seed(problem, initial, bounds, active, base, deadline,
         center = int(round(worst['leftFrame'] + worst['alpha'])) % problem.count
     else:
         center = int(local_deficits.argmax())
-    clock = np.asarray(problem.observations["sourceTimesSec"], dtype=float)
+    clock = _trajectory_playback_clock(problem)
     delta = clock - clock[center]
     duration = clock[-1] - clock[0]
     if duration <= 0. or not np.isfinite(delta).all():

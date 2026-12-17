@@ -535,6 +535,36 @@ def test_supported_fit_anatomy_gate_keeps_source_bounds_independent_of_spatial_r
     assert fit_anatomy_constraint_reference(source_reference) is source_reference
 
 
+def test_sagittal_heading_composes_with_centering_and_preserves_turns():
+    from exercise_motion_pkg.scene_placement import (
+        _transform_scene, stationary_support_yaw,
+    )
+    payload = accepted_payload()
+    payload.pop('controlledMotionFit')
+    payload['canonicalExecution'] = {'arms': 'mirrored', 'legs': 'mirrored', 'torso': 'sagittal'}
+    yawed = _transform_scene(payload, placement_override={
+        'version': 1, 'rotationVector': [0., np.deg2rad(4.), 0.],
+        'originAfterRotation': [.1, 0., .2]})
+    yawed.pop('scenePlacement')
+    placed = _transform_scene(yawed)
+    assert _transform_scene(placed) is placed
+    joints = placed['frames'][0]['joints']
+    axis = np.subtract(joints['right_hip'], joints['left_hip'])
+    assert min(abs(axis[0]), abs(axis[2])) < 1e-6
+    names = ['left_hip', 'right_hip', 'left_shoulder', 'right_shoulder']
+    def points(angles):
+        return np.array([[[0., y, 0.], [np.sin(a), y, np.cos(a)]]
+                         for a in np.deg2rad(angles) for y in (0., 1.)]).reshape(-1, 4, 3)
+
+    drift = points([3., 4., 5.])
+    assert stationary_support_yaw(payload, drift, names) is None
+    payload['sourceFootSupportEvidence'] = {'bodySupportObservation': {
+        'status': 'observed', 'observation': dict.fromkeys(('pelvis', 'upperBack'), 'stationary_support')}}
+    np.testing.assert_allclose(np.rad2deg(stationary_support_yaw(payload, drift, names)),
+                               [1., 0., -1.], atol=1e-8)
+    assert stationary_support_yaw(payload, points([0., 12., 24.]), names) is None
+
+
 def test_pipeline_reuse_skips_earlier_positional_repairs(monkeypatch):
     from exercise_motion_pkg.scene_placement import normalize_scene_placement
     payload=normalize_scene_placement(accepted_payload())
@@ -1306,3 +1336,21 @@ def test_materialized_cycle_phase_receipt_keeps_exact_native_interval_authority(
                                       'sourcePhase':{'required':True,'passed':True}}]
     payload['selectedIntervalSourcePhasePreflight']['sourcePhase']['passed'] = False
     assert not controlled_motion._source_phase_confirms_interval(payload)
+
+
+def test_corrected_geometry_cannot_bypass_fit_or_declared_mirroring():
+    from exercise_motion_pkg.acceptance import postprocess_geometry_rejections, selected_fit_receipt_problem
+
+    payload = accepted_payload()
+    assert not postprocess_geometry_rejections(payload)
+    payload.pop('controlledMotionFit')
+    payload.pop('fixedRig')
+    payload['sourceContactSequenceCorrection'] = {'applied': True}
+    payload['preRenderDeterministicGate'] = {'passed': True}
+    payload['canonicalExecution'] = {'arms': 'mirrored'}
+    payload['frames'][2]['joints']['right_wrist'][1] += .2
+    assert set(postprocess_geometry_rejections(payload)) == {
+        'canonical_execution_mismatch', 'postprocess_fit_unverified'}
+    assert selected_fit_receipt_problem(payload, CONTROLLED_MOTION_STRATEGY)
+    assert 'canonical_execution_mismatch' in (
+        bake_and_rank.compute_kinematic_plausibility_metrics_from_payload(payload)['artifactReasons'])

@@ -7,6 +7,7 @@ from exercise_motion_pkg.acceptance import (
     decide_acceptance,
     selected_artifact_identity,
     selected_fit_receipt_problem,
+    postprocess_geometry_rejections,
 )
 from exercise_motion_pkg.source_frame_clock import reuse_verified_clock_decodes
 from exercise_motion_pkg.artifact_state import (
@@ -529,6 +530,8 @@ KINEMATIC_CLEAN_SUBINTERVAL_STEP_SECONDS = 0.35
 KINEMATIC_SOURCE_CAPTURE_EXCLUSION_RADIUS_FRAMES = 1
 KINEMATIC_ARTIFACT_REASON_CODES = {
     "controlled_motion_fit_rejected",
+    "canonical_execution_mismatch",
+    "postprocess_fit_unverified",
     "root_translation_discontinuity",
     "physical_pose_constraint_violation",
     "physical_contact_repair_rejected",
@@ -654,7 +657,7 @@ SOURCE_CUT_BOUNDARY_AUDIT_FRAME_COUNT = 12
 SOURCE_CUT_BOUNDARY_AUDIT_TILE_WIDTH = 480
 SOURCE_CUT_BOUNDARY_AUDIT_JPEG_QUALITY = 92
 DEFAULT_FINAL_OUTPUT_VALIDATION_MIN_SCORE = 0.90
-SELECTION_VALIDATION_POLICY_VERSION = 139
+SELECTION_VALIDATION_POLICY_VERSION = 141
 FINAL_OUTPUT_VALIDATION_POLICY_VERSION = 82
 RETAINED_SELECTED_REVALIDATION_VERSION = 21
 # These policy versions isolate source-review caches from unrelated edits to
@@ -1439,7 +1442,9 @@ _TERMINAL_DECISION_CODE_INPUTS = (
     "anatomical_repair.py", "whole_body_repair.py", "sequence_stabilization.py",
     "controlled_motion.py", "contact_heel_pitch.py", "contact_heel_repair.py",
     "contact_interpolation.py", "joint_plant_initialization.py", "artifact_state.py",
+    "coupled_trajectory_initialization.py", "coupled_solver_execution.py", "native_material_frames.py",
     "motion_placement.py", "scene_placement.py", "rig_playback.py", "foot_geometry.py",
+    "feco_contact.py", "feco_review.py", "feco_inference.py",
     "ground_contact_plane.py",
     "rig_interpolation.py", "loop_cycles.py", "loop_seam.py", "repetition_phase.py",
     "wave_pipeline.py", "support_geometry.py", "body_support_observation.py", "source_support_tracking.py",
@@ -24453,6 +24458,7 @@ def compute_kinematic_plausibility_metrics_from_payload(
     *,
     frames_override: list[Any] | None = None,
     comparison_body_height: float | None = None,
+    exercise_motion_contract: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     frames_value = frames_override if frames_override is not None else payload.get("frames")
     joint_names_value = payload.get("jointNames")
@@ -24504,6 +24510,7 @@ def compute_kinematic_plausibility_metrics_from_payload(
     controlled_report = payload.get("controlledMotionFit")
     processing_reasons: list[str] = []
     controlled_fit_fallback = None
+    reusable = False
     if controlled_report is not None:
         from .controlled_motion import (
             can_reuse_controlled_motion,
@@ -24517,10 +24524,12 @@ def compute_kinematic_plausibility_metrics_from_payload(
                 reasons.append('source_cycle_boundary_incompatible')
             else:
                 processing_reasons.append("controlled_motion_cycle_proposal_unavailable")
-        elif not can_reuse_controlled_motion(payload):
+        elif not (reusable := can_reuse_controlled_motion(payload)):
             controlled_fit_fallback = controlled_motion_fit_raw_fallback(payload)
             if controlled_fit_fallback is None:
                 reasons.append("controlled_motion_fit_rejected")
+    if frames_override is None:
+        reasons.extend(postprocess_geometry_rejections(payload, exercise_motion_contract, reusable=reusable))
     if not physical["passed"]:
         reasons.append("physical_pose_constraint_violation")
     repair_report = payload.get("postBakeForefootContactConstraint") or {}
@@ -27785,6 +27794,10 @@ def revalidate_library_workspace(
             ):
                 raise ValueError("Retained selected artifact has no ranking evidence")
             item = review_item_from_manifest(previous_selected_entry)
+            ranking = ranking_with_motion_context(
+                ranking_from_manifest(previous_selected_entry["ranking"]),
+                context,
+            )
             if item.skeleton_path.exists():
                 try:
                     selected_payload = loads_reconstruction_metadata(
@@ -27796,13 +27809,10 @@ def revalidate_library_workspace(
 
                 fit_problem = selected_fit_receipt_problem(
                     selected_payload, CONTROLLED_MOTION_STRATEGY,
+                    exercise_motion_contract_for_review_item(item, ranking),
                 )
                 if fit_problem is not None:
                     return "invalid", [fit_problem]
-            ranking = ranking_with_motion_context(
-                ranking_from_manifest(previous_selected_entry["ranking"]),
-                context,
-            )
             ranking = apply_loop_continuity_adjustment(item, ranking)
             prepared_deterministic_metrics = (
                 deterministic_metrics_by_workspace.get(exercise_workspace, {}).get(
@@ -27941,7 +27951,31 @@ def revalidate_library_workspace(
                         "preReconstructionSourceValidationEnabled",
                         bool(request.pre_reconstruction_source_validation),
                     )
+                    # Persist the new render verdict and its exact bytes together.
+                    # Updating only source clearance leaves the prior review in
+                    # the package manifest even after a successful fresh review.
+                    reviewed = selected_to_manifest(*validated)
+                    previous_selected_entry.update({
+                        key: reviewed[key] for key in (
+                            "ranking", "selectedSkeletonIdentity", "artifactClass",
+                            "artifactState", "selectionScore")
+                    })
+                    if selected_manifest.pop("retainedRefitPending", False):
+                        from .artifact_state import build_packaged_artifact_state, PACKAGED_MOVEMENT
+                        state = previous_selected_entry["artifactState"]
+                        previous_selected_entry["packagedArtifactClass"] = PACKAGED_MOVEMENT
+                        previous_selected_entry["packagedArtifactState"] = build_packaged_artifact_state(
+                            state, package_class=PACKAGED_MOVEMENT)
+                        previous_selected_entry["packagedSkeletonReviewParity"] = {
+                            **reviewed["selectedSkeletonIdentity"], "verified": True,
+                            "artifactClass": state["artifactClass"], "artifactHistory": state["history"],
+                            "requiredClass": state["requiredClass"], "parentTerminal": state["terminal"],
+                            "selectionEvidence": state["selectionEvidence"],
+                        }
+                        selected_manifest["selectionStatus"] = "selected"
                     selected_manifest["selected"] = previous_selected_entry
+                    if selected_manifest.get("selectedResults"):
+                        selected_manifest["selectedResults"][0] = previous_selected_entry
                     write_json_atomic(selected_manifest_path, selected_manifest)
                 return "valid", []
             final_review = validated_payload.get("finalOutputValidation") or {}
@@ -30683,6 +30717,24 @@ def process_ranked_candidate_isolated(
     return result, review_items, review_item_entries
 
 
+def _support_fit_failure_details(payload):
+    """Keep the original fit blocker alongside downstream baseline drift."""
+    fit = payload.get("controlledMotionFit") or {}
+    if not fit or fit.get("applied"):
+        return {}
+    root = (fit.get("supportInitializationSolver") or {}).get("root") or {}
+    return {"fitFailure": {
+        "reason": fit.get("reason"),
+        "stage": fit.get("failureStage"),
+        "failedChecks": [name for name, passed in (fit.get("checks") or {}).items()
+                         if passed is False],
+        "supportAuthority": fit.get("sourceSupportAuthority"),
+        "solver": {key: root[key] for key in
+                   ("stopReason", "workerReturnCode", "workerError", "checkpointDirectory")
+                   if key in root},
+    }}
+
+
 def incomplete_controlled_fit_diagnostics(baked_artifacts):
     """Summarize the candidate fit whose incomplete result blocked review."""
     from .controlled_motion import controlled_fit_processing_incomplete
@@ -31297,6 +31349,8 @@ def process_ranked_candidate(
                             else "bake_missing_artifact"
                         ),
                         "sourceConfirmedBaselineSupportGate": baseline_support_gate,
+                        **(_support_fit_failure_details(baseline_artifact.export_payload)
+                           if baseline_artifact is not None else {}),
                     }
                 )
                 continue
@@ -41803,6 +41857,23 @@ def constrain_baked_payload_to_source_articulation(
     if use_controlled_motion_fit and validation_candidate is None:
         from .body_support_observation import calibrate_material_sole_floor
         from .controlled_motion import can_reuse_controlled_motion
+        if source_support_video_path is not None:
+            from .foot_contact_observation import recover_missing_heel_vectors
+            support = payload.get("sourceFootSupportEvidence") or {}
+            patch = support.get("footPatchEvidence") or {}
+            measured = recover_missing_heel_vectors(patch, source_pose_reference, source_support_video_path)
+            if measured is not patch:
+                payload = {**payload, "sourceFootSupportEvidence": {**support, "footPatchEvidence": measured}}
+        if source_support_video_path is not None and (
+                payload.get("nativeFootGeometry") or payload.get("sourceFootMarkerPrior")):
+            from .feco_contact import measure_contact
+            support = payload.get("sourceFootSupportEvidence") or {}
+            feco = measure_contact(source_support_video_path, source_pose_reference, support,
+                                   canonical_execution or {})
+            payload = {**payload, "sourceFootSupportEvidence": {**support, "fecoContact": feco}}
+        from .feco_contact import missing_bilateral_evidence
+        if missing_bilateral_evidence(payload):
+            raise ValueError("bilateral_feco_source_or_receipt_missing")
         payload = calibrate_material_sole_floor(payload)
         materialized_execution = controlled_motion_execution_policy(payload, exercise_motion_contract)
         if materialized_execution != canonical_execution:
@@ -42914,6 +42985,12 @@ def bake_preview_loops_with_playwright(
                               Path(__file__).with_name("contact_heel_repair.py"),
                               Path(__file__).with_name("contact_interpolation.py"),
                               Path(__file__).with_name("joint_plant_initialization.py"),
+                              Path(__file__).with_name("coupled_trajectory_initialization.py"),
+                              Path(__file__).with_name("coupled_solver_execution.py"),
+                              Path(__file__).with_name("native_material_frames.py"),
+                              Path(__file__).with_name("feco_contact.py"),
+                              Path(__file__).with_name("feco_review.py"),
+                              Path(__file__).with_name("feco_inference.py"),
                               Path(__file__).with_name("fit_runtime.py"),
                               Path(__file__).with_name("equipment_constraints.py"),
                               Path(__file__).with_name("motion_placement.py"),
@@ -44103,9 +44180,8 @@ def _bake_preview_loops_with_playwright_uncached(
                         corrected_payload["motionSpaceSupportEvidence"] = copy.deepcopy(
                             fused_support_evidence
                         )
-                    # The correction owns these pose changes, not the fit: a
-                    # copied fit report is stale by digest and would reject the
-                    # repaired variant in gates that never require a fit.
+                    # Any pose edit invalidates the previous fit. Rigid contact
+                    # success skips renderer IK only, never whole-body fitting.
                     corrected_payload.pop("controlledMotionFit", None)
                     corrected_payload.pop("preRenderDeterministicGate", None)
                     used_renderer_contact_ik = False
@@ -44126,11 +44202,10 @@ def _bake_preview_loops_with_playwright_uncached(
                         and bool(support_joint_names)
                         and renderer_supported_joint_names == support_joint_names
                     )
-                    if (
-                        needs_renderer_contact_fit
-                        and (correction_fit_timeout is None or correction_fit_timeout
-                             >= SOURCE_CONFIRMED_CYCLE_MINIMUM_BUDGET_SECONDS)
-                    ):
+                    needs_refit = needs_renderer_contact_fit or bool(correction_metrics.get("applied"))
+                    can_refit = (correction_fit_timeout is None or correction_fit_timeout
+                                 >= SOURCE_CONFIRMED_CYCLE_MINIMUM_BUDGET_SECONDS)
+                    if needs_renderer_contact_fit and can_refit:
                         used_renderer_contact_ik = True
                         corrected_options = {
                             **options,
@@ -44163,6 +44238,9 @@ def _bake_preview_loops_with_playwright_uncached(
                             corrected_payload["motionSpaceSupportEvidence"] = copy.deepcopy(
                                 fused_support_evidence
                             )
+                    if needs_refit and can_refit:
+                        if not used_renderer_contact_ik:
+                            corrected_raw_support_evidence = corrected_payload.get("sourceFootSupportEvidence")
                         corrected_payload["artifactState"] = artifact_state_for_baked_payload(
                             corrected_payload,
                             contract=exercise_motion_contract,
@@ -44191,18 +44269,22 @@ def _bake_preview_loops_with_playwright_uncached(
                                 lineage_parent_payload=lineage_parent_payload,
                             )
                         )
-                        correction_metrics = {
-                            "applied": True,
-                            "reason": "source_confirmed_distal_contact_limb_ik",
-                            "reconstructedContactInference": reconstructed_contact_inference,
-                            "posePreservation": "per_limb_two_bone_ik_with_rigid_body_compromise",
-                            "articulationConstraint": articulation_constraint,
-                            "loopClosure": {
-                                "applied": False,
-                                "reason": "post_contact_loop_closure_would_break_support_lock",
-                            },
-                        }
-                    elif needs_renderer_contact_fit:
+                        if not used_renderer_contact_ik:
+                            correction_metrics = {**correction_metrics,
+                                                  "articulationConstraint": articulation_constraint}
+                        else:
+                            correction_metrics = {
+                                "applied": True,
+                                "reason": "source_confirmed_distal_contact_limb_ik",
+                                "reconstructedContactInference": reconstructed_contact_inference,
+                                "posePreservation": "per_limb_two_bone_ik_with_rigid_body_compromise",
+                                "articulationConstraint": articulation_constraint,
+                                "loopClosure": {
+                                    "applied": False,
+                                    "reason": "post_contact_loop_closure_would_break_support_lock",
+                                },
+                            }
+                    elif needs_refit:
                         correction_fit_skipped_for_budget = True
                         correction_metrics["fitValidationSkipped"] = (
                             "insufficient_candidate_fit_budget"
@@ -45261,7 +45343,8 @@ def pre_render_deterministic_gate(
         gate_name="pre_render_deterministic",
         require_terminal=require_terminal,
     )
-    kinematics = compute_kinematic_plausibility_metrics_from_payload(payload)
+    kinematics = compute_kinematic_plausibility_metrics_from_payload(
+        payload, exercise_motion_contract=exercise_motion_contract)
     fidelity = materialized_source_pose_fidelity_metrics(
         source_pose_payload=source_pose, output_motion_payload=payload, required=source_pose is not None)
     from .support_geometry import declare_support_requirements, validate_final_support_geometry
@@ -52084,6 +52167,7 @@ def _render_review_window_contact_sheet_uncached(
         if not materialized_skeleton:
             export_payload, _ = constrain_baked_payload_to_source_articulation(
                 export_payload,
+                exercise_motion_contract=exercise_motion_contract_for_review_item(item, None),
                 fit_input_capture_directory=item.candidate_workspace,
                 source_interval_authority=pre_reconstruction_source_interval_authority(
                     candidate_workspace=item.candidate_workspace,
