@@ -9,7 +9,13 @@ import java.util.UUID
  * from the exercise's container in the workout state machine.
  */
 sealed class ExerciseSetDisplayRow {
-    data class SetRow(val state: WorkoutState.Set) : ExerciseSetDisplayRow()
+    data class SetRow(val state: WorkoutState.Set) : ExerciseSetDisplayRow() {
+        // Timers have distinct IDs per side, while strength sides share a set ID.
+        val sideBadge: String?
+            get() = if (state.isUnilateral && state.intraSetCounter > 0u) {
+                buildUnilateralSideLabel(state.intraSetCounter, state.intraSetTotal)
+            } else null
+    }
     data class RestRow(val state: WorkoutState.Rest) : ExerciseSetDisplayRow()
     data class CalibrationLoadSelectRow(val state: WorkoutState.CalibrationLoadSelection) : ExerciseSetDisplayRow()
     data class CalibrationRIRRow(val state: WorkoutState.CalibrationRIRSelection) : ExerciseSetDisplayRow()

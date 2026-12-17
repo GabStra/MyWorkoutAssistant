@@ -34,6 +34,8 @@ private fun Exercise.planningFields() = mapOf(
     "exerciseDefinitionId" to exerciseDefinitionId, "exerciseType" to exerciseType.name,
     "equipmentId" to equipmentId, "bodyWeightPercentage" to bodyWeightPercentage,
     "requiredAccessoryEquipmentIds" to requiredAccessoryEquipmentIds,
+    "repCountingMode" to effectiveRepCountingMode.name,
+    "timedPerSide" to timedPerSide,
     "intraSetRestInSeconds" to intraSetRestInSeconds,
     "sets" to sets.filterIsInstance<RestSet>().map {
         mapOf("type" to "RestSet", "timeInSeconds" to it.timeInSeconds)
@@ -41,7 +43,7 @@ private fun Exercise.planningFields() = mapOf(
 )
 
 private val planningSetFields = setOf(
-    "type", "subCategory", "actualReps", "actualWeight", "additionalWeight",
+    "type", "subCategory", "actualReps", "alternatingLoad", "actualWeight", "additionalWeight",
     "relativeBodyWeightInKg", "bodyWeightPercentageSnapshot", "startTimer", "endTimer",
     "autoStop", "hasBeenExecuted", "autoRegulationRIR", "calibrationRIR", "rir", "rpe"
 )

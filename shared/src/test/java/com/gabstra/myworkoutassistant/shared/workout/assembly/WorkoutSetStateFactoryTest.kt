@@ -1,5 +1,12 @@
 package com.gabstra.myworkoutassistant.shared.workout.assembly
 
+import com.gabstra.myworkoutassistant.shared.typeconverters.SetDataTypeConverter
+import com.gabstra.myworkoutassistant.shared.setdata.withVolumeContext
+import com.gabstra.myworkoutassistant.shared.setdata.BodyWeightSetData
+import com.gabstra.myworkoutassistant.shared.equipments.EquipmentType
+import com.gabstra.myworkoutassistant.shared.equipments.Dumbbells
+import com.gabstra.myworkoutassistant.shared.workoutcomponents.formatReps
+import com.gabstra.myworkoutassistant.shared.workoutcomponents.RepCountingMode
 import androidx.compose.runtime.mutableStateOf
 import com.gabstra.myworkoutassistant.shared.ExerciseType
 import com.gabstra.myworkoutassistant.shared.initializeSetData
@@ -8,6 +15,8 @@ import com.gabstra.myworkoutassistant.shared.setdata.WeightSetData
 import com.gabstra.myworkoutassistant.shared.sets.RestSet
 import com.gabstra.myworkoutassistant.shared.sets.TimedDurationSet
 import com.gabstra.myworkoutassistant.shared.sets.WeightSet
+import com.gabstra.myworkoutassistant.shared.workout.display.ExerciseSetDisplayRow
+import com.gabstra.myworkoutassistant.shared.workout.display.toExerciseSetDisplayRowOrNull
 import com.gabstra.myworkoutassistant.shared.workout.state.ExerciseChildItem
 import com.gabstra.myworkoutassistant.shared.workout.state.WorkoutState
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Exercise
@@ -22,6 +31,86 @@ import org.junit.Test
 import java.util.UUID
 
 class WorkoutSetStateFactoryTest {
+    @Test
+    fun `alternating volume survives persistence and edits without changing progression inputs`() {
+        val pair = Dumbbells(UUID.randomUUID(), "Pair", emptyList())
+        val exercise = createExercise("Curl", null).copy(
+            repCountingMode = RepCountingMode.PER_SIDE, equipmentId = pair.id
+        )
+        val factory = WorkoutSetStateFactory()
+        val state = factory.buildWorkoutSetState(
+            exercise, createWeightSet(), 0, null, WeightSetData(10, 8.0, 0.0),
+            historySet = null, plateChangeResult = null, exerciseInfo = null, progressionState = null,
+            isWarmupSet = false, bodyWeightKg = 0.0, isUnilateral = false, isCalibrationSet = false,
+            isCalibrationManagedWorkSet = false, getEquipmentById = { pair }
+        )
+        val converter = SetDataTypeConverter()
+        fun roundTrip(data: WeightSetData) = converter.toSetData(converter.fromSetData(data)) as WeightSetData
+        val curl = roundTrip(state.currentSetData as WeightSetData)
+        assertEquals(10, curl.actualReps)
+        assertEquals(8.0, curl.getWeight(), 0.0)
+        assertEquals(20L, curl.performedReps)
+        assertEquals(80.0, curl.volume, 0.0)
+        assertEquals(96.0, curl.copy(actualReps = 12).calculateVolume(), 0.0)
+
+        val single = roundTrip(WeightSetData(10, 2.5, 25.0)
+            .withVolumeContext(exercise, EquipmentType.DUMBBELL) as WeightSetData)
+        assertEquals(50.0, single.volume, 0.0)
+        assertEquals(60.0, single.copy(actualWeight = 3.0).calculateVolume(), 0.0)
+        val ordinary = single.withVolumeContext(exercise.copy(repCountingMode = RepCountingMode.TOTAL), null)
+        assertEquals(25.0, (ordinary as WeightSetData).volume, 0.0)
+        assertEquals(25.0, roundTrip(WeightSetData(10, 2.5, 25.0)).calculateVolume(), 0.0)
+
+        val body = BodyWeightSetData(10, 8.0, 40.0, 0.0).withVolumeContext(
+            exercise.copy(exerciseType = ExerciseType.BODY_WEIGHT), EquipmentType.DUMBBELLS
+        )
+        val restored = converter.toSetData(converter.fromSetData(body)) as BodyWeightSetData
+        assertEquals(880.0, restored.calculateVolume(), 0.0)
+        assertEquals(48.0, restored.getWeight(), 0.0)
+    }
+
+    @Test
+    fun `rep units do not create a second execution for alternating work`() {
+        val bilateral = createExercise("Curl", intraSetRestInSeconds = null)
+        val alternating = bilateral.copy(repCountingMode = RepCountingMode.PER_SIDE)
+        val paired = bilateral.copy(intraSetRestInSeconds = 0)
+        assertEquals("10", bilateral.formatReps(10))
+        assertEquals("10/side", alternating.formatReps(10))
+        assertEquals("10/lato", alternating.formatReps(10, "/lato"))
+        assertEquals("10", paired.formatReps(10, "/lato"))
+        assertEquals("10", paired.formatReps(10))
+        assertEquals("10", paired.copy(repCountingMode = RepCountingMode.PER_SIDE).formatReps(10))
+        assertTrue(paired.hasPairedSideExecution)
+        assertNull(WorkoutSetStateFactory().buildUnilateralSetBlock(alternating, createSetState(alternating), 0))
+    }
+
+    @Test
+    fun `paired countdown runs both timers before round rest with independent stable identities`() {
+        val timer = TimedDurationSet(UUID.randomUUID(), 25_000, true, true)
+        val exercise = createExercise("Hold", intraSetRestInSeconds = 0).copy(
+            exerciseType = ExerciseType.COUNTDOWN,
+            timedPerSide = true,
+            sets = listOf(timer, timer.copy(id = UUID.randomUUID()))
+        )
+        val superset = Superset(
+            id = UUID.randomUUID(), enabled = true, exercises = listOf(exercise),
+            restSecondsByExercise = mapOf(exercise.id to 45)
+        )
+        fun assemble() = WorkoutSupersetAssemblyService().assemblePreviewChildStates(superset)
+        val states = assemble()
+        assertEquals(5, states.size)
+        assertEquals(45, ((states[2] as WorkoutState.Rest).set as RestSet).timeInSeconds)
+        val sides = states.filterIsInstance<WorkoutState.Set>()
+        val rows = states.mapNotNull(::toExerciseSetDisplayRowOrNull).filterIsInstance<ExerciseSetDisplayRow.SetRow>()
+        assertEquals(listOf("-L", "-R", "-L", "-R"), rows.map { it.sideBadge })
+        assertEquals(listOf(1u, 2u, 1u, 2u), sides.map { it.intraSetCounter })
+        assertEquals(listOf(1u, 1u, 2u, 2u), sides.map { it.supersetRound })
+        assertTrue(sides.all { (it.set as TimedDurationSet).timeInMillis == 25_000 })
+        assertNotSame(sides[0].currentSetDataState, sides[1].currentSetDataState)
+        assertEquals(4, sides.map { it.set.id }.distinct().size)
+        assertEquals(sides.map { it.set.id }, assemble().filterIsInstance<WorkoutState.Set>().map { it.set.id })
+    }
+
 
     @Test
     fun `superset preview uses runtime assembly order and omits trailing rest`() {

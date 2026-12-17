@@ -14,6 +14,17 @@ import java.util.UUID
 /** Explicit load behavior. NONE preserves legacy history/progression behavior. */
 enum class LoadHistoryPolicy { NONE, LAST_WORKING_LOAD, PRESCRIBED_WEIGHT }
 
+/** Unit of a stored rep count, independent of how many execution states a set uses. */
+enum class RepCountingMode { TOTAL, PER_SIDE }
+
+private const val DEFAULT_PER_SIDE_SUFFIX = "/side"
+
+fun Exercise?.formatReps(reps: Int, perSideSuffix: String = DEFAULT_PER_SIDE_SUFFIX): String =
+    formatRepTarget(reps.toString(), perSideSuffix)
+
+fun Exercise?.formatRepTarget(target: String, perSideSuffix: String = DEFAULT_PER_SIDE_SUFFIX): String =
+    if (this?.effectiveRepCountingMode == RepCountingMode.PER_SIDE && !hasPairedSideExecution) "$target$perSideSuffix" else target
+
 data class Exercise (
     override val id: UUID,
     override val enabled: Boolean,
@@ -64,20 +75,25 @@ data class Exercise (
     val cyclingPowerTarget: com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerTarget? = null,
     val timedCues: List<com.gabstra.myworkoutassistant.shared.workout.TimedExerciseCue> = emptyList(),
     val shortCue: String? = null,
+    val timedPerSide: Boolean = false,
+    val repCountingMode: RepCountingMode = RepCountingMode.TOTAL,
     ): WorkoutComponent(id,enabled) {
 
-    /**
-     * Paired-side execution is a strength-only concept. A stale/imported
-     * [intraSetRestInSeconds] value on a timed or running exercise must not make that
-     * exercise unilateral.
-     */
-    val supportsPairedSideExecution: Boolean
-        get() = exerciseType == ExerciseType.WEIGHT || exerciseType == ExerciseType.BODY_WEIGHT
+    // Pre-mode strength prescriptions already stored one side's count for paired sets.
+    val effectiveRepCountingMode: RepCountingMode
+        get() = when {
+            exerciseType != ExerciseType.WEIGHT && exerciseType != ExerciseType.BODY_WEIGHT -> RepCountingMode.TOTAL
+            hasPairedSideExecution -> RepCountingMode.PER_SIDE
+            else -> repCountingMode
+        }
 
-    /** Null is bilateral; zero selects paired sides without an inter-side rest. */
+    val supportsPairedSideExecution: Boolean get() = exerciseType.supportsPairedSides
+
+    /** Older timers can have a stray zero rest. Only explicitly paired timers run twice. */
     val hasPairedSideExecution: Boolean
-        get() = supportsPairedSideExecution && intraSetRestInSeconds?.let { it >= 0 } == true
-    
+        get() = supportsPairedSideExecution && (!exerciseType.isSideTimer || timedPerSide) &&
+            intraSetRestInSeconds?.let { it >= 0 } == true
+
     // Custom hashCode and equals to safely handle null requiredAccessoryEquipmentIds
     // (which can occur when Gson sets it to null via reflection)
     override fun hashCode(): Int {
@@ -119,6 +135,8 @@ data class Exercise (
         result = 31 * result + loadHistoryPolicy.hashCode()
         result = 31 * result + (cyclingPowerTarget?.hashCode() ?: 0)
         result = 31 * result + timedCues.hashCode()
+        result = 31 * result + repCountingMode.hashCode()
+        result = 31 * result + timedPerSide.hashCode()
         result = 31 * result + (shortCue?.hashCode() ?: 0)
         return result
     }
@@ -165,6 +183,8 @@ data class Exercise (
         if (loadHistoryPolicy != other.loadHistoryPolicy) return false
         if (cyclingPowerTarget != other.cyclingPowerTarget) return false
         if (timedCues != other.timedCues) return false
+        if (repCountingMode != other.repCountingMode) return false
+        if (timedPerSide != other.timedPerSide) return false
         if (shortCue != other.shortCue) return false
         
         return true

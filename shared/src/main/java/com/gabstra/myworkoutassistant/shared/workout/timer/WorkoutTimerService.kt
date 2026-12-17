@@ -60,7 +60,6 @@ fun formatTimerNotificationStatus(
  */
 class WorkoutTimerService(
     private val viewModelScope: CoroutineScope,
-    private val isPaused: () -> Boolean,
     private val onTimerProgressChanged: (() -> Unit)? = null,
     private val monotonicNowMs: () -> Long = { SystemClock.elapsedRealtime() }
 ) {
@@ -100,7 +99,7 @@ class WorkoutTimerService(
     )
 
     private companion object {
-        const val UPDATE_INTERVAL_MS = 200L
+        const val SUBSECOND_INTERVAL_MS = 200L
     }
 
     private val activeTimers = mutableMapOf<UUID, ActiveTimer>()
@@ -108,11 +107,8 @@ class WorkoutTimerService(
     private val _timerUiStates = MutableStateFlow<Map<UUID, TimerUiState>>(emptyMap())
     val timerUiStates: StateFlow<Map<UUID, TimerUiState>> = _timerUiStates.asStateFlow()
     private var updateJob: Job? = null
-    /**
-     * Monotonic timestamp of the first update-loop iteration observed while the whole
-     * workout was paused. The loop skips progress updates while this is set; on resume the
-     * paused duration is removed from every timer's clock so time does not jump forward.
-     */
+    // Individual pause timestamps use this same frozen clock, so overlapping
+    // individual and workout pauses are accounted for exactly once.
     private var globalPausedAtMs: Long? = null
 
     /**
@@ -155,7 +151,7 @@ class WorkoutTimerService(
             baseElapsedMs = initialElapsedMs
         )
         publishTimerUiState(state.set.id)
-        ensureUpdateLoopRunning()
+        reschedule()
 
         // Call onTimerEnabled when registering
         callbacks.onTimerEnabled()
@@ -185,7 +181,7 @@ class WorkoutTimerService(
             baseElapsedMs = initialElapsedMs
         )
         publishTimerUiState(state.set.id)
-        ensureUpdateLoopRunning()
+        reschedule()
 
         callbacks.onTimerEnabled()
     }
@@ -208,7 +204,7 @@ class WorkoutTimerService(
             baseElapsedMs = 0L
         )
         publishTimerUiState(supersetId)
-        ensureUpdateLoopRunning()
+        reschedule()
         callbacks.onTimerEnabled()
     }
 
@@ -231,7 +227,7 @@ class WorkoutTimerService(
             baseElapsedMs = 0L
         )
         publishTimerUiState(supersetId)
-        ensureUpdateLoopRunning()
+        reschedule()
         callbacks.onTimerEnabled()
     }
 
@@ -244,7 +240,7 @@ class WorkoutTimerService(
         clearTimerUiState(setId)
         timer?.callbacks?.onTimerDisabled()
 
-        stopUpdateLoopIfIdle()
+        reschedule()
     }
 
     /**
@@ -254,7 +250,6 @@ class WorkoutTimerService(
         activeTimers.values.forEach { it.callbacks.onTimerDisabled() }
         activeTimers.clear()
         pausedTimers.clear()
-        globalPausedAtMs = null
         _timerUiStates.value = emptyMap()
         updateJob?.cancel()
         updateJob = null
@@ -283,8 +278,9 @@ class WorkoutTimerService(
     fun pauseTimer(setId: UUID) {
         if (!activeTimers.containsKey(setId)) return
         if (pausedTimers.containsKey(setId)) return
-        pausedTimers[setId] = monotonicNowMs()
+        pausedTimers[setId] = timerBaseRealtimeMs()
         publishTimerUiState(setId)
+        reschedule()
     }
 
     /**
@@ -294,11 +290,11 @@ class WorkoutTimerService(
     fun resumeTimer(setId: UUID) {
         val pausedAtMs = pausedTimers.remove(setId) ?: return
         val timer = activeTimers[setId] ?: return
-        val pausedDurationMs = (monotonicNowMs() - pausedAtMs).coerceAtLeast(0L)
-        if (pausedDurationMs <= 0L) return
+        val pausedDurationMs = (timerBaseRealtimeMs() - pausedAtMs).coerceAtLeast(0L)
 
         timer.baseRealtimeMs += pausedDurationMs
         publishTimerUiState(setId)
+        reschedule()
     }
 
     /**
@@ -315,54 +311,72 @@ class WorkoutTimerService(
         // No compensation needed because timers are not paused in background.
     }
 
-    private fun startUpdateLoop() {
+    fun setWorkoutPaused(paused: Boolean) {
+        if (paused == (globalPausedAtMs != null)) return
+        val now = monotonicNowMs()
+        if (paused) {
+            globalPausedAtMs = now
+        } else {
+            val duration = (now - checkNotNull(globalPausedAtMs)).coerceAtLeast(0L)
+            activeTimers.values.forEach { it.baseRealtimeMs += duration }
+            pausedTimers.entries.forEach { it.setValue(it.value + duration) }
+            globalPausedAtMs = null
+        }
+        activeTimers.keys.toList().forEach(::publishTimerUiState)
+        reschedule()
+    }
+
+    // Use the last published value, not just now % 1000: a delayed dispatcher must
+    // process an overdue transition rather than sleep through another whole second.
+    private fun nextDeadlineMs(timer: ActiveTimer, now: Long): Long {
+        val origin = timer.baseRealtimeMs - timer.baseElapsedMs
+        return when (timer.type) {
+            TimerType.REST -> {
+                val data = timer.restState?.currentSetData as? RestSetData ?: return Long.MAX_VALUE
+                origin + (data.startTimer - data.endTimer + 1L) * 1000L
+            }
+            TimerType.ENDURANCE_SET -> {
+                val data = timer.setState?.currentSetData as? EnduranceSetData ?: return Long.MAX_VALUE
+                val nextSecond = (data.endTimer / 1000L + 1) * 1000L
+                val autoStop = (timer.setState.set as? EnduranceSet)?.autoStop == true
+                origin + if (autoStop) minOf(nextSecond, data.startTimer.toLong()) else nextSecond
+            }
+            TimerType.TIMED_DURATION_SET -> {
+                val data = timer.setState?.currentSetData as? TimedDurationSetData ?: return Long.MAX_VALUE
+                val finish = origin + data.startTimer
+                // Countdown uses floor(remaining / 1000). Preserve the first 200 ms
+                // tick strictly below each displayed second, skipping unchanged ticks.
+                val boundary = finish - data.endTimer / 1000L * 1000L
+                val ticks = (boundary - timer.baseRealtimeMs) / SUBSECOND_INTERVAL_MS + 1
+                minOf(finish, timer.baseRealtimeMs + ticks * SUBSECOND_INTERVAL_MS)
+            }
+            // Container consumers use displayMillis to decide round holds, not just text.
+            TimerType.SUPERSET_CAP, TimerType.SUPERSET_ROUND_CADENCE ->
+                minOf(origin + timer.containerTotalMs, now + SUBSECOND_INTERVAL_MS)
+        }
+    }
+
+    private fun reschedule() {
         updateJob?.cancel()
+        updateJob = null
+        if (globalPausedAtMs != null || activeTimers.isEmpty()) return
         updateJob = viewModelScope.launch {
             while (isActive) {
-                delay(UPDATE_INTERVAL_MS)
-
+                val now = monotonicNowMs()
+                var deadline = Long.MAX_VALUE
+                activeTimers.forEach { (id, timer) ->
+                    if (id !in pausedTimers) deadline = minOf(deadline, nextDeadlineMs(timer, now))
+                }
+                if (deadline == Long.MAX_VALUE) break
+                delay((deadline - now).coerceAtLeast(1L))
                 if (!isActive) break
-
                 val updateNowMs = monotonicNowMs()
-
-                // Whole-workout pause freezes every timer without unregistering it. Publish the
-                // frozen state once so consumers see isRunning=false, then resume by removing the
-                // paused duration from each timer clock (otherwise elapsed time jumps forward).
-                if (isPaused()) {
-                    if (globalPausedAtMs == null) {
-                        globalPausedAtMs = updateNowMs
-                        activeTimers.keys.toList().forEach(::publishTimerUiState)
-                    }
-                    continue
-                }
-                globalPausedAtMs?.let { pausedAtMs ->
-                    val pausedDurationMs = (updateNowMs - pausedAtMs).coerceAtLeast(0L)
-                    if (pausedDurationMs > 0L) {
-                        activeTimers.values.forEach { timer ->
-                            timer.baseRealtimeMs += pausedDurationMs
-                        }
-                        // Timers paused by their own controls before the workout pause keep
-                        // their remaining pause duration; those paused after it started only
-                        // lose the overlapping part.
-                        pausedTimers.keys.toList().forEach { id ->
-                            val pausedAt = pausedTimers[id] ?: return@forEach
-                            val overlapMs = (updateNowMs - maxOf(pausedAt, pausedAtMs))
-                                .coerceAtLeast(0L)
-                            if (overlapMs > 0L) {
-                                pausedTimers[id] = pausedAt + overlapMs
-                            }
-                        }
-                    }
-                    globalPausedAtMs = null
-                    activeTimers.keys.toList().forEach(::publishTimerUiState)
-                }
 
                 // Update all active timers
                 val timersToRemove = mutableListOf<UUID>()
                 val roundBoundaries = mutableListOf<UUID>()
                 activeTimers.forEach { (timerId, timer) ->
                     if (pausedTimers.containsKey(timerId)) {
-                        publishTimerUiState(timerId)
                         return@forEach
                     }
 
@@ -399,20 +413,6 @@ class WorkoutTimerService(
                     break
                 }
             }
-        }
-    }
-
-    private fun ensureUpdateLoopRunning() {
-        if (updateJob?.isActive != true) {
-            startUpdateLoop()
-        }
-    }
-
-    private fun stopUpdateLoopIfIdle() {
-        if (activeTimers.isEmpty()) {
-            updateJob?.cancel()
-            updateJob = null
-            globalPausedAtMs = null
         }
     }
 
@@ -529,7 +529,7 @@ class WorkoutTimerService(
     }
 
     private fun buildTimerUiState(setId: UUID, timer: ActiveTimer): TimerUiState? {
-        val isRunning = !pausedTimers.containsKey(setId) && !isPaused()
+        val isRunning = !pausedTimers.containsKey(setId) && globalPausedAtMs == null
         return when (timer.type) {
             TimerType.TIMED_DURATION_SET -> {
                 val setData = timer.setState?.currentSetData as? TimedDurationSetData ?: return null
@@ -597,6 +597,6 @@ class WorkoutTimerService(
         if (pausedTimers.containsKey(setId)) {
             (timer.baseElapsedMs + (pausedTimers[setId]!! - timer.baseRealtimeMs)).coerceAtLeast(0L)
         } else {
-            (timer.baseElapsedMs + (monotonicNowMs() - timer.baseRealtimeMs)).coerceAtLeast(0L)
+            (timer.baseElapsedMs + (timerBaseRealtimeMs() - timer.baseRealtimeMs)).coerceAtLeast(0L)
         }
 }

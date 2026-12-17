@@ -1,5 +1,6 @@
 package com.gabstra.myworkoutassistant.shared.workout.persistence
 
+import com.gabstra.myworkoutassistant.shared.setdata.withVolumeContext
 import com.gabstra.myworkoutassistant.shared.workout.presentation.sessionDisplayName
 
 import android.util.Log
@@ -167,7 +168,6 @@ internal class WorkoutPersistenceCoordinator(
         if (WorkoutSetHistoryOps.shouldSkipPersistingState(currentState, exercisesById)) return null
 
         val setData = currentState.currentSetData
-        val setDataSnapshot = copySetData(setData)
         val startTime = currentState.startTime ?: LocalDateTime.now()
 
         if (setData is TimedDurationSetData || setData is EnduranceSetData) {
@@ -196,6 +196,7 @@ internal class WorkoutPersistenceCoordinator(
         val equipmentSnapshot = equipmentIdFromState?.let { equipmentId ->
             workoutStore.equipments.find { it.id == equipmentId }
         }
+        val setDataSnapshot = copySetData(setData).withVolumeContext(exercise, equipmentSnapshot?.type)
 
         val recordedEndTime = LocalDateTime.now()
         val persistedEndTime = resolvePersistedHistoryEndTime(

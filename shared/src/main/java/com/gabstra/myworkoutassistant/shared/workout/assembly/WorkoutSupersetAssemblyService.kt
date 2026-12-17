@@ -210,7 +210,9 @@ class WorkoutSupersetAssemblyService {
             block.add(queue.removeAt(0))
         }
         val secondSide = queue.firstOrNull() as? WorkoutState.Set
-        if (secondSide?.isUnilateral == true && secondSide.set.id == firstSide.set.id) {
+        if (secondSide?.isUnilateral == true && secondSide.intraSetCounter == 2u &&
+            secondSide.exerciseId == firstSide.exerciseId && secondSide.setIndex == firstSide.setIndex
+        ) {
             block.add(queue.removeAt(0))
         }
         return block

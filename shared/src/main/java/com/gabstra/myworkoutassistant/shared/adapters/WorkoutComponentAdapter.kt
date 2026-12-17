@@ -1,5 +1,6 @@
 package com.gabstra.myworkoutassistant.shared.adapters
 
+import com.gabstra.myworkoutassistant.shared.workoutcomponents.RepCountingMode
 import com.gabstra.myworkoutassistant.shared.workout.progression.DurationProgressionConfig
 
 import com.gabstra.myworkoutassistant.shared.ExerciseCategory
@@ -52,6 +53,10 @@ class WorkoutComponentAdapter : JsonSerializer<WorkoutComponent>,
                 jsonObject.addProperty("enabled", src.enabled)
                 jsonObject.addProperty("name", src.name)
                 jsonObject.addProperty("notes", src.notes)
+                if (src.repCountingMode != RepCountingMode.TOTAL) {
+                    jsonObject.addProperty("repCountingMode", src.repCountingMode.name)
+                }
+                if (src.timedPerSide) jsonObject.addProperty("timedPerSide", true)
                 src.shortCue?.let { jsonObject.addProperty("shortCue", it) }
                 src.exerciseDefinitionId?.let {
                     jsonObject.addProperty("exerciseDefinitionId", it.toString())
@@ -462,6 +467,9 @@ class WorkoutComponentAdapter : JsonSerializer<WorkoutComponent>,
                                 com.gabstra.myworkoutassistant.shared.workout.TimedExerciseCue(seconds, text)
                             else null
                         } ?: emptyList(),
+                    repCountingMode = jsonObject.get("repCountingMode")?.takeUnless { it.isJsonNull }
+                        ?.let { RepCountingMode.valueOf(it.asString) } ?: RepCountingMode.TOTAL,
+                    timedPerSide = jsonObject.get("timedPerSide")?.takeUnless { it.isJsonNull }?.asBoolean ?: false,
                     shortCue = jsonObject.get("shortCue")?.takeUnless { it.isJsonNull }?.asString,
                 )
             }

@@ -1,5 +1,6 @@
 package com.gabstra.myworkoutassistant.shared.workout.assembly
 
+import com.gabstra.myworkoutassistant.shared.setdata.withVolumeContext
 import androidx.compose.runtime.mutableStateOf
 import com.gabstra.myworkoutassistant.shared.ExerciseInfo
 import com.gabstra.myworkoutassistant.shared.SetHistory
@@ -10,6 +11,8 @@ import com.gabstra.myworkoutassistant.shared.setdata.SetData
 import com.gabstra.myworkoutassistant.shared.setdata.SetSubCategory
 import com.gabstra.myworkoutassistant.shared.setdata.TimedDurationSetData
 import com.gabstra.myworkoutassistant.shared.sets.BodyWeightSet
+import com.gabstra.myworkoutassistant.shared.sets.EnduranceSet
+import com.gabstra.myworkoutassistant.shared.sets.TimedDurationSet
 import com.gabstra.myworkoutassistant.shared.sets.RestSet
 import com.gabstra.myworkoutassistant.shared.sets.Set
 import com.gabstra.myworkoutassistant.shared.sets.WeightSet
@@ -33,12 +36,6 @@ class WorkoutSetStateFactory {
         else -> false
     }
 
-    /**
-     * Cardio/countdown exercises can still carry a legacy or imported
-     * `intraSetRestInSeconds = 0`; treating that stale value as paired-side execution would
-     * split a single timed set into left/right states and show a bogus side label.
-     * [Exercise.hasPairedSideExecution] restricts the intent to strength exercise types.
-     */
     fun isUnilateralExercise(exercise: Exercise): Boolean {
         return exercise.hasPairedSideExecution
     }
@@ -86,12 +83,14 @@ class WorkoutSetStateFactory {
         isAutoRegulationWorkSet: Boolean = false,
         getEquipmentById: (UUID) -> WeightLoadedEquipment?
     ): WorkoutState.Set {
+        val equipmentId = historySet?.equipmentIdSnapshot ?: exercise.equipmentId
+        val liveData = currentSetData.withVolumeContext(exercise, equipmentId?.let(getEquipmentById)?.type)
         return WorkoutState.Set(
             exercise.id,
             set,
             setIndex.toUInt(),
             previousSetData,
-            currentSetDataState = mutableStateOf(currentSetData),
+            currentSetDataState = mutableStateOf(liveData),
             historicalSetData = historicalSetData,
             hasNoHistory = historySet == null,
             startTime = null,
@@ -103,7 +102,7 @@ class WorkoutSetStateFactory {
             streak = exerciseInfo?.successfulSessionCounter?.toInt() ?: 0,
             progressionState = progressionState,
             isWarmupSet = isWarmupSet,
-            equipmentId = historySet?.equipmentIdSnapshot ?: exercise.equipmentId,
+            equipmentId = equipmentId,
             isUnilateral = isUnilateral,
             isCalibrationSet = isCalibrationSet,
             isCalibrationManagedWorkSet = isCalibrationManagedWorkSet,
@@ -128,7 +127,19 @@ class WorkoutSetStateFactory {
             intraSetTotal = 2u,
             intraSetCounter = 1u
         )
+        // A timer needs independent countdown, recovery and history identity on each side.
+        // Strength sides intentionally share their set and load/reps.
+        fun secondId() = UUID.nameUUIDFromBytes("timer-side-2:${setState.set.id}".toByteArray())
+        val secondSet = when (val set = setState.set) {
+            is TimedDurationSet -> set.copy(id = secondId())
+            is EnduranceSet -> set.copy(id = secondId())
+            else -> set
+        }
         val secondSideSetState = setState.copy(
+            set = secondSet,
+            currentSetDataState = if (secondSet === setState.set) setState.currentSetDataState
+                else mutableStateOf(initializeSetData(secondSet)),
+            hasBeenExecuted = secondSet === setState.set && setState.hasBeenExecuted,
             isUnilateral = true,
             intraSetTotal = 2u,
             intraSetCounter = 2u

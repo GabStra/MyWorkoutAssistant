@@ -1,5 +1,9 @@
 package com.gabstra.myworkoutassistant.shared.workout.persistence
 
+import com.gabstra.myworkoutassistant.shared.workoutcomponents.RepCountingMode
+import com.gabstra.myworkoutassistant.shared.workout.assembly.WorkoutSetStateFactory
+import com.gabstra.myworkoutassistant.shared.toSimpleSetOrNull
+import com.gabstra.myworkoutassistant.shared.equipments.Dumbbells
 import android.content.Context
 import androidx.room.Room
 import androidx.room.withTransaction
@@ -90,6 +94,38 @@ class WorkoutPersistenceCoordinatorTest {
     fun tearDown() {
         database.close()
         filesDir.deleteRecursively()
+    }
+
+    @Test
+    fun alternatingSnapshotUsesActualEquipmentAndRetainsProgressionUnitsAfterBackup() {
+        val pair = Dumbbells(UUID.randomUUID(), "Pair", emptyList())
+        val workout = workout(UUID.randomUUID(), UUID.randomUUID())
+        val exercise = (workout.workoutComponents.single() as Exercise).copy(
+            repCountingMode = RepCountingMode.PER_SIDE, equipmentId = pair.id
+        )
+        workoutStoreRepository.saveWorkoutStore(WorkoutStore(
+            workouts = listOf(workout.copy(workoutComponents = listOf(exercise))),
+            equipments = listOf(pair), birthDateYear = 1990, weightKg = 75.0, progressionPercentageAmount = 0.0
+        ))
+        val state = WorkoutSetStateFactory().buildWorkoutSetState(
+            exercise, exercise.sets.single(), 0, null, WeightSetData(10, 8.0, 0.0),
+            historySet = null, plateChangeResult = null, exerciseInfo = null, progressionState = null,
+            isWarmupSet = false, bodyWeightKg = 75.0, isUnilateral = false, isCalibrationSet = false,
+            isCalibrationManagedWorkSet = false, getEquipmentById = { null }
+        )
+        // A recovered or edited state may have no volume context or a stale cached value.
+        state.currentSetData = WeightSetData(10, 8.0, 160.0)
+        val snapshot = requireNotNull(coordinator.captureSetHistorySnapshot(
+            state, mapOf(exercise.id to exercise), emptyMap(), emptyMap()
+        ))
+        val gson = backupGson()
+        val restored = gson.fromJson(gson.toJson(snapshot.setHistory), SetHistory::class.java)
+        val data = restored.setData as WeightSetData
+        assertEquals(20L, data.performedReps)
+        assertEquals(80.0, data.volume, 0.0)
+        val progression = requireNotNull(restored.toSimpleSetOrNull())
+        assertEquals(10, progression.reps)
+        assertEquals(8.0, progression.weight, 0.0)
     }
 
     @Test

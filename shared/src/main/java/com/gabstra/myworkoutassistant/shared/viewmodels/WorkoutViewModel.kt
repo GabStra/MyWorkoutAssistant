@@ -535,7 +535,6 @@ open class WorkoutViewModel(
     // Timer service for managing workout timers independently of composable lifecycle
     val workoutTimerService = WorkoutTimerService(
         viewModelScope = CoroutineScope(viewModelScope.coroutineContext + exceptionContext()),
-        isPaused = { _isPaused.value },
         onTimerProgressChanged = { rebuildScreenState(); updateTimedExerciseCues() }
     )
 
@@ -834,15 +833,20 @@ open class WorkoutViewModel(
         }
     }
 
+    private fun setWorkoutPaused(paused: Boolean) {
+        _isPaused.value = paused
+        workoutTimerService.setWorkoutPaused(paused)
+    }
+
     fun pauseWorkout() {
         structuredSessionCalories.breakRun()
         resetCyclingPowerSegment()
-        _isPaused.value = true
+        setWorkoutPaused(true)
         rebuildScreenState()
     }
 
     fun resumeWorkout() {
-        _isPaused.value = false
+        setWorkoutPaused(false)
         if (stateMachine != null) updateStateFlowsFromMachine()
         rebuildScreenState()
     }
@@ -1188,7 +1192,7 @@ open class WorkoutViewModel(
                 stateMachine = null
                 setStates.clear()
                 weightsByEquipment.clear()
-                _isPaused.value = false
+                setWorkoutPaused(false)
                 _sessionPhase.value = WorkoutSessionPhase.COMPLETED
                 _nextWorkoutState.value = null
 
@@ -2153,7 +2157,7 @@ open class WorkoutViewModel(
             stateMachine = null
             setStates.clear()
             weightsByEquipment.clear()
-            _isPaused.value = false
+            setWorkoutPaused(false)
 
             val resumeSelectedWorkout =
                 resolveWorkoutTemplateForSession(_selectedWorkoutId.value)
@@ -2378,6 +2382,9 @@ open class WorkoutViewModel(
         return WorkoutStateQueries.orderedUniqueLogicalSetIds(exerciseStates).size
     }
 
+    private fun WorkoutState.Set.isPairedTimer() = isUnilateral &&
+        (currentSetData is TimedDurationSetData || currentSetData is EnduranceSetData)
+
     /**
      * Returns (currentSetIndex1Based, totalSetCount) for the given exercise and current state.
      * Counters are category-aware for display: warmups count from W1, calibration sets count separately,
@@ -2388,6 +2395,14 @@ open class WorkoutViewModel(
         if (currentExerciseId != exerciseId) return null
         val currentSetState = currentState as? WorkoutState.Set ?: return null
         val currentKind = displayCounterKindForSetState(currentSetState) ?: return null
+        // Timer sides have independent history IDs but share a programmed round.
+        if (currentSetState.isPairedTimer()) {
+            val rounds = getStatesForExercise(exerciseId).filterIsInstance<WorkoutState.Set>()
+                .filter { it.isPairedTimer() && displayCounterKindForSetState(it) == currentKind }
+                .map { it.setIndex }.distinct()
+            val index = rounds.indexOf(currentSetState.setIndex)
+            return if (index >= 0) index + 1 to rounds.size else null
+        }
         val orderedSetIds = mutableListOf<UUID>()
         getStatesForExercise(exerciseId)
             .filterIsInstance<WorkoutState.Set>()
@@ -2425,6 +2440,7 @@ open class WorkoutViewModel(
         if (!setState.isUnilateral) return null
 
         val machine = stateMachine ?: return setState.intraSetCounter.takeIf { it > 0u }
+        if (setState.isPairedTimer()) return setState.intraSetCounter
         val targetSetId = setState.set.id
         val currentIndex = machine.currentIndex
         val currentState = machine.currentState
@@ -2891,7 +2907,7 @@ open class WorkoutViewModel(
         resetDerivedSignals()
         startWorkoutTime = null
         currentWorkoutHistory = null
-        _isPaused.value = false
+        setWorkoutPaused(false)
     }
 
     private fun resetDerivedSignals() {

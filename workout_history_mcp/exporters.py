@@ -199,6 +199,9 @@ def exercise_config_data(store: WorkoutHistoryStore, exercise: dict[str, Any]) -
         "body_weight_percentage": exercise.get("bodyWeightPercentage"),
         "generate_warmup_sets": exercise.get("generateWarmUpSets", False),
         "intra_set_rest_seconds": exercise.get("intraSetRestInSeconds"),
+        "rep_counting_mode": exercise.get("repCountingMode", "PER_SIDE" if (
+            exercise.get("exerciseType") in ("WEIGHT", "BODY_WEIGHT")
+            and exercise.get("intraSetRestInSeconds") is not None) else "TOTAL"),
         "show_countdown_timer": exercise.get("showCountDownTimer", False),
         "requires_load_calibration": exercise.get("requiresLoadCalibration", False),
         "muscle_groups": exercise.get("muscleGroups") or [],
@@ -461,7 +464,7 @@ def session_markdown(store: WorkoutHistoryStore, workout_history_id: str) -> str
             f"### {exercise.get('name')}",
             f"- Type: {exercise.get('exerciseType') or 'unknown'}",
             f"- Sets: {', '.join(set_token(item, exercise, store) for item in active_sets)}",
-            f"- Total reps: {sum(reps_for_set(item) for item in active_sets)}",
+            f"- Total reps: {sum(performed_reps_for_set(item) for item in active_sets)}",
             f"- Total volume: {format_number(sum(volume_for_set(item, exercise) for item in active_sets))} kg",
         ])
         rest_line = compact_rest_summary(store.rest_records_for_session(str(workout_history_id), exercise_id))
@@ -537,7 +540,7 @@ def exercise_history_markdown(store: WorkoutHistoryStore, exercise_id: str) -> s
             "### Performance",
             f"- Sets: {', '.join(set_token(item, exercise, store) for item in active_sets)}",
             f"- Top set: {top_set_token(active_sets, exercise, store)}",
-            f"- Total reps: {sum(reps_for_set(item) for item in active_sets)}",
+            f"- Total reps: {sum(performed_reps_for_set(item) for item in active_sets)}",
             f"- Total volume: {format_number(sum(volume_for_set(item, exercise) for item in active_sets))} kg",
             f"- Rest: {compact_rest_summary(store.rest_records_for_session(session_id, str(exercise_id))) or 'none'}",
             "",
@@ -586,6 +589,12 @@ def reps_for_set(set_history: dict[str, Any]) -> int:
     return int(set_data.get("actualReps") or 0)
 
 
+def performed_reps_for_set(set_history: dict[str, Any]) -> int:
+    """Only snapshots that recorded alternating execution have two movements per logged rep."""
+    basis = (set_history.get("setData") or {}).get("alternatingLoad")
+    return reps_for_set(set_history) * (2 if basis in ("PAIR_TOTAL", "PER_MOVEMENT") else 1)
+
+
 def load_for_set(set_history: dict[str, Any], exercise: dict[str, Any]) -> float:
     set_data = set_history.get("setData") or {}
     set_type = set_data.get("type")
@@ -603,14 +612,21 @@ def volume_for_set(set_history: dict[str, Any], exercise: dict[str, Any]) -> flo
     set_data = set_history.get("setData") or {}
     if set_data.get("volume") is not None:
         return float(set_data.get("volume") or 0)
-    return load_for_set(set_history, exercise) * reps_for_set(set_history)
+    # Planning exports omit stored volume. Only external pair loads are split.
+    load = load_for_set(set_history, exercise)
+    if set_data.get("alternatingLoad") == "PAIR_TOTAL":
+        load -= float(set_data.get("actualWeight", set_data.get("additionalWeight")) or 0) / 2
+    return load * performed_reps_for_set(set_history)
 
 
 def set_token(set_history: dict[str, Any], exercise: dict[str, Any], store: WorkoutHistoryStore) -> str:
     set_data = set_history.get("setData") or {}
     set_type = set_data.get("type")
+    reps = str(reps_for_set(set_history))
+    if set_data.get("alternatingLoad"):
+        reps += "/side"
     if set_type == "WeightSetData":
-        return f"{format_number(set_data.get('actualWeight'))}x{set_data.get('actualReps', 0)}"
+        return f"{format_number(set_data.get('actualWeight'))}x{reps}"
     if set_type == "BodyWeightSetData":
         additional = float(set_data.get("additionalWeight") or 0)
         effective = set_data.get("relativeBodyWeightInKg")
@@ -624,7 +640,7 @@ def set_token(set_history: dict[str, Any], exercise: dict[str, Any], store: Work
         if additional:
             op = "+" if additional > 0 else "-"
             base += f" {op} {format_number(abs(additional))} kg equipment"
-        return f"{base} = {format_number(total)} kg x {set_data.get('actualReps', 0)}"
+        return f"{base} = {format_number(total)} kg x {reps}"
     if set_type in {"TimedDurationSetData", "EnduranceSetData"}:
         start_ms = int(set_data.get("startTimer") or 0)
         end_ms = int(set_data.get("endTimer") or 0)

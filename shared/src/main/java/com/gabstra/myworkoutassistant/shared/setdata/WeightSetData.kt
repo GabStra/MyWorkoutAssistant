@@ -6,14 +6,14 @@ data class WeightSetData (
     val volume: Double,
     val subCategory: SetSubCategory = SetSubCategory.WorkSet,
     val calibrationRIR: Double? = null,
-    val autoRegulationRIR: Double? = null
+    val autoRegulationRIR: Double? = null,
+    val alternatingLoad: AlternatingLoad? = null
 ) : SetData() {
     fun getWeight(): Double {
         return actualWeight
     }
 
-    fun calculateVolume(): Double {
-        val weight = getWeight()
-        return weight * actualReps
-    }
+    val performedReps: Long get() = alternatingLoad.performedReps(actualReps)
+
+    fun calculateVolume(): Double = alternatingLoad.movementLoad(actualWeight) * performedReps
 }

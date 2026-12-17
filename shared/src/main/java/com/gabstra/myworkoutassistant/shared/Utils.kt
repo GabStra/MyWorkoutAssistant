@@ -1108,6 +1108,7 @@ fun buildTimedSetGoalLabel(set: Set): String? {
     val distanceMeters = when (set) {
         is TimedDurationSet -> set.targetDistanceMeters
         is EnduranceSet -> set.targetDistanceMeters
+        is WeightedEffortSet -> set.targetDistanceMeters
         else -> null
     }
     val calories = when (set) {
@@ -1233,7 +1234,10 @@ enum class SetType {
 }
 
 enum class ExerciseType {
-    COUNTUP, BODY_WEIGHT, COUNTDOWN, WEIGHT, RUNNING
+    COUNTUP, BODY_WEIGHT, COUNTDOWN, WEIGHT, RUNNING;
+
+    val isSideTimer: Boolean get() = this == COUNTDOWN || this == COUNTUP
+    val supportsPairedSides: Boolean get() = this == WEIGHT || this == BODY_WEIGHT || isSideTimer
 }
 
 /**

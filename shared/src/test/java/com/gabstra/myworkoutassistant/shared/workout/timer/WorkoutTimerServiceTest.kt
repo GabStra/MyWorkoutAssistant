@@ -45,7 +45,6 @@ class WorkoutTimerServiceTest {
 
         val service = WorkoutTimerService(
             viewModelScope = backgroundScope,
-            isPaused = { false },
             monotonicNowMs = { testScheduler.currentTime }
         )
 
@@ -87,7 +86,6 @@ class WorkoutTimerServiceTest {
 
         val service = WorkoutTimerService(
             viewModelScope = backgroundScope,
-            isPaused = { false },
             monotonicNowMs = { testScheduler.currentTime }
         )
 
@@ -125,7 +123,6 @@ class WorkoutTimerServiceTest {
 
         val service = WorkoutTimerService(
             viewModelScope = backgroundScope,
-            isPaused = { false },
             monotonicNowMs = { testScheduler.currentTime }
         )
 
@@ -165,7 +162,6 @@ class WorkoutTimerServiceTest {
 
         val service = WorkoutTimerService(
             viewModelScope = backgroundScope,
-            isPaused = { false },
             monotonicNowMs = { testScheduler.currentTime }
         )
 
@@ -206,7 +202,6 @@ class WorkoutTimerServiceTest {
 
         val service = WorkoutTimerService(
             viewModelScope = backgroundScope,
-            isPaused = { false },
             monotonicNowMs = { testScheduler.currentTime }
         )
 
@@ -237,7 +232,6 @@ class WorkoutTimerServiceTest {
 
         val service = WorkoutTimerService(
             viewModelScope = backgroundScope,
-            isPaused = { false },
             monotonicNowMs = { testScheduler.currentTime }
         )
 

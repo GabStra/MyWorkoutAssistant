@@ -260,6 +260,22 @@ def write_fixture(tmp_path: Path) -> Path:
     return backup_path
 
 
+def test_alternating_volume_without_cached_totals_keeps_progression_units():
+    from workout_history_mcp.exporters import performed_reps_for_set, reps_for_set, volume_for_set
+
+    for basis, weight, expected in [("PAIR_TOTAL", 8, 80), ("PER_MOVEMENT", 2.5, 50)]:
+        row = {"setData": {"type": "WeightSetData", "actualReps": 10,
+                           "actualWeight": weight, "alternatingLoad": basis}}
+        assert reps_for_set(row) == 10
+        assert performed_reps_for_set(row) == 20
+        assert volume_for_set(row, {}) == expected
+    body = {"setData": {"type": "BodyWeightSetData", "actualReps": 10, "additionalWeight": 8,
+                        "relativeBodyWeightInKg": 40, "alternatingLoad": "PAIR_TOTAL"}}
+    assert volume_for_set(body, {}) == 880
+    del body["setData"]["alternatingLoad"]
+    assert volume_for_set(body, {}) == 480
+
+
 def test_athlete_profile_extracts_backup_fields_and_derived_stats(tmp_path: Path) -> None:
     store = load_store(write_fixture(tmp_path))
 

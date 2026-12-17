@@ -37,13 +37,41 @@ class WorkoutTimerServiceGlobalPauseTest {
     )
 
     @Test
+    fun resumedCountdownPreemptsAnotherTimerAndExcludesOverlappingPausesOnce() = runTest {
+        val service = WorkoutTimerService(backgroundScope, monotonicNowMs = { testScheduler.currentTime })
+        val id = UUID.randomUUID()
+        val state = timedState(id)
+        state.currentSetData = (state.currentSetData as TimedDurationSetData).copy(endTimer = 75)
+        val completions = mutableListOf<Long>()
+        val callbacks = WorkoutTimerService.TimerCallbacks({ completions += testScheduler.currentTime }, {}, {})
+        service.registerSupersetCadenceTimer(UUID.randomUUID(), 1, callbacks)
+        service.registerTimer(state, callbacks)
+        advanceTimeBy(25)
+        service.pauseTimer(id)
+        advanceTimeBy(10)
+        service.setWorkoutPaused(true)
+        assertTrue(service.timerUiStates.value.values.none { it.isRunning })
+        advanceTimeBy(500)
+        service.resumeTimer(id)
+        advanceTimeBy(500)
+        service.setWorkoutPaused(false)
+        advanceTimeBy(49)
+        runCurrent()
+        assertTrue(completions.isEmpty())
+        advanceTimeBy(1)
+        runCurrent()
+        assertEquals(listOf(1085L), completions)
+        advanceTimeBy(1915)
+        runCurrent()
+        assertEquals(listOf(1085L, 2000L, 3000L), completions)
+    }
+
+    @Test
     fun wholeWorkoutPause_freezesTimerAndResumesWithoutJumpingPausedTime() = runTest {
         val setId = UUID.randomUUID()
         val state = timedState(setId)
-        var workoutPaused = false
         val service = WorkoutTimerService(
             viewModelScope = backgroundScope,
-            isPaused = { workoutPaused },
             monotonicNowMs = { testScheduler.currentTime },
         )
         service.registerTimer(
@@ -59,14 +87,14 @@ class WorkoutTimerServiceGlobalPauseTest {
             beforePause in 8_500..9_000,
         )
 
-        workoutPaused = true
+        service.setWorkoutPaused(true)
         advanceTimeBy(3_000)
         runCurrent()
         val whilePaused = (state.currentSetData as TimedDurationSetData).endTimer
         assertEquals(beforePause, whilePaused)
         assertEquals(false, service.timerUiStates.value[setId]?.isRunning)
 
-        workoutPaused = false
+        service.setWorkoutPaused(false)
         advanceTimeBy(1_200)
         runCurrent()
         val afterResume = (state.currentSetData as TimedDurationSetData).endTimer

@@ -1,5 +1,6 @@
 package com.gabstra.myworkoutassistant.shared.adapters
 
+import com.gabstra.myworkoutassistant.shared.setdata.AlternatingLoad
 import com.gabstra.myworkoutassistant.shared.workout.progression.DurationProgressionSnapshot
 
 import com.gabstra.myworkoutassistant.shared.setdata.BodyWeightSetData
@@ -34,12 +35,14 @@ class SetDataAdapter: JsonSerializer<SetData>, JsonDeserializer<SetData> {
 
         when (src) {
             is WeightSetData -> {
+                src.alternatingLoad?.let { jsonObject.addProperty("alternatingLoad", it.name) }
                 jsonObject.addProperty("actualReps", src.actualReps)
                 jsonObject.addProperty("actualWeight", src.actualWeight)
                 jsonObject.addProperty("volume", src.volume)
                 jsonObject.addProperty("subCategory", src.subCategory.name)
             }
             is BodyWeightSetData -> {
+                src.alternatingLoad?.let { jsonObject.addProperty("alternatingLoad", it.name) }
                 jsonObject.addProperty("actualReps", src.actualReps)
                 jsonObject.addProperty("additionalWeight", src.additionalWeight)
                 jsonObject.addProperty("relativeBodyWeightInKg", src.relativeBodyWeightInKg)
@@ -85,6 +88,8 @@ class SetDataAdapter: JsonSerializer<SetData>, JsonDeserializer<SetData> {
             throw IllegalArgumentException("Set data is missing its type")
         }
 
+        val alternatingLoad = jsonObject.get("alternatingLoad")?.takeUnless { it.isJsonNull }
+            ?.let { AlternatingLoad.valueOf(it.asString) }
         return when (type) {
             "WeightSetData" -> {
                 val actualReps = jsonObject.get("actualReps").asInt
@@ -101,7 +106,7 @@ class SetDataAdapter: JsonSerializer<SetData>, JsonDeserializer<SetData> {
                     val isRestPause = if(jsonObject.has("isRestPause")) jsonObject.get("isRestPause").asBoolean else false
                     if (isRestPause) SetSubCategory.RestPauseSet else SetSubCategory.WorkSet
                 }
-                WeightSetData(actualReps, actualWeight, volume, subCategory)
+                WeightSetData(actualReps, actualWeight, volume, subCategory, alternatingLoad = alternatingLoad)
             }
             "BodyWeightSetData" -> {
                 val actualReps = jsonObject.get("actualReps").asInt
@@ -128,6 +133,7 @@ class SetDataAdapter: JsonSerializer<SetData>, JsonDeserializer<SetData> {
                     relativeBodyWeightInKg = relativeBodyWeightInKg,
                     volume = volume,
                     subCategory = subCategory,
+                    alternatingLoad = alternatingLoad,
                     bodyWeightPercentageSnapshot = bodyWeightPercentageSnapshot
                 )
             }

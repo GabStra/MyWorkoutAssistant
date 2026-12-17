@@ -413,7 +413,7 @@ private fun metricsForSetHistories(
                     equipment = equipment,
                     autoRegulationRIR = setData.autoRegulationRIR
                 )
-                totalVolume += adjustedWeight * setData.actualReps
+                totalVolume += if (setData.alternatingLoad == null) adjustedWeight * setData.actualReps else setData.calculateVolume()
             }
             is BodyWeightSetData -> {
                 val effectiveWeight = setData.getWeight()
@@ -423,7 +423,7 @@ private fun metricsForSetHistories(
                     reps = setData.actualReps,
                     autoRegulationRIR = setData.autoRegulationRIR
                 )
-                totalVolume += setData.volume
+                totalVolume += setData.calculateVolume()
             }
             is TimedDurationSetData -> {
                 extractActualDurationSeconds(setData)?.let { durationSeconds ->

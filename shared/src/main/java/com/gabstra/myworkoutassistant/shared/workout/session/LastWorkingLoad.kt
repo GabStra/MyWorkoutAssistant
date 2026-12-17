@@ -13,9 +13,9 @@ import java.util.UUID
 
 internal fun SetData.withLastWorkingLoad(set: Set, history: SetHistory): SetData? = when {
     this is WeightSetData && set is WeightSet && history.setData is WeightSetData ->
-        copy(actualWeight = history.setData.actualWeight, volume = actualReps * history.setData.actualWeight)
+        copy(actualWeight = history.setData.actualWeight).let { it.copy(volume = it.calculateVolume()) }
     this is BodyWeightSetData && set is BodyWeightSet && history.setData is BodyWeightSetData ->
-        copy(additionalWeight = history.setData.additionalWeight, volume = actualReps * (relativeBodyWeightInKg + history.setData.additionalWeight))
+        copy(additionalWeight = history.setData.additionalWeight).let { it.copy(volume = it.calculateVolume()) }
     else -> null
 }
 
