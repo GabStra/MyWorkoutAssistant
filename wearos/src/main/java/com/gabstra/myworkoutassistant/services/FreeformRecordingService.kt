@@ -1669,13 +1669,8 @@ class FreeformRecordingService : Service() {
             heartRateSelectedForSession &&
             collectorGeneration == heartRateCollectorGenerations[source]
         ) {
-            delay(HEART_RATE_CONNECTION_POLL_MS)
-            if (!heartRateSelectedForSession ||
-                collectorGeneration != heartRateCollectorGenerations[source]
-            ) {
-                return
-            }
-            when (val state = controller.connectionState.value) {
+            val state = controller.connectionState.value
+            when (state) {
                 is ExternalHeartRateConnectionState.MissingConfiguration -> {
                     // The config disappeared or is unusable: stop claiming a collector.
                     updateHeartRateSourceState(source) { current ->
@@ -1695,7 +1690,11 @@ class FreeformRecordingService : Service() {
                         )
                     }
                     if (!controller.hasEverConnectedThisSession.value) {
-                        delay(retryDelayMs)
+                        // A manual reconnect or an SDK state change supersedes this retry.
+                        val changed = withTimeoutOrNull(retryDelayMs) {
+                            controller.connectionState.first { it != state }
+                        }
+                        if (changed != null) continue
                         retryDelayMs = minOf(
                             retryDelayMs * 2,
                             HEART_RATE_INITIAL_RETRY_MAX_DELAY_MS,
@@ -1703,8 +1702,13 @@ class FreeformRecordingService : Service() {
                         if (heartRateSelectedForSession &&
                             collectorGeneration == heartRateCollectorGenerations[source]
                         ) {
-                            controller.retryConnection()
+                            if (controller.connectionState.value == state &&
+                                !controller.hasEverConnectedThisSession.value
+                            ) {
+                                controller.retryConnection()
+                            }
                         }
+                        continue
                     }
                 }
                 is ExternalHeartRateConnectionState.Connecting ->
@@ -1732,6 +1736,7 @@ class FreeformRecordingService : Service() {
                 is ExternalHeartRateConnectionState.Skipped -> return
                 ExternalHeartRateConnectionState.Idle -> Unit
             }
+            controller.connectionState.first { it != state }
         }
     }
 
@@ -2313,7 +2318,6 @@ class FreeformRecordingService : Service() {
         private const val HEART_RATE_RETRY_MS = 5_000L
         private const val HEART_RATE_ONLY_SESSION_START_TIMEOUT_MS = 3_000L
         private const val HEART_RATE_SESSION_POLL_MS = 50L
-        private const val HEART_RATE_CONNECTION_POLL_MS = 1_000L
         private const val HEART_RATE_INITIAL_RETRY_MAX_DELAY_MS = 30_000L
 
         /**

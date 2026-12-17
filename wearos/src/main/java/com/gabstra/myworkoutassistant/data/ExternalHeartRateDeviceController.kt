@@ -15,6 +15,9 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -116,7 +119,7 @@ abstract class BaseExternalHeartRateViewModel(
     private var releaseInProgress = false
     private var connectionAttemptId = 0L
     private var heartRateIdleSinceMs = 0L
-    private var receivedSampleThisSession = false
+    private val receivedSampleThisSession = MutableStateFlow(false)
     private var nextRetryAtMs = 0L
     private var retryDelayMs = HEART_RATE_RETRY_BASE_DELAY_MS
 
@@ -148,13 +151,40 @@ abstract class BaseExternalHeartRateViewModel(
     private val _hasEverConnectedThisSession = MutableStateFlow(false)
     final override val hasEverConnectedThisSession = _hasEverConnectedThisSession.asStateFlow()
 
+    private enum class RecoveryWatch { OFF, SIGNAL, RETRY }
+
     init {
         viewModelScope.launch(appCeh) {
-            while (true) {
-                delay(HEART_RATE_RECOVERY_TICK_MS)
-                evaluateConnectionRecovery()
+            combine(_connectionState, _hasEverConnectedThisSession, receivedSampleThisSession) {
+                    state, connected, received ->
+                when {
+                    state.isReady && received -> RecoveryWatch.SIGNAL
+                    state is ExternalHeartRateConnectionState.Error && connected -> RecoveryWatch.RETRY
+                    else -> RecoveryWatch.OFF
+                }
+            }.distinctUntilChanged().collectLatest { watch ->
+                if (watch == RecoveryWatch.OFF) return@collectLatest
+                while (true) {
+                    delay(nextRecoveryCheckMs(watch))
+                    evaluateConnectionRecovery()
+                }
             }
         }
+    }
+
+    private fun nextRecoveryCheckMs(watch: RecoveryWatch): Long {
+        val now = nowMs()
+        val tick = HEART_RATE_RECOVERY_TICK_MS
+        if (watch == RecoveryWatch.RETRY) {
+            // Respect backoff exactly. For a newly failed link use the next shared tick.
+            return if (nextRetryAtMs > now) nextRetryAtMs - now else tick - Math.floorMod(now, tick)
+        }
+
+        // Healthy straps normally report many times per window. Wake together on the
+        // last five-second boundary before expiry, then only at expiry if still silent.
+        val expiry = heartRateIdleSinceMs + HEART_RATE_STALE_AFTER_MS + 1
+        val aligned = expiry - Math.floorMod(expiry, tick)
+        return if (aligned > now) aligned - now else (expiry - now).coerceAtLeast(1L)
     }
 
     protected val isSessionSkipped: Boolean
@@ -289,7 +319,7 @@ abstract class BaseExternalHeartRateViewModel(
     protected fun publishHeartRate(bpm: Int?) {
         if (bpm != null) {
             heartRateIdleSinceMs = nowMs()
-            receivedSampleThisSession = true
+            receivedSampleThisSession.value = true
             retryDelayMs = HEART_RATE_RETRY_BASE_DELAY_MS
         }
         _hrBpm.value = bpm
@@ -309,7 +339,7 @@ abstract class BaseExternalHeartRateViewModel(
                 connectionState = _connectionState.value,
                 hasEverConnectedThisSession = _hasEverConnectedThisSession.value,
                 heartRateIdleMs = idleMs,
-                hasReceivedSampleThisSession = receivedSampleThisSession,
+                hasReceivedSampleThisSession = receivedSampleThisSession.value,
                 retryDue = now >= nextRetryAtMs,
             )
         ) {
@@ -320,11 +350,11 @@ abstract class BaseExternalHeartRateViewModel(
                 // retry below rebuilds it instead of streaming silence for the rest of the set.
                 releaseDeviceConnection()
                 heartRateIdleSinceMs = 0L
+                scheduleNextRetry(now)
                 _connectionState.value = ExternalHeartRateConnectionState.Error(
                     source = source,
                     message = hrMessage(R.string.wear_hr_lost_signal, source.displayName()),
                 )
-                scheduleNextRetry(now)
             }
 
             HeartRateRecoveryAction.RetryConnection -> {
@@ -341,7 +371,7 @@ abstract class BaseExternalHeartRateViewModel(
 
     private fun resetRecoverySchedule() {
         heartRateIdleSinceMs = 0L
-        receivedSampleThisSession = false
+        receivedSampleThisSession.value = false
         nextRetryAtMs = 0L
         retryDelayMs = HEART_RATE_RETRY_BASE_DELAY_MS
     }

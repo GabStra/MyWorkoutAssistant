@@ -67,6 +67,7 @@ class ExternalHeartRateReconnectTest {
             assertEquals(125, controller.hrBpm.value)
         } finally {
             controller.close()
+            testScheduler.runCurrent()
             Dispatchers.resetMain()
         }
     }
