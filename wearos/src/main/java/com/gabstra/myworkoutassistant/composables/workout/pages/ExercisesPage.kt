@@ -303,7 +303,7 @@ internal fun resolveExercisesPageItemIndex(
     val directExerciseOrSupersetIndex = items.indexOfFirst { page ->
         when (page) {
             is ExercisesPageItem.ExercisePage -> page.exercise.id == selectedExercise.id
-            is ExercisesPageItem.SupersetPage -> page.supersetId == selectedExerciseOrSupersetId
+            is ExercisesPageItem.SupersetPage -> page.exercises.any { it.id == selectedExercise.id } || page.supersetId == selectedExerciseOrSupersetId
             is ExercisesPageItem.RestPage -> false
         }
     }
@@ -519,13 +519,16 @@ internal class CompletedReview(
     val rows: List<SetHistory>,
     val rests: List<RestHistory>,
     val saving: Boolean,
-    val onEdit: (SetHistory) -> Unit
+    val recordedExercises: Map<UUID, Exercise> = emptyMap(),
+    val onEdit: ((SetHistory) -> Unit)? = null
 ) {
+    val isPreviousSession: Boolean get() = recordedExercises.isNotEmpty()
+
     fun pages(viewModel: AppViewModel): List<ExercisesPageItem> =
         rows.groupBy { it.supersetId ?: it.exerciseId }.values.mapNotNull { group ->
             val members = group.distinctBy { it.exerciseId }.sortedBy { it.supersetExerciseIndex }
                 .mapNotNull { row ->
-                    val exercise = viewModel.exercisesById[row.exerciseId] ?: return@mapNotNull null
+                    val exercise = recordedExercises[row.exerciseId] ?: viewModel.exercisesById[row.exerciseId] ?: return@mapNotNull null
                     row.exerciseNameSnapshot?.let { exercise.copy(name = it) } ?: exercise
                 }
             val first = members.firstOrNull() ?: return@mapNotNull null
@@ -567,7 +570,7 @@ internal class CompletedReview(
             row.executionSequence to ExercisesPageRowModel(
                 rowIndex = 0, key = row.id.toString(), contentType = ExercisesPageRowContentType.Set,
                 setIdentifier = identifier, setText = identifier, valueText = value,
-                repsText = reps?.let { labels.repCount.format(viewModel.exercisesById[row.exerciseId], it) },
+                repsText = reps?.let { labels.repCount.format(recordedExercises[row.exerciseId] ?: viewModel.exercisesById[row.exerciseId], it) },
                 editableSet = row.takeIf(::canEditCompletedSet)
             )
         }
@@ -582,6 +585,26 @@ internal class CompletedReview(
             (sets + pauses).sortedBy { it.first }.mapIndexed { index, pair -> pair.second.copy(rowIndex = index) }, 0
         )
     }
+}
+
+@Composable
+internal fun PreviousSessionPage(
+    review: CompletedReview,
+    exercise: Exercise,
+    viewModel: AppViewModel,
+    hapticsViewModel: HapticsViewModel,
+) {
+    var selected by remember(review, exercise.id) { mutableStateOf(exercise) }
+    ExercisesPage(
+        selectedExercise = selected,
+        currentExercise = exercise,
+        workoutState = null,
+        viewModel = viewModel,
+        hapticsViewModel = hapticsViewModel,
+        showAllAsCompleted = true,
+        review = review,
+        onPageSelected = { page, _ -> selected = page },
+    )
 }
 
 @Composable
@@ -762,6 +785,7 @@ internal fun ExercisesPage(
         ExercisePageFooter(
             pager = pager,
             saving = review?.saving == true,
+            previousSession = review?.isPreviousSession == true,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
@@ -823,6 +847,7 @@ private fun ActiveSetEditor(viewModel: AppViewModel, row: SetHistory, onDismiss:
 private fun ExercisePageFooter(
     pager: PagerState,
     saving: Boolean,
+    previousSession: Boolean,
     modifier: Modifier,
     onSettled: (Int) -> Unit,
 ) {
@@ -831,6 +856,8 @@ private fun ExercisePageFooter(
     WorkoutStepIndicatorText(
         stepLabel = if (saving) {
             stringResource(R.string.completed_set_editor_saving)
+        } else if (previousSession) {
+            stringResource(R.string.page_previous_session_step_indicator, settled + 1, pager.pageCount)
         } else {
             stringResource(R.string.page_exercises_step_indicator, settled + 1, pager.pageCount)
         },
@@ -936,7 +963,10 @@ private fun ExerciseStep(
     } else {
         0.dp
     }
-    val setsViewerDescription = stringResource(R.string.page_exercises_cd_sets_viewer)
+    val setsViewerDescription = stringResource(
+        if (review?.isPreviousSession == true) R.string.wear_last_session_cd
+        else R.string.page_exercises_cd_sets_viewer
+    )
 
     // Every step fills the pager. Reuse its constraints rather than subcomposing each table.
     Box(

@@ -1,5 +1,6 @@
 package com.gabstra.myworkoutassistant.screens
 
+import com.gabstra.myworkoutassistant.shared.RestHistory
 import com.gabstra.myworkoutassistant.shared.SetHistory
 import com.gabstra.myworkoutassistant.shared.Workout
 import com.gabstra.myworkoutassistant.shared.WorkoutHistory
@@ -20,6 +21,7 @@ import java.util.UUID
 internal data class LastCompletedSession(
     val history: WorkoutHistory,
     val setHistories: List<SetHistory>,
+    val restHistories: List<RestHistory>,
 )
 
 /**

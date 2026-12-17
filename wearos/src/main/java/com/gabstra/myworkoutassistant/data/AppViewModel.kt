@@ -2030,6 +2030,7 @@ open class AppViewModel : WorkoutViewModel() {
             LastCompletedSession(
                 history = history,
                 setHistories = setHistoryDao.getSetHistoriesByWorkoutHistoryIdOrdered(history.id),
+                restHistories = restHistoryDao.getByWorkoutHistoryIdOrdered(history.id),
             )
         }
 

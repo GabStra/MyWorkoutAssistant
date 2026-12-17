@@ -1,5 +1,8 @@
 package com.gabstra.myworkoutassistant.screens
 
+import com.gabstra.myworkoutassistant.shared.datalayer.findExercisePrescription
+import androidx.compose.runtime.produceState
+import com.gabstra.myworkoutassistant.composables.workout.pages.CompletedReview
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Exercise
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.formatReps
 import android.content.Context
@@ -272,6 +275,19 @@ fun WorkoutScreen(
     var hrStatus by remember(workoutState) { mutableStateOf<HeartRateStatus?>(null) }
     val selectedWorkout = screenState.selectedWorkout
     val sessionPhase = screenState.sessionPhase
+    // Load once per workout, not on each set or swipe. Use one completed history
+    // rather than combining the most recent performance of each exercise.
+    val previousSession by produceState<CompletedReview?>(null, viewModel, selectedWorkout.globalId) {
+        value = null
+        val session = viewModel.loadLastCompletedSessionSnapshot(selectedWorkout.globalId) ?: return@produceState
+        val recorded = viewModel.workoutStore.workouts.firstOrNull { it.id == session.history.workoutId }
+        val exercises = session.setHistories.mapNotNull { it.exerciseId }.distinct().mapNotNull { id ->
+            recorded?.findExercisePrescription(id) ?: selectedWorkout.findExercisePrescription(id)
+        }.associateBy { it.id }
+        if (exercises.isNotEmpty()) {
+            value = CompletedReview(session.setHistories, session.restHistories, saving = false, recordedExercises = exercises)
+        }
+    }
     val cyclingSource = remember(context, viewModel) {
         com.gabstra.myworkoutassistant.shared.cycling.BleCyclingPowerSource(context, viewModel::registerCyclingPower)
     }
@@ -842,6 +858,7 @@ fun WorkoutScreen(
                                     key(workoutState.exerciseId) {
                                         ExerciseScreen(
                                             hrBadgeHeight = if (hrStatus == null) 0.dp else hrBadgeHeight,
+                                            previousSession = previousSession,
                                             viewModel = viewModel,
                                             hapticsViewModel = hapticsViewModel,
                                             state = workoutState,
@@ -929,6 +946,7 @@ fun WorkoutScreen(
                                 }
 
                                 RestScreen(
+                                    previousSession = previousSession,
                                     viewModel = viewModel,
                                     hapticsViewModel = hapticsViewModel,
                                     state = workoutState,

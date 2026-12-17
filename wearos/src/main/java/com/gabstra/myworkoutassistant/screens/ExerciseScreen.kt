@@ -74,7 +74,8 @@ import com.gabstra.myworkoutassistant.composables.workout.pages.ExercisesPage
 import com.gabstra.myworkoutassistant.composables.workout.pages.MusclesPage
 import com.gabstra.myworkoutassistant.composables.workout.pages.NotesPage
 import com.gabstra.myworkoutassistant.composables.workout.pages.PlatesPage
-import com.gabstra.myworkoutassistant.composables.workout.pages.ProgressionComparisonPage
+import com.gabstra.myworkoutassistant.composables.workout.pages.CompletedReview
+import com.gabstra.myworkoutassistant.composables.workout.pages.PreviousSessionPage
 import com.gabstra.myworkoutassistant.composables.workout.pages.PREVIEW_RUN_ROUTE
 import com.gabstra.myworkoutassistant.composables.workout.pages.RunningMapPage
 import com.gabstra.myworkoutassistant.composables.workout.pages.TitledLinesPage
@@ -148,7 +149,7 @@ internal enum class ExerciseHorizontalPage {
     ANIMATION,
     INFO,
     MUSCLES,
-    PROGRESSION_COMPARISON,
+    PREVIOUS_SESSION,
     NOTES,
     EXERCISES
 }
@@ -164,7 +165,7 @@ internal fun ExerciseHorizontalPage.hostsWorkoutIndicators(): Boolean =
 private val PREVIEW_FIXED_NOW: LocalDateTime = LocalDateTime.of(2026, 1, 1, 12, 0)
 
 @Composable
-fun ExerciseScreen(
+internal fun ExerciseScreen(
     viewModel: AppViewModel,
     hapticsViewModel: HapticsViewModel,
     state: WorkoutState.Set,
@@ -177,6 +178,7 @@ fun ExerciseScreen(
     previewRunTracker: com.gabstra.myworkoutassistant.services.RunningTrackingState? = null,
     timedCue: String? = null,
     powerPage: (@Composable () -> Unit)? = null,
+    previousSession: CompletedReview? = null,
     hrBadgeHeight: Dp = 0.dp,
 ) {
     val isPreviewInspection = LocalInspectionMode.current
@@ -254,19 +256,6 @@ fun ExerciseScreen(
     val hasMuscleInfo = remember(exercise.muscleGroups, exercise.secondaryMuscleGroups) {
         !exercise.muscleGroups.isNullOrEmpty() || !exercise.secondaryMuscleGroups.isNullOrEmpty()
     }
-    val showProgressionComparisonPage = remember(exercise) {
-        val hasResolvedSetHistory = viewModel.getAllExerciseWorkoutStates(exercise.id).any {
-            !it.hasNoHistory && it.historicalSetData != null
-        }
-        !exercise.requiresLoadCalibration &&
-            (viewModel.exerciseProgressionByExerciseId.containsKey(exercise.id) || hasResolvedSetHistory) &&
-            viewModel.lastSessionWorkout != null &&
-            ((viewModel.lastSessionWorkout!!.workoutComponents.filterIsInstance<Exercise>() +
-                viewModel.lastSessionWorkout!!.workoutComponents
-                    .filterIsInstance<com.gabstra.myworkoutassistant.shared.workoutcomponents.Superset>()
-                    .flatMap { it.exercises }).any { it.id == exercise.id })
-    }
-
     // Only flips when a tracked route appears or ends, so the live tracker does not
     // recompose this screen every second. stop() keeps the route, so gate on running too.
     val runRoutePresent by remember {
@@ -281,7 +270,7 @@ fun ExerciseScreen(
         showPlatesPage,
         showMovementPage,
         hasMuscleInfo,
-        showProgressionComparisonPage,
+        previousSession != null,
         showNotesPage,
         showRunningMapPage,
     ) {
@@ -293,7 +282,7 @@ fun ExerciseScreen(
             add(ExerciseHorizontalPage.EXERCISE_DETAIL)
             if (showRunningMapPage) add(ExerciseHorizontalPage.RUNNING_MAP)
             if (hasMuscleInfo) add(ExerciseHorizontalPage.MUSCLES)
-            if (showProgressionComparisonPage) add(ExerciseHorizontalPage.PROGRESSION_COMPARISON)
+            if (previousSession != null) add(ExerciseHorizontalPage.PREVIOUS_SESSION)
             add(ExerciseHorizontalPage.EXERCISES)
             if (showMovementPage) add(ExerciseHorizontalPage.ANIMATION)
         }
@@ -307,9 +296,6 @@ fun ExerciseScreen(
     }
     val platesPageIndex = remember(pageTypes) {
         pageTypes.indexOf(ExerciseHorizontalPage.PLATES)
-    }
-    val progressionPageIndex = remember(pageTypes) {
-        pageTypes.indexOf(ExerciseHorizontalPage.PROGRESSION_COMPARISON)
     }
 
     val horizontalPagerState = rememberPagerState(
@@ -660,19 +646,8 @@ fun ExerciseScreen(
                         }
                     }
 
-                    ExerciseHorizontalPage.PROGRESSION_COMPARISON -> {
-                        val isProgressionPageVisible = showProgressionComparisonPage &&
-                            horizontalPagerState.currentPage == progressionPageIndex &&
-                            !horizontalPagerState.isScrollInProgress
-                        Box(modifier = pageModifier) {
-                            ProgressionComparisonPage(
-                                viewModel = viewModel,
-                                hapticsViewModel = hapticsViewModel,
-                                exercise = exercise,
-                                state = state,
-                                isPageVisible = isProgressionPageVisible
-                            )
-                        }
+                    ExerciseHorizontalPage.PREVIOUS_SESSION -> {
+                        PreviousSessionPage(requireNotNull(previousSession), exercise, viewModel, hapticsViewModel)
                     }
 
                     ExerciseHorizontalPage.NOTES -> {

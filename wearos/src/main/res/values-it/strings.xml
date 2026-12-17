@@ -358,7 +358,8 @@
     <string name="page_exercises_up_next">PROSSIMO</string>
     <string name="page_exercises_rest_title">Recupero</string>
     <string name="page_exercises_cd_sets_viewer">Visualizzatore serie esercizio</string>
-    <string name="page_exercises_step_indicator">Passo: %1$d/%2$d</string>
+    <string name="page_exercises_step_indicator">%1$d/%2$d</string>
+    <string name="page_previous_session_step_indicator">Ultima sessione · %1$d/%2$d</string>
     <string name="page_exercises_no_sets">Nessuna serie in questo esercizio</string>
     <string name="page_header_cd_rest_timer">timer di recupero</string>
     <string name="page_header_cd_set_timer">timer di serie</string>

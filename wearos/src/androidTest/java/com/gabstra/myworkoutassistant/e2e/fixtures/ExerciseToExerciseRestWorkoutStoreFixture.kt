@@ -14,7 +14,7 @@ import java.util.UUID
 object ExerciseToExerciseRestWorkoutStoreFixture {
     private const val WORKOUT_NAME = "Exercise To Exercise Rest"
 
-    fun setupWorkoutStore(context: Context, setsPerExercise: Int = 1) {
+    fun setupWorkoutStore(context: Context, setsPerExercise: Int = 1): Workout {
         val equipment = TestBarbellFactory.createTestBarbell()
 
         val firstExercise = Exercise(
@@ -85,6 +85,7 @@ object ExerciseToExerciseRestWorkoutStoreFixture {
         )
 
         TestWorkoutStoreSeeder.seedWorkoutStore(context, workoutStore)
+        return workout
     }
 
     fun getWorkoutName(): String = WORKOUT_NAME

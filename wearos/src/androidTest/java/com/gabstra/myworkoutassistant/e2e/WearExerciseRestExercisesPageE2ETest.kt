@@ -2,6 +2,15 @@ package com.gabstra.myworkoutassistant.e2e
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.Direction
+import com.gabstra.myworkoutassistant.shared.AppDatabase
+import com.gabstra.myworkoutassistant.shared.SetHistory
+import com.gabstra.myworkoutassistant.shared.WorkoutHistory
+import com.gabstra.myworkoutassistant.shared.setdata.WeightSetData
+import com.gabstra.myworkoutassistant.shared.workoutcomponents.Exercise
+import java.time.LocalDateTime
+import java.util.UUID
+import kotlinx.coroutines.runBlocking
 import androidx.test.uiautomator.Until
 import com.gabstra.myworkoutassistant.R
 import com.gabstra.myworkoutassistant.composables.workout.pages.ExercisesPageRestSemantics
@@ -19,6 +28,49 @@ class WearExerciseRestExercisesPageE2ETest : WearBaseE2ETest() {
     override fun baseSetUp() {
         super.baseSetUp()
         workoutDriver = createWorkoutDriver()
+    }
+
+    @Test
+    fun previousSession_showsRecordedRowsSeparatelyFromLiveSets() {
+        val workout = ExerciseToExerciseRestWorkoutStoreFixture.setupWorkoutStore(context)
+        val start = LocalDateTime.now().minusDays(1)
+        val history = WorkoutHistory(
+            id = UUID.randomUUID(), workoutId = workout.id, globalId = workout.globalId,
+            date = start.toLocalDate(), time = start.toLocalTime(), startTime = start,
+            duration = 180, heartBeatRecords = emptyList(), isDone = true, hasBeenSentToHealth = false,
+        )
+        val rows = workout.workoutComponents.filterIsInstance<Exercise>().mapIndexed { index, exercise ->
+            val weight = 85.0 - 20 * index
+            SetHistory(
+                id = UUID.randomUUID(), workoutHistoryId = history.id, exerciseId = exercise.id,
+                setId = exercise.sets.first().id, order = 0u, executionSequence = index.toUInt(),
+                startTime = start.plusMinutes(index.toLong()), endTime = start.plusMinutes(index + 1L),
+                setData = WeightSetData(actualWeight = weight, actualReps = 7, volume = weight * 7),
+                skipped = false,
+            )
+        }
+        runBlocking {
+            val database = AppDatabase.getDatabase(context)
+            database.workoutHistoryDao().insert(history)
+            database.setHistoryDao().insertAll(*rows.toTypedArray())
+        }
+        launchAppFromHome()
+        startWorkout(workout.name)
+        workoutDriver.navigateToPagerPage(Direction.LEFT)
+        val previous = context.getString(R.string.page_previous_session_step_indicator, 1, 2)
+        require(device.wait(Until.hasObject(By.text(previous)), 4_000))
+        require(device.hasObject(By.text("85")))
+        device.waitForIdle()
+        device.takeScreenshot(java.io.File(context.getExternalFilesDir(null), "previous.png"))
+        val x = device.displayWidth / 2
+        device.swipe(x, device.displayHeight * 2 / 3, x, device.displayHeight / 3, 18)
+        require(device.wait(Until.hasObject(By.text(context.getString(R.string.page_previous_session_step_indicator, 2, 2))), 3_000))
+        require(device.hasObject(By.text("65")))
+        device.waitForIdle()
+        workoutDriver.navigateToPagerPage(Direction.LEFT)
+        device.waitForIdle()
+        require(device.wait(Until.hasObject(By.desc(context.getString(R.string.page_exercises_cd_sets_viewer))), 3_000))
+        require(device.hasObject(By.text("Bench Press")))
     }
 
     @Test

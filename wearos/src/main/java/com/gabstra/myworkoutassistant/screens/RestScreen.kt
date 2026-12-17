@@ -57,7 +57,8 @@ import com.gabstra.myworkoutassistant.composables.workout.pages.ControlsPage
 import com.gabstra.myworkoutassistant.composables.workout.pages.ExercisesPage
 import com.gabstra.myworkoutassistant.composables.workout.pages.NotesPage
 import com.gabstra.myworkoutassistant.composables.workout.pages.PlatesPage
-import com.gabstra.myworkoutassistant.composables.workout.pages.ProgressionComparisonPage
+import com.gabstra.myworkoutassistant.composables.workout.pages.CompletedReview
+import com.gabstra.myworkoutassistant.composables.workout.pages.PreviousSessionPage
 import com.gabstra.myworkoutassistant.composables.PagerPrimaryPageBackHandler
 import com.gabstra.myworkoutassistant.composables.SetTableRow
 import com.gabstra.myworkoutassistant.composables.SetValueSection
@@ -92,7 +93,7 @@ private enum class RestHorizontalPage {
     BUTTONS,
     PLATES,
     REST_TIMER,
-    PROGRESSION_COMPARISON,
+    PREVIOUS_SESSION,
     NOTES,
     EXERCISES
 }
@@ -452,7 +453,7 @@ private fun UpcomingSetPreview(
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalHorologistApi::class)
 @Composable
-fun RestScreen(
+internal fun RestScreen(
     viewModel: AppViewModel,
     hapticsViewModel: HapticsViewModel,
     state: WorkoutState.Rest,
@@ -461,6 +462,7 @@ fun RestScreen(
     onTimerEnd: () -> Unit,
     navController: NavController,
     initialRestTimerEditMode: Boolean = false,
+    previousSession: CompletedReview? = null,
 ) {
     if (state.awaitingRepeatChoice) {
         CustomDialogYesOnLongPress(
@@ -517,25 +519,16 @@ fun RestScreen(
             equipment.type == EquipmentType.BARBELL &&
             (exerciseForPages.exerciseType == ExerciseType.WEIGHT || exerciseForPages.exerciseType == ExerciseType.BODY_WEIGHT)
     }
-    val showProgressionComparisonPage = remember(exerciseForPages) {
-        !exerciseForPages.requiresLoadCalibration &&
-            viewModel.exerciseProgressionByExerciseId.containsKey(exerciseForPages.id) &&
-            viewModel.lastSessionWorkout != null &&
-            ((viewModel.lastSessionWorkout!!.workoutComponents.filterIsInstance<Exercise>() +
-                viewModel.lastSessionWorkout!!.workoutComponents
-                    .filterIsInstance<com.gabstra.myworkoutassistant.shared.workoutcomponents.Superset>()
-                    .flatMap { it.exercises }).any { it.id == exerciseForPages.id })
-    }
     val showNotesPage = remember(exerciseForPages) { exerciseForPages.notes.isNotEmpty() }
 
-    val horizontalPageTypes = remember(showPlatesPage, showProgressionComparisonPage, showNotesPage) {
+    val horizontalPageTypes = remember(showPlatesPage, previousSession != null, showNotesPage) {
         mutableListOf<RestHorizontalPage>().apply {
             add(RestHorizontalPage.BUTTONS)
             if (showPlatesPage) add(RestHorizontalPage.PLATES)
             add(RestHorizontalPage.REST_TIMER)
-            //if (showProgressionComparisonPage) add(RestHorizontalPage.PROGRESSION_COMPARISON)
             //if (showNotesPage) add(RestHorizontalPage.NOTES)
             add(RestHorizontalPage.EXERCISES)
+            if (previousSession != null) add(RestHorizontalPage.PREVIOUS_SESSION)
         }
     }
 
@@ -544,9 +537,6 @@ fun RestScreen(
     }
     val restPlatesPageIndex = remember(horizontalPageTypes) {
         horizontalPageTypes.indexOf(RestHorizontalPage.PLATES)
-    }
-    val restProgressionPageIndex = remember(horizontalPageTypes) {
-        horizontalPageTypes.indexOf(RestHorizontalPage.PROGRESSION_COMPARISON)
     }
     val exercisesPageIndex = remember(horizontalPageTypes) {
         horizontalPageTypes.indexOf(RestHorizontalPage.EXERCISES)
@@ -670,19 +660,8 @@ fun RestScreen(
                     }
                 }
 
-                RestHorizontalPage.PROGRESSION_COMPARISON -> {
-                    if (setStateForPages != null) {
-                        Box(modifier = pageModifier) {
-                            ProgressionComparisonPage(
-                                viewModel = viewModel,
-                                hapticsViewModel = hapticsViewModel,
-                                exercise = exerciseForPages,
-                                state = setStateForPages,
-                                isPageVisible = horizontalPagerState.currentPage == restProgressionPageIndex &&
-                                    !horizontalPagerState.isScrollInProgress
-                            )
-                        }
-                    }
+                RestHorizontalPage.PREVIOUS_SESSION -> {
+                    PreviousSessionPage(requireNotNull(previousSession), exerciseForPages, viewModel, hapticsViewModel)
                 }
 
                 RestHorizontalPage.NOTES -> {
