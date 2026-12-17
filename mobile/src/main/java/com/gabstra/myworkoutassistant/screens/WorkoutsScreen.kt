@@ -894,7 +894,6 @@ fun WorkoutsScreen(
                         }
                 },
                 onHideDisabledWorkoutsChange = { hideDisabledWorkouts = it },
-                onReorderRecurring = ::reorderRecurringSession,
                 onAddNextPrescription = ::addNextRecurringPrescription,
                 onWorkoutClick = { workout ->
                     appViewModel.setScreenData(ScreenData.WorkoutDetail(workout.id))

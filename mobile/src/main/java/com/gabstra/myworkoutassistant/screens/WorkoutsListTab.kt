@@ -86,7 +86,6 @@ fun WorkoutsListTab(
     disabledWorkoutCount: Int,
     emptyMessage: String,
     onHideDisabledWorkoutsChange: (Boolean) -> Unit,
-    onReorderRecurring: (List<Workout>, List<UUID>) -> Unit = { _, _ -> },
     onAddNextPrescription: (Workout, List<Workout>) -> Unit = { _, _ -> },
     focusedRecurringSessionId: UUID? = null,
     onOpenRecurringSession: (UUID) -> Unit = {},
@@ -274,11 +273,9 @@ fun WorkoutsListTab(
                         )
                     }
                 },
-                onOrderChange = { orderedWorkouts ->
-                    if (focusedRecurringSessionId != null) {
-                        onReorderRecurring(focusedFamily, orderedWorkouts.map { it.id })
-                    }
-                },
+                // Reordering uses the move buttons in long-press selection mode.
+                isDragDisabled = true,
+                onOrderChange = {},
                 itemContent = { workout, onItemClick, onItemLongClick ->
                     val sessionId = workout.recurringSessionId
                     val isRootSessionCard = focusedRecurringSessionId == null && sessionId != null
@@ -360,7 +357,6 @@ fun WorkoutsListTab(
                         }
                     }
                 },
-                isDragDisabled = focusedRecurringSessionId != null,
                 keySelector = { workout -> workout.id }
             )
         }
