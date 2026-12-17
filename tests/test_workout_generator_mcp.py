@@ -272,3 +272,88 @@ def test_infeasible_load_needs_fresh_approval_and_never_transfers(tmp_path):
     equipment['equipments'][0]['barWeight'] = 30
     with pytest.raises(ValueError, match='fresh equipment review'):
         session.check_prescribed(extracted, options, 'pdf')
+
+def test_movement_review_is_bound_to_preview_and_runner_result(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    import workout_movement_jobs as jobs
+
+    monkeypatch.setattr(jobs, 'JOBS', tmp_path / 'jobs')
+    source = tmp_path / 'plan.json'
+    target = str(uuid4())
+    plan = {'exerciseDefinitions': [{'id': target, 'name': 'Squat'}],
+            'workouts': [{'workoutComponents': [{'type': 'Exercise', 'name': 'Squat',
+                                                  'id': str(uuid4()), 'exerciseDefinitionId': target}]}]}
+    jobs.write(source, plan)
+    job = jobs.prepare(source)['job_id']
+    definition = {'definingAction': 'Squat and stand.', 'bilateralExecution': {'legs': 'mirrored'}, 'completionMode': 'return_to_start'}
+    first = jobs.draft(job, {'e1': definition})
+    definition['definingAction'] = 'Bend the knees and hips into a squat, then stand again.'
+    current = jobs.draft(job, {'e1': definition})
+    with pytest.raises(ValueError, match='approval'):
+        jobs.start(job, first['review_id'])
+
+    def runner(args, **kwargs):
+        from pathlib import Path
+        workspace = Path(args[args.index('-WorkspaceRoot') + 1])
+        workspace.mkdir(exist_ok=True)
+        jobs.write(workspace / 'workout_motion_generation_summary.json', {
+            'runId': args[args.index('-InvocationRunId') + 1], 'outcome': 'completed',
+            'successfulExerciseCount': 1, 'terminalExerciseCount': 1})
+        return SimpleNamespace(returncode=0)
+
+    monkeypatch.setattr(jobs, 'launch_worker', jobs.run)
+    monkeypatch.setattr(jobs.subprocess, 'run', runner)
+    result = jobs.start(job, current['review_id'])
+    assert result['status'] == 'incomplete' and 'filepath' not in result
+    assert result['progress']['successfulExerciseCount'] == 1
+    assert jobs.read(source) == plan
+
+
+def test_movement_preflight_error_is_scoped_to_attempt(tmp_path, monkeypatch):
+    from pathlib import Path
+    from types import SimpleNamespace
+    import workout_movement_jobs as jobs
+
+    monkeypatch.setattr(jobs, 'JOBS', tmp_path)
+    job = str(uuid4())
+    folder = tmp_path / job
+    folder.mkdir()
+    jobs.write(folder / 'job.json', dict(job_id=job, exercises=[], only_exercise_id=None))
+
+    def fail(args, **kwargs):
+        path = Path(kwargs['env']['EXERCISE_MOTION_PREFLIGHT_ERROR'])
+        if path.name.startswith('first-'):
+            path.write_text('scenedetect unavailable', encoding='utf-8')
+        return SimpleNamespace(returncode=1)
+
+    monkeypatch.setattr(jobs.subprocess, 'run', fail)
+    for attempt in ('first', 'second'):
+        jobs.write(folder / 'status.json', dict(status='starting', attempt=attempt))
+        jobs.run(job)
+        result = jobs.status(job)
+        assert result['status'] == 'failed'
+        if attempt == 'first':
+            assert result['stage'] == 'runtime_preflight'
+            assert 'scenedetect' in result['error']
+        else:
+            assert 'scenedetect' not in result['error']
+            assert 'code 1' in result['error']
+
+
+def test_movement_lost_worker_preserves_current_checkpoint(tmp_path, monkeypatch):
+    import workout_movement_jobs as jobs
+    monkeypatch.setattr(jobs, 'JOBS', tmp_path)
+    job = str(uuid4())
+    folder = tmp_path / job
+    workspace = folder / 'run'
+    workspace.mkdir(parents=True)
+    jobs.write(folder / 'job.json', dict(job_id=job))
+    jobs.write(folder / 'status.json', dict(status='running', attempt='current', log_offset=4))
+    (folder / 'run.log').write_bytes(b'old\nworker crashed')
+    jobs.write(workspace / 'workout_motion_generation_summary.json', dict(runId='old'))
+    jobs.write(workspace / 'workout_motion_generation_checkpoint.json',
+               dict(runId='current', successfulExerciseCount=2))
+    state = jobs.status(job)
+    assert state['status'] == 'interrupted' and state['stage'] == 'worker'
+    assert 'worker crashed' in state['error'] and 'old' not in state['error']
+    assert state['progress']['successfulExerciseCount'] == 2

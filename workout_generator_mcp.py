@@ -12,6 +12,7 @@ from uuid import UUID, uuid4
 from filelock import FileLock, Timeout
 from mcp.server.fastmcp import FastMCP
 
+import workout_movement_jobs as movements
 from workout_generator_pkg import periodization as rolling
 
 ROOT = Path(__file__).resolve().parent
@@ -571,6 +572,63 @@ def detach_training_block(plan_id: str, revision: int, session_id: str) -> dict[
         plan['active'] = None
         _save_plan(folder, plan)
         return get_training_plan(plan_id)
+
+
+
+@mcp.tool()
+def list_movement_plans() -> dict[str, Any]:
+    """List local workout packages in workouts/ for prepare_exercise_movements."""
+    directory = ROOT / 'workouts'
+    return {'plans': sorted(p.name for p in directory.glob('*.json')
+                            if p.is_file() and p.resolve().parent == directory
+                            and not p.name.endswith(('.audit.json', '.validation.json')))}
+
+
+@mcp.tool()
+def prepare_exercise_movements(plan_file: str | None = None, session_id: str | None = None,
+                               only_exercise_id: str | None = None) -> dict[str, Any]:
+    """Snapshot one listed plan_file or completed generator session_id (including a roadmap block).
+    No GPU work. Optionally select one definition ID from an earlier preview."""
+    if (plan_file is None) == (session_id is None):
+        raise ValueError('Choose exactly one plan file or completed session')
+    if session_id is not None:
+        result = get_generation_status(session_id)
+        if result['status'] != 'completed':
+            raise ValueError('Complete the workout export first')
+        path = Path(result['filepath']).resolve(strict=True)
+        if not path.is_relative_to(_folder(session_id).resolve()) or path.suffix.lower() != '.json':
+            raise ValueError('Unexpected export location')
+    else:
+        if plan_file not in list_movement_plans()['plans']:
+            raise ValueError('Choose a filename from list_movement_plans')
+        path = ROOT / 'workouts' / plan_file
+    return movements.request('prepare', str(path), only_exercise_id)
+
+
+@mcp.tool()
+def review_exercise_movements(job_id: str, definitions: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    """Draft descriptions keyed by unresolved exercise keys (e1, e2, ...). Each needs definingAction
+    and bilateralExecution (arms/legs: mirrored, torso: sagittal, stance: stationary_bilateral;
+    use unconstrained for non-applicable groups), plus completionMode (return_to_start, distinct_end_state, stable_hold, active_travel,
+    representative_cycle or alternating_pair); optional variantQualifiers and requiredPhases are
+    string lists. Show the complete returned preview and ask for approval. Revisions replace drafts."""
+    return movements.request('draft', job_id, definitions)
+
+
+@mcp.tool()
+def generate_exercise_movements(job_id: str, approved_review_id: str | None = None,
+                                retained_only: bool = False) -> dict[str, Any]:
+    """Generate movements, or use retained_only to review and package without new discovery or reconstruction. Only pass
+    approved_review_id after explicit user approval of that exact preview. Poll get_movement_status."""
+    if retained_only:
+        return movements.request('start', job_id, approved_review_id, True)
+    return movements.request('start', job_id, approved_review_id)
+
+
+@mcp.tool()
+def get_movement_status(job_id: str) -> dict[str, Any]:
+    """Read review, generation progress, failures or completed mobile package path. Not visual approval."""
+    return movements.status(job_id)
 
 
 if __name__ == '__main__':
