@@ -712,8 +712,9 @@ internal fun ExercisesPage(
             beyondViewportPageCount = 1,
             flingBehavior = PagerDefaults.flingBehavior(
                 state = pager,
-                snapPositionalThreshold = 0.10f,
-                snapAnimationSpec = spring(stiffness = 900f, visibilityThreshold = 1f),
+                // Short watch flicks can end with little measured velocity.
+                snapPositionalThreshold = 0.04f,
+                snapAnimationSpec = spring(stiffness = 1200f, visibilityThreshold = 1f),
             ),
             overscrollEffect = null,
         ) { index ->

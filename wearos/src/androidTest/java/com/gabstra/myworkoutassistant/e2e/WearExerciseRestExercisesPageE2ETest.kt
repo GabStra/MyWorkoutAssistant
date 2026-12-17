@@ -96,7 +96,7 @@ class WearExerciseRestExercisesPageE2ETest : WearBaseE2ETest() {
             // A short, slow drag should work without relying on fling velocity.
             val x = device.displayWidth / 2
             val center = device.displayHeight / 2
-            val delta = device.displayHeight / 8 * if (up) 1 else -1
+            val delta = device.displayHeight / 20 * if (up) 1 else -1
             device.swipe(x, center + delta, x, center - delta, 110)
         }
 
@@ -106,7 +106,7 @@ class WearExerciseRestExercisesPageE2ETest : WearBaseE2ETest() {
         // A short outward swipe at the edge should advance exactly one page.
         val centerX = device.displayWidth / 2
         val centerY = device.displayHeight / 2
-        device.swipe(centerX, centerY, centerX, centerY - device.displayHeight / 7, 9)
+        device.swipe(centerX, centerY, centerX, centerY - device.displayHeight / 16, 7)
         assertStep(2)
         turnPage(up = false)
         assertStep(1)
