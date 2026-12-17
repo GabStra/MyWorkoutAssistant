@@ -22,7 +22,6 @@ import com.gabstra.myworkoutassistant.data.HapticsHelper
 import com.gabstra.myworkoutassistant.data.HapticsViewModel
 import com.gabstra.myworkoutassistant.presentation.theme.MyWorkoutAssistantTheme
 import com.gabstra.myworkoutassistant.shared.HeartRateSource
-import com.gabstra.myworkoutassistant.shared.viewmodels.HeartRateChangeViewModel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -40,7 +39,6 @@ class WearHeartRateIndicatorE2ETest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val appViewModel = AppViewModel()
         val haptics = HapticsViewModel(context, HapticsHelper(context))
-        val heartRateChanges = HeartRateChangeViewModel()
         val bottom = mutableStateOf(false)
         val fontScale = mutableStateOf(1f)
         composeRule.setContent {
@@ -51,7 +49,6 @@ class WearHeartRateIndicatorE2ETest {
                         modifier = Modifier.fillMaxSize(),
                         appViewModel = appViewModel,
                         hapticsViewModel = haptics,
-                        heartRateChangeViewModel = heartRateChanges,
                         hr = 132,
                         age = 30,
                         measuredMaxHeartRate = 200,
@@ -82,7 +79,6 @@ class WearHeartRateIndicatorE2ETest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val appViewModel = AppViewModel()
         val haptics = HapticsViewModel(context, HapticsHelper(context))
-        val heartRateChanges = HeartRateChangeViewModel()
         val bpm = mutableIntStateOf(60)
         val bottom = mutableStateOf(false)
         var sourceChanges = 0
@@ -92,7 +88,6 @@ class WearHeartRateIndicatorE2ETest {
                     modifier = Modifier.fillMaxSize(),
                     appViewModel = appViewModel,
                     hapticsViewModel = haptics,
-                    heartRateChangeViewModel = heartRateChanges,
                     hr = bpm.intValue,
                     age = 30,
                     measuredMaxHeartRate = 200,
@@ -126,7 +121,6 @@ class WearHeartRateIndicatorE2ETest {
         val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
         val appViewModel = AppViewModel()
         val haptics = HapticsViewModel(context, HapticsHelper(context))
-        val heartRateChanges = HeartRateChangeViewModel()
         val bottom = mutableStateOf(false)
         val fontScale = mutableStateOf(1f)
         val providerLabel = mutableStateOf("Samsung Health")
@@ -138,7 +132,6 @@ class WearHeartRateIndicatorE2ETest {
                         modifier = Modifier.fillMaxSize(),
                         appViewModel = appViewModel,
                         hapticsViewModel = haptics,
-                        heartRateChangeViewModel = heartRateChanges,
                         hr = 132,
                         age = 30,
                         measuredMaxHeartRate = 200,

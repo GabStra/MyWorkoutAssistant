@@ -30,7 +30,6 @@ import com.gabstra.myworkoutassistant.shared.equipments.Plate
 import com.gabstra.myworkoutassistant.shared.setdata.SetData
 import com.gabstra.myworkoutassistant.shared.setdata.WeightSetData
 import com.gabstra.myworkoutassistant.shared.sets.WeightSet
-import com.gabstra.myworkoutassistant.shared.viewmodels.HeartRateChangeViewModel
 import com.gabstra.myworkoutassistant.shared.workout.state.WorkoutState
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Exercise
 import java.util.UUID
@@ -392,12 +391,10 @@ private fun CalibrationHeartRateOverlay(
     hapticsViewModel: HapticsViewModel,
     modifier: Modifier,
 ) {
-    val heartRateChangeViewModel = remember { HeartRateChangeViewModel() }
     HeartRateCircularChart(
         modifier = modifier,
         appViewModel = viewModel,
         hapticsViewModel = hapticsViewModel,
-        heartRateChangeViewModel = heartRateChangeViewModel,
         hr = 128,
         age = 30,
         measuredMaxHeartRate = null,

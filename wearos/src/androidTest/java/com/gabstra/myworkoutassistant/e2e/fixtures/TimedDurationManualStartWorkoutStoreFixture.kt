@@ -5,6 +5,7 @@ import com.gabstra.myworkoutassistant.e2e.helpers.TestWorkoutStoreSeeder
 import com.gabstra.myworkoutassistant.shared.ExerciseType
 import com.gabstra.myworkoutassistant.shared.Workout
 import com.gabstra.myworkoutassistant.shared.WorkoutStore
+import com.gabstra.myworkoutassistant.shared.sets.RestSet
 import com.gabstra.myworkoutassistant.shared.sets.TimedDurationSet
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Exercise
 import java.time.LocalDate
@@ -16,7 +17,7 @@ import java.util.UUID
 object TimedDurationManualStartWorkoutStoreFixture {
     private const val WORKOUT_NAME = "Timed Duration Manual Workout"
 
-    fun setupWorkoutStore(context: Context) {
+    fun setupWorkoutStore(context: Context, paired: Boolean = false) {
         val exerciseId = UUID.randomUUID()
         val setId = UUID.randomUUID()
 
@@ -25,7 +26,11 @@ object TimedDurationManualStartWorkoutStoreFixture {
             enabled = true,
             name = "Timed Exercise",
             notes = "",
-            sets = listOf(
+            sets = if (paired) listOf(
+                TimedDurationSet(setId, 25_000, autoStart = false, autoStop = true),
+                RestSet(UUID.randomUUID(), 45),
+                TimedDurationSet(UUID.randomUUID(), 25_000, autoStart = false, autoStop = true)
+            ) else listOf(
                 TimedDurationSet(setId, 60_000, autoStart = false, autoStop = false)
             ),
             exerciseType = ExerciseType.COUNTDOWN,
@@ -39,7 +44,8 @@ object TimedDurationManualStartWorkoutStoreFixture {
             progressionMode = com.gabstra.myworkoutassistant.shared.ProgressionMode.OFF,
             keepScreenOn = false,
             showCountDownTimer = false,
-            intraSetRestInSeconds = null,
+            timedPerSide = paired,
+            intraSetRestInSeconds = if (paired) 0 else null,
             loadJumpDefaultPct = null,
             loadJumpMaxPct = null,
             loadJumpOvercapUntil = null

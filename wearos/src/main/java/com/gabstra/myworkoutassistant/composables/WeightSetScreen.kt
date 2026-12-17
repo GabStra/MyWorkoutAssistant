@@ -1,5 +1,6 @@
 package com.gabstra.myworkoutassistant.composables
 
+import androidx.compose.ui.text.AnnotatedString
 import android.annotation.SuppressLint
 import android.util.Log
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -13,11 +14,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Warning
@@ -32,7 +31,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
@@ -237,7 +235,7 @@ fun WeightSetScreen(
 
     val headerStyle = MaterialTheme.typography.bodyExtraSmall
     val (contentScroll, compactLevel) = rememberAdaptiveStrengthLayout(state.set.id, reserveCueSpace)
-    val itemStyle = strengthValueStyle(compactLevel)
+    val itemStyle = setValueStyle(compactLevel)
 
     LaunchedEffect(currentSetData) {
         state.currentSetData = currentSetData
@@ -312,8 +310,8 @@ fun WeightSetScreen(
     val coarseStep = if (isWeightInEditMode) 4 else 5
 
     @Composable
-    fun RepsRow(modifier: Modifier = Modifier, style: TextStyle, text: String? = null) {
-        val repsText = text ?: "${currentSetData.actualReps}"
+    fun RepsRow(modifier: Modifier = Modifier, style: TextStyle, text: AnnotatedString? = null) {
+        val repsText = text ?: repCountFormatter().formatDetail(viewModel.exercisesById[state.exerciseId], currentSetData.actualReps)
         val repsDeltaText = historicalSetDifference.repsText
         val repsValueDescription = stringResource(R.string.components_semantics_reps_value)
         val focusRepsLabel = stringResource(R.string.set_action_focus_reps)
@@ -466,8 +464,8 @@ fun WeightSetScreen(
         val repsHeader = stringResource(R.string.set_label_reps)
         val weightText = equipment?.formatWeight(currentSetData.getWeight())
             ?: formatWeight(currentSetData.getWeight())
-        val repsText = "${currentSetData.actualReps}"
-        val columnSpacing = if (compactScreen) 12.dp else 16.dp
+        val repsText = repCountFormatter().formatDetail(viewModel.exercisesById[state.exerciseId], currentSetData.actualReps)
+        val columnSpacing = if (compactScreen) 8.dp else 16.dp
         Column (
             modifier = customModifier,
             verticalArrangement = Arrangement.Top
@@ -476,7 +474,7 @@ fun WeightSetScreen(
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = if (compactScreen) 8.dp else 14.dp),
+                    .padding(horizontal = if (compactScreen) 12.dp else 14.dp),
                 contentAlignment = Alignment.Center
             ) {
                 val measurer = rememberTextMeasurer()
@@ -485,7 +483,7 @@ fun WeightSetScreen(
                     listOf(weightHeader, repsHeader)
                 }
                 val valueTexts = remember(weightText, repsText) {
-                    listOf(weightText, repsText)
+                    listOf(AnnotatedString(weightText), repsText)
                 }
                 val rowWidthPx = with(density) { maxWidth.toPx() }
                 val spacingPx = with(density) { columnSpacing.toPx() }
@@ -548,14 +546,10 @@ fun WeightSetScreen(
                 contentDescription = weightSetScreenDescription
             }
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .alpha(if (isInEditMode) 0f else 1f)
-                    .verticalScroll(contentScroll, enabled = !isInEditMode)
-                    .testTag("strength-content-scroll"),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Top
+            SetDetailContent(
+                scroll = contentScroll,
+                editing = isInEditMode,
+                scrollModifier = Modifier.testTag("strength-content-scroll"),
             ) {
                 Column(
                     verticalArrangement = Arrangement.spacedBy(5.dp)
@@ -601,13 +595,13 @@ fun WeightSetScreen(
                         }
                     }
                 }
-                Spacer(modifier = Modifier.height(5.dp))
-                SetScreen(
-                    customModifier = Modifier
-                )
-                targetRepRange?.let {
-                    Spacer(modifier = Modifier.height(2.dp))
-                    TargetRepRangeLabel(targetRepRange = it)
+                Column(
+                    modifier = Modifier.padding(top = 2.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(if (compactLevel == 0) 10.dp else 5.dp),
+                ) {
+                    SetScreen(customModifier = Modifier)
+                    targetRepRange?.let { TargetRepRangeLabel(targetRepRange = it) }
                 }
             }
 

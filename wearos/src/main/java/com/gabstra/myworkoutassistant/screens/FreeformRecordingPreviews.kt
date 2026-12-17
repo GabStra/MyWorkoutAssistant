@@ -25,7 +25,6 @@ import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureRunSummary
 import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureSensorConfig
 import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureSessionEntity
 import com.gabstra.myworkoutassistant.shared.running.DistanceUnit
-import com.gabstra.myworkoutassistant.shared.viewmodels.HeartRateChangeViewModel
 import java.util.UUID
 
 /**
@@ -58,7 +57,6 @@ private val PREVIEW_WORKOUT_ID = UUID.fromString("40000000-0000-0000-0000-000000
 
 // Constructed outside composition, matching HeartRateCircularChart's preview fixtures.
 private val previewAppViewModel = AppViewModel()
-private val previewHeartRateChangeViewModel = HeartRateChangeViewModel()
 
 private fun createPreviewHapticsViewModel(context: Context): HapticsViewModel =
     HapticsViewModel(context, HapticsHelper(context))
@@ -89,7 +87,6 @@ private fun FreeformRecordingActivePreview() {
             state = state,
             appViewModel = previewAppViewModel,
             hapticsViewModel = hapticsViewModel,
-            heartRateChangeViewModel = previewHeartRateChangeViewModel,
             age = PREVIEW_USER_AGE,
             measuredMaxHeartRate = PREVIEW_MEASURED_MAX_HEART_RATE,
             restingHeartRate = PREVIEW_RESTING_HEART_RATE,

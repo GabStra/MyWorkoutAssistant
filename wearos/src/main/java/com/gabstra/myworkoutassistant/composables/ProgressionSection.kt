@@ -25,7 +25,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -207,7 +206,7 @@ private fun ProgressionRow(
     // An infinite marquee animation keeps Robolectric's main looper busy forever, so a
     // screenshot capture never becomes idle. Previews render the static head instead.
     val marqueeModifier =
-        if (LocalInspectionMode.current) Modifier else Modifier.basicMarquee(iterations = Int.MAX_VALUE)
+        if (decorativeAnimationsEnabled) Modifier.basicMarquee(iterations = Int.MAX_VALUE) else Modifier
 
     Row(
         modifier = Modifier

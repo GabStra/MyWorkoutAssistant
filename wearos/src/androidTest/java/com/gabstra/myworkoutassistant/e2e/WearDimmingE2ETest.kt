@@ -2,6 +2,8 @@ package com.gabstra.myworkoutassistant.e2e
 
 import android.provider.Settings
 import android.view.WindowManager
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -11,7 +13,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
+import com.gabstra.myworkoutassistant.composables.decorativeAnimationsEnabled
 import com.gabstra.myworkoutassistant.data.AppViewModel
+import com.gabstra.myworkoutassistant.data.DimmingPreferences
 import com.gabstra.myworkoutassistant.e2e.fixtures.CalibrationLoadScreenFixture
 import com.gabstra.myworkoutassistant.e2e.fixtures.WearDimmingCalibrationHost
 import com.gabstra.myworkoutassistant.e2e.fixtures.WearDimmingRegularSetHost
@@ -29,7 +33,7 @@ import org.junit.runner.RunWith
 /**
  * Production-component proof that the real [com.gabstra.myworkoutassistant.composables.KeepOn]
  * composable writes the dimmed/awake brightness values to the real Wear activity window after
- * the production 30 s inactivity delay, for both a regular set screen and a calibration load
+ * the configured inactivity delay, for both a regular set screen and a calibration load
  * screen.
  *
  * Safety: this class intentionally does NOT extend [WearBaseE2ETest]. That base class clears
@@ -58,8 +62,13 @@ class WearDimmingE2ETest {
     private val targetContext
         get() = InstrumentationRegistry.getInstrumentation().targetContext
 
-    private val dimmedBrightness = 0.05f
-    private val productionDimDelayMs = 30_000L
+    @Volatile private var animationsEnabled: Boolean? = null
+
+    @Composable
+    private fun ObserveDisplay() {
+        val enabled = decorativeAnimationsEnabled
+        SideEffect { animationsEnabled = enabled }
+    }
 
     @Test
     fun regularSet_dimsAfterProductionInactivity_andWakesOnTouch() {
@@ -72,12 +81,20 @@ class WearDimmingE2ETest {
         assertGateFollowsExerciseKeepScreenOn(fixture.viewModel, fixture.state.exerciseId)
 
         composeRule.setContent {
-            WearDimmingRegularSetHost(fixture)
+            WearDimmingRegularSetHost(fixture) { ObserveDisplay() }
         }
         composeRule.waitForIdle()
 
         waitForText(anchorText = "Preview Exercise", timeoutMs = 8_000)
+        val awakeRate = currentWindowAttribute { preferredRefreshRate }
         assertDimsAfterInactivityThenWakesOnTouch(anchorText = "Preview Exercise")
+
+        advanceToDimmedState()
+        composeRule.runOnIdle { fixture.viewModel.lightScreenUp() }
+        composeRule.waitForIdle()
+        assertTrue("Programmatic wake should restore animations", animationsEnabled == true)
+        assertTrue("Programmatic wake should restore the window rate",
+            currentWindowAttribute { preferredRefreshRate } == awakeRate)
     }
 
     @Test
@@ -86,7 +103,7 @@ class WearDimmingE2ETest {
         assertGateFollowsExerciseKeepScreenOn(fixture.viewModel, fixture.exercise.id)
 
         composeRule.setContent {
-            WearDimmingCalibrationHost(fixture)
+            WearDimmingCalibrationHost(fixture) { ObserveDisplay() }
         }
         composeRule.waitForIdle()
 
@@ -139,25 +156,42 @@ class WearDimmingE2ETest {
 
     private fun assertDimsAfterInactivityThenWakesOnTouch(anchorText: String) {
         val awakeBrightness = systemBrightnessOverride()
+        val awakeRate = currentWindowAttribute { preferredRefreshRate }
 
         waitForBrightness(
             timeoutMs = 5_000,
             description = "Window brightness was not the awake value before inactivity",
         ) { isAwake(it, awakeBrightness) }
 
+        assertTrue("Animations should start enabled", animationsEnabled == true)
+        val target = DimmingPreferences.brightnessPercent.get(targetContext) / 100f
+        val expected = if (awakeBrightness < 0f) target else minOf(target, awakeBrightness)
+        advanceToDimmedState()
         waitForBrightness(
-            timeoutMs = productionDimDelayMs + 15_000,
+            timeoutMs = 5_000,
             description = "Window never dimmed after the production inactivity delay",
-        ) { isDimmed(it) }
+        ) { abs(it - expected) <= 0.01f }
+        assertTrue("Dimming should stop decorative animations", animationsEnabled == false)
 
         // A real injected pointer event must be observed by KeepOn's production pointer handler,
         // which restores awake window brightness immediately. The title node is inert.
         clickInertText(anchorText)
+        composeRule.waitForIdle()
+        assertTrue("Touch should restore the window rate",
+            currentWindowAttribute { preferredRefreshRate } == awakeRate)
+        assertTrue("Touch should restore animations", animationsEnabled == true)
 
         waitForBrightness(
             timeoutMs = 5_000,
             description = "Window brightness did not wake on touch after dimming",
         ) { isAwake(it, awakeBrightness) }
+    }
+
+    private fun advanceToDimmedState() {
+        // KeepOn schedules inactivity on the composition clock, not the test thread.
+        composeRule.mainClock.advanceTimeBy(DimmingPreferences.delaySeconds.get(targetContext) * 1_000L)
+        composeRule.waitForIdle()
+        assertTrue("Dimming should request 15 fps", currentWindowAttribute { preferredRefreshRate } == 15f)
     }
 
     private fun waitForText(anchorText: String, timeoutMs: Long) {
@@ -199,23 +233,22 @@ class WearDimmingE2ETest {
         return last
     }
 
-    private fun isDimmed(brightness: Float): Boolean =
-        abs(brightness - dimmedBrightness) <= 0.01f
-
     private fun isAwake(brightness: Float, expected: Float): Boolean = when (expected) {
         WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE -> brightness == expected
         else -> abs(brightness - expected) <= 0.02f
     }
 
-    private fun currentWindowBrightness(): Float {
-        var brightness = Float.NaN
+    private fun currentWindowBrightness() = currentWindowAttribute { screenBrightness }
+
+    private fun currentWindowAttribute(read: WindowManager.LayoutParams.() -> Float): Float {
+        var value = Float.NaN
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
             val activity = ActivityLifecycleMonitorRegistry.getInstance()
                 .getActivitiesInStage(Stage.RESUMED)
                 .firstOrNull { !it.isFinishing && !it.isDestroyed }
-            brightness = activity?.window?.attributes?.screenBrightness ?: Float.NaN
+            value = activity?.window?.attributes?.read() ?: Float.NaN
         }
-        return brightness
+        return value
     }
 
     private fun systemBrightnessOverride(): Float = try {

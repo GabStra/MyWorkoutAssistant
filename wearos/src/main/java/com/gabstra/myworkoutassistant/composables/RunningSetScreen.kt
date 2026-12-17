@@ -87,7 +87,6 @@ import com.gabstra.myworkoutassistant.shared.running.RunningTargetType
 import com.gabstra.myworkoutassistant.shared.setdata.EnduranceSetData
 import com.gabstra.myworkoutassistant.shared.setdata.RunningSetData
 import com.gabstra.myworkoutassistant.shared.sets.RunningSet
-import com.gabstra.myworkoutassistant.shared.viewmodels.HeartRateChangeViewModel
 import com.gabstra.myworkoutassistant.shared.workout.state.ProgressionState
 import com.gabstra.myworkoutassistant.shared.workout.state.WorkoutState
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Exercise
@@ -264,6 +263,7 @@ internal fun RunningSetScreen(
             // preview device) and compact the rhythm only when it is genuinely short; the
             // 44 mm layout keeps its current spacing.
             val compactRoundScreen = maxHeight < CompactRunningSetViewportHeight
+            val inlineElapsed = maxHeight < 120.dp
             val environmentLabel = if (isOutdoor) {
                 stringResource(R.string.run_outdoor)
             } else {
@@ -285,6 +285,13 @@ internal fun RunningSetScreen(
             // Both labels together run underneath the round screen's edge mask.
             val gpsStatusInline = compactRoundScreen && gpsStatus != null &&
                 tracker.running && !tracker.paused && !completed
+            val showLiveMetrics = tracker.running && !tracker.paused && !completed
+            val itemSpacing = when {
+                showLiveMetrics && !reserveCueSpace && gpsStatus == null ->
+                    if (compactRoundScreen) 5.dp else 10.dp
+                compactRoundScreen && !(tracker.running && reserveCueSpace) -> CompactRunningSetItemSpacing
+                else -> 5.dp
+            }
             val primaryPlayAction: Pair<String, () -> Unit>? = when {
                 completed -> null
                 !tracker.running -> stringResource(R.string.run_cd_start_run) to ::startTracking
@@ -298,7 +305,7 @@ internal fun RunningSetScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .then(
-                        if (isCompletedTreadmill) Modifier else Modifier.verticalScroll(rememberScrollState()),
+                        if (isCompletedTreadmill) Modifier else Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight),
                     )
                     // Padding inside the scroll (scrolls with content) so resting title/footer
                     // sit at the mask's edge bands and dissolve like side content.
@@ -307,9 +314,11 @@ internal fun RunningSetScreen(
                         vertical = if (compactRoundScreen) CompactRunningSetVerticalPadding else 4.dp,
                     ),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(
-                    if (compactRoundScreen && !(tracker.running && reserveCueSpace)) CompactRunningSetItemSpacing else 5.dp,
-                ),
+                verticalArrangement = if (!completed && !tracker.running) {
+                    SetDetailArrangement
+                } else {
+                    Arrangement.spacedBy(itemSpacing, Alignment.CenterVertically)
+                },
             ) {
                 if (!completed && !tracker.running) exerciseTitleComposable()
                 if (gpsStatusInline) {
@@ -336,7 +345,7 @@ internal fun RunningSetScreen(
                 } else if (!compactRoundScreen || !tracker.running || !reserveCueSpace) {
                     Text(
                         text = environmentLabel,
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.bodyExtraSmall,
                         maxLines = 1,
                     )
                 }
@@ -395,12 +404,18 @@ internal fun RunningSetScreen(
                     }
                 } else if (tracker.running || completed || elapsedMillis > 0L) {
                     // Hidden while the run has never started (no tracking, no accrued time).
-                    SetValueSection(label = stringResource(R.string.run_label_elapsed), headerStyle = MaterialTheme.typography.bodyExtraSmall) {
-                        TightNumericText(
-                            text = formatElapsed(elapsedMillis),
-                            style = if (compactRoundScreen && reserveCueSpace) MaterialTheme.typography.numeralExtraSmall
-                                else MaterialTheme.typography.numeralSmall,
+                    val elapsedLabel = stringResource(R.string.run_label_elapsed)
+                    if (inlineElapsed) {
+                        LabeledNumericValue(
+                            label = elapsedLabel,
+                            value = formatElapsed(elapsedMillis),
+                            style = MaterialTheme.typography.bodyExtraSmall,
+                            valueStyle = MaterialTheme.typography.numeralMicro,
                         )
+                    } else {
+                        SetValueSection(label = elapsedLabel, headerStyle = MaterialTheme.typography.bodyExtraSmall) {
+                            TightNumericText(text = formatElapsed(elapsedMillis), style = setValueStyle())
+                        }
                     }
                 }
                 if (!compactRoundScreen || (!tracker.running && elapsedMillis == 0L && !completed)) {
@@ -408,10 +423,13 @@ internal fun RunningSetScreen(
                         RunPlayIconButton(contentDescription = contentDescription, onClick = onClick)
                     }
                 }
-                if (tracker.running && !tracker.paused && !completed) {
+                if (showLiveMetrics) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp,Alignment.CenterHorizontally),
+                        horizontalArrangement = Arrangement.spacedBy(
+                            if (compactRoundScreen) 7.dp else 14.dp,
+                            Alignment.CenterHorizontally,
+                        ),
                     ) {
                         val distanceUnavailableLabel = stringResource(R.string.run_distance_unavailable)
                         Box(Modifier.weight(1f,false), contentAlignment = Alignment.Center) {
@@ -463,7 +481,7 @@ internal fun RunningSetScreen(
                 }
                 if (!completed && (tracker.running || elapsedMillis > 0L)) {
                     val (goalLabel, goalValue) = goalLabelAndValue(prescription, distanceUnit)
-                    if (compactRoundScreen) {
+                    if (compactRoundScreen || showLiveMetrics) {
                         // One line instead of the stacked label+value cell: keeps the 15 sp value
                         // size, but saves the extra label line that pushed the row under the HR
                         // footer on 40 mm screens. When a start/resume button is on screen it
@@ -1173,7 +1191,6 @@ private fun RunningSetScreenPreview(
     val hapticsViewModel = remember(context) {
         HapticsViewModel(context, HapticsHelper(context))
     }
-    val heartRateChangeViewModel = remember { HeartRateChangeViewModel() }
     val chartAppViewModel = fixture.viewModel
 
     MyWorkoutAssistantTheme {
@@ -1201,7 +1218,6 @@ private fun RunningSetScreenPreview(
                     .clipToBounds(),
                 appViewModel = chartAppViewModel,
                 hapticsViewModel = hapticsViewModel,
-                heartRateChangeViewModel = heartRateChangeViewModel,
                 hr = screenState.tracker.heartRates.lastOrNull() ?: 140,
                 age = 30,
                 measuredMaxHeartRate = null,

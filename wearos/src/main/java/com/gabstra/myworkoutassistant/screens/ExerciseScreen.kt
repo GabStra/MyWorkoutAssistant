@@ -57,7 +57,8 @@ import com.gabstra.myworkoutassistant.composables.ExerciseDetail
 import com.gabstra.myworkoutassistant.composables.ExerciseEquipmentPickerOption
 import com.gabstra.myworkoutassistant.composables.ExerciseEquipmentPickerOverlay
 import com.gabstra.myworkoutassistant.composables.ExerciseIndicator
-import com.gabstra.myworkoutassistant.composables.ExerciseNameText
+import com.gabstra.myworkoutassistant.composables.FadingText
+import com.gabstra.myworkoutassistant.composables.fittedSetTitleStyle
 import com.gabstra.myworkoutassistant.composables.WorkoutStateHeader
 import com.gabstra.myworkoutassistant.composables.HeartRateCircularChart
 import com.gabstra.myworkoutassistant.composables.LocalTopOverlayController
@@ -102,13 +103,13 @@ import com.gabstra.myworkoutassistant.shared.setdata.TimedDurationSetData
 import com.gabstra.myworkoutassistant.shared.setdata.WeightSetData
 import com.gabstra.myworkoutassistant.shared.sets.BodyWeightSet
 import com.gabstra.myworkoutassistant.shared.sets.EnduranceSet
+import com.gabstra.myworkoutassistant.shared.sets.WeightedEffortSet
 import com.gabstra.myworkoutassistant.shared.sets.TimedDurationSet
 import com.gabstra.myworkoutassistant.shared.sets.WeightSet
 import com.gabstra.myworkoutassistant.shared.utils.PlateCalculator
 import com.gabstra.myworkoutassistant.shared.utils.PlateauReason
 import com.gabstra.myworkoutassistant.shared.utils.PlateauReasonFormatter
 import com.gabstra.myworkoutassistant.shared.utils.PlateauSessionReason
-import com.gabstra.myworkoutassistant.shared.viewmodels.HeartRateChangeViewModel
 import com.gabstra.myworkoutassistant.shared.workout.display.SetDisplayCounterKind
 import com.gabstra.myworkoutassistant.shared.workout.display.buildUnilateralSideLabel
 import com.gabstra.myworkoutassistant.shared.workout.display.displayCounterKindForSetState
@@ -119,6 +120,7 @@ import com.gabstra.myworkoutassistant.shared.workout.resolveFullNote
 import com.gabstra.myworkoutassistant.shared.workout.resolveShortCue
 import com.gabstra.myworkoutassistant.preview.createPreviewWorkoutStateMachine
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Exercise
+import com.gabstra.myworkoutassistant.shared.workoutcomponents.RepCountingMode
 import com.gabstra.myworkoutassistant.services.RunningTrackingService
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -407,15 +409,34 @@ fun ExerciseScreen(
                 if (totalRounds != null) "$currentRound/$totalRounds" else "$currentRound"
             },
         )
-        val exerciseNameComposable: @Composable () -> Unit = {
-            ExerciseNameText(
-                text = exercise.name,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = if (LocalConfiguration.current.screenWidthDp <= 200) 45.dp else 50.dp),
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
-                textAlign = TextAlign.Center,
-            )
+        @Composable
+        fun ExerciseName(maxLines: Int) {
+            val screenWidth = LocalConfiguration.current.screenWidthDp.dp
+            val compact = screenWidth <= 200.dp
+            val detail = maxLines == 2
+            val titleInset = when {
+                // Keep the title inside the narrow upper arc, including the parent inset.
+                detail -> screenWidth * 0.215f - WorkoutPagerLayoutTokens.OverlayContentHorizontalPadding
+                compact -> 45.dp
+                else -> 50.dp
+            }
+            val titleStyle = when {
+                maxLines == 1 -> MaterialTheme.typography.titleLarge
+                screenWidth < 220.dp -> MaterialTheme.typography.titleSmall
+                else -> MaterialTheme.typography.titleMedium
+            }.copy(fontWeight = if (detail) FontWeight.Medium else FontWeight.SemiBold)
+            val name = exercise.name.replace('\n', ' ')
+            BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = titleInset)) {
+                FadingText(
+                    text = name,
+                    maxLines = maxLines,
+                    modifier = Modifier.fillMaxWidth(),
+                    style = if (detail) {
+                        fittedSetTitleStyle(name, titleStyle, constraints.maxWidth)
+                    } else titleStyle,
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
         val exerciseTitleComposable: @Composable () -> Unit = {
             Column(
@@ -423,14 +444,14 @@ fun ExerciseScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(2.5.dp),
             ) {
-                exerciseNameComposable()
+                ExerciseName(maxLines = 2)
                 activeExerciseContext?.let { context ->
                     SeparatedText(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 30.dp),
                         text = context,
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodyExtraSmall,
                         color = MaterialTheme.colorScheme.tertiaryContent,
                         textAlign = TextAlign.Center,
                     )
@@ -587,7 +608,7 @@ fun ExerciseScreen(
                                         top = WorkoutPagerPageSafeAreaPadding.calculateTopPadding(),
                                     )
                             ) {
-                                exerciseNameComposable()
+                                ExerciseName(maxLines = 1)
                             }
                             Box(
                                 modifier = Modifier
@@ -859,6 +880,7 @@ internal data class ExercisePreviewScenario(
     val isCalibrationSet: Boolean = false,
     val isAutoRegulationWorkSet: Boolean = false,
     val isUnilateral: Boolean = false,
+    val repCountingMode: RepCountingMode = RepCountingMode.TOTAL,
     val intraSetCounter: UInt = 0u,
     val showConfirmationDialog: Boolean = false,
     val includeBarbellPage: Boolean = false,
@@ -881,6 +903,7 @@ internal data class ExercisePreviewScenario(
      */
     val timedElapsedMillis: Int? = null,
     val enduranceOverLimit: Boolean = false,
+    val weightedEffort: Boolean = false,
     /** Preview-only route; stands in for the live tracker so the map page can be inspected. */
     val previewRunRoute: List<RunningRoutePoint>? = null,
     val previewRunTracker: com.gabstra.myworkoutassistant.services.RunningTrackingState? = null,
@@ -972,7 +995,13 @@ internal fun buildExercisePreviewFixture(scenario: ExercisePreviewScenario): Exe
             autoStart = false,
             autoStop = true
         )
-        ExercisePreviewSetType.ENDURANCE -> EnduranceSet(
+        ExercisePreviewSetType.ENDURANCE -> if (scenario.weightedEffort) WeightedEffortSet(
+            id = UUID.fromString("20000000-0000-0000-0000-000000000006"),
+            timeInMillis = 45_000,
+            targetWeight = 20.0,
+            targetDistanceMeters = 50.0,
+            autoStart = false,
+        ) else EnduranceSet(
             id = UUID.fromString("20000000-0000-0000-0000-000000000004"),
             timeInMillis = 45_000,
             autoStart = false,
@@ -1041,8 +1070,16 @@ internal fun buildExercisePreviewFixture(scenario: ExercisePreviewScenario): Exe
 
     val mainExercise = Exercise(
         id = mainExerciseId,
+        repCountingMode = scenario.repCountingMode,
         enabled = true,
-        name = if (scenario.setType == ExercisePreviewSetType.RUNNING) "Easy Run" else "Preview Exercise LONG EXTREMELY LONG ",
+        name = when {
+            scenario.weightedEffort -> "Farmer’s Carry"
+            scenario.setType == ExercisePreviewSetType.RUNNING -> "Easy Run"
+            scenario.repCountingMode == RepCountingMode.PER_SIDE && scenario.setType == ExercisePreviewSetType.WEIGHT ->
+                "Alternating Dumbbell Hammer Curl"
+            scenario.repCountingMode == RepCountingMode.PER_SIDE -> "Alternating Lunge"
+            else -> "Preview Exercise LONG EXTREMELY LONG "
+        },
         notes = scenario.previewNotes ?: if (scenario.includeTitledLinesPage) "Keep elbows tucked and brace core." else "",
         shortCue = scenario.previewShortCue,
         sets = mainSets,
@@ -1145,7 +1182,9 @@ internal fun buildExercisePreviewFixture(scenario: ExercisePreviewScenario): Exe
                     TimedDurationSetData(60_000, remaining, autoStart = false, autoStop = true)
                 }
                 ExercisePreviewSetType.ENDURANCE -> {
-                    if (scenario.enduranceOverLimit) {
+                    if (mainSet is WeightedEffortSet) {
+                        EnduranceSetData(45_000, 0, autoStart = false, autoStop = false, actualWeight = mainSet.targetWeight)
+                    } else if (scenario.enduranceOverLimit) {
                         // Count-up timer has reached its 45s target with autoStop off: over limit
                         // but still accruing elapsed time.
                         EnduranceSetData(45_000, 45_000, autoStart = false, autoStop = false)
@@ -1399,7 +1438,6 @@ private fun ExerciseScreenPreviewScenarioContent(
     val context = LocalContext.current
     val navController = remember(context) { NavController(context) }
     val hapticsViewModel = remember(context) { HapticsViewModel(context, HapticsHelper(context)) }
-    val heartRateChangeViewModel = remember { HeartRateChangeViewModel() }
     val topOverlayController = rememberTopOverlayController()
 
     DisposableEffect(fixture.viewModel) {
@@ -1421,7 +1459,6 @@ private fun ExerciseScreenPreviewScenarioContent(
                         modifier = modifier,
                         appViewModel = fixture.viewModel,
                         hapticsViewModel = hapticsViewModel,
-                        heartRateChangeViewModel = heartRateChangeViewModel,
                         hr = 140,
                         age = 30,
                         measuredMaxHeartRate = null,
@@ -1496,6 +1533,52 @@ private fun ExerciseScreenPreviewWeightWorkSet() {
 }
 
 @Preview(
+    name = "Alternating Detail [Watch4 40mm]",
+    group = "ExerciseScreen/States",
+    device = WearPreviewDevices.GALAXY_WATCH4_40MM,
+    showBackground = true,
+)
+@Preview(
+    name = "Alternating Detail [Watch7 44mm]",
+    group = "ExerciseScreen/States",
+    device = WearPreviewDevices.GALAXY_WATCH7_44MM,
+    showBackground = true,
+)
+@Composable
+private fun ExerciseScreenPreviewAlternatingDetail() {
+    ExerciseScreenPreviewScenario(
+        ExercisePreviewScenario(
+            name = "alternating_detail",
+            repCountingMode = RepCountingMode.PER_SIDE,
+            setType = ExercisePreviewSetType.WEIGHT
+        )
+    )
+}
+
+@Preview(
+    name = "Alternating Body [Watch4 40mm]",
+    group = "ExerciseScreen/States",
+    device = WearPreviewDevices.GALAXY_WATCH4_40MM,
+    showBackground = true,
+)
+@Preview(
+    name = "Alternating Body [Watch7 44mm]",
+    group = "ExerciseScreen/States",
+    device = WearPreviewDevices.GALAXY_WATCH7_44MM,
+    showBackground = true,
+)
+@Composable
+private fun ExerciseScreenPreviewAlternatingBody() {
+    ExerciseScreenPreviewScenario(
+        ExercisePreviewScenario(
+            name = "alternating_body",
+            repCountingMode = RepCountingMode.PER_SIDE,
+            setType = ExercisePreviewSetType.BODY_WEIGHT
+        )
+    )
+}
+
+@Preview(
     name = "Running Set [Watch4 40mm]",
     group = "ExerciseScreen/States",
     device = WearPreviewDevices.GALAXY_WATCH4_40MM,
@@ -1512,6 +1595,35 @@ private fun ExerciseScreenPreviewRunningSet() {
     ExerciseScreenPreviewScenario(
         ExercisePreviewScenario(
             name = "running_set",
+            setType = ExercisePreviewSetType.RUNNING,
+            openPage = ExercisePreviewPage.DETAIL,
+        )
+    )
+}
+
+@Preview(
+    name = "Running Active [Watch4 40mm]",
+    group = "ExerciseScreen/States",
+    device = WearPreviewDevices.GALAXY_WATCH4_40MM,
+    showBackground = true,
+)
+@Preview(
+    name = "Running Active [Watch7 44mm]",
+    group = "ExerciseScreen/States",
+    device = WearPreviewDevices.GALAXY_WATCH7_44MM,
+    showBackground = true,
+)
+@Composable
+private fun ExerciseScreenPreviewRunningActive() {
+    ExerciseScreenPreviewScenario(
+        ExercisePreviewScenario(
+            name = "running_active",
+            previewRunTracker = com.gabstra.myworkoutassistant.services.RunningTrackingState(
+                running = true,
+                elapsedTimeMillis = 332_000L,
+                distanceMeters = 1_080.0,
+                locationAvailable = true,
+            ),
             setType = ExercisePreviewSetType.RUNNING,
             openPage = ExercisePreviewPage.DETAIL,
         )
@@ -1797,6 +1909,51 @@ private fun ExerciseScreenPreviewEnduranceOverLimit() {
             enduranceOverLimit = true
         )
     )
+}
+
+@Preview(
+    name = "Weighted Effort [Watch4 40mm]",
+    group = "ExerciseScreen/Timers",
+    device = WearPreviewDevices.GALAXY_WATCH4_40MM,
+    showBackground = true,
+)
+@Preview(
+    name = "Weighted Effort [Watch7 44mm]",
+    group = "ExerciseScreen/Timers",
+    device = WearPreviewDevices.GALAXY_WATCH7_44MM,
+    showBackground = true,
+)
+@Composable
+private fun ExerciseScreenPreviewWeightedEffort() {
+    ExerciseScreenPreviewScenario(
+        ExercisePreviewScenario(
+            name = "weighted_effort",
+            setType = ExercisePreviewSetType.ENDURANCE,
+            weightedEffort = true
+        )
+    )
+}
+
+private val weightedEffortNoteScenario = ExercisePreviewScenario(
+    name = "weighted_effort_note",
+    setType = ExercisePreviewSetType.ENDURANCE,
+    weightedEffort = true,
+    previewShortCue = "Stand tall and keep your shoulders level",
+    previewNotes = "Walk at a steady pace. Keep both weights clear of your legs and turn slowly.",
+)
+
+@Preview(name = "Carry cue [Watch4 40mm]", group = "ExerciseScreen/Timers", device = WearPreviewDevices.GALAXY_WATCH4_40MM)
+@Preview(name = "Carry cue [Watch7 44mm]", group = "ExerciseScreen/Timers", device = WearPreviewDevices.GALAXY_WATCH7_44MM)
+@Composable
+private fun ExerciseScreenPreviewWeightedEffortNote() {
+    ExerciseScreenPreviewScenario(weightedEffortNoteScenario)
+}
+
+@Preview(name = "Carry notes [Watch4 40mm]", group = "ExerciseScreen/Pages", device = WearPreviewDevices.GALAXY_WATCH4_40MM)
+@Preview(name = "Carry notes [Watch7 44mm]", group = "ExerciseScreen/Pages", device = WearPreviewDevices.GALAXY_WATCH7_44MM)
+@Composable
+private fun ExerciseScreenPreviewWeightedEffortNotesPage() {
+    ExerciseScreenPreviewScenario(weightedEffortNoteScenario.copy(openPage = ExercisePreviewPage.NOTES))
 }
 
 @Preview(

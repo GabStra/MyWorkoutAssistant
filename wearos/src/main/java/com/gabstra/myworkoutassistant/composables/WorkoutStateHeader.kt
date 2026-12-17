@@ -16,7 +16,9 @@ import androidx.compose.material.icons.filled.AccessTimeFilled
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -39,8 +41,8 @@ import com.gabstra.myworkoutassistant.shared.setdata.EnduranceSetData
 import com.gabstra.myworkoutassistant.shared.setdata.RestSetData
 import com.gabstra.myworkoutassistant.shared.setdata.TimedDurationSetData
 import com.gabstra.myworkoutassistant.shared.workout.state.WorkoutState
-import com.gabstra.myworkoutassistant.shared.workout.timer.WorkoutTimerService
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.map
 import java.time.Duration
 import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
@@ -78,68 +80,32 @@ fun WorkoutStateHeader(
     val restState = workoutState as? WorkoutState.Rest
     val setState = workoutState as? WorkoutState.Set
     val showRestTimerInHeader = restState != null && !screenState.isRestTimerPageVisible
-    val isTimedOrEnduranceSet = setState?.currentSetData?.let { setData ->
-        setData is TimedDurationSetData || setData is EnduranceSetData
-    } ?: false
+    val isTimedOrEnduranceSet by remember(setState) {
+        derivedStateOf {
+            val data = setState?.currentSetData
+            data is TimedDurationSetData || data is EnduranceSetData
+        }
+    }
     val exerciseTimerPageVisible by viewModel.isExerciseTimerPageVisible
-    val showSetTimerInHeader = isTimedOrEnduranceSet &&
+    val shouldShowSetTimer = isTimedOrEnduranceSet &&
         (!screenState.isExerciseDetailPageVisible || !exerciseTimerPageVisible)
-    val restSetData = restState?.currentSetData as? RestSetData
-    var restTimerUiState by remember(restState?.set?.id) {
-        mutableStateOf<WorkoutTimerService.TimerUiState?>(null)
-    }
-    var setTimerUiState by remember(setState?.set?.id) {
-        mutableStateOf<WorkoutTimerService.TimerUiState?>(null)
-    }
-
-    LaunchedEffect(restState?.set?.id) {
-        restTimerUiState = null
-    }
-    LaunchedEffect(setState?.set?.id) {
-        setTimerUiState = null
-    }
-    LaunchedEffect(showRestTimerInHeader, restState?.set?.id) {
-        if (!showRestTimerInHeader) return@LaunchedEffect
-        val activeRestState = restState
-        viewModel.workoutTimerService.timerUiState(activeRestState.set.id).collect { latest ->
-            restTimerUiState = latest
-        }
-    }
-    LaunchedEffect(showSetTimerInHeader, setState?.set?.id) {
-        if (!showSetTimerInHeader) return@LaunchedEffect
-        val activeSetState = setState
-        viewModel.workoutTimerService.timerUiState(activeSetState.set.id).collect { latest ->
-            setTimerUiState = latest
-        }
-    }
-
     val activeSupersetTimer by viewModel.activeSupersetTimer.collectAsState()
-    var supersetTimerUiState by remember {
-        mutableStateOf<WorkoutTimerService.TimerUiState?>(null)
+    // Only the visible slot needs a collector. Superset timers publish milliseconds,
+    // but no header ever displays a fraction of a second.
+    val timerId = when {
+        showRestTimerInHeader -> restState.set.id
+        shouldShowSetTimer -> setState?.set?.id
+        else -> activeSupersetTimer?.supersetId
     }
-    LaunchedEffect(activeSupersetTimer?.supersetId) {
-        supersetTimerUiState = null
-        val info = activeSupersetTimer ?: return@LaunchedEffect
-        viewModel.workoutTimerService.timerUiState(info.supersetId).collect { latest ->
-            supersetTimerUiState = latest
+    val service = viewModel.workoutTimerService
+    val headerSeconds = timerId?.let { id ->
+        key(service, id) {
+            val flow = remember { service.timerUiState(id).map { it?.displaySeconds } }
+            flow.collectAsState(initial = service.timerUiStates.value[id]?.displaySeconds).value
         }
     }
-
     val interactionSource = remember { MutableInteractionSource() }
-    val restTimerSeconds = restTimerUiState?.displaySeconds ?: restSetData?.endTimer ?: 0
-    val setTimerSeconds = when {
-        setTimerUiState != null -> setTimerUiState!!.displaySeconds
-        setState?.currentSetData is TimedDurationSetData ->
-            ((setState.currentSetData as TimedDurationSetData).endTimer / 1000).coerceAtLeast(0)
-        setState?.currentSetData is EnduranceSetData ->
-            ((setState.currentSetData as EnduranceSetData).endTimer / 1000).coerceAtLeast(0)
-        else -> 0
-    }
-    val shouldShowSetTimer = showSetTimerInHeader
-    // Superset cap / cadence countdown fills the header slot when the current set
-    // has no countdown of its own (the typical AMRAP case: rep-based members).
-    val showSupersetTimerInHeader =
-        !showRestTimerInHeader && !shouldShowSetTimer && supersetTimerUiState != null
+    val showSupersetTimerInHeader = !showRestTimerInHeader && !shouldShowSetTimer && headerSeconds != null
     val showWorkoutElapsedTime =
         !showRestTimerInHeader && !shouldShowSetTimer && !showSupersetTimerInHeader && displayMode != 0
     val headerClockTime = rememberHeaderClockTime(enabled = showWorkoutElapsedTime)
@@ -163,6 +129,7 @@ fun WorkoutStateHeader(
         horizontalArrangement = Arrangement.Center
     ) {
         if (showRestTimerInHeader) {
+            val restTimerSeconds = headerSeconds ?: (restState.currentSetData as? RestSetData)?.endTimer ?: 0
             Row(
                 modifier = Modifier.padding(top = 5.dp),
                 horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -180,6 +147,11 @@ fun WorkoutStateHeader(
                 )
             }
         } else if (shouldShowSetTimer) {
+            val setTimerSeconds = headerSeconds ?: when (val data = setState?.currentSetData) {
+                is TimedDurationSetData -> data.endTimer / 1000
+                is EnduranceSetData -> data.endTimer / 1000
+                else -> 0
+            }
             Row(
                 modifier = Modifier.padding(top = 5.dp),
                 horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -221,7 +193,7 @@ fun WorkoutStateHeader(
                     contentDescription = stringResource(R.string.page_header_cd_superset_timer),
                 )
                 TimeViewer(
-                    seconds = (supersetTimerUiState?.displaySeconds ?: 0).coerceAtLeast(0),
+                    seconds = (headerSeconds ?: 0).coerceAtLeast(0),
                     color = MaterialTheme.colorScheme.onBackground,
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium)
                 )

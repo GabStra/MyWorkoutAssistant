@@ -1,7 +1,14 @@
 package com.gabstra.myworkoutassistant
 
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.unit.dp
+import com.gabstra.myworkoutassistant.composables.ExerciseTable
+import com.gabstra.myworkoutassistant.composables.ExercisesPageFittedRows
+import com.gabstra.myworkoutassistant.composables.ExercisesPageRowLabels
+import com.gabstra.myworkoutassistant.composables.RepCountFormatter
+import com.gabstra.myworkoutassistant.composables.buildExercisesPagePreparedRows
 import com.gabstra.myworkoutassistant.composables.workout.pages.ExercisesPageItem
 import com.gabstra.myworkoutassistant.composables.workout.pages.buildExercisesPageItems
 import com.gabstra.myworkoutassistant.composables.workout.pages.resolveExercisesPageActiveState
@@ -33,6 +40,42 @@ import org.junit.Test
 import java.util.UUID
 
 class ExercisesPageStateResolutionTest {
+
+    @Test
+    fun `returning to a table reuses fits until dimensions, set data or selection change`() {
+        val exercise = createExercise(name = "Press")
+        val first = createSetState(exercise.id)
+        val second = createSetState(exercise.id).copy(setIndex = 2u)
+        val container = WorkoutStateContainer.ExerciseState(
+            exercise.id, mutableListOf(ExerciseChildItem.Normal(first), ExerciseChildItem.Normal(second))
+        )
+        val model = createViewModelWithSequence(
+            listOf(exercise), listOf(WorkoutStateSequenceItem.Container(container)), first
+        )
+        val labels = ExercisesPageRowLabels(
+            RepCountFormatter("/side", Color.Unspecified), "TBD", "BW", "Warmup", "Pending", "Load", "RIR"
+        )
+        var fits = 0
+        val table = ExerciseTable { rows, _, height ->
+            fits++
+            ExercisesPageFittedRows(height, rows, emptyMap())
+        }
+        fun rows(active: WorkoutState.Set = first) =
+            buildExercisesPagePreparedRows(table, model, exercise, active.set, active, labels)
+
+        val initial = table.fit(rows(), 160.dp, 23.dp)
+        assertSame(initial, table.fit(rows(), 160.dp, 23.dp))
+        table.fit(rows(), 155.dp, 23.dp)
+        table.fit(rows(), 155.dp, 22.dp)
+        assertEquals(3, fits)
+
+        first.currentSetData = WeightSetData(actualReps = 12, actualWeight = 65.0, volume = 780.0)
+        val edited = table.fit(rows(), 155.dp, 22.dp)
+        assertEquals(4, fits)
+        assertEquals("12", edited.preparedRows.rowModels.first().repsText?.text)
+        assertEquals("8", initial.preparedRows.rowModels.first().repsText?.text)
+        assertEquals(1, rows(second).setIndex)
+    }
 
     @Test
     fun `first set shows the scrolling header and later sets target their own row`() {

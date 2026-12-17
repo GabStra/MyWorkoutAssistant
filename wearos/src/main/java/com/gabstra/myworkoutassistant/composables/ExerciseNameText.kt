@@ -47,9 +47,6 @@ fun ExerciseNameText(
     overflow: TextOverflow = TextOverflow.Clip,
 ) {
     if (maxLines > 1) {
-        // Opt-in wrapping for callers that explicitly want a fixed multi-line block. The
-        // workout detail header keeps the default single line so it uses the same FadingText
-        // marquee as the other exercise titles instead of ellipsizing across three lines.
         Text(
             text = text,
             modifier = modifier,

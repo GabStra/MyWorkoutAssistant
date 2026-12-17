@@ -1,5 +1,6 @@
 package com.gabstra.myworkoutassistant.composables
 
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Density
@@ -23,7 +24,7 @@ internal data class SharedValueTextLayout(
  */
 internal fun measureSharedValueTextLayout(
     measurer: TextMeasurer,
-    texts: List<String>,
+    texts: List<AnnotatedString>,
     minimumColumnWidthsPx: List<Float>,
     maxWidthPx: Float,
     spacingPx: Float,

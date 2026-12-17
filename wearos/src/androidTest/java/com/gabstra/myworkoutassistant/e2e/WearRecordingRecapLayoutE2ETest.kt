@@ -48,7 +48,6 @@ import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureSensorConfig
 import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureSessionEntity
 import com.gabstra.myworkoutassistant.shared.running.DistanceUnit
 import com.gabstra.myworkoutassistant.shared.utils.Ternary
-import com.gabstra.myworkoutassistant.shared.viewmodels.HeartRateChangeViewModel
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -98,7 +97,6 @@ class WearRecordingRecapLayoutE2ETest {
         )
         val appViewModel = AppViewModel()
         val haptics = HapticsViewModel(context, HapticsHelper(context))
-        val heartRate = HeartRateChangeViewModel()
         composeRule.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, scale.floatValue)) {
@@ -119,7 +117,7 @@ class WearRecordingRecapLayoutE2ETest {
                         heartRateStatusText = null, showHeartRateOverlay = active,
                         heartRateOverlay = if (active) ({ HeartRateCircularChart(
                             modifier = Modifier.fillMaxSize(), appViewModel = appViewModel,
-                            hapticsViewModel = haptics, heartRateChangeViewModel = heartRate,
+                            hapticsViewModel = haptics,
                             hr = 132, age = 30, measuredMaxHeartRate = 200, restingHeartRate = 60,
                             lowerBoundMaxHRPercent = null, upperBoundMaxHRPercent = null,
                             bottomPositioned = true,
@@ -314,7 +312,7 @@ class WearRecordingRecapLayoutE2ETest {
         composeRule.onNodeWithText(context.getString(com.gabstra.myworkoutassistant.R.string.wear_completion_loading_comparison))
             .assertIsDisplayed()
             .assertIsNotEnabled()
-        composeRule.onNodeWithText(context.getString(com.gabstra.myworkoutassistant.R.string.wear_done))
+        composeRule.onNodeWithText(context.getString(com.gabstra.myworkoutassistant.R.string.wear_completion_close_app))
             .assertDoesNotExist()
         assertTrue(doneClicks == 0)
 
@@ -428,7 +426,7 @@ class WearRecordingRecapLayoutE2ETest {
             .assertIsDisplayed()
             .assertIsEnabled()
             .assertHasClickAction()
-        composeRule.onNodeWithText(context.getString(com.gabstra.myworkoutassistant.R.string.wear_done))
+        composeRule.onNodeWithText(context.getString(com.gabstra.myworkoutassistant.R.string.wear_completion_close_app))
             .assertIsDisplayed()
             .performClick()
         composeRule.waitForIdle()

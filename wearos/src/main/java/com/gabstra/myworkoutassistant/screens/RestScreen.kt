@@ -77,7 +77,6 @@ import com.gabstra.myworkoutassistant.shared.setdata.WeightSetData
 import com.gabstra.myworkoutassistant.shared.sets.RestSet
 import com.gabstra.myworkoutassistant.shared.sets.WeightSet
 import com.gabstra.myworkoutassistant.shared.utils.CalibrationHelper
-import com.gabstra.myworkoutassistant.shared.viewmodels.HeartRateChangeViewModel
 import com.gabstra.myworkoutassistant.shared.workout.state.ProgressionState
 import com.gabstra.myworkoutassistant.shared.workout.state.WorkoutState
 import com.gabstra.myworkoutassistant.preview.createPreviewWorkoutStateMachine
@@ -128,7 +127,9 @@ private fun RestTimerBlock(
     var currentSetData by remember(set.id) { mutableStateOf(state.currentSetData as RestSetData) }
     var currentSeconds by remember(set.id) { mutableIntStateOf(currentSetData.endTimer) }
     var amountToWait by remember(set.id) { mutableIntStateOf(currentSetData.startTimer) }
-    val timerUiState by viewModel.workoutTimerService.timerUiState(set.id).collectAsState(initial = null)
+    val timerUiState by remember(viewModel.workoutTimerService, set.id) {
+        viewModel.workoutTimerService.timerUiState(set.id)
+    }.collectAsState(initial = null)
     var isTimerInEditMode by remember { mutableStateOf(initialEditMode) }
     var wasTimerRunningBeforeEditMode by remember(set.id) { mutableStateOf(false) }
     var editInitialSeconds by remember(set.id) { mutableIntStateOf(currentSeconds) }
@@ -841,7 +842,6 @@ private fun RestScreenPreviewContent(initialRestTimerEditMode: Boolean) {
     val context = LocalContext.current
     val navController = remember(context) { NavController(context) }
     val hapticsViewModel = remember(context) { HapticsViewModel(context, HapticsHelper(context)) }
-    val heartRateChangeViewModel = remember { HeartRateChangeViewModel() }
 
     DisposableEffect(Unit) {
         onDispose {
@@ -859,7 +859,6 @@ private fun RestScreenPreviewContent(initialRestTimerEditMode: Boolean) {
                     modifier = modifier,
                     appViewModel = fixture.viewModel,
                     hapticsViewModel = hapticsViewModel,
-                    heartRateChangeViewModel = heartRateChangeViewModel,
                     hr = 128,
                     age = 30,
                     measuredMaxHeartRate = null,

@@ -114,7 +114,6 @@ import com.gabstra.myworkoutassistant.shared.workout.model.IncompleteWorkout
 import com.gabstra.myworkoutassistant.shared.workout.recovery.RecoveryResumeOptions
 import com.gabstra.myworkoutassistant.shared.workout.ui.WorkoutSessionPhase
 import com.gabstra.myworkoutassistant.shared.WorkoutStoreRepository
-import com.gabstra.myworkoutassistant.shared.viewmodels.HeartRateChangeViewModel
 import com.google.android.gms.wearable.DataClient
 import com.google.android.gms.wearable.Wearable
 import com.google.android.gms.wearable.MessageClient
@@ -155,7 +154,6 @@ class MainActivity : ComponentActivity() {
         HapticsViewModelFactory(applicationContext)
     }
 
-    private val heartRateChangeViewModel: HeartRateChangeViewModel by viewModels()
 
     private lateinit var myReceiver: BroadcastReceiver
     private lateinit var errorLogReceiver: BroadcastReceiver
@@ -325,7 +323,6 @@ class MainActivity : ComponentActivity() {
                 dataClient,
                 appViewModel,
                 hapticsViewModel,
-                heartRateChangeViewModel,
                 appHelper,
                 alarmManager,
                 workoutStoreRepository
@@ -402,7 +399,6 @@ fun WearApp(
     dataClient: DataClient,
     appViewModel: AppViewModel,
     hapticsViewModel: HapticsViewModel,
-    heartRateChangeViewModel: HeartRateChangeViewModel,
     appHelper: WearDataLayerAppHelper,
     alarmManager: AlarmManager,
     workoutStoreRepository: WorkoutStoreRepository,
@@ -801,7 +797,6 @@ fun WearApp(
                                     navController,
                                     appViewModel,
                                     hapticsViewModel,
-                                    heartRateChangeViewModel,
                                     hrViewModel,
                                     polarViewModel,
                                     whoopHeartRateViewModel,
@@ -845,7 +840,6 @@ fun WearApp(
                                     navController = navController,
                                     viewModel = appViewModel,
                                     hapticsViewModel = hapticsViewModel,
-                                    heartRateChangeViewModel = heartRateChangeViewModel,
                                 )
                             }
                             composable(Screen.Loading.route) {

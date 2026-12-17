@@ -35,7 +35,6 @@ import com.gabstra.myworkoutassistant.shared.AppDatabase
 import com.gabstra.myworkoutassistant.shared.HeartRateSource
 import com.gabstra.myworkoutassistant.shared.motion.MotionSensorType
 import com.gabstra.myworkoutassistant.shared.utils.HeartRateQuality
-import com.gabstra.myworkoutassistant.shared.viewmodels.HeartRateChangeViewModel
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -90,12 +89,10 @@ class WearSamsungHeartRateFlowsE2ETest {
                     SensorDataRepository(context), SamsungSensorDataRepository(context),
                 )
                 val haptics = HapticsViewModel(context, HapticsHelper(context))
-                val changes = HeartRateChangeViewModel()
                 val readings = withContext(Dispatchers.Main) {
                     activity.viewModelStore.put("live-workout", workout)
                     activity.viewModelStore.put("live-sensor", sensor)
                     activity.viewModelStore.put("live-haptics", haptics)
-                    activity.viewModelStore.put("live-changes", changes)
                     sensor.initApplicationContext(context)
                     activity.setContent {
                         val bpm by sensor.heartRateBpm.collectAsState()
@@ -104,7 +101,6 @@ class WearSamsungHeartRateFlowsE2ETest {
                                 modifier = Modifier.fillMaxSize(),
                                 appViewModel = workout,
                                 hapticsViewModel = haptics,
-                                heartRateChangeViewModel = changes,
                                 hr = bpm ?: 0,
                                 age = 30,
                                 lowerBoundMaxHRPercent = null,
@@ -159,17 +155,15 @@ class WearSamsungHeartRateFlowsE2ETest {
                 }
                 val freeformUi = AppViewModel()
                 val freeformHaptics = HapticsViewModel(context, HapticsHelper(context))
-                val freeformChanges = HeartRateChangeViewModel()
                 withContext(Dispatchers.Main) {
                     activity.viewModelStore.put("freeform-ui", freeformUi)
                     activity.viewModelStore.put("freeform-haptics", freeformHaptics)
-                    activity.viewModelStore.put("freeform-changes", freeformChanges)
                     activity.setContent {
                         val state by FreeformRecordingService.state.collectAsState()
                         MyWorkoutAssistantTheme {
                             FreeformHeartRateIndicator(
                                 state = state, appViewModel = freeformUi,
-                                hapticsViewModel = freeformHaptics, heartRateChangeViewModel = freeformChanges,
+                                hapticsViewModel = freeformHaptics,
                                 age = 30, measuredMaxHeartRate = null, restingHeartRate = null,
                                 onCycleSource = {}, modifier = Modifier.fillMaxSize(),
                             )

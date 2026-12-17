@@ -1,5 +1,6 @@
 package com.gabstra.myworkoutassistant.composables.workout.pages
 
+import com.gabstra.myworkoutassistant.composables.repCountFormatter
 import com.gabstra.myworkoutassistant.shared.SetHistory
 import com.gabstra.myworkoutassistant.shared.RestHistory
 import com.gabstra.myworkoutassistant.shared.setdata.BodyWeightSetData
@@ -12,7 +13,9 @@ import com.gabstra.myworkoutassistant.shared.workout.display.toSupersetLetter
 import com.gabstra.myworkoutassistant.composables.ExercisesPagePreparedRows
 import com.gabstra.myworkoutassistant.composables.ExercisesPageRowModel
 import com.gabstra.myworkoutassistant.screens.canEditCompletedSet
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
@@ -29,22 +32,22 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.pager.PagerDefaults
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -66,6 +69,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
@@ -95,7 +99,7 @@ import com.gabstra.myworkoutassistant.composables.ScalableFadingText
 import com.gabstra.myworkoutassistant.composables.WorkoutPagerPageSafeAreaPadding
 import com.gabstra.myworkoutassistant.composables.WorkoutStepIndicatorText
 import com.gabstra.myworkoutassistant.composables.buildExercisesPagePreparedRows
-import com.gabstra.myworkoutassistant.composables.rememberExercisesPageFittedRows
+import com.gabstra.myworkoutassistant.composables.ExerciseTableCache
 import com.gabstra.myworkoutassistant.data.AppViewModel
 import com.gabstra.myworkoutassistant.data.FormatTime
 import com.gabstra.myworkoutassistant.data.HapticsHelper
@@ -121,7 +125,9 @@ import com.gabstra.myworkoutassistant.shared.workout.state.WorkoutStateContainer
 import com.gabstra.myworkoutassistant.shared.workout.state.WorkoutStateMachine
 import com.gabstra.myworkoutassistant.shared.workout.state.WorkoutStateSequenceItem
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Exercise
+import com.gabstra.myworkoutassistant.shared.workoutcomponents.RepCountingMode
 import java.util.UUID
+import kotlin.math.abs
 import kotlin.math.sqrt
 
 private fun resolveExerciseOrSupersetId(viewModel: AppViewModel, exerciseId: UUID): UUID =
@@ -162,47 +168,6 @@ internal sealed class ExercisesPageItem {
         val nextDisplayName: AnnotatedString,
         override val representativeExercise: Exercise,
     ) : ExercisesPageItem()
-}
-
-private data class ExercisesPageStateMatchKey(
-    val type: String,
-    val exerciseId: UUID?,
-    val setLikeId: UUID?,
-    val order: UInt?,
-)
-
-private fun buildExercisesPageStateMatchKey(state: WorkoutState?): ExercisesPageStateMatchKey? = when (state) {
-    is WorkoutState.Set -> ExercisesPageStateMatchKey(
-        type = "set",
-        exerciseId = state.exerciseId,
-        setLikeId = state.set.id,
-        order = state.setIndex
-    )
-    is WorkoutState.Rest -> ExercisesPageStateMatchKey(
-        type = "rest",
-        exerciseId = state.exerciseId,
-        setLikeId = state.set.id,
-        order = state.order
-    )
-    is WorkoutState.CalibrationLoadSelection -> ExercisesPageStateMatchKey(
-        type = "calibration_load",
-        exerciseId = state.exerciseId,
-        setLikeId = state.calibrationSet.id,
-        order = state.setIndex
-    )
-    is WorkoutState.CalibrationRIRSelection -> ExercisesPageStateMatchKey(
-        type = "calibration_rir",
-        exerciseId = state.exerciseId,
-        setLikeId = state.calibrationSet.id,
-        order = state.setIndex
-    )
-    is WorkoutState.AutoRegulationRIRSelection -> ExercisesPageStateMatchKey(
-        type = "auto_regulation_rir",
-        exerciseId = state.exerciseId,
-        setLikeId = state.workSet.id,
-        order = state.setIndex
-    )
-    else -> null
 }
 
 internal fun resolveExercisesPageActiveState(
@@ -403,27 +368,13 @@ internal fun resolveExercisesPageCurrentItemIndex(
     }.takeIf { it >= 0 } ?: 0
 }
 
-private fun resolvePageCurrentSet(
-    pageItem: ExercisesPageItem,
-    activeWorkoutState: WorkoutState?,
-): com.gabstra.myworkoutassistant.shared.sets.Set? {
-    return when (pageItem) {
-        is ExercisesPageItem.RestPage -> when (activeWorkoutState) {
-            is WorkoutState.Set -> activeWorkoutState.set
-            is WorkoutState.CalibrationLoadSelection -> activeWorkoutState.calibrationSet
-            is WorkoutState.CalibrationRIRSelection -> activeWorkoutState.calibrationSet
-            is WorkoutState.AutoRegulationRIRSelection -> activeWorkoutState.workSet
-            else -> null
-        }
-        else -> when (activeWorkoutState) {
-            is WorkoutState.Set -> activeWorkoutState.set
-            is WorkoutState.Rest -> activeWorkoutState.set
-            is WorkoutState.CalibrationLoadSelection -> activeWorkoutState.calibrationSet
-            is WorkoutState.CalibrationRIRSelection -> activeWorkoutState.calibrationSet
-            is WorkoutState.AutoRegulationRIRSelection -> activeWorkoutState.workSet
-            else -> null
-        }
-    }
+private fun resolvePageCurrentSet(state: WorkoutState?) = when (state) {
+    is WorkoutState.Set -> state.set
+    is WorkoutState.Rest -> state.set
+    is WorkoutState.CalibrationLoadSelection -> state.calibrationSet
+    is WorkoutState.CalibrationRIRSelection -> state.calibrationSet
+    is WorkoutState.AutoRegulationRIRSelection -> state.workSet
+    else -> null
 }
 
 private fun buildSupersetDisplayName(exercises: List<Exercise>): AnnotatedString {
@@ -484,8 +435,10 @@ private class SetListGestureBoundary(
         }
     }
 
-    override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity =
-        if (listMoved) Velocity(0f, available.y) else Velocity.Zero
+    override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+        val canPage = if (available.y < 0f) atEnd else atStart
+        return if (listMoved || !canPage) Velocity(0f, available.y) else Velocity.Zero
+    }
 }
 
 private fun TransformingLazyColumnScope.RestPageContent(
@@ -555,6 +508,7 @@ private fun TransformingLazyColumnScope.InvisibleListSpacer(height: Dp) {
 internal class CompletedReview(
     val rows: List<SetHistory>,
     val rests: List<RestHistory>,
+    val saving: Boolean,
     val onEdit: (SetHistory) -> Unit
 ) {
     fun pages(viewModel: AppViewModel): List<ExercisesPageItem> =
@@ -603,7 +557,7 @@ internal class CompletedReview(
             row.executionSequence to ExercisesPageRowModel(
                 rowIndex = 0, key = row.id.toString(), contentType = ExercisesPageRowContentType.Set,
                 setIdentifier = identifier, setText = identifier, valueText = value,
-                repsText = reps?.toString(),
+                repsText = reps?.let { labels.repCount.format(viewModel.exercisesById[row.exerciseId], it) },
                 editableSet = row.takeIf(::canEditCompletedSet)
             )
         }
@@ -640,16 +594,19 @@ internal fun ExercisesPage(
         viewModel.exercisesBySupersetId,
         includedExerciseIds, review,
     ) {
-        review?.pages(viewModel) ?: buildExercisesPageItems(viewModel).filter { pageItem ->
-            includedExerciseIds == null || pageItem.representativeExercise.id in includedExerciseIds
-        }
+        if (review != null) return@remember review.pages(viewModel)
+        val items = buildExercisesPageItems(viewModel)
+        if (includedExerciseIds == null) items else items.filter { it.representativeExercise.id in includedExerciseIds }
     }
-    val activeWorkoutState = remember(workoutState, viewModel.allWorkoutStates.size) {
-        resolveExercisesPageActiveState(
-            workoutState = workoutState,
-            fallbackSetState = viewModel.getFirstSetStateAfterCurrent()
-        )
+    if (pageItems.isEmpty()) return
+    // Looking ahead copies the remaining workout. Only an unlinked, in-exercise
+    // rest needs the fallback, and both the highlight and scroll target use it.
+    val fallbackSet = remember(viewModel, workoutState, viewModel.allWorkoutStates.size) {
+        if (workoutState is WorkoutState.Rest && workoutState.exerciseId != null && workoutState.nextState == null) {
+            viewModel.getFirstSetStateAfterCurrent()
+        } else null
     }
+    val activeWorkoutState = resolveExercisesPageActiveState(workoutState, fallbackSet)
 
     val selectedPageIndex = remember(pageItems, selectedExercise, selectedRestPageId, workoutState, viewModel.allWorkoutStates.size) {
         derivedStateOf {
@@ -666,29 +623,65 @@ internal fun ExercisesPage(
             }
         }
     }
-    val currentPageIndex = remember(pageItems, workoutState, currentExercise.id, viewModel.allWorkoutStates.size) {
+    val currentPageIndex = remember(pageItems, workoutState, currentExercise.id, fallbackSet, viewModel.allWorkoutStates.size) {
         derivedStateOf {
             resolveExercisesPageCurrentItemIndex(
                 items = pageItems,
                 workoutState = workoutState,
-                fallbackSetState = viewModel.getFirstSetStateAfterCurrent(),
+                fallbackSetState = fallbackSet,
                 viewModel = viewModel
             )
         }
     }
 
-    if (pageItems.isEmpty()) return
     val pager = rememberPagerState(initialPage = selectedPageIndex.value) { pageItems.size }
     LaunchedEffect(selectedPageIndex.value) {
         if (pager.settledPage != selectedPageIndex.value) pager.scrollToPage(selectedPageIndex.value)
     }
-    LaunchedEffect(pager.settledPage) {
-        val page = pageItems.getOrNull(pager.settledPage) ?: return@LaunchedEffect
-        if (pager.settledPage != selectedPageIndex.value) {
-            onPageSelected(page.representativeExercise, (page as? ExercisesPageItem.RestPage)?.restState?.set?.id)
+    // Keep the pager's direction-reversal handling, but let its scrollable receive
+    // edge flicks. SetListGestureBoundary already consumes flings that moved rows.
+    val defaultConnection = PagerDefaults.pageNestedScrollConnection(pager, Orientation.Vertical)
+    val pageConnection = remember(defaultConnection) {
+        object : NestedScrollConnection by defaultConnection {
+            override suspend fun onPostFling(consumed: Velocity, available: Velocity) = Velocity.Zero
         }
     }
     val liveWorkoutState by viewModel.workoutState.collectAsState()
+    val selectedPageRowLabels = ExercisesPageRowLabels(
+        repCount = repCountFormatter(suffixColor = Color.Unspecified),
+        tbd = stringResource(R.string.components_value_tbd),
+        bodyWeightAbbrev = stringResource(R.string.set_body_weight_abbrev),
+        calibrationWarmupLabel = stringResource(R.string.components_calibration_warmup_label),
+        pendingCalibrationLoad = stringResource(R.string.components_calibration_pending_load),
+        selectLoad = stringResource(R.string.components_row_select_load),
+        setRir = stringResource(R.string.components_row_set_rir),
+    )
+
+    // Keep tables only for this pager and rendering environment. The measurer follows
+    // density, font scale, layout direction and the font resolver.
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val style = MaterialTheme.typography.numeralSmall
+    val restFormat = stringResource(R.string.components_rest_row)
+    val tables = remember(
+        viewModel, review, selectedPageRowLabels, LocalConfiguration.current.locales,
+        viewModel.exercisesById, viewModel.exercisesBySupersetId, viewModel.supersetIdByExerciseId,
+        viewModel.workoutStore.equipments, style, measurer, density, restFormat,
+    ) { ExerciseTableCache(style, measurer, density, restFormat) }
+
+    val transformationSpec = rememberTransformationSpec(
+        ResponsiveTransformationSpec.smallScreen(
+            containerAlpha = TransformationVariableSpec(1f),
+            contentAlpha = TransformationVariableSpec(1f),
+            scale = TransformationVariableSpec(0.75f)
+        ),
+        ResponsiveTransformationSpec.largeScreen(
+            containerAlpha = TransformationVariableSpec(1f),
+            contentAlpha = TransformationVariableSpec(1f),
+            scale = TransformationVariableSpec(0.6f)
+        )
+    )
+
     BoxWithConstraints(Modifier.fillMaxSize()) {
         // ExerciseScreen and RestScreen already wrap their pager pages in
         // WorkoutPagerPageSafeAreaPadding. Applying the same top inset here again doubled the
@@ -705,13 +698,40 @@ internal fun ExercisesPage(
         VerticalPager(
             state = pager,
             modifier = Modifier.fillMaxSize(),
-            // The set list already gates paging at its edges; a short drag is enough there.
-            flingBehavior = PagerDefaults.flingBehavior(state = pager, snapPositionalThreshold = 0.15f),
+            pageNestedScrollConnection = pageConnection,
+            beyondViewportPageCount = 1,
+            flingBehavior = PagerDefaults.flingBehavior(
+                state = pager,
+                snapPositionalThreshold = 0.10f,
+                snapAnimationSpec = spring(stiffness = 900f, visibilityThreshold = 1f),
+            ),
             overscrollEffect = null,
         ) { index ->
+            // Beyond-viewport pages are counted from the *visible* range. As soon as
+            // the next page peeks in, the pager measures another page beyond it.
+            // Keep both neighbours ready, but don't build a fourth table mid-drag.
+            // A continuous drag past one page must still reveal real content.
+            val renderStep by remember(pager, index) {
+                derivedStateOf {
+                    abs(index - pager.settledPage) <= 1 ||
+                        abs(index - pager.currentPage - pager.currentPageOffsetFraction) < 1f
+                }
+            }
+            if (!renderStep) {
+                Box(Modifier.fillMaxSize())
+                return@VerticalPager
+            }
             ExerciseStep(
+                pageOffsetPx = {
+                    pager.layoutInfo.visiblePagesInfo.firstOrNull { it.index == index }?.offset
+                },
                 review = review,
                 selectedPageItem = pageItems[index],
+                rowLabels = selectedPageRowLabels,
+                tables = tables,
+                transformationSpec = transformationSpec,
+                maxWidth = maxWidth,
+                maxHeight = maxHeight,
                 isHostPagePadded = isHostPagePadded,
                 footerMaskHeight = footerMaskHeight,
                 selectedProgressState = when {
@@ -726,22 +746,24 @@ internal fun ExercisesPage(
                 viewModel = viewModel,
             )
         }
-        WorkoutStepIndicatorText(
-            stepLabel = stringResource(
-                R.string.page_exercises_step_indicator,
-                pager.settledPage + 1,
-                pageItems.size,
-            ),
+        ExercisePageFooter(
+            pager = pager,
+            saving = review?.saving == true,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .height(footerMaskHeight)
                 .background(MaterialTheme.colorScheme.background)
-                .wrapContentHeight(Alignment.Top)
-        )
+                .wrapContentHeight(Alignment.Top),
+        ) { index ->
+            val page = pageItems.getOrNull(index) ?: return@ExercisePageFooter
+            if (index != selectedPageIndex.value) {
+                onPageSelected(page.representativeExercise, (page as? ExercisesPageItem.RestPage)?.restState?.set?.id)
+            }
+        }
         if (pageItems.size > 1) {
             ExercisePageDots(
-                current = pager.currentPage,
+                pager = pager,
                 count = pageItems.size,
                 modifier = Modifier.align(Alignment.CenterEnd).padding(end = 7.dp),
             )
@@ -750,7 +772,27 @@ internal fun ExercisesPage(
 }
 
 @Composable
-private fun ExercisePageDots(current: Int, count: Int, modifier: Modifier) {
+private fun ExercisePageFooter(
+    pager: PagerState,
+    saving: Boolean,
+    modifier: Modifier,
+    onSettled: (Int) -> Unit,
+) {
+    val settled = pager.settledPage
+    LaunchedEffect(settled) { onSettled(settled) }
+    WorkoutStepIndicatorText(
+        stepLabel = if (saving) {
+            stringResource(R.string.completed_set_editor_saving)
+        } else {
+            stringResource(R.string.page_exercises_step_indicator, settled + 1, pager.pageCount)
+        },
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun ExercisePageDots(pager: PagerState, count: Int, modifier: Modifier) {
+    val current = pager.currentPage
     // Limit the strip to the round face's widest band. Small end dots signal more pages.
     val visible = minOf(count, 5)
     val first = (current - visible / 2).coerceIn(0, count - visible)
@@ -780,6 +822,12 @@ private fun ExercisePageDots(current: Int, count: Int, modifier: Modifier) {
 
 @Composable
 private fun ExerciseStep(
+    pageOffsetPx: () -> Int?,
+    rowLabels: ExercisesPageRowLabels,
+    tables: ExerciseTableCache,
+    transformationSpec: androidx.wear.compose.material3.lazy.TransformationSpec,
+    maxWidth: Dp,
+    maxHeight: Dp,
     review: CompletedReview?,
     selectedPageItem: ExercisesPageItem,
     isHostPagePadded: Boolean,
@@ -789,89 +837,50 @@ private fun ExerciseStep(
     selectedSetStateToMatch: WorkoutState?,
     viewModel: AppViewModel,
 ) {
-    val selectedPageHasDisplayableRows = review != null || remember(
-        selectedPageItem,
-        viewModel.allWorkoutStates.size,
-    ) {
-        val pageItem = selectedPageItem
-        pageItem !is ExercisesPageItem.RestPage &&
-            buildExerciseSetDisplayRows(
-                viewModel = viewModel,
-                exerciseId = pageItem.representativeExercise.id,
-            ).isNotEmpty()
+    val exercise = selectedPageItem.representativeExercise
+    val table = when (selectedPageItem) {
+        is ExercisesPageItem.RestPage -> null
+        is ExercisesPageItem.SupersetPage -> tables.table(selectedPageItem.supersetId)
+        is ExercisesPageItem.ExercisePage -> tables.table(exercise.id)
     }
-    val selectedPageCurrentSet = resolvePageCurrentSet(selectedPageItem, activeWorkoutState)
-    val selectedPagePreparedRowsKey = remember(
-        selectedPageItem,
-        selectedPageCurrentSet,
-        selectedSetStateToMatch,
-        viewModel.allWorkoutStates.size
-    ) {
-        Triple(
-            selectedPageItem,
-            selectedPageCurrentSet?.id,
-            buildExercisesPageStateMatchKey(selectedSetStateToMatch) to viewModel.allWorkoutStates.size
-        )
-    }
-    val selectedPageRowLabels = ExercisesPageRowLabels(
-        tbd = stringResource(R.string.components_value_tbd),
-        bodyWeightAbbrev = stringResource(R.string.set_body_weight_abbrev),
-        calibrationWarmupLabel = stringResource(R.string.components_calibration_warmup_label),
-        pendingCalibrationLoad = stringResource(R.string.components_calibration_pending_load),
-        selectLoad = stringResource(R.string.components_row_select_load),
-        setRir = stringResource(R.string.components_row_set_rir),
-    )
-    val selectedPagePreparedRows = remember(
-        selectedPagePreparedRowsKey,
-        selectedPageRowLabels, review,
-    ) {
-        if (review != null) return@remember review.prepare(selectedPageItem, selectedPageRowLabels, viewModel)
-        val pageItem = selectedPageItem
-        val currentSet = selectedPageCurrentSet
-        if (pageItem !is ExercisesPageItem.RestPage && currentSet != null) {
-            buildExercisesPagePreparedRows(
-                viewModel = viewModel,
-                exercise = pageItem.representativeExercise,
-                currentSet = currentSet,
-                stateToMatch = selectedSetStateToMatch,
-                labels = selectedPageRowLabels,
-            )
-        } else {
-            null
+    val currentSet = resolvePageCurrentSet(activeWorkoutState)
+    val selectedPagePreparedRows = when {
+        table == null -> null
+        review != null -> table.prepare(emptyList(), 0) {
+            review.prepare(selectedPageItem, rowLabels, viewModel)
         }
+        currentSet == null -> null
+        // Supersets retain the eligibility check for their first member.
+        selectedPageItem is ExercisesPageItem.SupersetPage &&
+            buildExerciseSetDisplayRows(viewModel, exercise.id).isEmpty() -> null
+        else -> buildExercisesPagePreparedRows(
+            table = table,
+            viewModel = viewModel,
+            exercise = exercise,
+            currentSet = currentSet,
+            stateToMatch = selectedSetStateToMatch,
+            labels = rowLabels,
+        ).takeIf { it.rowModels.isNotEmpty() }
     }
     val targetItemIndex = when {
         selectedPageItem is ExercisesPageItem.RestPage -> 1 // After the fixed header spacer.
-        !selectedPageHasDisplayableRows || selectedPagePreparedRows == null -> null
+        selectedPagePreparedRows == null -> null
         else -> resolveExercisesPageScrollTargetIndex(selectedPagePreparedRows.setIndex)
     }
-    val transformationSpec = rememberTransformationSpec(
-        ResponsiveTransformationSpec.smallScreen(
-            containerAlpha = TransformationVariableSpec(1f),
-            contentAlpha = TransformationVariableSpec(1f),
-            scale = TransformationVariableSpec(0.75f)
-        ),
-        ResponsiveTransformationSpec.largeScreen(
-            containerAlpha = TransformationVariableSpec(1f),
-            contentAlpha = TransformationVariableSpec(1f),
-            scale = TransformationVariableSpec(0.6f)
-        )
-    )
-    var isAutoScrolling by remember { mutableStateOf(false) }
-
-    val setRows = selectedPagePreparedRows?.rowModels.orEmpty().filter { it.contentType == ExercisesPageRowContentType.Set }
-    val hasReps = setRows.any { it.repsText != null }
-    val hasTime = setRows.any { it.repsText == null }
-    val headerType = when {
-        selectedPagePreparedRows == null -> null
-        !selectedPageHasDisplayableRows -> null
-        hasReps && hasTime -> ExerciseSetsHeaderType.MIXED
-        hasReps -> ExerciseSetsHeaderType.WEIGHT
-        else -> ExerciseSetsHeaderType.TIME
+    val headerType = remember(selectedPagePreparedRows) {
+        val rows = selectedPagePreparedRows?.rowModels ?: return@remember null
+        var hasReps = false
+        var hasTime = false
+        for (row in rows) {
+            if (row.contentType != ExercisesPageRowContentType.Set) continue
+            if (row.repsText == null) hasTime = true else hasReps = true
+            if (hasReps && hasTime) return@remember ExerciseSetsHeaderType.MIXED
+        }
+        if (hasReps) ExerciseSetsHeaderType.WEIGHT else ExerciseSetsHeaderType.TIME
     }
     val isSelectedPageScrollable = selectedPageItem !is ExercisesPageItem.RestPage
     val titleStyle = exercisePageTitleStyle()
-    val titleHeightDp = rememberTitleHeight(titleStyle)
+    val titleHeightDp = if (selectedPageItem is ExercisesPageItem.RestPage) rememberTitleHeight(titleStyle) else 0.dp
     val headerOverlayHeightDp = if (selectedPageItem is ExercisesPageItem.RestPage) {
         titleHeightDp + 18.dp
     } else {
@@ -879,17 +888,25 @@ private fun ExerciseStep(
     }
     val setsViewerDescription = stringResource(R.string.page_exercises_cd_sets_viewer)
 
-    BoxWithConstraints(
+    // Every step fills the pager. Reuse its constraints rather than subcomposing each table.
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .semantics { contentDescription = setsViewerDescription }
     ) {
-        val rowHorizontalPadding = if (maxWidth <= 200.dp) 16.dp else 20.dp
+        val compact = maxWidth <= 200.dp
+        val rowHorizontalPadding = if (compact) 16.dp else 20.dp
+        val itemSpacingDp = if (compact) 2.dp else 3.dp
+        val supersetTitleGap = if (compact) 5.dp else 7.dp
         val titleInset = (maxWidth * 0.15f - rowHorizontalPadding).coerceAtLeast(0.dp)
         val pageTopInset = if (isHostPagePadded) {
             0.dp
         } else {
-            WorkoutPagerPageSafeAreaPadding.calculateTopPadding()
+            val topPadding = WorkoutPagerPageSafeAreaPadding.calculateTopPadding()
+            // On compact faces take the extra title gap from above, keeping the first set visible.
+            if (compact && selectedPageItem is ExercisesPageItem.SupersetPage) {
+                topPadding - (supersetTitleGap - itemSpacingDp)
+            } else topPadding
         }
         val topSection = headerOverlayHeightDp + pageTopInset
         // The standalone list extends below the widest part of a round screen. Keep
@@ -901,12 +918,12 @@ private fun ExerciseStep(
         } else {
             footerMaskHeight
         }
-        val itemSpacingDp = 3.dp
         // Reserve room for the previous, active and upcoming rows on compact round screens.
         // Leave the normal row size intact on larger watches and scroll on very short hosts.
         val selectedRowHeightDp = with(LocalDensity.current) {
             val available = (maxHeight - topSection - bottomInset).roundToPx()
-            (available / 3 - itemSpacingDp.roundToPx()).toDp().coerceIn(22.dp, 25.dp)
+            val maxRowHeight = if (compact) 23.dp else 25.dp
+            (available / 3 - itemSpacingDp.roundToPx()).toDp().coerceIn(22.dp, maxRowHeight)
         }
 
         // Centre the track on the display, not the rows. The workout host reserves
@@ -945,15 +962,33 @@ private fun ExerciseStep(
         val listViewportModifier = Modifier
             .fillMaxSize()
             .drawWithCache {
-                // Fade overflowing rows only where they meet the footer.
-                val bottom = size.height - footerMaskHeight.toPx()
-                val fade = 9.dp.toPx()
-                val band = Size(size.width, fade)
-                val lower = Brush.verticalGradient(listOf(Color.Transparent, surface), bottom - fade, bottom)
+                val footerTop = size.height - footerMaskHeight.toPx()
+                val fade = 4.dp.toPx()
                 onDrawWithContent {
                     drawContent()
-                    if (transformingLazyColumnState.canScrollForward) {
-                        drawRect(lower, topLeft = Offset(0f, bottom - fade), size = band)
+                    // The footer is fixed in pager coordinates, not list coordinates.
+                    // Read placement only at draw time; a swipe must not recompose rows.
+                    val pageOffset = pageOffsetPx() ?: return@onDrawWithContent
+                    val bottom = footerTop - pageOffset
+                    if (bottom in 0f..size.height &&
+                        (pageOffset != 0 || transformingLazyColumnState.canScrollForward)
+                    ) {
+                        // Fade the row as a unit before the footer can slice through its digits.
+                        val row = transformingLazyColumnState.layoutInfo.visibleItems.lastOrNull {
+                            it.offset < bottom && it.contentType is ExercisesPageRowContentType
+                        }
+                        if (row != null) {
+                            val rowBottom = row.offset + row.transformedHeight
+                            val alpha = ((rowBottom - bottom) / fade).coerceIn(0f, 1f)
+                            if (alpha > 0f) {
+                                drawRect(
+                                    color = surface,
+                                    topLeft = Offset(0f, row.offset.toFloat()),
+                                    size = Size(size.width, row.transformedHeight.toFloat()),
+                                    alpha = alpha,
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -966,23 +1001,8 @@ private fun ExerciseStep(
             .nestedScroll(boundary)
         val rowMaxWidth =
             (maxWidth - rowHorizontalPadding * 2).coerceAtLeast(0.dp)
-        val fittedRows = rememberExercisesPageFittedRows(
-            preparedRows = selectedPagePreparedRows,
-            rowMaxWidth = rowMaxWidth,
-            rowMaxHeight = selectedRowHeightDp,
-        )
-        LaunchedEffect(transformingLazyColumnState) {
-            val targetIndex = targetItemIndex ?: return@LaunchedEffect
-            if (isAutoScrolling) return@LaunchedEffect
-            isAutoScrolling = true
-            try {
-                transformingLazyColumnState.scrollToItem(
-                    index = targetIndex,
-                    scrollOffset = selectedScrollTargetOffsetPx
-                )
-            } finally {
-                isAutoScrolling = false
-            }
+        val fittedRows = selectedPagePreparedRows?.let { rows ->
+            table?.fit(rows, rowMaxWidth, selectedRowHeightDp)
         }
 
         ScreenScaffold(
@@ -1025,7 +1045,7 @@ private fun ExerciseStep(
                 TransformingLazyColumn(
                     modifier = listViewportModifier,
                     state = transformingLazyColumnState,
-                    userScrollEnabled = !isAutoScrolling,
+                    overscrollEffect = null,
                     verticalArrangement = Arrangement.spacedBy(itemSpacingDp, Alignment.Top),
                     contentPadding = listContentPadding
                 ) {
@@ -1046,50 +1066,30 @@ private fun ExerciseStep(
                                 maxLines = Int.MAX_VALUE,
                             )
                             if (selectedPageItem is ExercisesPageItem.SupersetPage) {
-                                Spacer(Modifier.height(itemSpacingDp))
-                                selectedPageItem.exercises.forEach { exercise ->
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        verticalAlignment = Alignment.Top,
-                                    ) {
-                                        // Fixed letter column so every name starts at the same x.
-                                        Text(
-                                            text = resolveSupersetExercisePrefix(
-                                                viewModel = viewModel,
-                                                exerciseId = exercise.id,
-                                            ).orEmpty(),
-                                            modifier = Modifier.width(14.dp),
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            textAlign = TextAlign.Start,
-                                        )
-                                        Text(
-                                            text = exercise.name,
-                                            maxLines = Int.MAX_VALUE,
-                                            modifier = Modifier.weight(1f),
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            textAlign = TextAlign.Start,
-                                        )
-                                    }
-                                }
+                                SupersetMemberNames(
+                                    exercises = selectedPageItem.exercises,
+                                    viewModel = viewModel,
+                                    compact = compact,
+                                    modifier = Modifier.padding(top = supersetTitleGap),
+                                )
                             }
                             if (headerType != null) {
                                 ExerciseSetsTableHeader(
                                     modifier = Modifier.padding(top = itemSpacingDp),
                                     headerType = headerType,
+                                    compact = compact,
                                 )
                             }
                         }
                     }
-                    if (!selectedPageHasDisplayableRows || selectedPagePreparedRows == null) {
+                    if (fittedRows == null) {
                         EmptyExerciseSetsContent()
                     } else {
                         ExerciseSetsViewer(
                             transformationSpec = transformationSpec,
                             onEdit = review?.onEdit,
                             progressState = selectedProgressState,
-                            preparedRows = selectedPagePreparedRows,
                             fittedRows = fittedRows,
-                            enableFadingText = !transformingLazyColumnState.isScrollInProgress,
                         )
                     }
                 }
@@ -1119,6 +1119,44 @@ private fun ExerciseStep(
                     minTextSize = titleStyle.fontSize * 0.8f,
                 )
                 RestSetsTableHeader(modifier = Modifier)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SupersetMemberNames(
+    exercises: List<Exercise>,
+    viewModel: AppViewModel,
+    compact: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val style = MaterialTheme.typography.bodyMedium
+    val letterWidth = with(LocalDensity.current) { style.fontSize.toDp() }
+    Column(
+        modifier = modifier.padding(bottom = if (compact) 0.dp else 2.dp),
+        verticalArrangement = Arrangement.spacedBy(if (compact) 3.5.dp else 5.dp),
+    ) {
+        exercises.forEach { exercise ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.Top,
+            ) {
+                Text(
+                    text = resolveSupersetExercisePrefix(viewModel, exercise.id).orEmpty(),
+                    modifier = Modifier.width(letterWidth),
+                    style = style,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Start,
+                )
+                Text(
+                    text = exercise.name,
+                    modifier = Modifier.weight(1f),
+                    style = style,
+                    textAlign = TextAlign.Start,
+                    maxLines = Int.MAX_VALUE,
+                )
             }
         }
     }
@@ -1574,6 +1612,46 @@ private fun ExercisesPageExercisePagePreview() {
             currentExercise = fixture.firstExercise,
             onPageSelected = { _, _ -> }
         )
+    }
+}
+
+@Preview(
+    name = "Alternating Exercise Page [Watch4 40mm]",
+    group = "ExercisesPage",
+    device = WearPreviewDevices.GALAXY_WATCH4_40MM,
+    showBackground = true,
+)
+@Preview(
+    name = "Alternating Exercise Page [Watch7 44mm]",
+    group = "ExercisesPage",
+    device = WearPreviewDevices.GALAXY_WATCH7_44MM,
+    showBackground = true,
+)
+@Composable
+private fun ExercisesPageAlternatingPreview() {
+    val fixture = remember {
+        buildExercisesPagePreviewFixture().also { page ->
+            val exercise = page.firstExercise.copy(name = "Alternating Curl", repCountingMode = RepCountingMode.PER_SIDE)
+            page.viewModel.exercisesById = page.viewModel.exercisesById + (exercise.id to exercise)
+            page.firstSetState.currentSetData = WeightSetData(120, 10.0, 1200.0)
+            page.firstExerciseSecondSetState.currentSetData = WeightSetData(12, 12.5, 150.0)
+        }
+    }
+    val context = LocalContext.current
+    val hapticsViewModel = remember(context) { HapticsViewModel(context, HapticsHelper(context)) }
+
+    CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1.45f)) {
+        MyWorkoutAssistantTheme {
+            val exercise = fixture.viewModel.exercisesById.getValue(fixture.firstExercise.id)
+            ExercisesPage(
+                selectedExercise = exercise,
+                workoutState = fixture.firstSetState,
+                viewModel = fixture.viewModel,
+                hapticsViewModel = hapticsViewModel,
+                currentExercise = exercise,
+                onPageSelected = { _, _ -> },
+            )
+        }
     }
 }
 

@@ -24,20 +24,19 @@ fun CurrentTime() {
     var currentTime by remember { mutableStateOf(LocalDateTime.now()) }
     var showDots by remember { mutableStateOf(true) }
 
-    LaunchedEffect(Unit) {
+    val blink = decorativeAnimationsEnabled
+    LaunchedEffect(blink) {
         while (true) {
             val now = LocalDateTime.now()
-            val truncated = now.truncatedTo(ChronoUnit.SECONDS)
-            val nanoOfSecond = now.nano
-            val nextHalfSecond = if (nanoOfSecond < 500_000_000) {
-                truncated.plusNanos(500_000_000)
-            } else {
-                truncated.plusSeconds(1)
+            currentTime = now
+            showDots = !blink || now.nano < 500_000_000
+            // The dimmed clock has no seconds field. Sleep until its text changes.
+            val nextUpdate = when {
+                !blink -> now.truncatedTo(ChronoUnit.MINUTES).plusMinutes(1)
+                showDots -> now.withNano(500_000_000)
+                else -> now.truncatedTo(ChronoUnit.SECONDS).plusSeconds(1)
             }
-            currentTime = LocalDateTime.now()
-            showDots = !showDots
-            val delayMs = Duration.between(now, nextHalfSecond).toMillis().coerceAtLeast(1L)
-            delay(delayMs)
+            delay((Duration.between(now, nextUpdate).toNanos() + 999_999L) / 1_000_000L)
         }
     }
 

@@ -1,5 +1,6 @@
 package com.gabstra.myworkoutassistant.composables
 
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.platform.testTag
 import com.gabstra.myworkoutassistant.shared.SetHistory
@@ -14,8 +15,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -26,17 +29,15 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -44,7 +45,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnScope
 import androidx.wear.compose.foundation.lazy.items
-import androidx.wear.compose.material3.LocalTextConfiguration
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.lazy.TransformationSpec
@@ -113,7 +113,7 @@ private fun trendPreferHigher(current: Double, previous: Double): SetTrendIndica
 
 @Composable
 private fun ExerciseSetRowFadingCell(
-    text: String,
+    text: AnnotatedString,
     hideSetListRowText: Boolean,
     style: TextStyle,
     color: Color,
@@ -287,8 +287,16 @@ internal enum class ExerciseSetsHeaderType { WEIGHT, TIME, MIXED }
 internal fun ExerciseSetsTableHeader(
     modifier: Modifier = Modifier,
     headerType: ExerciseSetsHeaderType,
+    compact: Boolean,
 ) {
-    val headerStyle = MaterialTheme.typography.bodyExtraSmall
+    val baseStyle = MaterialTheme.typography.bodyExtraSmall
+    val density = LocalDensity.current
+    // Keep a gap between adjacent labels even when the system font scale is large.
+    val headerStyle = if (compact) {
+        val maxSize = with(density) { 11.dp.toSp() }
+        baseStyle.copy(fontSize = minOf(baseStyle.fontSize.value, maxSize.value).sp)
+    } else baseStyle
+    val minSize = with(density) { minOf(8.sp.toDp(), 8.dp).toSp() }
     val setHeader = stringResource(R.string.components_table_set)
     val weightHeader = stringResource(R.string.set_label_weight_kg)
     val repsHeader = stringResource(R.string.set_label_reps)
@@ -301,8 +309,8 @@ internal fun ExerciseSetsTableHeader(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ScalableFadingText(
-            text = setHeader, modifier = Modifier.weight(1f).height(16.dp),
-            style = headerStyle, minTextSize = 8.sp,
+            text = setHeader, modifier = Modifier.weight(1f).height(16.dp).padding(horizontal = 2.dp),
+            style = headerStyle, minTextSize = minSize,
         )
         ScalableFadingText(
             text = when (headerType) {
@@ -310,16 +318,16 @@ internal fun ExerciseSetsTableHeader(
                 ExerciseSetsHeaderType.TIME -> timeHeader
                 ExerciseSetsHeaderType.MIXED -> resultHeader
             },
-            modifier = Modifier.weight(SetValueColumnWeight).height(16.dp),
-            style = headerStyle, minTextSize = 8.sp,
+            modifier = Modifier.weight(SetValueColumnWeight).height(16.dp).padding(horizontal = 2.dp),
+            style = headerStyle, minTextSize = minSize,
         )
         if (headerType == ExerciseSetsHeaderType.TIME) {
             Spacer(Modifier.weight(1f))
         } else {
             ScalableFadingText(
                 text = if (headerType == ExerciseSetsHeaderType.MIXED) detailHeader else repsHeader,
-                modifier = Modifier.weight(1f).height(16.dp),
-                style = headerStyle, minTextSize = 8.sp,
+                modifier = Modifier.weight(1f).height(16.dp).padding(horizontal = 2.dp),
+                style = headerStyle, minTextSize = minSize,
             )
         }
     }
@@ -403,7 +411,7 @@ fun SetTableRow(
         ) {
             val baseSetDisplayText = rowSetContentDescription ?: ""
             ExerciseSetRowFadingCell(
-                text = baseSetDisplayText,
+                text = AnnotatedString(baseSetDisplayText),
                 hideSetListRowText = hideSetListRowText,
                 style = itemStyle,
                 color = textColor,
@@ -437,7 +445,7 @@ fun SetTableRow(
                         horizontalArrangement = Arrangement.spacedBy(2.5.dp,Alignment.CenterHorizontally)
                     ) {
                         ExerciseSetRowFadingCell(
-                            text = displayWeightText,
+                            text = AnnotatedString(displayWeightText),
                             hideSetListRowText = hideSetListRowText,
                             style = itemStyle,
                             color = textColor,
@@ -449,7 +457,7 @@ fun SetTableRow(
                         horizontalArrangement = Arrangement.spacedBy(2.5.dp,Alignment.CenterHorizontally)
                     ) {
                         ExerciseSetRowFadingCell(
-                            text = "${weightSetData.actualReps}",
+                            text = repCountFormatter(suffixColor = Color.Unspecified).format(viewModel.exercisesById[setState.exerciseId], weightSetData.actualReps),
                             hideSetListRowText = hideSetListRowText,
                             style = itemStyle,
                             color = textColor,
@@ -478,7 +486,7 @@ fun SetTableRow(
                         horizontalArrangement = Arrangement.spacedBy(2.5.dp,Alignment.CenterHorizontally)
                     ) {
                         ExerciseSetRowFadingCell(
-                            text = displayWeightText,
+                            text = AnnotatedString(displayWeightText),
                             hideSetListRowText = hideSetListRowText,
                             style = itemStyle,
                             color = textColor,
@@ -490,7 +498,7 @@ fun SetTableRow(
                         horizontalArrangement = Arrangement.spacedBy(2.5.dp,Alignment.CenterHorizontally)
                     ) {
                         ExerciseSetRowFadingCell(
-                            text = "${bodyWeightSetData.actualReps}",
+                            text = repCountFormatter(suffixColor = Color.Unspecified).format(viewModel.exercisesById[setState.exerciseId], bodyWeightSetData.actualReps),
                             hideSetListRowText = hideSetListRowText,
                             style = itemStyle,
                             color = textColor,
@@ -507,7 +515,7 @@ fun SetTableRow(
                         horizontalArrangement = Arrangement.spacedBy(2.5.dp,Alignment.CenterHorizontally)
                     ) {
                         ExerciseSetRowFadingCell(
-                            text = FormatTime(timedDurationSetData.startTimer / 1000),
+                            text = AnnotatedString(FormatTime(timedDurationSetData.startTimer / 1000)),
                             hideSetListRowText = hideSetListRowText,
                             style = itemStyle,
                             color = textColor,
@@ -524,7 +532,7 @@ fun SetTableRow(
                         horizontalArrangement = Arrangement.spacedBy(2.5.dp,Alignment.CenterHorizontally)
                     ) {
                         ExerciseSetRowFadingCell(
-                            text = FormatTime(enduranceSetData.startTimer / 1000),
+                            text = AnnotatedString(FormatTime(enduranceSetData.startTimer / 1000)),
                             hideSetListRowText = hideSetListRowText,
                             style = itemStyle,
                             color = textColor,
@@ -539,109 +547,24 @@ fun SetTableRow(
 }
 
 @Composable
-private fun FastExercisesPageSetTableRow(
-    rowModel: ExercisesPageRowModel,
-    fittedRow: ExercisesPageFittedRow?,
-    enableFadingText: Boolean,
-    hideSetListRowText: Boolean,
-    modifier: Modifier = Modifier,
-    textColor: Color = MaterialTheme.colorScheme.onBackground,
-) {
-    val itemStyle = MaterialTheme.typography.numeralSmall
-
-    Row(
-        modifier = modifier
-            .padding(
-                horizontal = ExercisesPageSetRowHorizontalPadding,
-                vertical = ExercisesPageSetRowVerticalPadding,
-            )
-            .then(
-                rowModel.semanticsLabel?.let { contentDescription ->
-                    Modifier.semantics(mergeDescendants = false) {
-                        this.contentDescription = contentDescription
-                    }
-                } ?: Modifier
-            ),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        FastExercisesPageCellText(
-            modifier = Modifier
-                .weight(1f)
-                .height(fittedRow?.setText?.containerHeight ?: ExercisesPageSetRowInnerHeight)
-                .then(
-                    if (!rowModel.setIdentifier.isNullOrBlank()) {
-                        Modifier.semantics(mergeDescendants = false) {
-                            contentDescription = rowModel.setIdentifier
-                        }
-                    } else {
-                        Modifier
-                    }
-                ),
-            text = rowModel.setText.orEmpty(),
-            fittedText = fittedRow?.setText,
-            enableFadingText = enableFadingText,
-            color = textColor,
-            style = itemStyle,
-            hideSetListRowText = hideSetListRowText,
-        )
-
-        FastExercisesPageCellText(
-            modifier = Modifier
-                .weight(SetValueColumnWeight)
-                .height(fittedRow?.valueText?.containerHeight ?: ExercisesPageSetRowInnerHeight),
-            text = rowModel.valueText.orEmpty(),
-            fittedText = fittedRow?.valueText,
-            enableFadingText = enableFadingText,
-            color = textColor,
-            style = itemStyle,
-            hideSetListRowText = hideSetListRowText,
-        )
-        rowModel.repsText?.let { repsText ->
-            FastExercisesPageCellText(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(fittedRow?.repsText?.containerHeight ?: ExercisesPageSetRowInnerHeight),
-                text = repsText,
-                fittedText = fittedRow?.repsText,
-                enableFadingText = enableFadingText,
-                color = textColor,
-                style = itemStyle,
-                hideSetListRowText = hideSetListRowText,
-            )
-        } ?: Spacer(
-            modifier = Modifier
-                .weight(1f)
-                .height(ExercisesPageSetRowInnerHeight)
-        )
-    }
-}
-
-@Composable
-private fun FastExercisesPageCellText(
-    text: String,
-    fittedText: ExercisesPageFittedTextCell?,
-    enableFadingText: Boolean,
-    color: Color,
+private fun SetTableCells(
+    cells: ExercisesPageFittedRow,
     style: TextStyle,
-    hideSetListRowText: Boolean,
+    color: Color,
     modifier: Modifier = Modifier,
+    setIdentifier: String? = null,
 ) {
-    if (fittedText != null && !hideSetListRowText) {
+    Box(modifier.fillMaxWidth().padding(horizontal = ExercisesPageSetRowHorizontalPadding)) {
         FastFittedFadingTextCell(
-            fittedText = fittedText,
-            enableFadingText = enableFadingText,
+            fittedText = requireNotNull(cells.setText),
             color = color,
             style = style,
-            modifier = modifier,
+            modifier = if (setIdentifier.isNullOrBlank()) Modifier else Modifier.semantics {
+                contentDescription = setIdentifier
+            },
         )
-    } else {
-        ExerciseSetRowFadingCell(
-            text = text,
-            hideSetListRowText = hideSetListRowText,
-            style = style,
-            color = color,
-            modifier = modifier,
-        )
+        FastFittedFadingTextCell(requireNotNull(cells.valueText), color, style)
+        cells.repsText?.let { FastFittedFadingTextCell(it, color, style) }
     }
 }
 
@@ -649,7 +572,6 @@ private fun FastExercisesPageCellText(
 private fun CenteredLabelContent(
     text: String,
     modifier: Modifier = Modifier,
-    enableFadingText: Boolean = true,
     fittedText: ExercisesPageFittedTextCell?,
     textColor: Color,
     hideSetListRowText: Boolean,
@@ -658,13 +580,12 @@ private fun CenteredLabelContent(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .padding(vertical = ExercisesPageCenteredRowVerticalPadding, horizontal = ExercisesPageCenteredRowHorizontalPadding),
+            .padding(vertical = ExercisesPageSetRowVerticalPadding, horizontal = ExercisesPageSetRowHorizontalPadding),
         contentAlignment = Alignment.Center
     ) {
         if (!hideSetListRowText && fittedText != null) {
             FastFittedFadingTextCell(
                 fittedText = fittedText,
-                enableFadingText = enableFadingText,
                 color = textColor,
                 style = itemStyle,
             )
@@ -737,19 +658,16 @@ internal fun ExercisesRestRow(
 private val ExercisesPageSetRowHeight = 25.dp
 private val ExercisesPageSetRowHorizontalPadding = 5.dp
 private val ExercisesPageSetRowVerticalPadding = 2.5.dp
-private val ExercisesPageSetRowInnerHeight =
-    ExercisesPageSetRowHeight - ExercisesPageSetRowVerticalPadding * 2
-private val ExercisesPageCenteredRowHorizontalPadding = 5.dp
-private val ExercisesPageCenteredRowVerticalPadding = 2.5.dp
 
 @Immutable
 internal data class ExercisesPageFittedTextCell(
-    val text: String,
+    val text: AnnotatedString,
     val fontSize: TextUnit,
     val inkWidth: Dp,
     val containerWidth: Dp,
     val containerHeight: Dp,
     val overflows: Boolean,
+    val start: Dp = 0.dp,
 )
 
 @Immutable
@@ -768,138 +686,160 @@ internal data class ExercisesPageFittedRows(
     val rowsByKey: Map<String, ExercisesPageFittedRow>,
 )
 
-private data class ExercisesPageTextFitKey(
-    val text: String,
-    val widthPx: Int,
-    val heightPx: Int,
-)
-
-@Composable
-internal fun rememberExercisesPageFittedRows(
-    preparedRows: ExercisesPagePreparedRows?,
-    rowMaxWidth: Dp,
-    rowMaxHeight: Dp = ExercisesPageSetRowHeight,
-): ExercisesPageFittedRows? {
-    if (preparedRows == null) return null
-
-    val density = LocalDensity.current
-    val textMeasurer = rememberTextMeasurer()
-    val itemStyle = MaterialTheme.typography.numeralSmall
-    val baseStyle = remember(itemStyle) { pageExercisesBaseTextStyle(itemStyle) }
-    val densityValue = density.density
-    val fontScale = density.fontScale
-    val restRowFormat = stringResource(R.string.components_rest_row)
-    val textFitCache = remember(baseStyle, densityValue, fontScale) {
-        mutableMapOf<ExercisesPageTextFitKey, ExercisesPageFittedTextCell>()
+/** Keep the five most recently used tables for this pager, not their UI or scroll state. */
+internal class ExerciseTableCache(
+    private val style: TextStyle,
+    private val measurer: TextMeasurer,
+    private val density: Density,
+    private val restFormat: String,
+) {
+    private val tables = object : LinkedHashMap<UUID, ExerciseTable>(5, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<UUID, ExerciseTable>) = size > 5
     }
 
-    return remember(
-        preparedRows,
-        rowMaxWidth,
-        rowMaxHeight,
-        baseStyle,
-        densityValue,
-        fontScale,
-        restRowFormat,
-    ) {
-        buildExercisesPageFittedRows(
-            preparedRows = preparedRows,
-            rowMaxWidth = rowMaxWidth,
-            rowMaxHeight = rowMaxHeight,
-            baseStyle = baseStyle,
-            textMeasurer = textMeasurer,
-            density = density,
-            cache = textFitCache,
-            restRowFormat = restRowFormat,
-        )
+    fun table(id: UUID): ExerciseTable = tables.getOrPut(id) {
+        ExerciseTable { rows, width, height ->
+            buildExercisesPageFittedRows(rows, width, height, style, measurer, density, restFormat)
+        }
     }
+}
+
+// WorkoutState is mutable. A reference or set ID alone misses edits, and comparing entire
+// states can traverse rest.nextState. Snapshot just the mutable inputs used for display.
+private class TableRowSource(private val state: WorkoutState) {
+    private val set = when (state) {
+        is WorkoutState.Set -> state.set
+        is WorkoutState.Rest -> state.set
+        else -> null
+    }
+    private val side = (state as? WorkoutState.Set)?.intraSetCounter
+    // Both timer rows display the programmed duration, not the ticking remainder.
+    private fun WorkoutState.Set.displayData() = when (val data = currentSetData) {
+        is TimedDurationSetData -> data.startTimer
+        is EnduranceSetData -> data.startTimer
+        else -> data
+    }
+
+    private val data = (state as? WorkoutState.Set)?.displayData()
+
+    fun matches(other: WorkoutState): Boolean = state === other && when (other) {
+        is WorkoutState.Set -> set == other.set && side == other.intraSetCounter && data == other.displayData()
+        is WorkoutState.Rest -> set == other.set
+        else -> true
+    }
+}
+
+internal class ExerciseTable(
+    private val measure: (ExercisesPagePreparedRows, Dp, Dp) -> ExercisesPageFittedRows,
+) {
+    private var sources = emptyList<TableRowSource>()
+    private var target = 0
+    private var prepared: ExercisesPagePreparedRows? = null
+    private var fitted: ExercisesPageFittedRows? = null
+    private var fittedWidth = Dp.Unspecified
+
+    fun prepare(
+        rows: List<ExerciseSetDisplayRow>,
+        targetIndex: Int,
+        build: () -> ExercisesPagePreparedRows,
+    ): ExercisesPagePreparedRows {
+        val previous = prepared
+        if (previous != null && targetIndex == target && sources.size == rows.size &&
+            rows.indices.all { sources[it].matches(rows[it].workoutState()) }
+        ) return previous
+
+        val result = build()
+        sources = rows.map { TableRowSource(it.workoutState()) }
+        target = targetIndex
+        prepared = result
+        fitted = null
+        return result
+    }
+
+    fun fit(
+        rows: ExercisesPagePreparedRows,
+        width: Dp,
+        height: Dp,
+    ): ExercisesPageFittedRows {
+        val previous = fitted
+        if (previous != null && previous.preparedRows === rows &&
+            fittedWidth == width && previous.rowHeight == height
+        ) return previous
+        val result = measure(rows, width, height)
+        fittedWidth = width
+        fitted = result
+        return result
+    }
+}
+
+private data class SetColumn(val start: Int, val width: Int)
+private data class SetColumns(val set: SetColumn, val value: SetColumn, val reps: SetColumn)
+
+/** Start at the fixed 1:2:1 header centers. Borrow unused space before reducing type. */
+private fun setColumns(inner: Int, gap: Int, set: Int, value: Int, reps: Int): SetColumns {
+    val available = inner - 2 * gap
+    val total = set + value + reps
+    fun allocate(width: Int) = if (total <= available) width else width * available / total
+    val left = allocate(set)
+    val right = allocate(reps)
+    val middle = if (total <= available) value else available - left - right
+    val slack = available - left - middle - right
+    val headerInset = inner / 8
+    val start = (headerInset - left / 2).coerceIn(0, slack)
+    val end = (headerInset - right / 2).coerceIn(0, slack - start)
+    val rightStart = inner - end - right
+    val middleStart = ((inner - middle) / 2).coerceIn(start + left + gap, rightStart - gap - middle)
+    return SetColumns(SetColumn(start, left), SetColumn(middleStart, middle), SetColumn(rightStart, right))
 }
 
 private fun buildExercisesPageFittedRows(
     preparedRows: ExercisesPagePreparedRows,
     rowMaxWidth: Dp,
     rowMaxHeight: Dp,
-    baseStyle: TextStyle,
+    style: TextStyle,
     textMeasurer: TextMeasurer,
     density: Density,
-    cache: MutableMap<ExercisesPageTextFitKey, ExercisesPageFittedTextCell>,
     restRowFormat: String,
-): ExercisesPageFittedRows {
-    val setInnerWidth =
-        (rowMaxWidth - ExercisesPageSetRowHorizontalPadding * 2).coerceAtLeast(0.dp)
-    val setInnerHeight =
-        (rowMaxHeight - ExercisesPageSetRowVerticalPadding * 2).coerceAtLeast(0.dp)
-    val centeredWidth = (rowMaxWidth - ExercisesPageCenteredRowHorizontalPadding * 2).coerceAtLeast(0.dp)
-    val centeredHeight = (rowMaxHeight - ExercisesPageCenteredRowVerticalPadding * 2).coerceAtLeast(0.dp)
+): ExercisesPageFittedRows = with(density) {
+    // Match Compose's per-edge pixel rounding. Fit once for the whole page, not just visible rows.
+    val innerWidth = (rowMaxWidth.roundToPx() - 2 * ExercisesPageSetRowHorizontalPadding.roundToPx()).coerceAtLeast(3)
+    val height = rowMaxHeight.roundToPx() - 2 * ExercisesPageSetRowVerticalPadding.roundToPx()
+    val body = SetCellFitter(textMeasurer, density, style, height, 11.dp)
+    val sets = preparedRows.rowModels.filter { it.contentType == ExercisesPageRowContentType.Set }
+    fun needed(value: (ExercisesPageRowModel) -> AnnotatedString?) =
+        sets.maxOfOrNull { value(it)?.let(body::width) ?: 0 } ?: 0
 
-    val rows = preparedRows.rowModels.associate { rowModel ->
-        val fittedRow = when (rowModel.contentType) {
-            ExercisesPageRowContentType.Set -> {
-                // Every set row uses the same three-column grid. Timed sets leave the
-                // trailing column empty so their value remains centered in the middle column.
-                val totalWeight = 1f + SetValueColumnWeight + 1f
-                val setTextWidth = setInnerWidth * (1f / totalWeight)
-                val valueTextWidth = setInnerWidth * (SetValueColumnWeight / totalWeight)
-                val repsTextWidth = setInnerWidth * (1f / totalWeight)
+    val setWidth = needed { it.setText?.let(::AnnotatedString) }
+    val columns = setColumns(
+        inner = innerWidth,
+        gap = minOf(3.dp.roundToPx(), (innerWidth - 3) / 2),
+        set = setWidth,
+        value = needed { it.valueText?.let(::AnnotatedString) },
+        // Balance the empty side of time-only rows so durations stay centered.
+        reps = if (sets.any { it.repsText != null }) needed { it.repsText } else setWidth,
+    )
+    fun cell(text: AnnotatedString, column: SetColumn) =
+        body.fit(text, column.width).copy(start = column.start.toDp())
 
-                ExercisesPageFittedRow(
-                    key = rowModel.key,
-                    setText = fitExercisesPageTextCell(
-                        text = rowModel.setText.orEmpty(),
-                        containerWidth = setTextWidth,
-                        containerHeight = setInnerHeight,
-                        baseStyle = baseStyle,
-                        textMeasurer = textMeasurer,
-                        density = density,
-                        cache = cache,
-                    ),
-                    valueText = fitExercisesPageTextCell(
-                        text = rowModel.valueText.orEmpty(),
-                        containerWidth = valueTextWidth,
-                        containerHeight = setInnerHeight,
-                        baseStyle = baseStyle,
-                        textMeasurer = textMeasurer,
-                        density = density,
-                        cache = cache,
-                    ),
-                    repsText = rowModel.repsText?.let { repsText ->
-                        fitExercisesPageTextCell(
-                            text = repsText,
-                            containerWidth = repsTextWidth,
-                            containerHeight = setInnerHeight,
-                            baseStyle = baseStyle,
-                            textMeasurer = textMeasurer,
-                            density = density,
-                            cache = cache,
-                        )
-                    },
-                )
-            }
-            ExercisesPageRowContentType.CalibrationLoad,
-            ExercisesPageRowContentType.CalibrationWarmup,
-            ExercisesPageRowContentType.CalibrationRir,
-            ExercisesPageRowContentType.Rest -> ExercisesPageFittedRow(
-                key = rowModel.key,
-                centeredText = fitExercisesPageTextCell(
-                    text = buildCenteredRowText(rowModel, restRowFormat),
-                    containerWidth = centeredWidth,
-                    containerHeight = if (rowModel.contentType == ExercisesPageRowContentType.Rest) {
-                        centeredHeight
-                    } else {
-                        centeredHeight.coerceAtMost(16.dp)
-                    },
-                    baseStyle = baseStyle,
-                    textMeasurer = textMeasurer,
-                    density = density,
-                    cache = cache,
-                ),
+    val calibration = SetCellFitter(textMeasurer, density, style, minOf(height, 16.dp.roundToPx()), 11.dp)
+    val rows = preparedRows.rowModels.associate { model ->
+        val fitted = if (model.contentType == ExercisesPageRowContentType.Set) {
+            ExercisesPageFittedRow(
+                key = model.key,
+                setText = cell(AnnotatedString(model.setText.orEmpty()), columns.set),
+                valueText = cell(AnnotatedString(model.valueText.orEmpty()), columns.value),
+                repsText = model.repsText?.let { cell(it, columns.reps) },
+            )
+        } else {
+            val fitter = if (model.contentType == ExercisesPageRowContentType.Rest) body else calibration
+            ExercisesPageFittedRow(
+                key = model.key,
+                centeredText = fitter.fit(AnnotatedString(buildCenteredRowText(model, restRowFormat)), innerWidth),
             )
         }
-
-        rowModel.key to fittedRow
+        model.key to fitted
     }
-
-    return ExercisesPageFittedRows(
+    ExercisesPageFittedRows(
         rowHeight = rowMaxHeight,
         preparedRows = preparedRows,
         rowsByKey = rows,
@@ -918,44 +858,57 @@ private fun buildCenteredRowText(
     }
 }
 
-private fun fitExercisesPageTextCell(
-    text: String,
-    containerWidth: Dp,
-    containerHeight: Dp,
-    baseStyle: TextStyle,
-    textMeasurer: TextMeasurer,
-    density: Density,
-    cache: MutableMap<ExercisesPageTextFitKey, ExercisesPageFittedTextCell>,
-): ExercisesPageFittedTextCell {
-    val widthPx = with(density) { containerWidth.toPx() }.toInt().coerceAtLeast(0)
-    val heightPx = with(density) { containerHeight.toPx() }.toInt().coerceAtLeast(0)
-    val key = ExercisesPageTextFitKey(
+/** Measure the final line box as well as its width: a minimum sp size can exceed a short row. */
+private class SetCellFitter(
+    private val measurer: TextMeasurer,
+    private val density: Density,
+    style: TextStyle,
+    private val heightPx: Int,
+    private val minSize: Dp,
+) {
+    private val base = pageExercisesBaseTextStyle(style)
+    private val natural = mutableMapOf<AnnotatedString, Int>()
+    private val fitted = mutableMapOf<Pair<AnnotatedString, Int>, ExercisesPageFittedTextCell>()
+
+    private fun measure(text: AnnotatedString, size: TextUnit) = measurer.measure(
         text = text,
-        widthPx = widthPx,
-        heightPx = heightPx,
-    )
+        style = base.copy(fontSize = size, lineHeight = size),
+        maxLines = 1,
+        softWrap = false,
+    ).size
 
-    return cache.getOrPut(key) {
-        val layout = measureScalableSingleLineLayout(
-            measurer = textMeasurer,
-            text = AnnotatedString(text),
-            maxWidthPx = widthPx.toFloat(),
-            maxHeightPx = heightPx.toFloat(),
-            baseStyle = baseStyle,
-            minTextSize = 12.sp,
-            scaleDownOnly = true,
-            density = density,
-        )
-        val inkWidthPx = with(density) { layout.widthDp.toPx() }
+    // A common height fit keeps digits the same size across rows, including /side labels.
+    private val preferredSize by lazy {
+        var size = base.fontSize
+        repeat(5) {
+            val height = measure(AnnotatedString("012/"), size).height
+            if (height <= heightPx) return@lazy size
+            size *= (heightPx - 0.5f) / height
+        }
+        size
+    }
 
-        ExercisesPageFittedTextCell(
-            text = text,
-            fontSize = layout.fontSize,
-            inkWidth = layout.widthDp,
-            containerWidth = containerWidth,
-            containerHeight = containerHeight,
-            overflows = inkWidthPx > widthPx + 0.5f,
-        )
+    fun width(text: AnnotatedString): Int = natural.getOrPut(text) { measure(text, preferredSize).width }
+
+    fun fit(text: AnnotatedString, widthPx: Int): ExercisesPageFittedTextCell = fitted.getOrPut(text to widthPx) {
+        var size = preferredSize
+        var width = width(text)
+        val floor = minOf(with(density) { minSize.toSp().value }, size.value)
+        // Recheck the rounded layout rather than assuming font scaling is linear.
+        while (width > widthPx && size.value > floor) {
+            size = maxOf(floor, size.value * (widthPx - 0.5f) / width).sp
+            width = measure(text, size).width
+        }
+        with(density) {
+            ExercisesPageFittedTextCell(
+                text = text,
+                fontSize = size,
+                inkWidth = width.toDp(),
+                containerWidth = widthPx.toDp(),
+                containerHeight = heightPx.toDp(),
+                overflows = width > widthPx,
+            )
+        }
     }
 }
 
@@ -972,80 +925,23 @@ private fun pageExercisesBaseTextStyle(style: TextStyle): TextStyle {
 @Composable
 private fun FastFittedFadingTextCell(
     fittedText: ExercisesPageFittedTextCell,
-    enableFadingText: Boolean,
-    color: Color,
-    style: TextStyle,
-    modifier: Modifier = Modifier,
-) {
-    if (fittedText.overflows && enableFadingText) {
-        MarqueeFittedTextCell(
-            fittedText = fittedText,
-            color = color,
-            style = style,
-            modifier = modifier,
-        )
-    } else {
-        PlainFittedTextCell(
-            fittedText = fittedText,
-            color = color,
-            style = style,
-            modifier = modifier,
-        )
-    }
-}
-
-@Composable
-private fun MarqueeFittedTextCell(
-    fittedText: ExercisesPageFittedTextCell,
     color: Color,
     style: TextStyle,
     modifier: Modifier = Modifier,
 ) {
     val baseStyle = remember(style) { pageExercisesBaseTextStyle(style) }
-    val marqueeState = rememberTrackableMarqueeState()
-    val fadeColor = MaterialTheme.colorScheme.background
-    val isInspectionMode = LocalInspectionMode.current
-
-    Box(
-        modifier = modifier
-            .width(fittedText.containerWidth)
-            .height(fittedText.containerHeight)
-            .clipToBounds(),
-        contentAlignment = Alignment.Center,
-    ) {
-        // The marquee records/draws its text through its own GraphicsLayer, so no extra
-        // offscreen composite layer is needed here.
-        Text(
-            text = fittedText.text,
-            style = baseStyle.copy(fontSize = fittedText.fontSize, color = color),
-            color = Color.Unspecified,
-            maxLines = 1,
-            textAlign = TextAlign.Center,
-            overflow = LocalTextConfiguration.current.overflow,
-            modifier = Modifier
-                .trackableMarquee(
-                    state = marqueeState,
-                    iterations = Int.MAX_VALUE,
-                    edgeFadeWidth = DefaultMarqueeFadeWidth,
-                    edgeFadeColor = fadeColor,
-                    animationsEnabled = !isInspectionMode,
-                )
-                .width(fittedText.inkWidth),
+    val marquee = if (fittedText.overflows) {
+        Modifier.trackableMarquee(
+            state = rememberTrackableMarqueeState(),
+            iterations = Int.MAX_VALUE,
+            edgeFadeWidth = DefaultMarqueeFadeWidth,
+            edgeFadeColor = MaterialTheme.colorScheme.background,
         )
-    }
-}
-
-@Composable
-private fun PlainFittedTextCell(
-    fittedText: ExercisesPageFittedTextCell,
-    color: Color,
-    style: TextStyle,
-    modifier: Modifier = Modifier,
-) {
-    val baseStyle = remember(style) { pageExercisesBaseTextStyle(style) }
+    } else Modifier
 
     Box(
         modifier = modifier
+            .offset(x = fittedText.start)
             .width(fittedText.containerWidth)
             .height(fittedText.containerHeight)
             .clipToBounds(),
@@ -1053,12 +949,13 @@ private fun PlainFittedTextCell(
     ) {
         Text(
             text = fittedText.text,
-            style = baseStyle.copy(fontSize = fittedText.fontSize, color = color),
-            color = Color.Unspecified,
+            style = baseStyle.copy(fontSize = fittedText.fontSize, lineHeight = fittedText.fontSize),
+            color = color,
             maxLines = 1,
             textAlign = TextAlign.Center,
-            overflow = LocalTextConfiguration.current.overflow,
-            modifier = Modifier.width(fittedText.inkWidth),
+            softWrap = false,
+            overflow = TextOverflow.Clip,
+            modifier = marquee.width(fittedText.inkWidth).wrapContentHeight(unbounded = true),
         )
     }
 }
@@ -1086,7 +983,7 @@ internal data class ExercisesPageRowModel(
     val semanticsLabel: String? = null,
     val setText: String? = null,
     val valueText: String? = null,
-    val repsText: String? = null,
+    val repsText: AnnotatedString? = null,
     val centeredText: String? = null,
     val restSeconds: Int? = null,
     val editableSet: SetHistory? = null,
@@ -1094,6 +991,7 @@ internal data class ExercisesPageRowModel(
 
 /** Localized labels used by the set-row builders, which are not composable. */
 internal data class ExercisesPageRowLabels(
+    val repCount: RepCountFormatter,
     val tbd: String,
     val bodyWeightAbbrev: String,
     val calibrationWarmupLabel: String,
@@ -1104,10 +1002,11 @@ internal data class ExercisesPageRowLabels(
 
 private data class ExercisesPageSetRowTexts(
     val valueText: String,
-    val repsText: String?,
+    val repsText: AnnotatedString?,
 )
 
 internal fun buildExercisesPagePreparedRows(
+    table: ExerciseTable,
     viewModel: AppViewModel,
     exercise: Exercise,
     currentSet: com.gabstra.myworkoutassistant.shared.sets.Set,
@@ -1127,7 +1026,17 @@ internal fun buildExercisesPagePreparedRows(
             fallbackSetId = currentSet.id
         )
     } ?: 0
-    val unilateralSideBadgeByRowIndex = buildUnilateralSideBadgeByRowIndex(displayRows)
+    return table.prepare(displayRows, setIndex) {
+        prepareDisplayRows(viewModel, displayRows, setIndex, labels)
+    }
+}
+
+private fun prepareDisplayRows(
+    viewModel: AppViewModel,
+    displayRows: List<ExerciseSetDisplayRow>,
+    setIndex: Int,
+    labels: ExercisesPageRowLabels,
+): ExercisesPagePreparedRows {
     val hasUnconfirmedLoadByExerciseId = buildHasUnconfirmedLoadByExerciseId(viewModel, displayRows)
     val displayRowSlots = expandCalibrationWarmupPlaceholderSlots(displayRows)
     val expandedSetIndex = displayRowSlots.indexOfFirst { slot ->
@@ -1148,7 +1057,6 @@ internal fun buildExercisesPagePreparedRows(
                 viewModel = viewModel,
                 displayRow = displayRow,
                 rowIndex = expandedRowIndex,
-                sideBadge = unilateralSideBadgeByRowIndex[slot.sourceRowIndex],
                 hasUnconfirmedLoadSelectionForExercise = (displayRow as? ExerciseSetDisplayRow.SetRow)
                     ?.state
                     ?.exerciseId
@@ -1225,27 +1133,6 @@ internal fun buildCalibrationWarmupPlaceholderSetIdentifier(
     label = warmupLabel,
 )
 
-private fun buildUnilateralSideBadgeByRowIndex(
-    displayRows: List<ExerciseSetDisplayRow>,
-): Map<Int, String> {
-    return displayRows.mapIndexedNotNull { rowIndex, displayRow ->
-        val setRow = displayRow as? ExerciseSetDisplayRow.SetRow ?: return@mapIndexedNotNull null
-        val intraSetTotal = setRow.state.intraSetTotal?.toInt() ?: return@mapIndexedNotNull null
-        if (!setRow.state.isUnilateral) return@mapIndexedNotNull null
-        val sideIndex = displayRows
-            .subList(0, rowIndex + 1)
-            .count { row ->
-                row is ExerciseSetDisplayRow.SetRow && row.state.set.id == setRow.state.set.id
-            }
-            .coerceIn(1, intraSetTotal)
-        val sideBadge = buildUnilateralSideLabel(
-            sideIndex = sideIndex.toUInt(),
-            intraSetTotal = intraSetTotal.toUInt()
-        ) ?: return@mapIndexedNotNull null
-        rowIndex to sideBadge
-    }.toMap()
-}
-
 private fun buildHasUnconfirmedLoadByExerciseId(
     viewModel: AppViewModel,
     displayRows: List<ExerciseSetDisplayRow>,
@@ -1269,7 +1156,6 @@ private fun buildExercisesPageRowModel(
     viewModel: AppViewModel,
     displayRow: ExerciseSetDisplayRow,
     rowIndex: Int,
-    sideBadge: String?,
     hasUnconfirmedLoadSelectionForExercise: Boolean,
     labels: ExercisesPageRowLabels,
 ): ExercisesPageRowModel {
@@ -1281,6 +1167,7 @@ private fun buildExercisesPageRowModel(
                 exerciseId = setState.exerciseId,
                 setState = setState
             )
+            val sideBadge = displayRow.sideBadge
             val rowSetContentDescription = when {
                 !setIdentifier.isNullOrBlank() && !sideBadge.isNullOrBlank() -> "$setIdentifier$sideBadge"
                 !setIdentifier.isNullOrBlank() -> setIdentifier
@@ -1370,7 +1257,7 @@ private fun buildExercisesPageSetRowTexts(
             }
             ExercisesPageSetRowTexts(
                 valueText = displayWeightText,
-                repsText = currentSetData.actualReps.toString(),
+                repsText = labels.repCount.format(viewModel.exercisesById[setState.exerciseId], currentSetData.actualReps),
             )
         }
 
@@ -1388,7 +1275,7 @@ private fun buildExercisesPageSetRowTexts(
             }
             ExercisesPageSetRowTexts(
                 valueText = displayWeightText,
-                repsText = currentSetData.actualReps.toString(),
+                repsText = labels.repCount.format(viewModel.exercisesById[setState.exerciseId], currentSetData.actualReps),
             )
         }
 
@@ -1418,36 +1305,37 @@ private fun buildExercisesPageRowKey(row: ExerciseSetDisplayRow, rowIndex: Int):
 
 internal fun TransformingLazyColumnScope.ExerciseSetsViewer(
     transformationSpec: TransformationSpec,
-    preparedRows: ExercisesPagePreparedRows,
     onEdit: ((SetHistory) -> Unit)?,
     progressState: ProgressState = ProgressState.CURRENT,
-    fittedRows: ExercisesPageFittedRows? = null,
-    enableFadingText: Boolean = true,
+    fittedRows: ExercisesPageFittedRows,
     hideSetListRowText: Boolean = false,
 ) {
-    val rows = fittedRows?.preparedRows ?: preparedRows
+    val rows = fittedRows.preparedRows
     val setIndex = rows.setIndex
 
     @Composable
     fun MeasuredSetTableRow(rowModel: ExercisesPageRowModel) {
-        val fittedRow = fittedRows?.rowsByKey?.get(rowModel.key)
+        val fittedRow = fittedRows.rowsByKey.getValue(rowModel.key)
         ExerciseRowFrame(
             progressState = progressState,
             rowIndex = rowModel.rowIndex,
             currentRowIndex = setIndex,
-            rowHeight = fittedRows?.rowHeight ?: ExercisesPageSetRowHeight,
+            rowHeight = fittedRows.rowHeight,
         ) { textColor ->
             if (rowModel.contentType == ExercisesPageRowContentType.Set) {
-                FastExercisesPageSetTableRow(
-                    rowModel = rowModel,
-                    fittedRow = fittedRow,
-                    enableFadingText = enableFadingText,
-                    hideSetListRowText = hideSetListRowText,
-                    textColor = textColor,
-                )
+                if (!hideSetListRowText) {
+                    SetTableCells(
+                        cells = fittedRow,
+                        style = MaterialTheme.typography.numeralSmall,
+                        color = textColor,
+                        setIdentifier = rowModel.setIdentifier,
+                        modifier = rowModel.semanticsLabel?.let { label ->
+                            Modifier.semantics { contentDescription = label }
+                        } ?: Modifier,
+                    )
+                }
             } else {
                 CenteredLabelContent(
-                    enableFadingText = enableFadingText,
                     modifier = rowModel.semanticsLabel?.let { label ->
                         Modifier.semantics(mergeDescendants = true) { contentDescription = label }
                     } ?: Modifier,
@@ -1455,7 +1343,7 @@ internal fun TransformingLazyColumnScope.ExerciseSetsViewer(
                         rowModel = rowModel,
                         restRowFormat = stringResource(R.string.components_rest_row),
                     ),
-                    fittedText = fittedRow?.centeredText,
+                    fittedText = fittedRow.centeredText,
                     textColor = textColor,
                     hideSetListRowText = hideSetListRowText,
                 )

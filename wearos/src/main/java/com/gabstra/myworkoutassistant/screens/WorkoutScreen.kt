@@ -1,5 +1,7 @@
 package com.gabstra.myworkoutassistant.screens
 
+import com.gabstra.myworkoutassistant.shared.workoutcomponents.Exercise
+import com.gabstra.myworkoutassistant.shared.workoutcomponents.formatReps
 import android.content.Context
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -102,13 +104,13 @@ import com.gabstra.myworkoutassistant.shared.setdata.TimedDurationSetData
 import com.gabstra.myworkoutassistant.shared.setdata.WeightSetData
 import com.gabstra.myworkoutassistant.shared.HeartRateSource
 import com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerStatus
-import com.gabstra.myworkoutassistant.shared.viewmodels.HeartRateChangeViewModel
 import com.gabstra.myworkoutassistant.shared.workout.calibration.applyCalibrationRIR
 import com.gabstra.myworkoutassistant.shared.workout.calibration.confirmCalibrationLoad
 import com.gabstra.myworkoutassistant.shared.workout.display.formatWorkoutDurationSecondsForDisplay
 import com.gabstra.myworkoutassistant.shared.workout.state.WorkoutState
 import com.gabstra.myworkoutassistant.shared.sets.EnduranceSet
 import com.gabstra.myworkoutassistant.shared.sets.TimedDurationSet
+import com.gabstra.myworkoutassistant.shared.workout.timer.WorkoutTimerService.TimerUiState
 import com.gabstra.myworkoutassistant.shared.workout.ui.WorkoutScreenState
 import com.gabstra.myworkoutassistant.shared.workout.ui.WorkoutSessionPhase
 import com.google.android.horologist.compose.ambient.AmbientAwareTime
@@ -162,13 +164,70 @@ internal fun resolveWorkoutPhaseRenderModel(
     }
 }
 
+// Timer ticks drive system surfaces directly, without invalidating the workout composition.
+// The complication also observes timer edits and switches format at the one-hour boundary.
+@Composable
+private fun WorkoutTimerEffects(viewModel: AppViewModel, screenState: WorkoutScreenState) {
+    val context = LocalContext.current
+    val workoutId = screenState.selectedWorkout.globalId
+    val suppress by viewModel.suppressWorkoutNotification.collectAsState()
+    val trigger = screenState.enableWorkoutNotificationFlow
+    val paused = screenState.isPaused
+    val setId = when (val state = screenState.workoutState) {
+        is WorkoutState.Rest -> state.set.id
+        is WorkoutState.Set -> state.set.id
+        else -> null
+    }
+    val service = viewModel.workoutTimerService
+    val timer = remember(service, setId, paused) {
+        service.timerUiStates.map { states ->
+            val current = setId?.let { states[it] }
+            if (paused && current?.isRunning == true) current.copy(isRunning = false) else current
+        }
+    }
+
+    LaunchedEffect(trigger) {
+        if (trigger != null && !suppress) {
+            try {
+                WorkoutNotificationHelper(context).clearChannelNotifications()
+            } catch (exception: Exception) {
+                android.util.Log.e("WorkoutScreen", "Error clearing workout notifications", exception)
+            }
+        }
+    }
+    LaunchedEffect(workoutId, timer, suppress, trigger) {
+        if (suppress) return@LaunchedEffect
+        timer.distinctUntilChanged { old, new -> old.sameTimerConfiguration(new) }.collect { state ->
+            try {
+                showWorkoutInProgressNotification(context, workoutId, state)
+            } catch (exception: Exception) {
+                android.util.Log.e("WorkoutScreen", "Error updating workout timer notification", exception)
+            }
+        }
+    }
+    LaunchedEffect(timer) {
+        timer.distinctUntilChanged { old, new ->
+            old.sameTimerConfiguration(new) && old?.displaySeconds == new?.displaySeconds
+        }.collect { state ->
+            try {
+                WorkoutComplication.update(context, state)
+            } catch (exception: Exception) {
+                android.util.Log.e("WorkoutScreen", "Error updating workout complication", exception)
+            }
+        }
+    }
+}
+
+private fun TimerUiState?.sameTimerConfiguration(other: TimerUiState?): Boolean =
+    this?.setId == other?.setId && this?.timerType == other?.timerType &&
+        this?.isRunning == other?.isRunning && this?.startValue == other?.startValue
+
 @OptIn(ExperimentalCoroutinesApi::class)
 @Composable
 fun WorkoutScreen(
     navController: NavController,
     viewModel : AppViewModel,
     hapticsViewModel: HapticsViewModel,
-    heartRateChangeViewModel : HeartRateChangeViewModel,
     hrViewModel: SensorDataViewModel,
     polarViewModel: PolarViewModel,
     whoopHeartRateViewModel: WhoopHeartRateViewModel,
@@ -207,28 +266,6 @@ fun WorkoutScreen(
     DisposableEffect(Unit) {
         onDispose { viewModel.setSupersetCueHook(null) }
     }
-    val suppressWorkoutNotification by viewModel.suppressWorkoutNotification.collectAsState()
-    val activeTimerSetId = when (workoutState) {
-        is WorkoutState.Rest -> workoutState.set.id
-        is WorkoutState.Set -> workoutState.set.id
-        else -> null
-    }
-    // Only the active timer can affect this screen; selecting it keeps unrelated timer ticks
-    // (e.g. superset cap/cadence) from recomposing the whole workout subtree.
-    val activeTimerUiStateFlow = remember(viewModel.workoutTimerService, activeTimerSetId) {
-        viewModel.workoutTimerService.timerUiStates
-            .map { states -> activeTimerSetId?.let { states[it] } }
-            .distinctUntilChanged()
-    }
-    val activeTimerUiState by activeTimerUiStateFlow.collectAsState(
-        initial = remember(viewModel.workoutTimerService, activeTimerSetId) {
-            viewModel.workoutTimerService.timerUiStates.value[activeTimerSetId]
-        },
-    )
-    val activeTimerUiStateValue = activeTimerUiState
-    val notificationTimerUiState = activeTimerUiStateValue?.copy(
-        isRunning = activeTimerUiStateValue.isRunning && !screenState.isPaused,
-    )
     var hrStatus by remember(workoutState) { mutableStateOf<HeartRateStatus?>(null) }
     val selectedWorkout = screenState.selectedWorkout
     val sessionPhase = screenState.sessionPhase
@@ -368,71 +405,8 @@ fun WorkoutScreen(
         }
     }
 
-    val triggerMobileNotification = screenState.enableWorkoutNotificationFlow
     val topOverlayController = rememberTopOverlayController()
-
-    LaunchedEffect(triggerMobileNotification){
-        if(triggerMobileNotification==null || suppressWorkoutNotification) return@LaunchedEffect
-        try {
-            val notificationHelper = WorkoutNotificationHelper(context)
-            notificationHelper.clearChannelNotifications()
-            showWorkoutInProgressNotification(
-                context,
-                selectedWorkout.globalId,
-                notificationTimerUiState,
-            )
-        } catch (exception: Exception) {
-            android.util.Log.e("WorkoutScreen", "Error showing workout notification", exception)
-        }
-    }
-
-    LaunchedEffect(selectedWorkout.globalId, suppressWorkoutNotification) {
-        if (suppressWorkoutNotification) return@LaunchedEffect
-        try {
-            showWorkoutInProgressNotification(
-                context,
-                selectedWorkout.globalId,
-                notificationTimerUiState,
-            )
-        } catch (exception: Exception) {
-            android.util.Log.e("WorkoutScreen", "Error refreshing workout notification", exception)
-        }
-    }
-
-    LaunchedEffect(
-        selectedWorkout.globalId,
-        suppressWorkoutNotification,
-        notificationTimerUiState?.setId,
-        notificationTimerUiState?.timerType,
-        notificationTimerUiState?.isRunning,
-        notificationTimerUiState?.startValue,
-    ) {
-        if (suppressWorkoutNotification) return@LaunchedEffect
-        try {
-            showWorkoutInProgressNotification(
-                context = context,
-                workoutGlobalId = selectedWorkout.globalId,
-                timerUiState = notificationTimerUiState,
-            )
-        } catch (exception: Exception) {
-            android.util.Log.e("WorkoutScreen", "Error updating workout timer notification", exception)
-        }
-    }
-
-    // Mirror the timer into complication data so the watch face can show the countdown.
-    LaunchedEffect(
-        notificationTimerUiState?.setId,
-        notificationTimerUiState?.timerType,
-        notificationTimerUiState?.isRunning,
-        notificationTimerUiState?.startValue,
-        notificationTimerUiState?.displaySeconds,
-    ) {
-        try {
-            WorkoutComplication.update(context, notificationTimerUiState)
-        } catch (exception: Exception) {
-            android.util.Log.e("WorkoutScreen", "Error updating workout complication", exception)
-        }
-    }
+    WorkoutTimerEffects(viewModel, screenState)
 
     @Composable
     fun heartRateChartComposable(
@@ -444,7 +418,6 @@ fun WorkoutScreen(
             modifier = modifier,
             appViewModel = viewModel,
             hapticsViewModel = hapticsViewModel,
-            heartRateChangeViewModel = heartRateChangeViewModel,
             hrViewModel = hrViewModel,
             externalHeartRateControllers = enabledExternalHeartRateControllers,
             includeWatchSensor =
@@ -834,14 +807,6 @@ fun WorkoutScreen(
                                 )
                             }
                                 is WorkoutState.Set -> {
-                                LaunchedEffect(workoutState) {
-                                    try {
-                                        heartRateChangeViewModel.reset()
-                                    } catch (exception: Exception) {
-                                        android.util.Log.e("WorkoutScreen", "Error resetting heart rate change view model", exception)
-                                    }
-                                }
-
                                 LaunchedEffect(showSetScreenTutorial) {
                                     if (showSetScreenTutorial) {
                                         viewModel.setDimming(false)
@@ -937,14 +902,6 @@ fun WorkoutScreen(
                                 }
                             }
                                 is WorkoutState.Rest -> {
-                                LaunchedEffect(workoutState) {
-                                    try {
-                                        heartRateChangeViewModel.reset()
-                                    } catch (exception: Exception) {
-                                        android.util.Log.e("WorkoutScreen", "Error resetting heart rate change view model", exception)
-                                    }
-                                }
-
                                 LaunchedEffect(showRestScreenTutorial, workoutState.set.id) {
                                     if (showRestScreenTutorial) {
                                         viewModel.setDimming(false)
@@ -1075,6 +1032,7 @@ private fun AmbientWorkoutOverlay(
             }
     }
     val overlayModel = ambientOverlayModel(
+        exercise = (workoutState as? WorkoutState.Set)?.let { viewModel.exercisesById[it.exerciseId] },
         context = context,
         workoutState = workoutState,
         exerciseName = exerciseName,
@@ -1380,6 +1338,7 @@ private data class AmbientWorkoutMetric(
 )
 
 private fun ambientOverlayModel(
+    exercise: Exercise?,
     context: Context,
     workoutState: WorkoutState,
     exerciseName: String?,
@@ -1392,11 +1351,12 @@ private fun ambientOverlayModel(
         exerciseName = exerciseName ?: ambientPhaseText(context, workoutState),
         metadataText = metadataText,
         progressText = progressText,
-        metrics = ambientMetrics(context, workoutState, formatWeightForState)
+        metrics = ambientMetrics(exercise, context, workoutState, formatWeightForState)
     )
 }
 
 private fun ambientMetrics(
+    exercise: Exercise?,
     context: Context,
     workoutState: WorkoutState,
     formatWeightForState: (Double, java.util.UUID?) -> String
@@ -1411,7 +1371,7 @@ private fun ambientMetrics(
                     ),
                     AmbientWorkoutMetric(
                         label = context.getString(R.string.set_label_reps),
-                        value = setData.actualReps.toString(),
+                        value = exercise.formatReps(setData.actualReps, context.getString(R.string.set_reps_per_side_suffix)),
                     )
                 )
                 is BodyWeightSetData -> listOf(
@@ -1425,7 +1385,7 @@ private fun ambientMetrics(
                     ),
                     AmbientWorkoutMetric(
                         label = context.getString(R.string.set_label_reps),
-                        value = setData.actualReps.toString(),
+                        value = exercise.formatReps(setData.actualReps, context.getString(R.string.set_reps_per_side_suffix)),
                     )
                 )
                 is TimedDurationSetData -> listOf(

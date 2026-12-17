@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.wear.compose.material3.MaterialTheme
 import com.gabstra.myworkoutassistant.R
 
@@ -15,7 +16,8 @@ internal fun TargetRepRangeLabel(targetRepRange: String, modifier: Modifier = Mo
     ScalableFadingText(
         text = stringResource(R.string.components_target_reps, targetRepRange),
         modifier = modifier.widthIn(max = minOf(130.dp, LocalConfiguration.current.screenWidthDp.dp * 0.65f)),
-        style = MaterialTheme.typography.bodySmall,
+        style = MaterialTheme.typography.bodyExtraSmall,
+        minTextSize = 10.sp,
         color = MaterialTheme.colorScheme.tertiaryContent,
     )
 }

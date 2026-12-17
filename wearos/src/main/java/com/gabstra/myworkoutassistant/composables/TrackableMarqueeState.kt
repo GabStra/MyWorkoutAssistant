@@ -92,6 +92,7 @@ class TrackableMarqueeState internal constructor() {
 @Composable
 fun rememberTrackableMarqueeState(): TrackableMarqueeState = remember { TrackableMarqueeState() }
 
+@Composable
 fun Modifier.trackableMarquee(
     state: TrackableMarqueeState,
     iterations: Int = MarqueeDefaults.Iterations,
@@ -103,10 +104,6 @@ fun Modifier.trackableMarquee(
     // NEW: optional edge fades drawn inside the marquee node so they update every frame.
     edgeFadeWidth: Dp = 0.dp,
     edgeFadeColor: Color = Color.Unspecified,
-    // Inspection/preview renders must stay static: an infinite animation keeps Robolectric's
-    // main looper busy forever, so `captureRoboImage` never becomes idle. Callers pass
-    // `!LocalInspectionMode.current`; production keeps the default (animated) behavior.
-    animationsEnabled: Boolean = true,
 ): Modifier =
     this.then(
         TrackableMarqueeElement(
@@ -119,7 +116,7 @@ fun Modifier.trackableMarquee(
             velocity = velocity,
             edgeFadeWidth = edgeFadeWidth,
             edgeFadeColor = edgeFadeColor,
-            animationsEnabled = animationsEnabled,
+            animationsEnabled = decorativeAnimationsEnabled,
         )
     )
 
@@ -436,7 +433,7 @@ private class TrackableMarqueeNode(
         oldJob?.cancel()
         animationJob = null
         if (!animationsEnabled) {
-            // Keep the static first-frame offset so inspection renders show the content head.
+            // Keep the static first-frame offset so static renders show the content head.
             if (isAttached) coroutineScope.launch { offset.snapTo(0f) }
             return
         }

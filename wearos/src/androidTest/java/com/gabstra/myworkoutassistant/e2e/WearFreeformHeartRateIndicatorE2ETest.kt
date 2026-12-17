@@ -23,7 +23,6 @@ import com.gabstra.myworkoutassistant.services.FreeformRecordingState
 import com.gabstra.myworkoutassistant.services.FreeformRecordingStatus
 import com.gabstra.myworkoutassistant.services.HeartRateTimeBase
 import com.gabstra.myworkoutassistant.services.withHeartRateSourceStateUpdate
-import com.gabstra.myworkoutassistant.shared.viewmodels.HeartRateChangeViewModel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -45,7 +44,6 @@ class WearFreeformHeartRateIndicatorE2ETest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val appViewModel = AppViewModel()
         val haptics = HapticsViewModel(context, HapticsHelper(context))
-        val heartRateChanges = HeartRateChangeViewModel()
         val watch = FreeformHeartRateSource.WATCH_SENSOR
         val state = mutableStateOf(
             FreeformRecordingState(
@@ -71,7 +69,6 @@ class WearFreeformHeartRateIndicatorE2ETest {
                     state = state.value,
                     appViewModel = appViewModel,
                     hapticsViewModel = haptics,
-                    heartRateChangeViewModel = heartRateChanges,
                     age = 30,
                     measuredMaxHeartRate = 200,
                     restingHeartRate = 60,

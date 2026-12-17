@@ -7,18 +7,21 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import com.gabstra.myworkoutassistant.composables.rememberWearCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
 import com.gabstra.myworkoutassistant.data.AppViewModel
 import com.gabstra.myworkoutassistant.data.DimmingPreferences
 import com.gabstra.myworkoutassistant.services.ScreenWakeService
@@ -51,6 +54,14 @@ internal fun dimmedWindowBrightness(percent: Int, awakeBrightness: Float): Float
     return if (awakeBrightness >= 0f) minOf(target, awakeBrightness) else target
 }
 
+// App dimming changes brightness, not the Compose frame clock. Only gate decorative loops.
+private val LocalScreenDimmed = compositionLocalOf { false }
+
+internal val decorativeAnimationsEnabled: Boolean
+    @Composable get() = !LocalInspectionMode.current && !LocalScreenDimmed.current
+
+private const val DimmedFrameRate = 15f
+
 private val ManagedWindowFlags =
     WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON or
         WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON or
@@ -79,146 +90,104 @@ fun KeepOn(
     // MainActivity owns show-when-locked/turn-screen-on for the whole activity. KeepOn must
     // restore whatever it found instead of forcing those flags off when the screen is disposed.
     var previousWindowFlags by remember { mutableStateOf<Int?>(null) }
-    var previousShowWhenLocked by remember { mutableStateOf<Boolean?>(null) }
-    var previousTurnScreenOn by remember { mutableStateOf<Boolean?>(null) }
+    var appliedDimming by remember { mutableStateOf<Boolean?>(null) }
 
-    fun setScreenBrightness(brightness: Float) {
+    var previousRefreshRate by remember(window) { mutableStateOf<Float?>(null) }
+
+    fun applyDisplayState(brightness: Float, dimmed: Boolean = false) {
         window?.let { currentWindow ->
             currentWindow.attributes = currentWindow.attributes.apply {
                 screenBrightness = brightness
+                // This is a window hint, not a forced panel mode. Restore the owner's
+                // preference (normally 0 = system default) in the same update as brightness.
+                if (dimmed) {
+                    if (previousRefreshRate == null) previousRefreshRate = preferredRefreshRate
+                    preferredRefreshRate = DimmedFrameRate
+                } else {
+                    previousRefreshRate?.let { preferredRefreshRate = it }
+                    previousRefreshRate = null
+                }
             }
         }
+        isDimmed = dimmed
     }
 
     fun applyWindowFlags() {
-        if (previousWindowFlags == null) {
-            previousWindowFlags = window?.attributes?.flags ?: 0
-        }
-        if (previousShowWhenLocked == null) {
-            previousShowWhenLocked =
-                (previousWindowFlags ?: 0) and WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED != 0
-        }
-        if (previousTurnScreenOn == null) {
-            previousTurnScreenOn =
-                (previousWindowFlags ?: 0) and WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON != 0
-        }
-        window?.addFlags(
-            ManagedWindowFlags
-        )
+        previousWindowFlags = window?.attributes?.flags ?: 0
+        window?.addFlags(ManagedWindowFlags)
         activity?.setShowWhenLocked(true)
         activity?.setTurnScreenOn(true)
     }
 
     fun clearWindowFlags() {
-        if (previousWindowFlags == null &&
-            previousShowWhenLocked == null &&
-            previousTurnScreenOn == null
-        ) {
-            return
-        }
-        window?.clearFlags(
-            ManagedWindowFlags
-        )
-        val windowFlagsToRestore = previousWindowFlags ?: 0
-        if (windowFlagsToRestore and WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON != 0) {
-            window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        }
-        if (windowFlagsToRestore and WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD != 0) {
-            window?.addFlags(WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD)
-        }
-        activity?.setShowWhenLocked(previousShowWhenLocked ?: false)
-        activity?.setTurnScreenOn(previousTurnScreenOn ?: false)
+        val flags = previousWindowFlags ?: return
+        window?.setFlags(flags, ManagedWindowFlags)
+        activity?.setShowWhenLocked(flags and WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED != 0)
+        activity?.setTurnScreenOn(flags and WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON != 0)
         previousWindowFlags = null
-        previousShowWhenLocked = null
-        previousTurnScreenOn = null
     }
 
     var isCoolingDown by remember { mutableStateOf(false) }
 
     fun deactivateInteractiveMode() {
+        if (previousWindowFlags == null) return
         dimmingJob?.cancel()
+        appliedDimming = null
         clearWindowFlags()
-        setScreenBrightness(WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE)
-        isDimmed = false
+        applyDisplayState(WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE)
         ScreenWakeService.stop(context)
     }
 
     fun wakeUpAndResetTimer() {
+        // A ViewModel event can arrive while the activity is stopped.
+        if (!updatedKeepInteractive || previousWindowFlags == null) return
         dimmingJob?.cancel()
-
-        if (isDimmed) {
-            isDimmed = false
-        }
-
-        if (!updatedKeepInteractive) {
-            setScreenBrightness(WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE)
-            return
-        }
+        appliedDimming = updatedEnableDimming
 
         val awakeBrightness = readSystemBrightnessAsWindowOverride(context)
-        setScreenBrightness(awakeBrightness)
+        applyDisplayState(awakeBrightness)
         if (updatedEnableDimming) {
             dimmingJob = scope.launch {
                 delay(DimmingPreferences.delaySeconds.get(context) * 1_000L)
                 val percent = DimmingPreferences.brightnessPercent.get(context)
-                setScreenBrightness(dimmedWindowBrightness(percent, awakeBrightness))
-                isDimmed = true
+                applyDisplayState(dimmedWindowBrightness(percent, awakeBrightness), dimmed = true)
             }
         }
     }
 
-    fun applyInteractiveMode() {
-        if (!updatedKeepInteractive) {
-            deactivateInteractiveMode()
-            return
+    if (keepInteractive) {
+        // LifecycleObserver replays ON_START when attached to an already visible activity.
+        // Only that event owns the service; a resume or dimming change just resets the timer.
+        var pausedWhileVisible by remember { mutableStateOf(false) }
+        LifecycleObserver(
+            onStarted = {
+                pausedWhileVisible = false
+                applyWindowFlags()
+                try {
+                    ScreenWakeService.start(context)
+                    wakeUpAndResetTimer()
+                } catch (error: Throwable) {
+                    deactivateInteractiveMode()
+                    throw error
+                }
+            },
+            onPaused = { pausedWhileVisible = true },
+            onResumed = {
+                if (pausedWhileVisible) wakeUpAndResetTimer()
+                pausedWhileVisible = false
+            },
+            onStopped = { deactivateInteractiveMode() }
+        )
+        DisposableEffect(window) {
+            onDispose { deactivateInteractiveMode() }
         }
-
-        applyWindowFlags()
-        // Lock lives in ScreenWakeService: a plain service keeps the process
-        // state below "cached", where PMS silently disables screen wake locks.
-        ScreenWakeService.start(context)
-        try {
-            wakeUpAndResetTimer()
-        } catch (t: Throwable) {
-            deactivateInteractiveMode()
-            throw t
-        }
-    }
-
-    LifecycleObserver(
-        onPaused = {
-            if (!updatedKeepInteractive) {
-                deactivateInteractiveMode()
-            }
-        },
-        onStarted = {
-            applyInteractiveMode()
-        },
-        onResumed = {
-            applyInteractiveMode()
-        },
-        onStopped = {
-            deactivateInteractiveMode()
-        }
-    )
-
-    DisposableEffect(Unit) {
-        applyInteractiveMode()
-        onDispose {
-            // Ensure flags and brightness are reset when leaving the screen.
-            deactivateInteractiveMode()
+        LaunchedEffect(enableDimming) {
+            if (appliedDimming != enableDimming) wakeUpAndResetTimer()
         }
     }
 
-    // Effect to handle external wake-up calls from the ViewModel
-    LaunchedEffect(Unit) {
-        appViewModel.lightScreenUp.collect {
-            wakeUpAndResetTimer()
-        }
-    }
-
-    LaunchedEffect(keepInteractive, enableDimming) {
-        applyInteractiveMode()
+    LaunchedEffect(appViewModel) {
+        appViewModel.lightScreenUp.collect { wakeUpAndResetTimer() }
     }
 
     Box(
@@ -230,12 +199,12 @@ fun KeepOn(
                     Modifier.pointerInput(Unit) {
                         awaitPointerEventScope {
                             while (true) {
-                                awaitPointerEvent().changes.firstOrNull { it.pressed }?.let {
+                                val event = awaitPointerEvent(PointerEventPass.Initial)
+                                if (event.changes.any { it.pressed }) {
                                     if (!isCoolingDown) {
                                         isCoolingDown = true
-
+                                        wakeUpAndResetTimer()
                                         scope.launch {
-                                            wakeUpAndResetTimer()
                                             delay(1000L)
                                             isCoolingDown = false
                                         }
@@ -248,6 +217,6 @@ fun KeepOn(
                     Modifier
                 })
     ) {
-        content()
+        CompositionLocalProvider(LocalScreenDimmed provides isDimmed) { content() }
     }
 }

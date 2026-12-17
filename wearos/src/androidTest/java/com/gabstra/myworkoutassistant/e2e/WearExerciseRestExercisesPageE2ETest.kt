@@ -103,6 +103,13 @@ class WearExerciseRestExercisesPageE2ETest : WearBaseE2ETest() {
         scrollSets(up = true)
         assertStep(1)
         assertSetVisible(8)
+        // A short outward swipe at the edge should advance exactly one page.
+        val centerX = device.displayWidth / 2
+        val centerY = device.displayHeight / 2
+        device.swipe(centerX, centerY, centerX, centerY - device.displayHeight / 7, 9)
+        assertStep(2)
+        turnPage(up = false)
+        assertStep(1)
         turnPage(up = true)
         assertStep(2)
         turnPage(up = true)

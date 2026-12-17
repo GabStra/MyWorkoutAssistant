@@ -402,7 +402,6 @@ class ExerciseIndicatorProgressTest {
         )
         val service = WorkoutTimerService(
             viewModelScope = backgroundScope,
-            isPaused = { false },
             monotonicNowMs = { testScheduler.currentTime },
         )
         service.registerTimer(

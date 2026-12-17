@@ -14,13 +14,17 @@ import com.gabstra.myworkoutassistant.screens.ExercisePreviewFixture
  * production set screen and `KeepOn` timer/pointer handler.
  */
 @Composable
-internal fun WearDimmingRegularSetHost(fixture: ExercisePreviewFixture) {
+internal fun WearDimmingRegularSetHost(
+    fixture: ExercisePreviewFixture,
+    observeDisplay: @Composable () -> Unit,
+) {
     val enableDimming by fixture.viewModel.enableDimming
     KeepOn(
         appViewModel = fixture.viewModel,
         keepInteractive = true,
         enableDimming = enableDimming,
     ) {
+        observeDisplay()
         WearSetBoundaryExerciseHost(fixture = fixture)
     }
 }
@@ -32,13 +36,17 @@ internal fun WearDimmingRegularSetHost(fixture: ExercisePreviewFixture) {
  * `CalibrationLoadSelection` state, not a fixture-owned flag.
  */
 @Composable
-internal fun WearDimmingCalibrationHost(fixture: CalibrationLoadScreenScenario) {
+internal fun WearDimmingCalibrationHost(
+    fixture: CalibrationLoadScreenScenario,
+    observeDisplay: @Composable () -> Unit,
+) {
     val enableDimming by fixture.viewModel.enableDimming
     KeepOn(
         appViewModel = fixture.viewModel,
         keepInteractive = true,
         enableDimming = enableDimming,
     ) {
+        observeDisplay()
         CalibrationLoadScreenFixtureContent(fixture = fixture)
     }
 }

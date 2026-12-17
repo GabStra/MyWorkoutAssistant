@@ -4,16 +4,12 @@ import android.os.SystemClock
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -41,6 +37,7 @@ import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import com.gabstra.myworkoutassistant.presentation.theme.numeralMicro
 import com.gabstra.myworkoutassistant.R
+import com.gabstra.myworkoutassistant.shared.formatWeight
 import com.gabstra.myworkoutassistant.data.AppViewModel
 import com.gabstra.myworkoutassistant.data.HapticsViewModel
 import com.gabstra.myworkoutassistant.shared.Green
@@ -93,10 +90,14 @@ fun EnduranceSetScreen (
 
     var isOverLimit by remember { mutableStateOf(false) }
 
-    val set = state.set as EnduranceSet
+    val set = state.set
+    val restoredEnduranceData = state.currentSetData as? EnduranceSetData
+    // Weighted efforts use the same count-up data, but are not EnduranceSet instances.
+    val autoStart = (set as? EnduranceSet)?.autoStart ?: restoredEnduranceData?.autoStart ?: false
+    val autoStop = (set as? EnduranceSet)?.autoStop ?: restoredEnduranceData?.autoStop ?: false
 
     fun hasRecoverableEnduranceProgress(setData: EnduranceSetData?): Boolean {
-        return setData?.canResumeRunningEnduranceTimer(set.autoStop) == true
+        return setData?.canResumeRunningEnduranceTimer(autoStop) == true
     }
 
     val exercise = remember(state.exerciseId) {
@@ -107,10 +108,9 @@ fun EnduranceSetScreen (
     var countdownValue by remember(set.id) { mutableIntStateOf(3) }
     var countdownInitiated by remember(set.id) { mutableStateOf(false) }
 
-    val restoredEnduranceData = state.currentSetData as? EnduranceSetData
     val hasRecoveredProgress = hasRecoverableEnduranceProgress(restoredEnduranceData)
     var showStartButton by remember(set.id) {
-        mutableStateOf(!set.autoStart && state.startTime == null && !hasRecoveredProgress)
+        mutableStateOf(!autoStart && state.startTime == null && !hasRecoveredProgress)
     }
     var showRepeatButton by remember(set.id) { mutableStateOf(false) }
 
@@ -132,7 +132,9 @@ fun EnduranceSetScreen (
     val historicalSetStartTimer = remember(state.historicalSetData) {
         (state.historicalSetData as? EnduranceSetData)?.startTimer
     }
-    val timerUiState by viewModel.workoutTimerService.timerUiState(set.id).collectAsState(initial = null)
+    val timerUiState by remember(viewModel.workoutTimerService, set.id) {
+        viewModel.workoutTimerService.timerUiState(set.id)
+    }.collectAsState(initial = null)
     var currentSet by remember(set.id) {
         val setData = state.currentSetData as? EnduranceSetData
         mutableStateOf(setData ?: EnduranceSetData(0, 0, false, false))
@@ -166,11 +168,8 @@ fun EnduranceSetScreen (
     val isPaused by viewModel.isPaused
     val showSetStopControlsDialog by viewModel.isSetStopControlsDialogOpen.collectAsState()
 
-    val typography = MaterialTheme.typography
     val headerStyle = MaterialTheme.typography.bodyExtraSmall
-    val itemStyle = remember(typography) {
-        typography.numeralSmall
-    }
+    val itemStyle = setValueStyle()
 
     fun pauseRunningTimerForEditMode() {
         val setData = state.currentSetData as? EnduranceSetData ?: return
@@ -329,16 +328,16 @@ fun EnduranceSetScreen (
         val targetMillis = currentSet.startTimer.coerceAtLeast(0)
         return when {
             timerUiState != null -> timerUiState!!.displayMillis.coerceAtLeast(0)
-            state.hasBeenExecuted && set.autoStop -> targetMillis
+            state.hasBeenExecuted && autoStop -> targetMillis
             state.startTime == null -> 0
             else -> lastLiveDisplayMillis.coerceAtLeast(0)
         }
     }
 
     @Composable
-    fun EnduranceRunningDisplay(initialMillis: Int) {
+    fun EnduranceRunningDisplay(action: (@Composable () -> Unit)?) {
         val displayMillis = resolveEnduranceDisplayMillis()
-        val overLimit = displayMillis >= currentSet.startTimer && !set.autoStop
+        val overLimit = displayMillis >= currentSet.startTimer && !autoStop
         val showCalories by viewModel.calorieDisplayEnabled
         val latestHeartRate by viewModel.latestHeartRateBpm
         val liveCaloriesKcal by viewModel.liveCaloriesKcal
@@ -356,11 +355,7 @@ fun EnduranceSetScreen (
             verticalArrangement = Arrangement.spacedBy(7.5.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
-            ) {
+            SetTimerRow(seconds = displayMillis / 1000, action = action) { timerStyle ->
                 TimeViewer(
                     modifier = Modifier.combinedClickable(
                         onClick = {},
@@ -374,7 +369,7 @@ fun EnduranceSetScreen (
                         onDoubleClick = {}
                     ),
                     seconds = displayMillis / 1000,
-                    style = itemStyle,
+                    style = timerStyle,
                     color = if (overLimit) Green else MaterialTheme.colorScheme.onBackground,
                 )
             }
@@ -455,7 +450,7 @@ fun EnduranceSetScreen (
         showRepeatButton = false
     }
 
-    LaunchedEffect(set.id, set.autoStart, isPaused) {
+    LaunchedEffect(set.id, autoStart, isPaused) {
         val setData = state.currentSetData as? EnduranceSetData
         state.hasBeenExecuted = setData?.hasBeenExecuted == true
 
@@ -497,7 +492,7 @@ fun EnduranceSetScreen (
             return@LaunchedEffect
         }
 
-        if (!set.autoStart) {
+        if (!autoStart) {
             autoStartJob?.cancel()
             return@LaunchedEffect
         }
@@ -523,107 +518,92 @@ fun EnduranceSetScreen (
     }
 
     @Composable
-    fun SetScreen(customModifier: Modifier) {
-        Column(
-            modifier = customModifier,
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(2.5.dp, alignment = Alignment.Top)
-        ) {
-            SetValueSection(label = stringResource(R.string.set_label_timer), headerStyle = headerStyle) {
-                if (isTimerInEditMode) {
-                    textComposable()
-                } else {
-                    EnduranceRunningDisplay(initialMillis = 0)
-                }
-            }
-
-            val timedSetGoalLabel = buildTimedSetGoalLabel(state.set)
-            if (timedSetGoalLabel != null) {
-                SetValueSection(label = stringResource(R.string.set_label_goal), headerStyle = headerStyle) {
-                    SeparatedText(
-                        text = timedSetGoalLabel,
-                        style = itemStyle,
-                    )
-                }
-            }
-
-            if (showStartButton) {
-                EnhancedIconButton(
-                    modifier = Modifier.size(WearStandardIconButtonSize),
-                    hitBoxScale = 1f,
-                    onClick = {
-                        autoStartJob?.cancel()
-                        scope.launch {
-                            showCountDownIfEnabled()
-
-                            if (state.startTime == null) {
-                                state.startTime = LocalDateTime.now()
-                            }
-
-                            hapticsViewModel.doHardVibrationTwice()
-                            startTimer()
-
-                            showStartButton = false
-                            showRepeatButton = false
+    fun SetScreen(customModifier: Modifier, compact: Boolean) {
+        val timerAction: (@Composable () -> Unit)? = if (showStartButton || showRepeatButton) {
+            {
+                if (showStartButton) {
+                    EnhancedIconButton(
+                        modifier = timerActionModifier(compact).size(WearSecondaryIconButtonHitBoxSize),
+                        buttonSize = if (compact) 34.dp else WearSecondaryIconButtonSize,
+                        hitBoxScale = 1.2f,
+                        onClick = {
                             autoStartJob?.cancel()
-                        }
-                    },
-                    colors = wearColoredIconButtonColors(containerColor = Green),
-                ) {
-                    Icon(
-                        modifier = Modifier.size(WearStandardIconButtonIconSize),
-                        imageVector = Icons.Default.PlayArrow,
-                        contentDescription = stringResource(R.string.set_cd_start),
-                        tint = androidx.wear.compose.material3.LocalContentColor.current
-                    )
-                }
-            }
-
-            if (showRepeatButton) {
-                val repeatSetDescription = stringResource(R.string.set_cd_repeat_set)
-                EnhancedIconButton(
-                    modifier = Modifier
-                        .size(WearStandardIconButtonSize)
-                        .semantics { contentDescription = repeatSetDescription },
-                    hitBoxScale = 1f,
-                    colors = wearColoredIconButtonColors(containerColor = MaterialTheme.colorScheme.primary),
-                    onClick = {
-                        autoStartJob?.cancel()
-                        viewModel.workoutTimerService.unregisterTimer(set.id)
-                        val setData = state.currentSetData as? EnduranceSetData
-                        if (setData != null) {
-                            val resetStartTimer = currentSet.startTimer.coerceAtLeast(0)
-                            state.currentSetData = setData.copy(
-                                startTimer = resetStartTimer,
-                                endTimer = 0,
-                                hasBeenExecuted = false
-                            )
-                            currentSet = state.currentSetData as EnduranceSetData
-                            currentMillis = 0
-                            isOverLimit = false
-                            state.startTime = null
-                            clearExecutedFlag()
-                            showStartButton = false
-                            showRepeatButton = false
-
                             scope.launch {
                                 showCountDownIfEnabled()
-                                state.startTime = LocalDateTime.now()
+
+                                if (state.startTime == null) {
+                                    state.startTime = LocalDateTime.now()
+                                }
+
                                 hapticsViewModel.doHardVibrationTwice()
                                 startTimer()
+
+                                showStartButton = false
+                                showRepeatButton = false
+                                autoStartJob?.cancel()
+                            }
+                        },
+                        colors = wearColoredIconButtonColors(containerColor = Green),
+                    ) {
+                        Icon(
+                            modifier = Modifier.size(WearSecondaryIconButtonIconSize),
+                            imageVector = Icons.Default.PlayArrow,
+                            contentDescription = stringResource(R.string.set_cd_start),
+                            tint = androidx.wear.compose.material3.LocalContentColor.current
+                        )
+                    }
+                }
+
+                if (showRepeatButton) {
+                    val repeatSetDescription = stringResource(R.string.set_cd_repeat_set)
+                    EnhancedIconButton(
+                        modifier = timerActionModifier(compact)
+                            .size(WearSecondaryIconButtonHitBoxSize)
+                            .semantics { contentDescription = repeatSetDescription },
+                        buttonSize = if (compact) 34.dp else WearSecondaryIconButtonSize,
+                        hitBoxScale = 1.2f,
+                        colors = wearColoredIconButtonColors(containerColor = MaterialTheme.colorScheme.primary),
+                        onClick = {
+                            autoStartJob?.cancel()
+                            viewModel.workoutTimerService.unregisterTimer(set.id)
+                            val setData = state.currentSetData as? EnduranceSetData
+                            if (setData != null) {
+                                val resetStartTimer = currentSet.startTimer.coerceAtLeast(0)
+                                state.currentSetData = setData.copy(
+                                    startTimer = resetStartTimer,
+                                    endTimer = 0,
+                                    hasBeenExecuted = false
+                                )
+                                currentSet = state.currentSetData as EnduranceSetData
+                                currentMillis = 0
+                                isOverLimit = false
+                                state.startTime = null
+                                clearExecutedFlag()
+                                showStartButton = false
+                                showRepeatButton = false
+
+                                scope.launch {
+                                    showCountDownIfEnabled()
+                                    state.startTime = LocalDateTime.now()
+                                    hapticsViewModel.doHardVibrationTwice()
+                                    startTimer()
+                                }
                             }
                         }
+                    ) {
+                        Icon(
+                            modifier = Modifier.size(WearSecondaryIconButtonIconSize),
+                            imageVector = Icons.Default.Replay,
+                            contentDescription = stringResource(R.string.set_cd_repeat_set),
+                            tint = androidx.wear.compose.material3.LocalContentColor.current
+                        )
                     }
-                ) {
-                    Icon(
-                        modifier = Modifier.size(WearStandardIconButtonIconSize),
-                        imageVector = Icons.Default.Replay,
-                        contentDescription = stringResource(R.string.set_cd_repeat_set),
-                        tint = androidx.wear.compose.material3.LocalContentColor.current
-                    )
                 }
             }
+        } else null
 
+        Box(modifier = customModifier, contentAlignment = Alignment.Center) {
+            EnduranceRunningDisplay(action = timerAction)
         }
     }
 
@@ -661,7 +641,7 @@ fun EnduranceSetScreen (
                             TightNumericText(
                                 text = currentSet.actualWeight?.let {
                                     equipment?.formatWeight(it)
-                                        ?: stringResource(R.string.components_weight_kg, it)
+                                        ?: stringResource(R.string.components_weight_kg, formatWeight(it))
                                 } ?: "-",
                                 style = itemStyle,
                             )
@@ -700,40 +680,24 @@ fun EnduranceSetScreen (
                     }
                 )
             } else {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState()),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(5.dp)
-                    ) {
-                        exerciseTitleComposable()
-                        currentSet.actualWeight?.let { weight ->
-                            LabeledNumericValue(
-                                label = stringResource(R.string.set_load_label),
-                                value = equipment?.formatWeight(weight)
-                                    ?: stringResource(R.string.components_weight_kg, weight),
-                                style = MaterialTheme.typography.labelMedium,
-                                modifier = Modifier.combinedClickable(
-                                    onClick = {},
-                                    onLongClick = {
-                                        if (!set.autoStart && state.startTime == null && !state.hasBeenExecuted && availableWeights.isNotEmpty()) {
-                                            isWeightInEditMode = true
-                                            hapticsViewModel.doGentleVibration()
-                                        }
-                                    },
-                                ),
-                            )
-                        }
-                        if (extraInfo != null) {
-                            //HorizontalDivider(modifier = Modifier.fillMaxWidth(), thickness = 1.dp)
-                            extraInfo(state)
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(5.dp))
-                    SetScreen(customModifier = Modifier.fillMaxWidth())
+                TimedSetContent(
+                    title = exerciseTitleComposable,
+                    load = currentSet.actualWeight?.let { weight ->
+                        equipment?.formatWeight(weight) ?: stringResource(R.string.components_weight_kg, formatWeight(weight))
+                    },
+                    goal = buildTimedSetGoalLabel(state.set),
+                    loadModifier = Modifier.combinedClickable(
+                        onClick = {},
+                        onLongClick = {
+                            if (!autoStart && state.startTime == null && !state.hasBeenExecuted && availableWeights.isNotEmpty()) {
+                                isWeightInEditMode = true
+                                hapticsViewModel.doGentleVibration()
+                            }
+                        },
+                    ),
+                    extraInfo = { extraInfo?.invoke(state) },
+                ) { timerModifier, compact ->
+                    SetScreen(timerModifier, compact)
                 }
             }
         }

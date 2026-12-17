@@ -59,7 +59,6 @@ import com.gabstra.myworkoutassistant.shared.R as SharedR
 import com.gabstra.myworkoutassistant.shared.Workout
 import com.gabstra.myworkoutassistant.shared.setdata.SetData
 import com.gabstra.myworkoutassistant.shared.setdata.WeightSetData
-import com.gabstra.myworkoutassistant.shared.viewmodels.HeartRateChangeViewModel
 import com.gabstra.myworkoutassistant.shared.workout.state.WorkoutState
 import java.io.File
 import java.util.UUID
@@ -110,7 +109,6 @@ class WearUiConsistencyE2ETest {
                             val state = fixture.state
                             val haptics = remember { HapticsViewModel(context, HapticsHelper(context)) }
                             val navigation = remember { NavController(context) }
-                            val hrChanges = remember { HeartRateChangeViewModel() }
                             val overlay = rememberTopOverlayController()
                             DisposableEffect(fixture) {
                                 onDispose { viewModel.workoutTimerService.unregisterAll() }
@@ -118,7 +116,7 @@ class WearUiConsistencyE2ETest {
                             val heartRate: @androidx.compose.runtime.Composable (Modifier) -> Unit = { modifier ->
                                 HeartRateCircularChart(
                                     modifier = modifier, appViewModel = viewModel, hapticsViewModel = haptics,
-                                    heartRateChangeViewModel = hrChanges, hr = 140, age = 30,
+                                    hr = 140, age = 30,
                                     measuredMaxHeartRate = null, restingHeartRate = null,
                                     lowerBoundMaxHRPercent = null, upperBoundMaxHRPercent = null,
                                 )
