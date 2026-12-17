@@ -706,10 +706,10 @@ fun ControlsPage(
             if (motionCapture.collectionEnabled) {
                 item {
                     val detailLevel = motionCapture.detailLevel
-                    val nextDetailLevel = if (detailLevel == MotionCaptureDetailLevel.FULL) {
-                        MotionCaptureDetailLevel.CORE
-                    } else {
-                        MotionCaptureDetailLevel.FULL
+                    val nextDetailLevel = when (detailLevel) {
+                        MotionCaptureDetailLevel.FULL -> MotionCaptureDetailLevel.CORE
+                        MotionCaptureDetailLevel.CORE -> MotionCaptureDetailLevel.LIGHTWEIGHT
+                        MotionCaptureDetailLevel.LIGHTWEIGHT -> MotionCaptureDetailLevel.FULL
                     }
 
                     WearTonalContentButton(
@@ -737,11 +737,13 @@ fun ControlsPage(
                                 textAlign = TextAlign.Start,
                             )
                             Text(
-                                text = if (detailLevel == MotionCaptureDetailLevel.FULL) {
-                                    stringResource(R.string.page_controls_motion_detail_full)
-                                } else {
-                                    stringResource(R.string.page_controls_motion_detail_core)
-                                },
+                                text = stringResource(
+                                    when (detailLevel) {
+                                        MotionCaptureDetailLevel.FULL -> R.string.page_controls_motion_detail_full
+                                        MotionCaptureDetailLevel.CORE -> R.string.page_controls_motion_detail_core
+                                        MotionCaptureDetailLevel.LIGHTWEIGHT -> R.string.page_controls_motion_detail_lightweight
+                                    }
+                                ),
                                 style = MaterialTheme.typography.bodySmall,
                                 textAlign = TextAlign.Start,
                                 color = MaterialTheme.colorScheme.tertiaryContent

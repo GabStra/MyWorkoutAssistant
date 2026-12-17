@@ -297,6 +297,7 @@
 <string name="page_controls_motion_detail">Motion detail</string>
 <string name="page_controls_motion_detail_full">Full</string>
 <string name="page_controls_motion_detail_core">Core</string>
+<string name="page_controls_motion_detail_lightweight">Lightweight</string>
 <string name="page_controls_motion_rate">Motion rate</string>
 <string name="page_controls_motion_rate_50">50 Hz</string>
 <string name="page_controls_motion_rate_25">25 Hz</string>

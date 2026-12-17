@@ -1,5 +1,6 @@
 package com.gabstra.myworkoutassistant.data
 
+import android.app.Application
 import android.content.Context
 import androidx.core.content.edit
 import com.gabstra.myworkoutassistant.repository.SamsungHeartRatePreferences
@@ -16,8 +17,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = Application::class)
 class FreeformSensorPreferencesTest {
 
     private val context: Context
@@ -81,6 +84,19 @@ class FreeformSensorPreferencesTest {
         FreeformSensorPreferences.setEnabled(context, MotionSensorType.ROTATION_VECTOR, false)
 
         assertFalse(FreeformSensorPreferences.hasCoreSensorsEnabled(context))
+    }
+
+    @Test
+    fun `workout presets preserve rep inputs and reserve pressure for freeform`() {
+        val lightweight = setOf(
+            MotionSensorType.LINEAR_ACCELERATION, MotionSensorType.GRAVITY, MotionSensorType.HEART_RATE
+        )
+        val core = lightweight + MotionSensorType.ACCELEROMETER + MotionSensorType.GYROSCOPE
+        val full = core + MotionSensorType.ROTATION_VECTOR
+        assertEquals(lightweight, MotionCaptureDetailLevel.LIGHTWEIGHT.toSensorConfig().enabledSensors.toSet())
+        assertEquals(core, MotionCaptureDetailLevel.CORE.toSensorConfig().enabledSensors.toSet())
+        assertEquals(full, MotionCaptureDetailLevel.FULL.toSensorConfig().enabledSensors.toSet())
+        assertTrue(MotionSensorType.PRESSURE in MotionCaptureSensorConfig().enabledSensors)
     }
 
     @Test

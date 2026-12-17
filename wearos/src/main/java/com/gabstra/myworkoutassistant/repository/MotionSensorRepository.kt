@@ -56,9 +56,9 @@ class MotionSensorRepository(
             .filterValues { sensorManager.getDefaultSensor(it) != null }
             .keys
 
-    /** Sensors rep/phase analysis depends on; capture without them produces no usable motion data. */
-    fun hasCoreSensors(): Boolean = CORE_SENSOR_TYPES.all {
-        sensorManager.getDefaultSensor(androidSensorTypeByMotionType.getValue(it)) != null
+    /** Workout counting requires a translation signal, not a rotation vector or gyro. */
+    fun hasCoreSensors(): Boolean = availableSensors().any {
+        it == MotionSensorType.LINEAR_ACCELERATION || it == MotionSensorType.ACCELEROMETER
     }
 
     fun observedSensors(config: MotionCaptureSensorConfig): Set<MotionSensorType> =
@@ -133,13 +133,6 @@ class MotionSensorRepository(
         return registration
     }
 
-    companion object {
-        private val CORE_SENSOR_TYPES = setOf(
-            MotionSensorType.ACCELEROMETER,
-            MotionSensorType.GYROSCOPE,
-            MotionSensorType.ROTATION_VECTOR
-        )
-    }
 }
 
 private fun motionBatchLatencyUs(

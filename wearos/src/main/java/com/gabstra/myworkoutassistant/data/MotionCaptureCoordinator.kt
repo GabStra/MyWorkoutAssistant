@@ -8,6 +8,7 @@ import com.gabstra.myworkoutassistant.shared.AppDatabase
 import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureChunkCompressor
 import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureChunkFormat
 import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureDetailLevel
+import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureSensorConfig
 import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureExerciseCandidate
 import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureEventRecord
 import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureEventType
@@ -142,7 +143,7 @@ internal data class FreeformCaptureSensorPlan(
 
 /** Motion sensors the freeform capture stream can actually persist (heart rate excluded). */
 private val FREEFORM_CAPTURE_SENSOR_TYPES: Set<MotionSensorType> =
-    MotionCaptureDetailLevel.FULL.toSensorConfig().enabledSensors.toSet() -
+    FreeformSensorPreferences.SELECTABLE_SENSORS.toSet() -
         MotionSensorType.HEART_RATE
 
 /**
@@ -656,9 +657,20 @@ class MotionCaptureCoordinator(
         restartForSensorConfigChange()
     }
 
+    private fun workoutConfig(level: MotionCaptureDetailLevel, rate: MotionCaptureSampleRate): MotionCaptureSensorConfig {
+        val config = level.toSensorConfig(rate)
+        if (level != MotionCaptureDetailLevel.LIGHTWEIGHT ||
+            MotionSensorType.LINEAR_ACCELERATION in sensorRepository.availableSensors()
+        ) return config
+        // Keep the live detector usable on watches without a linear acceleration sensor.
+        return config.copy(enabledSensors = config.enabledSensors.map {
+            if (it == MotionSensorType.LINEAR_ACCELERATION) MotionSensorType.ACCELEROMETER else it
+        })
+    }
+
     private fun applyDetailLevel(level: MotionCaptureDetailLevel) {
         if (_uiState.value.detailLevel == level) return
-        sensorConfig = level.toSensorConfig(_uiState.value.sampleRate)
+        sensorConfig = workoutConfig(level, _uiState.value.sampleRate)
         _uiState.value = _uiState.value.copy(detailLevel = level)
     }
 
@@ -690,7 +702,7 @@ class MotionCaptureCoordinator(
 
     private fun applySampleRate(rate: MotionCaptureSampleRate) {
         if (_uiState.value.sampleRate == rate) return
-        sensorConfig = _uiState.value.detailLevel.toSensorConfig(rate)
+        sensorConfig = workoutConfig(_uiState.value.detailLevel, rate)
         _uiState.value = _uiState.value.copy(sampleRate = rate)
     }
 
@@ -858,8 +870,7 @@ class MotionCaptureCoordinator(
                 )
                 return@launch
             }
-            val baseConfig =
-                MotionCaptureDetailLevel.FULL.toSensorConfig(MotionCaptureSampleRate.HZ_50)
+            val baseConfig = MotionCaptureSensorConfig()
             val resolvedConfig =
                 FreeformSensorPreferences.applySelection(baseConfig, plan.enabledSensors).let {
                     if (plan.cyclingPowerEnabled)

@@ -298,6 +298,7 @@
     <string name="page_controls_motion_detail">Dettaglio movimento</string>
     <string name="page_controls_motion_detail_full">Completo</string>
     <string name="page_controls_motion_detail_core">Essenziale</string>
+    <string name="page_controls_motion_detail_lightweight">Leggero</string>
     <string name="page_controls_motion_rate">Frequenza movimento</string>
     <string name="page_controls_motion_rate_50">50 Hz</string>
     <string name="page_controls_motion_rate_25">25 Hz</string>

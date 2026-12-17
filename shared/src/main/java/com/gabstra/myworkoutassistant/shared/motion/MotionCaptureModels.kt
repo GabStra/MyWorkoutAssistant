@@ -147,29 +147,27 @@ object MotionCaptureMovementSource {
     const val UNAVAILABLE = "UNAVAILABLE"
 }
 
-/**
- * User-selectable richness of the captured stream. [CORE] drops the optional streams to save
- * battery/CPU; [FULL] is exactly the default [MotionCaptureSensorConfig] used by the app.
- */
+/** Workout presets. Freeform recordings use their own explicit sensor selection. */
 enum class MotionCaptureDetailLevel {
     CORE,
-    FULL;
+    FULL,
+    LIGHTWEIGHT;
 
     fun toSensorConfig(
         sampleRate: MotionCaptureSampleRate = MotionCaptureSampleRate.HZ_50
-    ): MotionCaptureSensorConfig = when (this) {
-        CORE -> MotionCaptureSensorConfig(
-            sampleRateHz = sampleRate.hz,
-            enabledSensors = listOf(
-                MotionSensorType.ACCELEROMETER,
-                MotionSensorType.GYROSCOPE,
-                MotionSensorType.ROTATION_VECTOR,
-                MotionSensorType.HEART_RATE
-            )
-        )
-        // Reuse the default constructor at 50 Hz so FULL stays byte-for-byte identical to today's config.
-        FULL -> MotionCaptureSensorConfig(sampleRateHz = sampleRate.hz)
-    }
+    ): MotionCaptureSensorConfig = MotionCaptureSensorConfig(
+        sampleRateHz = sampleRate.hz,
+        enabledSensors = buildList {
+            if (this@MotionCaptureDetailLevel != LIGHTWEIGHT) {
+                add(MotionSensorType.ACCELEROMETER)
+                add(MotionSensorType.GYROSCOPE)
+            }
+            if (this@MotionCaptureDetailLevel == FULL) add(MotionSensorType.ROTATION_VECTOR)
+            add(MotionSensorType.HEART_RATE)
+            add(MotionSensorType.GRAVITY)
+            add(MotionSensorType.LINEAR_ACCELERATION)
+        }
+    )
 }
 
 /** User-selectable sampling rate; [hz] is the value requested from each sensor. */
