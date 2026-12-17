@@ -348,6 +348,19 @@ def current_fit_session():
     return _CURRENT.get()
 
 
+def fund_dependent_cycle_fit(frames):
+    """Fund one derived cycle after its full-clip parent, never per retry."""
+    session = current_fit_session()
+    if session is None or not getattr(session, 'automatic_final_budget', False):
+        return
+    from .controlled_motion import fit_time_budget, retained_interval_minimum_budget_seconds
+    # Absolute cap, not remaining time + another allowance. Subsequent
+    # variants and resumed sessions inherit all time spent on this input.
+    required = fit_time_budget({'frames': frames})
+    session.budget_seconds = max(session.budget_seconds, DEFAULT_CANDIDATE_FIT_BUDGET_SECONDS
+                                 + required + retained_interval_minimum_budget_seconds())
+
+
 def candidate_fit_budget_available(minimum_seconds):
     session = current_fit_session()
     return session is None or session.remaining() >= float(minimum_seconds)
@@ -374,6 +387,7 @@ FIT_CACHE_SOURCE_MODULES = (
     'articulation_trajectory.py',
     'body_support_observation.py',
     'sole_transition.py',
+    'stationary_loop.py',
     'body_surface_contacts.py',
     'body_surface_evidence.py',
     'body_surface_geometry.py',
@@ -400,6 +414,9 @@ FIT_CACHE_SOURCE_MODULES = (
     'definition_review.py',
     'demonstration_bundle.py',
     'equipment_constraints.py',
+    'equipment_scene.py',
+    'supported_bar.py',
+    'bench_contact.py',
     'fit_context.py',
     'fit_runtime.py',
     'foot_contact_observation.py',
@@ -555,6 +572,7 @@ def candidate_fit_session(workspace=None, *, budget_seconds=None):
     if existing is not None:
         yield existing
         return
+    automatic_final_budget = budget_seconds is None and not _SPECULATIVE_FIT.get()
     if budget_seconds is None:
         budget_seconds = (
             SPECULATIVE_CANDIDATE_FIT_BUDGET_SECONDS
@@ -562,6 +580,7 @@ def candidate_fit_session(workspace=None, *, budget_seconds=None):
             else DEFAULT_CANDIDATE_FIT_BUDGET_SECONDS
         )
     session = CandidateFitSession(workspace, budget_seconds=budget_seconds)
+    session.automatic_final_budget = automatic_final_budget
     token = _CURRENT.set(session)
     try:
         yield session

@@ -266,6 +266,16 @@ def contact_conditioned_articulation_reference(reference, pinned, targets, names
         # foot pin is an exact point anchor here; the ankle follows from the
         # conditioned foot vector and must not be promoted to an XYZ pin.
         active = full_sole & pins[:, toe_i]
+        # Native material constraints need no XYZ pin. Their episodes are on
+        # the fit clock, not the original video patch clock.
+        from .contact_interpolation import _stationary_feco_sole
+        material_plant = _stationary_feco_sole(evidence, side)
+        track = ((evidence.get('_nativeFootMaterialTracks') or {}).get(side) or {})
+        fit_clock = material_plant and len(track.get('active', ())) == len(source)
+        native = _native_fullsole_reference_normals(
+            evidence, side, np.arange(len(source)) if fit_clock else indices, len(source))
+        if native is not None and fit_clock:
+            active |= valid & native[2]
         if not np.any(valid):
             report[side] = {
                 'conditionedFrameCount': 0,
@@ -287,14 +297,14 @@ def contact_conditioned_articulation_reference(reference, pinned, targets, names
             continue
         source_ankle = source[active, ankle_i]
         target_vector = contacts[active, toe_i] - contacts[active, ankle_i]
+        unpinned = ~pins[active, toe_i]
+        target_vector[unpinned] = (source[active, toe_i] - source_ankle)[unpinned]
         vectors = target_vector
         native_owned = np.zeros(int(active.sum()), dtype=bool)
         qualified = np.zeros(int(active.sum()), dtype=bool)
         fallback = {}
         invariant_residual = 0.
         native_frame = None
-        native = _native_fullsole_reference_normals(
-            evidence, side, indices, len(source))
         if native is not None:
             world_normal, forward_component, owned_all = native
             native_owned = owned_all[active]

@@ -4867,6 +4867,56 @@ def _foot_chain_local_mask(problem, active):
     return local
 
 
+def _floor_offset_seed(problem, initial, bounds, local, deadline, subdivisions):
+    """Correct persistent sole bias without changing frame-to-frame controls."""
+    from scipy.optimize import minimize
+
+    pose = slice(0, problem.pose_size)
+    channels = np.flatnonzero(local[pose].reshape(problem.count, -1).all(axis=0))
+    channels = channels[(channels >= 3) & (channels < 3 + 3 * len(problem.joints))]
+    if not channels.size:
+        return None
+
+    def shifted(offset):
+        value = initial.copy()
+        value[pose].reshape(problem.count, -1)[:, channels] += offset
+        return value
+
+    def minimum(offset):
+        return problem.hard_contract_margins(shifted(offset), subdivisions=4).ravel()
+
+    limit = bounds[pose].reshape(problem.count, -1)[:, channels]
+    start = initial[pose].reshape(problem.count, -1)[:, channels]
+    limits = list(zip((-limit - start).max(axis=0), (limit - start).min(axis=0)))
+    if any(low > high for low, high in limits):
+        return None
+    offset = np.zeros(len(channels))
+    for _ in range(5):
+        base = minimum(offset)
+        floor = np.array([label.endswith("_native_floor") for label in problem.labels])
+        rows = np.flatnonzero((base < 0.) | (np.resize(floor, base.shape) & (base < .05)))
+        if not np.isfinite(base).all():
+            return None
+        if np.all(base >= 0.):
+            candidate = shifted(offset)
+            dense = problem.hard_contract_margins(candidate, subdivisions=subdivisions)
+            return candidate if np.all(dense >= 0.) else None
+        jac = []
+        for delta in np.eye(len(offset)) * 1e-4:
+            if monotonic() >= deadline:
+                return None
+            jac.append((minimum(offset + delta)[rows] - base[rows]) / 1e-4)
+        matrix = np.asarray(jac).T
+        result = minimize(lambda x: (x-offset) @ (x-offset), offset, jac=lambda x: 2 * (x-offset),
+                          bounds=limits, method="SLSQP",
+                          constraints={"type": "ineq", "jac": lambda x: matrix,
+                                       "fun": lambda x: base[rows] + matrix @ (x - offset) - .002})
+        if not result.success:
+            return None
+        offset = result.x
+    return None
+
+
 def _support_first_restoration(problem, initial, bounds, active, base, deadline,
                                evidence, *, subdivisions,
                                proposal_subdivisions=None,
@@ -5414,6 +5464,18 @@ def _solve_observed_trajectory_in_process(problem, initial, bounds, deadline, *,
         admission_reserve = 2. * evidence.totals["hard_initial_admission"] + 1.
         optimization_deadline = deadline - admission_reserve
         restored = initial[active].copy()
+        failed = np.flatnonzero(np.any(initial_hard < 0., axis=0))
+        if (not coarse_seed and len(failed) and np.isfinite(initial_hard).all()
+                and all(problem.labels[i].endswith("_native_floor") for i in failed)
+                and optimization_deadline - monotonic() > 25.):
+            with evidence.phase("constant_floor_offset"):
+                now = monotonic()
+                seed = _floor_offset_seed(
+                    problem, initial, bounds, _foot_chain_local_mask(problem, active),
+                    now + min(20., (optimization_deadline - now) * .2), hard_subdivisions)
+                if seed is not None:
+                    restored = seed[active].copy()
+                    initial_hard = hard_margins(restored)
         if not np.all(np.isfinite(initial_hard) & (initial_hard >= 0.)):
             if coarse_seed:
                 # This separate non-admission lane cannot overwrite the

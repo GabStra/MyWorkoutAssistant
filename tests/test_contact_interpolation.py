@@ -2305,7 +2305,11 @@ def test_native_lowest_admissible_batch_a_b_a_is_stateless():
     assert not np.array_equal(first_a, first_b)
 
 
-def test_build_native_tracks_merges_contiguous_observed_toe_with_qualified_forefoot(monkeypatch):
+@pytest.mark.parametrize('heel_source,expected_role', [
+    (None, 'forefoot'), ('visible_heel', 'forefoot'), ('heel_unobserved', 'full_sole'),
+])
+def test_build_native_tracks_merges_contiguous_observed_toe_with_qualified_forefoot(
+        monkeypatch, heel_source, expected_role):
     """Contiguous observed stationary forefoot boundaries merge with qualified stationary forefoot."""
     from exercise_motion_pkg import contact_constraints
     from exercise_motion_pkg.contact_interpolation import build_native_foot_contact_tracks
@@ -2322,7 +2326,7 @@ def test_build_native_tracks_merges_contiguous_observed_toe_with_qualified_foref
     points[5, 3, 0] += 0.009
     pinned = np.zeros((count, len(names)), dtype=bool)
     pinned[:, names.index('right_foot')] = True
-    side_axes = {'right': np.repeat([[1., 0., 0.]], count, axis=0)}
+    side_axes = {'right': np.repeat([[-1., 0., 0.]], count, axis=0)}
     evidence = {
         'contacts': [
             {
@@ -2352,6 +2356,17 @@ def test_build_native_tracks_merges_contiguous_observed_toe_with_qualified_foref
         contact_constraints, 'qualified_stationary_support_runs',
         lambda ev, side, n: ([qualified_run] if side == 'right' else [], {'runs': []}),
     )
+    if heel_source:
+        evidence.update(
+            sourceVideoSha256='source',
+            fecoContact=dict(version=1, stationary=['right'], fullSole={'right': 'dense_full_contact'},
+                             sourceVideoSha256='source'),
+            footPatchEvidence=dict(feet={'right': dict(
+                states=['toe_only'] * count, pitchReferenceSource=heel_source)}),
+            bodySupportObservation=dict(sourceVideoSha256='source', observation=dict(
+                rightFoot='stationary_full_sole', rightFootSurface='ground',
+                rightFootContactContinuity='continuous', rightFootSurfaceMotion='stationary',
+                rightFootSurfaceOrientation='horizontal')))
     tracks, _ = build_native_foot_contact_tracks(
         {'jointNames': names}, points, pinned, side_axes, evidence,
         geometry, floor=0., cyclic=True,
@@ -2361,6 +2376,26 @@ def test_build_native_tracks_merges_contiguous_observed_toe_with_qualified_foref
     assert episodes[0]['startFrame'] == 0
     assert episodes[0]['endFrame'] == count - 1
     assert episodes[0]['anchorId'] == f'inferred-qualified-stationary:right:0:{count - 1}'
+    assert episodes[0]['regionRole'] == expected_role
+    assert ('soleNormalLocalMeters' in episodes[0]) == (expected_role == 'full_sole')
+    if expected_role == 'full_sole':
+        assert sorted(episodes[0]['barycentric']) == [0., .5, .5]
+    assert episodes[0]['worldXyzObserved'] is False
+    assert evidence['contacts'][1]['contactState'] == 'toe_only'
+
+
+def test_feco_follows_swapped_camera_without_mutating_source():
+    from exercise_motion_pkg.contact_constraints import _swap_support_evidence_sides, rig_feco_contact
+    evidence = {'fecoContact': {'stationary': ['right'], 'fullSole': {'right': 'dense_full_contact'},
+                                'sides': {'right': {'fullFrames': 7}, 'left': {'fullFrames': 0}}}}
+    payload = {'sourceFootSupportEvidence': evidence,
+               'sourcePoseCameraReference': {'camera': {'bilateralAssignment': 'swapped'}}}
+    mapped = _swap_support_evidence_sides(evidence)
+    assert mapped['fecoContact'] == rig_feco_contact(payload)
+    assert mapped['fecoContact']['stationary'] == ['left']
+    assert mapped['fecoContact']['sides']['left']['fullFrames'] == 7
+    assert _swap_support_evidence_sides(mapped) == evidence
+    assert evidence['fecoContact']['stationary'] == ['right']
 
 
 def _reviewed_stance_fixture(world_xyz_observed):

@@ -9791,6 +9791,8 @@ def _build_html(
         sampleSerializedMaterialPhase(track, 0, cyclic, count, 3 + 4 * slots);
       }}
       const object = exportPayload.equipmentConstraints?.sharedObject;
+      const equipmentScene = exportPayload.equipmentConstraints?.scene;
+      if (object && equipmentScene) throw new Error("Legacy sharedObject and procedural equipment scene are mutually exclusive");
       const grasp = object?.inferredGrasp;
       if (grasp) {{
         const keys = ["sourceVideoSha256", "candidateSha256", "clockSha256"];
@@ -9816,6 +9818,7 @@ def _build_html(
       setWearNativeFootGeometry(exportPayload.nativeFootGeometry);
       playbackState = {{ frames, boundsFrames: frames, loopable: exportPayload.loop?.enabled === true,
         sharedObject: exportPayload.equipmentConstraints?.sharedObject ?? null,
+        equipmentScene: equipmentScene ?? null,
         fixedRig: exportPayload.fixedRig ? {{ ...exportPayload.fixedRig,
           _canonicalExecutionForSampling: exportPayload.canonicalExecution
             ?? exportPayload.bakedWearPayload?.canonicalExecution ?? {{}} }} : null,
@@ -10951,6 +10954,29 @@ def _build_html(
         const mesh = wearBuildHumanoid(joints, sides, wearStableBodyAxesByFrame?.[index], playbackState.footRestPitchRadians ?? {{}}, frame.shoeOrientation ?? {{}});
         points.push(...(mesh?.vertices ?? Object.values(joints)));
       }});
+      // Fit the complete clip, including plate edges, pads and fixed anchors.
+      // Use each part separately so a long bar does not inflate the side view.
+      for (const item of playbackState.equipmentScene?.objects ?? []) {{
+        const corners = [];
+        for (const part of item.parts) {{
+          const box = new THREE.Box3().setFromPoints([
+            new THREE.Vector3(...part.start), new THREE.Vector3(...part.end),
+          ]);
+          if (part.shape !== "box") box.expandByScalar(part.radius);
+          for (const x of [box.min.x, box.max.x])
+            for (const y of [box.min.y, box.max.y])
+              for (const z of [box.min.z, box.max.z]) corners.push(new THREE.Vector3(x, y, z));
+        }}
+        for (const pose of item.poses) {{
+          const rotation = new THREE.Quaternion(...pose.quaternionXYZW).normalize();
+          const translation = new THREE.Vector3(...pose.translation);
+          for (const corner of corners) points.push(corner.clone().applyQuaternion(rotation).add(translation));
+        }}
+        if (item.tetherAnchor) {{
+          const anchor = new THREE.Vector3(...item.tetherAnchor);
+          points.push(anchor.clone().addScalar(.05), anchor.clone().addScalar(-.05));
+        }}
+      }}
       bakedMeshFitCache.set(frames, points);
       return points;
     }}
@@ -12637,7 +12663,120 @@ def _build_html(
       }};
     }}
 
+      function updateEquipmentScene(frameTranslation) {{
+        const scenePayload = playbackState.equipmentScene;
+        if (!updateEquipmentScene.groups) updateEquipmentScene.groups = [];
+        const groups = updateEquipmentScene.groups;
+        const valid = scenePayload?.version === 1 && scenePayload.provenance === "inferred"
+          && Array.isArray(scenePayload.objects) && !playbackState.sharedObject;
+        while (groups.length > (valid ? scenePayload.objects.length : 0)) {{
+          const removed = groups.pop();
+          removed.traverse(child => {{
+            child.geometry?.dispose();
+            if (Array.isArray(child.material)) child.material.forEach(material => material.dispose());
+            else child.material?.dispose();
+          }});
+          scene.remove(removed);
+        }}
+        if (!valid) return;
+        const count = playbackState.frames.length;
+        const cursor = playbackState.loopable
+          ? ((frameCursor % count) + count) % count
+          : Math.max(0, Math.min(count - 1, frameCursor));
+        const first = Math.floor(cursor);
+        const last = playbackState.loopable ? (first + 1) % count : Math.min(count - 1, first + 1);
+        const fraction = cursor - first;
+        const interpolateQuaternion = (left, right, amount) => {{
+          const a = new THREE.Quaternion(...left).normalize();
+          const b = new THREE.Quaternion(...right).normalize();
+          if (a.dot(b) < 0) b.set(-b.x, -b.y, -b.z, -b.w);
+          return a.slerp(b, amount);
+        }};
+        // Loaded setup guide colors; the rounded profile defines the edge in 3D.
+        const colorByRole = {{ grip: 0xe1e1e1, weight: 0xfe6a07, frame: 0xe1e1e1,
+          pad: 0xfe6a07, cable: 0xe1e1e1 }};
+        function equipmentGeometry(part) {{
+          if (part.shape === "box") return new THREE.BoxGeometry();
+          if (part.shape === "sphere") return new THREE.SphereGeometry(1, 16, 12);
+          if (!part.profile) return new THREE.CylinderGeometry(1, 1, 1, 12);
+          const rings = part.profile.map(([u, r]) => new THREE.Vector2(r, u - .5));
+          rings.unshift(new THREE.Vector2(0, -.5));
+          rings.push(new THREE.Vector2(0, .5));
+          const lathe = new THREE.LatheGeometry(rings, 24);
+          const geometry = lathe.toNonIndexed();
+          lathe.dispose();
+          geometry.computeVertexNormals();
+          const colors = [];
+          for (let i = 0; i < geometry.attributes.position.count; i += 6) {{
+            const shade = .68 + .32 * Math.abs(geometry.attributes.normal.getY(i));
+            for (let k = 0; k < 6; k++) colors.push(shade, shade, shade);
+          }}
+          geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+          return geometry;
+        }}
+        scenePayload.objects.forEach((item, objectIndex) => {{
+          let group = groups[objectIndex];
+          if (!group) {{
+            group = new THREE.Group();
+            group.userData.parts = [];
+            scene.add(group);
+            groups.push(group);
+          }}
+          if (!Array.isArray(item.poses) || !(item.poses.length === 1 || item.poses.length === count)
+              || !Array.isArray(item.parts)) {{ group.visible = false; return; }}
+          const poses = item.poses.length === 1 ? [item.poses[0], item.poses[0]]
+            : [item.poses[first], item.poses[last]];
+          const translation = new THREE.Vector3(...poses[0].translation)
+            .lerp(new THREE.Vector3(...poses[1].translation), fraction);
+          const rotation = interpolateQuaternion(poses[0].quaternionXYZW, poses[1].quaternionXYZW, fraction);
+          group.position.copy(translation);
+          group.quaternion.copy(rotation);
+          group.visible = true;
+          const parts = [...item.parts];
+          if (item.tetherAnchor) {{
+            const anchor = new THREE.Vector3(...item.tetherAnchor).sub(translation)
+              .applyQuaternion(rotation.clone().invert()).toArray();
+            parts.push({{shape:"cylinder", role:"cable", start:[0,0,0], end:anchor, radius:.006}},
+              {{shape:"sphere", role:"frame", start:anchor, end:anchor,
+                radius:item.kind === "RESISTANCE_BAND" ? .018 : .05}});
+          }}
+          while (group.userData.parts.length > parts.length) {{
+            const old = group.userData.parts.pop();
+            old.geometry.dispose(); old.material.dispose(); group.remove(old);
+          }}
+          parts.forEach((part, partIndex) => {{
+            let mesh = group.userData.parts[partIndex];
+            const sphere = part.shape === "sphere";
+            const profileKey = JSON.stringify([part.shape, part.role, part.profile]);
+            if (!mesh || mesh.userData.profileKey !== profileKey) {{
+              if (mesh) {{ mesh.geometry.dispose(); mesh.material.dispose(); group.remove(mesh); }}
+              mesh = new THREE.Mesh(equipmentGeometry(part), new THREE.MeshBasicMaterial({{
+                color: colorByRole[part.role], toneMapped: false, vertexColors: Boolean(part.profile),
+              }}));
+              mesh.userData.profileKey = profileKey;
+              group.add(mesh);
+              group.userData.parts[partIndex] = mesh;
+            }}
+            const start = new THREE.Vector3(...part.start);
+            const end = new THREE.Vector3(...part.end);
+            const length = start.distanceTo(end);
+            mesh.position.copy(start).lerp(end, 0.5);
+            if (part.shape === "box") {{
+              mesh.scale.copy(end).sub(start);
+              return;
+            }}
+            mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0),
+              length > 1e-12 ? end.clone().sub(start).normalize() : new THREE.Vector3(0, 1, 0));
+            const radius = Number(part.radius);
+            if (Number.isFinite(radius) && radius > 0) {{
+              mesh.scale.set(radius, sphere ? radius : Math.max(length, radius * 0.01), radius);
+            }}
+          }});
+        }});
+      }}
+
       function updateInferredSharedObject(frameTranslation) {{
+        updateEquipmentScene(frameTranslation);
         // Render the independently serialized object, never a hand-following
         // proxy. Markers/segment display inferred local attachment geometry;
         // they do not claim measured dumbbell dimensions.

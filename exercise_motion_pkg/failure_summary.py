@@ -24,7 +24,18 @@ def earliest_actionable_failure(manifest: dict[str, Any]) -> str:
 
     The full manifest stays the evidence; this is only the headline.
     """
-    for result in manifest.get("candidateResults") or []:
+    results = manifest.get("candidateResults") or []
+    for result in results:
+        if not isinstance(result, dict) or result.get("status") != "needs_source_review":
+            continue
+        for failure in result.get("failures") or []:
+            if isinstance(failure, dict):
+                tags = failure.get("reasonTags") or []
+                issue = next((tag for tag in tags if str(tag).startswith(
+                    ("paired_", "distinct_side_actions_"))), None)
+                if issue:
+                    return "Source review: " + issue.replace("_", " ")
+    for result in results:
         if not isinstance(result, dict):
             continue
         status = str(result.get("status") or "")
@@ -33,6 +44,32 @@ def earliest_actionable_failure(manifest: dict[str, Any]) -> str:
         failures = [f for f in result.get("failures") or [] if isinstance(f, dict)]
         first = failures[0] if failures else {}
         reason = str(first.get("message") or first.get("reason") or status)
+        camera_issues = {
+            "source_scene_camera_unverified": "Could not verify a static background",
+            "source_pose_viewpoint_change": "Pose shows a change in viewpoint during the repetition",
+            "source_scene_unstable_camera": "Camera moved during the repetition",
+            "source_cut_scene_transition": "Repetition crosses a camera cut",
+        }
+        for tag in first.get("reasonTags") or []:
+            if tag in camera_issues:
+                return "Source selection: " + camera_issues[tag]
+        source = first.get("evidence")
+        if isinstance(source, dict):
+            for evidence in source.get("candidateEvidence") or []:
+                for key in ("sharedHoldEvidence", "elbowCycleEvidence"):
+                    check = evidence.get(key) if isinstance(evidence, dict) else None
+                    if isinstance(check, dict) and check.get("passed") is False and check.get("reason"):
+                        return "Source review: " + check["reason"].replace("_", " ")
+        fit = first.get("fitFailure")
+        if isinstance(fit, dict) and fit.get("reason"):
+            checks = list(fit.get("failedChecks") or [])
+            if fit.get("phaseReason") and fit.get("reason") == "selected_interval_source_phase_rejected":
+                checks.append(fit["phaseReason"])
+            nested = fit.get("failedPlaybackChecks") or []
+            if nested and "playback" in checks:
+                checks[checks.index("playback")] = "playback: " + ", ".join(nested)
+            detail = f" ({', '.join(checks)})" if checks else ""
+            reason = f"{fit['reason']}{detail}: {reason}"
         details = first.get("details")
         if isinstance(details, list) and details and not first.get("message"):
             reason = f"{reason} ({', '.join(str(d) for d in details[:2])})"
@@ -103,9 +140,29 @@ def earliest_actionable_failure_from_path(path: Path) -> str:
     return earliest_actionable_failure(manifest) if isinstance(manifest, dict) else "No candidate result recorded."
 
 
+def source_recovery_allowed(manifest: dict[str, Any]) -> bool:
+    """Only spend another source turn for evidence failures, never solver or runtime failures."""
+    results = manifest.get("candidateResults") or []
+    return bool(results) and all(
+        isinstance(result, dict)
+        and not any(str(tag).startswith(('paired_', 'distinct_side_actions_'))
+                    for failure in result.get("failures") or [] if isinstance(failure, dict)
+                    for tag in failure.get("reasonTags") or [])
+        and (result.get("failureOwner") == "source_evidence"
+             or result.get("activeStage") in {"source_gate", "source_segment_detection"})
+        and not any(f.get("fitFailure") for f in result.get("failures") or [] if isinstance(f, dict))
+        for result in results
+    )
+
+
 if __name__ == "__main__":
     import sys
 
+    if len(sys.argv) == 3 and sys.argv[2] == "--decision":
+        manifest = latest_attempt_manifest(Path(sys.argv[1])) or {}
+        print(json.dumps(dict(headline=earliest_actionable_failure(manifest),
+                              recover=source_recovery_allowed(manifest))))
+        raise SystemExit(0)
     if len(sys.argv) != 2:
         raise SystemExit("usage: python -m exercise_motion_pkg.failure_summary <selection_manifest.json | bake workspace>")
     print(earliest_actionable_failure_from_path(Path(sys.argv[1])))

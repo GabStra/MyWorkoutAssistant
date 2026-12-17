@@ -16,36 +16,35 @@ internal class SharedObjectPlayback private constructor(
     val localContacts: Map<String, DoubleArray>,
     val capsules: List<Capsule>,
     val inferredHandOrientation: Boolean,
+    val equipmentScene: List<EquipmentObject>,
 ) {
     data class Capsule(val start: DoubleArray, val end: DoubleArray, val radius: Float)
+    data class EquipmentPart(
+        val shape: String,
+        val start: DoubleArray,
+        val end: DoubleArray,
+        val radius: Float,
+        val role: String,
+        val profile: List<DoubleArray>?,
+    )
+    class EquipmentObject(
+        val contacts: Map<String, DoubleArray>,
+        val parts: List<EquipmentPart>,
+        val tetherAnchor: DoubleArray?,
+        val isBand: Boolean,
+        private val poses: List<DoubleArray>,
+        private val cyclic: Boolean,
+    ) {
+        fun sample(cursor: Double, wrap: Boolean): Pose {
+            require(cursor.isFinite() && wrap == cyclic)
+            return if (poses.size == 1) Pose(poses.single()) else sampleKeys(poses, cursor, wrap)
+        }
+    }
 
     fun sample(cursor: Double, wrap: Boolean): Pose {
         require(cursor.isFinite() && wrap == cyclic)
         track?.let { return Pose(it.sample(cursor, wrap)) }
-        val count = keys.size
-        val bounded = if (wrap) ((cursor % count) + count) % count else cursor
-        require(wrap || bounded in 0.0..(count - 1.0))
-        val first = bounded.toInt()
-        val last = if (wrap) (first + 1) % count else minOf(first + 1, count - 1)
-        val alpha = bounded - first
-        val a = keys[first]
-        val b = keys[last]
-        val dot = (3..6).sumOf { a[it] * b[it] }
-        val sign = if (dot < 0.0) -1.0 else 1.0
-        val angle = acos(abs(dot).coerceAtMost(1.0))
-        val sine = sin(angle)
-        val (leftWeight, rightWeight) = if (sine > sqrt(Math.ulp(1.0))) {
-            sin((1.0 - alpha) * angle) / sine to sign * sin(alpha * angle) / sine
-        } else {
-            (1.0 - alpha) to sign * alpha
-        }
-        val transform = DoubleArray(7) { i ->
-            if (i < 3) a[i] * (1.0 - alpha) + b[i] * alpha
-            else a[i] * leftWeight + b[i] * rightWeight
-        }
-        val norm = sqrt((3..6).sumOf { transform[it] * transform[it] })
-        for (i in 3..6) transform[i] /= norm
-        return Pose(transform)
+        return sampleKeys(keys, cursor, wrap)
     }
 
     class Pose(private val transform: DoubleArray) {
@@ -67,9 +66,41 @@ internal class SharedObjectPlayback private constructor(
     }
 
     companion object {
+        private fun sampleKeys(keys: List<DoubleArray>, cursor: Double, wrap: Boolean): Pose {
+            val count = keys.size
+            val bounded = if (wrap) ((cursor % count) + count) % count else cursor
+            require(wrap || bounded in 0.0..(count - 1.0))
+            val first = bounded.toInt()
+            val last = if (wrap) (first + 1) % count else minOf(first + 1, count - 1)
+            val alpha = bounded - first
+            val a = keys[first]
+            val b = keys[last]
+            val dot = (3..6).sumOf { a[it] * b[it] }
+            val sign = if (dot < 0.0) -1.0 else 1.0
+            val angle = acos(abs(dot).coerceAtMost(1.0))
+            val sine = sin(angle)
+            val (leftWeight, rightWeight) = if (sine > sqrt(Math.ulp(1.0))) {
+                sin((1.0 - alpha) * angle) / sine to sign * sin(alpha * angle) / sine
+            } else {
+                (1.0 - alpha) to sign * alpha
+            }
+            val transform = DoubleArray(7) { i ->
+                if (i < 3) a[i] * (1.0 - alpha) + b[i] * alpha
+                else a[i] * leftWeight + b[i] * rightWeight
+            }
+            val norm = sqrt((3..6).sumOf { transform[it] * transform[it] })
+            for (i in 3..6) transform[i] /= norm
+            return Pose(transform)
+        }
+
         fun parse(payload: JsonObject): SharedObjectPlayback? {
             val equipment = payload.get("equipmentConstraints")?.takeUnless { it.isJsonNull } ?: return null
-            val shared = equipment.asJsonObject.get("sharedObject")?.takeUnless { it.isJsonNull } ?: return null
+            val equipmentConstraints = equipment.asJsonObject
+            val sceneElement = equipmentConstraints.get("scene")?.takeUnless { it.isJsonNull }
+            val shared = equipmentConstraints.get("sharedObject")?.takeUnless { it.isJsonNull }
+            require(sceneElement == null || shared == null) { "Legacy sharedObject and equipment scene are mutually exclusive" }
+            if (sceneElement != null) return parseScene(payload, sceneElement.asJsonObject)
+            if (shared == null) return null
             val objectData = shared.asJsonObject
             val phase = objectData.get("materialPhaseTrack")?.asJsonObject
             require(objectData.get("geometryProvenance") == JsonPrimitive("inferred") &&
@@ -141,7 +172,60 @@ internal class SharedObjectPlayback private constructor(
                     Capsule(vector(capsule.get("start"), 3), vector(capsule.get("end"), 3), radius)
                 }.also { require(it.isNotEmpty()) }
             }.orEmpty()
-            return SharedObjectPlayback(track, keys, cyclic, contacts, capsules, grasp != null)
+            return SharedObjectPlayback(track, keys, cyclic, contacts, capsules, grasp != null, emptyList())
+        }
+
+        private fun parseScene(payload: JsonObject, scene: JsonObject): SharedObjectPlayback {
+            require(scene.get("version") == JsonPrimitive(1) &&
+                scene.get("provenance") == JsonPrimitive("inferred"))
+            val frameCount = payload.getAsJsonArray("frames").size()
+            require(frameCount > 0)
+            val loop = payload.getAsJsonObject("loop").getAsJsonPrimitive("enabled")
+            require(loop.isBoolean)
+            val objects = scene.getAsJsonArray("objects").map { element ->
+                val objectData = element.asJsonObject
+                val contactsObject = objectData.getAsJsonObject("contacts")
+                val contacts = contactsObject.entrySet().associate { (name, value) ->
+                    require(name.isNotBlank())
+                    name to vector(value, 3)
+                }
+                val parts = objectData.getAsJsonArray("parts").map { partElement ->
+                    val part = partElement.asJsonObject
+                    val shape = part.getAsJsonPrimitive("shape").asString
+                    require(shape == "cylinder" || shape == "sphere" || shape == "box")
+                    val start = vector(part.get("start"), 3)
+                    val end = vector(part.get("end"), 3)
+                    if (shape == "box") require(start.indices.all { start[it] < end[it] })
+                    if (shape == "sphere") require(start.contentEquals(end)) { "Sphere endpoints must match" }
+                    val radius = number(part.get("radius")).toFloat()
+                    require(radius.isFinite() && radius > 0f)
+                    val role = part.getAsJsonPrimitive("role").asString
+                    require(role in setOf("grip", "weight", "frame", "pad", "cable"))
+                    val profile = part.get("profile")?.asJsonArray?.let { rings ->
+                        require(shape == "cylinder" && rings.size() in 2..32)
+                        rings.map { vector(it, 2) }.also { rows ->
+                            require(rows.first()[0] == 0.0 && rows.last()[0] == 1.0)
+                            require(rows.zipWithNext().all { (a, b) -> a[0] < b[0] })
+                            require(rows.all { it[1] > 0.0 && it[1] <= 1.0 })
+                        }
+                    }
+                    EquipmentPart(shape, start, end, radius, role, profile)
+                }.also { require(it.isNotEmpty()) }
+                val poses = objectData.getAsJsonArray("poses").map { pose ->
+                    val value = pose.asJsonObject
+                    val rotation = vector(value.get("quaternionXYZW"), 4)
+                    val norm = sqrt(rotation.sumOf { it * it })
+                    require(abs(norm - 1) <= 1e-6)
+                    vector(value.get("translation"), 3) + rotation
+                }
+                require(poses.size == 1 || poses.size == frameCount)
+                val anchor = objectData.get("tetherAnchor")?.let { vector(it, 3) }
+                EquipmentObject(
+                    contacts, parts, anchor, objectData.get("kind")?.asString == "RESISTANCE_BAND",
+                    poses, loop.asBoolean,
+                )
+            }.also { require(it.isNotEmpty()) }
+            return SharedObjectPlayback(null, emptyList(), loop.asBoolean, emptyMap(), emptyList(), false, objects)
         }
 
         private fun validateKey(sample: DoubleArray, key: DoubleArray) {

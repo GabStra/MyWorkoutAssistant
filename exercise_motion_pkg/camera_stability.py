@@ -10,7 +10,7 @@ import numpy as np
 from exercise_motion_pkg.segment_detection import DetectionWindow
 
 
-CAMERA_STABILITY_POLICY_VERSION = 4
+CAMERA_STABILITY_POLICY_VERSION = 6
 CAMERA_STABILITY_SAMPLE_FPS = 4.0
 CAMERA_STABILITY_MAX_SAMPLES_PER_SCENE = 48
 CAMERA_STABILITY_MIN_FEATURES = 16
@@ -121,7 +121,7 @@ def analyze_scene_camera_stability(
             cv2_module=cv2_module,
         )
         sampled.append((frame_index, frame_index / fps, gray, mask))
-    if len(sampled) < 2:
+    if len(sampled) != len(sample_indexes):
         return unknown_scene_metrics(scene_window, reason="insufficient_readable_frames")
 
     pair_metrics: list[dict[str, Any]] = []
@@ -159,7 +159,7 @@ def summarize_camera_stability_pairs(
             if isinstance(frame_index, int)
         }
     ) or (len(pair_metrics) + 1 if pair_metrics else 0)
-    if len(valid_pairs) < CAMERA_STABILITY_MIN_VALID_PAIRS:
+    if len(valid_pairs) < CAMERA_STABILITY_MIN_VALID_PAIRS or len(valid_pairs) != len(pair_metrics):
         return {
             **unknown_scene_metrics(scene_window, reason="insufficient_background_tracks"),
             "sampledFrameCount": sampled_frame_count,
@@ -197,6 +197,8 @@ def summarize_camera_stability_pairs(
     p90_zoom = percentile(zoom_changes, 90)
     net_rotation = abs(sum(signed_rotations))
     net_zoom = abs(sum(signed_zoom_changes))
+    peak_rotation = float(np.max(np.abs(np.cumsum(signed_rotations))))
+    peak_zoom = float(np.max(np.abs(np.cumsum(signed_zoom_changes))))
     sustained_pan = (
         median_translation >= 0.004
         and maximum_translation_excursion >= 0.035
@@ -208,11 +210,11 @@ def summarize_camera_stability_pairs(
     unstable = sustained_pan or sustained_rotation or sustained_zoom or strong_step_motion
     moderate = not unstable and (
         p90_translation >= 0.012
-        or net_translation >= 0.02
+        or maximum_translation_excursion >= 0.02
         or p90_rotation >= 0.60
-        or net_rotation >= 0.75
+        or peak_rotation >= 0.75
         or p90_zoom >= 0.01
-        or net_zoom >= 0.02
+        or peak_zoom >= 0.02
     )
     classification = "unstable" if unstable else "moderate" if moderate else "stable"
     reasons: list[str] = []
@@ -253,6 +255,8 @@ def summarize_camera_stability_pairs(
         "medianRotationDegrees": round(median_rotation, 4),
         "p90RotationDegrees": round(p90_rotation, 4),
         "netRotationDegrees": round(net_rotation, 4),
+        "peakRotationDegrees": round(peak_rotation, 4),
+        "peakLogScaleChange": round(peak_zoom, 6),
         "medianLogScaleChange": round(median_zoom, 6),
         "p90LogScaleChange": round(p90_zoom, 6),
         "netLogScaleChange": round(net_zoom, 6),
@@ -307,6 +311,80 @@ def camera_background_feature_mask(
     bottom = max(top + 1, min(height, int(math.ceil(y2 + padding_y))))
     cv2_module.rectangle(mask, (left, top), (right, bottom), 0, -1)
     return mask
+
+
+def pose_viewpoint_evidence(window, pose_payload, source_offset_seconds=0.):
+    """Infer a fixed view from stable projected landmarks, not limb motion.
+
+    Synchronized persistent changes across three independent body levels
+    indicate a viewpoint break, not necessarily which object moved. When
+    support moves or the perspective is ambiguous, defer to scene evidence.
+    """
+    rows = {}
+    for sample in (pose_payload or {}).get("dominantPoseSamples", []):
+        t = first_float(sample.get("timeSeconds"))
+        if t is None:
+            continue
+        t -= source_offset_seconds
+        if not window.start_seconds - .001 <= t <= window.end_seconds + .001:
+            continue
+        points = sample.get("keypoints") or {}
+        try:
+            row = np.asarray([points[side + "_" + joint] for joint in ("shoulder", "hip", "ankle")
+                              for side in ("left", "right")], dtype=float)
+        except (KeyError, TypeError, ValueError):
+            continue
+        if (row.shape == (6, 3) and np.isfinite(row).all() and np.min(row[:, 2]) >= .5
+                and np.all((row[:, :2] >= 0.) & (row[:, :2] <= 1.))):
+            rows[t] = row[:, :2]
+    if len(rows) < 6:
+        return None
+    times = np.asarray(sorted(rows))
+    positions = np.stack([rows[t] for t in times])
+    widths = np.abs(positions[:, ::2, 0] - positions[:, 1::2, 0])
+    evidence = {"sceneIndex": window.index, "method": "pose_viewpoint",
+                "sampledFrameCount": len(times), "status": "analyzed"}
+    # A window on either side of the change avoids treating one bad detection
+    # or a left/right label flip as a change of view.
+    for index in range(3, len(times) - 2):
+        if times[index] - times[index-1] > .5:
+            continue
+        before = widths[max(0, index-4):index]
+        after = widths[index:index+4]
+        a, b = np.median(before, axis=0), np.median(after, axis=0)
+        delta = b - a
+        noise = np.maximum(np.ptp(before, axis=0), np.ptp(after, axis=0))
+        if (np.all(delta > 0) or np.all(delta < 0)) and np.all(
+                np.abs(delta) > np.maximum.reduce([.15 * np.maximum(a, b), 1.5 * noise,
+                                                    np.full(3, .006)])):
+            return {**evidence, "classification": "unstable", "passed": False,
+                    "rejectionReasons": ["source_pose_viewpoint_change"],
+                    "changeSeconds": round(float(times[index]), 3),
+                    "widthsBefore": a.tolist(), "widthsAfter": b.tolist()}
+    gaps = np.diff(np.r_[window.start_seconds, times, window.end_seconds])
+    # Positive pose evidence requires both fixed supports and consistent torso
+    # foreshortening. Crouching or curling need not keep the body center fixed.
+    if (np.max(gaps) <= .5 and np.max(np.ptp(positions[:, -2:], axis=0)) <= .025
+            and np.all(np.ptp(widths, axis=0) <= np.maximum(.008, .22 * np.median(widths, axis=0)))
+            and np.max(np.median(widths, axis=0)) >= .025):
+        return {**evidence, "classification": "stable", "passed": True, "rejectionReasons": []}
+    return None
+
+
+def exact_pose_camera_mask(pose):
+    """Exclude the moving subject using clip-local, normalized joint bounds."""
+    samples = []
+    if (pose or {}).get("coordinateSpace") == "normalized_image_xy":
+        for frame in pose.get("frames", []):
+            points = [xy for key, xy in frame.get("joints", {}).items()
+                      if frame.get("jointConfidence", {}).get(key, 0) > .3]
+            if points and frame.get("sourceTimeSec") is not None:
+                xs, ys = zip(*[point[:2] for point in points])
+                samples.append({"timeSeconds": frame["sourceTimeSec"],
+                                "keypoints": {key: [*xy[:2], frame["jointConfidence"].get(key, 0)]
+                                              for key, xy in frame["joints"].items()},
+                                "bbox": [min(xs), min(ys), max(xs), max(ys)]})
+    return {"dominantPoseSamples": samples}
 
 
 def nearest_pose_bbox(
@@ -462,8 +540,8 @@ def unknown_scene_metrics(scene_window: DetectionWindow, *, reason: str) -> dict
         "endSeconds": round(scene_window.end_seconds, 3),
         "status": "unknown",
         "classification": "unknown",
-        "passed": True,
-        "rejectionReasons": [],
+        "passed": False,
+        "rejectionReasons": ["source_scene_camera_unverified"],
         "reason": reason,
     }
 

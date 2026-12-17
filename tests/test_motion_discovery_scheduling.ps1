@@ -41,7 +41,7 @@ if (-not $splitPlacementFunction) { throw 'Missing verified exclusive GPU placem
 . ([scriptblock]::Create($splitPlacementFunction.Extent.Text))
 foreach ($functionName in @(
     'Get-ArgumentArraySha256', 'Get-DiscoverySemanticArgumentArraySha256', 'Get-ObjectProperty', 'Resolve-WaveSourceSelectionPolicyVersion',
-    'Set-DiscoveryArgumentValue', 'Write-CanonicalSourceTurnCursor', 'Set-BoundedSourceRecoveryDiscovery', 'Add-DiscoveryTurnUsage'
+    'Set-DiscoveryArgumentValue', 'Get-RecoverySuitableTarget', 'Write-CanonicalSourceTurnCursor', 'Set-BoundedSourceRecoveryDiscovery', 'Add-DiscoveryTurnUsage'
 )) {
     $functionAst = $ast.Find({ param($node)
         $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and
@@ -255,8 +255,8 @@ $cappedRecoveryWave = [pscustomobject]@{
     attempts = @([pscustomobject]@{ candidateKey = 'failed-window'; videoId = 'failed-video' })
 } }
 if (-not (Set-BoundedSourceRecoveryDiscovery -WorkItem $cappedRecovery -WaveState $cappedRecoveryWave -CandidateBudget 48 -TimeBudgetSeconds 180) -or
-    $cappedRecovery.candidateReviewTargetSuitableCount -ne 1) {
-    throw 'An explicit suitable-candidate maximum must still bound recovery selection.'
+    $cappedRecovery.candidateReviewTargetSuitableCount -ne 2) {
+    throw 'One attempted video plus one allowed new suitable video must give a target of two.'
 }
 Remove-Item -LiteralPath $initialRecoveryWorkspace -Recurse -Force
 

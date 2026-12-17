@@ -701,7 +701,9 @@ def source_requirements(
     phases = contract.get('requiredPhases') or []
     context = contract.get('motionContext') or {}
     definition = context.get('exerciseDefinition') or {}
-    if ((contract.get('completionMode') in {'stable_hold', 'active_travel'} or len(phases) >= 3)
+    if ((contract.get('completionMode') in {'stable_hold', 'active_travel'} or len(phases) >= 3
+         or (contract.get('completionMode') == 'alternating_pair'
+             and contract.get('requiredPhasesAuthority') == 'contract_proposal'))
             and definition.get('definingAction')
             and contract.get('requiredPhasesAuthority') not in {'structured_definition', 'trusted'}):
         # Inferred sequence/entry checklists cannot add obligations to a reviewed action.
@@ -1572,18 +1574,92 @@ def verified_source_pair_execution_unit(payload: dict[str, Any]) -> dict[str, An
     return unit
 
 
+def paired_grip_question():
+    """Observe grip independently of the requested exercise and its name."""
+    choices = ["palms_in_toward_thighs", "palms_forward_or_up", "palms_back_or_down",
+               "mixed", "obscured_or_uncertain"]
+    properties = {name: {"type": "string", "enum": choices}
+                  for name in ("initial", "between", "final")}
+    prompt = ("Classify both hands at rest in each of these three photos in order. "
+              "Inspect the visible dumbbell ends and handle direction relative to the body. "
+              "When the handles run front to back alongside the thighs, palms face inward. "
+              "When the handles run across the body, use the fingers and knuckles to distinguish "
+              "palms facing forward from palms facing back. Do not infer grip from a presumed exercise. "
+              "If the hands disagree choose mixed; if not visible choose obscured_or_uncertain.")
+    return prompt, {"type": "object", "additionalProperties": False,
+                    "required": list(properties), "properties": properties}
+
+
+def shared_hold_requirement(contract):
+    from .contract_authority import shared_dumbbell_hold
+    hold = shared_dumbbell_hold((contract or {}).get("motionContext"))
+    if not hold:
+        return None
+    return {"id": "shared_hold", "description": "both_hands_on_one_dumbbell",
+            "fixedAboveChest": any(term in hold for term in (
+                "above the chest", "over the chest", "above your chest", "over your chest"))}
+
+
+def paired_hold_question() -> tuple[str, dict[str, Any]]:
+    """Describe the visible implements without giving the reviewer the target."""
+    properties = {
+        "grip": {"type": "string", "enum": [
+            "both_hands_on_one_dumbbell", "separate_weights", "one_hand_only", "other", "unresolved"]},
+        "position": {"type": "string", "enum": [
+            "stays_above_chest", "moves_relative_to_chest", "other", "unresolved"]},
+    }
+    schema = {"type": "object", "additionalProperties": False,
+              "properties": properties, "required": list(properties)}
+    return ("Inspect the hands and weights in every image in chronological order. Distinguish "
+            "two ends of one weight from two separately gripped weights. Classify the grip "
+            "across the entire sequence and the weight position relative to the person's chest. "
+            "If hidden or unclear, use unresolved. " + json.dumps(schema), schema)
+
+
+def paired_cycle_requirements(contract: dict[str, Any]) -> list[dict[str, Any]]:
+    """Bind the pair review to the approved action, not an inferred phase checklist."""
+    rows = source_requirements(contract, [])
+    context = contract.get("motionContext") or {}
+    definition = context.get("exerciseDefinition") or {}
+    action = str(definition.get("definingAction") or contract.get("definingAction") or "").casefold()
+    hold = shared_hold_requirement(contract)
+    if hold:
+        rows.append(hold)
+    # Only an explicit sustained grip constrains the resting hand. A rotational
+    # instruction (e.g. supinating during the lift) must not acquire this rule.
+    if contract.get("playbackMode") != "once" and (
+            (context.get("primaryEquipment") or {}).get("type") == "DUMBBELLS"
+            or "dumbbell" in action):
+        for phrase, expected in (("palms up", "palms_forward_or_up"),
+                                 ("supinated", "palms_forward_or_up"),
+                                 ("neutral grip", "palms_in_toward_thighs"),
+                                 ("palms down", "palms_back_or_down")):
+            if f"{phrase} throughout" in action:
+                rows.append({"id": "resting_grip", "description": expected})
+                break
+    if (contract.get('completionMode') == 'alternating_pair'
+            and not any(row['id'].startswith('phase_') for row in rows)):
+        # These are measured interval roles, not additional exercise requirements.
+        rows.extend([{'id': 'phase_1', 'description': 'prescribed excursion', 'orderedRole': True},
+                     {'id': 'phase_2', 'description': 'prescribed return', 'orderedRole': True}])
+    return rows
+
+
 def paired_cycle_semantic_question(requirements: list[dict[str, Any]]) -> tuple[str, dict[str, Any]]:
     """Review code-enumerated member actions and side coverage, never infer sides from signal sign."""
     phases = [row['description'] for row in requirements if row['id'].startswith('phase_')]
     if len(phases) != 2 or len(set(phases)) != 2:
         raise ValueError('A paired return unit needs two distinct reviewed actions')
     action = next(row['description'] for row in requirements if row['id'] == 'action')
-    qualifiers = [row['description'] for row in requirements if row['id'].startswith('variant_')]
+    qualifiers = {row['id']: row['description'] for row in requirements if row['id'].startswith('variant_')}
     properties = {f'{member}_{interval}_action': {'type': 'string', 'enum': [*phases, 'unresolved']}
                   for member in ('first', 'second') for interval in ('earlier', 'later')}
     properties.update({f'{member}_action_visibility': {'type': 'string',
                        'enum': ['supported', 'contradicted', 'unresolved']}
                        for member in ('first', 'second')})
+    # Completing both sides does not prove a specific grip, stance or implement.
+    properties.update({key: {'type': 'string', 'enum': ['supported', 'contradicted', 'unresolved']}
+                       for key in qualifiers})
     properties['required_side_coverage'] = {'type': 'string', 'enum': [
         'distinct_required_sides', 'same_side', 'not_required', 'unresolved']}
     schema = {'type': 'object', 'additionalProperties': False,
@@ -1595,8 +1671,11 @@ def paired_cycle_semantic_question(requirements: list[dict[str, Any]]) -> tuple[
               'not the intervening transition: the transition must be independently observed as a '
               'continuous source interval. Code owns these exposures, '
               'their order and measured return timing. For each member choose the visible action '
-              'from start to excursion and excursion to return. Judge the full reviewed action '
-              'for EACH member. Separately judge whether the reviewed qualifiers require both '
+              'from start to excursion and excursion to return. Each member is one side, '
+              'not the entire pair. Assess each variant separately over its prescribed scope. '
+              'For a condition required throughout, inspect the resting side and both returns '
+              'as well as each excursion. A change contradicts it; unclear visibility is unresolved. '
+              'Separately judge whether the reviewed qualifiers require both '
               'sides and whether DISTINCT required sides are visibly demonstrated. Repeated '
               'same-side actions, opposite image motion, PCA sign and an unseen body side do '
               'not establish distinct-side coverage. Use unresolved for ambiguity. Do not output '
@@ -1614,14 +1693,37 @@ def resolve_paired_cycle_semantics(payload: Any, requirements: list[dict[str, An
     except (ValueError, StopIteration):
         return {'passed': False, 'memberActionsPassed': [False, False],
                 'distinctRequiredSideCoverage': False}
+    expected_grip = next((row["description"] for row in requirements if row["id"] == "resting_grip"), None)
+    grip_passed = True
+    hold = next((row for row in requirements if row["id"] == "shared_hold"), None)
+    if hold and isinstance(payload, dict):
+        payload = dict(payload)
+        observation = payload.pop("sharedHold", None)
+        grip_passed = (isinstance(observation, dict) and set(observation) == {"grip", "position"}
+                       and observation["grip"] == hold["description"]
+                       and (not hold["fixedAboveChest"] or observation["position"] == "stays_above_chest"))
+    if expected_grip and isinstance(payload, dict):
+        payload = dict(payload)
+        observations = payload.pop("restingGrip", None)
+        grip_passed = grip_passed and observations == dict.fromkeys(paired_grip_question()[1]["required"], expected_grip)
     valid = isinstance(payload, dict) and set(payload) == set(schema['properties'])
     if valid:
         valid = all(value in schema['properties'][key]['enum'] for key, value in payload.items())
-    phases = {row['description'] for row in requirements if row['id'].startswith('phase_')}
-    members = [bool(valid and payload[f'{member}_action_visibility'] == 'supported'
-                    and {payload[f'{member}_earlier_action'], payload[f'{member}_later_action']} == phases)
-               for member in ('first', 'second')]
-    return {'passed': bool(all(members) and payload.get('required_side_coverage') == 'distinct_required_sides'),
+    phases = [row for row in requirements if row['id'].startswith('phase_')]
+    expected = [row['description'] for row in phases]
+
+    def complete(member):
+        if not valid or payload[f'{member}_action_visibility'] != 'supported':
+            return False
+        observed = [payload[f'{member}_{part}_action'] for part in ('earlier', 'later')]
+        return observed == expected if phases[0].get('orderedRole') else set(observed) == set(expected)
+
+    members = [complete(member) for member in ('first', 'second')]
+    variants = [row['id'] for row in requirements if row['id'].startswith('variant_')]
+    variants_passed = valid and grip_passed and all(payload[key] == 'supported' for key in variants)
+    return {'passed': bool(all(members) and variants_passed
+                           and payload.get('required_side_coverage') == 'distinct_required_sides'),
+            'variantRequirementsPassed': variants_passed,
             'memberActionsPassed': members,
             'distinctRequiredSideCoverage': bool(valid and payload['required_side_coverage'] == 'distinct_required_sides')}
 

@@ -611,7 +611,7 @@ def grounded_material_target(material_points, normal, plane_offset):
 
 def _bind_native_material_episode(vertices, triangles, points, side_axes, active_frames,
                                   ankle_i, foot_i, role, normal, plane_offset,
-                                  side_geometry, side, *, vertical_only=False):
+                                  side_geometry, side, *, vertical_only=False, center_forefoot=False):
     """Bind one exact material triangle across a contiguous active frame run."""
     from .body_surface_geometry import (native_shoe_region_candidates,
                                         select_native_shoe_material_point)
@@ -620,6 +620,14 @@ def _bind_native_material_episode(vertices, triangles, points, side_axes, active
     candidates = native_shoe_region_candidates(
         vertices, triangles, points[:, ankle_i], points[:, foot_i],
         side_axes, active_frames, role)
+    if center_forefoot:
+        # A complete planted sole is not a single lowest corner of a tilted
+        # reconstruction. Use the same anatomical location on both sides.
+        from .support_geometry import _NATIVE_SHOE_SOLE_RING_VERTICES
+        edge = _NATIVE_SHOE_SOLE_RING_VERTICES[-2:]
+        candidates = [(i, np.isin(face, edge).astype(float) * .5)
+                      for i, face in enumerate(triangles)
+                      if all(vertex in face for vertex in edge)]
     binding = select_native_shoe_material_point(
         vertices, triangles, candidates, active_frames, normal, plane_offset)
     triangle_index = binding['triangleIndex']
@@ -848,6 +856,57 @@ def _native_visible_rolling_interval_ids(evidence, side, count):
     return result
 
 
+def _stationary_feco_sole(evidence, side):
+    """Resolve an unmeasured heel, never overwrite a measured pivot or lift."""
+    receipt = evidence.get('fecoContact') or {}
+    digest = evidence.get('sourceVideoSha256')
+    patch = ((evidence.get('footPatchEvidence') or {}).get('feet') or {}).get(side) or {}
+    observation = evidence.get('bodySupportObservation') or {}
+    observed = observation.get('observation') or {}
+    states = set(patch.get('states') or ())
+    return bool(
+        digest and receipt.get('sourceVideoSha256') == digest
+        and receipt.get('version') == 1
+        and side in receipt.get('stationary', ())
+        and side in receipt.get('fullSole', {})
+        and observation.get('sourceVideoSha256') == digest
+        and observed.get(side + 'Foot') == 'stationary_full_sole'
+        and observed.get(side + 'FootSurface') == 'ground'
+        and observed.get(side + 'FootContactContinuity') == 'continuous'
+        and observed.get(side + 'FootSurfaceMotion') == 'stationary'
+        and observed.get(side + 'FootSurfaceOrientation') == 'horizontal'
+        and not evidence.get('elevatedSupportSurfaces')
+        and not (((evidence.get('feet') or {}).get(side) or {}).get('returningAnkleLiftSampleRange'))
+        and not states.intersection({'airborne', 'heel_only'})
+        and ('toe_only' not in states or patch.get('pitchReferenceSource') == 'heel_unobserved')
+    )
+
+
+def stationary_sole_placement(points, names, evidence, geometry):
+    """For mixed supports, infer the floor and anchor from the same level sole.
+
+    The unsupported foot cannot contribute a second floor estimate. Using a
+    pitched reconstruction toe here would displace the planted ankle when
+    the native sole plane is enforced later in the closed chain.
+    """
+    if not geometry or not (evidence.get('bodySupport') or {}).get('stationaryJoints'):
+        return points, {}
+    sides = [side for side in ('left', 'right') if _stationary_feco_sole(evidence, side)]
+    if len(sides) != 1:
+        return points, {}
+    side = sides[0]
+    if not any(row.get('jointName') == side + '_foot'
+               and row.get('surfaceKind') == 'ground' and row.get('contactMotion') == 'stationary'
+               and not row.get('verticalOnly') and row.get('startRatio') == 0
+               and row.get('endRatio') == 1 for row in evidence.get('contacts', [])):
+        return points, {}
+    from .feco_contact import condition_reference
+    level = condition_reference(points, names, geometry, sides)
+    forward = level[:, names.index(side + '_foot')] - level[:, names.index(side + '_ankle')]
+    lateral = np.cross(forward, [0., 1., 0.])
+    return level, {side: lateral / np.linalg.norm(lateral, axis=1, keepdims=True)}
+
+
 def build_native_foot_contact_tracks(rig, keypoints, pinned_mask, side_axes, evidence,
                                      native_geometry, *, floor=None, rest_pitches=None,
                                      cyclic=False, inferred_rolling=None, inferred_floor_keys=None):
@@ -881,6 +940,8 @@ def build_native_foot_contact_tracks(rig, keypoints, pinned_mask, side_axes, evi
     scale = float(foot_scale_from_pose(points[0], names))
     if not np.isfinite(scale) or scale <= 0.:
         raise ValueError('native contact binding footScale is invalid')
+    points, planted_axes = stationary_sole_placement(points, names, evidence, geometry)
+    side_axes = {**side_axes, **planted_axes}
     tracks = {'version': 2}
     owned = np.zeros_like(pinned)
     episodes_by_side = {}
@@ -1094,6 +1155,12 @@ def build_native_foot_contact_tracks(rig, keypoints, pinned_mask, side_axes, evi
                             active_set.update(range(c_start, c_end + 1))
                             absorbed_indices.add(contact_index)
                             changed = True
+            # A stationary toe anchors one point, not the shoe's plane. Bind
+            # the full material normal when continuous FECO and independent
+            # ground evidence resolve that plane. Keep raw patch states intact.
+            if (group_role == 'forefoot' and len(active_set) == count
+                    and foot_name not in planes and _stationary_feco_sole(evidence, side)):
+                group_role = 'full_sole'
             active_frames = np.asarray(sorted(active_set), dtype=int)
             merged_runs = [
                 {'startFrame': int(seg[0]), 'endFrame': int(seg[-1])}
@@ -1109,7 +1176,9 @@ def build_native_foot_contact_tracks(rig, keypoints, pinned_mask, side_axes, evi
                 binding = _bind_native_material_episode(
                     vertices, triangles, points, current_side_axes,
                     active_frames, ankle_i, foot_i, group_role,
-                    np.asarray(normal, dtype=float), float(plane_offset), side_geometry, side)
+                    np.asarray(normal, dtype=float), float(plane_offset), side_geometry, side,
+                    center_forefoot=(group_role == 'full_sole' and len(active_set) == count
+                                     and _stationary_feco_sole(evidence, side)))
             except (KeyError, TypeError, ValueError):
                 # No qualified material binding: keep the existing evidence
                 # path (height-only or observed rows) instead of guessing.
@@ -1178,6 +1247,10 @@ def build_native_foot_contact_tracks(rig, keypoints, pinned_mask, side_axes, evi
             vertical_only = (contact.get('verticalOnly') is True or
                              (contact.get('contactState') == 'toe_only'
                               and contact.get('verticalOnly') is not False))
+            if (role == 'forefoot' and not vertical_only and ground_contact
+                    and start == 0 and end == count - 1 and foot_name not in planes
+                    and is_stationary_contact(contact) and _stationary_feco_sole(evidence, side)):
+                role = 'full_sole'
             plane = planes.get(foot_name)
             if plane is not None:
                 normal = np.asarray(plane[0], dtype=float)
@@ -1219,7 +1292,9 @@ def build_native_foot_contact_tracks(rig, keypoints, pinned_mask, side_axes, evi
                 binding = _bind_native_material_episode(
                     vertices, triangles, points, current_side_axes, active_frames,
                     ankle_i, foot_i, role, normal, plane_offset, side_geometry, side,
-                    vertical_only=vertical_only)
+                    vertical_only=vertical_only,
+                    center_forefoot=(role == 'full_sole' and not vertical_only and len(run) == count
+                                     and _stationary_feco_sole(evidence, side)))
                 binding.update({
                     'startFrame': run_start, 'endFrame': run_end,
                     'anchorId': anchor_id, 'regionRole': role,

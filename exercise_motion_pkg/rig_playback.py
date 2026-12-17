@@ -1742,6 +1742,11 @@ def validate_rig_playback(payload, *, subdivisions=4, dense_margins_out=None,
         display_shoulder_width=float(np.linalg.norm(
             originals[0, names.index('left_shoulder')] -
             originals[0, names.index('right_shoulder')])))
+    from .equipment_scene import check_scene_contract
+    try:
+        check_scene_contract(payload.get("exerciseMotionContract"), payload.get("equipmentConstraints") or {})
+    except (ValueError, KeyError, TypeError, IndexError) as error:
+        equipment.update(passed=False, sceneContractError=str(error))
     from .support_geometry import validate_support_geometry, validate_supported_shoe_orientation
     from .support_geometry import _inferred_playback_proof, validate_inferred_body_support_playback
     inferred_proof = None
@@ -1804,7 +1809,8 @@ def validate_rig_playback(payload, *, subdivisions=4, dense_margins_out=None,
         payload, points, cursors, floor_limit=PLAYBACK_FLOOR_LIMIT_METERS,
         contact_limit=PLAYBACK_CONTACT_LIMIT_METERS, dense_margins_out=dense_margins,
         _sampled_geometry=dense_material_geometry)
-    feco = (payload.get('sourceFootSupportEvidence') or {}).get('fecoContact')
+    from .contact_constraints import rig_feco_contact
+    feco = rig_feco_contact(payload)
     if feco:
         from .feco_contact import validate_contact
         contact = validate_contact(payload, points, cursors, feco, PLAYBACK_CONTACT_LIMIT_METERS,

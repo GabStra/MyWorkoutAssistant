@@ -94,8 +94,8 @@ FRAME_EDGE_HARD_CUT_JUMP_THRESHOLD = 0.060
 # tilts, zooms, or reframing are rejected.
 FRAME_LAYOUT_SUSTAINED_CAMERA_MOTION_THRESHOLD = 0.010
 FRAME_EDGE_SUSTAINED_CAMERA_MOTION_THRESHOLD = 0.008
-POSE_CAMERA_POLICY_VERSION = 1
-POSE_PERSON_COUNT_POLICY_VERSION = 3
+POSE_CAMERA_POLICY_VERSION = 2
+POSE_PERSON_COUNT_POLICY_VERSION = 4
 POSE_DUPLICATE_BOX_CONTAINMENT_THRESHOLD = 0.98
 POSE_DUPLICATE_KEYPOINT_DISTANCE_RATIO = 0.02
 POSE_DUPLICATE_MIN_COMMON_KEYPOINTS = 6
@@ -241,12 +241,12 @@ def run_yolo_pose_prefilter(
     samples, identity_review = apply_source_identity_review(
         video_path=video_path, model_path=Path(model_path), samples=samples, metadata=metadata,
     )
-    result = score_pose_samples(samples, metadata=metadata, settings=settings)
+    result = score_pose_samples(samples, metadata=metadata, settings=settings, video_path=video_path)
     payload = dict(result.payload)
     payload["personIdentityReview"] = identity_review
     payload["resolvedModelPath"] = model_path
     payload["scanStrategy"] = normalize_pose_scan_strategy(settings.scan_strategy)
-    payload["samplingPolicyVersion"] = 3
+    payload["samplingPolicyVersion"] = 4
     payload["cameraPolicyVersion"] = POSE_CAMERA_POLICY_VERSION
     payload["personCountPolicyVersion"] = POSE_PERSON_COUNT_POLICY_VERSION
     payload["sampledFrameCount"] = len(samples)
@@ -259,6 +259,13 @@ def run_yolo_pose_prefilter(
     payload["device"] = device or "auto"
     payload["batchSize"] = settings.batch_size
     payload["gpuLockWaitSeconds"] = round(gpu_lock_wait_seconds, 3)
+    if (settings.sample_frame_indices is None and payload["scanStrategy"] == "spread"
+            and required_feet_cropped(payload, settings.target_motion_contract)):
+        issue = "required_ground_support_cropped"
+        reasons = dedupe_text([*result.reasons, issue])
+        payload.update(passed=False, score=0., reasons=reasons,
+                       blockingIssues=dedupe_text([*payload.get("blockingIssues", []), issue]))
+        return PosePrefilterResult(passed=False, score=0., reasons=reasons, payload=payload)
     return PosePrefilterResult(
         passed=result.passed,
         score=result.score,
@@ -276,20 +283,66 @@ def pose_camera_review_is_stale(payload: dict[str, Any] | None) -> bool:
     )
 
 
+def retained_discovery_needs_support_replacement(path):
+    payload = json.loads(Path(path).read_text(encoding="utf-8-sig"))
+    for exercise in payload["exercises"]:
+        choices = [item for item in exercise.get("candidates", []) if item.get("status") == "recommended"]
+        if choices and all(required_feet_cropped(
+                (item.get("visionPayload") or {}).get("posePrefilter"), exercise.get("exerciseMotionContract"))
+                for item in choices):
+            return True
+    return False
+
+
+def required_feet_cropped(payload, contract):
+    """Reject clear bottom crops, not temporary occlusion or poor orientation."""
+    if not isinstance(contract, dict) or contract.get("groundContactMode") != "continuous":
+        return False
+    samples = (payload or {}).get("dominantPoseSamples") or []
+    if len(samples) < 8:
+        return False
+    cropped = 0
+    for sample in samples:
+        joints = sample.get("keypoints") or {}
+        if any(joints.get(side + "_ankle") is not None for side in ("left", "right")):
+            return False
+        box = sample.get("bbox") or []
+        if len(box) == 4 and box[3] >= .97:
+            cropped += 1
+    return cropped >= .9 * len(samples)
+
+
+def missing_window_person_evidence(payload: dict[str, Any] | None) -> bool:
+    """A best-window count cannot attest to a different cut on a mixed timeline."""
+    if not isinstance(payload, dict):
+        return False
+    timeline = payload.get("timelineSourceIntegrity") or {}
+    samples = payload.get("dominantPoseSamples") or []
+    return ((timeline.get("maxSignificantPersonCount") or 0) > 1
+            and (not samples or any(not isinstance(row, dict) or "personCount" not in row
+                                    for row in samples)))
+
+
 def refresh_legacy_spread_pose_evidence(
     payload: dict[str, Any] | None, *, video_path: Path, output_dir: Path,
     exercise_name: str, contract: dict[str, Any] | None,
 ) -> dict[str, Any] | None:
-    """Refresh hidden-1-FPS discovery evidence locally without rediscovery."""
-    if (not isinstance(payload, dict) or payload.get("samplingPolicyVersion") in (2, 3)
-            or normalize_pose_scan_strategy(payload.get("scanStrategy")) != "spread"
-            or float(payload.get("sampleFps") or 0.) <= 1.):
+    """Re-measure sparse discovery tracks on retained media, never interpolate them."""
+    if not isinstance(payload, dict):
+        return payload
+    fps = float(payload.get("sampleFps") or 0.)
+    legacy = (payload.get("samplingPolicyVersion") not in (2, 3, 4)
+              and normalize_pose_scan_strategy(payload.get("scanStrategy")) == "spread" and fps > 1.)
+    samples = payload.get("dominantPoseSamples") or []
+    sparse = bool(samples) and 0 < fps <= 2.
+    if not (legacy or sparse or missing_window_person_evidence(payload)):
         return payload
     from .stage_cache import cache_key, cached_paths
     settings = PosePrefilterSettings(
         model=str(payload.get("model") or "yolo26x-pose.pt"),
-        sample_fps=float(payload["sampleFps"]),
-        max_seconds=float(payload.get("maxSeconds", 32.)), scan_strategy="spread",
+        sample_fps=max(4., fps),
+        max_seconds=max(float(payload.get("maxSeconds", 32.)), 48. if sparse else 0.),
+        scan_strategy="spread",
         target_exercise_name=exercise_name, target_motion_contract=contract,
     )
     key = cache_key(vars(settings), [video_path, Path(__file__)])
@@ -326,12 +379,15 @@ def dominant_pose_samples_payload(
                 clamp_unit(float(point[1]) / height),
                 clamp_unit(float(point[2])),
             ]
-        if not keypoints:
+        # A second box is still blocking evidence if its joints are occluded.
+        person_count = significant_person_count(sample, metadata=metadata)
+        if not keypoints and person_count < 2:
             continue
         x1, y1, x2, y2 = detection.bbox
         payload.append(
             {
                 "timeSeconds": float(sample.time_seconds),
+                "personCount": person_count,
                 "confidence": clamp_unit(float(detection.confidence)),
                 "bbox": [
                     clamp_unit(float(x1) / width),
@@ -621,11 +677,34 @@ def tensor_like_to_list(value: Any) -> Any:
     return value
 
 
+def screen_discovery_camera_windows(video_path, candidates, pose_payload):
+    """Check background motion, not the athlete's bounding-box stability."""
+    from .camera_stability import analyze_video_scene_camera_stability, pose_viewpoint_evidence
+    from .segment_detection import DetectionWindow
+
+    windows = [DetectionWindow(i, item["startSeconds"], item["endSeconds"])
+               for i, item in enumerate(candidates)]
+    scenes = {window.index: pose_viewpoint_evidence(window, pose_payload) for window in windows}
+    ambiguous = [window for window in windows if scenes[window.index] is None]
+    if ambiguous:
+        report = analyze_video_scene_camera_stability(
+            video_path, scene_windows=ambiguous, pose_payload=pose_payload)
+        scenes.update({scene["sceneIndex"]: scene for scene in report["scenes"]})
+    for index, item in enumerate(candidates):
+        scene = scenes.get(index) or {}
+        item["cameraViewpointEvidence"] = {
+            key: value for key, value in scene.items() if key != "pairs"}
+        if scene.get("classification") != "stable" or scene.get("passed") is not True:
+            reasons = scene.get("rejectionReasons") or ["source_scene_camera_unverified"]
+            item["blockingIssues"] = dedupe_text([*item.get("blockingIssues", []), *reasons])
+
+
 def score_pose_samples(
     samples: list[PoseSample],
     *,
     metadata: BasicVideoMetadata,
     settings: PosePrefilterSettings,
+    video_path: Path | None = None,
 ) -> PosePrefilterResult:
     if not samples:
         return empty_pose_prefilter_result("pose_prefilter_no_samples")
@@ -698,6 +777,11 @@ def score_pose_samples(
                 if eligible:
                     break
             refined_window_seconds /= 2.0
+    if (eligible and video_path is not None and settings.sample_frame_indices is None
+            and normalize_pose_scan_strategy(settings.scan_strategy) == "spread"):
+        screen_discovery_camera_windows(video_path, eligible, {
+            "dominantPoseSamples": dominant_pose_samples_payload(samples, metadata=metadata)})
+        eligible = [item for item in eligible if not item.get("blockingIssues")]
     from .source_observability import observability_ranking_adjustment
     best = max(eligible or scored, key=lambda item: float(item["score"])
                + observability_ranking_adjustment(item.get("reconstructionObservability")))
@@ -749,6 +833,7 @@ def score_pose_samples(
         "bodyScaleRatio": best["bodyScaleRatio"],
         "cropSafety": best["cropSafety"],
         "cameraStability": best["cameraStability"],
+        "cameraViewpointEvidence": best.get("cameraViewpointEvidence"),
         "motionStrength": best["motionStrength"],
         "activeJointVisibility": best["activeJointVisibility"],
         "activeChainVisibility": best["activeChainVisibility"],
@@ -867,6 +952,7 @@ def pose_valid_chunks_from_scored_windows(
                 "minRequiredJointsVisible": int(window.get("minRequiredJointsVisible", 0)),
                 "p10RequiredJointsVisible": float(window.get("p10RequiredJointsVisible", 0.0)),
                 "sourceWindowIntegrity": window.get("sourceWindowIntegrity"),
+                "cameraViewpointEvidence": window.get("cameraViewpointEvidence"),
                 "targetMotionObservability": window.get("targetMotionObservability"),
                 "qualityIssues": list(window.get("qualityIssues", [])),
                 "recoveredBlockingIssues": list(window.get("recoveredBlockingIssues", [])),
@@ -979,7 +1065,12 @@ def pose_sample_frame_step(
 ) -> int:
     if settings.sample_fps <= 0.0:
         return 1
-    return max(1, int(round(metadata.fps / max(settings.sample_fps, 0.1))))
+    # Rounding 23.976/2 to 12 spaces observations 500.5 ms apart,
+    # breaking every contiguous run at the phase validator's 500 ms limit.
+    stride = round(metadata.fps / max(settings.sample_fps, 0.1))
+    if settings.sample_fps >= 2.:
+        stride = min(stride, math.floor(metadata.fps * .5))
+    return max(1, stride)
 
 
 def resolve_pose_model_path(model: str) -> str:

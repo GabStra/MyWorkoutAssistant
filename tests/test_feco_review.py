@@ -77,3 +77,38 @@ def test_contact_requires_heel_and_forefoot_at_each_sample_and_rejects_sliding(m
     vertices['right'].fill(0.)
     vertices['left'][4, :, 2] = .01
     assert not check()['passed']
+
+
+def test_feco_elevated_knee_conflict_survives_material_inference_without_erasing_direct_evidence():
+    from exercise_motion_pkg import feco_contact
+    from exercise_motion_pkg.contact_constraints import qualified_stationary_support_runs
+
+    bound = {'sourceVideoSha256': 'clip'}
+    joints = {'right_knee': [.4, .45], 'right_ankle': [.2, .46], 'left_ankle': [.3, .8]}
+    pose = dict(bound, coordinateSpace='normalized_image_xy', frames=[
+        {'joints': joints, 'jointConfidence': dict.fromkeys(joints, .9)} for _ in range(6)])
+    receipt = dict(bound, checkpoint=feco_contact.CHECKPOINT, version=1,
+                   poseDigest=feco_contact._digest(pose), fullSole={'left': 'dense_full_contact'},
+                   sides={'left': {'regionalCounts': [[30, 35, 91]] * 6},
+                          'right': {'regionalCounts': [[0, 0, 8]] * 6}})
+    toe = dict(jointName='right_foot', surfaceKind='ground',
+               source='exact_visual_contact_and_independent_stationary_toe')
+    support = dict(bound, feet={'right': {'continuousSupport': False}}, contacts=[toe],
+                   bodySupport=dict(bound, status='confirmed', stationaryJoints=['right_knee']),
+                   bodySupportObservation=dict(bound, observation={'rightKneeContactSurface': 'bench'}),
+                   fecoContact=receipt)
+    payload = dict(sourcePoseReference=pose, sourceFootSupportEvidence=support,
+                   nativeFootGeometry={'available': True})
+    receipt['sides']['right']['regionalCounts'][1] = [0, 0, 91]
+    feco_contact.reconcile_ground_support(payload)
+    assert support['contacts'] == [toe]
+    receipt['sides']['right']['regionalCounts'][1] = [0, 0, 8]
+    support['visibleContactEvidence'] = {'observed': True}
+    feco_contact.reconcile_ground_support(payload)
+    assert support['contacts'] == [toe]
+    del support['visibleContactEvidence']
+    feco_contact.reconcile_ground_support(payload)
+    assert support['contacts'] == []
+    assert support['feet']['right']['groundContactConflict']['rejectedContacts'] == [toe]
+    runs, diagnostic = qualified_stationary_support_runs(support, 'right', 6)
+    assert not runs and diagnostic['reason'] == 'elevated_ankle_at_supported_knee'

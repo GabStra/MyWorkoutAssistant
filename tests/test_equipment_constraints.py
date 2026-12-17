@@ -385,3 +385,65 @@ def test_body_supported_rigid_bar_grip_inferred_from_stable_source_spacing():
     untouched = calibrated_grip_constraint(independent_payload, stable, names)
     assert untouched['handRelationship'] == 'none'
 
+
+
+def test_independent_implements_are_bound_before_fit_and_survive_placement():
+    from exercise_motion_pkg.equipment_scene import bind_scene
+    from exercise_motion_pkg.scene_placement import normalize_scene_placement
+
+    payload = accepted_payload()
+    payload['exerciseMotionContract'] = {
+        'motionContext': {'primaryEquipment': {'type': 'DUMBBELLS'}},
+        'handRelationship': 'independent',
+    }
+    names = payload['jointNames']
+    points = np.array([[f['joints'][name] for name in names] for f in payload['frames']])
+    payload['equipmentConstraints'] = bind_scene(
+        payload, points, names, {'handRelationship': 'independent'})
+    placed = normalize_scene_placement(payload)
+    assert 'scenePlacement' in placed
+    serialized = json.loads(json.dumps(placed))
+    assert validate_rig_playback(serialized)['equipment']['scene']['passed']
+    items = serialized['equipmentConstraints']['scene']['objects']
+    assert [list(item['contacts']) for item in items] == [['left_hand'], ['right_hand']]
+    items[1]['poses'][2]['translation'][0] += .05
+    assert not validate_rig_playback(serialized)['equipment']['passed']
+    del serialized['equipmentConstraints']['scene']
+    assert not validate_rig_playback(serialized)['equipment']['passed']
+
+
+def test_posterior_bench_and_independent_weights_constrain_the_solve_and_replay():
+    from scipy.spatial.transform import Rotation
+    from exercise_motion_pkg.equipment_scene import (
+        SceneRows, bind_scene, check_scene_contract, solved_equipment,
+    )
+
+    payload = accepted_payload()
+    contract = {
+        'motionContext': {'primaryEquipment': {'type': 'DUMBBELLS'}},
+        'bodySupportDiscoveryHints': {'required': [{'surface': 'bench', 'region': 'torso'}]},
+    }
+    names = payload['jointNames']
+    body = np.array([payload['frames'][0]['joints'][name] for name in names])
+    points = np.tile(Rotation.from_euler('z', 70, degrees=True).apply(body), (7, 1, 1))
+    bound = bind_scene({'exerciseMotionContract': contract}, points, names,
+                       {'handRelationship': 'independent'})
+
+    def grid(equipment, solving=False):
+        return SceneRows(equipment['scene'], names, np.arange(7), 7, True, solving=solving)
+
+    solver = grid(bound, True)
+    assert len(solver.pads) == 2 and len(solver.free) == 2
+    assert grid(bound).validate(points, None)['passed']
+    lifted = points.copy()
+    lifted[:, :, 1] += .06
+    assert np.linalg.norm(solver.residual(lifted)) > np.linalg.norm(solver.residual(points))
+    # Centering the weights on the new grip cannot conceal a loss of support.
+    submitted = solved_equipment(bound, lifted, names)
+    assert grid(submitted).validate(lifted, None)['maximumPadContactErrorMeters'] > .04
+    collided = points.copy()
+    collided[:, names.index('right_hand')] = collided[:, names.index('left_hand')]
+    assert solver.residual(collided).min() < -.01
+    submitted['scene']['objects'].pop()
+    with pytest.raises(ValueError, match='incomplete posterior bench'):
+        check_scene_contract(contract, submitted)

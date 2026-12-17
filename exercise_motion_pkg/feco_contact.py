@@ -91,6 +91,75 @@ def missing_bilateral_evidence(payload):
     return False
 
 
+def reconcile_ground_support(payload):
+    """Resolve source-space support before scene inference, retaining the raw observations."""
+    support = payload.get('sourceFootSupportEvidence') or {}
+    receipt = support.get('fecoContact') or {}
+    pose = payload.get('sourcePoseReference') or {}
+    digest = pose.get('sourceVideoSha256')
+    body = support.get('bodySupport') or {}
+    observed = support.get('bodySupportObservation') or {}
+    if (not (payload.get('nativeFootGeometry') or payload.get('sourceFootMarkerPrior'))
+            or not isinstance(receipt.get('fullSole'), dict)
+            or not digest or support.get('motionSpaceMapping') or body.get('status') != 'confirmed'
+            or any(row.get('sourceVideoSha256') != digest for row in (support, body, observed, receipt))
+            or pose.get('coordinateSpace') != 'normalized_image_xy' or missing_bilateral_evidence(payload)):
+        return
+    answer = observed.get('observation') or {}
+    feet = support.get('feet') or {}
+    frames = pose.get('frames') or []
+    for side, other in (('left', 'right'), ('right', 'left')):
+        knee, ankle, opposite = side + '_knee', side + '_ankle', other + '_ankle'
+        record = feet.get(side) or {}
+        # A dense sole mask plus independent, full-duration stationary ankle
+        # and toe tracks establishes a plant even when one ankle sample jitters.
+        if (receipt.get('fullSole', {}).get(side) == 'dense_full_contact'
+                and side not in receipt.get('stationary', [])
+                and answer.get(side + 'FootSurfaceMotion') == 'stationary'
+                and any(row.get('contactMotion') == 'stationary'
+                        and row.get('startRatio') == 0 and row.get('endRatio') == 1
+                        and row.get('sampleCount') == len(frames)
+                        for row in record.get('contactIntervals', []))
+                and any(row.get('jointName') == side + '_foot'
+                        and row.get('startRatio') == 0 and row.get('endRatio') == 1
+                        and row.get('source') == 'exact_visual_contact_and_independent_stationary_toe'
+                        for row in support.get('contacts', []))):
+            receipt.setdefault('stationary', []).append(side)
+            receipt.setdefault('stationaryBasis', {})[side] = 'dense_sole_and_stationary_ankle_and_toe'
+        if (len(frames) < 6 or knee not in body.get('stationaryJoints', [])
+                or answer.get(side + 'KneeContactSurface') not in ('bench', 'raised_surface')
+                or record.get('contactIntervals') or record.get('continuousSupport')
+                or side in receipt['fullSole'] or other not in receipt['fullSole']
+                or support.get('visibleContactEvidence') or support.get('stationarySoleIntervalReview')):
+            continue
+        # A stationary toe pixel does not prove a ground contact. Require the
+        # entire limb to be at the supported knee level, well above the other
+        # ankle, and no loaded FECO region at any exposure (91 toe vertices).
+        counts = receipt['sides'][side]['regionalCounts']
+        if not all(row and len(row) == 3 and row[0] == row[1] == 0 and 2 * row[2] < 91
+                   for row in counts):
+            continue
+        def raised(frame):
+            joints = frame.get('joints') or {}
+            if not all(frame.get('jointConfidence', {}).get(k, 0) > .5 and k in joints
+                       for k in (knee, ankle, opposite)):
+                return False
+            y = joints[ankle][1]
+            return joints[opposite][1] - y > max(.1, 2 * abs(joints[knee][1] - y))
+
+        if not all(raised(frame) for frame in frames):
+            continue
+        contacts = support.get('contacts', [])
+        rejected = [item for item in contacts if item.get('jointName') == side + '_foot'
+                    and item.get('surfaceKind') == 'ground'
+                    and item.get('source') == 'exact_visual_contact_and_independent_stationary_toe']
+        if not rejected:
+            continue
+        record['groundContactConflict'] = dict(reason='elevated_ankle_at_supported_knee',
+                                               rejectedContacts=rejected, sourceVideoSha256=digest)
+        support['contacts'] = [item for item in contacts if item not in rejected]
+
+
 def condition_reference(points, names, native, sides):
     """Keep the original shin, foot length and yaw; infer only load-bearing pitch."""
     result = points.copy()

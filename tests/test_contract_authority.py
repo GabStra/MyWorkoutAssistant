@@ -445,3 +445,42 @@ def test_single_dumbbell_discovery_rechecks_legacy_reviews_once():
     assert calls == ["demo"]
     other = module.ExerciseEntry(exercise_id="other", slug="other", name="Dumbbell Incline Press")
     assert module.candidate_has_debug_review_payload(candidate, exercise=other)
+
+
+def test_reviewed_shared_dumbbell_hold_overrides_proposal_but_needs_pose_and_visual_evidence():
+    from exercise_motion_pkg import bake_and_rank as bake
+    from exercise_motion_pkg.equipment_constraints import declared_hand_relationship
+    from exercise_motion_pkg.source_evidence import paired_cycle_requirements, resolve_paired_cycle_semantics
+
+    definition = {"review": {"status": "approved"}, "completionMode": "alternating_pair",
+                  "definingAction": "Hold one dumbbell above the chest with both hands. Alternate legs."}
+    context = {"primaryEquipment": {"type": "DUMBBELL"}, "exerciseDefinition": definition}
+    contract = {"exerciseName": "Single Dumbbell Dead Bug", "motionContext": context,
+                "handRelationship": "single", "completionMode": "alternating_pair",
+                "definingAction": definition["definingAction"], "advisoryText": "Old proposal",
+                "requiredPhases": ["Extend opposite arm and leg"], "requiredPhasesAuthority": "contract_proposal"}
+    assert declared_hand_relationship(contract) == "rigid_pair"
+    assert bake.movement_topology_from_contract(contract) is None
+    assert "one working arm" not in module.single_dumbbell_naming_requirement(contract["exerciseName"], context)
+    requirements = paired_cycle_requirements(contract)
+    hold = next(row for row in requirements if row["id"] == "shared_hold")
+    answer = {"required_side_coverage": "distinct_required_sides"}
+    for member in ("first", "second"):
+        answer.update({member + "_earlier_action": "prescribed excursion",
+                       member + "_later_action": "prescribed return",
+                       member + "_action_visibility": "supported"})
+    assert not resolve_paired_cycle_semantics(answer, requirements)["passed"]
+    answer["sharedHold"] = {"grip": "both_hands_on_one_dumbbell", "position": "stays_above_chest"}
+    assert resolve_paired_cycle_semantics(answer, requirements)["passed"]
+    answer["sharedHold"]["grip"] = "separate_weights"
+    assert not resolve_paired_cycle_semantics(answer, requirements)["passed"]
+
+    joints = {side + "_" + joint: [0., y, 0.] for side in ("left", "right")
+              for joint, y in (("shoulder", 1.), ("hip", 0.), ("wrist", 2.))}
+    frames = [{"joints": deepcopy(joints), "jointConfidence": dict.fromkeys(joints, .9)} for _ in range(8)]
+    assert bake._shared_hold_evidence(frames, hold)["passed"]
+    for frame in frames[2:5]:
+        frame["joints"]["right_wrist"][0] = 1.6
+    assert bake._shared_hold_evidence(frames, hold)["reason"] == "shared_hold_wrists_separated"
+    definition["review"]["status"] = "proposed"
+    assert declared_hand_relationship(contract) == "single"

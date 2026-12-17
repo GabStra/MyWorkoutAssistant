@@ -10,7 +10,7 @@ from exercise_motion_pkg.acceptance import invalidate_retained_acceptance
 from exercise_motion_pkg.preview import write_baked_preview_html
 
 
-def refit(selected: Path, output: Path):
+def refit(selected: Path, output: Path, *, fit_input: Path | None = None):
     selected, output = selected.resolve(), output.resolve()
     if output.exists() or selected in output.parents or output.name != 'selected':
         raise ValueError('Use a new exercise workspace ending in /selected')
@@ -30,6 +30,22 @@ def refit(selected: Path, output: Path):
     if hashlib.sha256(video.read_bytes()).hexdigest() != pose['sourceVideoSha256']:
         raise ValueError('Retained video and pose differ')
     contract = payload['exerciseMotionContract']
+    if fit_input is not None:
+        source = json.loads(fit_input.read_bytes())['payload']
+        prior = bake.validate_artifact_state(source['artifactState'], movement_payload=source)
+        def frame_clock(item):
+            return [(frame['sourceFrameIndex'], frame['sourceTimeSec'], frame.get('inferenceFrameIndex'))
+                    for frame in item['frames']]
+        if (source.get('fixedRig') or source.get('exerciseMotionContract') != contract
+                or source.get('sourcePoseReference') != pose or frame_clock(source) != frame_clock(payload)
+                or not prior['terminal'] or prior['artifactClass'] != bake.CYCLIC_REBAKE
+                or any(prior['selectionEvidence'][key] != state['selectionEvidence'][key]
+                       for key in ('fullClipBake', 'cycleSelection'))):
+            raise ValueError('Pre-fit input does not match the retained source cycle')
+        payload = source
+        state = prior
+    elif payload.get('fixedRig'):
+        raise ValueError('A fitted rig requires the matching pre-fit capture via --fit-input')
     capture = output.parent / 'retained-refit'
     (capture / 'input').mkdir(parents=True, exist_ok=False)
     shutil.copyfile(video, capture / 'input/selected_segment.mp4')
@@ -99,9 +115,11 @@ def render_for_review(selected: Path, output: Path):
     for key in ('packagedSkeletonReviewParity', 'packagedArtifactClass', 'packagedArtifactState',
                 'selectedSkeletonIdentity', 'packagedWearSkeletonPath'):
         entry.pop(key, None)
+    # A retained backup still records the original selection directory.
+    recorded = Path(entry['selectedWearSkeletonPath']).parent
     for key, value in list(entry.items()):
-        if isinstance(value, str) and value.startswith(str(selected)):
-            entry[key] = str(output) + value[len(str(selected)):]
+        if isinstance(value, str) and Path(value).parent in (selected, recorded):
+            entry[key] = str(output / Path(value).name)
     entry['artifactState'] = fitted['artifactState']
     ranking = entry['ranking']['payload']
     for key in list(ranking):
@@ -118,5 +136,6 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('selected', type=Path)
     parser.add_argument('output', type=Path)
+    parser.add_argument('--fit-input', type=Path)
     args = parser.parse_args()
-    refit(args.selected, args.output)
+    refit(args.selected, args.output, fit_input=args.fit_input)

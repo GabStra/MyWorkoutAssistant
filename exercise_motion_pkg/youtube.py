@@ -92,6 +92,7 @@ from exercise_motion_pkg.pose_prefilter import (
     POSE_CAMERA_POLICY_VERSION,
     YoloDeviceUnavailableError,
     normalize_yolo_cuda_device,
+    missing_window_person_evidence,
     pose_camera_review_is_stale,
     release_yolo_pose_cuda_memory,
     run_yolo_pose_prefilter,
@@ -280,6 +281,30 @@ def youtube_failure_is_forbidden(message: str) -> bool:
     return "http error 403" in str(message).casefold()
 
 
+@lru_cache(maxsize=1)
+def _youtube_ipv4_fallback() -> bool:
+    """Avoid exhausting the search deadline on unreachable AAAA records."""
+    import socket
+    try:
+        addresses = socket.getaddrinfo("www.youtube.com", 443, type=socket.SOCK_STREAM)
+        first = {}
+        for family, _, _, _, address in addresses:
+            first.setdefault(family, address)
+        if socket.AF_INET6 not in first or socket.AF_INET not in first:
+            return False
+        for family in (socket.AF_INET6, socket.AF_INET):
+            try:
+                with socket.socket(family, socket.SOCK_STREAM) as probe:
+                    probe.settimeout(1.0)
+                    probe.connect(first[family])
+                return family == socket.AF_INET
+            except OSError:
+                continue
+    except OSError:
+        pass
+    return False
+
+
 def download_youtube(
     url: str,
     output_dir: Path,
@@ -334,6 +359,8 @@ def download_youtube(
                     )
                 ),
             )
+            if _youtube_ipv4_fallback():
+                options["source_address"] = "0.0.0.0"
             extractor_args = youtube_player_client_extractor_args(player_client)
             if extractor_args is not None:
                 options["extractor_args"] = extractor_args
@@ -457,6 +484,7 @@ def build_youtube_preview_ytdlp_command(
         sys.executable,
         "-m",
         "yt_dlp",
+        *(["--force-ipv4"] if _youtube_ipv4_fallback() else []),
         "--format",
         format_selector,
         "--output",
@@ -2915,6 +2943,7 @@ def search_youtube(
             sys.executable,
             "-m",
             "yt_dlp",
+            *(["--force-ipv4"] if _youtube_ipv4_fallback() else []),
             "--dump-single-json",
             "--flat-playlist",
             "--skip-download",
@@ -2949,6 +2978,10 @@ def search_youtube(
                         timeout=timeout_seconds,
                     )
             except subprocess.TimeoutExpired as exc:
+                if stale_cached_info is not None:
+                    return merge_youtube_candidate_lists(
+                        cached_variant_candidates, parse_yt_dlp_search_results(stale_cached_info)
+                    )[:max(1, results_per_query)]
                 raise YouTubeSearchError(
                     query,
                     "yt-dlp timed out while searching YouTube.",
@@ -3739,6 +3772,7 @@ def dedupe_reasons(reasons: list[str]) -> list[str]:
 
 
 POSE_PREFILTER_HARD_REJECT_ISSUES = {
+    "required_ground_support_cropped",
     "multiple_people",
     "no_person_detected",
     "low_keypoint_coverage",
@@ -4576,8 +4610,16 @@ def callable_accepts_keyword(callback: Callable[..., Any], keyword: str) -> bool
     return False
 
 
-def single_dumbbell_naming_requirement(exercise_name: str) -> str:
-    """The library owner's explicit one-implement, one-working-arm convention."""
+def _single_dumbbell_policy(exercise: ExerciseEntry) -> int:
+    from .contract_authority import shared_dumbbell_hold
+    return 4 if shared_dumbbell_hold(exercise.motion_context) else 3
+
+
+def single_dumbbell_naming_requirement(exercise_name: str, context=None) -> str:
+    from .contract_authority import shared_dumbbell_hold
+    if shared_dumbbell_hold(context):
+        return ("Reviewed requirement: both hands hold the same single dumbbell. "
+                "Set handRelationship to rigid_pair. Separate weights or one working hand are invalid.\n")
     if normalize_exercise_name(exercise_name).startswith("single dumbbell "):
         return ("Library naming requirement: Single Dumbbell means exactly one dumbbell and one working arm. "
                 "Only one hand grips and moves the dumbbell; the other arm is not a second working arm and may "
@@ -4591,7 +4633,7 @@ def build_exercise_motion_contract_prompt(exercise: ExerciseEntry) -> str:
     return (
         f"Target exercise: {exercise.name}\n"
         f"Authoritative equipment and definition: {context_json}\n"
-        f"{single_dumbbell_naming_requirement(exercise.name)}"
+        f"{single_dumbbell_naming_requirement(exercise.name, exercise.motion_context)}"
         "Classify the requested exercise from its definition, before any video is selected. "
         "Describe only its movement type, natural completion boundary, broad body action, "
         "and implement relationship. Preserve named variants and required accessories. "
@@ -5262,6 +5304,21 @@ def _compile_approved_legacy_body_support(
     return requirements
 
 
+def _project_reviewed_action(contract):
+    """Apply the same definition precedence to newly generated and cached proposals."""
+    from .contract_authority import shared_dumbbell_hold
+    context = contract.get("motionContext") or {}
+    definition = context.get("exerciseDefinition") or {}
+    if shared_dumbbell_hold(context):
+        contract.update(handRelationship="rigid_pair", implementSupportMode="hands_only")
+    if (definition.get("completionMode") == "alternating_pair"
+            and not definition.get("requiredPhases")
+            and contract.get("requiredPhasesAuthority") == "contract_proposal"):
+        contract.pop("requiredPhases", None)
+        contract.pop("movementTopology", None)
+        contract["requiredPhasesAuthority"] = "unresolved"
+
+
 def reconcile_exercise_motion_contract_definition(
     contract: dict[str, Any], exercise: ExerciseEntry,
 ) -> dict[str, Any]:
@@ -5362,6 +5419,7 @@ def reconcile_exercise_motion_contract_definition(
     result["actionDefinitionAuthority"] = "structured_definition"
     result["requiresReturnToStart"] = definition["completionMode"] == "return_to_start"
     result["motionContext"] = exercise.motion_context
+    _project_reviewed_action(result)
     result["advisoryText"] = synthesize_exercise_motion_advisory_text(result)
     return result
 
@@ -6773,7 +6831,11 @@ def exercise_motion_contract_quality_issues(
         contract_text,
     ):
         issues.append("Single Dumbbell contract describes more than one implement")
-    if single_dumbbell_target and (
+    from .contract_authority import shared_dumbbell_hold
+    shared_hold = shared_dumbbell_hold(exercise.motion_context if exercise else contract.get("motionContext"))
+    if shared_hold and contract.get("handRelationship") != "rigid_pair":
+        issues.append("Reviewed two-handed dumbbell hold requires rigid_pair")
+    if single_dumbbell_target and not shared_hold and (
         re.search(
             r"\b(?:two[ -]handed|both hands?|each hand)\b.{0,60}\b(?:grip|hold|use|move|press|row|curl|raise|extend|pull)\b.{0,40}\bdumbbell\b|"
             r"\b(?:grip|hold|use|move|press|row|curl|raise|extend|pull)\b.{0,40}\bdumbbell\b.{0,60}\b(?:with|in)\s+(?:both|two)\s+hands\b|"
@@ -6988,6 +7050,11 @@ def exercise_motion_contract_for_prompt(contract: dict[str, Any] | None) -> dict
         return None
     if not isinstance(contract, dict):
         return None
+    projected = dict(contract)
+    _project_reviewed_action(projected)
+    if projected != contract:
+        projected["advisoryText"] = synthesize_exercise_motion_advisory_text(projected)
+    contract = projected
     advisory_text = cleaned_contract_advisory_text(contract.get("advisoryText"))
     if not advisory_text:
         return None
@@ -7165,7 +7232,7 @@ def exercise_motion_contract_prompt_body(prompt_contract: dict[str, Any]) -> str
     authority = {
         key: field
         for key, field in contract_field_authority(
-            str(prompt_contract.get("exerciseName") or ""), structured
+            str(prompt_contract.get("exerciseName") or ""), structured, motion_context=context
         ).items()
         if field["required"]
     }
@@ -7174,7 +7241,7 @@ def exercise_motion_contract_prompt_body(prompt_contract: dict[str, Any]) -> str
         advisory_text = ""
     return (
         (f"{advisory_text}\n" if advisory_text else "")
-        + f"{single_dumbbell_naming_requirement(str(prompt_contract.get('exerciseName') or ''))}"
+        + f"{single_dumbbell_naming_requirement(str(prompt_contract.get('exerciseName') or ''), context)}"
         "All structured fields are generated advisory expectations unless listed in Field authority, "
         "including carry position and endpoint expectations. "
         "Only explicit target requirements can establish a variant mismatch. "
@@ -7228,7 +7295,7 @@ def build_candidate_semantic_gate_prompt(exercise: ExerciseEntry, candidate: You
         "\"unrequestedVariantTerms\":[string],\"matchedExercise\":string,\"reason\":\"max 6 words\"}. "
         "Use score 0.0 to 1.0 for exact-target confidence; pass only when score >= 0.55 and wrongExercise is false.\n"
         f"Target exercise: {exercise.name}\n"
-        f"{single_dumbbell_naming_requirement(exercise.name)}"
+        f"{single_dumbbell_naming_requirement(exercise.name, exercise.motion_context)}"
         f"Motion context: {json.dumps(exercise.motion_context, ensure_ascii=True, sort_keys=True)}\n"
         f"Candidate title: {candidate.title}\n"
         f"Candidate channel: {candidate.channel or ''}\n"
@@ -8061,10 +8128,10 @@ def run_youtube_candidate_review_batches(
         vision_elapsed += pass_result.vision_elapsed_seconds
         debug_by_key = pass_result.debug_candidates_by_key
         # Stamp only this turn's reviewed inputs, never untouched historical reviews.
-        if single_dumbbell_naming_requirement(exercise.name):
+        if single_dumbbell_naming_requirement(exercise.name, exercise.motion_context):
             for candidate in [*pass_result.ranked, *(debug_by_key.get(item.key()) for item in batch)]:
                 if candidate is not None and isinstance(candidate.vision_payload, dict):
-                    candidate.vision_payload["singleDumbbellNamingPolicyVersion"] = 3
+                    candidate.vision_payload["singleDumbbellNamingPolicyVersion"] = _single_dumbbell_policy(exercise)
         for candidate in pass_result.ranked:
             reviewed_by_key[candidate.key()] = candidate
             debug_by_key[candidate.key()] = candidate
@@ -10113,7 +10180,7 @@ def discover_and_rank_youtube_candidates(
     manifest["ranking"]["candidateDecisionsJsonlPath"] = str(decisions_path)
     manifest["ranking"]["sourceRejectionReviewPolicyVersion"] = 1
     manifest["ranking"]["staticHoldReviewPolicyVersion"] = 1
-    manifest["ranking"]["singleDumbbellNamingPolicyVersion"] = 3
+    manifest["ranking"]["singleDumbbellNamingPolicyVersion"] = 4
     manifest["ranking"]["poseCameraReviewPolicyVersion"] = POSE_CAMERA_POLICY_VERSION
     out_json.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     append_youtube_discovery_progress(
@@ -10148,8 +10215,8 @@ def candidate_has_debug_review_payload(
     candidate: YouTubeCandidate, *, exercise: ExerciseEntry | None = None
 ) -> bool:
     payload = candidate.vision_payload if isinstance(candidate.vision_payload, dict) else {}
-    if (exercise is not None and single_dumbbell_naming_requirement(exercise.name)
-            and payload.get("singleDumbbellNamingPolicyVersion") != 3):
+    if (exercise is not None and single_dumbbell_naming_requirement(exercise.name, exercise.motion_context)
+            and payload.get("singleDumbbellNamingPolicyVersion") != _single_dumbbell_policy(exercise)):
         return False
     if pose_prefilter_review_incomplete(payload.get("posePrefilter")):
         return False
@@ -10160,6 +10227,8 @@ def candidate_has_debug_review_payload(
         and "multiple_people" in pose_prefilter_blocking_issues(pose_payload)
         and pose_payload.get("personCountPolicyVersion") != POSE_PERSON_COUNT_POLICY_VERSION
     ):
+        return False
+    if missing_window_person_evidence(pose_payload):
         return False
     if candidate.status != "recommended" and pose_camera_review_is_stale(payload.get("posePrefilter")):
         return False

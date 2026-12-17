@@ -115,6 +115,10 @@ def _transform_scene(payload, *, placement_override=None):
     else:
         inferred_floor = bool(placement_override.get('floorInferred', inferred_floor))
     result = deepcopy(payload)
+    scene = (result.get('equipmentConstraints') or {}).get('scene') or {}
+    if scene:
+        from .equipment_scene import transform_scene
+        transform_scene(scene, rotation, origin)
     body_support = (result.get('sourceFootSupportEvidence') or {}).get('bodySupport') or {}
     for contact in body_support.get('materialRegionContacts', []):
         contact['planeOffsetMeters'] -= float(origin[1])

@@ -52,3 +52,10 @@ def test_recorded_time_in_the_manifest_beats_file_modification_time(tmp_path):
     write(tmp_path / "attempt_manifests" / "selection_manifest.attempt-01.x.json",
           "2026-12-15T08:00:00+00:00", "current attempt", 1_000_000_000)
     assert earliest_actionable_failure_from_path(tmp_path) == "Reconstruction: current attempt"
+
+
+def test_fit_failure_exposes_nested_playback_checks():
+    fit = {"reason": "validation_failed", "failedChecks": ["jerk", "playback"],
+           "failedPlaybackChecks": ["materialShoes", "canonicalMaterialShoes"]}
+    result = {"status": "failed", "failures": [{"reason": "support_unrepaired", "fitFailure": fit}]}
+    assert "jerk, playback: materialShoes, canonicalMaterialShoes" in headline({"candidateResults": [result]})

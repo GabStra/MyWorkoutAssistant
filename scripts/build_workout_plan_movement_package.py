@@ -888,8 +888,13 @@ def main() -> int:
     finally:
         temporary_output_path.unlink(missing_ok=True)
 
+    # The PowerShell caller matches its requested absolute path. A junction
+    # may resolve to a different string; verify the file before acknowledging it.
+    requested_path = Path(os.path.abspath(args.output_json))
+    if not requested_path.samefile(output_path):
+        raise RuntimeError("Published movement package does not match the requested destination")
     print(
-        f"wrote {output_path} with {attached_count} exercise movement ref attachment(s), "
+        f"wrote {requested_path} with {attached_count} exercise movement ref attachment(s), "
         f"{len(movement_backups)} movement backup(s), "
         f"{skipped_unapproved_count} unapproved result(s) skipped, {warning_count} warning(s)"
     )

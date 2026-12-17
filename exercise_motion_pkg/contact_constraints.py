@@ -109,6 +109,28 @@ def _support_evidence_digest(evidence: dict[str, Any]) -> str:
     ).encode("utf-8")).hexdigest()
 
 
+def remap_feco_sides(receipt):
+    """Express FECO observations in rig space without editing the source receipt."""
+    opposite = {"left": "right", "right": "left"}
+    mapped = dict(receipt)
+    for field in ("sides", "fullSole", "stationaryBasis"):
+        if field in receipt:
+            mapped[field] = {opposite.get(k, k): v for k, v in receipt[field].items()}
+    if "stationary" in receipt:
+        mapped["stationary"] = [opposite.get(k, k) for k in receipt["stationary"]]
+    return mapped
+
+
+def rig_feco_contact(payload):
+    evidence = payload.get("sourceFootSupportEvidence") or {}
+    receipt = evidence.get("fecoContact") or {}
+    camera = (payload.get("sourcePoseCameraReference") or {}).get("camera") or {}
+    mapped = (evidence.get("motionSpaceMapping") or {}).get("bilateralAssignment")
+    if receipt and (camera.get("bilateralAssignment") == "swapped") != (mapped == "swapped"):
+        return remap_feco_sides(receipt)
+    return receipt
+
+
 def _swap_support_evidence_sides(evidence: dict[str, Any]) -> dict[str, Any]:
     """Swap only anatomical labels; the operation is its own inverse."""
     def swap_side(name: str) -> str:
@@ -121,7 +143,9 @@ def _swap_support_evidence_sides(evidence: dict[str, Any]) -> dict[str, Any]:
     def swap_observation_key(key: str) -> str:
         for side in ("left", "right"):
             if key.startswith(side) and key[len(side):] in {
-                "Foot", "FootSurface", "Hand", "HandSurface", "Ankle", "AnkleContactSurface",
+                "Foot", "FootSurface", "FootSurfaceMotion", "FootSurfaceOrientation",
+                "FootContactContinuity", "Hand", "HandSurface", "HandContactSurface", "Ankle", "AnkleContactSurface",
+                "Knee", "KneeContactSurface",
             }:
                 return ("right" if side == "left" else "left") + key[len(side):]
         return key
@@ -138,7 +162,9 @@ def _swap_support_evidence_sides(evidence: dict[str, Any]) -> dict[str, Any]:
                     mapped_key = "right" if key == "left" else "left"
                 elif parent_key == "observation":
                     mapped_key = swap_observation_key(key)
-                if key in joint_fields and isinstance(child, str):
+                if key == "fecoContact" and isinstance(child, dict):
+                    result[key] = remap_feco_sides(child)
+                elif key in joint_fields and isinstance(child, str):
                     result[mapped_key] = swap_side(child)
                 elif key in joint_list_fields and isinstance(child, list):
                     result[mapped_key] = [swap_side(item) if isinstance(item, str) else remap(item)
@@ -1804,6 +1830,11 @@ def qualified_stationary_support_runs(evidence, side, count):
     frame_count = int(count)
     if frame_count <= 0:
         diagnostic['reason'] = 'frame_count_invalid'
+        return [], diagnostic
+    conflict = ((evidence.get('feet') or {}).get(side) or {}).get('groundContactConflict') or {}
+    if (conflict.get('reason') == 'elevated_ankle_at_supported_knee'
+            and conflict.get('sourceVideoSha256') == evidence.get('sourceVideoSha256')):
+        diagnostic['reason'] = conflict['reason']
         return [], diagnostic
     # Region material evidence is independent of ankle stationarity. A rolling
     # toe keeps one stationary material point while the ankle moves, so these

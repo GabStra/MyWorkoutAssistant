@@ -313,3 +313,30 @@ def test_retained_man_maker_false_approval_is_blocked_before_model_replay(tmp_pa
     assert not result['passed']
     assert result['reviewStatus'] == 'incomplete'
     assert 'phase_4' in result['gates']['actionPoseEvidence']['unresolvedRequirementIds']
+
+
+def test_local_bent_arm_reversal_cannot_stand_in_for_reviewed_elbow_extension():
+    from exercise_motion_pkg.source_action_evidence import elbow_cycle_evidence, elbow_cycle_windows
+
+    definition = {"completionMode": "return_to_start",
+                  "definingAction": "Bend both elbows, then extend the elbows."}
+    contract = {"motionContext": {"exerciseDefinition": definition}}
+
+    def frame(index, extended):
+        joints = {side + "_" + name: point for side in ("left", "right")
+                  for name, point in (("shoulder", [.2, .5, 0.]), ("elbow", [.5, .5, 0.]),
+                                      ("wrist", [.8, .5, 0.] if extended else [.4, .8, 0.]))}
+        return {"sourceTimeSec": index / 10, "joints": joints, "jointConfidence": dict.fromkeys(joints, .9)}
+
+    pose = {"coordinateSpace": "normalized_image_xy", "imageWidth": 640, "imageHeight": 360,
+            "frames": [frame(i, i in (0, 1, 7, 8)) for i in range(9)]}
+    assert elbow_cycle_evidence(pose, contract)["passed"]
+    assert list(elbow_cycle_windows(pose)) == [(0., .7)]
+    partial = {**pose, "frames": pose["frames"][2:7]}
+    assert not elbow_cycle_evidence(partial, contract)["passed"]
+    assert not elbow_cycle_evidence({"frames": partial["frames"]}, contract)["passed"]
+    for row in pose["frames"]:
+        row["jointConfidence"]["right_wrist"] = .1
+    assert not elbow_cycle_evidence(pose, contract)["passed"]
+    definition["definingAction"] = "Bend both elbows, then partially extend the elbows."
+    assert not elbow_cycle_evidence(partial, contract)["required"]

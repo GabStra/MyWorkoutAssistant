@@ -1,3 +1,5 @@
+import json
+import os
 import shutil
 import subprocess
 from dataclasses import replace
@@ -31,6 +33,45 @@ def video(tmp_path):
     return path
 
 
+@pytest.fixture()
+def workspace_alias(tmp_path):
+    root = tmp_path / "workspace"
+    root.mkdir()
+    alias = tmp_path / "alias"
+    if os.name == "nt":
+        import _winapi
+        _winapi.CreateJunction(str(root), str(alias))
+    else:
+        alias.symlink_to(root, target_is_directory=True)
+    return alias
+
+
+def test_strict_render_publishes_and_reuses_frames_across_aliases(workspace_alias, video, monkeypatch):
+    from exercise_motion_pkg import bake_and_rank as bake
+
+    output = workspace_alias / "review" / "strict_uniform"
+    window = sd.DetectionWindow(0, 0.0, 3.0)
+    plan = sd.build_strict_decoded_exposure_plan(
+        video_path=video, start_seconds=0.0, end_seconds=3.0, frame_count=8)
+    options = dict(video_path=video, window=window, frame_count=8, strict_exposure_plan=plan,
+                   contact_sheet_tile_width=160, contact_sheet_frames_per_sheet_override=8,
+                   contact_sheet_jpeg_quality=90, crop_empty_borders=True)
+    # Direct extraction also has to work without the workspace launcher.
+    bake._render_video_window_contact_sheet_uncached(output_dir=output, **options)
+    rows = json.loads((output / "contact_sheet_evidence.json").read_text())["selected"]
+    assert len(rows) == 8
+    for row in rows:
+        for key in ("imagePath", "samplePath"):
+            path = Path(row[key])
+            assert path.is_relative_to(output.resolve()) and path.is_file()
+
+    sheets = bake.render_video_window_contact_sheet(output_dir=output, **options)
+    assert sheets and all(path.is_file() for path in sheets)
+    monkeypatch.setattr(bake, "_render_video_window_contact_sheet_uncached",
+                        lambda **kwargs: pytest.fail("alias caused duplicate rendering"))
+    assert bake.render_video_window_contact_sheet(output_dir=output.resolve(), **options) == sheets
+
+
 def _settings(**changes):
     base = sd.DetectionSettings(window_seconds=3.0, overlap_seconds=1.0, frames_per_window=2,
                                 max_frame_width=160, enable_boundary_refinement=False,
@@ -48,9 +89,14 @@ def _detect(video, out, cache, client, settings=None, identity=IDENTITY, exercis
         exercise_name=exercise, client=client, cache_dir=cache, cache_identity=identity)
 
 
-def test_equivalent_requests_run_detection_once_and_rebind_frames(tmp_path, video):
+def test_equivalent_requests_run_detection_once_and_rebind_frames(tmp_path, video, workspace_alias):
     cache, client = tmp_path / "cache", CountingClient()
-    first = _detect(video, tmp_path / "ws1" / "frames", cache, client)
+    first = _detect(video, workspace_alias / "frames", cache, client)
+    # Older receipts stored a logical root alongside physical frame paths.
+    receipt = next(cache.glob("*/meta.json"))
+    meta = json.loads(receipt.read_text())
+    meta["framesRoot"] = str(workspace_alias / "frames")
+    receipt.write_text(json.dumps(meta))
     calls = client.calls
     assert calls > 0 and first.cache["status"] == "miss"
     second = _detect(video, tmp_path / "ws2" / "frames", cache, client)

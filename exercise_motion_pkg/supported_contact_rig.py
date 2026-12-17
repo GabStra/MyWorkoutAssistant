@@ -557,7 +557,7 @@ def _mirrored_legs_are_in_phase(rig, coordinates):
 
 
 def mirrored_leg_coupling_authority(rig, coordinates, native_tracks, execution,
-                                    source_contact_pinned):
+                                    source_contact_pinned, *, phase_reference=None):
     """Source-owned leg that may be mirrored, or ``None`` (fail closed).
 
     Coupling is a post-projection restoration of a declared in-phase mirrored
@@ -606,7 +606,13 @@ def mirrored_leg_coupling_authority(rig, coordinates, native_tracks, execution,
             # Episodes without a currently active frame are still observed
             # articulation somewhere in the clip; never overwrite them.
             return None
-    if not _mirrored_legs_are_in_phase(rig, q):
+    if phase_reference is not None:
+        from .contact_interpolation import mirrored_leg_pairs_in_phase
+        reference = np.asarray(phase_reference, dtype=float)
+        if (reference.shape != (len(q), len(rig.names), 3)
+                or not mirrored_leg_pairs_in_phase(reference, rig.names)):
+            return None
+    elif not _mirrored_legs_are_in_phase(rig, q):
         return None
     return authority
 

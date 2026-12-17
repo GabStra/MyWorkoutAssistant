@@ -49,7 +49,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.gabstra.myworkoutassistant.shared.LighterGray
 import com.gabstra.myworkoutassistant.shared.MediumGray
+import com.gabstra.myworkoutassistant.shared.Orange
 import com.google.android.filament.Camera
 import com.google.android.filament.Engine
 import com.google.android.filament.EntityManager
@@ -3770,6 +3772,78 @@ private fun WearSkeleton.frameAt(cursor: Double): WearSkeletonFrame {
 
 private fun WearSkeleton.appendSharedObject(mesh: GeneratedLowPolyMesh, cursor: Double) {
     val objectPlayback = sharedObject ?: return
+    if (objectPlayback.equipmentScene.isNotEmpty()) {
+        val xAxis = WearSkeletonVec3(1f, 0f, 0f)
+        val yAxis = WearSkeletonVec3(0f, 1f, 0f)
+        val zAxis = WearSkeletonVec3(0f, 0f, 1f)
+        fun cylinder(
+            start: WearSkeletonVec3,
+            end: WearSkeletonVec3,
+            radius: Float,
+            fill: Color,
+            profile: List<DoubleArray>? = null,
+        ) {
+            val up = (end - start).normalizedOr(yAxis)
+            val side = up.cross(if (abs(up.y) < 0.9f) yAxis else zAxis).normalizedOr(xAxis)
+            val depth = side.cross(up)
+            val count = profile?.size ?: 2
+            var previous: List<Int>? = null
+            for (index in 0 until count) {
+                val row = profile?.get(index)
+                val center = start.lerp(end, row?.get(0)?.toFloat() ?: index.toFloat())
+                val r = radius * (row?.get(1)?.toFloat() ?: 1f)
+                val ring = addMeshRing(mesh, center, side, depth, r, r, if (profile == null) 12 else 24)
+                if (previous == null) {
+                    addMeshCap(mesh, ring, fill)
+                } else {
+                    addMeshStrip(mesh, previous, ring, fill)
+                }
+                previous = ring
+            }
+            addMeshCap(mesh, checkNotNull(previous).asReversed(), fill)
+        }
+        for (equipment in objectPlayback.equipmentScene) {
+            val pose = equipment.sample(cursor, loopable)
+            fun point(local: DoubleArray): WearSkeletonVec3 {
+                val (x, y, z) = pose.transformPoint(local)
+                return displayTransform.apply(WearSkeletonVec3(x.toFloat(), y.toFloat(), z.toFloat()))
+            }
+            for (part in equipment.parts) {
+                val start = point(part.start)
+                val end = point(part.end)
+                val fill = when (part.role) {
+                    "weight", "pad" -> Orange
+                    else -> LighterGray
+                }
+                if (part.shape == "sphere") {
+                    addLowPolySphere(mesh, start, yAxis, xAxis, zAxis, part.radius, fill)
+                    continue
+                }
+                if (part.shape == "box") {
+                    fun face(y: Double): List<Int> = listOf(
+                        part.start[0] to part.start[2], part.end[0] to part.start[2],
+                        part.end[0] to part.end[2], part.start[0] to part.end[2],
+                    ).map { (x, z) -> addMeshVertex(mesh, point(doubleArrayOf(x, y, z))) }
+                    val lower = face(part.start[1])
+                    val upper = face(part.end[1])
+                    addMeshCap(mesh, lower, fill)
+                    addMeshStrip(mesh, lower, upper, fill)
+                    addMeshCap(mesh, upper.asReversed(), fill)
+                    continue
+                }
+                cylinder(start, end, part.radius, fill, part.profile)
+            }
+            equipment.tetherAnchor?.let { anchor ->
+                val end = displayTransform.apply(WearSkeletonVec3(
+                    anchor[0].toFloat(), anchor[1].toFloat(), anchor[2].toFloat(),
+                ))
+                cylinder(point(DoubleArray(3)), end, 0.006f, LighterGray)
+                val radius = if (equipment.isBand) 0.018f else 0.05f
+                addLowPolySphere(mesh, end, yAxis, xAxis, zAxis, radius, Orange)
+            }
+        }
+        return
+    }
     val pose = objectPlayback.sample(cursor, loopable)
     val fill = Color(0xFFFFB347)
     fun point(local: DoubleArray): WearSkeletonVec3 {

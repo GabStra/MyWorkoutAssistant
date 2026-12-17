@@ -22679,6 +22679,25 @@ def test_search_youtube_uses_stale_cache_after_transient_403(
     assert [candidate.video_id for candidate in candidates] == ["stale-demo"]
 
 
+def test_youtube_ipv4_fallback_requires_a_working_alternative(monkeypatch):
+    import socket
+    from unittest.mock import MagicMock
+
+    probe = youtube_module._youtube_ipv4_fallback.__wrapped__
+    monkeypatch.setattr(socket, "getaddrinfo", lambda *args, **kwargs: [
+        (family, 0, 0, "", address) for family, address in (
+            (socket.AF_INET6, ("::1", 443)), (socket.AF_INET, ("127.0.0.1", 443)))])
+    factory = MagicMock()
+    monkeypatch.setattr(socket, "socket", factory)
+    connect = factory.return_value.__enter__.return_value.connect
+    connect.side_effect = [None]
+    assert not probe()
+    connect.side_effect = [TimeoutError(), None]
+    assert probe()
+    connect.side_effect = [TimeoutError(), OSError()]
+    assert not probe()
+
+
 def test_search_youtube_marks_subprocess_timeout_as_transient(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -42472,7 +42491,7 @@ def test_kinematic_source_cut_subject_motion_remains_vlm_eligible() -> None:
     assert bake_and_rank_module.source_cut_candidate_eligible_for_vlm(candidate) is True
 
 
-def test_kinematic_source_cut_camera_motion_reaches_exact_review() -> None:
+def test_kinematic_source_cut_camera_motion_blocks_exact_review() -> None:
     candidate = bake_and_rank_module.SourceCutCandidate(
         candidate_id="A",
         window=DetectionWindow(index=0, start_seconds=3.467, end_seconds=7.6),
@@ -42486,7 +42505,7 @@ def test_kinematic_source_cut_camera_motion_reaches_exact_review() -> None:
         chunking={"strategy": "kinematic_cycle", "policy": "cycle_return_to_start"},
     )
 
-    assert bake_and_rank_module.source_cut_candidate_eligible_for_vlm(candidate) is True
+    assert bake_and_rank_module.source_cut_candidate_eligible_for_vlm(candidate) is False
     assert bake_and_rank_module.source_cut_confirmation_candidate_is_eligible(
         {
             "candidateId": "A",
@@ -42496,7 +42515,7 @@ def test_kinematic_source_cut_camera_motion_reaches_exact_review() -> None:
                 "rejectionReasons": ["source_cut_excessive_camera_motion"],
             },
         }
-    ) is True
+    ) is False
 
 
 def test_kinematic_source_cut_washed_out_frame_is_not_vlm_eligible() -> None:
@@ -45659,10 +45678,15 @@ def test_movement_cut_selects_single_motion_coverage_valid_candidate_without_vlm
         skeleton_path,
         [
             (0.00, 0.00),
+            (0.20, 0.00),
             (0.45, 0.18),
+            (0.80, 0.24),
             (1.20, 0.32),
+            (1.40, 0.32),
+            (2.20, 0.24),
             (2.69, 0.18),
             (2.80, 0.00),
+            (3.10, 0.00),
             (3.50, 0.00),
         ],
     )
@@ -46281,7 +46305,7 @@ def test_movement_cut_vlm_shortlist_keeps_one_candidate_requests_with_multiple_i
     assert ranking.payload["selectedCandidateId"] == "C"
 
 
-def test_movement_cut_duration_floor_blocks_short_vlm_candidates(
+def test_movement_cut_duration_estimate_cannot_veto_observed_complete_phase(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -46344,18 +46368,11 @@ def test_movement_cut_duration_floor_blocks_short_vlm_candidates(
     def fake_caption_images(*, frame_paths: list[Path], prompt: str, **_kwargs: object) -> str:
         candidate_ids = re.findall(r"Candidate ([A-Z]+):", prompt)
         reviewed_candidate_ids.extend(candidate_ids)
-        assert candidate_ids == ["B"]
-        return json.dumps(
-            {
-                "candidates": [
-                    source_scorecard_candidate(
-                        "B",
-                        confidence=0.96,
-                        note="Candidate B keeps the full down-and-up repetition.",
-                    )
-                ]
-            }
-        )
+        candidate_id, = candidate_ids
+        return json.dumps({"candidates": [source_scorecard_candidate(
+            candidate_id, confidence=0.96, start_visible=0.25 if candidate_id == "A" else 0.96,
+            note="Start obscured." if candidate_id == "A" else "Visible complete repetition.",
+        )]})
 
     monkeypatch.setattr(
         bake_and_rank_module,
@@ -46379,14 +46396,14 @@ def test_movement_cut_duration_floor_blocks_short_vlm_candidates(
 
     assert result is not None
     ranking, _render_seconds, _vlm_seconds = result
-    assert reviewed_candidate_ids == ["B"]
+    assert reviewed_candidate_ids == ["A", "B"]
     assert ranking.payload is not None
     assert ranking.payload["selectedCandidateId"] == "B"
     assert ranking.payload["selected_section_start_seconds"] == pytest.approx(0.0)
     assert ranking.payload["selected_section_end_seconds"] == pytest.approx(2.8)
-    assert ranking.payload["movementCutMinSelectedDurationSeconds"] == pytest.approx(2.8)
-    assert ranking.payload["movementCutDurationFloorFilteredCount"] == 1
-    assert [candidate["candidateId"] for candidate in ranking.payload["movementCutVlmInputCandidates"]] == ["B"]
+    assert ranking.payload["movementCutMinSelectedDurationSeconds"] is None
+    assert ranking.payload["movementCutDurationFloorFilteredCount"] == 0
+    assert [candidate["candidateId"] for candidate in ranking.payload["movementCutVlmInputCandidates"]] == ["A", "B"]
 
 
 def test_movement_cut_motion_coverage_accepts_tighter_complete_repetition_phase(tmp_path: Path) -> None:
@@ -46403,7 +46420,9 @@ def test_movement_cut_motion_coverage_accepts_tighter_complete_repetition_phase(
             (1.6, 0.00),
             (2.0, 0.00),
             (2.4, 0.40),
+            (2.7, 0.80),
             (2.8, 0.80),
+            (2.9, 0.80),
             (3.2, 0.40),
             (3.6, 0.00),
         ],
@@ -48390,7 +48409,54 @@ def test_background_camera_stability_rejects_pan_that_returns_to_start(tmp_path:
     assert not bake_and_rank_module.source_cut_candidate_eligible_for_vlm(candidate)
 
 
-def test_background_camera_stability_is_fail_open_without_trackable_background(tmp_path: Path) -> None:
+def test_camera_proof_checks_pose_before_tracking_and_scopes_each_child(monkeypatch):
+    from exercise_motion_pkg.pose_prefilter import screen_discovery_camera_windows
+
+    def unexpected_tracking(*args, **kwargs):
+        pytest.fail("A conclusive pose interval does not need background tracking")
+
+    monkeypatch.setattr(bake_and_rank_module, "analyze_video_scene_camera_stability", unexpected_tracking)
+    monkeypatch.setattr(camera_stability_module, "analyze_video_scene_camera_stability", unexpected_tracking)
+    samples = []
+    for i in range(20):
+        scale = 1. if i < 10 else .75
+        points = {side + "_" + joint: [.5 + sign * width * scale, height, .98]
+                  for side, sign in (("left", 1), ("right", -1))
+                  for joint, width, height in (("shoulder", .04, .25), ("hip", .028, .5), ("ankle", .03, .9))}
+        points["left_wrist"] = [.55, .4 + .25 * math.sin(i), .99]
+        samples.append({"timeSeconds": i / 4, "keypoints": points})
+    pose = {"dominantPoseSamples": samples}
+    windows = [DetectionWindow(0, 0., 4.75), DetectionWindow(1, 0., 2.25)]
+    candidates = [dict(startSeconds=w.start_seconds, endSeconds=w.end_seconds) for w in windows]
+    screen_discovery_camera_windows(Path("unused"), candidates, pose)
+    assert candidates[0]["blockingIssues"] == ["source_pose_viewpoint_change"]
+    assert candidates[1]["cameraViewpointEvidence"]["passed"]
+    for window in windows:
+        proof = bake_and_rank_module.source_window_camera_proof(
+            Path("unused"), window, {"status": "ok"}, windows[:1], pose)
+        assert proof["passed"] == (window.index == 1)
+
+
+def test_camera_proof_rejects_reversing_rotation_and_incomplete_background_tracks():
+    window = DetectionWindow(0, 0., 4.)
+    pairs = [dict(status="ok", featureCount=35, inlierCount=35, inlierRatio=1.,
+                  translationRatio=0., translationXRatio=0., translationYRatio=0.,
+                  rotationDegrees=rotation, logScaleChange=0.)
+             for rotation in [.25] * 5 + [-.25] * 5]
+    report = camera_stability_module.summarize_camera_stability_pairs(window, pairs)
+    assert report["netRotationDegrees"] == 0.
+    assert report["passed"] is False
+    for pair in pairs:
+        pair["rotationDegrees"] = 0.
+    pairs[4]["status"] = "insufficient_features"
+    report = camera_stability_module.summarize_camera_stability_pairs(window, pairs)
+    assert report["classification"] == "unknown"
+    validation = {"required": False, "passed": True, "staticCameraProof": report}
+    assert not bake_and_rank_module.exact_source_validation_effectively_passed(validation)
+    assert "source_scene_camera_unverified" in bake_and_rank_module.exact_source_phase_validation_rejection_reasons(validation)
+
+
+def test_background_camera_stability_is_fail_closed_without_trackable_background(tmp_path: Path) -> None:
     video_path = tmp_path / "plain-background.mp4"
     write_camera_stability_test_video(
         video_path,
@@ -48406,7 +48472,7 @@ def test_background_camera_stability_is_fail_open_without_trackable_background(t
 
     scene = report["scenes"][0]
     assert scene["classification"] == "unknown"
-    assert scene["passed"] is True
+    assert scene["passed"] is False
 
 
 def test_background_camera_stability_does_not_treat_local_motion_as_camera_motion() -> None:
@@ -48515,9 +48581,9 @@ def test_background_camera_stability_overrides_whole_frame_motion_only_when_conc
     assert stable["passed"] is True
     assert stable["legacyCameraMotionHeuristicSuppressed"] is True
     assert unknown["passed"] is False
-    assert unknown["rejectionReasons"] == ["source_cut_excessive_camera_motion"]
-    assert moderate["passed"] is True
-    assert moderate["legacyCameraMotionHeuristicSuppressed"] is True
+    assert "source_scene_camera_unverified" in unknown["rejectionReasons"]
+    assert moderate["passed"] is False
+    assert "source_scene_unstable_camera" in moderate["rejectionReasons"]
     unstable = bake_and_rank_module.merge_source_cut_camera_stability(
         visual_integrity, {"classification": "unstable", "passed": False},
     )
@@ -48525,7 +48591,7 @@ def test_background_camera_stability_overrides_whole_frame_motion_only_when_conc
     assert "source_scene_unstable_camera" in unstable["rejectionReasons"]
 
 
-def test_moderate_background_camera_motion_remains_source_eligible() -> None:
+def test_moderate_background_camera_motion_blocks_source_selection() -> None:
     candidate = bake_and_rank_module.SourceCutCandidate(
         candidate_id="A",
         window=DetectionWindow(index=0, start_seconds=0.0, end_seconds=3.0),
@@ -48536,9 +48602,9 @@ def test_moderate_background_camera_motion_remains_source_eligible() -> None:
         ),
     )
 
-    assert candidate.visual_integrity["passed"] is True
-    assert candidate.visual_integrity["rejectionReasons"] == []
-    assert bake_and_rank_module.source_cut_candidate_eligible_for_vlm(candidate) is True
+    assert candidate.visual_integrity["passed"] is False
+    assert "source_scene_unstable_camera" in candidate.visual_integrity["rejectionReasons"]
+    assert bake_and_rank_module.source_cut_candidate_eligible_for_vlm(candidate) is False
 
 
 def test_pyscenedetect_marks_only_windows_crossing_an_internal_scene_boundary(tmp_path: Path) -> None:
@@ -48951,8 +49017,11 @@ def _stub_source_cut_scene_analysis(monkeypatch: pytest.MonkeyPatch) -> None:
     )
     monkeypatch.setattr(
         bake_and_rank_module,
-        "add_source_scene_camera_stability",
-        lambda *args, **kwargs: kwargs.get("scene_detection") or args[0],
+        "analyze_video_scene_camera_stability",
+        lambda *args, **kwargs: {"scenes": [
+            {"sceneIndex": window.index, "classification": "stable", "passed": True, "pairCount": 8}
+            for window in kwargs["scene_windows"]
+        ]},
     )
 
 
@@ -49158,7 +49227,8 @@ def test_source_cut_falls_back_to_pyramid_when_kinematic_proposes_nothing(
     assert ranking.payload["kinematicCutUsed"] is False
     assert ranking.payload["sourceCutCandidates"][0]["chunking"].get("strategy") != "kinematic_cycle"
     assert prompts
-    assert ranking.payload["selectedCandidateId"] == "A"
+    # A refined return boundary still belongs to the selected pyramid parent.
+    assert ranking.payload["selectedCandidateId"].split("-RETN-")[0] == "A"
 
 
 def test_build_kinematic_source_cut_plan_expands_misaligned_parent_window() -> None:
@@ -53430,7 +53500,7 @@ def test_exact_pre_reconstruction_source_phase_validation_is_content_cached(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     source_video = tmp_path / "selected.mp4"
-    source_video.write_bytes(b"exact-video")
+    write_camera_stability_test_video(source_video, camera_pan=False, textured_background=True)
     cache_path = tmp_path / "exact_source_phase_validation.json"
     calls = 0
 
@@ -57594,7 +57664,7 @@ def test_paired_completion_normalizes_only_temporal_objection_and_keeps_raw_deci
     answer = {f'{member}_{interval}_action': action for member in ('first', 'second')
               for interval, action in (('earlier', 'Raise'), ('later', 'Return'))}
     answer.update(first_action_visibility='supported', second_action_visibility='supported',
-                  required_side_coverage='distinct_required_sides')
+                  variant_1='supported', required_side_coverage='distinct_required_sides')
     proof = {**context, 'answer': answer}
     candidate = b.SourceCutCandidate('A', b.DetectionWindow(0, 0., 6.), paths,
         motion_coverage={'pairedActionReviewContext': context, 'pairedActionReview': proof},
@@ -57637,7 +57707,7 @@ def test_pair_clearance_binds_its_own_member_images_without_relabeling_coarse_in
     answer = {f'{member}_{interval}_action': action for member in ('first', 'second')
               for interval, action in (('earlier', 'Raise'), ('later', 'Return'))}
     answer.update(first_action_visibility='supported', second_action_visibility='supported',
-                  required_side_coverage='distinct_required_sides')
+                  variant_1='supported', required_side_coverage='distinct_required_sides')
     proof = {**context, 'candidateId': 'A', 'answer': answer,
              'imageSha256After': context['imageSha256']}
     coarse = b.SourceCutCandidate('A', b.DetectionWindow(0, 1.2, 5.2), [paths[0]],

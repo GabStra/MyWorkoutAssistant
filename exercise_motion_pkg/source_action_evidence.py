@@ -129,6 +129,80 @@ def required_pose_checks(description: str) -> list[str]:
     return []
 
 
+def bilateral_elbow_cycle_required(contract):
+    """Only explicit bilateral flexion and extension creates a range obligation."""
+    definition = ((contract or {}).get("motionContext") or {}).get("exerciseDefinition") or {}
+    text = str(definition.get("definingAction") or "").casefold()
+    return bool(definition.get("completionMode") == "return_to_start"
+                and re.search(r"\b(?:bend|flex)(?:ing)? (?:both|the two) elbows\b", text)
+                and re.search(r"\b(?:extend|straighten)(?:ing)? (?:the |both |your )?elbows\b", text)
+                and not re.search(r"\b(?:partial|partially|avoid|without|slightly|never|not)\b", text))
+
+
+def _elbow_observations(pose):
+    image = pose.get("coordinateSpace") == "normalized_image_xy"
+    if image:
+        width, height = pose.get("imageWidth"), pose.get("imageHeight")
+        if not width or not height:
+            return
+        aspect = float(width) / float(height)
+    for index, frame in enumerate(pose.get("frames") or []):
+        angles = []
+        for side in ("left", "right"):
+            chain = tuple(side + "_" + part for part in ("shoulder", "elbow", "wrist"))
+            if image:
+                angle = _joint_angle(frame, chain, aspect)
+            else:
+                points = [(frame.get("joints") or {}).get(name) for name in chain]
+                if not all(isinstance(p, (list, tuple)) and len(p) == 3
+                           and all(type(v) in (float, int) and math.isfinite(v) for v in p) for p in points):
+                    continue
+                a, b, c = points
+                u, v = math.dist(a, b), math.dist(b, c)
+                if min(u, v) < 1e-8:
+                    continue
+                cosine = (u*u + v*v - math.dist(a, c)**2) / (2*u*v)
+                angle = math.degrees(math.acos(max(-1., min(1., cosine))))
+            if angle is not None:
+                angles.append(angle)
+        if len(angles) == 2:
+            yield index, frame.get("sourceTimeSec"), min(angles), max(angles)
+
+
+def elbow_cycle_evidence(pose, contract):
+    """Corroborate both ends of a bilateral excursion, not just a local reversal."""
+    if not bilateral_elbow_cycle_required(contract):
+        return {"required": False, "passed": True}
+    observations = list(_elbow_observations(pose or {}))
+    # Broad bands, not an exact lockout. Require repeated simultaneous
+    # observations, so a single flipped or occluded wrist cannot supply a phase.
+    extended = [i for i, _, low, _ in observations if low >= 130.]
+    flexed = [i for i, _, _, high in observations if high <= 100.]
+    passed = min(len(extended), len(flexed)) >= 2
+    return {"required": True, "passed": passed, "extendedSamples": len(extended),
+            "flexedSamples": len(flexed), "observedSamples": len(observations),
+            "reason": None if passed else "bilateral_elbow_excursion_unconfirmed"}
+
+
+def elbow_cycle_windows(pose):
+    """Suggest extended-to-extended cuts; the ordinary exact gates still own clearance."""
+    peaks = []
+    flexed = 0
+    for _, time, low, high in _elbow_observations(pose):
+        if not isinstance(time, (float, int)) or not math.isfinite(time):
+            continue
+        if high <= 100.:
+            flexed += 1
+        if low >= 130.:
+            if not peaks or flexed >= 2:
+                peaks.append((low, time))
+            elif low > peaks[-1][0]:
+                peaks[-1] = (low, time)
+            flexed = 0
+    for start, end in zip(peaks, peaks[1:]):
+        yield start[1], end[1]
+
+
 def event_action_completion(description: str, pose: dict[str, Any] | None,
                             event: dict[str, Any]) -> dict[str, Any]:
     """Necessary measured witnesses, independent of the model's action label.

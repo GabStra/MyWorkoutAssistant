@@ -113,6 +113,9 @@ from exercise_motion_pkg.kinematic_policy import (
 from exercise_motion_pkg.camera_stability import (
     CAMERA_STABILITY_POLICY_VERSION,
     analyze_video_scene_camera_stability,
+    exact_pose_camera_mask,
+    pose_viewpoint_evidence,
+    CAMERA_STABILITY_MIN_VALID_PAIRS,
     summarize_camera_stability_pairs,
 )
 from exercise_motion_pkg.ffmpeg_utils import h264_codec_args, resolve_ffmpeg_path
@@ -599,7 +602,7 @@ SOURCE_CUT_MIN_ESTIMATED_DURATION_RATIO = 1.0
 SOURCE_CUT_ROBUST_MIN_SECONDS = 1.5
 SOURCE_CUT_ROBUST_MIN_ESTIMATED_DURATION_RATIO = 1.0
 ACTIVE_TRAVEL_SOURCE_CUT_MIN_SECONDS = 2.0
-SOURCE_SELECTION_POLICY_VERSION = 84
+SOURCE_SELECTION_POLICY_VERSION = 86
 SOURCE_SELECTION_CLEARANCE_POLICY_VERSION = 2
 SOURCE_DISCOVERY_CONTEXT_VERSION = 1
 
@@ -609,7 +612,7 @@ SOURCE_OVERLAY_VISIBILITY_INSTRUCTIONS = (
     "Do not infer the obscured pose from later unobstructed frames. "
     "Unobstructive watermarks and review frame badges are not rejection reasons. "
 )
-FIRST_ATTEMPT_READINESS_POLICY_VERSION = 3
+FIRST_ATTEMPT_READINESS_POLICY_VERSION = 4
 FIRST_ATTEMPT_HIGH_TRACKABILITY = 0.85
 FIRST_ATTEMPT_MEDIUM_TRACKABILITY = 0.65
 FIRST_ATTEMPT_HIGH_RECONSTRUCTION_PRIORITY = 0.70
@@ -622,7 +625,6 @@ PRE_RECONSTRUCTION_EQUIPMENT_OBSERVATION_POLICY_VERSION = 7
 SOURCE_CUT_KINEMATIC_SUBJECT_MOTION_REJECTION_REASONS = frozenset(
     {
         "source_cut_visual_jump",
-        "source_cut_excessive_camera_motion",
     }
 )
 SOURCE_CUT_POSE_PHASE_COMPLETENESS_MIN_FRAMES = 5
@@ -979,7 +981,7 @@ FULL_REPETITION_PHASE_COMPLETENESS_MAX_ENDPOINT_DELTA_RATIO = 0.55
 FULL_REPETITION_PHASE_COMPLETENESS_EDGE_MARGIN_RATIO = 0.12
 FULL_REPETITION_PHASE_COMPLETENESS_MIN_FRAMES = 5
 # Canonical source landmarks now include explicit bilateral association evidence.
-EXACT_SOURCE_PHASE_VALIDATION_POLICY_VERSION = 69
+EXACT_SOURCE_PHASE_VALIDATION_POLICY_VERSION = 71
 # Endpoint labels/return-consistency are derived evidence, separate from the
 # source-phase clock. Bump when their producer semantics change so a stored
 # validation computed by older endpoint logic is recomputed from the exact
@@ -4471,6 +4473,9 @@ class BakeAndRankRequest:
     artifact_retention: str = ARTIFACT_RETENTION_DEBUG
 
     def __post_init__(self) -> None:
+        # CLI, staged waves and direct callers can enter through different
+        # junctions. Derive every candidate and checkpoint from one root.
+        object.__setattr__(self, "workspace", Path(self.workspace).resolve())
         if self.playback_mode not in {None, "once", "loop"}:
             raise ValueError("playback_mode must be once, loop, or omitted")
         if self.gvhmr_stage_split and not (self.use_warm_gvhmr_worker and self.shared_llama_server):
@@ -5799,7 +5804,12 @@ def first_attempt_readiness_assessment(
     reasons = [str(reason) for reason in gate.get("reasons") or [] if str(reason)]
     reasons.extend(completion_reasons)
 
-    if not bool(gate.get("passed")):
+    from .pose_prefilter import required_feet_cropped
+    vision = candidate.candidate.get("visionPayload") or {}
+    if required_feet_cropped(vision.get("posePrefilter"), contract):
+        tier = "ineligible"
+        reasons.append("required_ground_support_cropped")
+    elif not bool(gate.get("passed")):
         tier = "ineligible"
     elif completion_state == "partial":
         # A reviewed chunk known to be partial should not consume RECONSTRUCTION. Other
@@ -6920,7 +6930,7 @@ def source_pair_review_inputs_are_current(
     contract: dict[str, Any] | None,
 ) -> bool:
     """Bind a paired criterion to its own measured exposures, not a coarse one-cycle sheet window."""
-    from exercise_motion_pkg.source_evidence import source_requirements, resolve_paired_cycle_semantics
+    from exercise_motion_pkg.source_evidence import paired_cycle_requirements, resolve_paired_cycle_semantics
     proof = ranking_payload.get('sourceCutPairedActionReview') or {}
     context = (candidate.get('motionCoverage') or {}).get('pairedActionReviewContext') or {}
     members = (candidate.get('chunking') or {}).get('completeMemberIntervals')
@@ -6943,6 +6953,8 @@ def source_pair_review_inputs_are_current(
                  else members[0]['endSeconds'] == members[1]['startSeconds'])
             and context.get('roleTimes') == role_times
             and context.get('geometry', {}).get('memberPhaseChecksPassed') is True
+            and (not any(row["id"] == "shared_hold" for row in paired_cycle_requirements(contract))
+                 or (context["geometry"].get("sharedHoldEvidence") or {}).get("passed") is True)
             and (ranking_payload.get('sourceCutDeterministicConfirmationSelectedValidation') or {})
                 .get('sourcePairExecutionUnit', {}).get('executionUnitComplete') is True
             and (ranking_payload.get('sourceCutDeterministicConfirmationSelectedValidation') or {})
@@ -6953,7 +6965,7 @@ def source_pair_review_inputs_are_current(
             and len(paths) == (6 if once else 5) and [str(path) for path in paths] == context.get('imagePaths')
             and proof.get('imageSha256') == context.get('imageSha256')
                 == proof.get('imageSha256After') == [file_sha256(path) for path in paths]
-            and resolve_paired_cycle_semantics(proof.get('answer'), source_requirements(contract, []))['passed'])
+            and resolve_paired_cycle_semantics(proof.get('answer'), paired_cycle_requirements(contract))['passed'])
     except (OSError, ValueError, TypeError, KeyError, IndexError):
         return False
 
@@ -19168,6 +19180,18 @@ def source_pose_phase_completeness_metrics(
     from .source_observability import required_region_observation_metrics
     visibility = required_region_observation_metrics(
         source_pose_payload, target_motion_contract_from_ranking_payload(ranking_payload))
+    from .source_action_evidence import elbow_cycle_evidence
+    from .source_evidence import shared_hold_requirement
+    contract = target_motion_contract_from_ranking_payload(ranking_payload)
+    excursion = elbow_cycle_evidence(source_pose_payload, contract)
+    if excursion["required"]:
+        result["elbowCycleEvidence"] = excursion
+    hold = shared_hold_requirement(contract)
+    if hold:
+        result["sharedHoldEvidence"] = _shared_hold_evidence(source_pose_payload.get("frames") or [], hold)
+    for reason in _action_evidence_rejections(result):
+        result.update(passed=False, required=True, reason=reason)
+        result["rejectionReasons"] = dedupe_text([*result.get("rejectionReasons", []), reason])
     result["requiredRegionObservations"] = visibility
     if not visibility["passed"]:
         result["passed"] = False
@@ -22552,6 +22576,43 @@ def full_repetition_phase_completeness_metrics_from_skeleton_path(
     return metrics
 
 
+def _shared_hold_evidence(frames, requirement, *, rig_pose=False):
+    """Veto incompatible wrist motion; proximity alone never proves a shared grip."""
+    import numpy as np
+
+    offsets, spans, scales = [], [], []
+    names = [side + "_" + joint for joint in ("wrist", "shoulder", "hip")
+             for side in ("left", "right")]
+    for frame in frames:
+        points = frame.get("joints") or {}
+        confidence = frame.get("jointConfidence") or {}
+        if any(not is_point3(points.get(key)) or (not rig_pose and not (
+                (parse_optional_float(confidence.get(key)) or 0.) >= .5)) for key in names):
+            continue
+        coords = np.array([points[key][:(3 if rig_pose else 2)] for key in names], dtype=float)
+        if not np.isfinite(coords).all():
+            continue
+        wrists, shoulders, hips = coords.reshape(3, 2, -1)
+        scales.append(np.linalg.norm(shoulders.mean(0) - hips.mean(0)))
+        spans.append(np.linalg.norm(wrists[0] - wrists[1]))
+        offsets.append(wrists.mean(0) - shoulders.mean(0))
+    scale = float(np.median(scales)) if scales else 0.
+    evidence = {"required": True, "passed": False, "observedSamples": len(spans),
+                "reason": "shared_hold_visibility_unresolved"}
+    if len(spans) < max(3, len(frames) // 3) or scale <= 1e-6:
+        return evidence
+    # Use robust image-plane excursions relative to the body, not absolute
+    # camera coordinates. Do not equate an isolated bad wrist with separation.
+    spread = np.sort(spans)[-max(2, math.ceil(.1 * len(spans)))] / scale
+    deviations = np.linalg.norm(np.asarray(offsets) - np.median(offsets, axis=0), axis=1)
+    travel = np.sort(deviations)[-max(2, math.ceil(.1 * len(spans)))] / scale
+    reason = ("shared_hold_wrists_separated" if spread > 1.0 else
+              "shared_hold_moves_relative_to_chest" if requirement["fixedAboveChest"] and travel > .5
+              else None)
+    return {**evidence, "passed": reason is None, "reason": reason,
+            "wristSpanTorsoRatio": float(spread), "midpointTravelTorsoRatio": float(travel)}
+
+
 def complete_source_pair_phase_metrics(
     pose: dict[str, Any], *, exercise_name: str, contract: dict[str, Any],
     member_intervals: list[dict[str, Any]], semantic_answer: Any = None,
@@ -22559,9 +22620,9 @@ def complete_source_pair_phase_metrics(
 ) -> dict[str, Any]:
     """Validate observed members with the ordinary single-cycle owner before admitting a pair."""
     from exercise_motion_pkg.kinematic_cut import (
-        MAX_POSE_OBSERVATION_GAP_SECONDS, MIN_SAMPLE_INTERVAL_SECONDS,
+        MAX_POSE_OBSERVATION_GAP_SECONDS, _supported_observation_gap_seconds,
     )
-    from exercise_motion_pkg.source_evidence import source_requirements, resolve_paired_cycle_semantics
+    from exercise_motion_pkg.source_evidence import paired_cycle_requirements, resolve_paired_cycle_semantics
     failed = {'required': True, 'passed': False, 'executionUnitComplete': False,
               'reason': 'source_pair_member_intervals_invalid'}
     if not isinstance(member_intervals, list) or len(member_intervals) != 2:
@@ -22583,6 +22644,14 @@ def complete_source_pair_phase_metrics(
     # Match the existing source_pose_skeleton_payload_for_window half-sample
     # boundary convention. A trim's exclusive end is not an emitted exposure.
     boundary_tolerance = min(0.50, 0.5 * statistics.median(source_steps)) if source_steps else 0.0
+    # A pair is a compound execution unit, not a single repetition. Its
+    # top-level completion flag cannot disable return checks on its members.
+    member_contract = {**contract, "completionMode": "return_to_start", "playbackMode": "loop",
+                       "requiresReturnToStart": True}
+    if isinstance(contract.get("observableMotionSpec"), dict):
+        member_contract["observableMotionSpec"] = {
+            **contract["observableMotionSpec"], "requiresReturnToStart": True,
+            "mustShowFullCycle": True, "oneWayPartialIsInvalid": True}
     members = []
     for start, peak, end in triples:
         observed_times = [min(source_times, key=lambda time: abs(time - requested))
@@ -22594,17 +22663,15 @@ def complete_source_pair_phase_metrics(
                   if observed_start <= float(frame.get('sourceTimeSec', frame.get('timeSec', -1))) <= observed_end]
         times = [float(frame.get('sourceTimeSec', frame.get('timeSec', -1))) for frame in scoped]
         gaps = [right - left for left, right in zip(times, times[1:])]
-        cadence = statistics.median([gap for gap in gaps if gap > 0]) if any(gap > 0 for gap in gaps) else 0.0
-        gap_limit = min(MAX_POSE_OBSERVATION_GAP_SECONDS,
-                        max(MIN_SAMPLE_INTERVAL_SECONDS, 2.5 * cadence))
+        # Dense native boundary observations must not change the required
+        # cadence of the coarser measured interior. Never bridge missing footage.
+        gap_limit = _supported_observation_gap_seconds(times)
+        if len(gaps) >= 3:
+            gap_limit = min(gap_limit, 2.5 * sorted(gaps)[-3])
         observed = bool(matched and len(times) >= 8 and times[0] == observed_start and times[-1] == observed_end
                         and observed_start < observed_peak < observed_end
-                        and observed_peak in times and all(0 <= gap <= gap_limit for gap in gaps))
+                        and observed_peak in times and all(0 < gap <= gap_limit for gap in gaps))
         scoped_pose = {**pose, 'frames': scoped}
-        member_contract = (
-            {**contract, "completionMode": "return_to_start", "playbackMode": "loop"}
-            if open_sequence else contract
-        )
         phase_validator = (
             full_repetition_phase_completeness_metrics_from_payload
             if materialized_pose
@@ -22632,10 +22699,19 @@ def complete_source_pair_phase_metrics(
         outer_endpoint = {"required": False, "passed": True}
     else:
         outer = full_repetition_phase_completeness_metrics_from_payload(
-            outer_pose, exercise_name=exercise_name, ranking_payload={'exerciseMotionContract': contract})
+            outer_pose, exercise_name=exercise_name, ranking_payload={'exerciseMotionContract': member_contract})
         outer_endpoint = validate_source_pose_endpoints_against_contract(
             source_pose_endpoint_feature_summary(outer_pose), contract, phase_metrics=outer)
-    semantics = resolve_paired_cycle_semantics(semantic_answer, source_requirements(contract, []))
+    requirements = paired_cycle_requirements(contract)
+    semantics = resolve_paired_cycle_semantics(semantic_answer, requirements)
+    hold = next((row for row in requirements if row["id"] == "shared_hold"), None)
+    if hold:
+        evidence = _shared_hold_evidence(outer_pose.get("frames") or [], hold,
+                                         rig_pose=bool(pose.get("fixedRig")))
+        outer = {**outer, "sharedHoldEvidence": evidence}
+        if not evidence["passed"]:
+            return {**outer, **failed, "memberPhaseChecksPassed": False,
+                    "members": members, "reason": evidence["reason"]}
     if open_sequence:
         # Retain the nearest real pose sample on either side of each requested
         # exposure. Filtering to the requested interval first loses the
@@ -29569,9 +29645,14 @@ def iter_manifest_artifact_paths(value: Any) -> Iterable[str]:
             yield from iter_manifest_artifact_paths(child)
 
 
+def _workspace_relative_path(path: Path, root: Path) -> Path:
+    """Compare physical paths on both sides; never strip a prefix by string."""
+    return path.resolve().relative_to(root.resolve())
+
+
 def path_is_relative_to(path: Path, parent: Path) -> bool:
     try:
-        path.relative_to(parent)
+        _workspace_relative_path(path, parent)
         return True
     except ValueError:
         return False
@@ -29604,7 +29685,7 @@ class ArtifactRetentionProtection:
 
 def path_is_in_shared_artifact_cache(path: Path, workspace: Path) -> bool:
     try:
-        parts = path.relative_to(workspace).parts
+        parts = _workspace_relative_path(path, workspace).parts
     except ValueError:
         return False
     return any(part.casefold() in ARTIFACT_RETENTION_SHARED_CACHE_DIR_NAMES for part in parts)
@@ -29624,7 +29705,7 @@ def directory_size_bytes(path: Path) -> int:
 
 def relative_path_for_manifest(path: Path, workspace: Path) -> str:
     try:
-        return str(path.relative_to(workspace))
+        return str(_workspace_relative_path(path, workspace))
     except ValueError:
         return str(path)
 
@@ -29633,7 +29714,7 @@ def relative_path_for_manifest(path: Path, workspace: Path) -> str:
 
 def relative_html_path(path: Path, root: Path) -> str:
     try:
-        return path.relative_to(root).as_posix()
+        return _workspace_relative_path(path, root).as_posix()
     except ValueError:
         return path.as_posix()
 
@@ -30729,8 +30810,13 @@ def _support_fit_failure_details(payload):
     return {"fitFailure": {
         "reason": fit.get("reason"),
         "stage": fit.get("failureStage"),
+        "phaseReason": ((fit.get("selectedIntervalSourcePhasePreflight") or {})
+                        .get("sourcePhase") or {}).get("reason"),
         "failedChecks": [name for name, passed in (fit.get("checks") or {}).items()
                          if passed is False],
+        "failedPlaybackChecks": [name for name, passed in
+                                 ((fit.get("playback") or {}).get("admissionChecks") or {}).items()
+                                 if passed is False],
         "supportAuthority": fit.get("sourceSupportAuthority"),
         "solver": {key: root[key] for key in
                    ("stopReason", "workerReturnCode", "workerError", "checkpointDirectory")
@@ -31298,6 +31384,7 @@ def process_ranked_candidate(
                         "sourceClipIndex": eligible_loop.loop_index,
                         "durationSec": eligible_loop.duration_sec,
                         "reason": "source_confirmed_baseline_support_drift",
+                        **_support_fit_failure_details(baseline_artifact.export_payload),
                         "settingsVariantId": baseline_artifact.settings_variant_id,
                         "settingsVariantLabel": baseline_artifact.settings_variant_label,
                         "skeletonPath": str(baseline_artifact.skeleton_path),
@@ -31553,6 +31640,9 @@ def process_ranked_candidate(
                 result_payload["failureOwner"] = "motion_output"
                 result_payload["failures"].append({
                     "reason": "baked_motion_validation_failed",
+                    **next(({"fitFailure": clip["fitFailure"]}
+                            for clip in result_payload["rejectedSourceClips"]
+                            if isinstance(clip, dict) and clip.get("fitFailure")), {}),
                     "rejectionReasons": rejection_codes,
                 })
             else:
@@ -35004,6 +35094,8 @@ def source_cut_ranking_rejection_evidence(ranking: LoopRanking) -> dict[str, Any
                 "endSeconds": candidate.get("endSeconds"),
                 "rejectionReasons": coverage.get("rejectionReasons") if isinstance(coverage, dict) else None,
                 "phaseReason": phase.get("reason") if isinstance(phase, dict) else None,
+                "sharedHoldEvidence": coverage.get("sharedHoldEvidence") if isinstance(coverage, dict) else None,
+                "elbowCycleEvidence": coverage.get("elbowCycleEvidence") if isinstance(coverage, dict) else None,
                 "dominantJoint": phase.get("dominantJoint") if isinstance(phase, dict) else None,
                 "dominantJointSelection": phase.get("dominantJointSelection") if isinstance(phase, dict) else None,
                 "preferredJointRegion": phase.get("preferredJointRegion") if isinstance(phase, dict) else None,
@@ -35564,6 +35656,57 @@ def source_cut_candidate_materialization_matches(
     )
 
 
+def paired_review_images(video: Path, role_times: list[float], output_dir: Path) -> list[Path]:
+    """Decode the same exact ordinals used for the lossless pair cut, not rounded seeks."""
+    from .stage_cache import cache_key, cached_paths
+
+    indices, _ = paired_observation_ordinals(video, role_times)
+    key = cache_key({"stage": "paired_review_ordinals_v1", "indices": indices}, [video])
+
+    def extract() -> list[Path]:
+        output_dir.mkdir(parents=True, exist_ok=True)
+        ffmpeg = resolve_ffmpeg_path()
+        if not ffmpeg:
+            raise RuntimeError("FFmpeg required for paired source evidence")
+        selector = "+".join(f"eq(n,{index})" for index in indices)
+        paths = [output_dir / f"role_{i + 1:02d}.png" for i in range(len(indices))]
+        with tempfile.TemporaryDirectory(dir=output_dir) as temp:
+            subprocess.run([ffmpeg, "-hide_banner", "-loglevel", "error", "-i", str(video),
+                            "-map", "0:v:0", "-vf", f"select='{selector}'", "-fps_mode", "passthrough",
+                            "-frames:v", str(len(indices)), str(Path(temp) / "role_%02d.png")],
+                           check=True, capture_output=True, timeout=180)
+            for path in paths:
+                (Path(temp) / path.name).replace(path)
+        return paths
+
+    return cached_paths(output_dir / "checkpoint.json", key, extract)
+
+
+def paired_observation_ordinals(video: Path, role_times: list[float]) -> tuple[list[int], list[float]]:
+    """Join pose frame-index times to decoded exposures without rounding arbitrary times."""
+    from .source_frame_clock import _read_decoded_frame_pts_ticks
+
+    ticks, base = _read_decoded_frame_pts_ticks(video, video_role="paired source")
+    metadata = read_basic_video_metadata(video)
+    if (not ticks or len(ticks) != metadata.frame_count or metadata.fps <= 0
+            or any(b <= a for a, b in zip(ticks, ticks[1:]))):
+        raise ValueError("Paired source has no ordered decoded exposure clock")
+    times = [float((t - ticks[0]) * base) for t in ticks]
+    indices = []
+    for time in role_times:
+        # Discovery records frame_index / fps. Verify both the index and its
+        # decoded clock cell; do not silently snap an arbitrary trim to a frame.
+        index = round(time * metadata.fps)
+        if (not 0 <= index < len(times)
+                or not math.isclose(index / metadata.fps, time, rel_tol=0, abs_tol=1e-8)
+                or abs(times[index] - time) >= 0.5 / metadata.fps):
+            raise ValueError("A required paired source exposure is absent from the decoded clock")
+        indices.append(index)
+    if indices != sorted(set(indices)):
+        raise ValueError("Paired source roles must be distinct ordered exposures")
+    return indices, times
+
+
 def source_pair_materialization_exposures(source_video_path: Path, candidate: dict[str, Any]) -> dict[str, Any] | None:
     """Translate required role exposures into the producer's exclusive stop."""
     members = (candidate.get('chunking') or {}).get('completeMemberIntervals')
@@ -35584,17 +35727,7 @@ def source_pair_materialization_exposures(source_video_path: Path, candidate: di
     if (float(candidate['startSeconds']) + offset != role_times[0]
             or float(candidate['endSeconds']) + offset != role_times[-1]):
         raise ValueError('Paired source window does not match its required member exposures')
-    from .source_frame_clock import _read_decoded_frame_timestamps
-    pts, _time_base = _read_decoded_frame_timestamps(source_video_path, video_role='paired source')
-    if not pts or any(right <= left for left, right in zip(pts, pts[1:])):
-        raise ValueError('Paired source has no ordered decoded exposure clock')
-    times = [time - pts[0] for time in pts]
-    indices = []
-    for time in role_times:
-        matches = [index for index, observed in enumerate(times) if observed == float(time) - offset]
-        if len(matches) != 1:
-            raise ValueError('A required paired source exposure is absent from the decoded clock')
-        indices.append(matches[0])
+    indices, times = paired_observation_ordinals(source_video_path, [t - offset for t in role_times])
     stop = indices[-1] + 1
     exclusive_end = times[stop] if stop < len(times) else read_basic_video_metadata(source_video_path).duration_seconds
     if exclusive_end <= role_times[-1] - offset:
@@ -35643,6 +35776,9 @@ def materialize_source_cut_candidate_for_exact_validation(
                 source_frame_clock_path_for_video(output_path),
                 expected_video_path=output_path,
             )
+            if exposures:
+                verified_pair_member_times(source_video_path, output_path, candidate)
+                return output_path, "reused"
             parent_clock_path = source_frame_clock_path_for_video(source_video_path)
             parent_clock = (
                 load_verified_source_frame_clock(parent_clock_path, expected_video_path=source_video_path)
@@ -35679,20 +35815,17 @@ def materialize_source_cut_candidate_for_exact_validation(
             # Missing, stale, or malformed clock evidence falls through to
             # normal materialization rather than granting cache reuse.
             pass
-    materialization = materialize_source_video_interval(
-        source_path=source_video_path,
-        output_path=output_path,
-        start_seconds=start_seconds,
-        end_seconds=materialized_end,
-    )
     if exposures:
-        from .source_frame_clock import build_source_frame_clock
-        clock = build_source_frame_clock(source_video_path=source_video_path, output_video_path=output_path,
-            crop_start_seconds=start_seconds, crop_end_seconds=materialized_end,
-            output_fps=read_basic_video_metadata(output_path).fps)
-        emitted = {row['sourceFrameIndex'] for row in clock['frames']}
-        if not set(exposures['requiredSourceFrameIndices']) <= emitted:
-            raise ValueError('Materialized paired source omitted a required member exposure')
+        _materialize_irregular_source_interval(
+            source_path=source_video_path, output_path=output_path,
+            start_seconds=start_seconds, end_seconds=materialized_end,
+            required_frame_indices=exposures["requiredSourceFrameIndices"])
+        materialization = "trimmed_source_window"
+    else:
+        materialization = materialize_source_video_interval(
+            source_path=source_video_path, output_path=output_path,
+            start_seconds=start_seconds, end_seconds=materialized_end,
+        )
     source_stat = source_video_path.stat()
     metadata = {
         "schemaVersion": 1,
@@ -35731,10 +35864,17 @@ def exact_source_endpoint_mismatch_is_hard_reject(validation: dict[str, Any]) ->
     )
 
 
+def _action_evidence_rejections(validation):
+    return [evidence.get("reason") or "source_action_unconfirmed"
+            for key in ("elbowCycleEvidence", "sharedHoldEvidence")
+            if isinstance(evidence := validation.get(key), dict)
+            and evidence.get("required") and evidence.get("passed") is not True]
+
+
 def exact_source_phase_validation_rejection_reasons(
     validation: dict[str, Any],
 ) -> list[str]:
-    reasons: list[str] = []
+    reasons = exact_camera_rejection_reasons(validation) + _action_evidence_rejections(validation)
     phase_reason = str(validation.get("reason") or "").lower()
     incomplete_phase_reasons = {
         "one_way_partial_repetition_phase",
@@ -36864,7 +37004,7 @@ def request_source_cut_child_semantic_review(
             write_json_atomic(receipt_path, receipt)
             return None
         overview_indices = source_cut_review_overview_indices(
-            sample_timestamps, window,
+            sample_timestamps, window, chunking=review_candidate.chunking,
         )
         receipt["overviewFrameInventory"] = [
             {
@@ -37368,6 +37508,26 @@ def validate_retained_exact_source_input(
         raise ValueError("retained exact source identity mismatch")
 
 
+def verified_pair_member_times(
+    source: Path, child: Path, candidate: dict[str, Any],
+) -> tuple[list[dict[str, float]], list[float]]:
+    """Bind the required roles to verified child pixels and their actual local PTS."""
+    from .source_frame_clock import load_verified_source_frame_clock, source_frame_clock_path_for_video
+
+    clock = load_verified_source_frame_clock(source_frame_clock_path_for_video(child), expected_video_path=child)
+    exposures = source_pair_materialization_exposures(source, candidate)
+    if not exposures or clock.get("sourceVideoSha256") != file_sha256(source):
+        raise ValueError("Pair clock does not belong to the reviewed source")
+    required = exposures["requiredSourceFrameIndices"]
+    ordinals = (clock.get("exactOrdinalInterval") or {}).get("sourceOrdinals")
+    if ordinals != list(range(required[0], required[-1] + 1)):
+        raise ValueError("Pair clock omits or changes required exposures")
+    pts = clock["outputPtsVerification"]["timestampsSec"]
+    local = [pts[index - required[0]] - pts[0] for index in required]
+    fields = ("startSeconds", "peakSeconds", "endSeconds")
+    return [dict(zip(fields, local[:3])), dict(zip(fields, local[-3:]))], local
+
+
 def retained_pair_exposures_match(
     required_times: list[float],
     *,
@@ -37571,51 +37731,18 @@ def select_exact_pose_confirmed_source_cut(
                     and proof.get('sourceVideoSha256') == file_sha256(detection_source_video_path)
                     and len(proof_paths) == required_role_count and all(path.is_file() for path in proof_paths)
                     and [file_sha256(path) for path in proof_paths] == proof.get('imageSha256'))
-                local_members = [{key: float(value) - float(candidate['startSeconds'])
-                                  for key, value in member.items()} for member in pair_members]
+                local_members, required_times = verified_pair_member_times(
+                    detection_source_video_path, candidate_video_path, candidate)
                 pair = complete_source_pair_phase_metrics(reference or {},
                     exercise_name=exercise_name, contract=exercise_motion_contract,
                     member_intervals=local_members,
                     semantic_answer=proof.get('answer') if bound else None,
                     materialized_pose=True)
-                from .source_frame_clock import (
-                    load_verified_source_frame_clock,
-                    source_frame_clock_path_for_video,
-                    verified_review_frame_rows,
-                )
-                clock = load_verified_source_frame_clock(source_frame_clock_path_for_video(candidate_video_path),
-                                                         expected_video_path=candidate_video_path)
-                required_times = [pair_members[0]['startSeconds'], pair_members[0]['peakSeconds'],
-                                  pair_members[0]['endSeconds']]
-                if exercise_motion_contract.get("playbackMode") == "once":
-                    required_times.append(pair_members[1]['startSeconds'])
-                required_times.extend([pair_members[1]['peakSeconds'], pair_members[1]['endSeconds']])
-                source_clock = load_verified_source_frame_clock(
-                    source_frame_clock_path_for_video(detection_source_video_path),
-                    expected_video_path=detection_source_video_path,
-                )
-                source_rows = verified_review_frame_rows(
-                    source_clock,
-                    expected_video_path=detection_source_video_path,
-                    frame_ordinals=list(range(source_clock['outputFrameCount'])),
-                )
-                output_rows = verified_review_frame_rows(
-                    clock,
-                    expected_video_path=candidate_video_path,
-                    frame_ordinals=list(range(clock['outputFrameCount'])),
-                )
-                retained = retained_pair_exposures_match(
-                    required_times,
-                    candidate_start=float(candidate['startSeconds']),
-                    source_rows=source_rows,
-                    output_rows=output_rows,
-                )
-                pair['requiredSourceExposuresRetained'] = retained
-                pair['requiredSourceExposureTimes'] = required_times
+                pair['requiredSourceExposuresRetained'] = True
+                pair['requiredOutputExposureTimes'] = required_times
+                pair['requiredSourceExposureTimes'] = (
+                    candidate['motionCoverage']['pairedActionReviewContext']['roleTimes'])
                 pair['materializedSourceClockSha256'] = file_sha256(source_frame_clock_path_for_video(candidate_video_path))
-                if not retained:
-                    pair.update(passed=False, executionUnitComplete=False,
-                                reason='source_pair_required_exposure_missing')
                 validation = {**validation, **pair, 'sourcePairExecutionUnit': pair,
                               'sourcePoseEndpointContractValidation': pair.get('outerEndpoint', {})}
             validation = apply_reviewed_body_anchor_motion_evidence(
@@ -38589,6 +38716,7 @@ def effective_source_window_verdict_path(
 
 
 _SELECTION_CODE_MODULES = (
+    "kinematic_cut.py", "camera_stability.py",
     "bake_and_rank.py", "chunking.py", "pose_prefilter.py", "source_frame_clock.py",
     "source_evidence.py", "segment_detection.py", "source_work_receipts.py",
 )
@@ -39534,6 +39662,7 @@ def validate_exact_pre_reconstruction_source_video(
         required=required,
         reason="exact_source_video_phase_metrics_unavailable",
     )
+    metrics["staticCameraProof"] = exact_source_camera_proof(source_video_path, source_pose_reference)
     endpoint_features = metrics.get("sourcePoseEndpointFeatures")
     metrics["sourcePoseEndpointContractValidation"] = validate_source_pose_endpoints_against_contract(
         endpoint_features if isinstance(endpoint_features, dict) else None,
@@ -39996,7 +40125,7 @@ def promote_and_require_exact_source_phase_validation(
             f"joint={validation.get('dominantJoint')}, "
             f"sequence={validation.get('majorPhaseSequence')}, "
             f"endpointMismatches={(endpoint_contract_validation or {}).get('mismatches')}.",
-            reason_tags=(
+            reason_tags=tuple(exact_camera_rejection_reasons(validation)) or (
                 "source_cut_pose_contract_mismatch"
                 if endpoint_contract_rejected
                 else "source_cut_exact_source_quality_gate_failed"
@@ -40150,7 +40279,18 @@ def apply_reviewed_body_anchor_motion_evidence(
     return updated
 
 
+def exact_camera_rejection_reasons(validation):
+    proof = validation.get("staticCameraProof")
+    if proof is None and "validationPolicyVersion" not in validation:
+        return []  # Phase-only diagnostics, not a materialized video validation.
+    if isinstance(proof, dict) and proof.get("passed") is True:
+        return []
+    return list((proof or {}).get("rejectionReasons") or ["source_scene_camera_unverified"])
+
+
 def exact_source_validation_effectively_passed(validation: dict[str, Any]) -> bool:
+    if exact_camera_rejection_reasons(validation) or _action_evidence_rejections(validation):
+        return False
     if validation.get("required") and not validation.get("passed"):
         return False
     if not source_body_anchor_observability_passed(validation):
@@ -40637,8 +40777,9 @@ def materialize_source_video_interval(
 
 def _materialize_irregular_source_interval(
     *, source_path: Path, output_path: Path, start_seconds: float, end_seconds: float,
+    required_frame_indices: list[int] | None = None,
 ) -> bool:
-    """Materialize an irregular parent's steady interval by exact decoded ordinal."""
+    """Materialize a steady interval or a measured pair by exact decoded ordinal."""
     from .source_frame_clock import (
         _read_decoded_frame_pts_ticks,
         _verify_timestamp_rows,
@@ -40654,33 +40795,45 @@ def _materialize_irregular_source_interval(
     ticks, time_base = _read_decoded_frame_pts_ticks(
         source_path, video_role="interval source",
     )
-    try:
-        _verify_timestamp_rows(
-            [float(tick * time_base) for tick in ticks], float(time_base),
-            expected_fps=float(read_basic_video_metadata(source_path).fps),
-            expected_frame_count=len(ticks), video_role="interval source",
-        )
-        return False
-    except ValueError:
-        pass
-
     start = Fraction(str(start_seconds))
     end = Fraction(str(end_seconds))
-    selected = [
-        index for index, tick in enumerate(ticks)
-        if start <= tick * time_base < end
-    ]
-    if not selected or selected != list(range(selected[0], selected[-1] + 1)):
-        raise ValueError("requested interval has no complete contiguous decoded PTS boundary")
-    if selected[0] == 0 or selected[-1] == len(ticks) - 1:
-        # A boundary at EOF cannot be proven from a neighboring exposure.
-        if end * time_base.denominator > ticks[-1] * time_base.numerator:
-            raise ValueError("requested irregular interval is missing a verifiable end boundary")
-    deltas = [ticks[b] - ticks[a] for a, b in zip(selected, selected[1:])]
-    if not deltas or len(set(deltas)) != 1:
-        raise ValueError("irregular parent interval is not a steady one-to-one exposure run")
-    cadence = Fraction(deltas[0]) * time_base
-    fps = 1 / cadence
+    if required_frame_indices:
+        selected = list(range(required_frame_indices[0], required_frame_indices[-1] + 1))
+        if (not selected or selected[0] < 0 or selected[-1] >= len(ticks)
+                or not set(required_frame_indices).issubset(selected)):
+            raise ValueError("Invalid paired exposure interval")
+        # Derive cadence from the retained span (including fractional-rate
+        # streams). The exact clock checks each emitted PTS and decoded pixel hash.
+        fps = Fraction(len(selected) - 1, ticks[selected[-1]] - ticks[selected[0]]) / time_base
+        timing_args = ["-r", str(fps), "-fps_mode", "cfr",
+                       "-video_track_timescale", str(time_base.denominator)]
+    else:
+        try:
+            _verify_timestamp_rows(
+                [float(tick * time_base) for tick in ticks], float(time_base),
+                expected_fps=float(read_basic_video_metadata(source_path).fps),
+                expected_frame_count=len(ticks), video_role="interval source",
+            )
+            return False
+        except ValueError:
+            pass
+
+        selected = [
+            index for index, tick in enumerate(ticks)
+            if start <= tick * time_base < end
+        ]
+        if not selected or selected != list(range(selected[0], selected[-1] + 1)):
+            raise ValueError("requested interval has no complete contiguous decoded PTS boundary")
+        if selected[0] == 0 or selected[-1] == len(ticks) - 1:
+            # A boundary at EOF cannot be proven from a neighboring exposure.
+            if end * time_base.denominator > ticks[-1] * time_base.numerator:
+                raise ValueError("requested irregular interval is missing a verifiable end boundary")
+        deltas = [ticks[b] - ticks[a] for a, b in zip(selected, selected[1:])]
+        if not deltas or len(set(deltas)) != 1:
+            raise ValueError("irregular parent interval is not a steady one-to-one exposure run")
+        cadence = Fraction(deltas[0]) * time_base
+        fps = 1 / cadence
+        timing_args = ["-r", f"{fps.numerator}/{fps.denominator}", "-fps_mode", "cfr"]
     ffmpeg = resolve_ffmpeg_path()
     if ffmpeg is None:
         raise RuntimeError("FFmpeg is required for exact irregular interval materialization")
@@ -40695,7 +40848,8 @@ def _materialize_irregular_source_interval(
         "endOrdinalExclusive": selected[-1] + 1,
         "sourcePtsTicks": [ticks[selected[0]], ticks[selected[-1]]],
         "sourceTimeBase": f"{time_base.numerator}/{time_base.denominator}",
-        "outputFps": f"{fps.numerator}/{fps.denominator}",
+        **({"timing": timing_args} if required_frame_indices else
+           {"outputFps": f"{fps.numerator}/{fps.denominator}"}),
         "encoder": "libx264-qp0",
     }
 
@@ -40705,8 +40859,7 @@ def _materialize_irregular_source_interval(
             "-map", "0:v:0", "-an", "-vf",
             f"trim=start_frame={selected[0]}:end_frame={selected[-1] + 1},setpts=PTS-STARTPTS",
             "-c:v", "libx264", "-qp", "0", "-pix_fmt", "yuv420p",
-            "-r", f"{fps.numerator}/{fps.denominator}", "-fps_mode", "cfr",
-            "-movflags", "+faststart", str(destination),
+            *timing_args, "-movflags", "+faststart", str(destination),
         ]
         result = subprocess.run(command, capture_output=True, text=True, timeout=300)
         if result.returncode:
@@ -41810,7 +41963,7 @@ def constrain_baked_payload_to_source_articulation(
     if source_foot_support_evidence is None:
         source_foot_support_evidence = baked_source_support_evidence(payload)
     if isinstance(source_foot_support_evidence, dict):
-        payload["sourceFootSupportEvidence"] = source_foot_support_evidence
+        payload["sourceFootSupportEvidence"] = copy.deepcopy(source_foot_support_evidence)
     from .support_geometry import declare_support_requirements
     source_support_video_path = None
     if fit_input_capture_directory is not None:
@@ -41877,6 +42030,8 @@ def constrain_baked_payload_to_source_articulation(
         from .feco_contact import missing_bilateral_evidence
         if missing_bilateral_evidence(payload):
             raise ValueError("bilateral_feco_source_or_receipt_missing")
+        from .feco_contact import reconcile_ground_support
+        reconcile_ground_support(payload)
         payload = calibrate_material_sole_floor(payload)
         materialized_execution = controlled_motion_execution_policy(payload, exercise_motion_contract)
         if materialized_execution != canonical_execution:
@@ -42996,6 +43151,9 @@ def bake_preview_loops_with_playwright(
                               Path(__file__).with_name("feco_inference.py"),
                               Path(__file__).with_name("fit_runtime.py"),
                               Path(__file__).with_name("equipment_constraints.py"),
+                              Path(__file__).with_name("equipment_scene.py"),
+                              Path(__file__).with_name("supported_bar.py"),
+                              Path(__file__).with_name("bench_contact.py"),
                               Path(__file__).with_name("motion_placement.py"),
                               Path(__file__).with_name("scene_placement.py"),
                               Path(__file__).with_name("rig_playback.py"),
@@ -43904,6 +44062,10 @@ def _bake_preview_loops_with_playwright_uncached(
                     pre_fit_cycle_selection = copy.deepcopy(
                         export_payload.get("loopCycleSelection")
                     )
+                    if (eligible_loop.artifact_class == CYCLE_SELECTION and full_clip_bake_cache
+                            and isinstance(artifact_source_support_evidence, dict)):
+                        from .fit_runtime import fund_dependent_cycle_fit
+                        fund_dependent_cycle_fit(pre_fit_frames or [])
                     primary_fit_timeout, retained_reserve = baseline_source_articulation_fit_budget(
                         None if deadline is None
                         else max(0.0, deadline - time.perf_counter()),
@@ -45141,6 +45303,13 @@ def selected_interval_source_phase_preflight(payload, source_pose, contract):
             source_phase["retainedPhaseSha256"] = exact_phase_authority_sha256(retained_phase)
     output_phase = full_repetition_phase_completeness_metrics_from_payload(
         payload, exercise_name="", ranking_payload=ranking)
+    from .source_action_evidence import elbow_cycle_evidence
+    for phase, pose in ((source_phase, observed_source), (output_phase, payload)):
+        excursion = elbow_cycle_evidence(pose, contract)
+        if excursion["required"]:
+            phase["elbowCycleEvidence"] = excursion
+            if not excursion["passed"]:
+                phase.update(required=True, passed=False, reason=excursion["reason"])
     source_phase_required = source_phase.get("required") is True
     source_phase_passed = source_phase.get("passed") is True
     return {
@@ -45164,6 +45333,7 @@ def selected_interval_source_phase_preflight(payload, source_pose, contract):
         "outputPhase": output_phase,
         "required": source_phase_required,
         "passed": (not source_phase_required or source_phase_passed)
+                  and (output_phase.get("elbowCycleEvidence") or {}).get("passed", True)
                   and (not authority.get('sourcePairExecutionUnit') or output_phase.get('passed') is True),
     }
 
@@ -45390,7 +45560,16 @@ def pre_render_deterministic_gate(
     loop_continuity_applies = loop_continuity_required and (
         not isinstance(loop_span_info, dict) or loop_span_info.get("enabled") is True
     )
+    from .source_action_evidence import elbow_cycle_evidence
+    from .source_evidence import shared_hold_requirement
+    contract = exercise_motion_contract or payload.get("exerciseMotionContract")
+    action_checks = {"elbowCycleEvidence": elbow_cycle_evidence(payload, contract)}
+    hold = shared_hold_requirement(contract)
+    if hold:
+        action_checks["sharedHoldEvidence"] = _shared_hold_evidence(
+            payload.get("frames") or [], hold, rig_pose=True)
     reasons = dedupe_text(kinematics["artifactReasons"]
+                         + _action_evidence_rejections(action_checks)
                          + kinematics.get("processingIncompleteReasons", [])
                          + fidelity.get("rejectionReasons", [])
                          + support_geometry.get("rejectionReasons", [])
@@ -45409,7 +45588,7 @@ def pre_render_deterministic_gate(
                             if loop_continuity_applies and loop_bridge.get("severeLoopMismatch")
                             else []))
     return {"passed": not reasons, "rejectionReasons": reasons,
-            "artifactClassGate": class_gate,
+            "artifactClassGate": class_gate, **action_checks,
             "kinematics": kinematics, "sourcePoseFidelity": fidelity,
             "supportGeometry": support_geometry, "cleanupSupport": cleanup_support,
             "regionalHeelClearance": regional_heel_clearance,
@@ -52282,6 +52461,9 @@ def render_video_window_contact_sheet(
     strict_exposure_plan: dict | None = None,
 ) -> list[Path]:
     from exercise_motion_pkg.stage_cache import cache_key, cached_paths, file_identity
+    # Resolve the parent before staging. Keep the final directory entry
+    # distinct: atomic publication replaces that entry, not a link target.
+    output_dir = output_dir.parent.resolve() / output_dir.name
     frames_per_sheet = (
         contact_sheet_frames_per_sheet(max(1, int(frame_count)))
         if contact_sheet_frames_per_sheet_override is None
@@ -52890,6 +53072,10 @@ def cut_candidate_attachment_prompt_lines(candidates: list[SourceCutCandidate]) 
 
 
 def movement_topology_from_contract(contract: dict[str, Any] | None) -> dict[str, Any] | None:
+    if (isinstance(contract, dict) and contract.get("completionMode") == "alternating_pair"
+            and contract.get("requiredPhasesAuthority") == "contract_proposal"
+            and not ((contract.get("motionContext") or {}).get("exerciseDefinition") or {}).get("requiredPhases")):
+        return None
     prompt_contract = exercise_motion_contract_for_prompt(contract)
     contract_payload = prompt_contract if isinstance(prompt_contract, dict) else contract
     if not isinstance(contract_payload, dict):
@@ -54725,6 +54911,42 @@ def merge_source_cut_scene_integrity(
     return merged
 
 
+def source_window_camera_proof(video_path, window, scene_detection, scenes,
+                               pose_payload=None, source_offset_seconds=0.0):
+    """One admission rule for all proposal strategies and materialized clips."""
+    integrity = source_cut_scene_integrity_metrics(scene_detection, candidate_window=window)
+    scene = next((item for item in scenes
+                  if item.start_seconds <= window.start_seconds + .001
+                  and item.end_seconds >= window.end_seconds - .001), None)
+    if not integrity["passed"] or scene is None:
+        return {"passed": False, "sceneIntegrity": integrity,
+                "rejectionReasons": integrity["rejectionReasons"] or ["source_cut_scene_transition"]}
+    pose_proof = pose_viewpoint_evidence(window, pose_payload, source_offset_seconds)
+    if pose_proof is not None:
+        return merge_source_cut_camera_stability(
+            {"evaluated": True, "sceneIntegrity": integrity}, pose_proof)
+    metrics = source_scene_camera_stability_summary(
+        scene_detection, scene_index=scene.index, candidate_window=window)
+    # A long parent's sampling can be too sparse for a short child interval.
+    if not metrics or metrics.get("pairCount", 0) < CAMERA_STABILITY_MIN_VALID_PAIRS:
+        report = analyze_video_scene_camera_stability(
+            video_path, scene_windows=[window], pose_payload=pose_payload,
+            source_offset_seconds=source_offset_seconds)
+        metrics = next(iter(report.get("scenes", [])), {"classification": "unknown"})
+    summary = {key: value for key, value in metrics.items() if key != "pairs"}
+    return merge_source_cut_camera_stability(
+        {"evaluated": True, "sceneIntegrity": integrity}, summary)
+
+
+def exact_source_camera_proof(video_path, pose):
+    window = DetectionWindow(0, 0., source_video_duration_seconds(video_path))
+    detection = detect_source_scene_boundaries(video_path, timeline_window=window)
+    return source_window_camera_proof(
+        video_path, window, detection,
+        cut_free_source_scene_windows(detection, timeline_window=window),
+        exact_pose_camera_mask(pose))
+
+
 def merge_source_cut_camera_stability(
     visual_integrity: dict[str, Any],
     camera_stability: dict[str, Any] | None,
@@ -54739,18 +54961,18 @@ def merge_source_cut_camera_stability(
         for reason in merged.get("rejectionReasons") or []
         if str(reason)
     ]
-    if classification in {"stable", "moderate"}:
-        # Background feature tracking distinguishes camera motion from the
-        # athlete's motion. Both resolved, source-eligible classifications own
-        # this decision; moderate motion retains its ranking penalty below.
+    if classification == "stable" and camera_stability.get("passed") is True:
+        # A tracked static background distinguishes athlete motion from a pan.
         rejection_reasons = [
             reason
             for reason in rejection_reasons
             if reason != "source_cut_excessive_camera_motion"
         ]
         merged["legacyCameraMotionHeuristicSuppressed"] = True
-    elif classification == "unstable":
-        rejection_reasons.append("source_scene_unstable_camera")
+    elif classification in {"moderate", "unstable"}:
+        rejection_reasons.extend(camera_stability.get("rejectionReasons") or ["source_scene_unstable_camera"])
+    else:
+        rejection_reasons.append("source_scene_camera_unverified")
     merged["rejectionReasons"] = dedupe_text(rejection_reasons)
     merged["passed"] = not merged["rejectionReasons"]
     return merged
@@ -55048,6 +55270,7 @@ def source_cut_review_overview_indices(
     candidate_window: DetectionWindow,
     *,
     require_in_window: bool = True,
+    chunking: dict[str, Any] | None = None,
 ) -> list[int]:
     from .source_evidence import MAX_TIMING_EVIDENCE_SAMPLE_GAP_SECONDS
 
@@ -55060,6 +55283,33 @@ def source_cut_review_overview_indices(
         or require_in_window and timestamps[-1] >= candidate_window.end_seconds - 1e-7
     ):
         raise ValueError("overview source PTS must be ordered included exposures")
+    members = (chunking or {}).get("completeMemberIntervals")
+    if members and len(members) == 2:
+        # Keep each member on its own chronological sheet. Include the
+        # handoff and both excursions, not just uniformly spaced thumbnails.
+        size = SOURCE_CUT_CONTACT_SHEET_FRAMES_PER_SHEET
+        origin = float(members[0]["startSeconds"])
+        duration = float(members[1]["endSeconds"]) - origin
+        if duration > 0 and len(timestamps) >= 2 * size:
+            def nearest(time: float) -> int:
+                fraction = (time - origin) / duration
+                target = timestamps[0] + fraction * (timestamps[-1] - timestamps[0])
+                return min(range(len(timestamps)), key=lambda index: abs(timestamps[index] - target))
+
+            split = nearest((float(members[0]["endSeconds"]) + float(members[1]["startSeconds"])) / 2)
+            split = max(size, min(len(timestamps) - size, split))
+            indices = []
+            for member, first, last in ((members[0], 0, split - 1), (members[1], split, len(timestamps) - 1)):
+                chosen = {first, last, max(first, min(last, nearest(float(member["peakSeconds"]))))}
+                while len(chosen) < size:
+                    chosen.add(max(range(first, last + 1),
+                                   key=lambda i: min(abs(timestamps[i] - timestamps[j]) for j in chosen)))
+                indices.extend(sorted(chosen))
+            if all(timestamps[b] - timestamps[a] <= MAX_TIMING_EVIDENCE_SAMPLE_GAP_SECONDS
+                   for a, b in zip(indices, indices[1:])):
+                return indices
+        # Keep all observed evidence when two sheets cannot cover the pair.
+        return list(range(len(timestamps)))
     count = min(
         len(timestamps),
         max(
@@ -55105,6 +55355,7 @@ def source_cut_review_overview(
         timestamps,
         candidate.window,
         require_in_window=sample_timestamps is not None,
+        chunking=candidate.chunking,
     )
     count = len(indices)
     if count > SOURCE_CUT_CONTACT_SHEET_FRAMES_PER_SHEET:
@@ -55274,6 +55525,17 @@ def source_cut_candidate_pose_prefilter_metrics(
     candidate_start = max(0.0, source_offset_seconds + candidate_window.start_seconds)
     candidate_end = max(candidate_start, source_offset_seconds + candidate_window.end_seconds)
     candidate_duration = max(0.0, candidate_end - candidate_start)
+    from .kinematic_cut import multiple_people_in_interval
+
+    samples = (pose_payload or {}).get("dominantPoseSamples")
+    if multiple_people_in_interval(samples, candidate_start, candidate_end):
+        return {
+            "enabled": True, "passed": False,
+            "rejectionReasons": ["source_multiple_people_detected"],
+            "sourceOffsetSeconds": source_offset_seconds,
+            "candidateOriginalStartSeconds": candidate_start,
+            "candidateOriginalEndSeconds": candidate_end,
+        }
     if not valid_chunks:
         return {
             "enabled": False,
@@ -55313,10 +55575,10 @@ def source_cut_candidate_pose_prefilter_metrics(
 
 
 def source_cut_candidate_passes_pose_prefilter(candidate: SourceCutCandidate) -> bool:
-    # The YOLO pose overlap is only diagnostic here. It is too brittle as a
-    # hard source-cut gate because discovery may validate a different chunk
-    # than the source window being refined.
-    return True
+    # Chunk overlap stays advisory. A second person inside this exact cut is not.
+    return "source_multiple_people_detected" not in (
+        (candidate.pose_prefilter or {}).get("rejectionReasons") or []
+    )
 
 
 def _materialized_source_interval(
@@ -55748,6 +56010,12 @@ def source_cut_candidate_render_skip_reason(
     motion_coverage: dict[str, Any],
 ) -> str | None:
     """Skip review sheets when saved pose evidence already controls the next step."""
+    excursion = motion_coverage.get("elbowCycleEvidence") or {}
+    if excursion.get("passed") is False:
+        return excursion["reason"]
+    hold = motion_coverage.get("sharedHoldEvidence") or {}
+    if hold.get("passed") is False:
+        return hold["reason"]
     required_regions = motion_coverage.get("requiredRegionObservations")
     phase_metrics = motion_coverage.get("candidateFullRepetitionPhaseCompletenessMetrics")
     if (
@@ -56875,7 +57143,42 @@ def source_pose_dominant_root_relative_axis_track(
     return best_for(candidate_joints, selection="fallback_all_joints")
 
 
-def _bounded_phase_track_on_verified_exposures(payload, frames, track):
+def _verified_phase_window_frames(parent, observed, motion, window):
+    """Recover local observations only from an authenticated, dense parent clock."""
+    frames = parent["frames"]
+    if not all(frame.get("_verifiedSourcePoseAssociationAuthority") is _SOURCE_PHASE_ASSOCIATION_AUTHORITY
+               for frame in frames):
+        # The in-memory authority token cannot survive a JSON checkpoint. Replay
+        # its owner on the original clock, not a byte-identical relocated clip
+        # whose sidecar has a different identity.
+        mapping = ((motion or {}).get("sourcePoseCameraReference") or {}).get("sourceTimelineMapping") or {}
+        receipt = mapping.get("selectedFrameClockReceiptPath")
+        if not receipt:
+            return None
+        try:
+            clock_path = Path(receipt)
+            if not clock_path.is_file() or clock_path.suffix.lower() != ".json":
+                return None
+            video = Path(json.loads(clock_path.read_text(encoding="utf-8-sig"))["outputVideoPath"])
+            if source_frame_clock_path_for_video(video).resolve() != clock_path.resolve():
+                return None
+            bound = bind_cached_pose_association_to_verified_clock(
+                source_pose_payload=copy.deepcopy(parent), source_video_path=video,
+                source_video_sha256=parent["sourceVideoSha256"])
+        except (OSError, KeyError, ValueError, TypeError):
+            return None
+        if not bound or bound[1] != parent["sourceFrameClockEvidence"]["clockSha256"]:
+            return None
+        frames = bound[0]["frames"]
+    local = frames[window.start:window.stop]
+    if any(original.get(key) != mapped.get(key)
+           for original, mapped in zip(local, observed["frames"])
+           for key in ("joints", "jointConfidence", "detectorJoints", "detectorJointConfidence")):
+        return None
+    return local
+
+
+def _bounded_phase_track_on_verified_exposures(payload, frames, track, *, window=None):
     """Infer short scalar gaps on a verified clock without inventing pose frames."""
     from .source_evidence import bounded_interpolate_exposure_track
 
@@ -56952,6 +57255,10 @@ def _bounded_phase_track_on_verified_exposures(payload, frames, track):
         frame_by_ordinal[ordinal] = frame_index
     if list(frame_by_ordinal) != sorted(frame_by_ordinal):
         return None
+    if window is None:
+        window = range(len(grid))
+    elif list(frame_by_ordinal) != list(window):
+        return None
     sample_values = [None] * len(grid)
     confidence = [None] * len(grid)
     for frame_index, value in zip(indices, values):
@@ -56976,12 +57283,12 @@ def _bounded_phase_track_on_verified_exposures(payload, frames, track):
             if score is not None and (not math.isfinite(score) or score < .25 or score > 1.):
                 return None
     inferred = bounded_interpolate_exposure_track(
-        exposure_ordinals=list(range(len(grid))), observed_values=sample_values,
-        observed_confidences=confidence, maximum_missing_exposures=max_missing)
+        exposure_ordinals=list(window), observed_values=sample_values[window.start:window.stop],
+        observed_confidences=confidence[window.start:window.stop], maximum_missing_exposures=max_missing)
     if inferred.get("resolved") is not True:
         return None
-    return {**inferred, "frameIndexByExposure": frame_by_ordinal,
-            "sourceTimesSec": times, "clockSha256": clock_digest}
+    return {**inferred, "frameIndexByExposure": {key - window.start: value for key, value in frame_by_ordinal.items()},
+            "sourceTimesSec": times[window.start:window.stop], "clockSha256": clock_digest}
 
 
 def source_phase_track_evidence_coverage(frames, track):
@@ -57281,11 +57588,20 @@ def full_repetition_phase_completeness_metrics_from_source_pose_payload(
     coverage = source_phase_track_evidence_coverage(frames, dominant)
     phase_frame_map = None
     verified_grid = (payload.get("sourceFrameClockEvidence") or {}).get("exposures")
+    window = _dense_phase_window(phase_parent or {}, payload, phase_motion) if (
+        isinstance(verified_grid, list) and len(verified_grid) != len(frames)) else None
     sparse_exposure_grid = (isinstance(verified_grid, list)
-                            and len(verified_grid) != len(frames)
-                            and _dense_phase_window(phase_parent or {}, payload, phase_motion) is None)
+                            and len(verified_grid) != len(frames) and window is None)
     if not coverage["resolved"] or sparse_exposure_grid:
-        inferred = _bounded_phase_track_on_verified_exposures(payload, frames, dominant)
+        local_frames = (_verified_phase_window_frames(phase_parent, payload, phase_motion, window)
+                        if window is not None else frames)
+
+        def infer_track(track):
+            if local_frames is None:
+                return None
+            return _bounded_phase_track_on_verified_exposures(payload, local_frames, track, window=window)
+
+        inferred = infer_track(dominant)
         if inferred is None and (payload.get("sourceFrameClockEvidence") or {}).get("verified") is True:
             alt_tracks = []
             for candidate_track in (observable_dominant, angle_dominant):
@@ -57310,7 +57626,7 @@ def full_repetition_phase_completeness_metrics_from_source_pose_payload(
                 if float(alt.get("range") or 0.0) >= 0.60 * float(dominant.get("range") or 0.0):
                     alt_tracks.append(alt)
             for alt in alt_tracks:
-                alt_inf = _bounded_phase_track_on_verified_exposures(payload, frames, alt)
+                alt_inf = infer_track(alt)
                 if alt_inf is not None:
                     dominant = alt
                     coverage = source_phase_track_evidence_coverage(frames, alt)
@@ -57594,7 +57910,8 @@ def source_cut_candidate_motion_coverage_metrics(
     )
     phase_required = bool(phase_metrics.get("required"))
     phase_reason = str(phase_metrics.get("reason") or "")
-    phase_evidence_missing = "insufficient" in phase_reason or "unavailable" in phase_reason
+    phase_evidence_missing = ("insufficient" in phase_reason or "unavailable" in phase_reason
+                              or phase_reason == "source_phase_missing_sample_coverage")
     phase_passed = bool(phase_metrics.get("passed", True)) and not phase_evidence_missing
     rejection_reasons: list[str] = []
     if phase_required and not phase_passed:
@@ -57621,8 +57938,19 @@ def source_cut_candidate_motion_coverage_metrics(
     )
     if bool(active_travel_locomotion.get("required")) and not bool(active_travel_locomotion.get("passed")):
         rejection_reasons.append("source_cut_missing_active_travel_locomotion")
+    from .source_evidence import shared_hold_requirement
+    from .source_action_evidence import elbow_cycle_evidence
+    excursion = elbow_cycle_evidence(source_pose_payload, exercise_motion_contract)
+    if not excursion["passed"]:
+        rejection_reasons.append(excursion["reason"])
+    hold = shared_hold_requirement(exercise_motion_contract)
+    evidence = _shared_hold_evidence(source_pose_payload["frames"], hold) if hold else None
+    if evidence and not evidence["passed"]:
+        rejection_reasons.append(evidence["reason"])
     return {
         "passed": not rejection_reasons,
+        **({"sharedHoldEvidence": evidence} if evidence else {}),
+        **({"elbowCycleEvidence": excursion} if excursion["required"] else {}),
         "sourcePoseSampleCount": len(source_pose_payload.get("frames") or []),
         "rejectionReasons": rejection_reasons,
         "skippedReasons": [],
@@ -58783,7 +59111,7 @@ def source_cut_scorecard_row(
         )
         paired_completion = False
         if candidate is not None:
-            from exercise_motion_pkg.source_evidence import source_requirements, resolve_paired_cycle_semantics
+            from exercise_motion_pkg.source_evidence import paired_cycle_requirements, resolve_paired_cycle_semantics
             pair_context = candidate.motion_coverage.get('pairedActionReviewContext') or {}
             pair_proof = candidate.motion_coverage.get('pairedActionReview') or {}
             pair_contract = candidate.exercise_motion_contract
@@ -58797,7 +59125,7 @@ def source_cut_scorecard_row(
                 and pair_proof.get('sourceVideoSha256') == pair_context.get('sourceVideoSha256')
                 and pair_proof.get('imageSha256') == pair_context.get('imageSha256')
                 and resolve_paired_cycle_semantics(pair_proof.get('answer'),
-                    source_requirements(pair_contract, []))['passed']
+                    paired_cycle_requirements(pair_contract))['passed']
                 and str(payload.get('identityMatch') or '').casefold() == 'match'
                 and setup_or_filler is False and start_boundary_clean is True and finish_boundary_clean is True
                 and set(reject_tags) <= {'partial_movement', 'bad_boundary'}) if pair_proof else False
@@ -60627,13 +60955,20 @@ def review_source_cut_paired_action(*, candidate: SourceCutCandidate, ranking: L
         request_kwargs: dict[str, Any]) -> tuple[LoopRanking, list[str]]:
     """A geometric pair cannot become source authority without observed distinct-side actions."""
     from exercise_motion_pkg.source_evidence import (
-        source_requirements, paired_cycle_semantic_question, resolve_paired_cycle_semantics)
+        paired_cycle_requirements, paired_cycle_semantic_question, resolve_paired_cycle_semantics)
     from exercise_motion_pkg.review_questions import answer_question
     rows = [row for row in (ranking.payload or {}).get('sourceCutScorecardCandidates', [])
             if normalize_source_cut_candidate_id(row.get('id')) == normalize_source_cut_candidate_id(candidate.candidate_id)]
     temporal_rows = [{**row, 'rejectionReasons': [reason for reason in row.get('rejectionReasons', [])
                      if reason not in {'source_cut_contract_phase_timing_unresolved',
                                        'source_cut_contract_phase_sequence_mismatch'}]} for row in rows]
+    # Re-open only a timing-only rejection for observation, never for admission.
+    if (contract.get("requiredPhasesAuthority") == "contract_proposal"
+            and len(rows) == 1 and rows[0].get("rejectionReasons")
+            and not temporal_rows[0]["rejectionReasons"] and rows[0].get("approved") is True
+            and rows[0].get("completeMovement") is True and not rows[0].get("reject")
+            and not rows[0].get("missingFields") and not rows[0].get("invalidRejectTags")):
+        temporal_rows[0]["passed"] = True
     temporal_only = bool(len(rows) == 1 and rows[0].get('setupOrFiller') is False
         and rows[0].get('startBoundaryClean') is True and rows[0].get('finishBoundaryClean') is True
         and set(rows[0].get('reject') or []) <= {'partial_movement', 'bad_boundary'}
@@ -60641,7 +60976,10 @@ def review_source_cut_paired_action(*, candidate: SourceCutCandidate, ranking: L
             source_cut_semantically_pose_confirmable_candidate_ids({candidate.candidate_id: temporal_rows[0]}))
     if not source_cut_ranking_has_vlm_approval(ranking) and not temporal_only:
         return ranking, []
-    requirements = source_requirements(contract, [])
+    requirements = paired_cycle_requirements(contract)
+    hold_required = any(row["id"] == "shared_hold" for row in requirements)
+    hold_verified = not hold_required or (
+        context.get("geometry", {}).get("sharedHoldEvidence") or {}).get("passed") is True
     try:
         prompt, schema = paired_cycle_semantic_question(requirements)
     except (ValueError, StopIteration):
@@ -60649,23 +60987,67 @@ def review_source_cut_paired_action(*, candidate: SourceCutCandidate, ranking: L
     paths = [Path(path) for path in context.get('imagePaths', [])]
     answer, responses = None, []
     expected_role_count = 6 if contract.get("playbackMode") == "once" else 5
-    if (schema is not None and context.get('geometry', {}).get('memberPhaseChecksPassed') is True
+    if (schema is not None and hold_verified and context.get('geometry', {}).get('memberPhaseChecksPassed') is True
             and len(paths) == expected_role_count and all(path.is_file() for path in paths)
             and [file_sha256(path) for path in paths] == context.get('imageSha256')):
         def compute() -> tuple[str, Any]:
             raw = invoke_cut_caption_images(caption_images, frame_paths=paths, prompt=prompt,
                 request_kwargs={**request_kwargs, 'json_response': True, 'response_schema': schema})
             return raw, extract_json_object_with_trailing_repair(raw)
+        action_requirements = [row for row in requirements if row["id"] not in {"resting_grip", "shared_hold"}]
         raw, answer = answer_question(directory=candidate.question_cache_dir or paths[0].parent / 'questions',
             name='paired-cycle-reviewed-actions', prompt=prompt, frames=paths,
             max_tokens=int(request_kwargs.get('max_tokens') or 0), operation=compute,
             identity={'contract': contract, 'sourceVideoSha256': context.get('sourceVideoSha256'),
                       'memberIntervals': context.get('memberIntervals'),
                       'model': source_review_model_identity(getattr(getattr(caption_images, '__self__', None), 'settings', None))},
-            reusable=lambda value: resolve_paired_cycle_semantics(value, requirements)['passed'])
+            reusable=lambda value: resolve_paired_cycle_semantics(value, action_requirements)['passed'])
         responses.append(raw)
+        if len(action_requirements) != len(requirements) and resolve_paired_cycle_semantics(
+                answer, action_requirements)["passed"]:
+            from .source_evidence import paired_grip_question, paired_hold_question
+
+            def observe(name, question, images):
+                observation_prompt, observation_schema = question()
+
+                def compute_observation():
+                    response = invoke_cut_caption_images(
+                        caption_images, frame_paths=images, prompt=observation_prompt,
+                        request_kwargs={**request_kwargs, "json_response": True,
+                                        "response_schema": observation_schema})
+                    return response, extract_json_object_with_trailing_repair(response)
+
+                raw_observation, observations = answer_question(
+                    directory=candidate.question_cache_dir or paths[0].parent / "questions",
+                    name=name, prompt=observation_prompt, frames=images,
+                    max_tokens=int(request_kwargs.get("max_tokens") or 0), operation=compute_observation,
+                    identity={"schema": observation_schema, "sourceVideoSha256": context.get("sourceVideoSha256"),
+                              "model": source_review_model_identity(getattr(getattr(caption_images, "__self__", None), "settings", None))},
+                    reusable=lambda value: isinstance(value, dict) and set(value) == set(observation_schema["required"])
+                        and all(v in observation_schema["properties"][k]["enum"] for k, v in value.items()))
+                responses.append(raw_observation)
+                return observations
+
+            ids = {row["id"] for row in requirements}
+            answer = dict(answer)
+            if "resting_grip" in ids:
+                answer["restingGrip"] = observe("paired-resting-grip", paired_grip_question, paths[::2])
+            if "shared_hold" in ids:
+                answer["sharedHold"] = observe("paired-shared-hold", paired_hold_question, paths)
     resolved = resolve_paired_cycle_semantics(answer, requirements)
-    proof = {'candidateId': candidate.candidate_id, 'answer': answer, **resolved,
+    if schema is None:
+        issue = 'paired_action_requirements_unresolved'
+    elif not hold_verified:
+        issue = 'paired_variant_not_confirmed'
+    elif context.get('geometry', {}).get('memberPhaseChecksPassed') is not True:
+        issue = 'paired_member_geometry_unresolved'
+    elif not responses:
+        issue = 'paired_review_images_unavailable_or_changed'
+    elif resolved.get('distinctRequiredSideCoverage') and not resolved.get('variantRequirementsPassed'):
+        issue = 'paired_variant_not_confirmed'
+    else:
+        issue = None if resolved['passed'] else 'distinct_side_actions_not_confirmed'
+    proof = {'candidateId': candidate.candidate_id, 'answer': answer, **resolved, 'issue': issue,
              'memberIntervals': context.get('memberIntervals'),
              'sourceVideoSha256': context.get('sourceVideoSha256'), 'imageSha256': context.get('imageSha256'),
              'imagePaths': context.get('imagePaths')}
@@ -60673,6 +61055,7 @@ def review_source_cut_paired_action(*, candidate: SourceCutCandidate, ranking: L
     if proof['imageSha256After'] != proof.get('imageSha256'):
         resolved = {**resolved, 'passed': False}
         proof['passed'] = False
+        proof['issue'] = 'paired_review_images_changed'
     payload = {**(ranking.payload or {}), 'sourceCutPairedActionReview': proof}
     if resolved['passed']:
         enriched = replace(candidate, motion_coverage={**candidate.motion_coverage,
@@ -60693,11 +61076,22 @@ def review_source_cut_paired_action(*, candidate: SourceCutCandidate, ranking: L
             return replace(normalized, payload={**(normalized.payload or {}), **retained_binding,
                                                'sourceCutPairedActionReview': proof}), responses
         return replace(ranking, payload=payload), responses
-    reason = 'source_cut_distinct_required_side_coverage_unresolved'
+    reason = ('source_cut_paired_variant_unconfirmed' if issue == 'paired_variant_not_confirmed'
+              else 'source_cut_distinct_required_side_coverage_unresolved')
     for key in ('selectedCandidateId', 'selectedScorecard', 'selected_section_start_seconds', 'selected_section_end_seconds'):
         payload.pop(key, None)
+    # Aggregation and exact-pose recovery read the individual scorecards, not
+    # only the winning score. Never let geometry reinstate a failed pair.
+    payload['sourceCutScorecardCandidates'] = [
+        {**row, "passed": False, "score": 0.0,
+         "rejectionReasons": dedupe_text([*(row.get("rejectionReasons") or []), reason])}
+        if normalize_source_cut_candidate_id(row.get("id")) == normalize_source_cut_candidate_id(candidate.candidate_id)
+        else row for row in payload.get('sourceCutScorecardCandidates') or []
+    ]
     payload['score'] = 0.0
-    return replace(ranking, score=0.0, reasons=dedupe_text([*ranking.reasons, reason]), payload=payload), responses
+    reasons = [value for value in ranking.reasons
+               if value not in {"source_candidate_scorecard_passed", "source_candidate_window_choice"}]
+    return replace(ranking, score=0.0, reasons=dedupe_text([*reasons, reason]), payload=payload), responses
 
 
 def review_source_cut_boundaries(
@@ -62746,6 +63140,17 @@ def source_cut_native_boundary_frame_indices(
     requested: set[int] = set()
     for spec in plan.specs[: max(0, int(max_proposals))]:
         chunking = spec.chunking if isinstance(spec.chunking, dict) else {}
+        # Edge-only refinement makes the native rate dominate a short member's
+        # cadence estimate. Measure both interiors too; never interpolate or
+        # loosen the continuity gate. Bound work and share overlapping frames.
+        if chunking.get("completeMemberIntervals"):
+            start = parse_optional_float(chunking.get("originalStartSeconds"))
+            end = parse_optional_float(chunking.get("originalEndSeconds"))
+            if start is not None and end is not None and end > start:
+                first = max(0, round(start * fps))
+                last = min(frame_count - 1, round(end * fps))
+                stride = max(2, math.ceil((last - first + 1) / 128))
+                requested.update(range(first, last + 1, stride))
         for key in ("originalStartSeconds", "originalEndSeconds"):
             boundary = parse_optional_float(chunking.get(key))
             if boundary is None:
@@ -62794,6 +63199,10 @@ def merge_native_source_pose_samples(
             frame_index = _native_source_frame_index(sample, fps=fps)
             key = ("frame", frame_index) if frame_index is not None else ("time", timestamp)
             if prefer or key not in merged:
+                # A new dominant track must not erase a positive second detection.
+                previous_count = merged.get(key, {}).get("personCount")
+                if previous_count is not None:
+                    sample = {**sample, "personCount": max(previous_count, sample.get("personCount", 0))}
                 merged[key] = (
                     {**sample, "nativeFrameIndex": frame_index}
                     if frame_index is not None
@@ -63147,6 +63556,14 @@ def build_kinematic_source_cut_plan(
     if require_complete_pair:
         proposals = [proposal for proposal in proposals
                      if proposal.stats.get('completeMemberIntervals')]
+    from .source_action_evidence import bilateral_elbow_cycle_required, elbow_cycle_windows
+    if not require_complete_pair and bilateral_elbow_cycle_required(contract) and samples:
+        from .kinematic_cut import CutProposal
+        pose = source_pose_skeleton_payload_for_window(
+            pose_payload, candidate_window=timeline_window, source_offset_seconds=source_offset_seconds)
+        measured = [CutProposal(start, end, "observed_bilateral_elbow_cycle", 1.)
+                    for start, end in elbow_cycle_windows(pose or {})]
+        proposals = (measured + list(proposals))[:max_proposals]
     specs: list[SourceWindowCandidateSpec] = []
     for proposal in proposals:
         start_seconds = proposal.start_seconds - float(source_offset_seconds)
@@ -63160,8 +63577,9 @@ def build_kinematic_source_cut_plan(
             SourceWindowCandidateSpec(
                 window=DetectionWindow(
                     index=len(specs),
-                    start_seconds=round(start_seconds, 3),
-                    end_seconds=round(end_seconds, 3),
+                    # Member observations are exposure identities, not display times.
+                    start_seconds=start_seconds if proposal.stats.get("completeMemberIntervals") else round(start_seconds, 3),
+                    end_seconds=end_seconds if proposal.stats.get("completeMemberIntervals") else round(end_seconds, 3),
                 ),
                 chunking={
                     "strategy": KINEMATIC_CUT_STRATEGY,
@@ -63483,14 +63901,20 @@ def rank_source_video_cut_candidates_with_caption_images(
             f"Scene analysis {scene_detection['status']} for {video_path}: "
             f"{scene_detection.get('error', 'no diagnostic')}. Source quality not evaluated."
         )
-    scene_detection = add_source_scene_camera_stability(
-        video_path,
-        timeline_window=timeline_window,
-        scene_detection=scene_detection,
-        pose_payload=source_pose_prefilter_payload,
-        source_offset_seconds=source_pose_offset_seconds,
-        cache_path=output_dir / "source_scene_analysis.json",
-    )
+    # Pose-aware cuts assess their own interval first. Do not track a whole
+    # parent scene or let a stale parent classification veto a static child.
+    if source_pose_prefilter_has_samples(source_pose_prefilter_payload):
+        scene_detection = {key: value for key, value in scene_detection.items()
+                           if key not in {"cameraStability", "cameraStabilityCacheKey"}}
+    else:
+        scene_detection = add_source_scene_camera_stability(
+            video_path,
+            timeline_window=timeline_window,
+            scene_detection=scene_detection,
+            pose_payload=source_pose_prefilter_payload,
+            source_offset_seconds=source_pose_offset_seconds,
+            cache_path=output_dir / "source_scene_analysis.json",
+        )
     all_scene_windows = cut_free_source_scene_windows(
         scene_detection,
         timeline_window=timeline_window,
@@ -63675,6 +64099,18 @@ def rank_source_video_cut_candidates_with_caption_images(
             pose_payload=source_pose_prefilter_payload,
             source_offset_seconds=source_pose_offset_seconds,
         )
+        if "source_multiple_people_detected" in pose_prefilter.get("rejectionReasons", []):
+            return SourceCutCandidate(candidate_id=candidate_id, window=candidate_window,
+                                      frame_paths=[], visual_integrity=pose_prefilter,
+                                      pose_prefilter=pose_prefilter, chunking=candidate_chunking)
+        proof = source_window_camera_proof(
+            video_path, candidate_window, scene_detection, all_scene_windows,
+            source_pose_prefilter_payload, source_pose_offset_seconds)
+        if not proof["passed"]:
+            return SourceCutCandidate(candidate_id=candidate_id, window=candidate_window,
+                                      frame_paths=[], visual_integrity=proof, chunking=candidate_chunking)
+        candidate_chunking = {**candidate_chunking,
+                              "backgroundCameraStability": proof["backgroundCameraStability"]}
         motion_coverage = (
             source_cut_candidate_motion_coverage_metrics(
                 candidate_window=candidate_window,
@@ -63697,6 +64133,11 @@ def rank_source_video_cut_candidates_with_caption_images(
                 exercise_name=exercise_name, contract=exercise_motion_contract or {},
                 member_intervals=pair_members)
             motion_coverage['pairedExecutionUnit'] = pair_geometry
+            if (pair_geometry.get("sharedHoldEvidence") or {}).get("passed") is False:
+                motion_coverage["passed"] = False
+                motion_coverage["sharedHoldEvidence"] = pair_geometry["sharedHoldEvidence"]
+                motion_coverage["rejectionReasons"] = dedupe_text([
+                    *(motion_coverage.get("rejectionReasons") or []), pair_geometry["reason"]])
             if pair_geometry.get('memberPhaseChecksPassed') is True:
                 # This field measures geometry only. The mandatory paired-action
                 # question below separately owns semantic admission.
@@ -63781,18 +64222,16 @@ def rank_source_video_cut_candidates_with_caption_images(
                 if (exercise_motion_contract or {}).get("playbackMode") == "once":
                     times.append(pair_members[1]['startSeconds'])
                 times.extend([pair_members[1]['peakSeconds'], pair_members[1]['endSeconds']])
-                motion_coverage["pairedActionReviewContext"] = {
-                    "playbackMode": (exercise_motion_contract or {}).get("playbackMode"),
-                    "memberIntervals": pair_members,
-                    "sourceOffsetSeconds": source_pose_offset_seconds,
-                    **motion_coverage.get("pairedActionReviewContext", {}),
-                    "roleTimes": times,
-                    "geometry": pair_geometry,
-                }
-                paths = source_review_sample_frames(video_path,
-                    [float(value) - source_pose_offset_seconds for value in times],
-                    candidate_output_dir / 'paired-action-context')
+                try:
+                    paths = paired_review_images(video_path,
+                        [float(value) - source_pose_offset_seconds for value in times],
+                        candidate_output_dir / 'paired-action-context')
+                except ValueError as exc:
+                    return replace(candidate, frame_paths=[], visual_integrity={
+                        "passed": False, "rejectionReasons": ["source_pair_exposure_unbound"],
+                        "error": str(exc)})
                 motion_coverage['pairedActionReviewContext'] = {
+                    'playbackMode': (exercise_motion_contract or {}).get('playbackMode'),
                     'sourceVideoSha256': file_sha256(video_path), 'memberIntervals': pair_members,
                     'sourceOffsetSeconds': source_pose_offset_seconds,
                     'geometry': pair_geometry, 'roleTimes': times,
@@ -63905,6 +64344,10 @@ def rank_source_video_cut_candidates_with_caption_images(
             )
         ]
         reasons = ["source_candidate_window_choice_failed"]
+        reasons.extend(dedupe_text([
+            reason for candidate in all_candidates
+            for reason in candidate.visual_integrity.get("rejectionReasons", [])
+            if reason.startswith(("source_scene_", "source_cut_scene_", "source_pose_viewpoint_"))]))
         if required_region_filtered_count:
             reasons.append("source_cut_required_region_unobserved")
         reasons.append("source_cut_deterministic_candidate_filter_failed")
@@ -64195,8 +64638,12 @@ def rank_source_video_cut_candidates_with_caption_images(
     pending_boundary_review = any(row.get("decision") == "needs_review" for row in boundary_reviews)
     source_assessments = [row.payload["sourceReviewAssessment"] for row in review_choice.rankings
                           if isinstance(row.payload, dict) and "sourceReviewAssessment" in row.payload]
+    pair_issues = [proof['issue'] for row in review_choice.rankings
+                   if (proof := (row.payload or {}).get('sourceCutPairedActionReview'))
+                   and proof.get('issue')]
     pending_source_review = (
-        any(item.get("status") == "needs_review" for item in source_assessments)
+        bool(pair_issues)
+        or any(item.get("status") == "needs_review" for item in source_assessments)
         or bool(review_choice.errors)
         or source_video_changed_during_review
         or not source_cut_scorecard_rows
@@ -64209,7 +64656,9 @@ def rank_source_video_cut_candidates_with_caption_images(
             no_selection_reasons.append("source_cut_review_required")
         if pending_boundary_review:
             no_selection_reasons.append("source_cut_boundary_review_required")
-        if source_cut_scorecard_rows:
+        if pair_issues:
+            no_selection_reasons.extend(pair_issues)
+        elif source_cut_scorecard_rows:
             no_selection_reasons.append("source_candidate_scorecard_no_passing_candidate")
         else:
             no_selection_reasons.append("source_candidate_choice_invalid_response")
@@ -64889,9 +65338,9 @@ def build_loop_ranking_prompt(
         f"Current preview option variant: {item.settings_variant_id} ({item.settings_variant_label}).\n"
         f"Current cleanup interpretation: {item.cleanup_interpretation}.\n"
         f"Current preview option values: {current_settings_json}.\n"
-        "Important: the attached preview is a generated skeleton/body render only. External objects and scene context such as benches, barbells, dumbbells, cables, machines, boxes, racks, floors, and props are intentionally absent unless they are part of the generated body. "
-        "Do not reject or relabel the movement because equipment or a bench is not visible in the skeleton render. For equipment exercises, judge whether the body and limb trajectories are plausible for the requested target exercise with the equipment implied but invisible. "
-        "Do not relabel the clip as a different bodyweight movement solely because invisible equipment or support geometry is missing; use the target exercise, candidate title, and body motion pattern.\n"
+        "The preview may include generic procedural equipment, not a replica of the source. "
+        "Check visible grips, support, clearance and coordinated motion. Do not penalize cosmetic differences. "
+        "Earlier body-only previews may omit props; judge the action from the body without relabeling it as bodyweight.\n"
         f"Do not assume any hidden options exist. {section_cut_instruction}"
         f"{movement_boundary_instruction}"
         f"{boundary_instruction}"

@@ -179,6 +179,74 @@ def test_exact_source_phase_keeps_single_person_phase_path(tmp_path, monkeypatch
     assert result is expected
 
 
+def test_mixed_person_timeline_blocks_only_affected_source_cuts():
+    from exercise_motion_pkg import pose_prefilter as pp
+    from exercise_motion_pkg.video_utils import BasicVideoMetadata
+
+    metadata = BasicVideoMetadata(fps=24, frame_count=240, width=640, height=360)
+    people = [pp.PoseDetection(bbox=(x, 0, x + 120, 330), confidence=.9,
+                               keypoints={"nose": (x + 60, 30, .9)}) for x in (20, 350)]
+    samples = [pp.PoseSample(time_seconds=1., detections=people[:1]),
+               pp.PoseSample(time_seconds=5., detections=people)]
+    parent = {"maxSignificantPersonCount": 1, "timelineSourceIntegrity": {"maxSignificantPersonCount": 2},
+              "dominantPoseSamples": pp.dominant_pose_samples_payload(samples, metadata=metadata)}
+    native = {"dominantPoseSamples": [{"timeSeconds": 5., "personCount": 1}]}
+    merged = bake.merge_native_source_pose_samples(parent, native, fps=24)
+    assert pp.missing_window_person_evidence({"timelineSourceIntegrity": parent["timelineSourceIntegrity"]})
+    assert not pp.missing_window_person_evidence(merged)
+    for offset, expected in ((0., True), (4., False)):
+        window = bake.DetectionWindow(0, 0., 2.)
+        metrics = bake.source_cut_candidate_pose_prefilter_metrics(
+            candidate_window=window, pose_payload=merged, source_offset_seconds=offset)
+        candidate = bake.SourceCutCandidate("A", window, [], pose_prefilter=metrics)
+        assert bake.source_cut_candidate_passes_pose_prefilter(candidate) is expected
+
+
+def test_paired_cut_measures_interiors_and_reviews_both_excursions():
+    members = [{"startSeconds": 10., "peakSeconds": 10.8, "endSeconds": 12.},
+               {"startSeconds": 12., "peakSeconds": 13.6, "endSeconds": 14.6}]
+    chunking = {"originalStartSeconds": 10., "originalEndSeconds": 14.6,
+                "completeMemberIntervals": members}
+    window = bake.DetectionWindow(0, 0., 4.6)
+    spec = bake.SourceWindowCandidateSpec(window=window, chunking=chunking)
+    plan = bake.KinematicSourceCutPlan(specs=(spec,), timeline_window=window, expanded_parent=False)
+    frames = bake.source_cut_native_boundary_frame_indices(plan, fps=24., frame_count=480)
+    inside = [i for i in frames if 240 <= i <= 350]
+    assert max(b - a for a, b in zip(inside, inside[1:])) <= 2
+    indices = bake.source_cut_review_overview_indices(
+        [i / 5 for i in range(24)], window, require_in_window=False, chunking=chunking)
+    assert indices == sorted(set(indices))
+    assert {0, 4, 10, 18, 23} <= set(indices)
+    assert indices[7] < 10 <= indices[8]
+
+
+def test_pair_trim_retains_actual_exposures_on_fractional_clock(tmp_path):
+    import subprocess
+    from exercise_motion_pkg.ffmpeg_utils import resolve_ffmpeg_path
+
+    ffmpeg = resolve_ffmpeg_path()
+    if not ffmpeg:
+        pytest.skip("needs ffmpeg")
+    video = tmp_path / "source.mp4"
+    subprocess.run([ffmpeg, "-loglevel", "error", "-f", "lavfi", "-i",
+                    "testsrc2=size=128x96:rate=24000/1001:duration=2",
+                    "-output_ts_offset", "0.041", "-video_track_timescale", "90000",
+                    "-c:v", "libx264", str(video)], check=True)
+    fps = bake.read_basic_video_metadata(video).fps
+    times = [n / fps for n in (6, 12, 18, 30, 42)]
+    keys = ("startSeconds", "peakSeconds", "endSeconds")
+    candidate = {"candidateId": "A", "startSeconds": times[0], "endSeconds": times[-1],
+                 "chunking": {"completeMemberIntervals": [
+                     dict(zip(keys, times[:3])), dict(zip(keys, times[2:]))]}}
+    path, _ = bake.materialize_source_cut_candidate_for_exact_validation(
+        source_video_path=video, candidate=candidate, output_dir=tmp_path)
+    members, local = bake.verified_pair_member_times(video, path, candidate)
+    assert local == pytest.approx([(n - 6) / fps for n in (6, 12, 18, 30, 42)], abs=2e-5)
+    assert members[0]["endSeconds"] == members[1]["startSeconds"]
+    with pytest.raises(ValueError, match="required member exposures"):
+        bake.source_pair_materialization_exposures(video, {**candidate, "endSeconds": round(times[-1], 3)})
+
+
 def test_source_overview_preserves_dense_integrity_evidence(tmp_path, monkeypatch):
     samples = [tmp_path / f"frame_{index:03d}.jpg" for index in range(24)]
     candidate = bake.SourceCutCandidate(

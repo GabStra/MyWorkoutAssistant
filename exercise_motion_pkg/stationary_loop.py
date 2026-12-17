@@ -11,6 +11,81 @@ from .supported_contact_rig import _material_frame, _material_points, _shortest_
 from .loop_seam import seam_closure_acceptance_score
 
 
+def refine_mirrored_grip(rig, values, payload, equipment, pinned, deadline):
+    """Fit one constant bilateral arm correction, keeping the calibrated grip and clock."""
+    from .equipment_constraints import _body_supported_rigid_bar_eligible
+    from .pose_fidelity import materialized_camera_pose_fidelity_metrics, source_pose_reference_for_motion
+
+    if not (equipment and equipment.get('available') and equipment.get('handRelationship') == 'rigid_pair'
+            and not equipment.get('sharedObject') and _body_supported_rigid_bar_eligible(payload)
+            and (payload.get('canonicalExecution') or {}).get('arms') == 'mirrored'
+            and payload.get('sourcePoseReference') and payload.get('sourcePoseCameraReference')):
+        return values, None
+    names = rig.names
+    arms = [[names.index(side + '_' + part) for part in ('shoulder', 'elbow', 'wrist', 'hand')]
+            for side in ('left', 'right')]
+    if any(pinned[:, j].any() for arm in arms for j in arm):
+        return values, None
+    grips = [names.index(k) for k in equipment['endpointPair']]
+    width, tolerance = equipment['distanceMeters'], equipment['toleranceMeters']
+    source = source_pose_reference_for_motion(
+        payload['sourcePoseReference'], payload, include_adjacent_boundary_evidence=True)
+    keys = [names[j] for arm in arms for j in arm[:2]]
+
+    def score(points):
+        frames = [{**frame, 'joints': dict(zip(names, row.tolist()))}
+                  for frame, row in zip(payload['frames'], points, strict=True)]
+        metrics = materialized_camera_pose_fidelity_metrics(source, {**payload, 'frames': frames})
+        endpoints = metrics.get('perAngleEndpointMetrics') or {}
+        rows = [endpoints.get(key, {}) for key in keys]
+        if not all(row.get('available') and not row.get('comparisonUnresolved') for row in rows):
+            return None
+        return (max(row['maxEndpointMedianErrorDegrees'] for row in rows),
+                sum(row['mismatch'] for row in rows))
+
+    points = rig.decode(values)
+    baseline = score(points)
+    if baseline is None or not baseline[1]:
+        return values, None
+    world = rig.global_rotations(values)
+
+    def unit(axis):
+        length = np.linalg.norm(axis, axis=1, keepdims=True)
+        if np.any(length < 1e-8):
+            raise ValueError('indeterminate arm refinement axis')
+        return axis / length
+
+    front = unit(np.cross(points[:, names.index('neck')] - points[:, rig.root],
+                          points[:, arms[1][0]] - points[:, arms[0][0]]))
+    reach = np.median([np.linalg.norm(points[:, h] - points[:, s], axis=1)
+                       for s, _, _, h in arms])
+    # Bound angular search by the measured grip allowance, not a target pose.
+    radius = np.arctan2(tolerance, reach)
+    best, result, angle = baseline, values, 0.
+    steps = np.arange(1, 9) / 8.
+    for delta in (radius * steps[:, None] * np.array([1., -1.])).ravel():
+        if monotonic() >= deadline:
+            break
+        trial = values.copy()
+        for sign, (sh, el, wr, _) in zip((-1, 1), arms):
+            normal = unit(np.cross(points[:, el] - points[:, sh], points[:, wr] - points[:, el]))
+            # Opposed segment swings: relative elbow bend is twice the upper swing.
+            for parent, joint, axis in ((sh, el, sign * front), (el, wr, 2 * normal)):
+                local = world[parent].transpose(0, 2, 1) @ Rotation.from_rotvec(
+                    delta * axis).as_matrix() @ world[joint]
+                slot = rig.slots[joint]
+                trial[:, slot:slot + 3] = Rotation.from_matrix(local).as_rotvec()
+        pose = rig.decode(trial)
+        distance = np.linalg.norm(pose[:, grips[0]] - pose[:, grips[1]], axis=1)
+        if np.max(np.abs(distance - width)) > tolerance:
+            continue
+        quality = score(pose)
+        if quality and quality[0] < best[0] and quality[1] <= best[1]:
+            best, result, angle = quality, trial, delta
+    return result, dict(maxArmErrorBefore=baseline[0], maxArmErrorAfter=best[0],
+                        correctionRadians=float(angle))
+
+
 def _plant(rig, values, axes, chains, source, source_world):
     """Match the original barycentric anchors with exact two-bone IK."""
     world = rig.global_rotations(values)
@@ -40,7 +115,7 @@ def _plant(rig, values, axes, chains, source, source_world):
     return result
 
 
-def _full_sole_chains(rig, values, tracks):
+def _full_sole_chains(rig, values, tracks, sides=("left", "right")):
     from .controlled_motion import _leg_plant_chain
 
     count = len(values)
@@ -48,7 +123,7 @@ def _full_sole_chains(rig, values, tracks):
             or getattr(rig, 'material_frames', None) is None):
         return None
     chains = {}
-    for side in ('left', 'right'):
+    for side in sides:
         chain = _leg_plant_chain(rig, side)
         track = tracks.get(side) or {}
         episodes = track.get('episodes') or []
@@ -64,6 +139,53 @@ def _full_sole_chains(rig, values, tracks):
         chains[side] = chain, episode
 
     return chains
+
+
+def supported_plant_proposal(rig, values, tracks, sides, protected, jerk_limit):
+    """Lock the entire stationary shoe, not just its barycentric anchor.
+
+    Only adjust a free leg chain. The original upper-body/bench constraints
+    and all playback and anatomy checks remain binding.
+    """
+    from .controlled_motion import _sampling_payload, ROOT_CONTACT_REPAIR_MAX_CORRECTION_METERS
+    chains = _full_sole_chains(rig, values, tracks, sides)
+    if not chains or len(chains) != 1:
+        return None
+    chain, _ = next(iter(chains.values()))
+    if any(rig.names[j] in protected for j in chain):
+        return None
+    source = rig.decode(values)
+    axes = material_axes(_sampling_payload(rig, values), np.arange(len(values)), coordinates=values)
+    try:
+        trial = _plant(rig, values, axes, chains, source, rig.global_rotations(values))
+    except ValueError:
+        return None
+    # Contact restoration can leave excess high-frequency motion in a free
+    # branch. Regularize only the dominant contributor, never a support ancestor.
+    points = rig.decode(trial)
+    energy = np.mean(np.diff(points, n=3, axis=0)**2, axis=(0, 2))
+    joint = int(np.argmax(energy))
+    descendants = {joint}
+    for child in rig.order:
+        if rig.parents[child] in descendants:
+            descendants.add(child)
+    if (energy.mean() > jerk_limit**2 and joint in rig.slots
+            and not descendants.intersection(chain)
+            and not any(rig.names[j] in protected for j in descendants)):
+        from scipy.ndimage import gaussian_filter1d
+        columns = [rig.slots[j] + axis for j in descendants if j in rig.slots for axis in range(3)]
+        block = trial[:, columns]
+        if np.max(np.abs(np.diff(block, axis=0))) < np.pi/2:
+            for sigma in (.5, .75):
+                alternative = trial.copy()
+                alternative[:, columns] = gaussian_filter1d(block, sigma, axis=0)
+                if np.mean(np.diff(rig.decode(alternative), n=3, axis=0)**2) <= jerk_limit**2:
+                    trial = alternative
+                    break
+    change = float(np.max(np.linalg.norm(rig.decode(trial) - source, axis=2)))
+    if np.isfinite(change) and change <= ROOT_CONTACT_REPAIR_MAX_CORRECTION_METERS:
+        return trial, change
+    return None
 
 
 def cyclic_stance_seed(rig, values, tracks, *, execution, pinned, targets,

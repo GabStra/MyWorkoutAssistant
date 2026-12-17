@@ -698,6 +698,74 @@ def _sustained_runs(
     return runs
 
 
+def _observed_alternating_flexions(frames, contract):
+    """Propose adjacent opposite-limb excursions from one contiguous observation run.
+
+    A global principal component can merge two arms into a single cycle.
+    Require a measured neutral transition and a return on each side. These
+    are search proposals only; the exact phase and visual gates still own acceptance.
+    """
+    regions = set(contract.get("primaryMovingRegions") or [])
+    chains = []
+    if regions.intersection({"elbows", "upper_limb", "arms"}):
+        chains.append(("shoulder", "elbow", "wrist"))
+    if regions.intersection({"knees", "lower_limb", "legs"}):
+        chains.append(("hip", "knee", "ankle"))
+    for chain in chains:
+        angles = np.full((len(frames), 2), np.nan)
+        for i, frame in enumerate(frames):
+            for col, side in enumerate(("left", "right")):
+                points = [frame.keypoints.get(f"{side}_{joint}") for joint in chain]
+                if all(point and point[2] >= .35 for point in points):
+                    angle = _joint_angle(*points)
+                    if angle is not None:
+                        angles[i, col] = angle
+        for lo, hi in _true_runs(np.isfinite(angles).all(axis=1)):
+            if hi - lo < 7:
+                continue
+            segment = angles[lo:hi + 1]
+            neutral = np.percentile(segment, 90, axis=0)
+            travel = neutral - np.percentile(segment, 10, axis=0)
+            if np.min(travel) < 30:
+                continue
+            flex = (neutral - segment) / travel
+            excursions = _true_runs(np.max(flex, axis=1) > .15)
+            for index, (first, second) in enumerate(zip(excursions, excursions[1:])):
+                if first[0] == 0 or second[1] == len(segment) - 1:
+                    continue
+                members, sides = [], []
+                for start, end in (first, second):
+                    block = flex[start:end + 1]
+                    side = int(np.argmax(block.max(axis=0)))
+                    if (len(block) < 2 or block[:, side].max() < .75
+                            or block[:, 1-side].max() > .35):
+                        break
+                    peak = start + int(np.argmax(block[:, side]))
+                    sides.append(side)
+                    members.append(dict(startSeconds=frames[lo + start - 1].time_seconds,
+                                        peakSeconds=frames[lo + peak].time_seconds,
+                                        endSeconds=frames[lo + end + 1].time_seconds))
+                if len(set(sides)) != 2:
+                    continue
+                # Divide the observed rest at one real exposure. No inferred
+                # time, omitted transition, or relaxed loop-boundary check.
+                shared = frames[lo + (first[1] + second[0]) // 2].time_seconds
+                members[0]["endSeconds"] = members[1]["startSeconds"] = shared
+                # The distal joint can start moving before the projected
+                # hinge angle changes. Include observed rest around the pair.
+                prior = excursions[index - 1][1] if index else 0
+                following = excursions[index + 2][0] if index + 2 < len(excursions) else len(segment) - 1
+                left = max((prior + first[0]) // 2, first[0] - (first[1] - first[0] + 1) // 2)
+                right = min((following + second[1] + 1) // 2, second[1] + (second[1] - second[0] + 1) // 2)
+                members[0]["startSeconds"] = frames[lo + left].time_seconds
+                members[1]["endSeconds"] = frames[lo + right].time_seconds
+                start, end = members[0]["startSeconds"], members[1]["endSeconds"]
+                yield CutProposal(start, end, "alternating_pair", min(
+                    frame.confidence for frame in frames[lo + first[0] - 1:lo + second[1] + 2]),
+                    dict(completeMemberIntervals=members, distinctSideCoverageRequired=True,
+                         durationSeconds=end-start, cycleCount=2., observedJoint=chain[1]))
+
+
 def _cycle_proposals(
     frames: Sequence[PoseFrame],
     signal: SignalResult,
@@ -1779,6 +1847,21 @@ def proposals_overlapping_span(
     return kept
 
 
+def multiple_people_in_interval(
+    samples: Sequence[dict[str, Any]] | None, start: float, end: float,
+) -> bool:
+    """Use observations for this cut, never the winning discovery window."""
+    for sample in samples or ():
+        if not isinstance(sample, dict):
+            continue
+        count = sample.get("personCount")
+        time = sample.get("timeSeconds")
+        if (isinstance(count, (int, float)) and count > 1
+                and isinstance(time, (int, float)) and start <= time < end):
+            return True
+    return False
+
+
 def propose_source_cut(
     *,
     contract: dict[str, Any] | None,
@@ -1822,7 +1905,11 @@ def propose_source_cut(
             )
         )
 
-    supported = _deduplicate_proposals(supported)
+    # Do not let a split-screen pair displace a usable single-person cut.
+    supported = _deduplicate_proposals([
+        proposal for proposal in supported
+        if not multiple_people_in_interval(samples, proposal.start_seconds, proposal.end_seconds)
+    ])
     if span_start_seconds is not None and span_end_seconds is not None:
         supported = proposals_overlapping_span(
             supported,
@@ -1880,6 +1967,8 @@ def _propose_contiguous_run(
     else:
         proposals = _cycle_proposals(frames, signal, contract, max_proposals=max_proposals)
 
+    if mode == "alternating_pair":
+        proposals = [*_observed_alternating_flexions(frames, contract), *proposals]
     supported = []
     for proposal in proposals:
         evidence = _proposal_observation_stats(proposal, frames, contract)

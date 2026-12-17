@@ -359,6 +359,11 @@ def postprocess_geometry_rejections(payload, contract=None, *, reusable=None):
     if missing_bilateral_evidence(payload):
         return ["bilateral_feco_source_or_receipt_missing"]
     contract = contract or payload.get("exerciseMotionContract")
+    from .equipment_scene import check_scene_contract
+    try:
+        check_scene_contract(contract, payload.get("equipmentConstraints") or {})
+    except (ValueError, KeyError, TypeError, IndexError):
+        return ["equipment_scene_missing_or_invalid"]
     execution = controlled_motion_execution_policy(payload, contract)
     expected = {**(payload.get("canonicalExecution") or {}), **execution}
     corrected = (payload.get("sourceContactSequenceCorrection") or {}).get("applied")

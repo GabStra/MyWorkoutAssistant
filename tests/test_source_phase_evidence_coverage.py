@@ -104,6 +104,17 @@ def test_bounded_phase_track_uses_verified_exposure_identity_without_inventing_f
     assert 2 not in result['frameIndexByExposure']
     assert len(frames) == 10  # no pose frame was fabricated
 
+    cropped = complete_frames[3:9]
+    partial = {**track, 'sampleFrameIndices': [0, 1, 3, 4, 5],
+               'values': [.6, .8, .8, .6, .4]}
+    local = bake._bounded_phase_track_on_verified_exposures(
+        pose, cropped, partial, window=range(3, 9))
+    assert local['values'][2] == pytest.approx(.8)
+    assert local['sampleProvenance'][2] == 'inferred_linear_interpolation'
+    assert local['sourceTimesSec'][0] == pytest.approx(3 / 30)
+    assert bake._bounded_phase_track_on_verified_exposures(
+        pose, cropped, partial, window=range(2, 8)) is None
+
     # Exercise the actual phase owner. Role indices must refer back to the
     # sparse pose array, not accidentally shift by the missing exposure.
     selected = {**track, 'axis': 0, 'selection': 'test', 'range': 1.}

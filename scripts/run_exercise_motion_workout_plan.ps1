@@ -901,20 +901,12 @@ function Get-SelectionTimingSummary {
     return $summary
 }
 
-function Get-EarliestActionableFailure {
+function Get-BakeFailureDecision {
     param([object]$WorkItem)
-    # Name the earliest stage that actually failed, rather than a generic
-    # deferral. A missing or unreadable manifest degrades to an empty string.
-    try {
-        # The summarizer picks the newest attempt result in the workspace; the fixed
-        # selection_manifest.json can describe an earlier run.
-        if (-not (Test-Path -LiteralPath $WorkItem.bakeWorkspace)) { return "" }
-        $headline = (& $PythonCommand -m exercise_motion_pkg.failure_summary $WorkItem.bakeWorkspace 2>$null | Select-Object -Last 1)
-        if ($LASTEXITCODE -ne 0) { return "" }
-        return "$headline".Trim()
-    } catch {
-        return ""
-    }
+    # Archived manifests may be newer than selection_manifest.json.
+    $decision = & $PythonCommand -m exercise_motion_pkg.failure_summary $WorkItem.bakeWorkspace --decision
+    if ($LASTEXITCODE -ne 0) { throw "Cannot inspect failure evidence for $($WorkItem.exerciseName)" }
+    return ($decision | ConvertFrom-Json -ErrorAction Stop)
 }
 
 function New-TerminalExerciseSummary {
@@ -4287,18 +4279,28 @@ function Test-DiscoveryStageReady {
                 "$($signature.equipmentSha256)".ToLowerInvariant() -eq $WorkItem.equipmentSha256
             )
         }
-        # The owner's naming convention changes target identity, so even an
-        # old recommended source needs review under the explicit one-arm rule.
+        # Version 4 allows a reviewed shared grip to override the one-arm default.
+        # Re-review affected discovery only; leave retained source files intact.
         $hasSingleDumbbellTarget = @($payload.exercises | Where-Object {
             $_.exerciseName -match '^Single[\s_-]+Dumbbell[\s_-]'
         }).Count -gt 0
-        if ($hasSingleDumbbellTarget -and [int]$payload.ranking.singleDumbbellNamingPolicyVersion -lt 3) {
+        $hasReviewedGrip = @($payload.exercises | Where-Object {
+            $_.exerciseMotionContract.motionContext.exerciseDefinition.definingAction -match 'both hands|two hands|two[- ]handed'
+        }).Count -gt 0
+        $gripPolicy = if ($hasReviewedGrip) { 4 } else { 3 }
+        if ($hasSingleDumbbellTarget -and [int]$payload.ranking.singleDumbbellNamingPolicyVersion -lt $gripPolicy) {
             return $false
         }
         # Revisit old all-rejected discovery under the bounded contradiction
         # policy. Successful source sets and downstream artifacts remain reusable.
         $hasRecommendedCandidate = Test-HasIdentityReviewedRecommendedCandidate `
             -CandidatesPath $WorkItem.exerciseCandidatesPath -Payload $payload
+        if ($hasRecommendedCandidate -and @($payload.exercises | Where-Object {
+            $_.exerciseMotionContract.groundContactMode -eq "continuous"
+        }).Count -gt 0) {
+            $replace = & $PythonCommand -c "import sys; from exercise_motion_pkg.pose_prefilter import retained_discovery_needs_support_replacement as check; print(int(check(sys.argv[1])))" $WorkItem.exerciseCandidatesPath
+            if ($LASTEXITCODE -ne 0 -or "$replace" -ne "0") { return $false }
+        }
         $hasStaticHold = @($payload.exercises | Where-Object {
             $_.exerciseMotionContract.completionMode -eq "stable_hold"
         }).Count -gt 0
@@ -4878,6 +4880,7 @@ function Start-BakeJob {
             [bool]$UseExistingCandidatesForFirstAttempt,
             [bool]$ReusePreviousTerminalResults,
             [bool]$YieldAfterUnsuccessfulBake,
+            [string]$SnapshotArgumentsSha256,
             [string]$DiscoveryArgumentsSha256,
             [string]$DiscoverySemanticArgumentsSha256,
             [string]$ExercisePlanSha256,
@@ -5130,6 +5133,13 @@ function Start-BakeJob {
             try {
                 $selection = Get-Content -LiteralPath $Path -Raw | ConvertFrom-ReconstructionJson
                 $score = [double]@($selection.candidateResults).Count
+                # Prefer actual interval evidence over a larger set of empty
+                # attempts, without outranking review items or a rejected bake.
+                if (@($selection.candidateResults.failures | Where-Object {
+                    $_.evidence.candidateEvidence
+                }).Count -gt 0) {
+                    $score += 100.0
+                }
                 $score += 1000.0 * [double]@($selection.reviewItems).Count
                 if ($selection.rejectedBest) {
                     $score += 1000000.0
@@ -5205,10 +5215,11 @@ function Start-BakeJob {
         $hasTargetLimit = $MaxTargetSuitableCount -gt 0
         $targetLimitLabel = if ($hasTargetLimit) { "$MaxTargetSuitableCount" } else { "evidence-exhaustion" }
         $attemptIndex = 1
+        if (-not $SnapshotArgumentsSha256) { $SnapshotArgumentsSha256 = $DiscoveryArgumentsSha256 }
         $previousAttemptCandidateJsonPaths = @(
             Get-AttemptCandidateSnapshotPaths `
                 -CandidatesPath $CandidatesPath `
-                -DiscoveryArgumentsSha256 $DiscoveryArgumentsSha256 `
+                -DiscoveryArgumentsSha256 $SnapshotArgumentsSha256 `
                 -ExercisePlanSha256 $ExercisePlanSha256 `
                 -EquipmentSha256 $EquipmentSha256 `
                 -DiscoveryStagePolicyVersion $DiscoveryStagePolicyVersion
@@ -5529,7 +5540,7 @@ function Start-BakeJob {
             $attemptIndex += 1
             "[$(Get-Date -Format o)] no selected Wear skeleton; expanding review target to $targetSuitableCount" | Add-Content -LiteralPath $LogPath -Encoding UTF8
         }
-    } -ArgumentList $PythonCommand, ([string[]]$WorkItem.discoveryArgs), ([string[]]$WorkItem.bakeArgs), $WorkItem.logPath, $WorkItem.exerciseCandidatesPath, $WorkItem.bakeWorkspace, $WorkItem.candidateReviewTargetSuitableCount, $WorkItem.maxCandidateReviewTargetSuitableCount, $WorkItem.maxCandidates, $WorkItem.visionCandidatesPerExercise, $WorkItem.maxSelectedResults, $UseExistingCandidatesForFirstAttempt, $ReusePreviousTerminalResults, $YieldAfterUnsuccessfulBake, $WorkItem.discoveryArgumentsSha256, $WorkItem.discoverySemanticArgumentsSha256, $WorkItem.exercisePlanSha256, $WorkItem.equipmentSha256, $discoveryStagePolicyVersion
+    } -ArgumentList $PythonCommand, ([string[]]$WorkItem.discoveryArgs), ([string[]]$WorkItem.bakeArgs), $WorkItem.logPath, $WorkItem.exerciseCandidatesPath, $WorkItem.bakeWorkspace, $WorkItem.candidateReviewTargetSuitableCount, $WorkItem.maxCandidateReviewTargetSuitableCount, $WorkItem.maxCandidates, $WorkItem.visionCandidatesPerExercise, $WorkItem.maxSelectedResults, $UseExistingCandidatesForFirstAttempt, $ReusePreviousTerminalResults, $YieldAfterUnsuccessfulBake, (Get-ObjectProperty -Object $WorkItem -Name "snapshotArgumentsSha256"), $WorkItem.discoveryArgumentsSha256, $WorkItem.discoverySemanticArgumentsSha256, $WorkItem.exercisePlanSha256, $WorkItem.equipmentSha256, $discoveryStagePolicyVersion
     $job | Add-Member -MemberType NoteProperty -Name WorkItem -Value $WorkItem
     return $job
 }
@@ -6655,6 +6666,8 @@ function Complete-BakeJob {
         } elseif ($jobResult -and -not [string]::IsNullOrWhiteSpace("$($jobResult.terminalReason)")) {
             $status = "no_selection"
             $errorMessage = switch ("$($jobResult.terminalReason)") {
+                "discovery_time_budget_exhausted" { "Source review time limit reached; discovery is incomplete. Resume with saved candidate reviews." }
+                "discovery_candidate_budget_exhausted" { "Source review candidate limit reached; discovery is incomplete. Resume with saved candidate reviews." }
                 "semantic_candidates_exhausted" { "The reviewed source pool contained no semantically compatible candidate." }
                 "source_pool_exhausted_after_pose_rejection" { "Semantically compatible candidates were found, but none passed reconstruction pose/visibility checks." }
                 "source_pool_exhausted_after_source_review" { "No source interval was approved for reconstruction; see source-review results for rejection or unresolved evidence." }
@@ -8430,7 +8443,14 @@ if ($SharedLlamaServerOnly) {
 }
 
 New-Item -ItemType Directory -Force -Path $WorkspaceRoot | Out-Null
-$resolvedWorkspaceRoot = (Resolve-Path -LiteralPath $WorkspaceRoot).Path
+# Resolve-Path alone preserves junction aliases. Use the same physical
+# workspace as Python for the lease, child processes and persisted receipts.
+$workspacePath = (Resolve-Path -LiteralPath $WorkspaceRoot).Path
+$resolvedWorkspaceRoot = & $PythonCommand -c 'from pathlib import Path; import sys; print(Path(sys.argv[1]).resolve(strict=True))' $workspacePath
+if ($LASTEXITCODE -ne 0 -or -not ($resolvedWorkspaceRoot -is [string]) -or
+    -not (Test-Path -LiteralPath $resolvedWorkspaceRoot -PathType Container)) {
+    throw "Cannot resolve physical motion workspace: $workspacePath"
+}
 $script:MotionWorkspaceLease = Acquire-MotionWorkspaceLease -WorkspaceRoot $resolvedWorkspaceRoot
 try {
 $movementRunStartedAtUtc = (Get-Date).ToUniversalTime().ToString("o")
@@ -10623,12 +10643,23 @@ if ($pendingPrefetchItems.Count -gt 0 -or $pendingDiscoveryItems.Count -gt 0 -or
                                 1
                             }
                             $retryWorkItem | Add-Member -NotePropertyName individualRetryPassCount -NotePropertyValue $retryPassCount -Force
-                            if ($DiscoveryCandidateBudget -gt 0 -or $DiscoveryTimeBudgetSeconds -gt 0) {
-                                $summaryByIndex[$retryWorkItem.index] = New-TerminalExerciseSummary -WorkItem $retryWorkItem -Status "no_selection" -ErrorMessage "Candidate did not produce a validated movement; deferred to the next library round." -Stage "bake" -ExitCode 0
+                            $bounded = $DiscoveryCandidateBudget -gt 0 -or $DiscoveryTimeBudgetSeconds -gt 0
+                            $decision = Get-BakeFailureDecision -WorkItem $retryWorkItem
+                            $failureHeadline = $decision.headline
+                            $canRecover = -not $bounded
+                            if ($bounded -and $retryPassCount -eq 1 -and $decision.recover) {
+                                # Keep exclusion lookup bound to the original discovery inputs,
+                                # even when the remaining candidate allowance changes the hash.
+                                $retryWorkItem | Add-Member -NotePropertyName snapshotArgumentsSha256 -NotePropertyValue $retryWorkItem.discoveryArgumentsSha256 -Force
+                                $canRecover = Set-BoundedSourceRecoveryDiscovery -WorkItem $retryWorkItem -WaveState $null -CandidateBudget $DiscoveryCandidateBudget -TimeBudgetSeconds $DiscoveryTimeBudgetSeconds
+                            }
+                            if (-not $canRecover) {
+                                if (-not $failureHeadline) { $failureHeadline = "No validated movement; source recovery exhausted." }
+                                $summaryByIndex[$retryWorkItem.index] = New-TerminalExerciseSummary -WorkItem $retryWorkItem -Status "no_selection" -ErrorMessage $failureHeadline -Stage "bake" -ExitCode 0
                                 $completedCount += 1
                                 $bakeCompletedCount += 1
-                                $failureHeadline = Get-EarliestActionableFailure -WorkItem $retryWorkItem
-                                Write-Host ("Deferred: {0} - {1}" -f $retryWorkItem.exerciseName, $(if ($failureHeadline) { $failureHeadline } else { "candidate did not produce a validated movement." }))
+                                Add-SchedulerTimelineItemEvent -WorkItem $retryWorkItem -FinalStatus "failed"
+                                Write-Host ("No selection: {0} - {1}" -f $retryWorkItem.exerciseName, $failureHeadline)
                             } else {
                                 $pendingLegacyBakeItems.Enqueue($retryWorkItem)
                             }

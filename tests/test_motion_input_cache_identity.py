@@ -39,6 +39,8 @@ def test_source_render_cache_requires_individual_quality_evidence(tmp_path, monk
         sheet.write_bytes(b'sheet')
         for frame in frames:
             frame.write_bytes(b'source frame')
+        (tmp_path / 'contact_sheet_evidence.json').write_text(json.dumps({
+            'selected': [{'imagePath': str(frame)} for frame in frames]}))
         return [sheet]
 
     monkeypatch.setattr(bake, '_render_video_window_contact_sheet_uncached', render)
@@ -99,6 +101,10 @@ def test_legacy_sparse_pose_refresh_uses_local_video_and_reuses_evidence(tmp_pat
 
 def test_context_cache_tracks_content_and_interval_not_filename(tmp_path, monkeypatch):
     source, output = tmp_path / "source.mp4", tmp_path / "context.mp4"
+    from exercise_motion_pkg import source_frame_clock
+    # The trim double emits opaque bytes, not a decodable video.
+    monkeypatch.setattr(source_frame_clock, "build_source_frame_clock", lambda **kwargs: kwargs)
+    monkeypatch.setattr(source_frame_clock, "write_source_frame_clock", lambda *args, **kwargs: None)
     source.write_bytes(b"one")
     output.write_bytes(b"legacy interval")
     calls = []

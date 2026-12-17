@@ -677,11 +677,17 @@ def load_detection_result(path: Path) -> DetectionResult:
 
 
 def _rebase_frame_paths(result: DetectionResult, old_root: str, new_root: Path) -> DetectionResult:
+    source = Path(old_root).resolve()
+    destination = new_root.resolve()
+
     def rebase(value: str) -> str:
-        try:
-            return str(new_root / Path(value).relative_to(old_root))
-        except ValueError:
-            return value
+        relative = Path(value).resolve().relative_to(source)
+        target = (destination / relative).resolve(strict=True)
+        target.relative_to(destination)
+        if not target.is_file():
+            raise ValueError("Cached detection frame is not a file")
+        return str(target)
+
     return replace(result, windows=[
         replace(window, frame_paths=[rebase(path) for path in window.frame_paths])
         for window in result.windows
@@ -750,6 +756,7 @@ def detect_exercise_segment(
     cache_client_identity: str | None = None,
     cache_identity: dict | None = None,
 ) -> DetectionResult:
+    output_dir = output_dir.resolve()
     sanitized_video_path = sanitize_video_for_processing(video_path)
     cache_key, cache_reason = (None, "no_cache_dir")
     if cache_dir is not None:
@@ -2367,9 +2374,10 @@ def extract_window_frames(
         ) from exc
 
     if strict_exposure_plan is not None:
+        output_dir = output_dir.parent.resolve() / output_dir.name
         output_dir.mkdir(parents=True, exist_ok=True)
         stage_dir = Path(tempfile.mkdtemp(prefix=f".{output_dir.name}.strict-render-",
-                                          dir=output_dir.parent))
+                                          dir=output_dir.parent)).resolve(strict=True)
         try:
             staged_sheets = _extract_strict_contact_sheets(
                 video_path=video_path, plan=strict_exposure_plan, output_dir=stage_dir,
@@ -2385,7 +2393,10 @@ def extract_window_frames(
                 for key in ("imagePath", "samplePath"):
                     value = row.get(key)
                     if value:
-                        row[key] = str((output_dir / Path(value).relative_to(stage_dir)).resolve())
+                        # The extractor records physical paths. Compare like
+                        # roots and never follow a previous publication's links.
+                        relative = Path(value).resolve(strict=True).relative_to(stage_dir)
+                        row[key] = str(output_dir / relative)
             entry.write_text(json.dumps(data, indent=2), encoding="utf-8")
             previous = output_dir.with_name(output_dir.name + ".strict-old")
             if previous.exists():

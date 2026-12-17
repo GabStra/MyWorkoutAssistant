@@ -1320,10 +1320,55 @@ def test_paired_cycle_semantics_requires_each_action_and_distinct_observed_sides
               for member in ('first', 'second')
               for interval, action in (('earlier', 'Raise'), ('later', 'Return'))}
     answer.update(first_action_visibility='supported', second_action_visibility='supported',
-                  required_side_coverage='distinct_required_sides')
+                  variant_1='supported', required_side_coverage='distinct_required_sides')
     assert set(answer) == set(schema['properties'])
     assert resolve_paired_cycle_semantics(answer, requirements)['passed']
+    for status in ('contradicted', 'unresolved'):
+        assert not resolve_paired_cycle_semantics({**answer, 'variant_1': status}, requirements)['passed']
+    assert not resolve_paired_cycle_semantics(
+        {key: value for key, value in answer.items() if key != 'variant_1'}, requirements)['passed']
     for coverage in ('same_side', 'unresolved', 'not_required'):
         assert not resolve_paired_cycle_semantics({**answer, 'required_side_coverage': coverage}, requirements)['passed']
     assert not resolve_paired_cycle_semantics({**answer, 'second_later_action': 'unresolved'}, requirements)['passed']
     assert not resolve_paired_cycle_semantics(None, requirements)['passed']
+
+
+def test_paired_grip_requires_blind_evidence_at_returns_for_sustained_grip():
+    from exercise_motion_pkg.source_evidence import paired_cycle_requirements, resolve_paired_cycle_semantics
+
+    action = "Hold dumbbells with palms up throughout. Raise and return on alternating sides."
+    contract = {"completionMode": "alternating_pair", "definingAction": action,
+                "motionContext": {"exerciseDefinition": {"definingAction": action}}}
+    requirements = paired_cycle_requirements(contract)
+    answer = {f"{side}_{part}_action": role for side in ("first", "second")
+              for part, role in (("earlier", "prescribed excursion"), ("later", "prescribed return"))}
+    answer.update(first_action_visibility="supported", second_action_visibility="supported",
+                  required_side_coverage="distinct_required_sides")
+    assert not resolve_paired_cycle_semantics(answer, requirements)["passed"]
+    answer["restingGrip"] = dict.fromkeys(("initial", "between", "final"), "palms_forward_or_up")
+    assert resolve_paired_cycle_semantics(answer, requirements)["passed"]
+    for grip in ("palms_in_toward_thighs", "obscured_or_uncertain"):
+        answer["restingGrip"]["between"] = grip
+        assert not resolve_paired_cycle_semantics(answer, requirements)["passed"]
+
+
+def test_alternating_review_uses_ordered_roles_without_inventing_reviewed_phases():
+    from exercise_motion_pkg.source_evidence import (
+        paired_cycle_requirements, paired_cycle_semantic_question, resolve_paired_cycle_semantics)
+    action = 'Raise and return one arm, then the opposite arm.'
+    contract = {'definingAction': action, 'completionMode': 'alternating_pair',
+                'requiredPhasesAuthority': 'contract_proposal',
+                'requiredPhases': ['stand', 'raise', 'lower', 'switch', 'return'],
+                'motionContext': {'exerciseDefinition': {'definingAction': action}}}
+    requirements = paired_cycle_requirements(contract)
+    prompt, schema = paired_cycle_semantic_question(requirements)
+    assert action in prompt and 'stand' not in prompt
+    first, second, _ = schema['properties']['first_earlier_action']['enum']
+    answer = {f'{member}_{part}_action': role for member in ('first', 'second')
+              for part, role in (('earlier', first), ('later', second))}
+    answer.update(first_action_visibility='supported', second_action_visibility='supported',
+                  required_side_coverage='distinct_required_sides')
+    assert resolve_paired_cycle_semantics(answer, requirements)['passed']
+    for changes in ({'required_side_coverage': 'same_side'},
+                    {'second_earlier_action': second, 'second_later_action': first}):
+        assert not resolve_paired_cycle_semantics({**answer, **changes}, requirements)['passed']

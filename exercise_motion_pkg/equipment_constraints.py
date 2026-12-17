@@ -855,8 +855,12 @@ def normalized_equipment_relationships(contract):
         updates['handRelationship'] = relationship
         updates['implementSupportMode'] = 'none'
     elif kind in {'DUMBBELL', 'KETTLEBELL'}:
-        authority = contract_field_authority(str(contract.get('exerciseName') or ''), {})
-        if authority.get('actingArmCount', {}).get('value') == 1:
+        authority = contract_field_authority(str(contract.get('exerciseName') or ''), {},
+                                             motion_context=contract.get("motionContext"))
+        if authority.get('actingArmCount', {}).get('value') == 2:
+            relationship = 'rigid_pair'
+            updates.update(handRelationship=relationship, implementSupportMode='hands_only')
+        elif authority.get('actingArmCount', {}).get('value') == 1:
             relationship = 'single'
             updates['handRelationship'] = relationship
             updates['implementSupportMode'] = 'none'
@@ -1248,7 +1252,7 @@ def sample_shared_object_contacts(shared_object, cursors, *, wrap=False, with_ve
 def validate_grip_keyframes(payload, points, names, constraint):
     """Validate fit knots against the same material contract as playback."""
     if 'sharedObject' not in constraint:
-        return validate_grip(points, names, constraint)
+        return validate_grip(points, names, constraint, payload=payload, frame_count=len(points))
     if len(points) != len(payload['frames']) or not len(points):
         raise ValueError('grip keyframe clock differs from candidate')
     first = dict(zip(names, points[0].tolist()))
@@ -1373,4 +1377,15 @@ def validate_grip(points, names, constraint, *, cursors=None, wrap=False, frame_
             result['attachment'] = {'passed': False, 'reason': str(failure)}
         result['passed'] = bool(passed and result['attachment']['passed']
                                 and result.get('solidContact', {'passed': True})['passed'])
+    if 'scene' in constraint:
+        from .equipment_scene import SceneRows
+        try:
+            grid = SceneRows(constraint['scene'], names,
+                             np.arange(len(points)) if cursors is None else cursors,
+                             frame_count or len(points), wrap)
+            result['scene'] = grid.validate(points, dense_margins_out, (payload or {}).get('renderFloorY'))
+        except (ValueError, KeyError, IndexError, TypeError) as error:
+            result['scene'] = {'passed': False, 'reason': str(error)}
+        result['required'] = True
+        result['passed'] = result['passed'] and result['scene']['passed']
     return result

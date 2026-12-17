@@ -9666,13 +9666,19 @@ def test_sparse_dependencies_cover_coupled_rotations_and_body_relative_motion():
     assert not pattern.all()
 
 
-def test_solver_sparsity_covers_interpolated_equipment_derivatives(monkeypatch):
+@pytest.mark.parametrize("kind,relationship", [(None, "rigid_pair"), ("DUMBBELLS", "independent")])
+def test_solver_sparsity_covers_interpolated_equipment_derivatives(monkeypatch, kind, relationship):
     from exercise_motion_pkg import controlled_motion as motion
 
     names, points = stance(8)
     current = payload(names, points)
     current['loop'] = {'enabled': True}
-    current['equipmentConstraints'] = {'handRelationship': 'rigid_pair'}
+    current['equipmentConstraints'] = {'handRelationship': relationship}
+    if kind:
+        current['exerciseMotionContract'] = {
+            'motionContext': {'primaryEquipment': {'type': kind}},
+            'handRelationship': relationship,
+        }
     inspected = []
     from exercise_motion_pkg import anatomical_repair
     monkeypatch.setattr(anatomical_repair, 'repair_rig_anatomy',
@@ -11193,3 +11199,36 @@ def test_source_foot_heading_waived_only_when_source_gauge_disperses():
     assert waived['passed'] is True and waived['regressions'] == []
     assert set(waived['sourceInconsistentSides']) == {'left'}
     assert waived['bySide']['left']['absoluteAngularResidualP95Degrees'] > 15.
+
+def test_upper_back_rack_requires_torso_contact_even_with_both_hands_attached():
+    from exercise_motion_pkg.equipment_scene import SceneRows, check_scene_contract
+    from exercise_motion_pkg.supported_bar import solve_rack
+
+    names, points = stance(8)
+    rig = FixedRig(points, names)
+    contract = {
+        'requiredEquipment': ['BARBELL'], 'implementSupportMode': 'body_supported',
+        'bodySupportDiscoveryHints': {'required': [{'region': 'upper_back', 'surface': 'fixed_bar'}]},
+    }
+    equipment = dict(handRelationship='rigid_pair', available=True, distanceMeters=1.,
+                     distanceSource='explicit', endpointPair=['left_hand', 'right_hand'])
+    values, bound, _ = solve_rack(
+        rig, rig.initial, {'exerciseMotionContract': contract}, equipment,
+        np.zeros(points.shape[:2], dtype=bool), float('inf'))
+    check_scene_contract(contract, bound)
+    assert bound['distanceMeters'] == equipment['distanceMeters']
+    pose = rig.decode(values)
+    grid = SceneRows(bound['scene'], names, np.arange(len(points)), len(points), True)
+    assert grid.validate(pose, None)['passed']
+    # Move the bar and hands together. A hands-only check would accept this.
+    delta = np.array([0., .08, 0.])
+    obj = bound['scene']['objects'][0]
+    for key in obj['poses']:
+        key['translation'] = (key['translation'] + delta).tolist()
+    for hand in equipment['endpointPair']:
+        pose[:, names.index(hand)] += delta
+    shifted = SceneRows(bound['scene'], names, np.arange(len(points)), len(points), True)
+    assert shifted.validate(pose, None)['maximumAttachmentErrorMeters'] > .07
+    obj.pop('rackFraction')
+    with pytest.raises(ValueError, match='rack contact'):
+        check_scene_contract(contract, bound)
