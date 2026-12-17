@@ -7,6 +7,24 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class RepDetectorTest {
+    @Test
+    fun signedLinearStrokesCountAtBothCaptureRatesAndResetDirectionBetweenSets() {
+        val detector = RepDetector(subtractGravity = false)
+        for (rate in listOf(25, 50)) {
+            detector.reset()
+            repeat(rate) { i ->
+                val t = i * 1_000_000_000L / rate
+                detector.addSample(t, 0f, if (i == rate / 2) 2f else 0f, 0f)
+            }
+            repeat(10 * rate) { i ->
+                val a = (4 * sin(2 * PI * i / rate)).toFloat()
+                val t = (rate + i) * 1_000_000_000L / rate
+                if (rate == 25) detector.addSample(t, -0.6f * a, 0.8f * a, 0f)
+                else detector.addSample(t, 0f, 0f, a)
+            }
+            assertEquals(10, detector.reps)
+        }
+    }
 
     @Test
     fun tenThreeHertzCycles_countTenReps() {

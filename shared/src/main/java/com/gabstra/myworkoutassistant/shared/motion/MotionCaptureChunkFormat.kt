@@ -1,6 +1,6 @@
 package com.gabstra.myworkoutassistant.shared.motion
 
-import java.io.ByteArrayOutputStream
+import java.io.OutputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
@@ -29,44 +29,57 @@ object MotionCaptureChunkFormat {
     private const val HEADER_BYTES = 23
 
     fun encode(samples: List<MotionSensorSample>): ByteArray {
-        require(samples.isNotEmpty()) { "Cannot encode an empty chunk" }
-        require(samples.size <= 0xFFFF) { "Chunk too large: ${samples.size} samples" }
-        val out = ByteArrayOutputStream(HEADER_BYTES + samples.size * 32)
-        out.write(MAGIC_V3, 0, MAGIC_V3.size)
-        out.write(VERSION.toInt())
-        writeShortLe(out, samples.size)
-        writeLongLe(out, samples.first().epochTimeMs)
-        writeLongLe(out, samples.first().elapsedRealtimeNanos)
-        samples.forEach { out.write(it.sensorType.ordinal) }
-        samples.forEach { out.write(it.accuracy) }
-        samples.forEach { out.write(it.source.ordinal) }
-        var prevEpoch = samples.first().epochTimeMs
+        val buffer = encodeBuffer(samples)
+        return buffer.array().copyOf(buffer.position())
+    }
+
+    /** Stream just the populated prefix without copying the entire chunk for compression. */
+    fun encodeTo(samples: List<MotionSensorSample>, output: OutputStream) {
+        val buffer = encodeBuffer(samples)
+        output.write(buffer.array(), 0, buffer.position())
+    }
+
+    private fun encodeBuffer(samples: List<MotionSensorSample>): ByteBuffer {
+        val count = samples.size
+        require(count in 1..0xffff) { "Invalid motion sample count: $count" }
+        // Three tags, two varints of at most ten bytes and four float32 values.
+        val out = ByteBuffer.allocate(HEADER_BYTES + count * 39).order(ByteOrder.LITTLE_ENDIAN)
+        val first = samples.first()
+        out.put(MAGIC_V3).put(VERSION).putShort(count.toShort())
+            .putLong(first.epochTimeMs).putLong(first.elapsedRealtimeNanos)
+        val bytes = out.array()
+        var previous = first.epochTimeMs
+        out.position(HEADER_BYTES + 3 * count)
+        samples.forEachIndexed { index, sample ->
+            bytes[HEADER_BYTES + index] = sample.sensorType.ordinal.toByte()
+            bytes[HEADER_BYTES + count + index] = sample.accuracy.toByte()
+            bytes[HEADER_BYTES + 2 * count + index] = sample.source.ordinal.toByte()
+            writeVarint(out, sample.epochTimeMs - previous)
+            previous = sample.epochTimeMs
+        }
+        previous = first.elapsedRealtimeNanos
         samples.forEach { sample ->
-            writeVarint(out, sample.epochTimeMs - prevEpoch)
-            prevEpoch = sample.epochTimeMs
+            writeVarint(out, sample.elapsedRealtimeNanos - previous)
+            previous = sample.elapsedRealtimeNanos
         }
-        var prevElapsed = samples.first().elapsedRealtimeNanos
-        samples.forEach { sample ->
-            writeVarint(out, sample.elapsedRealtimeNanos - prevElapsed)
-            prevElapsed = sample.elapsedRealtimeNanos
+        val start = out.position()
+        samples.forEachIndexed { index, sample ->
+            val offset = start + index
+            writePlanes(bytes, offset, count, sample.x)
+            writePlanes(bytes, offset + 4 * count, count, sample.y)
+            writePlanes(bytes, offset + 8 * count, count, sample.z)
+            writePlanes(bytes, offset + 12 * count, count, sample.w ?: Float.NaN)
         }
-        val bits = IntArray(samples.size)
-        for (axis in 0..3) {
-            samples.forEachIndexed { index, sample ->
-                bits[index] = when (axis) {
-                    0 -> sample.x.toRawBits()
-                    1 -> sample.y.toRawBits()
-                    2 -> sample.z.toRawBits()
-                    else -> (sample.w ?: Float.NaN).toRawBits()
-                }
-            }
-            for (byteIndex in 0..3) {
-                for (bit in bits) {
-                    out.write((bit shr (byteIndex * 8)) and 0xFF)
-                }
-            }
-        }
-        return out.toByteArray()
+        out.position(start + 16 * count)
+        return out
+    }
+
+    private fun writePlanes(bytes: ByteArray, offset: Int, stride: Int, value: Float) {
+        val bits = value.toRawBits()
+        bytes[offset] = bits.toByte()
+        bytes[offset + stride] = (bits ushr 8).toByte()
+        bytes[offset + 2 * stride] = (bits ushr 16).toByte()
+        bytes[offset + 3 * stride] = (bits ushr 24).toByte()
     }
 
     fun decode(bytes: ByteArray): List<MotionSensorSample> {
@@ -131,24 +144,13 @@ object MotionCaptureChunkFormat {
         }
     }
 
-    private fun writeShortLe(out: ByteArrayOutputStream, value: Int) {
-        out.write(value and 0xFF)
-        out.write((value shr 8) and 0xFF)
-    }
-
-    private fun writeLongLe(out: ByteArrayOutputStream, value: Long) {
-        for (byteIndex in 0..7) {
-            out.write(((value shr (byteIndex * 8)) and 0xFF).toInt())
-        }
-    }
-
-    private fun writeVarint(out: ByteArrayOutputStream, value: Long) {
+    private fun writeVarint(out: ByteBuffer, value: Long) {
         var remaining = (value shl 1) xor (value shr 63) // zigzag: handles negative deltas
         while (remaining and 0x7FL.inv() != 0L) {
-            out.write(((remaining and 0x7F) or 0x80).toInt())
+            out.put(((remaining and 0x7F) or 0x80).toByte())
             remaining = remaining ushr 7
         }
-        out.write(remaining.toInt())
+        out.put(remaining.toByte())
     }
 
     private fun readVarint(buffer: ByteBuffer): Long {

@@ -3,14 +3,18 @@ package com.gabstra.myworkoutassistant.repository
 import android.content.Context
 import android.hardware.Sensor
 import android.hardware.SensorEvent
-import android.hardware.SensorEventListener
+import android.hardware.SensorEventListener2
+import android.os.SystemClock
 import android.hardware.SensorManager
 import android.util.Log
 import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureSensorConfig
 import com.gabstra.myworkoutassistant.shared.motion.MotionSensorSample
 import com.gabstra.myworkoutassistant.shared.motion.MotionSensorType
-import kotlinx.coroutines.channels.awaitClose
-import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** One sensor as the watch exposes it to a third-party app. */
 data class SensorInventoryEntry(
@@ -34,7 +38,7 @@ data class SensorInventoryEntry(
 class MotionSensorRepository(
     context: Context
 ) {
-    private val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
+    private val sensorManager = context.applicationContext.getSystemService(Context.SENSOR_SERVICE) as SensorManager
 
     private val androidSensorTypeByMotionType = mapOf(
         MotionSensorType.ACCELEROMETER to Sensor.TYPE_ACCELEROMETER,
@@ -108,65 +112,25 @@ class MotionSensorRepository(
         }
     }
 
-    fun sampleFlow(config: MotionCaptureSensorConfig) = callbackFlow {
+    internal fun register(
+        config: MotionCaptureSensorConfig,
+        onSample: (MotionSensorSample) -> Unit,
+    ): MotionRegistration {
         val sensors = observedSensors(config).mapNotNull { type ->
             sensorManager.getDefaultSensor(androidSensorTypeByMotionType.getValue(type))?.let { type to it }
         }
-        if (sensors.isEmpty()) {
-            close()
-            return@callbackFlow
-        }
-
-        val listener = object : SensorEventListener {
-            override fun onSensorChanged(event: SensorEvent?) {
-                event ?: return
-                val sensorType = androidSensorTypeByMotionType.entries
-                    .firstOrNull { it.value == event.sensor.type }
-                    ?.key
-                    ?: return
-                val values = event.values
-                val w = if (sensorType == MotionSensorType.ROTATION_VECTOR && values.size >= 4) {
-                    values[3]
-                } else {
-                    null
-                }
-                trySend(
-                    MotionSensorSample(
-                        sensorType = sensorType,
-                        epochTimeMs = System.currentTimeMillis(),
-                        // event.timestamp is the sensor sample clock; with FIFO batching the
-                        // callback can arrive later, so the callback clock would skew motion timing.
-                        elapsedRealtimeNanos = event.timestamp,
-                        accuracy = event.accuracy,
-                        x = values.getOrElse(0) { 0f },
-                        y = values.getOrElse(1) { 0f },
-                        z = values.getOrElse(2) { 0f },
-                        w = w
-                    )
-                )
+        val registration = MotionRegistration(sensorManager, onSample)
+        val periodUs = if (config.sampleRateHz > 0) 1_000_000 / config.sampleRateHz else 0
+        try {
+            // Prefer a successfully registered linear sensor, not merely an advertised one.
+            for ((type, sensor) in sensors.sortedByDescending { it.first == MotionSensorType.LINEAR_ACCELERATION }) {
+                registration.register(type, sensor, maxOf(periodUs, sensor.minDelay))
             }
-
-            override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+        } catch (error: Throwable) {
+            registration.close()
+            throw error
         }
-
-        val requestedPeriodUs = if (config.sampleRateHz > 0) 1_000_000 / config.sampleRateHz else 0
-        val batchLatencyUs = config.maxBatchLatencyMs.coerceAtLeast(0) * 1_000
-        sensors.forEach { (type, sensor) ->
-            // Never ask for faster than the sensor supports; 0 means "its fastest".
-            val periodUs = maxOf(requestedPeriodUs, sensor.minDelay)
-            Log.i(
-                "MotionSensors",
-                "register ${type.name}: period=${if (periodUs > 0) "${periodUs}us" else "max"} " +
-                    "batch=${batchLatencyUs}us sensorMax=${if (sensor.minDelay > 0) "${1_000_000 / sensor.minDelay}Hz" else "on-change"}"
-            )
-            sensorManager.registerListener(listener, sensor, periodUs, batchLatencyUs)
-        }
-
-        awaitClose {
-            sensors.forEach { (_, sensor) ->
-                sensorManager.unregisterListener(listener, sensor)
-            }
-        }
+        return registration
     }
 
     companion object {
@@ -175,5 +139,194 @@ class MotionSensorRepository(
             MotionSensorType.GYROSCOPE,
             MotionSensorType.ROTATION_VECTOR
         )
+    }
+}
+
+private fun motionBatchLatencyUs(
+    type: MotionSensorType,
+    detector: MotionSensorType?,
+    periodUs: Int,
+    fifoCapacity: Int,
+    activeSet: Boolean,
+): Int {
+    if (periodUs <= 0 || fifoCapacity < 2) return 0
+    val target = when (type) {
+        detector -> if (activeSet) 100_000 else 0
+        MotionSensorType.ACCELEROMETER, MotionSensorType.GYROSCOPE,
+        MotionSensorType.ROTATION_VECTOR, MotionSensorType.GRAVITY,
+        MotionSensorType.LINEAR_ACCELERATION -> 200_000
+        MotionSensorType.PRESSURE -> 500_000
+        else -> return 0
+    }
+    return minOf(target.toLong(), periodUs.toLong() * fifoCapacity).toInt()
+}
+
+// Anchor once: callback time includes FIFO delay and jitter, and cannot identify the sample.
+private class MotionSampleClock(
+    private val epochMs: Long,
+    private val elapsedNs: Long,
+) {
+    fun epochAt(eventNs: Long): Long = epochMs + Math.floorDiv(eventNs - elapsedNs, 1_000_000L)
+}
+
+/** The default SensorManager callback looper is main. Flush requests are serialized by the owner. */
+internal class MotionRegistration(
+    private val manager: SensorManager,
+    private val onSample: (MotionSensorSample) -> Unit,
+) : SensorEventListener2 {
+    private val clock = MotionSampleClock(System.currentTimeMillis(), SystemClock.elapsedRealtimeNanos())
+    private val types = mutableMapOf<Int, MotionSensorType>()
+    private var maxLatencyUs = 0
+    private var waitingFor = mutableSetOf<Int>()
+    private var pendingFlush: CompletableDeferred<Unit>? = null
+    private var flushUnavailable = false
+    private var heartRate: WatchHeartRate.Subscription? = null
+    private var detectorSensor: Sensor? = null
+    private var detectorPeriodUs = 0
+    private var detectorLatencyUs = 0
+    private var detectorListener: SensorEventListener2? = null
+    private var lastDetectorTimestamp = Long.MIN_VALUE
+    val detectorType: MotionSensorType? get() = detectorSensor?.let { types[it.type] }
+    val maxBatchLatencyMs: Int get() = (maxOf(maxLatencyUs, detectorLatencyUs) + 999) / 1_000
+
+    fun register(type: MotionSensorType, sensor: Sensor, periodUs: Int) {
+        if (type == MotionSensorType.HEART_RATE) {
+            heartRate = WatchHeartRate.listen(manager, sensor, recording = true) { reading ->
+                onSample(
+                    MotionSensorSample(
+                        sensorType = type,
+                        epochTimeMs = clock.epochAt(reading.timestampNs),
+                        elapsedRealtimeNanos = reading.timestampNs,
+                        accuracy = reading.accuracy,
+                        x = reading.bpm, y = reading.y, z = reading.z,
+                    )
+                )
+            }
+            if (heartRate != null) return
+        }
+        val detector = detectorSensor == null &&
+            (type == MotionSensorType.LINEAR_ACCELERATION || type == MotionSensorType.ACCELEROMETER)
+        val listener = if (detector) newDetectorListener() else this
+        var latency = motionBatchLatencyUs(
+            type, if (detector) type else detectorType, periodUs, sensor.fifoMaxEventCount, activeSet = false
+        )
+        if (!manager.registerListener(listener, sensor, periodUs, latency)) {
+            if (latency == 0 || !manager.registerListener(listener, sensor, periodUs, 0)) {
+                Log.e("MotionSensors", "Registration failed for $type")
+                return
+            }
+            latency = 0
+        }
+        types[sensor.type] = type
+        if (detector) {
+            detectorSensor = sensor
+            detectorPeriodUs = periodUs
+            detectorListener = listener
+        } else {
+            maxLatencyUs = maxOf(maxLatencyUs, latency)
+        }
+        Log.i("MotionSensors", "register $type: period=${periodUs}us batch=${latency}us")
+    }
+
+    private fun newDetectorListener() = object : SensorEventListener2 by this {}
+
+    /** Switch only the detector, after flushing the old set. Android rejects duplicate
+     * registrations on one listener. Subscribe the replacement before retiring the old one. */
+    fun setActiveSet(active: Boolean) {
+        val sensor = detectorSensor ?: return
+        val type = detectorType ?: return
+        val latency = motionBatchLatencyUs(type, type, detectorPeriodUs, sensor.fifoMaxEventCount, active)
+        if (latency == detectorLatencyUs) return
+        val replacement = newDetectorListener()
+        if (!manager.registerListener(replacement, sensor, detectorPeriodUs, latency)) {
+            Log.w("MotionSensors", "Could not switch $type to batch=${latency}us")
+            return
+        }
+        manager.unregisterListener(checkNotNull(detectorListener), sensor)
+        detectorListener = replacement
+        detectorLatencyUs = latency
+        Log.i("MotionSensors", "switch $type: period=${detectorPeriodUs}us batch=${latency}us")
+    }
+
+    override fun onSensorChanged(event: SensorEvent) {
+        val type = types[event.sensor.type] ?: return
+        if (type == detectorType) {
+            if (event.timestamp <= lastDetectorTimestamp) return
+            lastDetectorTimestamp = event.timestamp
+        }
+        val values = event.values
+        onSample(
+            MotionSensorSample(
+                sensorType = type,
+                epochTimeMs = clock.epochAt(event.timestamp),
+                elapsedRealtimeNanos = event.timestamp,
+                accuracy = event.accuracy,
+                x = values.getOrElse(0) { 0f },
+                y = values.getOrElse(1) { 0f },
+                z = values.getOrElse(2) { 0f },
+                w = if (type == MotionSensorType.ROTATION_VECTOR) values.getOrNull(3) else null,
+            )
+        )
+    }
+
+    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+
+    override fun onFlushCompleted(sensor: Sensor) {
+        if (waitingFor.remove(sensor.type) && waitingFor.isEmpty()) pendingFlush?.complete(Unit)
+    }
+
+    suspend fun flush() = withContext(Dispatchers.Main.immediate) {
+        if (maxBatchLatencyMs == 0) return@withContext
+        val fallbackMs = maxBatchLatencyMs + 50L
+        if (flushUnavailable) {
+            delay(fallbackMs)
+            return@withContext
+        }
+        val done = CompletableDeferred<Unit>()
+        pendingFlush = done
+        waitingFor = types.keys.toMutableSet()
+        try {
+            val streamsFlushed = types.keys.all { it == detectorSensor?.type } ||
+                requestFlush(this@MotionRegistration)
+            val detectorFlushed = detectorListener?.let { requestFlush(it) } ?: true
+            val sharedHeartRate = heartRate
+            val heartRateDone = sharedHeartRate?.let { subscription ->
+                try {
+                    subscription.flush()
+                } catch (error: RuntimeException) {
+                    Log.w("MotionSensors", "Cannot flush heart rate", error)
+                    null
+                }
+            }
+            if (!streamsFlushed || !detectorFlushed || (sharedHeartRate != null && heartRateDone == null)) {
+                flushUnavailable = true
+                delay(fallbackMs)
+            } else if (withTimeoutOrNull(fallbackMs + 500L) {
+                    heartRateDone?.await()
+                    done.await()
+                } == null
+            ) {
+                // Don't let a late completion acknowledge a subsequent flush.
+                flushUnavailable = true
+            }
+            if (flushUnavailable) Log.w("MotionSensors", "FIFO flush unavailable; waiting out latency instead")
+        } finally {
+            pendingFlush = null
+            waitingFor.clear()
+        }
+    }
+
+    private fun requestFlush(listener: SensorEventListener2): Boolean = try {
+        manager.flush(listener)
+    } catch (error: RuntimeException) {
+        Log.w("MotionSensors", "Cannot flush sensor listener", error)
+        false
+    }
+
+    fun close() {
+        heartRate?.close()
+        heartRate = null
+        detectorListener?.let { manager.unregisterListener(it) }
+        manager.unregisterListener(this)
     }
 }

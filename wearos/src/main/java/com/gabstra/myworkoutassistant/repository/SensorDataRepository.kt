@@ -2,15 +2,12 @@ package com.gabstra.myworkoutassistant.repository
 
 import android.content.Context
 import android.hardware.Sensor
-import android.hardware.SensorEvent
-import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.util.Log
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.channels.trySendBlocking
 import kotlinx.coroutines.flow.callbackFlow
-import kotlinx.coroutines.runBlocking
 import kotlin.math.roundToInt
 
 /**
@@ -19,10 +16,8 @@ import kotlin.math.roundToInt
 class SensorDataRepository(
     context: Context
 ) {
-    private val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
-    private val heartBeatSensor: Sensor? = sensorManager.getDefaultSensor(Sensor.TYPE_HEART_RATE) // ?: sensorManager.getDefaultSensor(Sensor.TYPE_HEART_BEAT)
-
-    //private var lastBeatTimestamp: Long? = null
+    private val sensorManager = context.applicationContext.getSystemService(Context.SENSOR_SERVICE) as SensorManager
+    private val heartBeatSensor: Sensor? = sensorManager.getDefaultSensor(Sensor.TYPE_HEART_RATE)
 
     /**
      * Checks if the device has a heart rate sensor.
@@ -45,51 +40,14 @@ class SensorDataRepository(
             return@callbackFlow
         }
 
-        val sensorEventListener = object : SensorEventListener {
-            override fun onSensorChanged(event: SensorEvent?) {
-                if (event?.sensor == heartBeatSensor) {
-                    val value = event.values[0]
-
-                    if (event.sensor.type == Sensor.TYPE_HEART_RATE) {
-                        // Handle heart rate sensor data (assume value is in bpm)
-                        val bpm = value.roundToInt()
-                        trySendBlocking(MeasureMessageSensor.MeasureData(bpm))
-                    }
-
-                  /*  if (event.sensor.type == Sensor.TYPE_HEART_BEAT) {
-                        val confidence = value
-                        if (confidence == 1.0f) {
-                            val currentTimestamp = event.timestamp
-
-                            lastBeatTimestamp?.let { lastTimestamp ->
-                                val timeDifference = (currentTimestamp - lastTimestamp) / 1_000_000_000.0 // convert nanoseconds to seconds
-                                val bpm = (60.0 / timeDifference).roundToInt() // calculate BPM and round to nearest integer
-                                trySendBlocking(MeasureMessageSensor.MeasureData(bpm))
-                            }
-
-                            lastBeatTimestamp = currentTimestamp
-                        }
-                    } */
-                }
-            }
-
-            override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {
-                // Handle accuracy changes if necessary
-            }
+        val subscription = WatchHeartRate.listen(sensorManager, heartBeatSensor) { reading ->
+            trySendBlocking(MeasureMessageSensor.MeasureData(reading.bpm.roundToInt()))
         }
-
-        // Register the listener with maximum frequency
-        sensorManager.registerListener(
-            sensorEventListener,
-            heartBeatSensor,
-            SensorManager.SENSOR_DELAY_FASTEST
-        )
-
-        awaitClose {
-            runBlocking {
-                sensorManager.unregisterListener(sensorEventListener, heartBeatSensor)
-            }
+        if (subscription == null) {
+            close(IllegalStateException("Heart rate sensor registration failed"))
+            return@callbackFlow
         }
+        awaitClose { subscription.close() }
     }
 }
 

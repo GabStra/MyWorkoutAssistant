@@ -29,6 +29,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import java.util.UUID
 
 /**
@@ -41,6 +42,7 @@ import java.util.UUID
  * the method; this test proves the decision table around those locks, not mutex internals.
  */
 @RunWith(RobolectricTestRunner::class)
+@Config(application = android.app.Application::class)
 class MotionCaptureRunSummaryCheckpointTest {
 
     @Test

@@ -46,22 +46,22 @@ import com.gabstra.myworkoutassistant.shared.setdata.SetData
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Exercise
 import java.time.ZoneId
 import com.gabstra.myworkoutassistant.reps.StillnessTracker
+import com.gabstra.myworkoutassistant.repository.MotionRegistration
 import com.gabstra.myworkoutassistant.repository.MotionSensorRepository
 import com.gabstra.myworkoutassistant.sync.SensorSessionSyncWorker
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.flow.merge
-import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -387,6 +387,9 @@ class MotionCaptureCoordinator(
     private var lastObservedWorkoutState: com.gabstra.myworkoutassistant.shared.workout.state.WorkoutState? = null
     private var segmentSequenceIndex = 0
     private var captureJob: Job? = null
+    private val collectionMutex = Mutex()
+    private var registration: MotionRegistration? = null
+    private var inbox: MotionSampleInbox? = null
     /** Serializes stop paths: the service can request a stop while a start job is also tearing down. */
     private val stopMutex = Mutex()
     /**
@@ -403,6 +406,9 @@ class MotionCaptureCoordinator(
             val journal = ShadowJournal(profile, sessionsRootDirectory().resolve(session.sessionDirectoryName))
             for (input in confirmations) {
                 try {
+                    collectionMutex.withLock {
+                        if (shadow === this@ShadowSession) flushSensorQueue()
+                    }
                     journal.record(input, window.snapshot(input.start, input.end))
                 } catch (error: Exception) {
                     Log.w(TAG, "Could not record shadow comparison", error)
@@ -435,6 +441,8 @@ class MotionCaptureCoordinator(
     /** Serializes snapshots, chunk writes and commits so one flush cannot drop another's samples. */
     private val chunkFlushMutex = Mutex()
     private var currentChunkIndex = 0
+    private var journal: MotionChunkJournal? = null
+    private var publishing: Deferred<MotionCaptureSegmentRecord>? = null
     private var lowStorageAbortTriggered = false
     private var captureToggledOnManually = false
     /** Per-workout override; null means "use the preference". Scoped by workout id. */
@@ -455,7 +463,7 @@ class MotionCaptureCoordinator(
      * so the capture stream keeps one writer and no second hardware registration is needed.
      */
     @Volatile
-    private var externalSampleChannel: Channel<MotionSensorSample>? = null
+    private var externalSampleChannel: MotionSampleInbox? = null
     /** Number of samples written to the active session; used to reject an empty "saved" session. */
     @Volatile
     private var recordedSampleCount = 0
@@ -645,16 +653,7 @@ class MotionCaptureCoordinator(
         prepareSessionOverride()
         sessionOverrideDetailLevel = level
         applyDetailLevel(level)
-        lastProcessedTickKey = null
-        scope.launch {
-            updateActiveSessionSensorConfig()
-            // Cancel the in-flight job so the next screen-state tick restarts collection with
-            // the new sensor set instead of keeping the old registration.
-            captureJob?.cancel()
-            captureJob = null
-            lastProcessedTickKey = null
-            lastScreenState?.let { onScreenStateChanged(it) }
-        }
+        restartForSensorConfigChange()
     }
 
     private fun applyDetailLevel(level: MotionCaptureDetailLevel) {
@@ -672,13 +671,18 @@ class MotionCaptureCoordinator(
         prepareSessionOverride()
         sessionOverrideSampleRate = rate
         applySampleRate(rate)
+        restartForSensorConfigChange()
+    }
+
+    private fun restartForSensorConfigChange() {
         lastProcessedTickKey = null
         scope.launch {
-            updateActiveSessionSensorConfig()
-            // Cancel the in-flight job so the next screen-state tick restarts collection with
-            // the new rate instead of keeping the old registration.
-            captureJob?.cancel()
-            captureJob = null
+            stopMutex.withLock {
+                collectionMutex.withLock {
+                    endCollection()
+                    updateActiveSessionSensorConfig()
+                }
+            }
             lastProcessedTickKey = null
             lastScreenState?.let { onScreenStateChanged(it) }
         }
@@ -779,8 +783,23 @@ class MotionCaptureCoordinator(
 
         scope.launch {
             val captureSettled = startCaptureIfNeeded(screenState.selectedWorkout)
-            restartSensorCollectionIfNeeded()
-            syncLabel(screenState, tickKey.labelKey)
+            stopMutex.withLock {
+                collectionMutex.withLock collection@{
+                    val session = activeSession ?: return@collection
+                    val label = resolveLabel(screenState, tickKey.labelKey)
+                    if (captureJob?.isActive != true) {
+                        startSensorCollection(session, label?.kind)
+                    } else if (label != activeLabel) {
+                        registration?.flush()
+                        withContext(Dispatchers.Main.immediate) {
+                            registration?.setActiveSet(label?.kind == MotionCaptureLabelKind.EXERCISE)
+                            inbox?.setWorkoutPhase(label?.kind, registration?.detectorType)
+                        }
+                    }
+                    val queue = checkNotNull(inbox)
+                    queue.afterSamples(checkNotNull(captureJob)) { syncLabel(screenState, label) }
+                }
+            }
             if (!captureSettled) {
                 // Low storage: retry on the next tick so capture starts once space is available.
                 lastProcessedTickKey = null
@@ -789,11 +808,11 @@ class MotionCaptureCoordinator(
     }
 
     suspend fun onPaused() {
-        // Join before flushing: the capture coroutine may still hold samples for the open chunk.
-        captureJob?.cancelAndJoin()
-        captureJob = null
-        activeSession?.let { flushPendingChunk(it) }
-        _uiState.value = _uiState.value.copy(isCapturing = false)
+        collectionMutex.withLock {
+            endCollection()
+            activeSession?.let { flushPendingChunk(it) }
+            _uiState.value = _uiState.value.copy(isCapturing = false)
+        }
     }
 
     suspend fun onWorkoutExited() {
@@ -919,7 +938,7 @@ class MotionCaptureCoordinator(
                 // is created only for a freeform session whose plan includes heart rate, so the
                 // service remains the single collector and the capture coroutine the single writer.
                 externalSampleChannel = if (plan.heartRateEnabled || plan.cyclingPowerEnabled) {
-                    Channel(Channel.UNLIMITED)
+                    MotionSampleInbox(::writeSamples)
                 } else {
                     null
                 }
@@ -945,15 +964,13 @@ class MotionCaptureCoordinator(
                 segmentDao.insert(segment.toEntity())
                 activeSegment = segment
                 activeLabel = segment.autoLabel
-                startSensorCollection(session)
+                collectionMutex.withLock { startSensorCollection(session, phase = null) }
                 _uiState.value = _uiState.value.copy(
                     isFreeformCapture = true,
                     freeformStartedAtEpochMs = session.startedAtEpochMs,
                     freeformStartFailure = null
                 )
             } catch (cancellation: CancellationException) {
-                externalSampleChannel?.close()
-                externalSampleChannel = null
                 // Cancellation means the owning service is going away or an explicit discard
                 // cancelled this start. Keep the partial session recoverable, but delete it when
                 // the discard intent already won.
@@ -970,8 +987,6 @@ class MotionCaptureCoordinator(
                 throw cancellation
             } catch (exception: Exception) {
                 Log.e(TAG, "Freeform capture failed to start", exception)
-                externalSampleChannel?.close()
-                externalSampleChannel = null
                 _uiState.value = _uiState.value.copy(
                     freeformStartFailure = FreeformCaptureFailure.START_FAILED
                 )
@@ -1073,7 +1088,7 @@ class MotionCaptureCoordinator(
         if (sample.sensorType !in setOf(MotionSensorType.HEART_RATE, MotionSensorType.CYCLING_POWER)) return false
         if (activeSession?.sensorConfig?.enabledSensors?.contains(sample.sensorType) != true) return false
         val channel = externalSampleChannel ?: return false
-        return channel.trySend(sample).isSuccess
+        return channel.offer(sample)
     }
 
     /** Number of samples persisted for the most recent freeform session. */
@@ -1106,13 +1121,14 @@ class MotionCaptureCoordinator(
                     return@withLock false
                 }
                 try {
-                    externalSampleChannel?.close()
-                    captureJob?.cancelAndJoin()
-                    captureJob = null
+                    collectionMutex.withLock { endCollection(discard = true) }
                     stillnessTracker.reset()
                     notifyStillness(true)
                     externalSampleChannel = null
                     pendingChunkSamples.clear()
+                    publishing?.cancelAndJoin()
+                    publishing = null
+                    journal = null
                     val session = activeSession
                     var discardedCleanly = true
                     if (session != null) {
@@ -1339,20 +1355,18 @@ class MotionCaptureCoordinator(
                 null
             }
         }
-        startSensorCollection(session)
         return true
     }
 
     private suspend fun syncLabel(
         screenState: WorkoutScreenState,
-        labelKey: MotionCaptureLabelKey
+        newLabel: MotionCaptureLabel?
     ) {
         val session = activeSession ?: return
         val previousLabel = activeLabel
         val previousSegment = activeSegment
         val previousWorkoutState = lastObservedWorkoutState
         lastObservedWorkoutState = screenState.workoutState
-        val newLabel = resolveLabel(screenState, labelKey)
         val transitionEpochMs = System.currentTimeMillis()
         val transitionElapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
         if (newLabel == null) {
@@ -1412,16 +1426,7 @@ class MotionCaptureCoordinator(
         // attempt must still be able to acquire the lock and finalize its partial session.
         withContext(NonCancellable) {
             stopMutex.withLock {
-                // Stop producing samples before the final flush: cancelling without joining lets
-                // the capture coroutine append to (or clear) the buffer while it is serialized,
-                // which loses the tail or throws from the stop path.
-                externalSampleChannel?.close()
-                captureJob?.cancelAndJoin()
-                captureJob = null
-                // Samples accepted before the stop but not consumed yet still belong to this
-                // recording. The capture job is joined, so draining here remains single-writer.
-                drainExternalSamples()
-                externalSampleChannel = null
+                collectionMutex.withLock { endCollection() }
                 stillnessTracker.reset()
                 notifyStillness(true)
                 val sessionBeforeStop = activeSession
@@ -1501,7 +1506,17 @@ class MotionCaptureCoordinator(
         // recording that would otherwise stay ACTIVE (and unsynced) forever.
         for (entity in sessionDao.getByStatus(MotionCaptureSessionStatus.ACTIVE.name)) {
             val session = entity.toRecord()
-            if (session.id == liveSessionId) continue
+            if (session.id == liveSessionId || session.id == MotionCaptureCaptureOwnership.owner()) continue
+            // Restore the exact segment's references before testing for an empty recording.
+            // Structured workout recovery owns its own status; do not complete it here.
+            try {
+                recoverPendingChunks(session)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (exception: Exception) {
+                Log.e(TAG, "Leaving session ${session.id} recoverable after journal failure", exception)
+                continue
+            }
             if (session.sensorConfig.freeform != true) continue
 
             val hasPersistedChunks = hasPersistedChunkData(session)
@@ -1559,6 +1574,22 @@ class MotionCaptureCoordinator(
             refreshLatestReview()
         }
         return recoveredStartedAt
+    }
+
+    private suspend fun recoverPendingChunks(session: MotionCaptureSessionRecord) = withContext(Dispatchers.IO) {
+        val directory = sessionsRootDirectory().resolve(session.sessionDirectoryName)
+        val files = MotionChunkJournal.pending(directory)
+        if (files.isEmpty()) return@withContext
+        val segments = segmentDao.getBySessionId(session.id).associate { it.id to it.toRecord() }.toMutableMap()
+        for (file in files) {
+            val pending = MotionChunkJournal.recover(file)
+            if (!pending.empty) {
+                val segment = segments.getValue(pending.segmentId)
+                segments[segment.id] = publishJournal(pending, segment)
+            } else {
+                pending.retire()
+            }
+        }
     }
 
     private suspend fun hasPendingChunkFinalization(
@@ -1713,24 +1744,46 @@ class MotionCaptureCoordinator(
         )
     }
 
-    private fun restartSensorCollectionIfNeeded() {
-        val session = activeSession ?: return
-        if (captureJob?.isActive == true) return
-        startSensorCollection(session)
-    }
-
-    private fun startSensorCollection(session: MotionCaptureSessionRecord) {
-        captureJob?.cancel()
-        setupRepDetector(session)
-        captureJob = scope.launch(Dispatchers.IO) {
-            val externalSamples = externalSampleChannel?.receiveAsFlow()
-            val samples = if (externalSamples == null) {
-                sensorRepository.sampleFlow(sensorConfig)
-            } else {
-                merge(sensorRepository.sampleFlow(sensorConfig), externalSamples)
+    private suspend fun startSensorCollection(
+        session: MotionCaptureSessionRecord,
+        phase: MotionCaptureLabelKind?
+    ) {
+        val queue = externalSampleChannel ?: MotionSampleInbox(::writeSamples)
+        // Install the listener and its cancellation hook together, before returning to
+        // a caller whose scope may have been cancelled during registration.
+        val sensors = withContext(Dispatchers.Main.immediate) {
+            val stream = sensorRepository.register(sensorConfig) { sample ->
+                if (!queue.offer(sample)) Log.w(TAG, "Motion sample received after collection stopped")
             }
-            samples.collect { sample ->
-                writeSample(sample)
+            registration = stream
+            inbox = queue
+            if (stream.detectorType != repDetectorSensor) {
+                repDetectorSensor = stream.detectorType
+                repDetector = repDetectorSensor?.let {
+                    RepDetector(subtractGravity = it == MotionSensorType.ACCELEROMETER)
+                }
+            }
+            captureJob = scope.launch(Dispatchers.IO) { queue.consume() }.apply {
+                invokeOnCompletion { error ->
+                    if (error != null) {
+                        stream.close()
+                        queue.close()
+                    }
+                }
+            }
+            stream.setActiveSet(phase == MotionCaptureLabelKind.EXERCISE)
+            queue.setWorkoutPhase(phase, stream.detectorType)
+            stream
+        }
+        // Persist the maximum requested latency, not the obsolete global zero. Serialize
+        // with chunk metadata updates so an external HR source cannot be overwritten.
+        chunkFlushMutex.withLock {
+            val current = activeSession?.takeIf { it.id == session.id } ?: return@withLock
+            val config = current.sensorConfig
+            if (sensors.maxBatchLatencyMs != config.maxBatchLatencyMs) {
+                val updated = current.copy(sensorConfig = config.copy(maxBatchLatencyMs = sensors.maxBatchLatencyMs))
+                sessionDao.insert(updated.toEntity())
+                activeSession = updated
             }
         }
         _uiState.value = _uiState.value.copy(
@@ -1739,17 +1792,28 @@ class MotionCaptureCoordinator(
         )
     }
 
-    /**
-     * Moves samples that were accepted into the external channel but not consumed before the
-     * capture job was cancelled into the pending chunk. Runs after [captureJob] is joined, so the
-     * capture buffer still has exactly one writer.
-     */
-    private suspend fun drainExternalSamples() {
-        val channel = externalSampleChannel ?: return
-        while (true) {
-            val sample = channel.tryReceive().getOrNull() ?: return
-            writeSample(sample)
-        }
+    private suspend fun flushSensorQueue() {
+        registration?.flush()
+        val writer = captureJob ?: return
+        inbox?.afterSamples(writer) {}
+    }
+
+    // Called with collectionMutex held. A normal stop must drain both the hardware FIFO and
+    // callbacks already queued behind disk writes. Discard explicitly opts out of both.
+    private suspend fun endCollection(discard: Boolean = false) = withContext(NonCancellable) {
+        val sensors = registration
+        val queue = inbox ?: externalSampleChannel
+        val writer = captureJob
+        if (!discard && writer?.isActive == true) sensors?.flush()
+        if (sensors != null) withContext(Dispatchers.Main.immediate) { sensors.close() }
+        queue?.close()
+        if (discard || inbox == null) writer?.cancelAndJoin() else writer?.join()
+        // A cancelled owner may have stopped its writer before terminal finalization.
+        if (!discard) queue?.consume()
+        externalSampleChannel = null
+        registration = null
+        inbox = null
+        captureJob = null
     }
 
     private fun notifyStillness(still: Boolean) {
@@ -1758,32 +1822,27 @@ class MotionCaptureCoordinator(
         onStillnessChanged(still)
     }
 
-    /**
-     * Detected reps ride the capture stream so the ground-truth pair (actual vs detected) comes from
-     * identical samples. LINEAR_ACCELERATION is preferred; otherwise ACC with an own gravity estimate.
-     */
-    private fun setupRepDetector(session: MotionCaptureSessionRecord) {
-        val observed = session.sensorConfig.observedSensors
-            ?: sensorRepository.observedSensors(session.sensorConfig)
-        val useLinear = MotionSensorType.LINEAR_ACCELERATION in observed
-        repDetectorSensor = if (useLinear) MotionSensorType.LINEAR_ACCELERATION else MotionSensorType.ACCELEROMETER
-        repDetector = RepDetector(subtractGravity = !useLinear)
-    }
-
-    private suspend fun writeSample(sample: MotionSensorSample) {
+    private suspend fun writeSamples(samples: List<MotionSensorSample>) {
         val session = activeSession ?: return
-        shadow?.window?.add(sample)
-        if (sample.sensorType == repDetectorSensor) {
-            repDetector?.addSample(sample.elapsedRealtimeNanos, sample.x, sample.y, sample.z)
-            notifyStillness(stillnessTracker.addSample(sample.elapsedRealtimeNanos, sample.x, sample.y, sample.z))
-        }
-        val checkpointDue = chunkFlushMutex.withLock {
-            pendingChunkSamples.add(sample)
-            writtenSampleCount += 1
-            pendingChunkSamples.shouldCheckpoint(sensorConfig.chunkSampleCount)
-        }
-        if (checkpointDue) {
-            flushPendingChunk(session)
+        var index = 0
+        while (index < samples.size) {
+            // Retain the exact checkpoint boundary, even in the middle of a hardware burst.
+            val checkpointDue = chunkFlushMutex.withLock {
+                var due: Boolean
+                do {
+                    val sample = samples[index++]
+                    shadow?.window?.add(sample)
+                    if (sample.sensorType == repDetectorSensor) {
+                        repDetector?.addSample(sample.elapsedRealtimeNanos, sample.x, sample.y, sample.z)
+                        notifyStillness(stillnessTracker.addSample(sample.elapsedRealtimeNanos, sample.x, sample.y, sample.z))
+                    }
+                    pendingChunkSamples.add(sample)
+                    writtenSampleCount += 1
+                    due = pendingChunkSamples.shouldCheckpoint(sensorConfig.chunkSampleCount)
+                } while (!due && index < samples.size)
+                due
+            }
+            if (checkpointDue) flushPendingChunk(session, seal = false)
         }
     }
 
@@ -2165,6 +2224,10 @@ class MotionCaptureCoordinator(
         chunkFlushMutex.withLock {
             pendingChunkSamples.clear()
             currentChunkIndex = 0
+            check(publishing == null)
+            journal = null
+            repDetectorSensor = null
+            repDetector = null
             recordedSampleCount = 0
             writtenSampleCount = 0
             observedHeartRateSources.clear()
@@ -2172,81 +2235,97 @@ class MotionCaptureCoordinator(
         }
     }
 
+    // Called with the flush mutex held, or for an interrupted session with no live writer.
+    // Replaying after a crash on either side of the Room insert is idempotent.
+    private suspend fun publishJournal(
+        pending: MotionChunkJournal,
+        segment: MotionCaptureSegmentRecord
+    ): MotionCaptureSegmentRecord {
+        check(segment.id == pending.segmentId)
+        pending.publish()
+        val updated = MotionCaptureSessionEditor.appendChunkReference(segment, pending.chunkName)
+        segmentDao.insert(updated.toEntity())
+        pending.retire()
+        return updated
+    }
+
+    private suspend fun sealJournal() {
+        val pending = journal ?: return
+        if (!pending.empty) {
+            val task = publishing
+            publishing = null
+            activeSegment = if (task == null) {
+                publishJournal(pending, checkNotNull(activeSegment))
+            } else {
+                try {
+                    task.await()
+                } catch (failure: IOException) {
+                    Log.w(TAG, "Retrying publication of ${pending.chunkName}", failure)
+                    publishJournal(pending, checkNotNull(activeSegment))
+                }
+            }
+        }
+        journal = null
+    }
+
     /**
-     * Serializes the buffered samples into this session's next binary chunk file and attaches it
-     * to the active segment. Callers flush before closing a segment so the chunk lands in the
-     * segment that was live while its samples were recorded.
-     *
-     * The whole flush is non-cancellable. In particular, cancelAndJoin on the capture job must
-     * wait for an in-flight write instead of discarding the snapshot between encoding and the
-     * count/segment-reference update. The buffer is committed only after the file exists, so a
-     * failed write leaves every sample buffered for the stop path to retry.
+     * Automatic checkpoints append immediately. Explicit flushes (pause, segment switch,
+     * stop) also publish any previous tail, even when the last sample hit the exact limit.
      */
-    private suspend fun flushPendingChunk(session: MotionCaptureSessionRecord) {
-        withContext(NonCancellable) {
-            /*
-             * The low-storage decision is made and claimed under the flush mutex, but the abort
-             * itself runs after releasing it. abortCaptureForLowStorage requests a stop, and the
-             * stop path calls flushPendingChunk again; calling it while this coroutine still owns
-             * the non-reentrant mutex (and possibly while it is the capture job being joined)
-             * would deadlock.
-             */
+    private suspend fun flushPendingChunk(session: MotionCaptureSessionRecord, seal: Boolean = true) {
+        withContext(NonCancellable + Dispatchers.IO) {
             val abortForLowStorage = chunkFlushMutex.withLock {
                 val samples = pendingChunkSamples.snapshot()
-                if (samples.isEmpty()) return@withLock false
-                val lowStorage = withContext(Dispatchers.IO) {
-                    sessionsRootDirectory().usableSpace < MIN_FREE_BYTES_FOR_CAPTURE
+                if (samples.isEmpty()) {
+                    if (seal) sealJournal()
+                    return@withLock false
                 }
-                if (lowStorage) {
-                    // The samples cannot be persisted; drop them so the buffer cannot grow without
-                    // bound until the stop path runs. Only the first flush claims the abort event.
+                val root = sessionsRootDirectory()
+                if (root.usableSpace < MIN_FREE_BYTES_FOR_CAPTURE) {
                     pendingChunkSamples.clear()
-                    if (lowStorageAbortTriggered) {
-                        false
-                    } else {
-                        lowStorageAbortTriggered = true
-                        true
-                    }
-                } else {
-                    currentChunkIndex += 1
-                    val chunkFileName = "chunk_${
-                        currentChunkIndex.toString().padStart(5, '0')
-                    }${MotionCaptureChunkFormat.FILE_EXTENSION}"
-                    val encoded = MotionCaptureChunkFormat.encode(samples)
-                    try {
-                        writeChunkAtomically(session, chunkFileName, encoded)
-                    } catch (exception: Exception) {
-                        Log.e(
-                            TAG,
-                            "Chunk write failed for ${session.id}; keeping ${samples.size} samples buffered",
-                            exception
-                        )
-                        throw exception
-                    }
-                    if (!pendingChunkSamples.commit(samples)) {
-                        Log.e(TAG, "Pending chunk changed while flushing ${session.id}")
-                        throw IllegalStateException("Pending chunk changed while flushing")
-                    }
-                    // Count only samples that actually reached disk. This runs before the segment
-                    // reference so an exception in Room cannot make a persisted recording look empty.
-                    recordedSampleCount += samples.size
-                    val segment = activeSegment
-                    if (segment != null) {
-                        val updated =
-                            MotionCaptureSessionEditor.appendChunkReference(segment, chunkFileName)
-                        segmentDao.insert(updated.toEntity())
-                        activeSegment = updated
-                    }
-                    if (samples.any { it.sensorType == MotionSensorType.HEART_RATE ||
-                            it.sensorType == MotionSensorType.CYCLING_POWER }) {
-                        markExternalSensorsObserved(session, samples)
-                    }
-                    false
+                    sealJournal()
+                    if (lowStorageAbortTriggered) return@withLock false
+                    lowStorageAbortTriggered = true
+                    return@withLock true
                 }
+
+                val segment = activeSegment
+                if (segment == null) {
+                    // Pre-segment samples have no stable owner. Keep the existing timestamp
+                    // repair path rather than assigning them to a later segment.
+                    val name = "chunk_${(++currentChunkIndex).toString().padStart(5, '0')}.bin"
+                    writeChunkAtomically(session, name, MotionCaptureChunkFormat.encode(samples))
+                } else {
+                    if (journal?.canAppend(samples.size) == false) sealJournal()
+                    val pending = journal ?: MotionChunkJournal.create(
+                        root.resolve(session.sessionDirectoryName), segment.id, ++currentChunkIndex
+                    ).also { journal = it }
+                    check(pending.segmentId == segment.id)
+                    pending.append(samples)
+                }
+                // Failed appends leave the snapshot buffered. After success the journal
+                // owns the data even if publication or the database insert fails.
+                check(pendingChunkSamples.commit(samples)) { "Pending chunk changed while flushing" }
+                recordedSampleCount += samples.size
+                if (seal) {
+                    sealJournal()
+                } else {
+                    val full = journal?.takeIf { it.full }
+                    if (full != null) {
+                        // Only the immutable full journal leaves the writer. Join it before
+                        // reusing the slot, switching segments, pausing or completing.
+                        val owner = checkNotNull(activeSegment)
+                        publishing = finalizationScope.async { publishJournal(full, owner) }
+                    }
+                }
+                if (samples.any { it.sensorType == MotionSensorType.HEART_RATE ||
+                        it.sensorType == MotionSensorType.CYCLING_POWER }) {
+                    markExternalSensorsObserved(session, samples)
+                }
+                false
             }
-            if (abortForLowStorage) {
-                abortCaptureForLowStorage(session)
-            }
+            // Stopping re-enters the flush path; never request it while holding the mutex.
+            if (abortForLowStorage) abortCaptureForLowStorage(session)
         }
     }
 
