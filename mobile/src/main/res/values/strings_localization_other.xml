@@ -195,6 +195,8 @@
     <string name="loc_previous_plate_step_cd">Previous plate step</string>
     <string name="loc_next_plate_step_cd">Next plate step</string>
     <string name="loc_up_next">UP NEXT</string>
+    <string name="loc_repeat_rest_title">Repeat rest?</string>
+    <string name="loc_repeat_rest_message">Rest already completed. Tap × to continue.</string>
     <string name="loc_skip_rest_title">Skip rest</string>
     <string name="loc_skip_rest_message">Move on to the next set now?</string>
     <string name="loc_last_used">Last used: %1$s kg × %2$d reps</string>

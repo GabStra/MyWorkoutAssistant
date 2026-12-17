@@ -77,6 +77,8 @@ internal data class StateDto(
     val historicalSetDataJson: String? = null,
     val currentSetDataJson: String,
     val startTimeEpochMs: Long? = null,
+    val isHistoryReplay: Boolean? = null,
+    val restReplay: WorkoutState.Rest.Replay? = null,
     val skipped: Boolean? = null,
     val hasNoHistory: Boolean? = null,
     val lowerBoundMaxHRPercent: Float? = null,
@@ -214,6 +216,7 @@ object WorkoutRecoverySnapshotCodec {
             historicalSetDataJson = historicalSetData?.let { setDataConverter.fromSetData(copySetData(it)) },
             currentSetDataJson = setDataConverter.fromSetData(copySetData(currentSetData)),
             startTimeEpochMs = startTime?.toEpochMillis(),
+            isHistoryReplay = isHistoryReplay.takeIf { it },
             skipped = skipped,
             hasNoHistory = hasNoHistory,
             lowerBoundMaxHRPercent = lowerBoundMaxHRPercent,
@@ -274,6 +277,7 @@ object WorkoutRecoverySnapshotCodec {
             order = order.toInt(),
             currentSetDataJson = setDataConverter.fromSetData(copySetData(currentSetData)),
             startTimeEpochMs = startTime?.toEpochMillis(),
+            restReplay = replay.takeUnless { it == WorkoutState.Rest.Replay.NONE },
             isIntraSetRest = isIntraSetRest,
             isCadenceHold = isCadenceHold
         )
@@ -336,6 +340,7 @@ object WorkoutRecoverySnapshotCodec {
                     historicalSetData = historicalData,
                     hasNoHistory = hasNoHistory ?: false,
                     startTime = startTimeEpochMs?.toLocalDateTime(),
+                    isHistoryReplay = isHistoryReplay ?: false,
                     skipped = skipped ?: false,
                     lowerBoundMaxHRPercent = lowerBoundMaxHRPercent,
                     upperBoundMaxHRPercent = upperBoundMaxHRPercent,
@@ -413,6 +418,7 @@ object WorkoutRecoverySnapshotCodec {
                     currentSetDataState = mutableStateOf(copySetData(currentData)),
                     exerciseId = exerciseId?.toUuidOrNull(),
                     startTime = startTimeEpochMs?.toLocalDateTime(),
+                    replayState = mutableStateOf(restReplay ?: WorkoutState.Rest.Replay.NONE),
                     isIntraSetRest = isIntraSetRest ?: false,
                     isCadenceHold = isCadenceHold ?: false
                 )

@@ -166,7 +166,7 @@ class WorkoutTimerService(
         callbacks: TimerCallbacks
     ) {
         val setData = state.currentSetData as? RestSetData ?: return
-        if (state.startTime == null || setData.endTimer <= 0) {
+        if (state.awaitingRepeatChoice || state.startTime == null || setData.endTimer <= 0) {
             // Timer hasn't started yet or is already completed.
             return
         }

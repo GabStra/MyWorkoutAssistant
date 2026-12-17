@@ -195,6 +195,8 @@
     <string name="loc_previous_plate_step_cd">Passo dischi precedente</string>
     <string name="loc_next_plate_step_cd">Passo dischi successivo</string>
     <string name="loc_up_next">PROSSIMO</string>
+    <string name="loc_repeat_rest_title">Ripetere il recupero?</string>
+    <string name="loc_repeat_rest_message">Recupero già completato. Tocca × per proseguire.</string>
     <string name="loc_skip_rest_title">Salta recupero</string>
     <string name="loc_skip_rest_message">Passare ora alla prossima serie?</string>
     <string name="loc_last_used">Ultimo utilizzo: %1$s kg × %2$d rip.</string>

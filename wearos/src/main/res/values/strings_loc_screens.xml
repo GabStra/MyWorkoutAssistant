@@ -85,6 +85,8 @@
     <string name="wear_rest_label">REST</string>
     <string name="wear_rest_label_paused">REST · PAUSED</string>
     <string name="wear_hrv_value">HRV %1$d ms</string>
+    <string name="wear_repeat_rest_title">Repeat rest?</string>
+    <string name="wear_repeat_rest_message">Hold ✓ to repeat. Tap × to continue.</string>
     <string name="wear_skip_rest_title">Skip rest</string>
     <string name="wear_skip_rest_message">Continue now?</string>
 

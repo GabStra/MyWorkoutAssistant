@@ -462,6 +462,25 @@ fun RestScreen(
     navController: NavController,
     initialRestTimerEditMode: Boolean = false,
 ) {
+    if (state.awaitingRepeatChoice) {
+        CustomDialogYesOnLongPress(
+            show = true,
+            title = stringResource(R.string.wear_repeat_rest_title),
+            message = stringResource(R.string.wear_repeat_rest_message),
+            handleYesClick = {
+                hapticsViewModel.doGentleVibration()
+                state.repeatRest()
+                viewModel.reEvaluateDimmingForCurrentState()
+            },
+            handleNoClick = {
+                hapticsViewModel.doGentleVibration()
+                onTimerEnd()
+            },
+            onVisibilityChange = { if (it) viewModel.setDimming(false) }
+        )
+        return
+    }
+
     val set = state.set as RestSet
     val showSkipDialog by viewModel.isCustomDialogOpen.collectAsState()
     val skipConfirmAction = remember { mutableStateOf<(() -> Unit)?>(null) }

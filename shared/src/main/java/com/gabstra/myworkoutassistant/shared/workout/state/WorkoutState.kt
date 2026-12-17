@@ -3,6 +3,7 @@ package com.gabstra.myworkoutassistant.shared.workout.state
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.gabstra.myworkoutassistant.shared.setdata.RestSetData
 import com.gabstra.myworkoutassistant.shared.setdata.SetData
 import com.gabstra.myworkoutassistant.shared.utils.PlateCalculator
 import java.time.LocalDateTime
@@ -122,6 +123,7 @@ sealed class WorkoutState {
         var hasBeenExecuted: Boolean = false,
         // 1-based round inside a superset container; set by the superset assembly.
         var supersetRound: UInt? = null,
+        var isHistoryReplay: Boolean = false,
     ) : WorkoutState() {
         var currentSetData by currentSetDataState // <-- observe changes
     }
@@ -184,9 +186,28 @@ sealed class WorkoutState {
         val isIntraSetRest : Boolean = false,
         // Rotating EMOM: rest that fills the remaining slot after an early finish.
         // The cadence boundary advances past it, so the rest screen must not.
-        val isCadenceHold : Boolean = false
+        val isCadenceHold : Boolean = false,
+        val replayState: androidx.compose.runtime.MutableState<Replay> = mutableStateOf(Replay.NONE),
     ) : WorkoutState() {
-        var currentSetData by currentSetDataState   // <- Compose-observed
+        enum class Replay { NONE, ASK, REPEATING }
+
+        var currentSetData by currentSetDataState
+        var replay by replayState
+        val awaitingRepeatChoice: Boolean get() = replay == Replay.ASK
+
+        internal fun promptForRepeat() {
+            if (isCadenceHold || ((currentSetData as? RestSetData)?.startTimer ?: 0) <= 0) return
+            startTime = null
+            replay = Replay.ASK
+        }
+
+        fun repeatRest() {
+            if (!awaitingRepeatChoice) return
+            val data = currentSetData as RestSetData
+            currentSetData = data.copy(endTimer = data.startTimer)
+            startTime = null
+            replay = Replay.REPEATING
+        }
     }
 
     data class Completed(val startWorkoutTime: LocalDateTime) : WorkoutState()

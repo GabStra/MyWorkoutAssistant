@@ -186,14 +186,4 @@ internal object WorkoutStateQueries {
             .filterIsInstance<WorkoutState.Set>()
             .lastOrNull { it.exerciseId == exerciseId }
     }
-
-    fun collectSetIdsAfterIndex(machine: WorkoutStateMachine, index: Int): Set<UUID> {
-        if (index + 1 >= machine.allStates.size) return emptySet()
-        val ids = mutableSetOf<UUID>()
-        for (i in index + 1 until machine.allStates.size) {
-            val setId = stateSetId(machine.allStates[i])
-            if (setId != null) ids.add(setId)
-        }
-        return ids
-    }
 }

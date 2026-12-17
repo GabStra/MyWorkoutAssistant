@@ -21,6 +21,7 @@ import com.gabstra.myworkoutassistant.shared.equipments.Plate
 import com.gabstra.myworkoutassistant.shared.export.ExerciseHistoryMarkdownResult
 import com.gabstra.myworkoutassistant.shared.export.buildExerciseHistoryMarkdown
 import com.gabstra.myworkoutassistant.shared.initializeSetData
+import com.gabstra.myworkoutassistant.shared.stores.DefaultExecutedSetStore
 import com.gabstra.myworkoutassistant.shared.setdata.RestSetData
 import com.gabstra.myworkoutassistant.shared.setdata.WeightSetData
 import com.gabstra.myworkoutassistant.shared.sets.RestSet
@@ -60,6 +61,7 @@ import java.util.UUID
 class WorkoutViewModelDatabaseTest {
 
     private lateinit var database: AppDatabase
+    private val executedSets = DefaultExecutedSetStore()
     private lateinit var viewModel: WorkoutViewModel
     private lateinit var context: Context
     private lateinit var mockWorkoutStoreRepository: WorkoutStoreRepository
@@ -120,7 +122,7 @@ class WorkoutViewModelDatabaseTest {
 
         // Initialize ViewModel and inject test database DAOs using reflection
         val dispatcherProvider = TestDispatcherProvider(testDispatcher)
-        viewModel = WorkoutViewModel(dispatcherProvider)
+        viewModel = WorkoutViewModel(dispatcherProvider, executedSetStore = executedSets)
         
         // Use reflection to set DAOs directly to avoid singleton database
         val setHistoryDaoField = WorkoutViewModel::class.java.getDeclaredField("setHistoryDao")
@@ -734,6 +736,96 @@ class WorkoutViewModelDatabaseTest {
 
         val record = database.workoutRecordDao().getWorkoutRecordsByWorkoutId(testWorkoutId).singleOrNull()
         assertNull("No WorkoutRecord should be inserted when both _workoutRecord and currentWorkoutHistory are null", record)
+    }
+
+    @Test
+    fun revisitingSetPreservesOriginalIntervalAndRestWhileApplyingEdits() = runTest(testDispatcher) {
+        viewModel.updateWorkoutStore(createTestWorkoutStore())
+        viewModel.setSelectedWorkoutId(testWorkoutId)
+        advanceUntilIdle()
+        assertTrue(viewModel.startWorkout())
+        advanceUntilIdle()
+        joinViewModelJobs()
+        viewModel.setWorkoutStart()
+
+        suspend fun saveSession() {
+            viewModel.pushAndStoreWorkoutData(isDone = false, context = context)
+            advanceUntilIdle()
+            joinViewModelJobs()
+        }
+
+        val first = viewModel.workoutState.value as WorkoutState.Set
+        first.startTime = LocalDateTime.now().minusMinutes(5)
+        viewModel.storeSetData()
+        advanceUntilIdle()
+        // Place the original completion in the past so a full rest fits before the edit.
+        val beforeRest = viewModel.executedSetsHistory.single().copy(endTime = first.startTime!!.plusMinutes(1))
+        executedSets.replaceAll(listOf(beforeRest))
+        viewModel.goToNextState()
+        val rest = viewModel.workoutState.value as WorkoutState.Rest
+        assertTrue(!rest.awaitingRepeatChoice)
+        rest.startTime = beforeRest.endTime
+        rest.currentSetData = RestSetData(120, 0)
+        viewModel.storeSetData()
+        viewModel.goToNextState()
+        saveSession()
+
+        val id = database.workoutHistoryDao().getAllWorkoutHistories().single().id
+        val original = database.setHistoryDao().getSetHistoriesByWorkoutHistoryId(id).single()
+        val completedRest = database.restHistoryDao().getByWorkoutHistoryId(id).single()
+        val second = viewModel.workoutState.value as WorkoutState.Set
+        second.startTime = completedRest.endTime
+        viewModel.goToPreviousSet()
+        advanceUntilIdle()
+        assertNull(second.startTime)
+        first.currentSetData = WeightSetData(9, 100.0, 900.0)
+        viewModel.storeSetData()
+        viewModel.goToNextState()
+        assertTrue(rest.awaitingRepeatChoice)
+        assertNull(rest.startTime)
+        val beats = listOf(800, 810, 800, 810)
+        viewModel.registerHeartBeat(75, beats)
+        assertNull(viewModel.restHrvRmssdMs.value)
+        viewModel.flushTimerState()
+
+        // Declining follows the normal rest-end callback without starting the timer.
+        viewModel.storeSetData()
+        saveSession()
+        viewModel.goToNextState()
+        assertEquals(completedRest, database.restHistoryDao().getByWorkoutHistoryId(id).single())
+        assertEquals(second.set.id, (viewModel.workoutState.value as WorkoutState.Set).set.id)
+
+        // Going back again must offer the choice again, even after a skip.
+        viewModel.goToPreviousSet()
+        viewModel.storeSetData()
+        viewModel.goToNextState()
+        assertTrue(rest.awaitingRepeatChoice)
+        rest.repeatRest()
+        assertTrue(!rest.awaitingRepeatChoice)
+        assertEquals(120, (rest.currentSetData as RestSetData).endTimer)
+        rest.startTime = completedRest.endTime!!.plusSeconds(10)
+        viewModel.registerHeartBeat(75, beats)
+        assertEquals(10.0, viewModel.restHrvRmssdMs.value)
+        rest.currentSetData = RestSetData(120, 117)
+        viewModel.storeSetData()
+        viewModel.goToNextState()
+        second.startTime = LocalDateTime.now()
+        viewModel.storeSetData()
+        saveSession()
+
+        val saved = database.setHistoryDao().getSetHistoriesByWorkoutHistoryId(id)
+        val edited = saved.single { it.setId == first.set.id }
+        val next = saved.single { it.setId == second.set.id }
+        assertEquals(completedRest, database.restHistoryDao().getByWorkoutHistoryId(id).single())
+        assertEquals(original.id, edited.id)
+        assertEquals(original.startTime, edited.startTime)
+        assertEquals(original.endTime, edited.endTime)
+        assertEquals(9, (edited.setData as WeightSetData).actualReps)
+        assertTrue(edited.endTime!! <= completedRest.startTime!!)
+        assertTrue(completedRest.endTime <= next.startTime!!)
+        assertEquals(listOf(1u, 2u, 3u), listOf(
+            edited.executionSequence, completedRest.executionSequence, next.executionSequence
+        ))
     }
 
     @Test

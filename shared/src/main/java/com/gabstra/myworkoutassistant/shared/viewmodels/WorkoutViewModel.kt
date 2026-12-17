@@ -352,27 +352,8 @@ open class WorkoutViewModel(
      * This prevents loss of timer progress when app is closed mid-timer.
      */
     suspend fun flushTimerState() {
-        // Wait for any pending storeSetData job to complete first.
-        storeSetDataJob.get()?.join()
-        val setSnapshot = withContext(dispatchers.main) {
-            workoutPersistenceCoordinator.captureSetHistorySnapshot(
-                currentState = _workoutState.value,
-                exercisesById = exercisesById,
-                supersetIdByExerciseId = supersetIdByExerciseId,
-                exercisesBySupersetId = exercisesBySupersetId
-            )
-        }
-        val restSnapshot = withContext(dispatchers.main) {
-            workoutPersistenceCoordinator.captureRestHistorySnapshot(
-                currentState = _workoutState.value,
-                exercisesById = exercisesById
-            )
-        }
-        withContext(dispatchers.io) {
-            setSnapshot?.let { workoutPersistenceCoordinator.upsertSetHistorySnapshot(it) }
-            restSnapshot?.let { workoutPersistenceCoordinator.upsertRestHistorySnapshot(it) }
-            Log.d(TAG, "Timer state flushed to database")
-        }
+        // Capture on main and queue behind earlier saves, just like a normal transition.
+        withContext(dispatchers.main) { enqueueHistorySnapshot() }.join()
     }
 
     private val _keepScreenOn = mutableStateOf(false)
@@ -3277,11 +3258,10 @@ open class WorkoutViewModel(
         } else structuredSessionCalories.breakRun()
 
         // A moving wrist makes beat detection unreliable: only accumulate IBI while still.
-        if (!motionStill) return
+        val rest = _workoutState.value as? WorkoutState.Rest ?: return
+        if (!motionStill || rest.awaitingRepeatChoice) return
         val goodIbi = HrvEstimation.filterUsableBeats(ibiList, ibiStatusList)
-        if (goodIbi.isNotEmpty() && _workoutState.value is WorkoutState.Rest &&
-            goodIbi != lastRestIbiSample
-        ) {
+        if (goodIbi.isNotEmpty() && goodIbi != lastRestIbiSample) {
             lastRestIbiSample = goodIbi
             restIbiBuffer.addAll(goodIbi)
             val restBeats = restIbiBuffer.toList()
@@ -3908,8 +3888,12 @@ open class WorkoutViewModel(
         _completionPushCompleted.value = false
     }
 
-    @Synchronized
     fun storeSetData() {
+        enqueueHistorySnapshot()
+    }
+
+    @Synchronized
+    private fun enqueueHistorySnapshot(): Job {
         val snapshot = workoutPersistenceCoordinator.captureSetHistorySnapshot(
             currentState = _workoutState.value,
             exercisesById = exercisesById,
@@ -3930,6 +3914,7 @@ open class WorkoutViewModel(
         // The previous writer can finish while the final set is being queued.
         // Never clear the newer job that completion must await.
         newJob.invokeOnCompletion { storeSetDataJob.compareAndSet(newJob, null) }
+        return newJob
     }
 
     inline fun <reified T : SetData> getExecutedSetsDataByExerciseIdAndTakePriorToSetId(
@@ -4628,11 +4613,13 @@ open class WorkoutViewModel(
                     state.hasBeenExecuted = false
                     state.skipped = false
                     state.startTime = null
+                    state.isHistoryReplay = false
                     state.supersetRound = nextRound
                     state.currentSetData = initializeSetData(state.set)
                 }
                 is WorkoutState.Rest -> {
                     state.startTime = null
+                    state.replay = WorkoutState.Rest.Replay.NONE
                     state.order = nextRound
                     state.currentSetData = initializeSetData(state.set)
                 }
@@ -4830,7 +4817,39 @@ open class WorkoutViewModel(
 
         val targetIndex = machine.findPreviousNonRestIndex() ?: return
 
-        // Navigate directly to the target state using state machine
+        revisitState(machine, targetIndex)
+    }
+
+    private fun revisitState(machine: WorkoutStateMachine, targetIndex: Int) {
+        // Back edits completed steps; it does not undo their execution. Keep their row IDs
+        // (including rests already synced to the phone) and their original time intervals.
+        val states = machine.allStates
+        for (index in targetIndex until machine.currentIndex) {
+            when (val state = states[index]) {
+                is WorkoutState.Set -> state.isHistoryReplay = true
+                is WorkoutState.Rest -> {
+                    val alreadyRecorded = executedRestStore.executedRests.value.any {
+                        WorkoutStateQueries.matchesRestHistory(it, state.set.id, state.order, state.exerciseId)
+                    }
+                    // A completed timer can still have a write queued. Don't prompt for
+                    // untouched rests crossed by a jump over an exercise.
+                    if (alreadyRecorded || state.startTime != null || state.replay != WorkoutState.Rest.Replay.NONE) {
+                        state.promptForRepeat()
+                    }
+                }
+                else -> Unit
+            }
+        }
+        // The interrupted step gets a fresh start on re-entry, not the time before Back.
+        when (val interrupted = machine.currentState) {
+            is WorkoutState.Set -> interrupted.startTime = null
+            is WorkoutState.Rest -> {
+                workoutTimerService.unregisterTimer(interrupted.set.id)
+                interrupted.startTime = null
+                if (interrupted.replay == WorkoutState.Rest.Replay.REPEATING) interrupted.promptForRepeat()
+            }
+            else -> Unit
+        }
         stateMachine = machine.withCurrentIndex(targetIndex)
         updateStateFlowsFromMachine()
     }
@@ -5116,33 +5135,7 @@ open class WorkoutViewModel(
             machine.findPreviousSetIndex(excludedSetId = currentSetId)
         } ?: return
 
-        // Navigate directly to the target Set state
-        stateMachine = machine.withCurrentIndex(targetIndex)
-        updateStateFlowsFromMachine()
-
-        // Clean up executedSetsHistory: remove all entries that correspond to sets after the target Set
-        launchIO {
-            // Get all setIds that come after the target Set in allStates
-            val setIdsToRemove = WorkoutStateQueries.collectSetIdsAfterIndex(machine, targetIndex)
-
-            // Remove all SetHistory entries that match any of the setIds to remove
-            val currentList = executedSetStore.executedSets.value.toMutableList()
-            val filteredList = currentList.filterNot { setHistory ->
-                setHistory.setId in setIdsToRemove
-            }
-            
-            if (filteredList.size < currentList.size) {
-                executedSetStore.replaceAll(filteredList)
-            }
-
-            val currentRestList = executedRestStore.executedRests.value.toMutableList()
-            val filteredRests = currentRestList.filterNot { restHistory ->
-                restHistory.restSetId in setIdsToRemove
-            }
-            if (filteredRests.size < currentRestList.size) {
-                executedRestStore.replaceAll(filteredRests)
-            }
-        }
+        revisitState(machine, targetIndex)
     }
 
     fun goToNextExercise() {

@@ -120,14 +120,15 @@ internal class WorkoutPersistenceCoordinator(
         val exerciseId: UUID?,
         // Round-aware upsert identity: AMRAP loops repeat (setId, order), so the
         // round disambiguates one round's row from the next.
-        val supersetRound: UInt? = null
+        val supersetRound: UInt? = null,
+        val isHistoryReplay: Boolean = false,
     )
 
     data class RestHistorySnapshot(
         val restHistory: RestHistory,
         val restSetId: UUID,
         val order: UInt,
-        val exerciseId: UUID?
+        val exerciseId: UUID?,
     )
 
     data class PushWorkoutDataSnapshot(
@@ -186,7 +187,6 @@ internal class WorkoutPersistenceCoordinator(
             supersetIdByExerciseId = supersetIdByExerciseId,
             exercisesBySupersetId = exercisesBySupersetId
         )
-        val nextExecutionSequence = nextExecutionSequenceValue()
 
         // Resolve equipment snapshot at record time so later equipment edits do not
         // change how this historical set is labeled or interpreted.
@@ -220,7 +220,6 @@ internal class WorkoutPersistenceCoordinator(
             supersetId = supersetMetadata?.supersetId,
             supersetRound = supersetMetadata?.supersetRound,
             supersetExerciseIndex = supersetMetadata?.supersetExerciseIndex,
-            executionSequence = nextExecutionSequence.toUInt(),
             recurringExerciseId = historyIdentity.exerciseId?.let(exercisesById::get)?.recurringExerciseId,
             exerciseDefinitionIdSnapshot = historyIdentity.exerciseId?.let(exercisesById::get)?.exerciseDefinitionId,
             exerciseTypeSnapshot = historyIdentity.exerciseId?.let(exercisesById::get)?.exerciseType?.name
@@ -228,6 +227,7 @@ internal class WorkoutPersistenceCoordinator(
 
         return SetHistorySnapshot(
             setHistory = newSetHistory,
+            isHistoryReplay = currentState.isHistoryReplay,
             setId = historyIdentity.setId,
             order = historyIdentity.order,
             exerciseId = historyIdentity.exerciseId,
@@ -240,6 +240,8 @@ internal class WorkoutPersistenceCoordinator(
         exercisesById: Map<UUID, Exercise>
     ): RestHistorySnapshot? {
         if (currentState !is WorkoutState.Rest) return null
+        // Neither the prompt nor an optional extra countdown replaces the original rest.
+        if (currentState.replay != WorkoutState.Rest.Replay.NONE) return null
         if (WorkoutRestHistoryOps.shouldSkipPersistingRest(currentState, exercisesById)) return null
         val historyIdentity = WorkoutStateQueries.stateHistoryIdentity(currentState) ?: return null
         val setDataSnapshot = copySetData(currentState.currentSetData)
@@ -251,7 +253,6 @@ internal class WorkoutPersistenceCoordinator(
         }
         val workoutComponentId =
             if (scope == RestHistoryScope.BETWEEN_WORKOUT_COMPONENTS) currentState.set.id else null
-        val nextExecutionSequence = nextExecutionSequenceValue()
         val recordedEndTime = LocalDateTime.now()
         val persistedEndTime = resolvePersistedHistoryEndTime(
             setData = setDataSnapshot,
@@ -263,7 +264,6 @@ internal class WorkoutPersistenceCoordinator(
             id = UUID.randomUUID(),
             workoutHistoryId = null,
             scope = scope,
-            executionSequence = nextExecutionSequence.toUInt(),
             setData = setDataSnapshot,
             startTime = startTime,
             endTime = persistedEndTime,
@@ -297,11 +297,14 @@ internal class WorkoutPersistenceCoordinator(
             )
         }
         val existing = executedSetStore.executedSets.value.firstOrNull(key)
-        val normalizedSnapshot = if (existing?.executionSequence != null) {
-            snapshot.setHistory.copy(executionSequence = existing.executionSequence)
-        } else {
-            snapshot.setHistory
-        }
+        // Allocate on the serialized writer: several captures may be queued before any
+        // of them reaches the store. A correction changes the data, not the interval.
+        val timing = if (snapshot.isHistoryReplay && existing != null) existing else snapshot.setHistory
+        val normalizedSnapshot = snapshot.setHistory.copy(
+            executionSequence = existing?.executionSequence ?: nextExecutionSequenceValue().toUInt(),
+            startTime = timing.startTime,
+            endTime = timing.endTime,
+        )
         executedSetStore.upsert(normalizedSnapshot, key)
     }
 
@@ -315,11 +318,9 @@ internal class WorkoutPersistenceCoordinator(
             )
         }
         val existing = executedRestStore.executedRests.value.firstOrNull(key)
-        val normalizedSnapshot = if (existing?.executionSequence != null) {
-            snapshot.restHistory.copy(executionSequence = existing.executionSequence)
-        } else {
-            snapshot.restHistory
-        }
+        val normalizedSnapshot = snapshot.restHistory.copy(
+            executionSequence = existing?.executionSequence ?: nextExecutionSequenceValue().toUInt(),
+        )
         executedRestStore.upsert(normalizedSnapshot, key)
     }
 
@@ -767,8 +768,12 @@ internal class WorkoutPersistenceCoordinator(
             )
         }
 
-        executedSetStore.replaceAll(newExecutedSetsHistory)
-        executedRestStore.replaceAll(newExecutedRestHistories)
+        // An intermediate save can finish after Back or a newer queued edit. Its snapshot
+        // belongs in Room, not back in the live stores. Only final review needs bound rows.
+        if (isDone) {
+            executedSetStore.replaceAll(newExecutedSetsHistory)
+            executedRestStore.replaceAll(newExecutedRestHistories)
+        }
 
         // A retry only runs after a conclusively failed attempt. If a previous attempt had
         // already committed this exact session and its set rows, do not run finalization
