@@ -1,7 +1,9 @@
 package com.gabstra.myworkoutassistant.screens
 
 import androidx.activity.compose.BackHandler
-import com.gabstra.myworkoutassistant.composables.WearTonalButton
+import com.gabstra.myworkoutassistant.data.findActivity
+import androidx.wear.compose.foundation.pager.rememberPagerState
+import com.gabstra.myworkoutassistant.composables.CustomHorizontalPager
 import com.gabstra.myworkoutassistant.composables.workout.pages.CompletedReview
 import com.gabstra.myworkoutassistant.composables.workout.pages.ExercisesPage
 import com.gabstra.myworkoutassistant.shared.SetHistory
@@ -32,6 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -136,6 +139,10 @@ fun WorkoutCompleteScreen(
     val completionPushFailed = completionStateForSession is CompletionPushState.Failed
     val succeededHistoryId = (completionStateForSession as? CompletionPushState.Succeeded)?.historyId
 
+    var editing by remember(succeededHistoryId) { mutableStateOf<SetHistory?>(null) }
+    var pendingCorrection by remember(succeededHistoryId) { mutableStateOf<SetHistory?>(null) }
+    val saving = pendingCorrection != null
+
     fun completionExitIsSafe(): Boolean = workoutCompletionExitIsSafe(
         persistenceVerified = completionDurablyPersisted,
         pushSettled = completionPushSettled,
@@ -214,19 +221,23 @@ fun WorkoutCompleteScreen(
         )
     }
 
-    fun returnToWorkoutSelection() {
+    fun exitCompletion(exit: () -> Unit) {
         // Never navigate while the completion push may still be running or before the
         // session row is confirmed durable: either condition makes the exit unsafe.
-        if (!completionExitIsSafe()) return
+        if (!completionExitIsSafe() || editing != null || pendingCorrection != null) return
         hapticsViewModel.doGentleVibration()
         // The push has settled, so clearing the process-wide completion signal can no
         // longer be overwritten by a job that outlives this navigation.
         viewModel.clearCompletionPushCompleted()
-        scope.launch { viewModel.flushWorkoutSync() }
+        viewModel.flushWorkoutSync()
+        viewModel.closeCustomDialog()
+        exit()
+    }
+
+    fun returnToWorkoutSelection() = exitCompletion {
         navController.navigate(Screen.WorkoutSelection.route) {
             popUpTo(0) { inclusive = true }
         }
-        viewModel.closeCustomDialog()
     }
 
     // Run completion persistence immediately so next app launch does not show recovery.
@@ -312,9 +323,6 @@ fun WorkoutCompleteScreen(
     // appearing disposed it and left the primary action stuck on the 4s "skip" fallback.
     var reviewRows by remember(succeededHistoryId) { mutableStateOf(emptyList<SetHistory>()) }
     var reviewRests by remember(succeededHistoryId) { mutableStateOf(emptyList<RestHistory>()) }
-    var reviewing by remember(succeededHistoryId) { mutableStateOf(false) }
-    var editing by remember(succeededHistoryId) { mutableStateOf<SetHistory?>(null) }
-    var saving by remember { mutableStateOf(false) }
     val completionExitSafe = completionExitIsSafe()
     LaunchedEffect(completionExitSafe, succeededHistoryId) {
         val id = succeededHistoryId ?: return@LaunchedEffect
@@ -341,23 +349,73 @@ fun WorkoutCompleteScreen(
         progressionIsEmpty = infos.isEmpty()
     }
 
-    if (reviewing && reviewRows.isNotEmpty()) {
-        val review = remember(reviewRows, reviewRests) {
-            CompletedReview(reviewRows, reviewRests) { editing = it }
+    val pagerState = rememberPagerState(pageCount = { if (reviewRows.isEmpty()) 1 else 2 })
+    Box(Modifier.fillMaxSize()) {
+        CustomHorizontalPager(
+            modifier = Modifier.fillMaxSize(),
+            pagerState = pagerState,
+            animatePages = false,
+        ) { page ->
+            if (page == 0) {
+                WorkoutCompleteScreenContent(
+                    workoutName = workout.name,
+                    progressionDataCalculated = progressionDataCalculated,
+                    progressionIsEmpty = progressionIsEmpty == true,
+                    progressionFallbackAvailable = progressionFallbackAvailable,
+                    recap = recap,
+                    distanceUnit = distanceUnit,
+                    persistenceSettledAndVerified = completionExitSafe,
+                    // Retry is only honest after a conclusively failed, settled attempt. While the
+                    // push is running (or succeeded but not yet read back) no second write is offered.
+                    retrySaveAvailable = completionPushFailed,
+                    provisionalElapsedSeconds = provisionalElapsedSeconds,
+                    onDoneClick = { exitCompletion { context.findActivity()?.finishAndRemoveTask() } },
+                    onSkipComparisonClick = ::returnToWorkoutSelection,
+                    reviewAvailable = reviewRows.isNotEmpty(),
+                    hasEditableSets = reviewRows.any(::canEditCompletedSet),
+                    onRetrySaveClick = { requestCompletionPush() },
+                    progressionContent = {
+                        ProgressionSectionContent(
+                            inline = true,
+                            showHeader = false,
+                            progressionData = progressionInfos,
+                            showLoading = progressionInfos == null,
+                        )
+                    }
+                )
+            } else if (reviewRows.isNotEmpty()) {
+                // Preview the edit immediately, but only recalculate progression from committed rows.
+                val review = remember(reviewRows, reviewRests, pendingCorrection) {
+                    val pending = pendingCorrection
+                    val visibleRows = if (pending == null) reviewRows else reviewRows.map {
+                        if (it.id == pending.id) pending else it
+                    }
+                    CompletedReview(visibleRows, reviewRests, saving = pending != null) {
+                        if (editing == null) editing = it
+                    }
+                }
+                val first = review.pages(viewModel).first().representativeExercise
+                var selected by remember { mutableStateOf(first) }
+                ExercisesPage(
+                    selectedExercise = selected, currentExercise = first, workoutState = null,
+                    viewModel = viewModel, hapticsViewModel = hapticsViewModel,
+                    showAllAsCompleted = true, review = review,
+                    onPageSelected = { exercise, _ -> selected = exercise }
+                )
+            }
         }
-        val first = review.pages(viewModel).first().representativeExercise
-        var selected by remember { mutableStateOf(first) }
-        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-            ExercisesPage(
-                selectedExercise = selected, currentExercise = first, workoutState = null,
-                viewModel = viewModel, hapticsViewModel = hapticsViewModel,
-                showAllAsCompleted = true, review = review,
-                onPageSelected = { exercise, _ -> selected = exercise }
-            )
-            editing?.let { row ->
-                CompletedSetEditor(row, saving, onSave = { data ->
-                    if (!saving) {
-                        saving = true
+
+        // Keep the editor above the pager so its gestures never reach the pages underneath.
+        // During a save the editor hides its controls, but the committed page must stay put.
+        editing?.let { row ->
+            Box(Modifier.fillMaxSize().pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) awaitPointerEvent()
+                }
+            }) {
+                CompletedSetEditor(row, saving, exercise = viewModel.exercisesById[row.exerciseId], onSave = { data ->
+                    if (pendingCorrection == null) {
+                        pendingCorrection = row.copy(setData = data)
                         scope.launch {
                             try {
                                 val updated = viewModel.correctCompletedSet(context, row, data)
@@ -365,56 +423,28 @@ fun WorkoutCompleteScreen(
                                 editing = null
                             } catch (error: Exception) {
                                 if (error is kotlinx.coroutines.CancellationException) throw error
+                                viewModel.closeCustomDialog()
                                 android.util.Log.e("WorkoutReview", "Cannot save set", error)
                                 android.widget.Toast.makeText(context, R.string.completed_set_editor_error,
                                     android.widget.Toast.LENGTH_SHORT).show()
                             } finally {
-                                saving = false
+                                pendingCorrection = null
                             }
                         }
                     }
                 }, onDismiss = { editing = null })
             }
         }
-        BackHandler {
-            if (!saving) {
-                if (editing != null) editing = null else reviewing = false
-            }
-        }
-        return
     }
 
-    WorkoutCompleteScreenContent(
-        workoutName = workout.name,
-        progressionDataCalculated = progressionDataCalculated,
-        progressionIsEmpty = progressionIsEmpty == true,
-        progressionFallbackAvailable = progressionFallbackAvailable,
-        recap = recap,
-        distanceUnit = distanceUnit,
-        persistenceSettledAndVerified = completionExitSafe,
-        // Retry is only honest after a conclusively failed, settled attempt. While the
-        // push is running (or succeeded but not yet read back) no second write is offered.
-        retrySaveAvailable = completionPushFailed,
-        provisionalElapsedSeconds = provisionalElapsedSeconds,
-        onDoneClick = ::returnToWorkoutSelection,
-        onReviewSets = if (reviewRows.isEmpty()) null else ({ reviewing = true }),
-        hasEditableSets = reviewRows.any(::canEditCompletedSet),
-        onRetrySaveClick = { requestCompletionPush() },
-        progressionContent = {
-            ProgressionSectionContent(
-                inline = true,
-                showHeader = false,
-                progressionData = progressionInfos,
-                showLoading = progressionInfos == null,
-            )
-        }
-    )
+    // Both pages use WorkoutScreen's Back action. Only an open draft consumes Back locally.
+    BackHandler(enabled = editing != null && !saving) { editing = null }
 
     CustomDialogYesOnLongPress(
         // While the save is unconfirmed the only honest action is to keep trying, so the
         // return prompt is not surfaced. The initial prompt request stays queued and appears
         // once the exit is safe.
-        show = showNextDialog && completionExitSafe,
+        show = showNextDialog && completionExitSafe && editing == null && !saving,
         title = stringResource(R.string.wear_workout_complete),
         message = stringResource(R.string.wear_workout_complete_return_prompt),
         handleYesClick = ::returnToWorkoutSelection,
@@ -518,8 +548,9 @@ internal fun WorkoutCompleteScreenContent(
     retrySaveAvailable: Boolean = false,
     provisionalElapsedSeconds: Int? = null,
     onDoneClick: () -> Unit,
+    onSkipComparisonClick: () -> Unit = onDoneClick,
     onRetrySaveClick: () -> Unit = {},
-    onReviewSets: (() -> Unit)? = null,
+    reviewAvailable: Boolean = false,
     hasEditableSets: Boolean = false,
     progressionContent: @Composable ColumnScope.() -> Unit
 ) {
@@ -608,12 +639,16 @@ internal fun WorkoutCompleteScreenContent(
                     } else {
                         progressionContent()
                     }
-                    if (onReviewSets != null && !showingComparison) {
-                        WearTonalButton(
-                            modifier = Modifier.fillMaxWidth().testTag("reviewCompletedSets"),
-                            text = stringResource(R.string.completed_set_editor_review),
-                            supportingText = if (hasEditableSets) stringResource(R.string.completed_set_editor_hint) else null,
-                            onClick = onReviewSets
+                    if (reviewAvailable && !showingComparison) {
+                        Text(
+                            text = stringResource(
+                                if (hasEditableSets) R.string.completed_set_editor_hint
+                                else R.string.completed_set_editor_review
+                            ),
+                            modifier = Modifier.fillMaxWidth(0.9f),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
                         )
                     }
                     WearPrimaryButton(
@@ -626,14 +661,14 @@ internal fun WorkoutCompleteScreenContent(
                             WorkoutCompletionPrimaryAction.LoadingComparison -> R.string.wear_completion_loading_comparison
                             WorkoutCompletionPrimaryAction.SkipComparison -> R.string.wear_completion_skip_comparison
                             WorkoutCompletionPrimaryAction.Next -> R.string.page_nav_cd_next
-                            WorkoutCompletionPrimaryAction.Done -> R.string.wear_done
+                            WorkoutCompletionPrimaryAction.Done -> R.string.wear_completion_close_app
                         }),
                         enabled = primaryAction.enabled,
                         onClick = {
                             when (primaryAction.action) {
                                 WorkoutCompletionPrimaryAction.Next -> recapAcknowledged = true
                                 WorkoutCompletionPrimaryAction.RetrySave -> onRetrySaveClick()
-                                WorkoutCompletionPrimaryAction.SkipComparison,
+                                WorkoutCompletionPrimaryAction.SkipComparison -> onSkipComparisonClick()
                                 WorkoutCompletionPrimaryAction.Done -> onDoneClick()
                                 WorkoutCompletionPrimaryAction.Saving,
                                 WorkoutCompletionPrimaryAction.LoadingComparison -> Unit

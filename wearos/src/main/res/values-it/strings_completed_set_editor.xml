@@ -1,5 +1,5 @@
 <resources>
-    <string name="completed_set_editor_title">Modifica serie completata</string>
+    <string name="completed_set_editor_title">Modifica serie</string>
     <string name="completed_set_editor_reps">Ripetizioni</string>
     <string name="completed_set_editor_weight">Peso</string>
     <string name="completed_set_editor_additional_load">Carico aggiuntivo</string>
@@ -8,7 +8,7 @@
     <string name="completed_set_editor_cancel">Annulla</string>
     <string name="completed_set_editor_save">Salva</string>
     <string name="completed_set_editor_saving">Salvataggio…</string>
-    <string name="completed_set_editor_review">Rivedi serie</string>
-    <string name="completed_set_editor_hint">Tieni premuta una serie per modificarla</string>
+    <string name="completed_set_editor_review">Scorri a sinistra per rivedere le serie</string>
+    <string name="completed_set_editor_hint">Scorri a sinistra per rivedere le serie. Tieni premuta una serie per modificarla.</string>
     <string name="completed_set_editor_error">Salvataggio non riuscito. Riprova.</string>
 </resources>

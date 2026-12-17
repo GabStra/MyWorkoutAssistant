@@ -10,6 +10,7 @@
 <string name="wear_workout_complete_return_prompt">Return to the main menu?</string>
 <string name="wear_completed_label">COMPLETED</string>
 <string name="wear_done">Done</string>
+<string name="wear_completion_close_app">Close app</string>
 <string name="wear_completion_loading_comparison">Loading comparison</string>
 <string name="wear_completion_skip_comparison">Skip comparison</string>
 <string name="wear_prescription_with_ordinal">Prescription %1$d</string>
@@ -155,6 +156,7 @@
 <string name="sync_notif_channel_phone_sync">Phone sync</string>
 <string name="sync_notif_channel_phone_sync_desc">Keeps Wear Data Layer active while the phone syncs</string>
 <string name="set_label_weight_kg">WEIGHT (KG)</string>
+<string name="set_reps_per_side_suffix">/side</string>
 <string name="set_label_reps">REPS</string>
 <string name="set_body_weight_abbrev">BW</string>
 <string name="set_delta_suffix">, delta %1$s</string>

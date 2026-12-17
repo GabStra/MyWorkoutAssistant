@@ -5,6 +5,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.UiObject2
+import androidx.test.uiautomator.Until
+import com.gabstra.myworkoutassistant.R
 import com.gabstra.myworkoutassistant.e2e.driver.WearWorkoutDriver
 import com.gabstra.myworkoutassistant.e2e.fixtures.CompletionVsLastWorkoutStoreFixture
 import com.gabstra.myworkoutassistant.e2e.helpers.WearWorkoutStateMutationHelper
@@ -45,6 +47,29 @@ class WearCompletionVsLastE2ETest : WearBaseE2ETest() {
     }
 
     @Test
+    fun completionCloseApp_leavesWearTaskAfterComparison() {
+        scenario = CompletionVsLastScenario.Above
+        restartAppWithScenario()
+        completeWorkoutForScenario(scenario)
+
+        fun tapAction(labelId: Int) {
+            val label = context.getString(labelId)
+            val button = workoutDriver.findWithScrollFallback(
+                selector = By.text(label),
+                initialWaitMs = 2500,
+                directions = listOf(Direction.DOWN, Direction.UP)
+            )
+            requireNotNull(button) { "Missing completion action: $label" }.click()
+        }
+
+        tapAction(R.string.page_nav_cd_next)
+        tapAction(R.string.wear_completion_close_app)
+        check(device.wait(Until.gone(By.pkg(context.packageName)), 5000)) {
+            "The Wear app remained visible after Close app"
+        }
+    }
+
+    @Test
     fun completionReview_correctsOneSetWithoutReplayingCompletion() {
         scenario = CompletionVsLastScenario.Above
         restartAppWithScenario()
@@ -60,7 +85,15 @@ class WearCompletionVsLastE2ETest : WearBaseE2ETest() {
             val set = db.setHistoryDao().getSetHistoriesByWorkoutHistoryId(history.id).single()
             Triple(history, set, db.exerciseInfoDao().getExerciseInfoById(fixture.EXERCISE_ID))
         }
-        val review = find(By.text(context.getString(com.gabstra.myworkoutassistant.R.string.completed_set_editor_review)))
+        fun checkExitPrompt() {
+            device.pressBack()
+            val prompt = By.text(context.getString(R.string.wear_workout_complete_return_prompt))
+            check(device.wait(Until.hasObject(prompt), 4000)) { "Missing completion exit prompt" }
+            device.findObject(By.desc(context.getString(R.string.dialog_cd_close))).click()
+            check(device.wait(Until.gone(prompt), 3000))
+        }
+        find(By.text(context.getString(R.string.completed_set_editor_hint)))
+        checkExitPrompt()
         val (original, performed, info) = snapshot()
         fun awaitPhoneAck() {
             if (context.packageName != "com.gabstra.myworkoutassistant.syncsafe") return
@@ -71,7 +104,8 @@ class WearCompletionVsLastE2ETest : WearBaseE2ETest() {
             }
         }
         awaitPhoneAck()
-        review.click()
+        val y = device.displayHeight / 2
+        device.swipe(device.displayWidth * 4 / 5, y, device.displayWidth / 5, y, 25)
         val reps = (performed.setData as WeightSetData).actualReps
         find(By.text(reps.toString())).longClick()
         val increase = context.getString(com.gabstra.myworkoutassistant.R.string.completed_set_editor_increase)
@@ -90,6 +124,10 @@ class WearCompletionVsLastE2ETest : WearBaseE2ETest() {
         check(data.actualReps == reps + 1 && data.volume == data.calculateVolume())
         check(info?.timesCompletedInAWeek == result?.timesCompletedInAWeek)
         find(By.text((reps + 1).toString()))
+        checkExitPrompt()
+        find(By.text((reps + 1).toString()))
+        device.swipe(device.displayWidth / 5, y, device.displayWidth * 4 / 5, y, 25)
+        find(By.text(context.getString(R.string.completed_set_editor_hint)))
         awaitPhoneAck()
         if (context.packageName == "com.gabstra.myworkoutassistant.syncsafe") {
             context.filesDir.resolve("real-completion-history.txt").writeText(updated.id.toString())

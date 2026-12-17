@@ -1,5 +1,5 @@
 <resources>
-    <string name="completed_set_editor_title">Edit completed set</string>
+    <string name="completed_set_editor_title">Edit set</string>
     <string name="completed_set_editor_reps">Reps</string>
     <string name="completed_set_editor_weight">Weight</string>
     <string name="completed_set_editor_additional_load">Added load</string>
@@ -8,7 +8,7 @@
     <string name="completed_set_editor_cancel">Cancel</string>
     <string name="completed_set_editor_save">Save</string>
     <string name="completed_set_editor_saving">Saving…</string>
-    <string name="completed_set_editor_review">Review sets</string>
-    <string name="completed_set_editor_hint">Hold a set to edit</string>
+    <string name="completed_set_editor_review">Swipe left to review sets</string>
+    <string name="completed_set_editor_hint">Swipe left to review sets. Hold a set to edit.</string>
     <string name="completed_set_editor_error">Could not save. Try again.</string>
 </resources>

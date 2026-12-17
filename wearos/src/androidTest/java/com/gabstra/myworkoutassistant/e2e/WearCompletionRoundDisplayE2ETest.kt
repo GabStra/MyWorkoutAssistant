@@ -99,7 +99,7 @@ class WearCompletionRoundDisplayE2ETest {
         timeNode.assertIsDisplayed()
         assertTextLinesInsideRoundSurface(timeNode, surface, "recap elapsed time")
 
-        val doneLabel = context.getString(R.string.wear_done)
+        val doneLabel = context.getString(R.string.wear_completion_close_app)
         composeRule.onNodeWithTag(PRIMARY_ACTION_TAG).performScrollTo()
         composeRule.onNodeWithTag(RECAP_STATS_TAG).performTouchInput { swipeUp() }
         assertPrimaryActionInsideRoundSurface(doneLabel, surface, enabled = true)
@@ -124,7 +124,7 @@ class WearCompletionRoundDisplayE2ETest {
         nameNode.assertIsDisplayed()
         assertTextLinesInsideRoundSurface(nameNode, surface, "long workout name at 1.3x text")
 
-        val doneLabel = context.getString(R.string.wear_done)
+        val doneLabel = context.getString(R.string.wear_completion_close_app)
         composeRule.onNodeWithTag(PRIMARY_ACTION_TAG).performScrollTo()
         composeRule.onNodeWithTag(RECAP_STATS_TAG).performTouchInput { swipeUp() }
         assertPrimaryActionInsideRoundSurface(doneLabel, surface, enabled = true)
@@ -193,7 +193,7 @@ class WearCompletionRoundDisplayE2ETest {
             .assertIsDisplayed()
             .assertTextEquals(savingLabel)
 
-        val doneLabel = context.getString(R.string.wear_done)
+        val doneLabel = context.getString(R.string.wear_completion_close_app)
         composeRule.onNodeWithText(doneLabel).assertDoesNotExist()
 
         composeRule.onNodeWithTag(PRIMARY_ACTION_TAG).performScrollTo()
@@ -244,7 +244,7 @@ class WearCompletionRoundDisplayE2ETest {
         val surface = watch4RoundSurface()
         assertWatch4RoundSurface(surface)
 
-        val doneLabel = context.getString(R.string.wear_done)
+        val doneLabel = context.getString(R.string.wear_completion_close_app)
         composeRule.onNodeWithText(doneLabel).assertDoesNotExist()
 
         val loadingLabel = context.getString(R.string.wear_completion_loading_comparison)
