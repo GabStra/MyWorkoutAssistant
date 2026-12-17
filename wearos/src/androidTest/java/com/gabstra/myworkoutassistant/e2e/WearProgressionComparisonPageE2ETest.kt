@@ -106,13 +106,42 @@ class WearProgressionComparisonPageE2ETest {
             fixture.priorRepsText != fixture.currentRepsText
         )
 
+        captureComparison("prior-and-current-rows.png")
+    }
+
+    @Test
+    fun unfinishedWeightSet_showsUnavailableStatusBelowBothValues() {
+        val fixture = ProgressionComparisonPageFixture.create(context)
+        val unfinished = fixture.copy(state = fixture.state.copy(hasBeenExecuted = false))
+        composeRule.setContent { ProgressionComparisonPageFixtureContent(scenario = unfinished) }
+
+        val status = context.getString(R.string.page_plates_not_available)
+        waitForDisplayedText(status)
+        val page = composeRule.onNodeWithTag(ProgressionComparisonPageFixture.PAGE_TEST_TAG, useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
+        val bounds = assertReadableText(status, page)
+        assertTrue(assertReadableText(fixture.priorWeightText, page).bottom <= bounds.top)
+        assertTrue(assertReadableText(fixture.currentWeightText, page).bottom <= bounds.top)
+        captureComparison("unavailable.png")
+    }
+
+    @Test
+    fun activeCountdown_comparesTargetToPreviousResult() {
+        val fixture = ProgressionComparisonPageFixture.create(context, timed = true)
+        composeRule.setContent { ProgressionComparisonPageFixtureContent(scenario = fixture) }
+        val status = context.getString(R.string.components_no_change)
+        waitForDisplayedText(status)
+        val page = composeRule.onNodeWithTag(ProgressionComparisonPageFixture.PAGE_TEST_TAG, useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
+        assertReadableText(status, page)
+        assertEquals(2, composeRule.onAllNodesWithText("01:00", useUnmergedTree = true).fetchSemanticsNodes().size)
+        captureComparison("countdown.png")
+    }
+
+    private fun captureComparison(name: String) {
         val captures = File(context.getExternalFilesDir(null), "wear-progression-comparison")
             .apply { mkdirs() }
-        assertTrue(
-            "Failed to capture the progression comparison page",
-            UiDevice.getInstance(instrumentation)
-                .takeScreenshot(File(captures, "prior-and-current-rows.png"))
-        )
+        assertTrue(UiDevice.getInstance(instrumentation).takeScreenshot(File(captures, name)))
     }
 
     private fun waitForDisplayedText(text: String, timeoutMs: Long = 10_000) {

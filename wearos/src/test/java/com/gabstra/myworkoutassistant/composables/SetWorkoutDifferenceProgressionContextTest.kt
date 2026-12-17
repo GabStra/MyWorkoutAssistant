@@ -57,10 +57,11 @@ class SetWorkoutDifferenceProgressionContextTest {
         val before = EnduranceSetData(
             startTimer = 60_000,
             endTimer = 20_000,
+            hasBeenExecuted = true,
             autoStart = false,
             autoStop = false,
         )
-        val after = before.copy(endTimer = 10_000)
+        val after = before.copy(endTimer = 30_000)
 
         assertEquals(SetComparison.BETTER, compareSets(before, after))
     }
@@ -70,11 +71,26 @@ class SetWorkoutDifferenceProgressionContextTest {
         val before = TimedDurationSetData(
             startTimer = 60_000,
             endTimer = 10_000,
+            hasBeenExecuted = true,
             autoStart = false,
             autoStop = false,
         )
         val after = before.copy(endTimer = 20_000)
 
         assertEquals(SetComparison.WORSE, compareSets(before, after))
+    }
+
+    @Test
+    fun liveTimersCompareTargetsUntilCompletion() {
+        val countdown = TimedDurationSetData(60_000, 0, false, false, hasBeenExecuted = true)
+        val countUp = EnduranceSetData(60_000, 60_000, false, false, hasBeenExecuted = true)
+        for (tick in listOf(0, 15_000, 59_999)) {
+            val active = countdown.copy(endTimer = tick, hasBeenExecuted = false)
+            assertEquals(SetComparison.EQUAL, calculateSetDifference(countdown, active, null).comparison)
+            assertEquals("", calculateSetDifference(countdown, active, null).displayText)
+            assertEquals(SetComparison.EQUAL, compareSets(countUp, countUp.copy(endTimer = tick, hasBeenExecuted = false)))
+        }
+        assertEquals("-00:15", calculateSetDifference(countdown, countdown.copy(endTimer = 15_000), null).displayText)
+        assertEquals("+00:15", calculateSetDifference(countUp, countUp.copy(endTimer = 75_000), null).displayText)
     }
 }

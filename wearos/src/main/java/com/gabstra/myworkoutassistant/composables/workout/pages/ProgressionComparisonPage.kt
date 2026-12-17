@@ -1,11 +1,12 @@
 package com.gabstra.myworkoutassistant.composables.workout.pages
 
 import com.gabstra.myworkoutassistant.composables.*
-import com.gabstra.myworkoutassistant.presentation.theme.numeralMicro
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,10 +17,8 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -31,14 +30,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.wear.compose.material3.CircularProgressIndicator
 import androidx.wear.compose.material3.MaterialTheme
-import androidx.wear.compose.material3.Text
 import com.gabstra.myworkoutassistant.R
 import com.gabstra.myworkoutassistant.data.AppViewModel
 import com.gabstra.myworkoutassistant.data.HapticsViewModel
@@ -106,7 +102,8 @@ internal fun canShowProgressionComparison(
     hasCompletedCurrentSet: Boolean,
     loadHistoryPolicy: LoadHistoryPolicy,
 ): Boolean = canCompareProgressionSetData(before, after) &&
-    (hasCompletedCurrentSet || loadHistoryPolicy == LoadHistoryPolicy.PRESCRIBED_WEIGHT)
+    (hasCompletedCurrentSet || loadHistoryPolicy == LoadHistoryPolicy.PRESCRIBED_WEIGHT ||
+        after is TimedDurationSetData || after is EnduranceSetData)
 
 internal fun buildHistoricalComparisonStates(
     templateStates: List<WorkoutState.Set>,
@@ -129,58 +126,6 @@ internal fun buildHistoricalComparisonStates(
             equipmentId = history?.equipmentIdSnapshot ?: templateState.equipmentId,
             hasBeenExecuted = true,
         )
-    }
-}
-
-@Composable
-fun PlaceholderSetRow(
-    modifier: Modifier = Modifier,
-    exercise: Exercise,
-    rowLabel: String,
-    textColor: Color = MaterialTheme.colorScheme.onBackground
-) {
-    val itemStyle = MaterialTheme.typography.numeralSmall
-
-    Box(modifier = modifier) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 5.dp, vertical = 2.5.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            ScalableFadingText(
-                modifier = Modifier.weight(1f),
-                text = rowLabel,
-                style = itemStyle,
-                color = textColor
-            )
-            when (exercise.exerciseType) {
-                ExerciseType.WEIGHT, ExerciseType.BODY_WEIGHT -> {
-                    ScalableFadingText(
-                        modifier = Modifier.weight(2f),
-                        text = "-",
-                        style = itemStyle,
-                        color = textColor
-                    )
-                    ScalableFadingText(
-                        modifier = Modifier.weight(1f),
-                        text = "-",
-                        style = itemStyle,
-                        color = textColor
-                    )
-                }
-
-                ExerciseType.COUNTUP, ExerciseType.COUNTDOWN, ExerciseType.RUNNING -> {
-                    ScalableFadingText(
-                        modifier = Modifier.weight(3f),
-                        text = "-",
-                        style = itemStyle,
-                        color = textColor
-                    )
-                }
-
-            }
-        }
     }
 }
 
@@ -297,80 +242,17 @@ fun ProgressionComparisonPage(
         return
     }
 
-    Column(
-        modifier = Modifier.fillMaxSize(),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        // Title
-        Text(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 3.dp),
-            text = stringResource(R.string.components_session_comparison),
-            style = MaterialTheme.typography.titleMedium,
-            textAlign = TextAlign.Center
-        )
-
-        if (progressionContextLabel != null) {
-            val baseStyle = MaterialTheme.typography.bodySmall
-            val secondaryTextColor = MaterialTheme.colorScheme.onSurfaceVariant
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 4.dp),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = progressionContextLabel,
-                    style = baseStyle,
-                    color = secondaryTextColor
-                )
-            }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val beforeSetState = previousSetStates.value.getOrNull(currentSetIndex)
+        // The displayed row and the delta must read the same live set.
+        val afterSetState = if (currentSetIndex == setIndex && isWorkSet(state.set)) {
+            state
+        } else {
+            progressionSetStates.getOrNull(currentSetIndex)
         }
 
-        // Calculate comparison data - use derivedStateOf for performance
-        val beforeSetData by remember(currentSetIndex, previousSetStates.value) {
-            derivedStateOf {
-                if (currentSetIndex < previousSetStates.value.size) {
-                    previousSetStates.value[currentSetIndex].currentSetData
-                } else null
-            }
-        }
-
-        val afterSetData by remember(currentSetIndex, setIndex, state.currentSetData, state.set, progressionSetStates) {
-            derivedStateOf {
-                if (currentSetIndex == setIndex) {
-                    // Use the current state's set data only when it's a work set; otherwise use work set data so comparison is work set vs work set
-                    if (isWorkSet(state.set)) state.currentSetData
-                    else progressionSetStates.getOrNull(currentSetIndex)?.currentSetData
-                } else if (currentSetIndex < progressionSetStates.size) {
-                    progressionSetStates[currentSetIndex].currentSetData
-                } else null
-            }
-        }
-
-        val beforeSetState by remember(currentSetIndex, previousSetStates.value) {
-            derivedStateOf {
-                if (currentSetIndex < previousSetStates.value.size) {
-                    previousSetStates.value[currentSetIndex]
-                } else null
-            }
-        }
-
-        val afterSetState by remember(currentSetIndex, setIndex, state, state.set, progressionSetStates) {
-            derivedStateOf {
-                if (currentSetIndex == setIndex) {
-                    // Use the current state only when it's a work set; otherwise use work set state so comparison is work set vs work set
-                    if (isWorkSet(state.set)) state
-                    else progressionSetStates.getOrNull(currentSetIndex)
-                } else if (currentSetIndex < progressionSetStates.size) {
-                    progressionSetStates[currentSetIndex]
-                } else null
-            }
-        }
-
+        val beforeSetData = beforeSetState?.currentSetData
+        val afterSetData = afterSetState?.currentSetData
         val plannedNextSet = if (progressionState == ProgressionState.PROGRESS) {
             progressionData
                 .first
@@ -410,134 +292,103 @@ fun ProgressionComparisonPage(
             loadHistoryPolicy = exercise.loadHistoryPolicy,
         )
 
-        val rowAccentColor = progressRowAccentColor(
-            progressState = ProgressState.CURRENT,
-            rowIndex = currentSetIndex,
-            currentRowIndex = setIndex,
-        )
-        val previousRowAccentColor = colorScheme.onBackground
-        val shape = remember { RoundedCornerShape(25) }
-
-        val comparisonValueStyle = MaterialTheme.typography.numeralSmall
-        val comparisonRowHeight = 25.dp
         val setLabel = progressionSetStates.getOrNull(currentSetIndex)?.let {
             buildSetIdentifier(viewModel, it.exerciseId, it)
         } ?: "${currentSetIndex + 1}"
 
-        Text(
-            modifier = Modifier.padding(bottom = 3.dp),
-            text = stringResource(R.string.components_comparison_previous),
-            style = MaterialTheme.typography.bodyExtraSmall,
-            color = colorScheme.onSurfaceVariant,
-        )
-
-        // Previous set row or placeholder
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(comparisonRowHeight)
-                .padding(horizontal = 20.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            val previousRowModifier = Modifier
-                .fillMaxSize()
-                .border(BorderStroke(1.dp, previousRowAccentColor), shape)
-                .background(colorScheme.background, shape)
-                .clip(shape)
-
-            if (currentSetIndex < previousSetStates.value.size) {
-                SetTableRow(
-                    modifier = previousRowModifier,
-                    hapticsViewModel = hapticsViewModel,
-                    viewModel = viewModel,
-                    setState = previousSetStates.value[currentSetIndex],
-                    setIdentifier = setLabel,
-                    index = currentSetIndex,
-                    isCurrentSet = false,
-                    itemStyle = comparisonValueStyle,
-                    textColor = previousRowAccentColor
-                )
-            } else {
-                Box(modifier = previousRowModifier) {
-                    PlaceholderSetRow(
-                        modifier = Modifier.fillMaxSize(),
-                        exercise = exercise,
-                        rowLabel = setLabel,
-                        textColor = previousRowAccentColor
-                    )
-                }
+        val labels = exerciseRowLabels()
+        fun comparisonRow(key: String, set: WorkoutState.Set?): ExercisesPageRowModel {
+            val values = set?.let {
+                buildExercisesPageSetRowTexts(viewModel, it, hasUnconfirmedLoadSelectionForExercise = false, labels)
             }
-        }
-
-        // Comparison section
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(24.dp)
-                .padding(horizontal = 20.dp),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            val comparisonColor = if (hasValidComparison) {
-                colorForSetComparisonSummary(comparison)
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            }
-
-            if (hasValidComparison) {
-                SetComparisonDeltaIcon(comparison = comparison, iconSize = 20.dp)
-                Spacer(modifier = Modifier.width(5.dp))
-            }
-
-            ScalableText(
-                text = if (hasValidComparison) differenceText else stringResource(R.string.page_plates_not_available),
-                style = MaterialTheme.typography.bodySmall,
-                color = comparisonColor
+            val hasReps = exercise.exerciseType == ExerciseType.WEIGHT || exercise.exerciseType == ExerciseType.BODY_WEIGHT
+            return ExercisesPageRowModel(
+                rowIndex = currentSetIndex,
+                key = key,
+                contentType = ExercisesPageRowContentType.Set,
+                setIdentifier = setLabel,
+                setText = setLabel,
+                valueText = values?.valueText ?: "-",
+                repsText = values?.repsText ?: if (set == null && hasReps) AnnotatedString("-") else null,
             )
         }
 
-        Text(
-            modifier = Modifier.padding(bottom = 3.dp),
-            text = stringResource(R.string.components_comparison_current),
-            style = MaterialTheme.typography.bodyExtraSmall,
-            color = colorScheme.onSurfaceVariant,
+        val previous = comparisonRow("previous", beforeSetState)
+        val current = comparisonRow("current", afterSetState)
+        val style = MaterialTheme.typography.numeralSmall
+        val measurer = rememberTextMeasurer()
+        val density = LocalDensity.current
+        val restFormat = stringResource(R.string.components_rest_row)
+        val compact = maxWidth <= 200.dp
+        val inset = exerciseRowInset(compact)
+        val width = maxWidth - inset * 2
+        val short = maxHeight < 130.dp
+        val titleHeight = if (short) 16.dp else 22.dp
+        val statusHeight = if (short) 16.dp else 20.dp
+        val labelHeight = if (short) 12.dp else 16.dp
+        val contextHeight = if (progressionContextLabel == null) 0.dp else 13.dp
+        val rowHeight = minOf(
+            if (short) 22.dp else exerciseRowHeight(compact),
+            ((maxHeight - titleHeight - statusHeight - contextHeight) / 2 - labelHeight).coerceAtLeast(16.dp),
         )
-
-        // Current set row or placeholder
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(comparisonRowHeight)
-                .padding(horizontal = 20.dp),
-            verticalAlignment = Alignment.CenterVertically
+        // Fit both rows together so different value lengths cannot shift the columns.
+        val fitted = remember(previous, current, setIndex, width, rowHeight, style, measurer, density, restFormat) {
+            buildExercisesPageFittedRows(
+                ExercisesPagePreparedRows(listOf(previous, current), setIndex),
+                width, rowHeight, style, measurer, density, restFormat,
+            )
+        }
+        Column(
+            modifier = Modifier.fillMaxSize().padding(horizontal = inset),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            val currentRowModifier = Modifier
-                .fillMaxSize()
-                .border(BorderStroke(1.dp, rowAccentColor), shape)
-                .background(colorScheme.background, shape)
-                .clip(shape)
-
-            if (currentSetIndex < progressionSetStates.size) {
-                SetTableRow(
-                    modifier = currentRowModifier,
-                    hapticsViewModel = hapticsViewModel,
-                    viewModel = viewModel,
-                    setState = progressionSetStates[currentSetIndex],
-                    setIdentifier = setLabel,
-                    index = currentSetIndex,
-                    isCurrentSet = false,
-                    itemStyle = comparisonValueStyle,
-                    textColor = rowAccentColor
+            ScalableText(
+                text = stringResource(R.string.components_session_comparison),
+                modifier = Modifier.height(titleHeight),
+                style = if (short) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
+            )
+            if (progressionContextLabel != null) {
+                ScalableText(
+                    text = progressionContextLabel,
+                    modifier = Modifier.height(contextHeight),
+                    style = MaterialTheme.typography.bodyExtraSmall,
+                    minTextSize = 9.sp,
+                    color = colorScheme.onSurfaceVariant,
                 )
-            } else {
-                Box(modifier = currentRowModifier) {
-                    PlaceholderSetRow(
-                        modifier = Modifier.fillMaxSize(),
-                        exercise = exercise,
-                        rowLabel = setLabel,
-                        textColor = rowAccentColor
-                    )
+            }
+
+            @Composable
+            fun LabeledSet(label: String, row: ExercisesPageRowModel, progress: ProgressState) {
+                Spacer(Modifier.weight(1f))
+                ScalableText(
+                    text = label,
+                    modifier = Modifier.height(labelHeight),
+                    style = MaterialTheme.typography.bodyExtraSmall,
+                    minTextSize = 9.sp,
+                    color = colorScheme.onSurfaceVariant,
+                )
+                MeasuredSetTableRow(row, fitted, progress)
+            }
+
+            LabeledSet(stringResource(R.string.components_comparison_previous), previous, ProgressState.PAST)
+            LabeledSet(stringResource(R.string.components_comparison_current), current, ProgressState.CURRENT)
+            Spacer(Modifier.weight(1f))
+            Row(
+                modifier = Modifier.fillMaxWidth().height(statusHeight).padding(horizontal = 8.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (hasValidComparison && setDifference.displayText.isNotEmpty()) {
+                    SetComparisonDeltaIcon(comparison = comparison, iconSize = statusHeight)
+                    Spacer(Modifier.width(4.dp))
                 }
+                ScalableText(
+                    text = if (hasValidComparison) differenceText else stringResource(R.string.page_plates_not_available),
+                    style = if (short) MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 13.sp)
+                    else MaterialTheme.typography.bodySmall,
+                    minTextSize = 10.sp,
+                    color = if (hasValidComparison) colorForSetComparisonSummary(comparison) else colorScheme.onSurfaceVariant,
+                )
             }
         }
     }

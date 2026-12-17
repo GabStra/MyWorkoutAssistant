@@ -30,6 +30,8 @@ import com.gabstra.myworkoutassistant.shared.SetHistory
 import com.gabstra.myworkoutassistant.shared.Workout
 import com.gabstra.myworkoutassistant.shared.WorkoutStore
 import com.gabstra.myworkoutassistant.shared.setdata.SetSubCategory
+import com.gabstra.myworkoutassistant.shared.setdata.TimedDurationSetData
+import com.gabstra.myworkoutassistant.shared.sets.TimedDurationSet
 import com.gabstra.myworkoutassistant.shared.setdata.WeightSetData
 import com.gabstra.myworkoutassistant.shared.sets.WeightSet
 import com.gabstra.myworkoutassistant.shared.workout.state.WorkoutState
@@ -61,14 +63,14 @@ object ProgressionComparisonPageFixture {
     val SET_ID: UUID = UUID.fromString("8b7c5d9e-0f1a-4bc2-d3e4-f5a6b7c8d9e0")
     val PREVIOUS_HISTORY_ID: UUID = UUID.fromString("ad9e7f1a-2b3c-4de4-f5a6-b7c8d9e0f1a2")
 
-    fun create(context: Context): ProgressionComparisonPageScenario {
+    fun create(context: Context, timed: Boolean = false): ProgressionComparisonPageScenario {
         val equipment = TestBarbellFactory.createTestBarbell()
         val exercise = Exercise(
             id = EXERCISE_ID,
             enabled = true,
             name = EXERCISE_NAME,
             notes = "",
-            sets = listOf(
+            sets = if (timed) listOf(TimedDurationSet(SET_ID, 60_000, false, false)) else listOf(
                 WeightSet(
                     id = SET_ID,
                     reps = CURRENT_REPS,
@@ -76,12 +78,12 @@ object ProgressionComparisonPageFixture {
                     subCategory = SetSubCategory.WorkSet,
                 )
             ),
-            exerciseType = ExerciseType.WEIGHT,
+            exerciseType = if (timed) ExerciseType.COUNTDOWN else ExerciseType.WEIGHT,
             minReps = 6,
             maxReps = 12,
             lowerBoundMaxHRPercent = null,
             upperBoundMaxHRPercent = null,
-            equipmentId = equipment.id,
+            equipmentId = if (timed) null else equipment.id,
             bodyWeightPercentage = null,
             generateWarmUpSets = false,
             progressionMode = ProgressionMode.DOUBLE_PROGRESSION,
@@ -93,7 +95,7 @@ object ProgressionComparisonPageFixture {
             loadJumpOvercapUntil = 2,
         )
 
-        val previousExercise = exercise.copy(
+        val previousExercise = if (timed) exercise else exercise.copy(
             sets = listOf(
                 WeightSet(
                     id = SET_ID,
@@ -123,12 +125,12 @@ object ProgressionComparisonPageFixture {
             id = PREVIOUS_HISTORY_ID,
             workoutHistoryId = UUID.fromString("beaf802b-3c4d-4ef5-a6b7-c8d9e0f1a2b3"),
             exerciseId = exercise.id,
-            equipmentIdSnapshot = equipment.id,
+            equipmentIdSnapshot = exercise.equipmentId,
             setId = SET_ID,
             order = 1u,
             startTime = LocalDateTime.of(2026, 3, 10, 18, 0),
             endTime = LocalDateTime.of(2026, 3, 10, 18, 1),
-            setData = WeightSetData(
+            setData = if (timed) TimedDurationSetData(60_000, 0, false, false, hasBeenExecuted = true) else WeightSetData(
                 actualReps = PRIOR_REPS,
                 actualWeight = PRIOR_WEIGHT_KG,
                 volume = PRIOR_WEIGHT_KG * PRIOR_REPS,
@@ -144,7 +146,7 @@ object ProgressionComparisonPageFixture {
             setIndex = 0u,
             previousSetData = null,
             currentSetDataState = mutableStateOf(
-                WeightSetData(
+                if (timed) TimedDurationSetData(60_000, 45_000, false, false) else WeightSetData(
                     actualReps = CURRENT_REPS,
                     actualWeight = CURRENT_WEIGHT_KG,
                     volume = CURRENT_WEIGHT_KG * CURRENT_REPS,
@@ -157,8 +159,8 @@ object ProgressionComparisonPageFixture {
             streak = 0,
             progressionState = null,
             isWarmupSet = false,
-            equipmentId = equipment.id,
-            hasBeenExecuted = true,
+            equipmentId = if (timed) null else equipment.id,
+            hasBeenExecuted = !timed,
         )
 
         val viewModel = AppViewModel()

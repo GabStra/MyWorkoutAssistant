@@ -266,13 +266,13 @@ internal fun trendForTime(setState: WorkoutState.Set): SetTrendIndicator? {
     val curr = setState.currentSetData
     return when {
         curr is TimedDurationSetData && prev is TimedDurationSetData -> {
-            val beforeDuration = prev.startTimer - prev.endTimer
-            val afterDuration = curr.startTimer - curr.endTimer
+            val beforeDuration = prev.displayDurationSeconds()
+            val afterDuration = curr.displayDurationSeconds()
             trendPreferHigher(afterDuration, beforeDuration)
         }
         curr is EnduranceSetData && prev is EnduranceSetData -> {
-            val beforeDuration = prev.startTimer - prev.endTimer
-            val afterDuration = curr.startTimer - curr.endTimer
+            val beforeDuration = prev.displayDurationSeconds()
+            val afterDuration = curr.displayDurationSeconds()
             trendPreferHigher(afterDuration, beforeDuration)
         }
         else -> null
@@ -300,7 +300,7 @@ internal fun ExerciseSetsTableHeader(
     val setHeader = stringResource(R.string.components_table_set)
     val weightHeader = stringResource(R.string.set_label_weight_kg)
     val repsHeader = stringResource(R.string.set_label_reps)
-    val timeHeader = stringResource(R.string.components_table_time)
+    val timeHeader = stringResource(R.string.components_table_time_only)
     val resultHeader = stringResource(R.string.components_table_result)
     val detailHeader = stringResource(R.string.components_table_detail)
 
@@ -656,6 +656,20 @@ internal fun ExercisesRestRow(
 }
 
 private val ExercisesPageSetRowHeight = 25.dp
+
+internal fun exerciseRowHeight(compact: Boolean) = if (compact) 23.dp else ExercisesPageSetRowHeight
+internal fun exerciseRowInset(compact: Boolean) = if (compact) 16.dp else 20.dp
+
+@Composable
+internal fun exerciseRowLabels() = ExercisesPageRowLabels(
+    repCount = repCountFormatter(suffixColor = Color.Unspecified),
+    tbd = stringResource(R.string.components_value_tbd),
+    bodyWeightAbbrev = stringResource(R.string.set_body_weight_abbrev),
+    calibrationWarmupLabel = stringResource(R.string.components_calibration_warmup_label),
+    pendingCalibrationLoad = stringResource(R.string.components_calibration_pending_load),
+    selectLoad = stringResource(R.string.components_row_select_load),
+    setRir = stringResource(R.string.components_row_set_rir),
+)
 private val ExercisesPageSetRowHorizontalPadding = 5.dp
 private val ExercisesPageSetRowVerticalPadding = 2.5.dp
 
@@ -713,10 +727,10 @@ private class TableRowSource(private val state: WorkoutState) {
         else -> null
     }
     private val side = (state as? WorkoutState.Set)?.intraSetCounter
-    // Both timer rows display the programmed duration, not the ticking remainder.
+    // A running timer must not invalidate the table on every tick.
     private fun WorkoutState.Set.displayData() = when (val data = currentSetData) {
-        is TimedDurationSetData -> data.startTimer
-        is EnduranceSetData -> data.startTimer
+        is TimedDurationSetData -> data.displayDurationSeconds()
+        is EnduranceSetData -> data.displayDurationSeconds()
         else -> data
     }
 
@@ -792,7 +806,7 @@ private fun setColumns(inner: Int, gap: Int, set: Int, value: Int, reps: Int): S
     return SetColumns(SetColumn(start, left), SetColumn(middleStart, middle), SetColumn(rightStart, right))
 }
 
-private fun buildExercisesPageFittedRows(
+internal fun buildExercisesPageFittedRows(
     preparedRows: ExercisesPagePreparedRows,
     rowMaxWidth: Dp,
     rowMaxHeight: Dp,
@@ -1000,7 +1014,7 @@ internal data class ExercisesPageRowLabels(
     val setRir: String,
 )
 
-private data class ExercisesPageSetRowTexts(
+internal data class ExercisesPageSetRowTexts(
     val valueText: String,
     val repsText: AnnotatedString?,
 )
@@ -1228,7 +1242,7 @@ private fun buildExercisesPageRowModel(
     }
 }
 
-private fun buildExercisesPageSetRowTexts(
+internal fun buildExercisesPageSetRowTexts(
     viewModel: AppViewModel,
     setState: WorkoutState.Set,
     hasUnconfirmedLoadSelectionForExercise: Boolean,
@@ -1280,12 +1294,12 @@ private fun buildExercisesPageSetRowTexts(
         }
 
         is TimedDurationSetData -> ExercisesPageSetRowTexts(
-            valueText = FormatTime(currentSetData.startTimer / 1000),
+            valueText = FormatTime(currentSetData.displayDurationSeconds()),
             repsText = null,
         )
 
         is EnduranceSetData -> ExercisesPageSetRowTexts(
-            valueText = FormatTime(currentSetData.startTimer / 1000),
+            valueText = FormatTime(currentSetData.displayDurationSeconds()),
             repsText = null,
         )
 
@@ -1303,6 +1317,49 @@ private fun buildExercisesPageRowKey(row: ExerciseSetDisplayRow, rowIndex: Int):
     }
 }
 
+@Composable
+internal fun MeasuredSetTableRow(
+    rowModel: ExercisesPageRowModel,
+    fittedRows: ExercisesPageFittedRows,
+    progressState: ProgressState,
+    hideSetListRowText: Boolean = false,
+) {
+    val fittedRow = fittedRows.rowsByKey.getValue(rowModel.key)
+    ExerciseRowFrame(
+        progressState = progressState,
+        rowIndex = rowModel.rowIndex,
+        currentRowIndex = fittedRows.preparedRows.setIndex,
+        rowHeight = fittedRows.rowHeight,
+    ) { textColor ->
+        if (rowModel.contentType == ExercisesPageRowContentType.Set) {
+            if (!hideSetListRowText) {
+                SetTableCells(
+                    cells = fittedRow,
+                    style = MaterialTheme.typography.numeralSmall,
+                    color = textColor,
+                    setIdentifier = rowModel.setIdentifier,
+                    modifier = rowModel.semanticsLabel?.let { label ->
+                        Modifier.semantics { contentDescription = label }
+                    } ?: Modifier,
+                )
+            }
+        } else {
+            CenteredLabelContent(
+                modifier = rowModel.semanticsLabel?.let { label ->
+                    Modifier.semantics(mergeDescendants = true) { contentDescription = label }
+                } ?: Modifier,
+                text = buildCenteredRowText(
+                    rowModel = rowModel,
+                    restRowFormat = stringResource(R.string.components_rest_row),
+                ),
+                fittedText = fittedRow.centeredText,
+                textColor = textColor,
+                hideSetListRowText = hideSetListRowText,
+            )
+        }
+    }
+}
+
 internal fun TransformingLazyColumnScope.ExerciseSetsViewer(
     transformationSpec: TransformationSpec,
     onEdit: ((SetHistory) -> Unit)?,
@@ -1311,45 +1368,6 @@ internal fun TransformingLazyColumnScope.ExerciseSetsViewer(
     hideSetListRowText: Boolean = false,
 ) {
     val rows = fittedRows.preparedRows
-    val setIndex = rows.setIndex
-
-    @Composable
-    fun MeasuredSetTableRow(rowModel: ExercisesPageRowModel) {
-        val fittedRow = fittedRows.rowsByKey.getValue(rowModel.key)
-        ExerciseRowFrame(
-            progressState = progressState,
-            rowIndex = rowModel.rowIndex,
-            currentRowIndex = setIndex,
-            rowHeight = fittedRows.rowHeight,
-        ) { textColor ->
-            if (rowModel.contentType == ExercisesPageRowContentType.Set) {
-                if (!hideSetListRowText) {
-                    SetTableCells(
-                        cells = fittedRow,
-                        style = MaterialTheme.typography.numeralSmall,
-                        color = textColor,
-                        setIdentifier = rowModel.setIdentifier,
-                        modifier = rowModel.semanticsLabel?.let { label ->
-                            Modifier.semantics { contentDescription = label }
-                        } ?: Modifier,
-                    )
-                }
-            } else {
-                CenteredLabelContent(
-                    modifier = rowModel.semanticsLabel?.let { label ->
-                        Modifier.semantics(mergeDescendants = true) { contentDescription = label }
-                    } ?: Modifier,
-                    text = buildCenteredRowText(
-                        rowModel = rowModel,
-                        restRowFormat = stringResource(R.string.components_rest_row),
-                    ),
-                    fittedText = fittedRow.centeredText,
-                    textColor = textColor,
-                    hideSetListRowText = hideSetListRowText,
-                )
-            }
-        }
-    }
 
     items(
         items = rows.rowModels,
@@ -1371,7 +1389,7 @@ internal fun TransformingLazyColumnScope.ExerciseSetsViewer(
             } else rowModifier,
             contentAlignment = Alignment.Center
         ) {
-            MeasuredSetTableRow(rowModel = rowModel)
+            MeasuredSetTableRow(rowModel, fittedRows, progressState, hideSetListRowText)
         }
     }
 }

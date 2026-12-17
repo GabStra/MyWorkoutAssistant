@@ -1,6 +1,8 @@
 package com.gabstra.myworkoutassistant.composables.workout.pages
 
-import com.gabstra.myworkoutassistant.composables.repCountFormatter
+import com.gabstra.myworkoutassistant.composables.exerciseRowLabels
+import com.gabstra.myworkoutassistant.composables.exerciseRowInset
+import com.gabstra.myworkoutassistant.composables.exerciseRowHeight
 import com.gabstra.myworkoutassistant.shared.SetHistory
 import com.gabstra.myworkoutassistant.shared.RestHistory
 import com.gabstra.myworkoutassistant.shared.setdata.BodyWeightSetData
@@ -647,15 +649,7 @@ internal fun ExercisesPage(
         }
     }
     val liveWorkoutState by viewModel.workoutState.collectAsState()
-    val selectedPageRowLabels = ExercisesPageRowLabels(
-        repCount = repCountFormatter(suffixColor = Color.Unspecified),
-        tbd = stringResource(R.string.components_value_tbd),
-        bodyWeightAbbrev = stringResource(R.string.set_body_weight_abbrev),
-        calibrationWarmupLabel = stringResource(R.string.components_calibration_warmup_label),
-        pendingCalibrationLoad = stringResource(R.string.components_calibration_pending_load),
-        selectLoad = stringResource(R.string.components_row_select_load),
-        setRir = stringResource(R.string.components_row_set_rir),
-    )
+    val selectedPageRowLabels = exerciseRowLabels()
 
     // Keep tables only for this pager and rendering environment. The measurer follows
     // density, font scale, layout direction and the font resolver.
@@ -895,7 +889,7 @@ private fun ExerciseStep(
             .semantics { contentDescription = setsViewerDescription }
     ) {
         val compact = maxWidth <= 200.dp
-        val rowHorizontalPadding = if (compact) 16.dp else 20.dp
+        val rowHorizontalPadding = exerciseRowInset(compact)
         val itemSpacingDp = if (compact) 2.dp else 3.dp
         val supersetTitleGap = if (compact) 5.dp else 7.dp
         val titleInset = (maxWidth * 0.15f - rowHorizontalPadding).coerceAtLeast(0.dp)
@@ -922,7 +916,7 @@ private fun ExerciseStep(
         // Leave the normal row size intact on larger watches and scroll on very short hosts.
         val selectedRowHeightDp = with(LocalDensity.current) {
             val available = (maxHeight - topSection - bottomInset).roundToPx()
-            val maxRowHeight = if (compact) 23.dp else 25.dp
+            val maxRowHeight = exerciseRowHeight(compact)
             (available / 3 - itemSpacingDp.roundToPx()).toDp().coerceIn(22.dp, maxRowHeight)
         }
 

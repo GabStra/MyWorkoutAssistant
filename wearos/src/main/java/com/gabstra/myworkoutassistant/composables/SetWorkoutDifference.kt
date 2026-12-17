@@ -88,9 +88,17 @@ private fun compareRepsAndWeight(
     }
 }
 
-private fun compareDurationMs(beforeDurationMs: Int, afterDurationMs: Int): SetComparison = when {
-    afterDurationMs == beforeDurationMs -> SetComparison.EQUAL
-    afterDurationMs > beforeDurationMs -> SetComparison.BETTER
+// Before completion the timer is live, not a result. Compare the same target or
+// recorded duration shown in the rows, at the same whole-second precision.
+internal fun EnduranceSetData.displayDurationSeconds(): Int =
+    (if (hasBeenExecuted) endTimer else startTimer) / 1000
+
+internal fun TimedDurationSetData.displayDurationSeconds(): Int =
+    (if (hasBeenExecuted) (startTimer - endTimer).coerceAtLeast(0) else startTimer) / 1000
+
+private fun compareDurationSeconds(beforeDurationSeconds: Int, afterDurationSeconds: Int): SetComparison = when {
+    afterDurationSeconds == beforeDurationSeconds -> SetComparison.EQUAL
+    afterDurationSeconds > beforeDurationSeconds -> SetComparison.BETTER
     else -> SetComparison.WORSE
 }
 
@@ -121,14 +129,14 @@ fun compareSets(
                 plannedNextSet,
             )
         beforeSetData is EnduranceSetData && afterSetData is EnduranceSetData ->
-            compareDurationMs(
-                beforeSetData.startTimer - beforeSetData.endTimer,
-                afterSetData.startTimer - afterSetData.endTimer,
+            compareDurationSeconds(
+                beforeSetData.displayDurationSeconds(),
+                afterSetData.displayDurationSeconds(),
             )
         beforeSetData is TimedDurationSetData && afterSetData is TimedDurationSetData ->
-            compareDurationMs(
-                beforeSetData.startTimer - beforeSetData.endTimer,
-                afterSetData.startTimer - afterSetData.endTimer,
+            compareDurationSeconds(
+                beforeSetData.displayDurationSeconds(),
+                afterSetData.displayDurationSeconds(),
             )
         else -> SetComparison.EQUAL
     }
@@ -141,10 +149,10 @@ private fun setDifferenceForElapsedSeconds(
 ): SetDifference {
     val durationDiff = afterElapsedSeconds - beforeElapsedSeconds
     if (durationDiff == 0) return SetDifference(comparison = comparison)
-    val sign = if (durationDiff > 0) "+" else ""
+    val sign = if (durationDiff > 0) "+" else "-"
     return SetDifference(
         comparison = comparison,
-        durationText = "$sign${FormatTime(durationDiff)}",
+        durationText = "$sign${FormatTime(kotlin.math.abs(durationDiff))}",
         durationTrend = segmentTrendFromSignedInt(durationDiff),
     )
 }
@@ -183,14 +191,14 @@ fun calculateSetDifference(
         beforeSetData is EnduranceSetData && afterSetData is EnduranceSetData ->
             setDifferenceForElapsedSeconds(
                 comparison = comparison,
-                beforeElapsedSeconds = (beforeSetData.startTimer - beforeSetData.endTimer) / 1000,
-                afterElapsedSeconds = (afterSetData.startTimer - afterSetData.endTimer) / 1000,
+                beforeElapsedSeconds = beforeSetData.displayDurationSeconds(),
+                afterElapsedSeconds = afterSetData.displayDurationSeconds(),
             )
         beforeSetData is TimedDurationSetData && afterSetData is TimedDurationSetData ->
             setDifferenceForElapsedSeconds(
                 comparison = comparison,
-                beforeElapsedSeconds = (beforeSetData.startTimer - beforeSetData.endTimer) / 1000,
-                afterElapsedSeconds = (afterSetData.startTimer - afterSetData.endTimer) / 1000,
+                beforeElapsedSeconds = beforeSetData.displayDurationSeconds(),
+                afterElapsedSeconds = afterSetData.displayDurationSeconds(),
             )
         else -> SetDifference(comparison = comparison)
     }
