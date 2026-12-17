@@ -62,6 +62,7 @@ import com.gabstra.myworkoutassistant.data.SensorDataViewModel
 import com.gabstra.myworkoutassistant.shared.MediumDarkGray
 import com.gabstra.myworkoutassistant.shared.R as SharedR
 import com.gabstra.myworkoutassistant.shared.Workout
+import com.gabstra.myworkoutassistant.shared.workout.presentation.hasEnabledExerciseWithSet
 import com.gabstra.myworkoutassistant.shared.workout.session.WorkoutStartBlocker
 import com.gabstra.myworkoutassistant.shared.workout.session.WorkoutStartReadiness
 import com.gabstra.myworkoutassistant.shared.workout.session.WorkoutStartReadinessEvaluator

@@ -4,6 +4,10 @@ import com.gabstra.myworkoutassistant.shared.Workout
 import com.gabstra.myworkoutassistant.shared.WorkoutHistory
 import com.gabstra.myworkoutassistant.shared.sortedLatestFirst
 import com.gabstra.myworkoutassistant.shared.workout.model.isNormallyCompleted
+import com.gabstra.myworkoutassistant.shared.workoutcomponents.Exercise
+import com.gabstra.myworkoutassistant.shared.workoutcomponents.Rest
+import com.gabstra.myworkoutassistant.shared.workoutcomponents.Superset
+import com.gabstra.myworkoutassistant.shared.workout.session.WorkoutExecutableSets
 import java.util.UUID
 
 /**
@@ -96,4 +100,35 @@ private fun resolveFamilyProgress(
         reachedEnd = nextWorkout == null,
         firstWorkoutId = firstWorkoutId,
     )
+}
+
+fun Workout.hasEnabledExerciseWithSet(): Boolean {
+    if (!isActive || !enabled) return false
+
+    return workoutComponents.any { component ->
+        when (component) {
+            is Exercise -> WorkoutExecutableSets.hasExecutableWorkSet(component)
+            is Rest -> component.enabled
+            is Superset -> component.enabled &&
+                component.exercises.any(WorkoutExecutableSets::hasExecutableWorkSet)
+        }
+    }
+}
+
+/** One launch target per session in a single plan. Templates remain independently selectable. */
+fun recurringStartTargets(
+    workouts: List<Workout>,
+    histories: List<WorkoutHistory>?,
+    suggestNext: Boolean,
+): Map<UUID, Workout> {
+    val eligible = workouts.filter { it.recurringSessionId != null && it.hasEnabledExerciseWithSet() }
+    if (eligible.isEmpty()) return emptyMap()
+    val progress = if (suggestNext && histories != null) {
+        resolveRecurringPrescriptionProgress(eligible, histories)
+    } else emptyMap()
+    return groupWorkoutsForPresentation(eligible).associate { session ->
+        val sessionId = requireNotNull(session.first().recurringSessionId)
+        val suggestedId = progress[sessionId]?.suggestedWorkoutId
+        sessionId to (session.firstOrNull { it.id == suggestedId } ?: session.first())
+    }
 }

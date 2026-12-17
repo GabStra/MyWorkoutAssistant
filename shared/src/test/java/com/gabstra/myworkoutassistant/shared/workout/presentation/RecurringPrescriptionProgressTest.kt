@@ -60,6 +60,22 @@ class RecurringPrescriptionProgressTest {
     }
 
     @Test
+    fun startTargetsRespectPlanSettingAndSkipDisabledOrEmptyTemplates() {
+        val session = UUID.randomUUID()
+        fun step(ordinal: Int) = prescription(session, "Strength", ordinal).copy(
+            workoutComponents = listOf(com.gabstra.myworkoutassistant.shared.workoutcomponents.Rest(UUID.randomUUID(), true, 30))
+        )
+        val first = step(1)
+        val next = step(4)
+        val workouts = listOf(next, step(2).copy(enabled = false), prescription(session, "Draft", 3), first)
+        val history = listOf(completedHistory(first))
+
+        assertEquals(next, recurringStartTargets(workouts, history, suggestNext = true)[session])
+        assertEquals(first, recurringStartTargets(workouts, history, suggestNext = false)[session])
+        assertEquals(first, recurringStartTargets(workouts, history + completedHistory(next), suggestNext = true)[session])
+    }
+
+    @Test
     fun latestCompletionSuggestsNextWorkout() {
         val sessionId = UUID.randomUUID()
         val first = workout(sessionId, "First", ordinal = 1)

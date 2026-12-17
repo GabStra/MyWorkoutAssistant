@@ -93,11 +93,8 @@ import com.gabstra.myworkoutassistant.shared.WorkoutPlan
 import com.gabstra.myworkoutassistant.shared.getVersionName
 import com.gabstra.myworkoutassistant.shared.isReservedWorkoutPlanName
 import com.gabstra.myworkoutassistant.shared.motion.MotionSensorType
-import com.gabstra.myworkoutassistant.shared.workout.presentation.resolveRecurringPrescriptionProgress
-import com.gabstra.myworkoutassistant.shared.workoutcomponents.Exercise
-import com.gabstra.myworkoutassistant.shared.workoutcomponents.Rest
-import com.gabstra.myworkoutassistant.shared.workoutcomponents.Superset
-import com.gabstra.myworkoutassistant.shared.workout.session.WorkoutExecutableSets
+import com.gabstra.myworkoutassistant.shared.workout.presentation.hasEnabledExerciseWithSet
+import com.gabstra.myworkoutassistant.shared.workout.presentation.recurringStartTargets
 import com.google.android.gms.wearable.DataClient
 import com.google.android.horologist.annotations.ExperimentalHorologistApi
 import com.google.android.horologist.datalayer.watch.WearDataLayerAppHelper
@@ -105,20 +102,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.awaitCancellation
 import java.util.Calendar
 import java.util.UUID
-
-internal fun Workout.hasEnabledExerciseWithSet(): Boolean {
-    // Workout must be active
-    if (!isActive || !enabled) return false
-
-    return workoutComponents.any { component ->
-        when (component) {
-            is Exercise -> WorkoutExecutableSets.hasExecutableWorkSet(component)
-            is Rest -> component.enabled
-            is Superset -> component.enabled &&
-                component.exercises.any(WorkoutExecutableSets::hasExecutableWorkSet)
-        }
-    }
-}
 
 /**
  * Verifies the system prompt result and the live grant state for every permission the home
@@ -958,11 +941,9 @@ internal fun WorkoutSelectionContent(
                                     }
                                 }
                                 
-                                val progressBySession = completedWorkoutHistories?.takeIf {
-                                    plan?.suggestNextPrescription != false
-                                }?.let { histories ->
-                                    resolveRecurringPrescriptionProgress(planWorkouts, histories)
-                                }.orEmpty()
+                                val startTargets = recurringStartTargets(
+                                    planWorkouts, completedWorkoutHistories, plan?.suggestNextPrescription != false,
+                                )
                                 items(
                                     items = groupWorkoutsForPresentation(planWorkouts),
                                     key = { session ->
@@ -971,8 +952,7 @@ internal fun WorkoutSelectionContent(
                                     }
                                 ) { session ->
                                     val first = session.first()
-                                    val suggestedId = first.recurringSessionId?.let(progressBySession::get)?.suggestedWorkoutId
-                                    val workout = session.find { it.id == suggestedId } ?: first
+                                    val workout = first.recurringSessionId?.let(startTargets::get) ?: first
                                     val title = first.sessionDisplayName()
                                     val openWorkoutCd = stringResource(R.string.wear_open_workout_cd, title)
                                     WorkoutListItem(
