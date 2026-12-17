@@ -1,8 +1,6 @@
 package com.gabstra.myworkoutassistant.screens.equipments
 
 import com.gabstra.myworkoutassistant.composables.SeparatedText
-import com.gabstra.myworkoutassistant.composables.styledMetricSuffixes
-import com.gabstra.myworkoutassistant.ui.theme.tertiaryContent
 
 import com.gabstra.myworkoutassistant.composables.BreadcrumbScaffold
 
@@ -216,7 +214,7 @@ fun BarbellForm(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             SeparatedText(
-                                styledMetricSuffixes(stringResource(R.string.equipment_plate_entry, index + 1, plate.weight, plate.thickness), MaterialTheme.colorScheme.tertiaryContent, "kg", "mm"),
+                                stringResource(R.string.equipment_plate_entry, index + 1, plate.weight, plate.thickness),
                                 style = MaterialTheme.typography.bodyMedium
                             )
                             IconButton(
@@ -265,7 +263,7 @@ fun BarbellForm(
                     EquipmentWeightInput(
                         value = newPlateWeightState.value,
                         onValueChange = { newPlateWeightState.value = it },
-                        label = stringResource(R.string.equipment_weight_kg_lowercase),
+                        label = stringResource(R.string.equipment_weight_kg_label),
                     )
                     Spacer(modifier = Modifier.height(Spacing.sm))
                     EquipmentDecimalInput(

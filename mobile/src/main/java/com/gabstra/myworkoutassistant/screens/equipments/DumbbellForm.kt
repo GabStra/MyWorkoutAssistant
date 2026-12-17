@@ -1,7 +1,5 @@
 package com.gabstra.myworkoutassistant.screens.equipments
 
-import com.gabstra.myworkoutassistant.composables.styledMetricSuffixes
-import com.gabstra.myworkoutassistant.ui.theme.tertiaryContent
 import com.gabstra.myworkoutassistant.composables.BreadcrumbScaffold
 
 import androidx.compose.foundation.background
@@ -182,7 +180,7 @@ fun DumbbellForm(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(styledMetricSuffixes(stringResource(R.string.equipment_weight_entry, index + 1, dumbbell.weight), MaterialTheme.colorScheme.tertiaryContent, "kg"), style = MaterialTheme.typography.bodyMedium)
+                        Text(stringResource(R.string.equipment_weight_entry, index + 1, dumbbell.weight), style = MaterialTheme.typography.bodyMedium)
                         IconButton(
                             modifier = Modifier.size(32.dp),
                             onClick = {
@@ -216,7 +214,7 @@ fun DumbbellForm(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(styledMetricSuffixes(stringResource(R.string.equipment_weight_entry, index + 1, plate.weight), MaterialTheme.colorScheme.tertiaryContent, "kg"),
+                        Text(stringResource(R.string.equipment_weight_entry, index + 1, plate.weight),
                             style = MaterialTheme.typography.bodyMedium
                         )
                         IconButton(

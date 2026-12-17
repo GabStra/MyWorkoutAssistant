@@ -87,11 +87,10 @@ fun WeightPickerDialog(
                     ) {
                         combinations.forEach { (weight, label) ->
                             val isSelected = selectedWeight != null && selectedWeight == weight
-                            val weightText = stringResource(
-                                R.string.picker_weight_kg,
-                                formatWeight(weight)
-                            )
-                            val showsDistinctWeightText = label.trim() != weightText
+                            val weightText = formatWeight(weight)
+                            val displayLabel = label.withoutWeightUnit().trim()
+                            val showsDistinctWeightText = displayLabel != weightText &&
+                                displayLabel.toDoubleOrNull() != weight
 
                             val borderColor = if (isSelected) {
                                 MaterialTheme.colorScheme.primary
@@ -127,7 +126,7 @@ fun WeightPickerDialog(
                                         verticalArrangement = Arrangement.spacedBy(Spacing.xs)
                                     ) {
                                         Text(
-                                            text = label,
+                                            text = displayLabel,
                                             style = MaterialTheme.typography.bodyMedium,
                                             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                                             color = MaterialTheme.colorScheme.onSurface

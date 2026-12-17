@@ -1,7 +1,5 @@
 package com.gabstra.myworkoutassistant.screens.equipments
 
-import com.gabstra.myworkoutassistant.composables.styledMetricSuffixes
-import com.gabstra.myworkoutassistant.ui.theme.tertiaryContent
 import com.gabstra.myworkoutassistant.composables.BreadcrumbScaffold
 
 import androidx.compose.foundation.background
@@ -186,7 +184,7 @@ fun PlateLoadedCableForm(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(styledMetricSuffixes(stringResource(R.string.equipment_plate_entry_compact, index + 1, plate.weight, plate.thickness), MaterialTheme.colorScheme.tertiaryContent, "kg", "mm"), style = MaterialTheme.typography.bodyMedium)
+                        Text(stringResource(R.string.equipment_plate_entry, index + 1, plate.weight, plate.thickness), style = MaterialTheme.typography.bodyMedium)
                         IconButton(
                             modifier = Modifier.size(32.dp),
                             onClick = {
