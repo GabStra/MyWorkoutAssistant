@@ -966,7 +966,7 @@ private fun FreeformTimerMetrics(
         ) {
             ScalableFadingText(
                 modifier = Modifier.fillMaxWidth().height(calorieHeight),
-                text = styledMetricSuffixes(calories, MaterialTheme.colorScheme.tertiaryContent, "kcal", "/min"),
+                text = styledMetricSuffixes(calories, MaterialTheme.colorScheme.tertiaryContent, "kcal"),
                 style = MaterialTheme.typography.numeralMicro,
                 minTextSize = 10.sp,
                 color = MaterialTheme.colorScheme.onBackground,
@@ -1044,7 +1044,7 @@ private fun FreeformLiveMetricPages(
                             FreeformTimerMetrics(
                                 elapsedSeconds = elapsedSeconds,
                                 calories = if (showCalories && state.calorieEstimateAvailable && state.isCalorieSourceStreaming()) {
-                                    stringResource(R.string.set_calories_value, state.caloriesKcal, state.caloriesPerMinute)
+                                    stringResource(R.string.set_calories_value, state.caloriesKcal)
                                 } else null,
                                 compact = compactTimer,
                                 viewportHeight = viewportHeight,

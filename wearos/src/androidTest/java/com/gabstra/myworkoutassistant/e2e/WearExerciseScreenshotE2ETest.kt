@@ -1,6 +1,16 @@
 package com.gabstra.myworkoutassistant.e2e
 
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithText
+import com.gabstra.myworkoutassistant.screens.fullEnduranceScenario
+import com.gabstra.myworkoutassistant.screens.liveEnduranceScenario
+import com.gabstra.myworkoutassistant.screens.noTargetScenario
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
@@ -45,6 +55,61 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class WearExerciseScreenshotE2ETest {
     @get:Rule val composeRule = createComposeRule()
+
+    @Test
+    fun captureLiveEndurance() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val current = mutableStateOf(liveEnduranceScenario)
+        val width = mutableStateOf(198)
+        composeRule.setContent {
+            key(current.value, width.value) {
+                ExerciseScreenPreviewScenario(current.value, Modifier.requiredSize(width.value.dp).testTag("endurance-preview"))
+            }
+        }
+        val notes = fullEnduranceScenario.copy(name = "endurance_notes", showTargetChip = false, openPage = ExercisePreviewPage.NOTES)
+        val fullWithoutChip = fullEnduranceScenario.copy(name = "full_without_chip", showTargetChip = false)
+        for (size in listOf(198, 227)) {
+            for (scenario in listOf(noTargetScenario, liveEnduranceScenario, fullEnduranceScenario, fullWithoutChip, notes)) {
+                composeRule.runOnIdle {
+                    width.value = size
+                    current.value = scenario
+                }
+                composeRule.waitForIdle()
+                Thread.sleep(500)
+                val viewport = composeRule.onNodeWithTag("endurance-preview")
+                if (scenario == notes) {
+                    composeRule.onNodeWithTag("exercise-notes-scroll").assertIsDisplayed()
+                    composeRule.onNodeWithText("Maintain", substring = true).assertIsDisplayed()
+                    composeRule.onNodeWithText("evenly.", substring = true).assertIsDisplayed()
+                } else {
+                    val timer = composeRule.onNodeWithText("13:02").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+                    val center = viewport.fetchSemanticsNode().boundsInRoot.center.x
+                    assertTrue("Timer off center: $timer", abs(timer.center.x - center) < 3f)
+                    composeRule.onNodeWithText("245", substring = true).assertIsDisplayed()
+                    if (scenario.calorieGoal != null) {
+                        val goal = composeRule.onNodeWithText("350", substring = true).assertIsDisplayed()
+                        assertTrue("Goal must follow timer", goal.fetchSemanticsNode().boundsInRoot.top >= timer.bottom)
+                        val cue = composeRule.onNodeWithTag("timed-cue-overlay").assertIsDisplayed()
+                            .fetchSemanticsNode().boundsInRoot
+                        val screen = viewport.fetchSemanticsNode().boundsInRoot
+                        val title = composeRule.onNode(
+                            hasText("Main Set") and hasAnyAncestor(hasTestTag("exercise-vertical-pager"))
+                        ).fetchSemanticsNode().boundsInRoot
+                        val stackCenter = (title.top + cue.bottom) / 2f
+                        assertTrue("Set stack off center: $title / $cue / $screen",
+                            abs(stackCenter - screen.center.y) <= screen.height * 0.015f)
+                        assertTrue("Cue overlaps the goal", cue.top >= goal.fetchSemanticsNode().boundsInRoot.bottom)
+                        val hr = composeRule.onNodeWithText("152").fetchSemanticsNode().boundsInRoot
+                        assertTrue("Cue overlaps heart rate", cue.bottom <= hr.top)
+                    }
+                }
+                val image = viewport.captureToImage().asAndroidBitmap()
+                File(context.cacheDir, "${scenario.name}-$size.png").outputStream().use {
+                    image.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+                }
+            }
+        }
+    }
 
     @Test
     fun captureExercisePages() {

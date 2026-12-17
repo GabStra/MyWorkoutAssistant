@@ -174,7 +174,7 @@
     <string name="set_label_goal">OBIETTIVO</string>
     <string name="set_label_load">CARICO</string>
     <string name="set_label_calories">CALORIE</string>
-    <string name="set_calories_value">≈ %1$d kcal · %2$d/min</string>
+    <string name="set_calories_value">≈ %1$d kcal</string>
     <string name="set_load_prefix">Carico %1$s</string>
     <string name="set_load_label">Carico</string>
     <string name="set_controls_title">Fermare la serie?</string>

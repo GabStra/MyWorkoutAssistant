@@ -446,7 +446,6 @@ fun TimedDurationSetScreen(
         val showCalories by viewModel.calorieDisplayEnabled
         val latestHeartRate by viewModel.latestHeartRateBpm
         val liveCaloriesKcal by viewModel.liveCaloriesKcal
-        val liveCaloriesPerMinute by viewModel.liveCaloriesPerMinute
 
         // Feed the per-set calorie integral on every clock tick and HR update;
         // the accumulator charges each interval at the previous sample's rate.
@@ -488,8 +487,8 @@ fun TimedDurationSetScreen(
                 ) {
                     TightNumericText(
                         text = styledMetricSuffixes(
-                            stringResource(R.string.set_calories_value, liveCaloriesKcal, liveCaloriesPerMinute),
-                            MaterialTheme.colorScheme.tertiaryContent, "kcal", "/min",
+                            stringResource(R.string.set_calories_value, liveCaloriesKcal),
+                            MaterialTheme.colorScheme.tertiaryContent, "kcal",
                         ),
                         style = MaterialTheme.typography.numeralMicro,
                         textAlign = TextAlign.Center,

@@ -4,7 +4,6 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,6 +24,9 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.layout.HorizontalAlignmentLine
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -79,51 +81,62 @@ internal fun setValueStyle(compactLevel: Int = 0): TextStyle {
     }
 }
 
-/**
- * Place the primary readout near the middle of the safe viewport. Its label sits above
- * the digits, so centering the whole stack would leave the digits below the midpoint.
- * Divide the room above it among the title and any secondary rows; never overlap them.
- */
+/** Center the measured stack, shrinking gaps before requiring scrolling on small watches. */
 internal object SetDetailArrangement : Arrangement.Vertical {
     override fun Density.arrange(totalSize: Int, sizes: IntArray, outPositions: IntArray) {
         if (sizes.isEmpty()) return
-        val contentHeight = sizes.sum()
-        val spare = (totalSize - contentHeight).coerceAtLeast(0)
-        val preceding = contentHeight - sizes.last()
-        val preferredTop = totalSize / 2 - 20.dp.roundToPx()
-        val minimumGap = 4.dp.roundToPx()
-        val leadingSpace = (preferredTop - preceding)
-            .coerceAtLeast(minimumGap * sizes.size)
-            .coerceAtMost(spare)
-        var y = 0
+        val spare = (totalSize - sizes.sum()).coerceAtLeast(0)
+        val gapCount = sizes.size - 1
+        val gap = minOf(6.dp.roundToPx(), spare / gapCount.coerceAtLeast(1))
+        var y = (spare - gap * gapCount) / 2
         for (index in sizes.indices) {
-            outPositions[index] = y + leadingSpace * (index + 1) / sizes.size
-            y += sizes[index]
+            outPositions[index] = y
+            y += sizes[index] + gap
         }
     }
 }
 
-/** Distribute only spare room. Cues and long content can still use the full scroll range. */
+// The cue lives outside the scroll mask, but follows the last row rather than the screen edge.
+internal val SetContentBottom = HorizontalAlignmentLine(::maxOf)
+
+internal fun Modifier.reportSetContentBottom() = layout { measurable, constraints ->
+    val child = measurable.measure(constraints)
+    layout(child.width, child.height, mapOf(SetContentBottom to child.height)) {
+        child.placeRelative(0, 0)
+    }
+}
+
 @Composable
 internal fun SetDetailContent(
     scroll: ScrollState = rememberScrollState(),
     editing: Boolean = false,
     scrollModifier: Modifier = Modifier,
-    arrangement: Arrangement.Vertical = SetDetailArrangement,
-    content: @Composable ColumnScope.(Dp) -> Unit,
+    content: @Composable (Dp) -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        Column(
+        val viewportHeight = maxHeight
+        Layout(
             modifier = Modifier
                 .fillMaxSize()
                 .alpha(if (editing) 0f else 1f)
                 .verticalScroll(scroll, enabled = !editing)
                 .then(scrollModifier)
-                .heightIn(min = maxHeight),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = arrangement,
-            content = { content(this@BoxWithConstraints.maxHeight) },
-        )
+                .heightIn(min = viewportHeight),
+            content = { content(viewportHeight) },
+        ) { measurables, constraints ->
+            val loose = constraints.copy(minWidth = 0, minHeight = 0)
+            val rows = measurables.map { it.measure(loose) }
+            val heights = IntArray(rows.size) { rows[it].height }
+            val height = maxOf(constraints.minHeight, heights.sum())
+            val positions = IntArray(rows.size)
+            with(SetDetailArrangement) { arrange(height, heights, positions) }
+            val bottom = if (rows.isEmpty()) 0 else positions.last() + heights.last()
+            layout(constraints.maxWidth, height, mapOf(SetContentBottom to bottom)) {
+                rows.forEachIndexed { index, row ->
+                    row.placeRelative((constraints.maxWidth - row.width) / 2, positions[index])
+                }
+            }
+        }
     }
 }
 
@@ -153,9 +166,10 @@ internal fun fittedSetTitleStyle(text: String, style: TextStyle, widthPx: Int): 
 internal fun SetTimerRow(
     seconds: Int,
     action: (@Composable () -> Unit)?,
+    compact: Boolean = false,
     timer: @Composable (TextStyle) -> Unit,
 ) {
-    val style = setValueStyle()
+    val style = setValueStyle(compactLevel = if (compact) 1 else 0)
     val measurer = rememberTextMeasurer()
     val sample = if (seconds >= 3600) "88:88:88" else "88:88"
     Row(
@@ -187,11 +201,12 @@ internal fun TimedSetContent(
     goal: String?,
     loadModifier: Modifier,
     extraInfo: @Composable () -> Unit,
+    hasLiveCalories: Boolean = false,
     timer: @Composable (Modifier, Boolean) -> Unit,
 ) {
     val hasMetrics = load != null || goal != null
-    SetDetailContent(arrangement = if (hasMetrics) Arrangement.SpaceEvenly else SetDetailArrangement) { viewportHeight ->
-        val compact = hasMetrics && viewportHeight < 115.dp
+    SetDetailContent { viewportHeight ->
+        val compact = (hasMetrics || hasLiveCalories) && viewportHeight < 115.dp
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(5.dp),

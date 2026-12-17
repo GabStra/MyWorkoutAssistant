@@ -173,7 +173,7 @@
 <string name="set_label_goal">GOAL</string>
 <string name="set_label_load">LOAD</string>
 <string name="set_label_calories">CALORIES</string>
-<string name="set_calories_value">≈ %1$d kcal · %2$d/min</string>
+<string name="set_calories_value">≈ %1$d kcal</string>
 <string name="set_load_prefix">Load %1$s</string>
 <string name="set_load_label">Load</string>
 <string name="set_controls_title">Stop set?</string>

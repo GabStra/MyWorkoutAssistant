@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -305,7 +306,8 @@ internal fun RunningSetScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .then(
-                        if (isCompletedTreadmill) Modifier else Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight),
+                        if (isCompletedTreadmill) Modifier else Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight)
+                            .then(if (reserveCueSpace) Modifier.wrapContentHeight().reportSetContentBottom() else Modifier),
                     )
                     // Padding inside the scroll (scrolls with content) so resting title/footer
                     // sit at the mask's edge bands and dissolve like side content.

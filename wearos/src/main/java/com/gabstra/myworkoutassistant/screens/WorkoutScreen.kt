@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
@@ -266,6 +267,8 @@ fun WorkoutScreen(
     DisposableEffect(Unit) {
         onDispose { viewModel.setSupersetCueHook(null) }
     }
+    var hrBadgeHeight by remember { mutableStateOf(0.dp) }
+    val badgeDensity = LocalDensity.current
     var hrStatus by remember(workoutState) { mutableStateOf<HeartRateStatus?>(null) }
     val selectedWorkout = screenState.selectedWorkout
     val sessionPhase = screenState.sessionPhase
@@ -838,6 +841,7 @@ fun WorkoutScreen(
                                 if (!showSetScreenTutorial) {
                                     key(workoutState.exerciseId) {
                                         ExerciseScreen(
+                                            hrBadgeHeight = if (hrStatus == null) 0.dp else hrBadgeHeight,
                                             viewModel = viewModel,
                                             hapticsViewModel = hapticsViewModel,
                                             state = workoutState,
@@ -978,7 +982,10 @@ fun WorkoutScreen(
             // Sync status badge (non-blocking)
 
             // HR target indicators (non-blocking)
-            HrStatusBadge(hrStatus = hrStatus)
+            HrStatusBadge(
+                hrStatus = hrStatus,
+                modifier = Modifier.onSizeChanged { hrBadgeHeight = with(badgeDensity) { it.height.toDp() } },
+            )
 
             TopOverlayHost(controller = topOverlayController)
 

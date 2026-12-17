@@ -7,6 +7,8 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,6 +35,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import com.gabstra.myworkoutassistant.presentation.theme.numeralMicro
@@ -54,6 +57,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalDateTime
 
+
+internal val LocalPreviewCalories = androidx.compose.runtime.staticCompositionLocalOf<Int?> { null }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -334,28 +339,31 @@ fun EnduranceSetScreen (
         }
     }
 
+    val preview = LocalPreviewCalories.current
+    val showCalories = preview != null || viewModel.calorieDisplayEnabled.value
+    val latestHeartRate by viewModel.latestHeartRateBpm
+    val liveCaloriesKcal = preview ?: viewModel.liveCaloriesKcal.value
+    val hasLiveCalories = showCalories && liveCaloriesKcal > 0
+    val goal = remember(set) { buildTimedSetGoalLabel(set) }
+    val calorieRowGoal = goal.takeIf { hasLiveCalories && currentSet.actualWeight == null }
+
     @Composable
-    fun EnduranceRunningDisplay(action: (@Composable () -> Unit)?) {
+    fun EnduranceRunningDisplay(action: (@Composable () -> Unit)?, compact: Boolean) {
         val displayMillis = resolveEnduranceDisplayMillis()
         val overLimit = displayMillis >= currentSet.startTimer && !autoStop
-        val showCalories by viewModel.calorieDisplayEnabled
-        val latestHeartRate by viewModel.latestHeartRateBpm
-        val liveCaloriesKcal by viewModel.liveCaloriesKcal
-        val liveCaloriesPerMinute by viewModel.liveCaloriesPerMinute
-
         // Feed the per-set calorie integral on every clock tick and HR update;
         // the accumulator charges each interval at the previous sample's rate.
         LaunchedEffect(displayMillis, latestHeartRate) {
-            if (showCalories) {
+            if (showCalories && preview == null) {
                 viewModel.feedLiveCalorieSample(latestHeartRate, displayMillis.toLong())
             }
         }
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(7.5.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            SetTimerRow(seconds = displayMillis / 1000, action = action) { timerStyle ->
+            SetTimerRow(seconds = displayMillis / 1000, action = action, compact = compact && hasLiveCalories) { timerStyle ->
                 TimeViewer(
                     modifier = Modifier.combinedClickable(
                         onClick = {},
@@ -373,20 +381,45 @@ fun EnduranceSetScreen (
                     color = if (overLimit) Green else MaterialTheme.colorScheme.onBackground,
                 )
             }
-            if (showCalories && liveCaloriesKcal > 0) {
-                SetValueSection(
-                    label = stringResource(R.string.set_label_calories),
-                    headerStyle = MaterialTheme.typography.bodyExtraSmall,
-                ) {
-                    TightNumericText(
-                        text = styledMetricSuffixes(
-                            stringResource(R.string.set_calories_value, liveCaloriesKcal, liveCaloriesPerMinute),
-                            MaterialTheme.colorScheme.tertiaryContent, "kcal", "/min",
-                        ),
-                        style = MaterialTheme.typography.numeralMicro,
-                        textAlign = TextAlign.Center,
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
+            if (hasLiveCalories) {
+                BoxWithConstraints {
+                    val size = if (maxWidth < 190.dp) 11.sp else 12.sp
+                    val metricStyle = MaterialTheme.typography.numeralMicro.let { style ->
+                        if (calorieRowGoal == null) style
+                        else style.copy(fontSize = size, lineHeight = size * NumericLineHeightScale)
+                    }
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        SetValueSection(
+                            label = stringResource(R.string.set_label_calories),
+                            headerStyle = MaterialTheme.typography.bodyExtraSmall,
+                        ) {
+                            TightNumericText(
+                                text = styledMetricSuffixes(
+                                    stringResource(R.string.set_calories_value, liveCaloriesKcal),
+                                    MaterialTheme.colorScheme.tertiaryContent, "kcal",
+                                ),
+                                style = metricStyle,
+                                textAlign = TextAlign.Center,
+                                color = MaterialTheme.colorScheme.onBackground,
+                            )
+                        }
+                        if (calorieRowGoal != null) {
+                            SetValueSection(
+                                label = stringResource(R.string.set_label_goal),
+                                headerStyle = MaterialTheme.typography.bodyExtraSmall,
+                            ) {
+                                TightNumericText(
+                                    text = styledMetricSuffixes(
+                                        calorieRowGoal, MaterialTheme.colorScheme.tertiaryContent, "cal", "km", "m",
+                                    ),
+                                    style = metricStyle,
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -603,7 +636,7 @@ fun EnduranceSetScreen (
         } else null
 
         Box(modifier = customModifier, contentAlignment = Alignment.Center) {
-            EnduranceRunningDisplay(action = timerAction)
+            EnduranceRunningDisplay(action = timerAction, compact = compact)
         }
     }
 
@@ -685,7 +718,8 @@ fun EnduranceSetScreen (
                     load = currentSet.actualWeight?.let { weight ->
                         equipment?.formatWeight(weight) ?: stringResource(R.string.components_weight_kg, formatWeight(weight))
                     },
-                    goal = buildTimedSetGoalLabel(state.set),
+                    goal = if (calorieRowGoal == null) goal else null,
+                    hasLiveCalories = hasLiveCalories,
                     loadModifier = Modifier.combinedClickable(
                         onClick = {},
                         onLongClick = {

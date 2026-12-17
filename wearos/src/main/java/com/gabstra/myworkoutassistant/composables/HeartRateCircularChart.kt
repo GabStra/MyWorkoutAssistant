@@ -129,7 +129,7 @@ fun HrStatusBadge(
             Box(
                 modifier = modifier
                     .fillMaxWidth()
-                    .padding(top = 25.dp),
+                    .padding(top = 29.dp),
                 contentAlignment = Alignment.TopCenter
             ) {
                 Box(
@@ -138,7 +138,7 @@ fun HrStatusBadge(
                             color = Color.Black,
                             shape = RoundedCornerShape(14.dp)
                         )
-                        .padding(2.dp)
+                        .padding(1.dp)
                 ) {
                     Box(
                         modifier = Modifier
@@ -150,7 +150,7 @@ fun HrStatusBadge(
                                 BorderStroke(1.dp, Red),
                                 shape = RoundedCornerShape(12.dp)
                             )
-                            .padding(horizontal = 7.5.dp, vertical = 5.dp)
+                            .padding(horizontal = 7.5.dp, vertical = 1.dp)
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically
@@ -164,7 +164,7 @@ fun HrStatusBadge(
                             Spacer(modifier = Modifier.width(2.5.dp))
                             Text(
                                 text = message,
-                                style = MaterialTheme.typography.bodySmall,
+                                style = MaterialTheme.typography.bodyExtraSmall,
                                 color = Red,
                                 textAlign = TextAlign.Center
                             )
@@ -761,8 +761,8 @@ private fun HeartRateView(
         else minOf(132.dp, screenWidth * 0.56f)
     val readoutCenter = if (bottomPositioned) {
         52.dp + freeformReadoutLift(LocalDensity.current.fontScale)
-    } else 28.dp
-    val readoutHeight = if (bottomPositioned) 40.dp else 30.dp
+    } else WorkoutPagerLayoutTokens.HeartRateReadoutCenter
+    val readoutHeight = if (bottomPositioned) 40.dp else WorkoutPagerLayoutTokens.HeartRateReadoutHeight
     val paddingAngle = 1f
 
     val totalArcAngle by remember { derivedStateOf { totalEndAngle - totalStartAngle } }
