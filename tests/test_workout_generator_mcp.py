@@ -357,3 +357,42 @@ def test_movement_lost_worker_preserves_current_checkpoint(tmp_path, monkeypatch
     assert state['status'] == 'interrupted' and state['stage'] == 'worker'
     assert 'worker crashed' in state['error'] and 'old' not in state['error']
     assert state['progress']['successfulExerciseCount'] == 2
+
+
+def test_movement_updates_only_report_new_packaged_work_and_actionable_changes(tmp_path, monkeypatch):
+    import base64
+    import gzip
+    import hashlib
+    import workout_movement_jobs as jobs
+
+    job = str(uuid4())
+    folder = tmp_path / job
+    folder.mkdir()
+    monkeypatch.setattr(jobs, 'JOBS', tmp_path)
+    jobs.write(folder / 'job.json', {})
+    package = folder / 'partial.json'
+    rows = [dict(exerciseId=k, exerciseName=k, status='completed', reusedExistingSelected=k == 'press',
+                 stage=None, error=None) for k in ('press', 'curl', 'row')]
+    rows[-1].update(status='no_selection', error='Candidate deferred to the next library round.')
+    state = dict(status='running', attempt='one', results=rows,
+                 exercises=[dict(id=r['exerciseId'], name=r['exerciseName']) for r in rows])
+    monkeypatch.setattr(jobs, 'status', lambda _: state)
+    def poll(**kwargs):
+        return jobs.poll_updates(job, 'one', **kwargs)['events']
+
+    assert poll()[0]['kind'] == 'attention'
+    state['partial_filepath'] = str(package)
+    jobs.write(package, {'exerciseMovements': [
+        dict(movementRef=dict(movementId='exercise-motion:' + name, contentHash=hashlib.sha256(name.encode()).hexdigest()),
+             compressedJsonBase64=base64.b64encode(gzip.compress(name.encode())).decode())
+        for name in ('press', 'curl')]})
+    assert poll(consume=False)[0]['exercises'] == ['curl']
+    assert poll()[0]['exercises'] == ['curl']
+    assert not poll()
+    rows[-1].update(status='needs_manual_review', error='review required')
+    state.update(error='engine lost', stage='reconstruction')
+    assert [event['kind'] for event in poll()] == ['attention', 'error']
+    assert not poll()
+    state['status'] = 'interrupted'
+    assert poll()[0]['missing'] == ['row']
+    assert not poll()

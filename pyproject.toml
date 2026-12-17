@@ -28,6 +28,8 @@ analysis = [
     "matplotlib>=3.8",
 ]
 motion = [
+    "pywin32>=306; sys_platform == 'win32'",
+    "psutil>=5.9",
     "packaging>=23",
     "tomli>=2; python_version < '3.11'",
     "mediapipe>=1.0.1,<2",

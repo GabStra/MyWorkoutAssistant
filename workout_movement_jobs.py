@@ -1,4 +1,7 @@
 """Review and run workout-plan motion jobs without tying GPU work to an MCP connection."""
+import base64
+import gzip
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -6,12 +9,13 @@ import shutil
 import subprocess
 import sys
 import time
+import zlib
 from uuid import UUID, uuid4
 
 from filelock import FileLock, Timeout
 
 ROOT = Path(__file__).resolve().parent
-JOBS = ROOT / 'build' / 'exercise_motion' / 'mcp'
+JOBS = (ROOT / 'build' / 'exercise_motion' / 'mcp').resolve()
 
 
 def read(path):
@@ -141,7 +145,10 @@ def start(job_id, approved_review_id=None, retained_only=False):
 
 
 def launch_worker(job_id):
-    command = [sys.executable, __file__, str(UUID(job_id))]
+    launch_detached([sys.executable, __file__, str(UUID(job_id))])
+
+
+def launch_detached(command):
     if os.name == 'nt':
         # The Windows MCP SDK closes its kill-on-close Job Object on disconnect.
         # Start a separate local process with no inherited MCP pipes or console.
@@ -238,6 +245,7 @@ def run(job_id):
             else:
                 reason = 'Generation ended without a complete verified package. Check exercise results and run.log.'
             write(folder / 'status.json', dict(status=outcome, attempt=attempt, exit_code=result.returncode,
+                                               stop_requested=report.get('outcome') == 'stopped',
                                                stage='generation', error=reason))
     except Timeout:
         write(folder / 'status.json', dict(status='failed', attempt=attempt, stage='startup', error='Another movement job is running'))
@@ -284,7 +292,9 @@ def status(job_id):
             if report.get('runId') != state.get('attempt'):
                 continue
             state['progress'] = {k: v for k, v in report.items() if k.endswith('ExerciseCount')}
-            state['results'] = [{k: row.get(k) for k in ('exerciseName', 'status', 'stage', 'error', 'exitCode', 'logPath')}
+            state['results'] = [{k: row.get(k) for k in ('exerciseId', 'exerciseName', 'status', 'stage', 'error',
+                                                        'exitCode', 'logPath', 'reusedExistingSelected',
+                                                        'selectionManifestPath')}
                                 for row in report.get('exercises', []) if row]
             state['report'] = str(path)
             partial = folder / (state['attempt'] + '-partial.json')
@@ -294,10 +304,101 @@ def status(job_id):
     return {**read(folder / 'job.json'), **state}
 
 
+def requested_stop(state):
+    # Startup timeouts and lost workers are also "interrupted", but actionable.
+    return (state.get('status') == 'interrupted' and state.get('stage') == 'generation'
+            and (state.get('exit_code') == 130 or state.get('stop_requested') is True))
+
+
+def poll_updates(job_id, expected_attempt=None, consume=True, *, publish=None):
+    """Return one digest per meaningful change. Status reads never consume alerts."""
+    folder = folder_for(job_id)
+    with FileLock(folder / 'notifications.lock', timeout=5):
+        state = status(job_id)
+        attempt = state.get('attempt')
+        if expected_attempt and attempt != expected_attempt:
+            raise ValueError('Movement attempt changed; check status before monitoring the new run')
+        current = state['status']
+        result = dict(job_id=job_id, attempt=attempt, status=current, events=[])
+        if not attempt or requested_stop(state):
+            return result
+        path = folder / f'{attempt}-notifications.json'
+        seen = read(path) if path.exists() else {}
+        terminal = current in ('completed', 'failed', 'interrupted', 'incomplete')
+        if seen.get('terminal') == current:
+            return result
+        events = result['events']
+        rows = state.get('results', [])
+        package = state.get('filepath') or state.get('partial_filepath')
+        refs = {}
+        if package:
+            try:
+                for movement in read(Path(package))['exerciseMovements']:
+                    ref = movement['movementRef']
+                    raw = gzip.decompress(base64.b64decode(movement['compressedJsonBase64'], validate=True))
+                    if hashlib.sha256(raw).hexdigest() != ref['contentHash']:
+                        raise ValueError('Movement bytes do not match the reviewed content hash')
+                    refs[ref['movementId']] = ref['contentHash']
+            except (OSError, ValueError, KeyError, TypeError, EOFError, zlib.error) as exc:
+                refs.clear()
+                state['report_warning'] = f'Cannot verify movement package: {exc}'
+        ready, added, issues = {}, [], []
+        for row in rows:
+            key, name = row['exerciseId'], row['exerciseName']
+            outcome = row['status']
+            if outcome == 'completed':
+                digest = refs.get(f'exercise-motion:{key}')
+                if digest:
+                    ready[key] = name
+                    if seen.get(key) != digest and not row['reusedExistingSelected']:
+                        added.append(name)
+                    seen[key] = digest
+            elif outcome in ('no_selection', 'failed', 'needs_manual_review', 'needs_motion_processing',
+                             'needs_source_review', 'needs_definition_review', 'blocked'):
+                issue = {k: row.get(k) for k in ('exerciseName', 'status', 'stage', 'error')}
+                if outcome == 'failed' and row.get('logPath'):
+                    try:
+                        with Path(row['logPath']).open(encoding='utf-8-sig', errors='replace') as log:
+                            if log.readline().strip().endswith(f'run id {attempt}'):
+                                for line in log:
+                                    if line.startswith('exercise_motion_pkg.youtube.YouTubeSearchError:'):
+                                        issue['error'] = line.strip()[:400]
+                    except OSError:
+                        pass  # The checkpoint error remains authoritative if logs rotated.
+                if seen.get(key) != issue:
+                    issues.append(issue)
+                    seen[key] = issue
+        result.update(packaged=len(ready), total=len(state['exercises']))
+        if terminal:
+            missing = [e['name'] for e in state['exercises'] if e['id'] not in ready]
+            events.append(dict(kind='finished', status=current, packaged=list(ready.values()), missing=missing,
+                               issues=issues,
+                               package=package if ready else None, error=state.get('error'),
+                               warning=state.get('report_warning'), stage=state.get('stage')))
+            seen['terminal'] = current
+        else:
+            if added:
+                events.append(dict(kind='packaged', exercises=added, package=package))
+            if issues:
+                events.append(dict(kind='attention', exercises=issues))
+            for key in ('error', 'report_warning'):
+                detail = state.get(key)
+                if detail and detail != seen.get(key):
+                    events.append(dict(kind=key, stage=state.get('stage'), detail=detail))
+                seen[key] = detail
+        # Persist an outbound event before advancing the shared cursor. A crash
+        # between writes replays the same event id instead of losing the update.
+        if events and publish:
+            publish(result)
+        if consume and (not path.exists() or read(path) != seen):
+            write(path, seen)
+        return result
+
+
 if __name__ == '__main__':
     if sys.argv[1] == '--request':
         from contextlib import redirect_stdout
-        operation = {'prepare': prepare, 'draft': draft, 'start': start}[sys.argv[2]]
+        operation = {'prepare': prepare, 'draft': draft, 'start': start, 'updates': poll_updates}[sys.argv[2]]
         with redirect_stdout(sys.stderr):
             response = operation(*json.load(sys.stdin))
         print(json.dumps(response))

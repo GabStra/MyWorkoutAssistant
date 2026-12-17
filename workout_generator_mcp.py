@@ -631,5 +631,21 @@ def get_movement_status(job_id: str) -> dict[str, Any]:
     return movements.status(job_id)
 
 
+@mcp.tool()
+def subscribe_movement_updates(job_id: str, expected_attempt: str) -> dict[str, Any]:
+    """Attach event notifications for this attempt to the current local Codex thread on Windows."""
+    from movement_push import subscribe
+    return subscribe(job_id, expected_attempt)
+
+
+@mcp.tool()
+def poll_movement_updates(job_id: str, expected_attempt: str | None = None,
+                          consume: bool = True) -> dict[str, Any]:
+    """Collect new packaged movements, actionable problems and one final digest.
+    Empty events mean no update. Use consume=False for a non-consuming preview.
+    Pass expected_attempt to avoid consuming another run's notifications."""
+    return movements.request('updates', job_id, expected_attempt, consume)
+
+
 if __name__ == '__main__':
     mcp.run(transport='streamable-http' if '--http' in sys.argv else 'stdio')
