@@ -42,6 +42,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Storage
 import com.gabstra.myworkoutassistant.R
@@ -60,6 +61,8 @@ private enum class WorkoutsMenuPage {
 @Composable
 fun WorkoutsMenu(
     isDrawerOpen: Boolean,
+    activeProfileName: String?,
+    onSwitchProfile: () -> Unit,
     onSyncClick: () -> Unit,
     onBackupClick: () -> Unit,
     onRestoreClick: () -> Unit,
@@ -114,6 +117,14 @@ fun WorkoutsMenu(
 
         when (currentPage) {
             WorkoutsMenuPage.HOME -> {
+                if (activeProfileName != null) {
+                    MenuDestinationCard(
+                        icon = Icons.Default.Person,
+                        title = stringResource(R.string.settings_user_profiles),
+                        subtitle = activeProfileName,
+                        onClick = { handleMenuItemClick(onSwitchProfile) },
+                    )
+                }
                 MenuDestinationCard(
                     icon = Icons.Default.Settings,
                     title = stringResource(R.string.loc_settings_cd),

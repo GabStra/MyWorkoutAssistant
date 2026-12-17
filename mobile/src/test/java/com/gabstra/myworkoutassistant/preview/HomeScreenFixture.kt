@@ -238,17 +238,14 @@ private fun PopulatedLibraryTabPreview() = HomeScreenFixture(2, populatedLibrary
 @Composable
 private fun PopulatedEquipmentTabPreview() = HomeScreenFixture(4, populatedEquipment = true)
 
-@Preview(name = "Home with profiles and watch")
+@Preview(name = "Home with connected watch")
 @Composable
-private fun ConnectedProfileHeaderPreview() {
+private fun ConnectedWatchHeaderPreview() {
     MyWorkoutAssistantTheme {
         WorkoutsTopBar(
             sessionTitle = null,
-            profiles = listOf(UserProfile("1", "Alessandra Rossi Bianchi"), UserProfile("2", "Marco")),
-            activeProfileId = "1",
             connectedWatches = listOf("Galaxy Watch"),
             onNavigationClick = {},
-            onProfileSelected = {},
             onSyncClick = {},
         )
     }
