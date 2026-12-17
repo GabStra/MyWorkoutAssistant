@@ -1831,7 +1831,8 @@ class MotionCaptureCoordinator(
                 var due: Boolean
                 do {
                     val sample = samples[index++]
-                    shadow?.window?.add(sample)
+                    // Preserve gyro in the raw capture, never in the bounded rep buffer.
+                    if (sample.sensorType != MotionSensorType.GYROSCOPE) shadow?.window?.add(sample)
                     if (sample.sensorType == repDetectorSensor) {
                         repDetector?.addSample(sample.elapsedRealtimeNanos, sample.x, sample.y, sample.z)
                         notifyStillness(stillnessTracker.addSample(sample.elapsedRealtimeNanos, sample.x, sample.y, sample.z))

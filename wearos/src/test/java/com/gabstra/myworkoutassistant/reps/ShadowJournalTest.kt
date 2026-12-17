@@ -25,12 +25,15 @@ class ShadowJournalTest {
         repeat(1500) { i ->
             val t = input.start + i * 20L
             val v = sin(2 * PI * i / 150).toFloat()
+            window.add(MotionSensorSample(MotionSensorType.LINEAR_ACCELERATION, t, t * 1000000, 3, v, 0f, 0f))
             window.add(MotionSensorSample(MotionSensorType.GYROSCOPE, t, t * 1000000, 3, v, 0f, 0f))
         }
         val samples = window.snapshot(input.start, input.end)
         journal.record(input, samples)
         val report = session.resolve(SHADOW_REPS_FILE)
         val initial = report.readLines().last().split(',')
+        assertEquals("2", initial[0])
+        assertEquals("LINEAR_ACCELERATION", initial[16])
         assertTrue(initial[12].toInt() in 9..11)
         journal.record(input.copy(confirmed = 99), samples)
         assertEquals(2, report.readLines().size)

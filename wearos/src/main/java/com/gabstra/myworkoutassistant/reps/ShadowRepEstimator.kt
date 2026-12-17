@@ -1,7 +1,6 @@
 package com.gabstra.myworkoutassistant.reps
 
 import com.gabstra.myworkoutassistant.shared.motion.MotionSensorSample
-import com.gabstra.myworkoutassistant.shared.motion.MotionSensorType
 import com.gabstra.myworkoutassistant.shared.motion.MotionSensorType.*
 import kotlin.math.abs
 import kotlin.math.sqrt
@@ -24,12 +23,11 @@ internal object ShadowRepEstimator {
     private const val STEP = ShadowMovementGrid.SAMPLE_MS
     // Template width and peak distances below are in movement steps, not clock ticks.
     private const val WINDOW = 20
-    private data class Run(val peaks: List<Int>, val period: Double, val score: Double)
+    private data class Run(val peaks: List<Int>, val score: Double)
 
     fun predict(
         samples: List<MotionSensorSample>, start: Long, end: Long,
-        prior: Int?, perSide: Boolean, reliability: Map<String, Double>,
-        priorTilts: List<WristTilt> = emptyList()
+        prior: Int?, perSide: Boolean, reliability: Map<String, Double>
     ): ShadowPrediction {
         if (end - start !in 1000L..600000L) return ShadowPrediction(null, null, "window")
         val size = ((end - start) / STEP).toInt()
@@ -41,12 +39,11 @@ internal object ShadowRepEstimator {
         val heart = byType[HEART_RATE].orEmpty().filter { it.x > 0 && it.x.isFinite() }
         val sensors = (aligned.keys + if (heart.isEmpty()) emptySet() else setOf(HEART_RATE))
             .joinToString("|") { it.name }
-        if (aligned.keys.none { it != PRESSURE }) return ShadowPrediction(null, null, "coverage", sensors = sensors)
+        if (aligned.isEmpty()) return ShadowPrediction(null, null, "coverage", sensors = sensors)
         val (axes, timestamps) = ShadowMovementGrid.resample(aligned, start, size)
             ?: return ShadowPrediction(null, null, "no_sequence", sensors = sensors)
         val views = mapOf(
             "combined" to axes.values.flatten(),
-            "rotation" to axes[GYROSCOPE].orEmpty(),
             "translation" to axes[LINEAR_ACCELERATION].orEmpty(),
             "orientation" to axes[GRAVITY].orEmpty() + axes[ROTATION_VECTOR].orEmpty(),
             "acceleration" to axes[ACCELEROMETER].orEmpty()
@@ -56,7 +53,6 @@ internal object ShadowRepEstimator {
         }.toMap()
         val base = runs["combined"] ?: return ShadowPrediction(null, null, "no_sequence", sensors = sensors)
         val counts = runs.mapValues { it.value.peaks.size }
-        val raw = base.peaks.size
         // When segmentation disagrees, select a count supported by other channels.
         // History only breaks ambiguity between observed candidates.
         val voted = counts.values.distinct().maxBy { candidate ->
@@ -69,20 +65,11 @@ internal object ShadowRepEstimator {
         val tilt = axes[GRAVITY]?.let { activeTilt(it, base) }
         val complete = tilt?.let { completeExcursions(axes.getValue(GRAVITY)[it.axis], it) }
         val count = complete ?: voted
-        val recovered = if (prior != null && !perSide && abs(count - prior) >= 2 && tilt != null && axes.containsKey(GYROSCOPE)) {
-            recoverPaused(axes.getValue(GRAVITY)[tilt.axis], axes.getValue(GYROSCOPE), base, tilt, priorTilts)
-                ?.takeIf { abs(it - prior) < abs(count - prior) }
-        } else null
         val paired = perSide && prior != null &&
             count >= prior * 1.6 && abs(count / 2 - prior) <= 2
-        val sourcePeaks = base.peaks.map { ((timestamps[it] - start) / STEP).toInt() }
-        val alternate = !perSide && prior != null && abs(2 * raw - prior) <= 1 &&
-            abs(raw - prior) > 2 && count < 0.85 * prior && quietIntervals(aligned, sourcePeaks)
         return when {
             paired -> ShadowPrediction(count, count / 2,
                 if (count % 2 == 0) "per_side" else "unpaired_stroke", counts, sensors, tilt)
-            recovered != null -> ShadowPrediction(recovered, recovered, "paused_cycles", counts, sensors, tilt)
-            alternate -> ShadowPrediction(raw, raw * 2, "inferred_alternation", counts, sensors, tilt)
             complete != null -> ShadowPrediction(count, count, "excursions", counts, sensors, tilt)
             else -> ShadowPrediction(count, count, "cycles", counts, sensors, tilt)
         }
@@ -118,65 +105,11 @@ internal object ShadowRepEstimator {
         return cycles.takeIf { it >= 4 }
     }
 
-    /** A broken tempo can still have full excursions. Require two earlier matching ranges
-     * and reject setup movements whose angular speed differs from the active run. */
-    private fun recoverPaused(
-        axis: FloatArray, gyro: List<FloatArray>, run: Run, tilt: WristTilt, previous: List<WristTilt>
-    ): Int? {
-        val spans = previous.filter {
-            it.axis == tilt.axis && maxOf(abs(it.low - tilt.low), abs(it.high - tilt.high)) < it.span / 4
-        }.map { it.span }.sorted()
-        if (spans.size < 2) return null
-        val direction = if (abs(tilt.low) > abs(tilt.high)) 1f else -1f
-        val trace = FloatArray(axis.size) { direction * axis[it] }
-        val excursion = 0.8f * spans[spans.size / 2]
-        var low = trace.first()
-        var top = 0
-        var ascending = false
-        val peaks = mutableListOf<Int>()
-        for (i in trace.indices) {
-            if (!ascending) {
-                low = minOf(low, trace[i])
-                if (trace[i] - low < excursion) continue
-                top = i
-                ascending = true
-            }
-            if (trace[i] > trace[top]) top = i
-            if (trace[top] - trace[i] >= excursion) {
-                peaks.add(top)
-                ascending = false
-                low = trace[i]
-            }
-        }
-        val speeds = peaks.associateWith { peak ->
-            (maxOf(0, peak - 6)..minOf(trace.lastIndex, peak + 6)).maxOf { i ->
-                sqrt(gyro.sumOf { (it[i] * it[i]).toDouble() })
-            }
-        }
-        val active = speeds.filterKeys { it in run.peaks.first()..run.peaks.last() }.values.sorted()
-        if (active.size < 3) return null
-        val typical = active[active.size / 2]
-        var first = -1
-        var last = -1
-        var count = 0
-        for ((peak, speed) in speeds) {
-            if (speed !in 0.5 * typical..1.5 * typical) continue
-            if (first < 0 || peak - last > 80) {
-                if (peak > run.peaks.first() + run.period) break
-                first = peak
-                count = 0
-            }
-            count++
-            last = peak
-        }
-        return count.takeIf { it >= 4 && last >= run.peaks.last() - run.period }
-    }
-
     private fun align(
         rows: List<MotionSensorSample>, start: Long, end: Long, size: Int, scale: Float
     ): List<FloatArray>? {
         val type = rows.first().sensorType
-        val dimensions = when (type) { PRESSURE -> 1; ROTATION_VECTOR -> 4; else -> 3 }
+        val dimensions = if (type == ROTATION_VECTOR) 4 else 3
         val data = List(dimensions) { FloatArray(size) }
         var previous = start
         var position = 0
@@ -185,7 +118,6 @@ internal object ShadowRepEstimator {
             val t = row.epochTimeMs
             if (t < previous) continue
             val values = when (dimensions) {
-                1 -> floatArrayOf(row.x)
                 4 -> floatArrayOf(row.x, row.y, row.z, row.w ?: continue)
                 else -> floatArrayOf(row.x, row.y, row.z)
             }
@@ -206,19 +138,6 @@ internal object ShadowRepEstimator {
         if (end - previous > 1000 || position == 0) return null
         data.forEach { it.fill(it[position - 1], position) }
         return data
-    }
-
-    private fun quietIntervals(axes: Map<MotionSensorType, List<FloatArray>>, peaks: List<Int>): Boolean {
-        val gyro = axes[GYROSCOPE] ?: return false
-        val acceleration = axes[LINEAR_ACCELERATION] ?: return false
-        val signals = gyro + acceleration
-        val quiet = peaks.zipWithNext().count { (a, b) ->
-            if (b <= a) return@count false
-            val power = (a until b).map { i -> signals.sumOf { (it[i] * it[i]).toDouble() } }.sorted()
-            val high = power[3 * power.size / 4]
-            high > 0.01 && power[power.size / 4] < high / 16
-        }
-        return quiet >= 0.6 * (peaks.size - 1)
     }
 
     private fun match(signals: List<FloatArray>, timestamps: LongArray, heart: List<MotionSensorSample>): Run? {
@@ -276,7 +195,7 @@ internal object ShadowRepEstimator {
                     val rise = pulse.takeLast(4).map { it.x }.average() - pulse.take(4).map { it.x }.average()
                     score *= 1 + 0.05 * (rise / 15).coerceIn(0.0, 1.0)
                 }
-                if (score > (best?.score ?: 0.0)) best = Run(run.map { it + WINDOW / 2 }, period, score)
+                if (score > (best?.score ?: 0.0)) best = Run(run.map { it + WINDOW / 2 }, score)
             }
         }
         return best

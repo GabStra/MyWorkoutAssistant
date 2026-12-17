@@ -11,11 +11,11 @@ internal object ShadowMovementGrid {
     private const val PATH_STEP = 0.14
 
     val scales = mapOf(
-        GYROSCOPE to 0.5f, LINEAR_ACCELERATION to 1.5f, ACCELEROMETER to 4f,
-        GRAVITY to 4f, ROTATION_VECTOR to 0.2f, PRESSURE to 0.08f
+        LINEAR_ACCELERATION to 1.5f, ACCELEROMETER to 4f,
+        GRAVITY to 4f, ROTATION_VECTOR to 0.2f
     )
 
-    /** Integrate movement, not time. Angular velocity scales with playback speed,
+    /** Integrate movement, not time. Pose change scales with playback speed,
      * linear acceleration with speed squared. Smooth over a neighborhood of the
      * path so a slow negative, reversal or hold is not a new repetition. */
     fun resample(
@@ -46,7 +46,6 @@ internal object ShadowMovementGrid {
                     val v = axis[j] + (axis[j + 1] - axis[j]) * f
                     val factor = factors[k].toFloat()
                     when {
-                        type == GYROSCOPE -> v / factor
                         type == LINEAR_ACCELERATION -> v / (factor * factor)
                         gravity != null -> {
                             val g = gravity[j] + (gravity[j + 1] - gravity[j]) * f
@@ -64,18 +63,15 @@ internal object ShadowMovementGrid {
     }
 
     private fun movementRate(data: Map<MotionSensorType, List<FloatArray>>, size: Int): DoubleArray {
-        val gyroScale = scales.getValue(GYROSCOPE).toDouble()
         val linearScale = scales.getValue(LINEAR_ACCELERATION).toDouble()
-        val gyro = data[GYROSCOPE]
         val linear = data[LINEAR_ACCELERATION]
         val pose = data[GRAVITY] ?: data[ROTATION_VECTOR] ?: data[ACCELEROMETER]
         val speed = DoubleArray(size)
         for (i in 1 until size) {
-            val turn = gyro?.let { sqrt(it.sumOf { a -> a[i].toDouble() * a[i] }) * gyroScale }
-                ?: sqrt(pose.orEmpty().sumOf { a ->
-                    val change = (a[i] - a[i - 1]).toDouble()
-                    change * change
-                }) * 8
+            val turn = sqrt(pose.orEmpty().sumOf { a ->
+                val change = (a[i] - a[i - 1]).toDouble()
+                change * change
+            }) * 8
             val travel = linear?.let { sqrt(sqrt(it.sumOf { a -> a[i].toDouble() * a[i] }) * linearScale) }
             val rate = if (travel == null || travel < 0.08 && turn > 0.2) turn else travel
             speed[i] = if (rate < 0.08) 0.0 else rate

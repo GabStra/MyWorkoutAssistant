@@ -46,6 +46,8 @@ internal class ShadowWindow {
 
 /** Serialized by the coordinator. Only immutable IDs, numeric values and fixed tokens enter the CSV. */
 internal class ShadowJournal(private val profile: File, private val directory: File) {
+    // V2 keeps the CSV schema but uses a gyro-free movement grid and vote.
+    private val version = "2"
     private val header = "version,session,workout,exercise,definition,setId,setIndex,side,startMs,endMs," +
         "prior,cycles,estimated,confirmed,error,reason,sensors,views,tiltAxis,tiltLow,tiltHigh"
 
@@ -60,7 +62,8 @@ internal class ShadowJournal(private val profile: File, private val directory: F
             it[6] == input.index.toString()
         }?.get(13)?.toInt() ?: past.lastOrNull()?.get(13)?.toInt()
         val errors = mutableMapOf<String, MutableList<Int>>()
-        for (row in past.takeLast(24)) {
+        // Retain earlier confirmations as priors, not gyro-dependent view scores.
+        for (row in past.filter { it[0] == version }.takeLast(24)) {
             val label = row[13].toInt()
             for (entry in row[17].split('|').filter { it.isNotBlank() }) {
                 val count = entry.substringAfter(':').toInt()
@@ -70,14 +73,11 @@ internal class ShadowJournal(private val profile: File, private val directory: F
         val reliability = errors.mapValues { (_, values) ->
             (2 + values.sumOf { 1.0 / (1 + it) }) / (2 + values.size)
         }
-        val tilts = past.takeLast(24).mapNotNull { row ->
-            if (row[18].isEmpty()) null else WristTilt(row[18].toInt(), row[19].toFloat(), row[20].toFloat())
-        }
         val result = ShadowRepEstimator.predict(
-            samples, input.start, input.end, prior, input.perSide, reliability, tilts
+            samples, input.start, input.end, prior, input.perSide, reliability
         )
         val row = listOf(
-            1, session, input.workout, input.exercise, input.definition, input.set, input.index,
+            version, session, input.workout, input.exercise, input.definition, input.set, input.index,
             input.side, input.start, input.end, prior, result.cycles, result.estimate,
             input.confirmed, result.estimate?.minus(input.confirmed), result.reason, result.sensors,
             result.views.entries.joinToString("|") { "${it.key}:${it.value}" },

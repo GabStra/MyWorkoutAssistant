@@ -23,12 +23,10 @@ from .signals import lowpass_filter
 
 # Approximate signal scales, downweighting correlated orientation channels.
 CHANNELS = {
-    "GYROSCOPE": ("xyz", 0.5),
     "LINEAR_ACCELERATION": ("xyz", 1.5),
     "ACCELEROMETER": ("xyz", 4.0),
     "GRAVITY": ("xyz", 4.0),
     "ROTATION_VECTOR": ("xyzw", 0.2),
-    "PRESSURE": ("x", 0.08),
     "HEART_RATE": ("x", None),
 }
 
@@ -105,9 +103,10 @@ def detect_run(channels, start, end):
     if end - start < 8000:
         return None, "short window"
     grid = np.arange(start, end, 100)
-    if not channels.keys() - {"HEART_RATE", "PRESSURE"}:
+    motion = [v for k, v in channels.items() if k in CHANNELS and k != "HEART_RATE"]
+    if not motion:
         return None, "incomplete capture"
-    signals = np.vstack([v for k, v in channels.items() if k != "HEART_RATE"])
+    signals = np.vstack(motion)
     # Center each two-second template separately to remove orientation drift.
     windows = np.lib.stride_tricks.sliding_window_view(signals, 20, axis=1)
     centered = windows - windows.mean(axis=2, keepdims=True)
@@ -147,7 +146,6 @@ def sensor_views(channels, start, end):
         return {}, status
     runs = {"combined": base}
     for name, sensors in (
-        ("rotation", {"GYROSCOPE"}),
         ("translation", {"LINEAR_ACCELERATION"}),
         ("orientation", {"GRAVITY", "ROTATION_VECTOR"}),
         ("acceleration", {"ACCELEROMETER"}),
@@ -287,7 +285,7 @@ def shadow_rows(backup):
         if path.name != "shadow_reps.csv":
             continue
         for row in csv.DictReader(io.StringIO(unpack(item).decode("utf-8-sig"))):
-            if row["session"] != path.parent.name or row["version"] != "1":
+            if row["session"] != path.parent.name or row["version"] not in {"1", "2"}:
                 raise ValueError(f"Unexpected shadow report identity or version: {path}")
             yield dict(profile=profiles.get(row["workout"], ""), name=exercises.get(row["definition"], ""), **row)
 

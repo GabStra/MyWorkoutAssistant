@@ -44,6 +44,8 @@ class ShadowTempoTest {
             sample(-1.0, 0.0)
             val result = ShadowRepEstimator.predict(window.snapshot(start, time), start, time, null, false, emptyMap())
             assertEquals(pattern.toString(), 8, result.estimate)
+            val withoutGyro = window.snapshot(start, time).filterNot { it.sensorType == GYROSCOPE }
+            assertEquals(result, ShadowRepEstimator.predict(withoutGyro, start, time, null, false, emptyMap()))
         }
     }
 
