@@ -43,7 +43,7 @@
     [string]$LlamaCppBackend = "gpu",
     [Alias("YouTubeCookies")]
     [string]$YouTubeCookiesPath,
-    [string]$LlamaCppServerCommand = "C:\\llama.cpp\\current\\llama-server.exe",
+    [string]$LlamaCppServerCommand = "",
     [int]$LlamaCppServerPort = 8090,
     [string]$LlamaCppBaseUrl = "http://127.0.0.1:8090",
     [int]$LlamaCppNPredict = 512,
@@ -66,6 +66,10 @@
 )
 
 $ErrorActionPreference = "Stop"
+. (Join-Path $PSScriptRoot "motion_platform.ps1")
+if ([string]::IsNullOrWhiteSpace($LlamaCppServerCommand)) {
+    $LlamaCppServerCommand = Get-DefaultLlamaServerCommand
+}
 
 function Resolve-StrictPath {
     param([string]$PathValue)

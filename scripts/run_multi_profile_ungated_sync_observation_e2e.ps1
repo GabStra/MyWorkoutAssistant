@@ -42,7 +42,7 @@ param(
     [ValidateRange(15, 600)][int]$ObservationTimeoutSeconds = 120,
     [ValidateRange(10, 1000)][int]$SampleIntervalMilliseconds = 25,
     [ValidateRange(5, 120)][int]$AppReadyTimeoutSeconds = 45,
-    [string]$AdbPath = 'G:\Android\Sdk\platform-tools\adb.exe',
+    [string]$AdbPath,
     [string]$EvidenceRoot,
     [string]$EvidencePath,
     [switch]$SamplerWorker,
@@ -58,6 +58,12 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot "platform_common.ps1")
+$hiddenWindow = Get-HiddenWindowParameters
+. (Join-Path $PSScriptRoot 'android_environment.ps1')
+if (-not $AdbPath) {
+    $AdbPath = Resolve-AndroidAdbPath -RepoRoot (Split-Path -Parent $PSScriptRoot)
+}
 $script:RepoRoot = if ($PSScriptRoot) { Split-Path -Parent $PSScriptRoot } else { (Get-Location).Path }
 $script:PhoneTestClass = 'com.gabstra.myworkoutassistant.e2e.MultiProfilePairedSyncE2ETest'
 $script:WearTestClass = 'com.gabstra.myworkoutassistant.e2e.MultiProfilePairedSyncWearE2ETest'
@@ -325,7 +331,7 @@ function Start-LogStream {
         '-s', 'SyncUiPhase:D', 'DataLayerSync:D', 'PhoneToWatchSyncCoordinator:D', 'MultiProfileSyncE2E:I', '*:S'
     )
     return Start-Process -FilePath $AdbPath -ArgumentList $arguments -RedirectStandardOutput $OutPath `
-        -RedirectStandardError $ErrPath -PassThru -WindowStyle Hidden
+        -RedirectStandardError $ErrPath -PassThru @hiddenWindow
 }
 
 function Stop-OwnedProcess {
@@ -889,7 +895,7 @@ function Start-SamplerProcess {
         '-SamplerRunId', $EffectiveRunId
     )
     $process = Start-Process -FilePath $executable -ArgumentList $arguments -RedirectStandardOutput $stdoutPath `
-        -RedirectStandardError $errorPath -PassThru -WindowStyle Hidden
+        -RedirectStandardError $errorPath -PassThru @hiddenWindow
     return [pscustomobject]@{ Process = $process; OutputPath = $outputPath; ErrorPath = $errorPath }
 }
 

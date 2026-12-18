@@ -65,7 +65,7 @@
     [double]$FinalOutputValidationMinScore = 0.90,
     [string]$LlamaCppBaseUrl = "http://127.0.0.1:8090",
     [string]$LlamaCppModel = (Join-Path (Split-Path -Parent $PSScriptRoot) "models/Qwen3.5-9B-Q6_K/Qwen3.5-9B-Q6_K.gguf"),
-    [string]$LlamaCppServerCommand = $(if ($env:EXERCISE_MOTION_LLAMA_CPP_SERVER_COMMAND) { $env:EXERCISE_MOTION_LLAMA_CPP_SERVER_COMMAND } else { "C:\llama.cpp\current\llama-server.exe" }),
+    [string]$LlamaCppServerCommand = $(if ($env:EXERCISE_MOTION_LLAMA_CPP_SERVER_COMMAND) { $env:EXERCISE_MOTION_LLAMA_CPP_SERVER_COMMAND } else { "" }),
     [string]$LlamaCppMmproj = (Join-Path (Split-Path -Parent $PSScriptRoot) "models/Qwen3.5-9B-Q6_K/mmproj-BF16.gguf"),
     [AllowEmptyString()]
     [string]$LlamaCppMtpModel = "",
@@ -117,6 +117,10 @@ if (-not $PSBoundParameters.ContainsKey("LlamaCppServerCommand") -and [string]::
 }
 
 $ErrorActionPreference = "Stop"
+. (Join-Path $PSScriptRoot "motion_platform.ps1")
+if (-not $PSBoundParameters.ContainsKey("LlamaCppServerCommand") -and [string]::IsNullOrWhiteSpace($LlamaCppServerCommand)) {
+    $LlamaCppServerCommand = Get-DefaultLlamaServerCommand
+}
 . (Join-Path $PSScriptRoot "reconstruction_compat.ps1")
 
 function Resolve-StrictPath {
@@ -146,13 +150,10 @@ function Get-PythonCommand {
         }
         return $env:EXERCISE_MOTION_PYTHON
     }
-    $localCudaPython = Join-Path (Split-Path -Parent $PSScriptRoot) '.scratch/exercise-motion-cuda-venv/Scripts/python.exe'
-    if ((Test-Path -LiteralPath $localCudaPython) -and (Test-PythonRuntime $localCudaPython)) {
-        return $localCudaPython
-    }
-    $cudaPython = "C:\Users\gabri\miniconda3\envs\mwa-motion-cuda\python.exe"
-    if ((Test-Path -LiteralPath $cudaPython) -and (Test-PythonRuntime $cudaPython)) {
-        return $cudaPython
+    foreach ($candidatePython in (Get-LocalMotionPythonCandidates)) {
+        if ((Test-Path -LiteralPath $candidatePython) -and (Test-PythonRuntime $candidatePython)) {
+            return $candidatePython
+        }
     }
     $pythonCommand = Get-Command python -ErrorAction Stop
     $pythonPath = if ($pythonCommand.Source) { $pythonCommand.Source } else { $pythonCommand.Path }
@@ -166,13 +167,10 @@ function Get-BasicPythonCommand {
     if (-not [string]::IsNullOrWhiteSpace($env:EXERCISE_MOTION_PYTHON)) {
         return $env:EXERCISE_MOTION_PYTHON
     }
-    $localCudaPython = Join-Path (Split-Path -Parent $PSScriptRoot) '.scratch/exercise-motion-cuda-venv/Scripts/python.exe'
-    if (Test-Path -LiteralPath $localCudaPython) {
-        return $localCudaPython
-    }
-    $cudaPython = "C:\Users\gabri\miniconda3\envs\mwa-motion-cuda\python.exe"
-    if (Test-Path -LiteralPath $cudaPython) {
-        return $cudaPython
+    foreach ($candidatePython in (Get-LocalMotionPythonCandidates)) {
+        if (Test-Path -LiteralPath $candidatePython) {
+            return $candidatePython
+        }
     }
     $pythonCommand = Get-Command python -ErrorAction Stop
     if ($pythonCommand.Source) {

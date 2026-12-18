@@ -13,6 +13,9 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot "platform_common.ps1")
+$hiddenWindow = Get-HiddenWindowParameters
+. (Join-Path $PSScriptRoot "android_environment.ps1")
 $scriptRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 $repoRoot = Split-Path -Parent $scriptRoot
 $mobileTestClass = 'com.gabstra.myworkoutassistant.e2e.RecurringCrossDevicePhoneSyncE2ETest'
@@ -50,9 +53,7 @@ function Assert-IsolatedReadOnlyEmulator {
     $adbPort = $consolePort + 1
     $escapedAvdName = [regex]::Escape($ExpectedAvdName)
     $portPattern = "(?:-port\s+$consolePort(?:\s|$)|-ports\s+$consolePort,$adbPort(?:\s|$))"
-    $qemuProcesses = Get-CimInstance Win32_Process `
-        -Filter "Name='qemu-system-x86_64-headless.exe'" `
-        -Property ProcessId, CommandLine
+    $qemuProcesses = Get-EmulatorQemuProcesses
     $ownedQemu = @($qemuProcesses | Where-Object {
         $_.CommandLine -match "-avd\s+$escapedAvdName(?:\s|$)" -and
             $_.CommandLine -match $portPattern
@@ -149,7 +150,7 @@ function Invoke-WearTestMethod {
     $stderrPath = Join-Path $runLogDirectory "$PhaseName.stderr.log"
     Write-Host "Running Wear E2E wrapper: $ClassName#$MethodName"
     $process = Start-Process -FilePath 'pwsh' -ArgumentList $arguments `
-        -WorkingDirectory $repoRoot -WindowStyle Hidden -PassThru `
+        -WorkingDirectory $repoRoot @hiddenWindow -PassThru `
         -RedirectStandardOutput $stdoutPath -RedirectStandardError $stderrPath
     $process.WaitForExit()
     $process.Refresh()

@@ -1,5 +1,6 @@
 $ErrorActionPreference = "Stop"
-$serverPath = "C:\llama.cpp\current\llama-server.exe"
+. (Join-Path $PSScriptRoot "motion_platform.ps1")
+$serverPath = Get-DefaultLlamaServerCommand
 if (-not (Test-Path -LiteralPath $serverPath -PathType Leaf)) {
     throw "Shared llama.cpp runtime is missing at $serverPath. Update the central installation first."
 }

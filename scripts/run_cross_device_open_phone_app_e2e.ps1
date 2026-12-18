@@ -17,8 +17,9 @@ Param(
 
 $ErrorActionPreference = "Stop"
 $scriptRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
+. (Join-Path $scriptRoot "android_environment.ps1")
 $repoRoot = Split-Path -Parent $scriptRoot
-$gradlewPath = Join-Path $repoRoot "gradlew.bat"
+$gradlewPath = Get-GradleWrapperPath -RepoRoot $repoRoot
 $runStopwatch = [System.Diagnostics.Stopwatch]::StartNew()
 $timings = [ordered]@{}
 $timings["startedAtUtc"] = (Get-Date).ToUniversalTime().ToString("o")
@@ -125,10 +126,7 @@ function Get-AndroidSdkRoot {
         }
     }
 
-    $defaultLocalSdk = Join-Path $env:LOCALAPPDATA "Android\Sdk"
-    if ($defaultLocalSdk) {
-        $candidates += $defaultLocalSdk
-    }
+    $candidates += @(Get-DefaultAndroidSdkLocations)
 
     return $candidates |
         Where-Object { -not [string]::IsNullOrWhiteSpace($_) } |
@@ -138,7 +136,7 @@ function Get-AndroidSdkRoot {
 function Resolve-AdbPath {
     $sdkCandidates = Get-AndroidSdkRoot
     foreach ($sdkRoot in $sdkCandidates) {
-        $adbCandidate = Join-Path $sdkRoot "platform-tools\adb.exe"
+        $adbCandidate = Get-AndroidSdkToolPath -SdkRoot $sdkRoot -Folder "platform-tools" -Tool "adb"
         if (Test-Path $adbCandidate) {
             return $adbCandidate
         }
@@ -197,10 +195,12 @@ function Wait-ForEmulatorBoot([string]$serial, [int]$timeoutSeconds = 240) {
 
 function Resolve-EmulatorPath {
     $candidates = @(
-        "$env:ANDROID_SDK_ROOT\emulator\emulator.exe",
-        "$env:ANDROID_HOME\emulator\emulator.exe",
-        "$env:LOCALAPPDATA\Android\Sdk\emulator\emulator.exe"
-    ) | Where-Object { $_ -and (Test-Path $_) }
+        $env:ANDROID_SDK_ROOT,
+        $env:ANDROID_HOME
+    ) + @(Get-DefaultAndroidSdkLocations) |
+        Where-Object { $_ } |
+        ForEach-Object { Get-AndroidSdkToolPath -SdkRoot $_ -Folder "emulator" -Tool "emulator" } |
+        Where-Object { $_ -and (Test-Path $_) }
 
     if ($candidates.Count -gt 0) {
         return $candidates | Select-Object -First 1

@@ -14,6 +14,7 @@ Param(
 
 $ErrorActionPreference = "Stop"
 $scriptRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
+. (Join-Path $scriptRoot "android_environment.ps1")
 $repoRoot = Split-Path -Parent $scriptRoot
 $runStopwatch = [System.Diagnostics.Stopwatch]::StartNew()
 $timings = [ordered]@{}
@@ -73,10 +74,12 @@ function Get-DeviceKind([string]$serial) {
 
 function Resolve-EmulatorPath {
     $candidates = @(
-        "$env:ANDROID_SDK_ROOT\emulator\emulator.exe",
-        "$env:ANDROID_HOME\emulator\emulator.exe",
-        "$env:LOCALAPPDATA\Android\Sdk\emulator\emulator.exe"
-    ) | Where-Object { $_ -and (Test-Path $_) }
+        $env:ANDROID_SDK_ROOT,
+        $env:ANDROID_HOME
+    ) + @(Get-DefaultAndroidSdkLocations) |
+        Where-Object { $_ } |
+        ForEach-Object { Get-AndroidSdkToolPath -SdkRoot $_ -Folder "emulator" -Tool "emulator" } |
+        Where-Object { $_ -and (Test-Path $_) }
 
     if ($candidates.Count -gt 0) {
         return $candidates | Select-Object -First 1
@@ -183,7 +186,7 @@ function Resolve-EmulatorSerial([string]$preferredSerial, [string]$kind, [string
 
 function Install-WearDebugApp([string]$watchSerial) {
     Write-Host "Building and installing Wear debug + androidTest APKs on watch emulator..." -ForegroundColor Cyan
-    & .\gradlew :wearos:assembleDebug :wearos:assembleDebugAndroidTest
+    & (Get-GradleWrapperPath -RepoRoot $repoRoot) :wearos:assembleDebug :wearos:assembleDebugAndroidTest
     if ($LASTEXITCODE -ne 0) {
         throw "Failed to assemble wear debug/test APKs."
     }
@@ -210,7 +213,7 @@ function Install-WearDebugApp([string]$watchSerial) {
 
 function Install-MobileDebugAndTestApks([string]$phoneSerial) {
     Write-Host "Building and installing mobile debug + androidTest APKs on phone emulator..." -ForegroundColor Cyan
-    & .\gradlew :mobile:assembleDebug :mobile:assembleDebugAndroidTest
+    & (Get-GradleWrapperPath -RepoRoot $repoRoot) :mobile:assembleDebug :mobile:assembleDebugAndroidTest
     if ($LASTEXITCODE -ne 0) {
         throw "Failed to assemble mobile debug/test APKs."
     }

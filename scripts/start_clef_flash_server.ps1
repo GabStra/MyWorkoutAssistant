@@ -36,7 +36,8 @@ if (-not (Test-Path -LiteralPath $mmprojPath -PathType Leaf)) {
 }
 
 if ([string]::IsNullOrWhiteSpace($LlamaServerPath)) {
-    $LlamaServerPath = "C:\llama.cpp\current\llama-server.exe"
+    . (Join-Path $PSScriptRoot "motion_platform.ps1")
+    $LlamaServerPath = Get-DefaultLlamaServerCommand
 }
 
 $resolvedCommand = Get-Command -Name $LlamaServerPath -ErrorAction SilentlyContinue
@@ -45,7 +46,7 @@ if ($null -ne $resolvedCommand) {
 } elseif (Test-Path -LiteralPath $LlamaServerPath -PathType Leaf) {
     $serverExe = (Resolve-Path -LiteralPath $LlamaServerPath).Path
 } else {
-    throw "llama-server was not found. Check C:\llama.cpp\current or pass -LlamaServerPath <path>."
+    throw "llama-server was not found. Check tools/llama.cpp (Linux) or C:\llama.cpp\current (Windows), or pass -LlamaServerPath <path>."
 }
 
 $versionOutput = (& $serverExe --version 2>&1 | Out-String).Trim()

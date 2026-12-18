@@ -13,8 +13,9 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
-$adbPath = 'G:\Android\Sdk\platform-tools\adb.exe'
-if (-not (Test-Path -LiteralPath $adbPath)) { throw "Explicit Android SDK adb missing: $adbPath" }
+. (Join-Path $PSScriptRoot 'android_environment.ps1')
+$adbPath = Resolve-AndroidAdbPath -RepoRoot $repoRoot
+if (-not $adbPath -or -not (Test-Path -LiteralPath $adbPath)) { throw "Android SDK adb missing: $adbPath" }
 $wearClass = 'com.gabstra.myworkoutassistant.e2e.MultiProfilePairedSyncWearE2ETest'
 $phoneClass = 'com.gabstra.myworkoutassistant.e2e.MultiProfilePairedSyncE2ETest'
 if ([string]::IsNullOrWhiteSpace($RunId)) { $RunId = [guid]::NewGuid().ToString('N') }

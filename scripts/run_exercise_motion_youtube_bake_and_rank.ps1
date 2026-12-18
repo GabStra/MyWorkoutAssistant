@@ -1,8 +1,10 @@
-﻿param(
+param(
     [Parameter(Mandatory = $true)]
     [string]$ExerciseName,
 
     [string]$ExerciseId,
+
+    [string]$MotionContextJson,
     [string]$WorkspaceRoot = "build/exercise_motion",
     [string]$BodyModelRoot,
     [string]$YouTubeCookiesPath,
@@ -121,7 +123,7 @@
     [double]$FinalOutputValidationMinScore = 0.90,
     [string]$LlamaCppBaseUrl = "http://127.0.0.1:8090",
     [string]$LlamaCppModel = (Join-Path (Split-Path -Parent $PSScriptRoot) "models/Qwen3.5-9B-Q6_K/Qwen3.5-9B-Q6_K.gguf"),
-    [string]$LlamaCppServerCommand = "C:\llama.cpp\current\llama-server.exe",
+    [string]$LlamaCppServerCommand = "",
     [string]$LlamaCppMmproj = (Join-Path (Split-Path -Parent $PSScriptRoot) "models/Qwen3.5-9B-Q6_K/mmproj-BF16.gguf"),
     [AllowEmptyString()]
     [string]$LlamaCppMtpModel = "",
@@ -150,7 +152,7 @@
     [bool]$LlamaCppMlock = $false,
     [Nullable[int]]$LlamaCppImageMinTokens = 1024,
     [Nullable[int]]$LlamaCppImageMaxTokens = 2048,
-    [Nullable[int]]$LlamaCppMtmdBatchMaxTokens = 768,
+    [Nullable[int]]$LlamaCppMtmdBatchMaxTokens = 1024,
     [switch]$NoLlamaCppAutoStartServer,
     [bool]$KeepLlamaCppServer = $false,
     [double]$LlamaCppServerStartupTimeoutSeconds = 180.0,
@@ -160,6 +162,7 @@
 )
 
 $ErrorActionPreference = "Stop"
+. (Join-Path $PSScriptRoot "motion_platform.ps1")
 . (Join-Path $PSScriptRoot "reconstruction_compat.ps1")
 
 function Get-RepoRoot {
@@ -202,13 +205,15 @@ function Resolve-MotionPythonCommand {
     if (-not [string]::IsNullOrWhiteSpace($env:EXERCISE_MOTION_PYTHON)) {
         return $env:EXERCISE_MOTION_PYTHON
     }
-    $localCudaPython = Join-Path (Split-Path -Parent $PSScriptRoot) '.scratch/exercise-motion-cuda-venv/Scripts/python.exe'
-    if (Test-Path -LiteralPath $localCudaPython) {
-        return $localCudaPython
+    if ($IsLinux) {
+        $localPython = Join-Path (Split-Path -Parent $PSScriptRoot) '.venv-linux/bin/python'
+        if (Test-Path -LiteralPath $localPython) { return $localPython }
+        return "python3"
     }
-    $cudaPython = "C:\Users\gabri\miniconda3\envs\mwa-motion-cuda\python.exe"
-    if (Test-Path -LiteralPath $cudaPython) {
-        return $cudaPython
+    foreach ($candidatePython in (Get-LocalMotionPythonCandidates)) {
+        if (Test-Path -LiteralPath $candidatePython) {
+            return $candidatePython
+        }
     }
     return "python"
 }
@@ -274,6 +279,7 @@ function Test-ProcessIdAlive {
 }
 
 function Initialize-ExerciseSubprocessJob {
+    if ($IsLinux) { return [IntPtr]::Zero }
     if ($null -eq ("ExerciseMotion.NativeJob" -as [type])) {
         Add-Type -TypeDefinition @"
 using System;
@@ -412,10 +418,9 @@ function Exit-ExerciseRunLock {
     if ($null -eq $LockStream) {
         return
     }
+    # Keep the lock inode stable: unlinking after unlock permits a waiter to
+    # hold the old inode while a third process locks a newly created file.
     $LockStream.Dispose()
-    if (Test-Path -LiteralPath $LockPath) {
-        Remove-Item -LiteralPath $LockPath -Force -ErrorAction SilentlyContinue
-    }
 }
 
 function Invoke-PythonModuleWithExitCode {
@@ -427,6 +432,10 @@ function Invoke-PythonModuleWithExitCode {
     $startInfo.FileName = $PythonCommand
     $startInfo.UseShellExecute = $false
     $startInfo.WorkingDirectory = (Get-Location).Path
+    if ($IsLinux) {
+        [void]$startInfo.ArgumentList.Add((Join-Path $PSScriptRoot "motion_posix_supervisor.py"))
+        [void]$startInfo.ArgumentList.Add($PythonCommand)
+    }
     foreach ($argument in $Arguments) {
         [void]$startInfo.ArgumentList.Add($argument)
     }
@@ -437,7 +446,9 @@ function Invoke-PythonModuleWithExitCode {
         throw "Failed to start python command for stage '$Stage'."
     }
     try {
-        [ExerciseMotion.NativeJob]::AssignProcess($script:ExerciseSubprocessJob, $process.Handle)
+        if (-not $IsLinux) {
+            [ExerciseMotion.NativeJob]::AssignProcess($script:ExerciseSubprocessJob, $process.Handle)
+        }
     }
     catch {
         try {
@@ -755,7 +766,25 @@ $planPayload = @{
         }
     )
 }
-$planPayload | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $planPath -Encoding UTF8
+
+if (-not [string]::IsNullOrWhiteSpace($MotionContextJson)) {
+    $contextPath = Resolve-StrictPath $MotionContextJson
+    $convertJson = Get-Command ConvertFrom-Json
+    if (-not $convertJson.Parameters.ContainsKey("DateKind")) {
+        throw "-MotionContextJson requires PowerShell 7.5 or later to preserve review timestamps exactly."
+    }
+    try {
+        $motionContext = Get-Content -LiteralPath $contextPath -Raw | ConvertFrom-Json -AsHashtable -DateKind String -Depth 100
+    } catch {
+        throw "Cannot read motion context JSON '$contextPath': $_"
+    }
+    if ($motionContext -isnot [System.Collections.IDictionary]) {
+        throw "Motion context JSON must contain a single object: $contextPath"
+    }
+    # Pass through the reviewed context unchanged. The discovery readiness gate
+    # remains responsible for determining whether its definition is approved.
+    $planPayload.exercises[0].motionContext = $motionContext
+}
 
 $youtubeArgs = @(
     "-m", "exercise_motion_pkg.cli",
@@ -1088,11 +1117,11 @@ $currentTargetSuitableCount = $initialTargetSuitableCount
 $attemptIndex = 1
 $selection = $null
 $totalReconstructionCandidateAttempts = 0
-$previousAttemptCandidateJsonPaths = @(Get-AttemptCandidateSnapshotPaths -CandidatesPath $candidatesPath)
-
 try {
     $script:ExerciseRunLockStream = Enter-ExerciseRunLock -LockPath $exerciseRunLockPath
     $script:ExerciseSubprocessJob = Initialize-ExerciseSubprocessJob
+    $planPayload | ConvertTo-Json -Depth 100 | Set-Content -LiteralPath $planPath -Encoding UTF8
+    $previousAttemptCandidateJsonPaths = @(Get-AttemptCandidateSnapshotPaths -CandidatesPath $candidatesPath)
     while ($true) {
         # Keep pose/vision and the recommended-candidate cap at the current
         # attempt size. Do not shrink the semantic gate to that same size:

@@ -62,7 +62,7 @@ if ($ReviewCorrectionIsolatedMode -or $IsolatedPairedMode -or $RealCompletionIso
     $adbPath = Resolve-AndroidAdbPath -RepoRoot $repoRoot
     if (!$adbPath) { throw 'Android adb is unavailable.' }
     $sdkRoot = Split-Path -Parent (Split-Path -Parent $adbPath)
-    $aapt = Get-ChildItem -Path (Join-Path $sdkRoot 'build-tools') -Filter 'aapt.exe' -Recurse |
+    $aapt = Get-ChildItem -Path (Join-Path $sdkRoot 'build-tools') -Filter $(if ([System.Environment]::OSVersion.Platform -eq [System.PlatformID]::Win32NT) { 'aapt.exe' } else { 'aapt' }) -Recurse |
         Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
     if (!$aapt) { throw 'Android aapt is unavailable to verify APK identity.' }
     $isolatedApkDirectory = if ($IsolatedApkDirectory) { $IsolatedApkDirectory } else { Join-Path $repoRoot 'build/wod_session/isolated-sync-apks' }
@@ -331,7 +331,7 @@ function Resolve-EmulatorSerial([string]$preferredSerial, [string]$kind, [string
 
 function Install-WearDebugApp([string]$watchSerial) {
     Write-Host "Building and installing Wear debug app on watch emulator..." -ForegroundColor Cyan
-    & .\gradlew :wearos:assembleDebug
+    & (Get-GradleWrapperPath -RepoRoot $repoRoot) :wearos:assembleDebug
     if ($LASTEXITCODE -ne 0) {
         throw "Failed to assemble wear debug app."
     }
@@ -380,7 +380,7 @@ function Recover-PhoneInstallSpace([string]$serial, [string]$appPackage) {
 
 function Install-MobileDebugAndTestApks([string]$phoneSerial) {
     Write-Host "Building and installing mobile debug + androidTest APKs on phone emulator..." -ForegroundColor Cyan
-    & .\gradlew :mobile:assembleDebug :mobile:assembleDebugAndroidTest
+    & (Get-GradleWrapperPath -RepoRoot $repoRoot) :mobile:assembleDebug :mobile:assembleDebugAndroidTest
     if ($LASTEXITCODE -ne 0) {
         throw "Failed to assemble mobile debug/test APKs."
     }

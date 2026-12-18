@@ -1,4 +1,4 @@
-[CmdletBinding(PositionalBinding = $false)]
+﻿[CmdletBinding(PositionalBinding = $false)]
 param(
     [Parameter(Mandatory = $true, ParameterSetName = "WorkoutPlan")]
     [string]$WorkoutPlanJson,
@@ -162,10 +162,10 @@ param(
     [switch]$SkipTwoScaleSourceValidation,
     [double]$FinalOutputValidationMinScore = 0.90,
     [switch]$ComparativeSegmentSelection,
-    [string]$LlamaCppBaseUrl = "http://127.0.0.1:8090",
-    [string]$LlamaCppModel = (Join-Path (Split-Path -Parent $PSScriptRoot) "models/Qwen3.5-9B-Q6_K/Qwen3.5-9B-Q6_K.gguf"),
-    [string]$LlamaCppServerCommand = $(if ($env:EXERCISE_MOTION_LLAMA_CPP_SERVER_COMMAND) { $env:EXERCISE_MOTION_LLAMA_CPP_SERVER_COMMAND } else { "C:\llama.cpp\current\llama-server.exe" }),
-    [string]$LlamaCppMmproj = (Join-Path (Split-Path -Parent $PSScriptRoot) "models/Qwen3.5-9B-Q6_K/mmproj-BF16.gguf"),
+    [string]$LlamaCppBaseUrl = $(if ($IsLinux) { "http://127.0.0.1:18761" } else { "http://127.0.0.1:8090" }),
+    [string]$LlamaCppModel = $(if ($env:EXERCISE_MOTION_LLAMA_CPP_MODEL) { $env:EXERCISE_MOTION_LLAMA_CPP_MODEL } elseif ($IsLinux -and (Test-Path -LiteralPath (Join-Path (Split-Path -Parent $PSScriptRoot) "models/Qwen4-35B-A3B-UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf") -PathType Leaf)) { Join-Path (Split-Path -Parent $PSScriptRoot) "models/Qwen4-35B-A3B-UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf" } else { Join-Path (Split-Path -Parent $PSScriptRoot) "models/Qwen3.5-9B-Q6_K/Qwen3.5-9B-Q6_K.gguf" }),
+    [string]$LlamaCppServerCommand = $(if ($env:EXERCISE_MOTION_LLAMA_CPP_SERVER_COMMAND) { $env:EXERCISE_MOTION_LLAMA_CPP_SERVER_COMMAND } elseif ($IsLinux) { & { $root = Split-Path -Parent $PSScriptRoot; $dirs = @(); if ($env:EXERCISE_MOTION_LLAMA_CPP_DIR) { $dirs += $env:EXERCISE_MOTION_LLAMA_CPP_DIR }; $dirs += (Join-Path $root "tools/llama.cpp/b13435"); foreach ($d in $dirs) { $c = Join-Path $d "llama-server"; if (Test-Path -LiteralPath $c -PathType Leaf) { return $c } }; Join-Path $root "tools/llama.cpp/llama-server" } } else { "C:\llama.cpp\current\llama-server.exe" }),
+    [string]$LlamaCppMmproj = $(if ($env:EXERCISE_MOTION_LLAMA_CPP_MMPROJ) { $env:EXERCISE_MOTION_LLAMA_CPP_MMPROJ } elseif ($IsLinux -and (Test-Path -LiteralPath (Join-Path (Split-Path -Parent $PSScriptRoot) "models/Qwen4-35B-A3B-UD-IQ4_XS/mmproj-BF16.gguf") -PathType Leaf)) { Join-Path (Split-Path -Parent $PSScriptRoot) "models/Qwen4-35B-A3B-UD-IQ4_XS/mmproj-BF16.gguf" } else { Join-Path (Split-Path -Parent $PSScriptRoot) "models/Qwen3.5-9B-Q6_K/mmproj-BF16.gguf" }),
     [AllowEmptyString()]
     [string]$LlamaCppMtpModel = "",
     [int]$LlamaCppSpecDraftNMax = 3,
@@ -237,6 +237,8 @@ $StagedWaveAmbiguousRecoveryExitCode = 76
 $StagedWaveAmbiguousRecoveryStatus = "ambiguous_recovery"
 
 $ErrorActionPreference = "Stop"
+. (Join-Path $PSScriptRoot "platform_common.ps1")
+$hiddenWindow = Get-HiddenWindowParameters
 . (Join-Path $PSScriptRoot "reconstruction_compat.ps1")
 $reconstructionCompatPath = (Join-Path $PSScriptRoot "reconstruction_compat.ps1").Replace("'", "''")
 $script:ReconstructionJobInitialization = [scriptblock]::Create(". '$reconstructionCompatPath'")
@@ -582,6 +584,11 @@ function Resolve-MotionPythonCommand {
     }
     if (-not [string]::IsNullOrWhiteSpace($env:EXERCISE_MOTION_PYTHON)) {
         return $env:EXERCISE_MOTION_PYTHON
+    }
+    if ($IsLinux) {
+        $localPython = Join-Path (Split-Path -Parent $PSScriptRoot) '.venv-linux/bin/python'
+        if (Test-Path -LiteralPath $localPython) { return $localPython }
+        return "python3"
     }
     $localCudaPython = Join-Path (Split-Path -Parent $PSScriptRoot) '.scratch/exercise-motion-cuda-venv/Scripts/python.exe'
     if (Test-Path -LiteralPath $localCudaPython) {
@@ -2323,9 +2330,34 @@ function Start-SharedLlamaServer {
         "--threads-http", "$threadsHttp",
         "--reasoning", "on", "--reasoning-format", "deepseek", "--reasoning-budget", "$reasoningBudget",
         "--cont-batching",
-        "--gpu-layers", $gpuLayers,
-        "--split-mode", "none"
+        "--gpu-layers", $gpuLayers
     )
+    $isQwen4Model = $LlamaCppModel -match "Qwen4-35B-A3B"
+    $splitMode = if ($env:EXERCISE_MOTION_LLAMA_CPP_SPLIT_MODE) { $env:EXERCISE_MOTION_LLAMA_CPP_SPLIT_MODE.Trim() } elseif ($IsLinux -and $isQwen4Model) { "layer" } else { "none" }
+    $serverArgs += @("--split-mode", $splitMode)
+    $tensorSplit = if ($env:EXERCISE_MOTION_LLAMA_CPP_TENSOR_SPLIT) { $env:EXERCISE_MOTION_LLAMA_CPP_TENSOR_SPLIT.Trim() } elseif ($IsLinux -and $isQwen4Model) { "11,23" } else { "" }
+    if ($tensorSplit -and $splitMode -ne "none") { $serverArgs += @("--tensor-split", $tensorSplit) }
+    if ($env:EXERCISE_MOTION_LLAMA_CPP_N_CPU_MOE) { $serverArgs += @("--n-cpu-moe", $env:EXERCISE_MOTION_LLAMA_CPP_N_CPU_MOE.Trim()) }
+    if ($env:EXERCISE_MOTION_LLAMA_CPP_OVERRIDE_TENSOR) { $serverArgs += @("-ot", $env:EXERCISE_MOTION_LLAMA_CPP_OVERRIDE_TENSOR.Trim()) }
+    if ($IsLinux -and $LlamaCppBackend -ne "cpu" -and -not ("$env:EXERCISE_MOTION_EXCLUSIVE_GPU_DEVICE").Trim() -and -not $env:CUDA_VISIBLE_DEVICES) {
+        $defaultModelDevice = if ($isQwen4Model) { "CUDA0,CUDA1" } else { "CUDA1" }
+        $modelDevice = if ($null -ne $env:EXERCISE_MOTION_LLAMA_CPP_MODEL_DEVICE) { $env:EXERCISE_MOTION_LLAMA_CPP_MODEL_DEVICE.Trim() } else { $defaultModelDevice }
+        $mmprojDevice = if ($null -ne $env:EXERCISE_MOTION_LLAMA_CPP_MMPROJ_DEVICE) { $env:EXERCISE_MOTION_LLAMA_CPP_MMPROJ_DEVICE.Trim() } else { "CUDA0" }
+        $gpuCount = @(& nvidia-smi -L 2>$null).Count
+        if ($gpuCount -ge 2) {
+            if ($modelDevice) { $serverArgs += @("--device", $modelDevice) }
+            if ($mmprojDevice) { $serverArgs += @("--mmproj-device", $mmprojDevice) }
+        }
+    }
+    $specType = if ($null -ne $env:EXERCISE_MOTION_LLAMA_CPP_SPEC_TYPE) { $env:EXERCISE_MOTION_LLAMA_CPP_SPEC_TYPE.Trim() }
+        elseif ($IsLinux -and (Test-Path -LiteralPath (Join-Path (Split-Path -Parent $LlamaCppServerCommand) "libggml-base.so.1") -PathType Leaf)) { "ngram-mod" } else { "" }
+    if ($specType -and [string]::IsNullOrWhiteSpace($LlamaCppMtpModel)) {
+        # Short ngram-mod profile: +12% aggregate throughput measured on the real vision workload.
+        $serverArgs += @("--spec-type", $specType)
+        if ($specType -eq "ngram-mod") {
+            $serverArgs += @("--spec-ngram-mod-n-match", "12", "--spec-ngram-mod-n-min", "8", "--spec-ngram-mod-n-max", "32")
+        }
+    }
     if ($null -ne $LlamaCppImageMinTokens) {
         $serverArgs += @("--image-min-tokens", "$([Math]::Max(1, [int]$LlamaCppImageMinTokens))")
     }
@@ -2387,14 +2419,16 @@ function Start-SharedLlamaServer {
     Write-Host "Starting shared llama.cpp server ($($serverArgs -join ' '))..."
     $launchAttemptStartedAt = [DateTime]::UtcNow
     try {
-        $process = Start-Process `
-            -FilePath $LlamaCppServerCommand `
-            -ArgumentList (@($serverArgs | ForEach-Object { if ($_ -match '\s') { '"{0}"' -f $_ } else { $_ } })) `
-            -RedirectStandardOutput $logPath `
-            -RedirectStandardError $errorLogPath `
-            -Environment $serverEnvironment `
-            -WindowStyle Hidden `
-            -PassThru
+        $startParameters = @{
+            FilePath = $LlamaCppServerCommand
+            ArgumentList = @($serverArgs | ForEach-Object { if ($_ -match '\s') { '"{0}"' -f $_ } else { $_ } })
+            RedirectStandardOutput = $logPath
+            RedirectStandardError = $errorLogPath
+            Environment = $serverEnvironment
+            PassThru = $true
+        }
+        if (-not $IsLinux) { $startParameters.WindowStyle = 'Hidden' }
+        $process = Start-Process @startParameters
     } catch {
         $launchError = $_
         $possibleServerProcess = $false
@@ -2871,34 +2905,18 @@ function Start-GvhmrWarmWorkerSingle {
     }
     $workerImageIdentity = ([string]$workerImageIdentity).Trim()
 
-    $sessionLeaseKey = Acquire-MotionServiceSessionLease `
-        -SessionDirectory $SessionDir `
-        -Stage "GVHMR warm-worker service"
-    New-Item -ItemType Directory -Force -Path $SessionDir | Out-Null
-    $workerQueueDirectories = @("jobs", "running", "results", "job_logs", "ambiguous")
-    foreach ($child in $workerQueueDirectories) {
-        New-Item -ItemType Directory -Force -Path (Join-Path $SessionDir $child) | Out-Null
-    }
-    # Preserve unclaimed jobs; the worker classifies claimed jobs before model loading.
-    foreach ($staleFile in @("ready.json", "heartbeat.json", "startup_error.json", "stop", "stopped.json")) {
-        $path = Join-Path $SessionDir $staleFile
-        if (Test-Path -LiteralPath $path) {
-            Remove-Item -LiteralPath $path -Force
-        }
-    }
-
     $containerName = "mwa-gvhmr-worker-$([guid]::NewGuid().ToString('N'))"
-    $runtimeOwner = [ordered]@{
-        kind = "docker"
-        service = "gvhmr-warm-worker"
-        containerName = $containerName
-        containerId = $null
-    }
-    Set-MotionServiceSessionRuntimeOwner `
-        -SessionDirectory $sessionLeaseKey `
-        -RuntimeOwner $runtimeOwner `
-        -ServiceState "starting"
     $dockerArgs = @("run", "-d", "--rm", "--name", $containerName)
+    if ($IsLinux) {
+        $hostUid = (& id -u).Trim()
+        $hostGid = (& id -g).Trim()
+        if ($hostUid -notmatch '^\d+$' -or $hostGid -notmatch '^\d+$') {
+            throw "Cannot determine host UID/GID for the GVHMR worker."
+        }
+        $dockerArgs += @("--user", "${hostUid}:${hostGid}",
+            "--tmpfs", "/tmp:rw,nosuid,nodev,size=2g", "--env", "HOME=/tmp",
+            "--env", "XDG_CACHE_HOME=/tmp/.cache", "--env", "MPLCONFIGDIR=/tmp/matplotlib")
+    }
     $dockerArgs += @("--env", "GVHMR_IMAGE_IDENTITY=$workerImageIdentity")
     $workerGpuSelection = $ReconstructionDockerGpus
     if (-not [string]::IsNullOrWhiteSpace($PhysicalGpuDevice)) {
@@ -2956,7 +2974,20 @@ function Start-GvhmrWarmWorkerSingle {
         }
     }
     if (-not [string]::IsNullOrWhiteSpace($workerGpuSelection)) {
-        $dockerArgs += @("--gpus", $workerGpuSelection)
+        $nvidiaMode = "$env:EXERCISE_MOTION_DOCKER_NVIDIA_MODE".Trim().ToLowerInvariant()
+        if ($null -eq $env:EXERCISE_MOTION_DOCKER_NVIDIA_MODE -or $nvidiaMode -eq "toolkit") {
+            $dockerArgs += @("--gpus", $workerGpuSelection)
+        } elseif ($nvidiaMode -eq "devices") {
+            # Reuse the same opt-in, validated device and driver mounts as
+            # cold GVHMR runs; this does not change the Docker daemon.
+            $gpuArgJson = & $PythonCommand -c 'import json,sys; from exercise_motion_pkg.docker_nvidia_passthrough import docker_gpu_args; print(json.dumps(docker_gpu_args(sys.argv[1])))' $workerGpuSelection 2>&1
+            if ($LASTEXITCODE -ne 0) {
+                throw "Cannot prepare direct NVIDIA device mounts for GVHMR: $gpuArgJson"
+            }
+            $dockerArgs += @($gpuArgJson | ConvertFrom-Json)
+        } else {
+            throw "Unsupported EXERCISE_MOTION_DOCKER_NVIDIA_MODE: $nvidiaMode"
+        }
     }
     $warmWorkerRetentionPath = Join-Path (Split-Path -Parent $WorkerScriptPath) "warm_worker_retention.py"
         $dockerArgs += @("--shm-size", "8g")
@@ -2974,6 +3005,33 @@ function Start-GvhmrWarmWorkerSingle {
             "--stage-mode", $StageMode,
             "--gpu-device", $(if ([string]::IsNullOrWhiteSpace($PhysicalGpuDevice)) { "0" } else { $PhysicalGpuDevice })
         )
+
+    $sessionLeaseKey = Acquire-MotionServiceSessionLease `
+        -SessionDirectory $SessionDir `
+        -Stage "GVHMR warm-worker service"
+    New-Item -ItemType Directory -Force -Path $SessionDir | Out-Null
+    $workerQueueDirectories = @("jobs", "running", "results", "job_logs", "ambiguous")
+    foreach ($child in $workerQueueDirectories) {
+        New-Item -ItemType Directory -Force -Path (Join-Path $SessionDir $child) | Out-Null
+    }
+    # Preserve unclaimed jobs; the worker classifies claimed jobs before model loading.
+    foreach ($staleFile in @("ready.json", "heartbeat.json", "startup_error.json", "stop", "stopped.json")) {
+        $path = Join-Path $SessionDir $staleFile
+        if (Test-Path -LiteralPath $path) {
+            Remove-Item -LiteralPath $path -Force
+        }
+    }
+
+    $runtimeOwner = [ordered]@{
+        kind = "docker"
+        service = "gvhmr-warm-worker"
+        containerName = $containerName
+        containerId = $null
+    }
+    Set-MotionServiceSessionRuntimeOwner `
+        -SessionDirectory $sessionLeaseKey `
+        -RuntimeOwner $runtimeOwner `
+        -ServiceState "starting"
 
     if ($script:GvhmrWorkerStartedOnce) {
         Write-Host "Restarting motion extractor..."
@@ -5868,7 +5926,7 @@ function Start-StagedBakeQueueServiceGeneration {
                 -FilePath $startFilePath `
                 -ArgumentList $startArguments `
                 -WorkingDirectory $RepositoryRoot `
-                -WindowStyle Hidden `
+                @hiddenWindow `
                 -RedirectStandardOutput $serviceLogPath `
                 -RedirectStandardError $serviceErrorPath `
                 -PassThru `
@@ -6017,34 +6075,15 @@ function Stop-StagedBakeQueueServiceProcessTree {
         [int]$TimeoutMilliseconds = 5000
     )
 
-    $taskkillPath = Join-Path ([Environment]::SystemDirectory) "taskkill.exe"
-    if (-not (Test-Path -LiteralPath $taskkillPath -PathType Leaf)) {
-        throw "Windows process-tree terminator was not found: $taskkillPath"
-    }
-    $terminator = $null
     try {
-        $terminator = Start-Process `
-            -FilePath $taskkillPath `
-            -ArgumentList @("/PID", [string]$TargetPid, "/T", "/F") `
-            -PassThru `
-            -WindowStyle Hidden `
-            -ErrorAction Stop
-        if (-not $terminator.WaitForExit($TimeoutMilliseconds)) {
-            Write-Warning "Windows process-tree termination for staged-wave worker $TargetPid exceeded its $TimeoutMilliseconds ms deadline."
-            return $false
+        if (Stop-ProcessTreeById -ProcessId $TargetPid -TimeoutMilliseconds $TimeoutMilliseconds) {
+            return $true
         }
-        if ([int]$terminator.ExitCode -ne 0) {
-            Write-Warning "Windows process-tree termination for staged-wave worker $TargetPid returned exit code $($terminator.ExitCode)."
-            return $false
-        }
-        return $true
-    } finally {
-        if ($null -ne $terminator) {
-            if (-not $terminator.HasExited) {
-                try { $terminator.Kill() } catch {}
-            }
-            $terminator.Dispose()
-        }
+        Write-Warning "Process-tree termination for staged-wave worker $TargetPid did not complete within $TimeoutMilliseconds ms."
+        return $false
+    } catch {
+        Write-Warning "Process-tree termination for staged-wave worker $TargetPid failed: $($_.Exception.Message)"
+        return $false
     }
 }
 
@@ -6494,16 +6533,34 @@ function Start-StagedBakeWaveJob {
                         [int64]$latestState.processIdentity -eq [int64]$workerState.processIdentity -and
                         [string]::Equals([string]$latestState.queueRoot, $QueueRoot, [StringComparison]::OrdinalIgnoreCase) -and
                         -not (Test-Path -LiteralPath $resultPath)) {
-                        $taskkillPath = Join-Path $env:SystemRoot "System32\taskkill.exe"
                         $terminated = $false
                         try {
-                            $terminator = Start-Process `
-                                -FilePath $taskkillPath `
-                                -ArgumentList @("/PID", [string]$latestState.pid, "/T", "/F") `
-                                -PassThru `
-                                -WindowStyle Hidden
-                            [void]$terminator.WaitForExit(7000)
-                            $terminated = $terminator.HasExited -and $terminator.ExitCode -eq 0 -and $latestProcess.WaitForExit(7000)
+                            if ($IsWindows) {
+                                $terminator = Start-Process `
+                                    -FilePath (Join-Path $env:SystemRoot "System32\taskkill.exe") `
+                                    -ArgumentList @("/PID", [string]$latestState.pid, "/T", "/F") `
+                                    -PassThru `
+                                    -WindowStyle Hidden
+                                [void]$terminator.WaitForExit(7000)
+                                $terminated = $terminator.HasExited -and $terminator.ExitCode -eq 0 -and $latestProcess.WaitForExit(7000)
+                            } else {
+                                $descendantIds = @(& ps -eo 'pid=,ppid=' | ForEach-Object {
+                                    $fields = $_.Trim() -split '\s+'
+                                    [pscustomobject]@{ Id = [int]$fields[0]; Parent = [int]$fields[1] }
+                                })
+                                $toStop = [System.Collections.Generic.List[int]]::new()
+                                $queue = [System.Collections.Generic.Queue[int]]::new()
+                                $queue.Enqueue([int]$latestState.pid)
+                                while ($queue.Count -gt 0) {
+                                    $parentId = $queue.Dequeue()
+                                    foreach ($child in ($descendantIds | Where-Object { $_.Parent -eq $parentId })) {
+                                        $toStop.Add($child.Id)
+                                        $queue.Enqueue($child.Id)
+                                    }
+                                }
+                                foreach ($id in ($toStop + [int]$latestState.pid)) { & kill -KILL $id 2>$null }
+                                $terminated = $latestProcess.WaitForExit(7000)
+                            }
                         } catch {}
                         if ($terminated -and -not (Test-Path -LiteralPath $resultPath)) {
                             $serviceStatus = $using:StagedWaveAmbiguousRecoveryStatus

@@ -5,6 +5,63 @@
 # Only such stale values are corrected here. Valid explicit paths and saved
 # user settings are preserved, and no drive letter is hardcoded.
 
+function Get-AndroidSdkToolPath {
+    # Builds <sdk>/<folder>/<tool> with the host's separator and executable suffix.
+    param(
+        [Parameter(Mandatory)][string]$SdkRoot,
+        [Parameter(Mandatory)][string]$Folder,
+        [Parameter(Mandatory)][string]$Tool
+    )
+
+    $isWindowsHost = [System.Environment]::OSVersion.Platform -eq [System.PlatformID]::Win32NT
+    $fileName = if ($isWindowsHost) { "$Tool.exe" } else { $Tool }
+    return Join-Path (Join-Path $SdkRoot $Folder) $fileName
+}
+
+function Get-GradleWrapperPath {
+    param([Parameter(Mandatory)][string]$RepoRoot)
+
+    $isWindowsHost = [System.Environment]::OSVersion.Platform -eq [System.PlatformID]::Win32NT
+    return Join-Path $RepoRoot $(if ($isWindowsHost) { "gradlew.bat" } else { "gradlew" })
+}
+
+function Get-EmulatorQemuProcesses {
+    # Returns ProcessId/CommandLine for the emulator's qemu processes on any host.
+    if ([System.Environment]::OSVersion.Platform -eq [System.PlatformID]::Win32NT) {
+        return @(Get-CimInstance Win32_Process -Filter "Name='qemu-system-x86_64-headless.exe'" `
+            -Property ProcessId, CommandLine)
+    }
+    $processes = [System.Collections.Generic.List[object]]::new()
+    foreach ($commandFile in (Get-ChildItem -Path /proc -Directory -ErrorAction SilentlyContinue |
+            Where-Object { $_.Name -match '^\d+$' } |
+            ForEach-Object { Join-Path $_.FullName "cmdline" })) {
+        try {
+            $commandLine = ([System.IO.File]::ReadAllText($commandFile)) -replace "`0", " "
+        } catch {
+            continue
+        }
+        if ($commandLine -match '(^|/)qemu-system-x86_64(-headless)?\s') {
+            $processes.Add([pscustomobject]@{
+                ProcessId = [int](Split-Path -Leaf (Split-Path -Parent $commandFile))
+                CommandLine = $commandLine.Trim()
+            })
+        }
+    }
+    return @($processes)
+}
+
+function Get-DefaultAndroidSdkLocations {
+    $locations = [System.Collections.Generic.List[string]]::new()
+    if ($env:LOCALAPPDATA) {
+        $locations.Add((Join-Path (Join-Path $env:LOCALAPPDATA "Android") "Sdk"))
+    }
+    $homeDirectory = [Environment]::GetFolderPath([Environment+SpecialFolder]::UserProfile)
+    if ($homeDirectory) {
+        $locations.Add((Join-Path (Join-Path $homeDirectory "Android") "Sdk"))
+    }
+    return @($locations)
+}
+
 function Get-ProcessEnvironmentVariable {
     param([Parameter(Mandatory)][string]$Name)
 
@@ -76,13 +133,13 @@ function Test-AndroidSdkRoot {
         return $false
     }
 
-    $adbPath = Join-Path $Path "platform-tools\adb.exe"
+    $adbPath = Get-AndroidSdkToolPath -SdkRoot $Path -Folder "platform-tools" -Tool "adb"
     if (-not (Test-Path -LiteralPath $adbPath -PathType Leaf)) {
         return $false
     }
 
     if ($RequireEmulator) {
-        $emulatorPath = Join-Path $Path "emulator\emulator.exe"
+        $emulatorPath = Get-AndroidSdkToolPath -SdkRoot $Path -Folder "emulator" -Tool "emulator"
         if (-not (Test-Path -LiteralPath $emulatorPath -PathType Leaf)) {
             return $false
         }
@@ -134,8 +191,8 @@ function Get-AndroidSdkRoot {
     & $addCandidate (Get-ProcessEnvironmentVariable -Name "ANDROID_HOME")
     & $addCandidate (Get-SavedUserEnvironmentVariable -Name "ANDROID_SDK_ROOT")
     & $addCandidate (Get-SavedUserEnvironmentVariable -Name "ANDROID_HOME")
-    if ($env:LOCALAPPDATA) {
-        & $addCandidate (Join-Path $env:LOCALAPPDATA "Android\Sdk")
+    foreach ($defaultLocation in (Get-DefaultAndroidSdkLocations)) {
+        & $addCandidate $defaultLocation
     }
 
     foreach ($candidate in ($candidates | Select-Object -Unique)) {
@@ -152,7 +209,7 @@ function Resolve-AndroidAdbPath {
 
     $sdkRoot = Get-AndroidSdkRoot -RepoRoot $RepoRoot
     if ($sdkRoot) {
-        return Join-Path $sdkRoot "platform-tools\adb.exe"
+        return Get-AndroidSdkToolPath -SdkRoot $sdkRoot -Folder "platform-tools" -Tool "adb"
     }
 
     $cmd = Get-Command adb -ErrorAction SilentlyContinue
@@ -168,7 +225,7 @@ function Resolve-AndroidEmulatorPath {
 
     $sdkRoot = Get-AndroidSdkRoot -RepoRoot $RepoRoot -RequireEmulator
     if ($sdkRoot) {
-        return Join-Path $sdkRoot "emulator\emulator.exe"
+        return Get-AndroidSdkToolPath -SdkRoot $sdkRoot -Folder "emulator" -Tool "emulator"
     }
 
     $cmd = Get-Command emulator -ErrorAction SilentlyContinue
@@ -237,11 +294,7 @@ function Initialize-AndroidE2EEnvironment {
 
     $changes = [System.Collections.Generic.List[object]]::new()
     $localSdkRoot = Get-LocalPropertiesSdkDir -RepoRoot $RepoRoot
-    $localAppDataSdkRoot = if ($env:LOCALAPPDATA) {
-        Join-Path $env:LOCALAPPDATA "Android\Sdk"
-    } else {
-        $null
-    }
+    $localAppDataSdkRoot = Get-DefaultAndroidSdkLocations | Where-Object { Test-AndroidSdkRoot -Path $_ } | Select-Object -First 1
 
     $sdkCandidateValidator = { param($value) Test-AndroidSdkRoot -Path $value }
     $sdkFallbacksByVariable = @{
@@ -268,8 +321,9 @@ function Initialize-AndroidE2EEnvironment {
     }
 
     $savedAvdHome = Get-SavedUserEnvironmentVariable -Name "ANDROID_AVD_HOME"
-    $defaultAvdHome = if ($env:USERPROFILE) {
-        Join-Path $env:USERPROFILE ".android\avd"
+    $profileDirectory = [Environment]::GetFolderPath([Environment+SpecialFolder]::UserProfile)
+    $defaultAvdHome = if ($profileDirectory) {
+        Join-Path (Join-Path $profileDirectory ".android") "avd"
     } else {
         $null
     }

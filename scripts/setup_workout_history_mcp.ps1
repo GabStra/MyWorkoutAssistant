@@ -12,6 +12,8 @@ Param(
 
 $ErrorActionPreference = "Stop"
 
+. (Join-Path $PSScriptRoot "platform_common.ps1")
+$hiddenWindow = Get-HiddenWindowParameters
 $scriptRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 $repoRoot = Split-Path -Parent $scriptRoot
 
@@ -65,7 +67,7 @@ function Resolve-PythonCommand {
     }
 
     $resolvedVenvPath = Resolve-RepoPath $VenvPath
-    $pythonPath = Join-Path $resolvedVenvPath "Scripts\python.exe"
+    $pythonPath = if (Test-WindowsHost) { Join-Path (Join-Path $resolvedVenvPath "Scripts") "python.exe" } else { Join-Path (Join-Path $resolvedVenvPath "bin") "python" }
 
     if (-not (Test-Path -LiteralPath $pythonPath)) {
         Write-Host "Creating virtual environment: $resolvedVenvPath"
@@ -122,7 +124,7 @@ try {
             throw "ngrok was not found on PATH. Install ngrok or run it manually: ngrok http $Port"
         }
         Write-Host "Starting ngrok in a new hidden process for port $Port."
-        Start-Process -FilePath $ngrokCommand.Source -ArgumentList @("http", [string]$Port) -WindowStyle Hidden
+        Start-Process -FilePath $ngrokCommand.Source -ArgumentList @("http", [string]$Port) @hiddenWindow
         Write-Host "Open the ngrok dashboard or terminal output to copy the HTTPS forwarding URL, then append /mcp."
         Write-Host ""
     }

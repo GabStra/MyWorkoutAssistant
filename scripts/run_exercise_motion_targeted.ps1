@@ -5,7 +5,7 @@ param(
     [Parameter(Mandatory = $true)]
     [string[]]$ExerciseNames,
 
-    [string]$ExerciseLibraryJson = "C:\Users\gabri\Downloads\my_exercise_library.json",
+    [string]$ExerciseLibraryJson = $(if ($env:EXERCISE_MOTION_LIBRARY_JSON) { $env:EXERCISE_MOTION_LIBRARY_JSON } else { Join-Path (Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::UserProfile)) "Downloads") "my_exercise_library.json" }),
 
     # Separate workspace root so verification never touches the live run's
     # per-exercise resume state. RECONSTRUCTION/YouTube caches are global and shared,

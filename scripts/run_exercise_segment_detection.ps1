@@ -5,14 +5,14 @@ param(
     [string]$ExerciseName,
     [string]$OutputSlug,
     [string]$Workspace = "build/exercise_motion",
-    [string]$LlamaCppModel = "C:\\Users\\gabri\\Downloads\\Qwen3.5-9B-UD-Q4_K_XL.gguf",
-    [string]$LlamaCppMmproj = "C:\\Users\\gabri\\Downloads\\mmproj-BF16(6).gguf",
+    [string]$LlamaCppModel = (Join-Path (Split-Path -Parent $PSScriptRoot) "models/Qwen3.5-9B-Q6_K/Qwen3.5-9B-Q6_K.gguf"),
+    [string]$LlamaCppMmproj = (Join-Path (Split-Path -Parent $PSScriptRoot) "models/Qwen3.5-9B-Q6_K/mmproj-BF16.gguf"),
     [AllowEmptyString()]
     [string]$LlamaCppMtpModel = "",
     [int]$LlamaCppSpecDraftNMax = 3,
     [ValidateSet("cpu", "gpu")]
     [string]$LlamaCppBackend = "gpu",
-    [string]$LlamaCppServerCommand = "C:\\llama.cpp\\current\\llama-server.exe",
+    [string]$LlamaCppServerCommand = "",
     [int]$LlamaCppServerPort = 8090,
     [string]$LlamaCppBaseUrl = "http://127.0.0.1:8090",
     [int]$LlamaCppNPredict = 512,
@@ -52,6 +52,9 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+. (Join-Path $PSScriptRoot "platform_common.ps1")
+$hiddenWindow = Get-HiddenWindowParameters
+. (Join-Path $PSScriptRoot "motion_platform.ps1")
 
 function Resolve-StrictPath {
     param([string]$PathValue)
@@ -79,11 +82,7 @@ function Get-LlamaCppServerCommand {
     if (-not [string]::IsNullOrWhiteSpace($ConfiguredCommand)) {
         return $ConfiguredCommand
     }
-    $fallback = "C:\llama.cpp\current\llama-server.exe"
-    if (Test-Path -LiteralPath $fallback) {
-        return $fallback
-    }
-    return "llama-server.exe"
+    return Get-DefaultLlamaServerCommand
 }
 
 function Resolve-LlamaCppServerProcess {
@@ -201,7 +200,7 @@ function Resolve-LlamaCppServerProcess {
     else {
         $args += @("--gpu-layers", "0")
     }
-    return Start-Process -FilePath $Command -ArgumentList $args -PassThru -WindowStyle Hidden
+    return Start-Process -FilePath $Command -ArgumentList $args -PassThru @hiddenWindow
 }
 
 function Wait-LlamaCppServer {

@@ -7,6 +7,7 @@ Param(
 $ErrorActionPreference = "Stop"
 $scriptRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 $repoRoot = Split-Path -Parent $scriptRoot
+. (Join-Path $scriptRoot "android_environment.ps1")
 
 function Get-ConnectedDevices {
     $lines = & adb devices
@@ -95,7 +96,7 @@ try {
 
     if (-not $SkipAssemble) {
         Write-Host "Building mobile debug and androidTest APKs..." -ForegroundColor Cyan
-        & .\gradlew :mobile:assembleDebug :mobile:assembleDebugAndroidTest
+        & (Get-GradleWrapperPath -RepoRoot $repoRoot) :mobile:assembleDebug :mobile:assembleDebugAndroidTest
         if ($LASTEXITCODE -ne 0) {
             throw "Failed to assemble mobile debug/test APKs."
         }

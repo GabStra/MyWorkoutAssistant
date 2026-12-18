@@ -4,6 +4,9 @@ param(
     [Parameter(Mandatory)][ValidatePattern('^emulator-\d+$')][string]$Watch
 )
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot "platform_common.ps1")
+$hiddenWindow = Get-HiddenWindowParameters
+. (Join-Path $PSScriptRoot "android_environment.ps1")
 $root = Split-Path -Parent $PSScriptRoot
 $package = 'com.gabstra.myworkoutassistant.rxcheck'
 $run = 'live_' + [guid]::NewGuid().ToString('N')
@@ -62,11 +65,11 @@ foreach ($serial in $devices) {
 if (!$pair.Contains("Peer:[$($peers[$Phone]),true,true]")) { throw "Watch not paired to requested phone" }
 Push-Location $root
 try {
-    & ./gradlew.bat -I scripts/recurring_live.gradle '-Pandroid.injected.build.abi=x86_64' `
+    & (Get-GradleWrapperPath -RepoRoot $root) -I scripts/recurring_live.gradle '-Pandroid.injected.build.abi=x86_64' `
         :mobile:assembleDebug :wearos:assembleDebug :mobile:assembleDebugAndroidTest :wearos:assembleDebugAndroidTest `
         *> "$logs/build.log"
     if ($LASTEXITCODE) { throw "Build failed: inspect $logs/build.log" }
-    $aapt = Get-ChildItem "$env:ANDROID_HOME/build-tools/*/aapt.exe" | Sort-Object FullName | Select-Object -Last 1
+    $aapt = Get-ChildItem "$env:ANDROID_HOME/build-tools/*/$(Get-NativeExecutableName "aapt")" | Sort-Object FullName | Select-Object -Last 1
     foreach ($serial in $devices) {
         $module = if ($serial -eq $Watch) { 'wearos' } else { 'mobile' }
         foreach ($test in @($false, $true)) {
@@ -92,7 +95,7 @@ try {
               '-SkipAssemble','-SkipInstall','-RecurringLivePackage','-StartEmulatorIfNeeded:$false',
               '-InstrumentationExtras',"run_id=$run")
         }
-        $processes[$serial] = Start-Process $exe -ArgumentList $arguments -PassThru -WindowStyle Hidden -WorkingDirectory $root `
+        $processes[$serial] = Start-Process $exe -ArgumentList $arguments -PassThru @hiddenWindow -WorkingDirectory $root `
             -RedirectStandardOutput "$logs/$serial.out" -RedirectStandardError "$logs/$serial.err"
     }
     Wait-Stage $Phone ready
@@ -121,7 +124,7 @@ try {
         $size = if ($serial -eq $Watch) { '448x448' } else { '540x1200' }
         $recorders[$serial] = Start-Process adb -ArgumentList @('-s',$serial,'shell','screenrecord',
             '--size',$size,'--time-limit','32','--bit-rate','2000000',"/data/local/tmp/$run.mp4") `
-            -PassThru -WindowStyle Hidden -RedirectStandardError "$logs/$serial-record.err"
+            -PassThru @hiddenWindow -RedirectStandardError "$logs/$serial-record.err"
     }
     Start-Sleep -Milliseconds 600
     Send-Stage $Phone replayed

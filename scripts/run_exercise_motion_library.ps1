@@ -70,6 +70,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+. (Join-Path $PSScriptRoot "motion_platform.ps1")
 $script:LibraryRunId = [guid]::NewGuid().ToString("N")
 $script:LibraryRunStartedAtUtc = (Get-Date).ToUniversalTime().ToString("o")
 $script:LibraryRunOutcome = "running"
@@ -121,13 +122,10 @@ function Resolve-MotionPythonCommand {
     if (-not [string]::IsNullOrWhiteSpace($env:EXERCISE_MOTION_PYTHON)) {
         return $env:EXERCISE_MOTION_PYTHON
     }
-    $localCudaPython = Join-Path (Split-Path -Parent $PSScriptRoot) '.scratch/exercise-motion-cuda-venv/Scripts/python.exe'
-    if (Test-Path -LiteralPath $localCudaPython) {
-        return $localCudaPython
-    }
-    $cudaPython = "C:\Users\gabri\miniconda3\envs\mwa-motion-cuda\python.exe"
-    if (Test-Path -LiteralPath $cudaPython) {
-        return $cudaPython
+    foreach ($candidatePython in (Get-LocalMotionPythonCandidates)) {
+        if (Test-Path -LiteralPath $candidatePython) {
+            return $candidatePython
+        }
     }
     return "python"
 }

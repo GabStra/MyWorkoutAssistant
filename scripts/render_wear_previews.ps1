@@ -127,9 +127,11 @@ param(
 
 $ErrorActionPreference = "Stop"
 
+. (Join-Path $PSScriptRoot "platform_common.ps1")
+$hiddenWindow = Get-HiddenWindowParameters
 $script:RepoRoot = Split-Path -Parent $PSScriptRoot
 $script:ModuleDir = Join-Path $script:RepoRoot "wearos"
-$script:Gradlew = Join-Path $script:RepoRoot "gradlew.bat"
+$script:Gradlew = Join-Path $script:RepoRoot $(if (Test-WindowsHost) { "gradlew.bat" } else { "gradlew" })
 $script:OutputDir = Join-Path $script:ModuleDir "build/outputs/roborazzi/wear-previews"
 $script:ManifestPath = Join-Path $script:OutputDir "render-manifest.jsonl"
 $script:AttemptsPath = Join-Path $script:OutputDir "render-attempts.jsonl"
@@ -308,6 +310,7 @@ function Read-TaskText {
 # joins that job, and `--no-daemon` keeps this attempt's build inside the owned
 # job so a timeout can terminate the whole tree without touching shared state.
 function Initialize-RendererJobInterop {
+    if (-not (Test-WindowsHost)) { return $false }
     if ("RendererProcessJob" -as [type]) { return $true }
     try {
         Add-Type -TypeDefinition @"
@@ -579,12 +582,23 @@ function Get-VerifiedDescendantProcessIds {
         [int[]]$ExcludeIds = @(),
         [datetime]$NotBefore = [datetime]::MinValue
     )
-    if ($RootId -le 0 -or -not (Initialize-RendererJobInterop)) { return @() }
-    try {
-        $ids = @([RendererProcessJob]::GetDescendantProcessIds($RootId))
+    if ($RootId -le 0) { return @() }
+    if (Test-WindowsHost) {
+        if (-not (Initialize-RendererJobInterop)) { return @() }
+        try {
+            $ids = @([RendererProcessJob]::GetDescendantProcessIds($RootId))
+        }
+        catch {
+            return @()
+        }
     }
-    catch {
-        return @()
+    else {
+        try {
+            $ids = @(Get-ProcessDescendantIds -RootProcessId $RootId)
+        }
+        catch {
+            return @()
+        }
     }
     $verified = [System.Collections.Generic.List[int]]::new()
     foreach ($id in $ids) {
@@ -634,31 +648,55 @@ function Stop-RendererProcesses {
     # Terminating the job kills exactly the processes this attempt created. The
     # explicit stop below only covers descendants that slipped into the tree
     # after the job assignment or the verified-tree fallback path.
-    if ($JobHandle -ne [IntPtr]::Zero) {
-        try { [void][RendererProcessJob]::Terminate($JobHandle, 1) } catch { }
-    }
-    foreach ($id in $ownedAliveBefore) {
-        if ($null -eq (Get-Process -Id $id -ErrorAction SilentlyContinue)) { [void]$killed.Add($id) }
-    }
-
-    foreach ($id in @($ownedIds)) {
-        if ($id -eq $launcherId) { continue }
-        if ($null -eq (Get-Process -Id $id -ErrorAction SilentlyContinue)) { continue }
-        try {
-            Stop-Process -Id $id -Force -ErrorAction Stop
-            [void]$killed.Add($id)
+    if (Test-WindowsHost) {
+        if ($JobHandle -ne [IntPtr]::Zero) {
+            try { [void][RendererProcessJob]::Terminate($JobHandle, 1) } catch { }
         }
-        catch { }
-    }
+        foreach ($id in $ownedAliveBefore) {
+            if ($null -eq (Get-Process -Id $id -ErrorAction SilentlyContinue)) { [void]$killed.Add($id) }
+        }
 
-    if ($null -ne $Launcher -and -not $Launcher.HasExited) {
-        try {
-            Stop-Process -Id $Launcher.Id -Force -ErrorAction Stop
+        foreach ($id in @($ownedIds)) {
+            if ($id -eq $launcherId) { continue }
+            if ($null -eq (Get-Process -Id $id -ErrorAction SilentlyContinue)) { continue }
+            try {
+                Stop-Process -Id $id -Force -ErrorAction Stop
+                [void]$killed.Add($id)
+            }
+            catch { }
+        }
+
+        if ($null -ne $Launcher -and -not $Launcher.HasExited) {
+            try {
+                Stop-Process -Id $Launcher.Id -Force -ErrorAction Stop
+                [void]$killed.Add($Launcher.Id)
+            }
+            catch { }
+        }
+        if ($null -ne $Launcher) { [void]$Launcher.WaitForExit(20000) }
+    }
+    else {
+        foreach ($id in @($ownedIds)) {
+            if ($id -eq $launcherId) { continue }
+            & kill -TERM $id 2>$null
+        }
+        if ($null -ne $Launcher -and -not $Launcher.HasExited) {
+            & kill -TERM $Launcher.Id 2>$null
+        }
+        Start-Sleep -Milliseconds 500
+        foreach ($id in @($ownedIds)) {
+            if ($id -eq $launcherId) { continue }
+            if ($null -ne (Get-Process -Id $id -ErrorAction SilentlyContinue)) {
+                & kill -KILL $id 2>$null
+            }
+            if ($null -eq (Get-Process -Id $id -ErrorAction SilentlyContinue)) { [void]$killed.Add($id) }
+        }
+        if ($null -ne $Launcher -and -not $Launcher.HasExited) {
+            & kill -KILL $Launcher.Id 2>$null
             [void]$killed.Add($Launcher.Id)
         }
-        catch { }
+        if ($null -ne $Launcher) { [void]$Launcher.WaitForExit(20000) }
     }
-    if ($null -ne $Launcher) { [void]$Launcher.WaitForExit(20000) }
 
     Start-Sleep -Milliseconds 500
 
@@ -710,7 +748,12 @@ function Get-RendererAttemptProcessIds {
         try { foreach ($id in [RendererProcessJob]::QueryProcessIds($JobHandle)) { [void]$ids.Add($id) } } catch { }
     }
     if ($null -ne $Launcher) {
-        try { foreach ($id in [RendererProcessJob]::GetDescendantProcessIds($Launcher.Id)) { [void]$ids.Add($id) } } catch { }
+        if (Test-WindowsHost) {
+            try { foreach ($id in [RendererProcessJob]::GetDescendantProcessIds($Launcher.Id)) { [void]$ids.Add($id) } } catch { }
+        }
+        else {
+            try { foreach ($id in (Get-ProcessDescendantIds -RootProcessId $Launcher.Id)) { [void]$ids.Add($id) } } catch { }
+        }
     }
     return @($ids)
 }
@@ -727,12 +770,13 @@ function Write-BoundedThreadDumps {
     $dumpFiles = [System.Collections.Generic.List[string]]::new()
     if ($ProcessIds.Count -eq 0) { return @() }
     $jstack = $null
+    $jstackName = Get-NativeExecutableName -Name "jstack"
     if ($env:JAVA_HOME) {
-        $candidate = Join-Path $env:JAVA_HOME "bin/jstack.exe"
+        $candidate = Join-Path $env:JAVA_HOME (Join-Path "bin" $jstackName)
         if (Test-Path -LiteralPath $candidate -PathType Leaf) { $jstack = $candidate }
     }
     if (-not $jstack) {
-        $cmd = Get-Command jstack.exe -ErrorAction SilentlyContinue
+        $cmd = Get-Command $jstackName -ErrorAction SilentlyContinue
         if ($null -eq $cmd) {
             $notePath = "$LogBase.thread-dumps.txt"
             Set-Content -LiteralPath $notePath -Value "jstack not available; no thread dumps captured." -Encoding UTF8
@@ -741,9 +785,17 @@ function Write-BoundedThreadDumps {
         $jstack = $cmd.Source
     }
     # jstack only applies to HotSpot JVMs; the job tree also contains cmd.exe/conhost.exe.
-    $jvmIds = @($ProcessIds | Where-Object {
-        ([RendererProcessJob]::GetImageName($_) -match '(?i)javaw?\.exe$')
-    })
+    if (Test-WindowsHost) {
+        $jvmIds = @($ProcessIds | Where-Object {
+            ([RendererProcessJob]::GetImageName($_) -match '(?i)javaw?\.exe$')
+        })
+    }
+    else {
+        $jvmIds = @($ProcessIds | Where-Object {
+            $proc = Get-Process -Id $_ -ErrorAction SilentlyContinue
+            $null -ne $proc -and $proc.ProcessName -match '^java$'
+        })
+    }
     if ($jvmIds.Count -eq 0) {
         $notePath = "$LogBase.thread-dumps.txt"
         Set-Content -LiteralPath $notePath -Value "No Java processes found in the attempt tree; no thread dumps captured." -Encoding UTF8
@@ -757,7 +809,7 @@ function Write-BoundedThreadDumps {
         try {
             $dumpProcess = Start-Process -FilePath $jstack -ArgumentList @("-l", "$id") `
                 -RedirectStandardOutput $dumpPath -RedirectStandardError "$dumpPath.err" `
-                -WindowStyle Hidden -PassThru
+                @hiddenWindow -PassThru
             if (-not $dumpProcess.WaitForExit([Math]::Min($remaining, 8) * 1000)) {
                 try { Stop-Process -Id $dumpProcess.Id -Force -ErrorAction Stop } catch { }
                 [void]$dumpProcess.WaitForExit(2000)
@@ -792,7 +844,20 @@ function Invoke-GradleAttempt {
         Select-Object -ExpandProperty Id)
 
     $psi = [System.Diagnostics.ProcessStartInfo]::new()
-    $psi.FileName = $env:ComSpec
+    if (Test-WindowsHost) {
+        $psi.FileName = $env:ComSpec
+        foreach ($arg in @("/d", "/c", $script:Gradlew)) { [void]$psi.ArgumentList.Add($arg) }
+    }
+    else {
+        $setsidCmd = Get-Command setsid -ErrorAction SilentlyContinue
+        if ($null -ne $setsidCmd) {
+            $psi.FileName = $setsidCmd.Source
+            foreach ($arg in @("--wait", $script:Gradlew)) { [void]$psi.ArgumentList.Add($arg) }
+        }
+        else {
+            $psi.FileName = $script:Gradlew
+        }
+    }
     $psi.WorkingDirectory = $script:RepoRoot
     $psi.UseShellExecute = $false
     $psi.CreateNoWindow = $true
@@ -810,7 +875,6 @@ function Invoke-GradleAttempt {
     foreach ($key in $Environment.Keys) {
         $psi.Environment[[string]$key] = [string]$Environment[$key]
     }
-    foreach ($arg in @("/d", "/c", $script:Gradlew)) { [void]$psi.ArgumentList.Add($arg) }
     foreach ($arg in $GradleArgs) { [void]$psi.ArgumentList.Add($arg) }
 
     $process = [System.Diagnostics.Process]::new()

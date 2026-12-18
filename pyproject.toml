@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Python tooling for MyWorkoutAssistant workout history exports and workout generation."
 requires-python = ">=3.10"
 dependencies = [
-    "mcp[cli]>=1.0.0",
+    "mcp[cli]>=1.0.0,<2",
     "filelock>=3.13",
     "pypdf>=4",
     "openai>=1.0.0",
@@ -35,6 +35,9 @@ motion = [
     "mediapipe>=1.0.1,<2",
     "imageio-ffmpeg>=0.5",
     "joblib>=1.4",
+    "smplx>=0.1.28,<0.2",
+    "chumpy==0.70",
+    "setuptools<81",
     "opencv-python>=4.10",
     "playwright>=1.44",
     "scenedetect>=0.7.1,<0.8",
@@ -54,3 +57,6 @@ workout_generator_pkg = ["exercise_family_annotations.json"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+
+[tool.uv.extra-build-dependencies]
+chumpy = ["pip", "setuptools<81", "wheel"]

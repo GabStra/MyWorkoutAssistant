@@ -23,9 +23,9 @@ Param(
 
 $scriptRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 $repoRoot = Split-Path -Parent $scriptRoot
-$gradlewPath = Join-Path $repoRoot "gradlew.bat"
 
 . (Join-Path $scriptRoot "android_environment.ps1")
+$gradlewPath = Get-GradleWrapperPath -RepoRoot $repoRoot
 Initialize-AndroidE2EEnvironment -RepoRoot $repoRoot | Out-Null
 
 function Resolve-RepoPath([string]$path) {
